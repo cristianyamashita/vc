@@ -13,6 +13,7 @@ window.OSWindows = (function () {
   let writingHash = false;
   let closedThisSession = new Set();
   let layer;
+  const htmlBlobs = new WeakMap();
 
   function t(key) {
     return window.OSI18n.t(key);
@@ -218,6 +219,36 @@ window.OSWindows = (function () {
     return win ? win.id : null;
   }
 
+  function escapeAttr(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;");
+  }
+
+  function revokeHtmlBlob(el) {
+    const url = htmlBlobs.get(el);
+    if (!url) return;
+    URL.revokeObjectURL(url);
+    htmlBlobs.delete(el);
+  }
+
+  function applyUserFrame(iframe, app, el) {
+    revokeHtmlBlob(el);
+    if (app.mode === "html") {
+      iframe.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-modals");
+      const blob = new Blob([app.html || "<!doctype html><title></title>"], {
+        type: "text/html;charset=utf-8",
+      });
+      const url = URL.createObjectURL(blob);
+      htmlBlobs.set(el, url);
+      iframe.src = url;
+    } else {
+      iframe.removeAttribute("sandbox");
+      iframe.src = window.OSCatalog.resolveHref(app) || app.url || "";
+    }
+  }
+
   function createChrome(app) {
     const el = document.createElement("section");
     el.className = "os-window";
@@ -226,7 +257,7 @@ window.OSWindows = (function () {
     const canExternal = app.kind === "site" && app.href;
     el.innerHTML = `
       <div class="titlebar">
-        <img class="titlebar-icon" src="${app.icon}" alt="">
+        <img class="titlebar-icon" src="${escapeAttr(app.icon || "")}" alt="">
         <div class="titlebar-title"></div>
         <div class="titlebar-controls">
           ${
@@ -255,6 +286,15 @@ window.OSWindows = (function () {
       const root = document.createElement("div");
       root.className = "native-root";
       body.appendChild(root);
+    } else if (app.kind === "user") {
+      const iframe = document.createElement("iframe");
+      iframe.title = name;
+      iframe.setAttribute(
+        "allow",
+        "camera; microphone; fullscreen; clipboard-read; clipboard-write; autoplay"
+      );
+      applyUserFrame(iframe, app, el);
+      body.appendChild(iframe);
     } else {
       const iframe = document.createElement("iframe");
       iframe.src = window.OSCatalog.resolveHref(app);
@@ -384,9 +424,9 @@ window.OSWindows = (function () {
   function mountNative(win) {
     const app = appOf(win.id);
     const root = win.el.querySelector(".native-root");
-    if (app && app.id === "settings" && window.OSSettings) {
-      window.OSSettings.mount(root);
-    }
+    if (!app || !root) return;
+    if (app.id === "settings" && window.OSSettings) window.OSSettings.mount(root);
+    if (app.id === "app-builder" && window.OSAppBuilder) window.OSAppBuilder.mount(root);
   }
 
   function open(id, opts) {
@@ -499,6 +539,7 @@ window.OSWindows = (function () {
     if (!win) return;
     rememberPlacement(win);
     closedThisSession.add(id);
+    revokeHtmlBlob(win.el);
     win.el.remove();
     windows.delete(id);
     const next = Array.from(windows.values())
@@ -566,9 +607,25 @@ window.OSWindows = (function () {
       if (!app) return;
       const name = window.OSCatalog.displayName(app, lang());
       win.el.querySelector(".titlebar-title").textContent = name;
+      const icon = win.el.querySelector(".titlebar-icon");
+      if (icon && app.icon) icon.src = app.icon;
       const iframe = win.el.querySelector("iframe");
       if (iframe) iframe.title = name;
     });
+  }
+
+  function refreshUserApp(id) {
+    const win = windows.get(id);
+    const app = appOf(id);
+    if (!win || !app || app.kind !== "user") return;
+    const name = window.OSCatalog.displayName(app, lang());
+    win.el.querySelector(".titlebar-title").textContent = name;
+    const icon = win.el.querySelector(".titlebar-icon");
+    if (icon && app.icon) icon.src = app.icon;
+    const iframe = win.el.querySelector("iframe");
+    if (!iframe) return;
+    iframe.title = name;
+    applyUserFrame(iframe, app, win.el);
   }
 
   function init() {
@@ -601,6 +658,7 @@ window.OSWindows = (function () {
     applyHashRoute,
     writeHashNow,
     refreshTitles,
+    refreshUserApp,
     closedThisSession,
     list: () => Array.from(windows.values()),
     has: (id) => windows.has(id),

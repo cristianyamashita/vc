@@ -599,8 +599,8 @@
       },
       {
         name: 'DesktopOSDB',
-        version: 3,
-        stores: ['state', 'wallpapers']
+        version: 5,
+        stores: ['state', 'wallpapers', 'userApps']
       }
     ];
 
@@ -916,7 +916,7 @@
                     const knownInlineKeys = {
                       ServiceTycoonDB: { scenarios: 'id', saves: 'scenarioId' },
                       FlashcardsSRSDB: { decks: 'id', cards: 'id', settings: 'key' },
-                      DesktopOSDB: { wallpapers: 'id' }
+                      DesktopOSDB: { wallpapers: 'id', userApps: 'id' }
                     };
                     let detectedKeyPath = knownInlineKeys[dbName]?.[sn] || null;
                     if (firstRecord && firstRecord.value && typeof firstRecord.value === 'object' && firstRecord.value !== null) {

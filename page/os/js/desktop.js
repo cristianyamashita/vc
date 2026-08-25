@@ -13,8 +13,16 @@ window.OS = (function () {
 
   function isInstalled(id) {
     const app = window.OSCatalog.byId(id);
-    if (app && app.kind === "native") return true;
+    if (app && (app.kind === "native" || app.kind === "user")) return true;
     return !!(api.state && api.state.installed.includes(id));
+  }
+
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
   }
 
   function persistSession() {
@@ -220,6 +228,22 @@ window.OS = (function () {
     refreshInstalledChrome();
   }
 
+  function registerUserApp(id) {
+    if (!id || !api.state) return;
+    if (!api.state.installed.includes(id)) api.state.installed.push(id);
+    if (!api.state.desktopIcons.includes(id)) api.state.desktopIcons.push(id);
+    refreshInstalledChrome();
+  }
+
+  function unregisterUserApp(id) {
+    if (!id || !api.state) return;
+    api.state.installed = api.state.installed.filter((item) => item !== id);
+    api.state.favorites = api.state.favorites.filter((item) => item !== id);
+    api.state.desktopIcons = api.state.desktopIcons.filter((item) => item !== id);
+    if (window.OSWindows.has(id)) window.OSWindows.close(id);
+    refreshInstalledChrome();
+  }
+
   function renderDesktop() {
     const root = document.getElementById("desktop");
     const lang = api.lang;
@@ -233,9 +257,9 @@ window.OS = (function () {
     root.innerHTML = icons
       .map(
         (app) => `
-        <button type="button" class="desktop-icon" data-app-id="${app.id}">
-          <img src="${app.icon}" alt="">
-          <span>${window.OSCatalog.displayName(app, lang)}</span>
+        <button type="button" class="desktop-icon" data-app-id="${escapeHtml(app.id)}">
+          <img src="${escapeHtml(app.icon)}" alt="">
+          <span>${escapeHtml(window.OSCatalog.displayName(app, lang))}</span>
         </button>`
       )
       .join("");
@@ -251,9 +275,9 @@ window.OS = (function () {
         const app = window.OSCatalog.byId(win.id);
         if (!app) return "";
         const active = win.id === focused && !win.minimized ? " active" : "";
-        return `<button type="button" class="task-btn${active}" data-task-id="${win.id}">
-          <img src="${app.icon}" alt="">
-          <span>${window.OSCatalog.displayName(app, lang)}</span>
+        return `<button type="button" class="task-btn${active}" data-task-id="${escapeHtml(win.id)}">
+          <img src="${escapeHtml(app.icon)}" alt="">
+          <span>${escapeHtml(window.OSCatalog.displayName(app, lang))}</span>
         </button>`;
       })
       .join("");
@@ -266,6 +290,7 @@ window.OS = (function () {
     window.OSWindows.refreshTitles();
     if (window.OSStart.isOpen()) window.OSStart.render();
     window.OSSettings.remountOpen();
+    if (window.OSAppBuilder) window.OSAppBuilder.remountOpen();
     document.getElementById("start-btn").setAttribute("aria-label", window.OSI18n.t("start"));
     document.getElementById("start-btn").setAttribute("title", window.OSI18n.t("start"));
   }
@@ -313,6 +338,7 @@ window.OS = (function () {
 
     api.state = await window.OSState.load();
     if (!api.state.installed.includes("settings")) api.state.installed.unshift("settings");
+    if (window.OSAppBuilder) await window.OSAppBuilder.hydrate();
     await applyWallpaper();
 
     window.OSWindows.init();
@@ -342,6 +368,8 @@ window.OS = (function () {
   api.installAll = installAll;
   api.uninstallAll = uninstallAll;
   api.installPrerelease = installPrerelease;
+  api.registerUserApp = registerUserApp;
+  api.unregisterUserApp = unregisterUserApp;
   api.setWallpaper = setWallpaper;
   api.applyWallpaper = applyWallpaper;
   api.wallpaperImageSrc = wallpaperImageSrc;

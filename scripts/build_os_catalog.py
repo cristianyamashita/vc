@@ -191,7 +191,23 @@ def main() -> None:
                 "pt": "Muda tema, idioma e nome do usuário, e instala ou desinstala apps.",
                 "ja": "テーマ、言語、ユーザー名を変更し、アプリをインストールまたは削除します。",
             },
-        }
+        },
+        {
+            "id": "app-builder",
+            "href": None,
+            "icon": "../assets/icons/svg/os-app_builder.svg",
+            "kind": "native",
+            "uninstallable": False,
+            "defaultInstalled": True,
+            "channel": "stable",
+            "tag": {"en": "System", "pt": "Sistema", "ja": "システム"},
+            "name": {"en": "App Builder", "pt": "App Builder", "ja": "App Builder"},
+            "desc": {
+                "en": "Create desktop apps from a URL or a single HTML page.",
+                "pt": "Crie apps do desktop a partir de uma URL ou de uma página HTML.",
+                "ja": "URLまたは単一のHTMLページからデスクトップアプリを作成します。",
+            },
+        },
     ]
     for card in cards:
         slug = href_to_slug(card["href"])
@@ -230,14 +246,24 @@ def main() -> None:
         )
 
     payload = json.dumps(apps, ensure_ascii=False, indent=2)
+    native_count = sum(1 for app in apps if app["kind"] == "native")
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(
         f"""/* Generated from page/index.html — run python3 scripts/build_os_catalog.py */
 window.OSCatalog = (function () {{
   const APPS = {payload};
+  let USER_APPS = [];
+
+  function setUserApps(list) {{
+    USER_APPS = Array.isArray(list) ? list.slice() : [];
+  }}
+
+  function userApps() {{
+    return USER_APPS.slice();
+  }}
 
   function byId(id) {{
-    return APPS.find((app) => app.id === id) || null;
+    return APPS.find((app) => app.id === id) || USER_APPS.find((app) => app.id === id) || null;
   }}
 
   function siteApps() {{
@@ -260,28 +286,39 @@ window.OSCatalog = (function () {{
     return siteApps().filter(isPrerelease);
   }}
 
+  function localizedText(value, lang) {{
+    if (value == null) return "";
+    if (typeof value === "string") return value;
+    return value[lang] || value.en || "";
+  }}
+
   function displayName(app, lang) {{
     if (!app) return "";
-    return (app.name && (app.name[lang] || app.name.en)) || app.id;
+    return localizedText(app.name, lang) || app.id;
   }}
 
   function displayTag(app, lang) {{
     if (!app) return "";
-    return (app.tag && (app.tag[lang] || app.tag.en)) || "";
+    return localizedText(app.tag, lang);
   }}
 
   function displayDesc(app, lang) {{
     if (!app) return "";
-    return (app.desc && (app.desc[lang] || app.desc.en)) || "";
+    return localizedText(app.desc, lang);
   }}
 
   function tagGroupKey(app) {{
-    return (app && app.tag && app.tag.en) || "App";
+    if (!app || !app.tag) return "App";
+    if (typeof app.tag === "string") return app.tag;
+    return app.tag.en || "App";
   }}
 
   function resolveHref(app) {{
-    if (!app || !app.href) return null;
-    return "../" + app.href;
+    if (!app) return null;
+    const href = app.href || (app.kind === "user" ? app.url : null);
+    if (!href) return null;
+    if (/^https?:\\/\\//i.test(href)) return href;
+    return "../" + href;
   }}
 
   return {{
@@ -290,6 +327,8 @@ window.OSCatalog = (function () {{
     byId,
     siteApps,
     nativeApps,
+    userApps,
+    setUserApps,
     isPrerelease,
     stableSiteApps,
     prereleaseSiteApps,
@@ -303,7 +342,7 @@ window.OSCatalog = (function () {{
 """,
         encoding="utf-8",
     )
-    print(f"Wrote {OUT} with {len(apps)} apps ({len(apps) - 1} site + settings)")
+    print(f"Wrote {OUT} with {len(apps)} apps ({len(apps) - native_count} site + {native_count} native)")
 
 
 if __name__ == "__main__":

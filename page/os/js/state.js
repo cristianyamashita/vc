@@ -1,8 +1,9 @@
 window.OSState = (function () {
   const DB_NAME = "DesktopOSDB";
-  const DB_VERSION = 3;
+  const DB_VERSION = 5;
   const STORE = "state";
   const WALL_STORE = "wallpapers";
+  const USER_STORE = "userApps";
   const KEY = "desktop";
   const SAVE_DEBOUNCE_MS = 300;
 
@@ -32,7 +33,7 @@ window.OSState = (function () {
       username: "User",
       installed,
       favorites: [...window.OSCatalog.DEFAULT_INSTALLED],
-      desktopIcons: [...window.OSCatalog.DEFAULT_INSTALLED],
+      desktopIcons: ["app-builder", ...window.OSCatalog.DEFAULT_INSTALLED],
       windows: [],
       placements: {},
       wallpaperId: "bloom",
@@ -40,20 +41,57 @@ window.OSState = (function () {
     };
   }
 
+  function ensureKeyedStore(db, upgradeTx, name) {
+    if (!db.objectStoreNames.contains(name)) {
+      db.createObjectStore(name, { keyPath: "id" });
+      return;
+    }
+    if (!upgradeTx) return;
+    const existing = upgradeTx.objectStore(name);
+    if (existing.keyPath !== "id") {
+      db.deleteObjectStore(name);
+      db.createObjectStore(name, { keyPath: "id" });
+    }
+  }
+
   function ensureStores(db, upgradeTx) {
     if (!db.objectStoreNames.contains(STORE)) {
       db.createObjectStore(STORE);
     }
-    if (!db.objectStoreNames.contains(WALL_STORE)) {
-      db.createObjectStore(WALL_STORE, { keyPath: "id" });
-      return;
-    }
-    if (!upgradeTx) return;
-    const existing = upgradeTx.objectStore(WALL_STORE);
-    if (existing.keyPath !== "id") {
-      db.deleteObjectStore(WALL_STORE);
-      db.createObjectStore(WALL_STORE, { keyPath: "id" });
-    }
+    ensureKeyedStore(db, upgradeTx, WALL_STORE);
+    ensureKeyedStore(db, upgradeTx, USER_STORE);
+  }
+
+  function hasRequiredStores(db) {
+    return (
+      db.objectStoreNames.contains(STORE) &&
+      db.objectStoreNames.contains(WALL_STORE) &&
+      db.objectStoreNames.contains(USER_STORE)
+    );
+  }
+
+  function isVersionError(err) {
+    return !!(err && (err.name === "VersionError" || /less than the existing version/i.test(String(err.message || ""))));
+  }
+
+  function attachDb(db) {
+    db.onversionchange = () => {
+      db.close();
+      dbPromise = null;
+    };
+    return db;
+  }
+
+  function probeVersion() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME);
+      req.onsuccess = () => {
+        const version = req.result.version || 0;
+        req.result.close();
+        resolve(version);
+      };
+      req.onerror = () => reject(req.error);
+    });
   }
 
   function openAt(version) {
@@ -65,31 +103,47 @@ window.OSState = (function () {
       req.onblocked = () => {
         console.warn("DesktopOSDB upgrade blocked; close other tabs using Desktop.");
       };
-      req.onsuccess = () => {
-        const db = req.result;
-        db.onversionchange = () => {
-          db.close();
-          dbPromise = null;
-        };
-        if (!db.objectStoreNames.contains(STORE) || !db.objectStoreNames.contains(WALL_STORE)) {
-          const nextVersion = Math.max(version, db.version) + 1;
-          if (nextVersion > DB_VERSION + 5) {
-            reject(new Error("DesktopOSDB is missing required stores"));
-            return;
-          }
-          db.close();
-          openAt(nextVersion).then(resolve, reject);
-          return;
-        }
-        resolve(db);
-      };
+      req.onsuccess = () => resolve(attachDb(req.result));
       req.onerror = () => reject(req.error);
     });
   }
 
+  async function openReady(attempt) {
+    attempt = attempt || 0;
+    const existing = await probeVersion().catch(() => 0);
+    const version = Math.max(DB_VERSION, existing);
+    let db;
+    try {
+      db = await openAt(version);
+    } catch (err) {
+      if (isVersionError(err) && attempt < 4) {
+        const latest = await probeVersion().catch(() => version + 1);
+        db = await openAt(Math.max(version, latest));
+      } else {
+        throw err;
+      }
+    }
+    if (hasRequiredStores(db)) return db;
+    const nextVersion = db.version + 1;
+    if (attempt >= 6 || nextVersion > Math.max(DB_VERSION, db.version) + 8) {
+      db.close();
+      throw new Error("DesktopOSDB is missing required stores");
+    }
+    db.close();
+    try {
+      db = await openAt(nextVersion);
+    } catch (err) {
+      if (!(isVersionError(err) && attempt < 6)) throw err;
+      return openReady(attempt + 1);
+    }
+    if (hasRequiredStores(db)) return db;
+    db.close();
+    return openReady(attempt + 1);
+  }
+
   function openDb() {
     if (dbPromise) return dbPromise;
-    dbPromise = openAt(DB_VERSION).catch((err) => {
+    dbPromise = openReady().catch((err) => {
       dbPromise = null;
       throw err;
     });
@@ -209,6 +263,72 @@ window.OSState = (function () {
     );
   }
 
+  function listUserApps() {
+    return openDb().then(
+      (db) =>
+        new Promise((resolve, reject) => {
+          if (!db.objectStoreNames.contains(USER_STORE)) {
+            resolve([]);
+            return;
+          }
+          const tx = db.transaction(USER_STORE, "readonly");
+          const req = tx.objectStore(USER_STORE).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        })
+    );
+  }
+
+  function getUserApp(id) {
+    return openDb().then(
+      (db) =>
+        new Promise((resolve, reject) => {
+          if (!db.objectStoreNames.contains(USER_STORE)) {
+            resolve(null);
+            return;
+          }
+          const tx = db.transaction(USER_STORE, "readonly");
+          const req = tx.objectStore(USER_STORE).get(id);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        })
+    );
+  }
+
+  function putUserApp(record) {
+    return openDb().then(
+      (db) =>
+        new Promise((resolve, reject) => {
+          if (!db.objectStoreNames.contains(USER_STORE)) {
+            reject(new Error("missing userApps store"));
+            return;
+          }
+          const tx = db.transaction(USER_STORE, "readwrite");
+          const store = tx.objectStore(USER_STORE);
+          if (store.keyPath) store.put(record);
+          else store.put(record, record.id);
+          tx.oncomplete = () => resolve(record);
+          tx.onerror = () => reject(tx.error);
+        })
+    );
+  }
+
+  function deleteUserApp(id) {
+    return openDb().then(
+      (db) =>
+        new Promise((resolve, reject) => {
+          if (!db.objectStoreNames.contains(USER_STORE)) {
+            resolve();
+            return;
+          }
+          const tx = db.transaction(USER_STORE, "readwrite");
+          tx.objectStore(USER_STORE).delete(id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        })
+    );
+  }
+
   return {
     DB_NAME,
     defaultState,
@@ -221,5 +341,9 @@ window.OSState = (function () {
     getWallpaper,
     putWallpaper,
     deleteWallpaper,
+    listUserApps,
+    getUserApp,
+    putUserApp,
+    deleteUserApp,
   };
 })();

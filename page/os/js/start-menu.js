@@ -33,8 +33,38 @@ window.OSStart = (function () {
     return `${name} ${tag} ${desc} ${app.id}`.toLowerCase().includes(q);
   }
 
-  function installedSiteApps() {
-    return window.OSCatalog.siteApps().filter((app) => window.OS.isInstalled(app.id));
+  function startGroupKey(app) {
+    if (!app) return "misc";
+    if (app.kind === "native") return "system";
+    if (app.kind === "user") return "user";
+    if (app.channel === "alpha") return "alpha";
+    if (app.channel === "beta") return "beta";
+    const folder = String(app.href || "").split("/")[0];
+    if (folder === "utils") return "utils";
+    if (folder === "game") return "game";
+    if (folder === "mobile") return "mobile";
+    return "misc";
+  }
+
+  function startGroupLabel(key) {
+    const keys = {
+      utils: "startGroupUtils",
+      game: "startGroupGames",
+      mobile: "startGroupMobile",
+      misc: "startGroupMisc",
+      beta: "startGroupBeta",
+      alpha: "startGroupAlpha",
+      user: "startGroupMyApps",
+      system: "startGroupSystem",
+    };
+    return t(keys[key] || key);
+  }
+
+  function startListApps() {
+    const site = window.OSCatalog.siteApps().filter((app) => window.OS.isInstalled(app.id));
+    const natives = window.OSCatalog.nativeApps().filter((app) => app.id !== "settings");
+    const users = window.OSCatalog.userApps ? window.OSCatalog.userApps() : [];
+    return site.concat(natives, users);
   }
 
   function render() {
@@ -45,14 +75,16 @@ window.OSStart = (function () {
       .filter((app) => app && (app.kind === "native" || window.OS.isInstalled(app.id)))
       .filter((app) => matchesQuery(app, lang, q));
     const grouped = new Map();
-    installedSiteApps()
+    startListApps()
       .filter((app) => matchesQuery(app, lang, q))
       .forEach((app) => {
-        const key = window.OSCatalog.tagGroupKey(app);
+        const key = startGroupKey(app);
         if (!grouped.has(key)) grouped.set(key, []);
         grouped.get(key).push(app);
       });
-    const groupKeys = Array.from(grouped.keys()).sort((a, b) => a.localeCompare(b, lang));
+    const groupKeys = ["utils", "game", "mobile", "misc", "beta", "alpha", "user", "system"].filter((key) =>
+      grouped.has(key)
+    );
 
     let favHtml = favorites
       .map(
@@ -70,7 +102,7 @@ window.OSStart = (function () {
         const apps = grouped.get(key).slice().sort((a, b) =>
           window.OSCatalog.displayName(a, lang).localeCompare(window.OSCatalog.displayName(b, lang), lang)
         );
-        const heading = window.OSCatalog.displayTag(apps[0], lang) || key;
+        const heading = startGroupLabel(key);
         const items = apps
           .map(
             (app) => `
