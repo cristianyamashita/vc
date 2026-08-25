@@ -89,6 +89,15 @@ ICONS: dict[str, list[Shape]] = {
         r(6, 18, 8, 8, rad=2),
         r(18, 18, 8, 8, rad=2),
     ],
+    # Desktop OS shell
+    "os": [
+        r(6, 7, 20, 14, rad=2),
+        r(8, 9, 9, 7, rad=1, fill=DARK),
+        r(6, 21, 20, 4),
+        r(8, 22, 3, 2, fill=DARK, rad=0.5),
+        r(12, 22.5, 2, 1, fill=DARK),
+        r(15, 22.5, 2, 1, fill=DARK),
+    ],
     # Mobile
     "mobile-ar_object_scanner": [
         r(7, 9, 18, 14, rad=2, fill=None, stroke=WHITE, sw=2),

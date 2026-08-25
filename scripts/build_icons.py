@@ -188,7 +188,7 @@ def expected_slugs() -> set[str]:
 
     slugs = {"index"}
     page_root = ROOT / "page"
-    for folder in ("utils", "game", "misc", "mobile"):
+    for folder in ("utils", "game", "misc", "mobile", "os"):
         base = page_root / folder
         if not base.exists():
             continue

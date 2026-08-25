@@ -1,0 +1,208 @@
+window.OSI18n = (function () {
+  const STRINGS = {
+    en: {
+      pageTitle: "Desktop",
+      start: "Start",
+      favorites: "Favorites",
+      apps: "Apps",
+      settings: "Settings",
+      addDesktop: "Add shortcut to Desktop",
+      removeDesktop: "Remove shortcut from Desktop",
+      addFavorites: "Add shortcut to Favorites",
+      removeFavorites: "Remove from Favorites",
+      openExternal: "Open in new tab",
+      minimize: "Minimize",
+      maximize: "Maximize",
+      restore: "Restore",
+      close: "Close",
+      preferences: "Preferences",
+      installApps: "Install apps",
+      more: "More",
+      comingSoon: "More options will appear here later.",
+      theme: "Theme",
+      language: "Language",
+      username: "User name",
+      light: "Light",
+      dark: "Dark",
+      install: "Install",
+      uninstall: "Uninstall",
+      installed: "Installed",
+      notInstalled: "Not installed",
+      emptyFavorites: "Right-click an app to pin it here.",
+      emptyApps: "Install apps in Settings.",
+      emptyDesktop: "Right-click an app in Start to add a shortcut.",
+      searchInstall: "Filter apps…",
+      searchApps: "Search apps…",
+      noSearchResults: "No apps match that search.",
+      installAll: "Install all",
+      uninstallAll: "Uninstall all",
+      installPrerelease: "Install Alpha and Beta apps too",
+      installingApp: "Installing {name}…",
+      uninstallingApp: "Uninstalling {name}…",
+      installingAll: "Installing all apps…",
+      uninstallingAll: "Uninstalling all apps…",
+      installingPrerelease: "Installing Alpha and Beta apps…",
+      appearance: "Appearance",
+      wallpaper: "Wallpaper",
+      wallpaperBloom: "Bloom",
+      wallpaperAurora: "Aurora",
+      wallpaperDusk: "Dusk",
+      wallpaperHorizon: "Horizon",
+      wallpaperPlaygroundDark: "Playground",
+      wallpaperPlaygroundLight: "Playground Light",
+      uploadWallpaper: "Upload images",
+      customWallpapers: "Your wallpapers",
+      deleteWallpaper: "Remove",
+      emptyCustomWallpapers: "No uploaded wallpapers yet.",
+      wallpaperTooLarge: "Each image must be 8 MB or smaller.",
+      wallpaperUploadFailed: "Could not add that image. Try a PNG, JPEG, or WebP under 8 MB.",
+    },
+    pt: {
+      pageTitle: "Desktop",
+      start: "Iniciar",
+      favorites: "Favoritos",
+      apps: "Apps",
+      settings: "Configurações",
+      addDesktop: "Adicionar atalho na Área de trabalho",
+      removeDesktop: "Remover atalho da Área de trabalho",
+      addFavorites: "Adicionar atalho em Favoritos",
+      removeFavorites: "Remover dos Favoritos",
+      openExternal: "Abrir em nova aba",
+      minimize: "Minimizar",
+      maximize: "Maximizar",
+      restore: "Restaurar",
+      close: "Fechar",
+      preferences: "Preferências",
+      installApps: "Instalar apps",
+      more: "Mais",
+      comingSoon: "Mais opções vão aparecer aqui depois.",
+      theme: "Tema",
+      language: "Idioma",
+      username: "Nome do usuário",
+      light: "Claro",
+      dark: "Escuro",
+      install: "Instalar",
+      uninstall: "Desinstalar",
+      installed: "Instalado",
+      notInstalled: "Não instalado",
+      emptyFavorites: "Clique com o botão direito em um app para fixá-lo aqui.",
+      emptyApps: "Instale apps em Configurações.",
+      emptyDesktop: "Clique com o botão direito em um app no Iniciar para criar um atalho.",
+      searchInstall: "Filtrar apps…",
+      searchApps: "Buscar apps…",
+      noSearchResults: "Nenhum app corresponde à busca.",
+      installAll: "Instalar todos",
+      uninstallAll: "Desinstalar todos",
+      installPrerelease: "Instalar apps Alpha e Beta também",
+      installingApp: "Instalando {name}…",
+      uninstallingApp: "Desinstalando {name}…",
+      installingAll: "Instalando todos os apps…",
+      uninstallingAll: "Desinstalando todos os apps…",
+      installingPrerelease: "Instalando apps Alpha e Beta…",
+      appearance: "Aparência",
+      wallpaper: "Papel de parede",
+      wallpaperBloom: "Bloom",
+      wallpaperAurora: "Aurora",
+      wallpaperDusk: "Entardecer",
+      wallpaperHorizon: "Horizonte",
+      wallpaperPlaygroundDark: "Playground",
+      wallpaperPlaygroundLight: "Playground claro",
+      uploadWallpaper: "Enviar imagens",
+      customWallpapers: "Seus papéis de parede",
+      deleteWallpaper: "Remover",
+      emptyCustomWallpapers: "Nenhum papel de parede enviado ainda.",
+      wallpaperTooLarge: "Cada imagem deve ter no máximo 8 MB.",
+      wallpaperUploadFailed: "Não foi possível adicionar a imagem. Use PNG, JPEG ou WebP de até 8 MB.",
+    },
+    ja: {
+      pageTitle: "デスクトップ",
+      start: "スタート",
+      favorites: "お気に入り",
+      apps: "アプリ",
+      settings: "設定",
+      addDesktop: "デスクトップにショートカットを追加",
+      removeDesktop: "デスクトップからショートカットを削除",
+      addFavorites: "お気に入りに追加",
+      removeFavorites: "お気に入りから削除",
+      openExternal: "新しいタブで開く",
+      minimize: "最小化",
+      maximize: "最大化",
+      restore: "元に戻す",
+      close: "閉じる",
+      preferences: "設定",
+      installApps: "アプリのインストール",
+      more: "その他",
+      comingSoon: "ほかの項目は後から追加されます。",
+      theme: "テーマ",
+      language: "言語",
+      username: "ユーザー名",
+      light: "ライト",
+      dark: "ダーク",
+      install: "インストール",
+      uninstall: "アンインストール",
+      installed: "インストール済み",
+      notInstalled: "未インストール",
+      emptyFavorites: "アプリを右クリックしてお気に入りに追加できます。",
+      emptyApps: "設定からアプリをインストールしてください。",
+      emptyDesktop: "スタートのアプリを右クリックしてショートカットを追加できます。",
+      searchInstall: "アプリを絞り込み…",
+      searchApps: "アプリを検索…",
+      noSearchResults: "一致するアプリがありません。",
+      installAll: "すべてインストール",
+      uninstallAll: "すべてアンインストール",
+      installPrerelease: "アルファとベータもインストール",
+      installingApp: "{name} をインストールしています…",
+      uninstallingApp: "{name} をアンインストールしています…",
+      installingAll: "すべてのアプリをインストールしています…",
+      uninstallingAll: "すべてのアプリをアンインストールしています…",
+      installingPrerelease: "アルファとベータのアプリをインストールしています…",
+      appearance: "外観",
+      wallpaper: "壁紙",
+      wallpaperBloom: "ブルーム",
+      wallpaperAurora: "オーロラ",
+      wallpaperDusk: "夕暮れ",
+      wallpaperHorizon: "地平線",
+      wallpaperPlaygroundDark: "Playground",
+      wallpaperPlaygroundLight: "Playgroundライト",
+      uploadWallpaper: "画像を追加",
+      customWallpapers: "自分の壁紙",
+      deleteWallpaper: "削除",
+      emptyCustomWallpapers: "アップロードした壁紙はまだありません。",
+      wallpaperTooLarge: "各画像は 8 MB 以下にしてください。",
+      wallpaperUploadFailed: "画像を追加できませんでした。8 MB 以下の PNG、JPEG、または WebP を試してください。",
+    },
+  };
+
+  function lang() {
+    return (window.OS && window.OS.lang) || "en";
+  }
+
+  function t(key, vars) {
+    const pack = STRINGS[lang()] || STRINGS.en;
+    let text = pack[key] || STRINGS.en[key] || key;
+    if (vars && typeof vars === "object") {
+      Object.keys(vars).forEach((name) => {
+        text = text.replaceAll("{" + name + "}", String(vars[name]));
+      });
+    }
+    return text;
+  }
+
+  function apply() {
+    document.title = t("pageTitle");
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      el.textContent = t(el.getAttribute("data-i18n"));
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+      el.placeholder = t(el.getAttribute("data-i18n-placeholder"));
+    });
+    document.querySelectorAll("[data-i18n-aria]").forEach((el) => {
+      el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria")));
+    });
+    document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+      el.setAttribute("title", t(el.getAttribute("data-i18n-title")));
+    });
+  }
+
+  return { STRINGS, t, apply };
+})();

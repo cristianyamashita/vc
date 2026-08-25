@@ -22,7 +22,7 @@ SKIP_DIRS = {"assets", "models"}
 
 def iter_pages():
     yield PAGE_ROOT / "index.html"
-    for folder in ("utils", "game", "misc", "mobile"):
+    for folder in ("utils", "game", "misc", "mobile", "os"):
         base = PAGE_ROOT / folder
         if not base.exists():
             continue
