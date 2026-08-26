@@ -822,6 +822,121 @@ body.os-dragging iframe {
   padding: 20px 22px;
 }
 
+.registry-hint,
+.registry-readonly {
+  margin: 0 0 8px;
+  max-width: 56ch;
+}
+
+.registry-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin: 12px 0 16px;
+}
+
+.registry-backup-link {
+  color: var(--accent, #008f7d);
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.registry-backup-link:hover {
+  text-decoration: underline;
+}
+
+.registry-tree {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.45;
+  border: 1px solid var(--chrome-border);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--chrome-solid) 88%, transparent);
+  padding: 6px 0;
+}
+
+.registry-node,
+.registry-leaf {
+  min-width: 0;
+}
+
+.registry-toggle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: 5px 10px;
+  cursor: default;
+  border-radius: 0;
+}
+
+.registry-toggle:hover {
+  background: var(--active);
+}
+
+.registry-chevron {
+  flex: 0 0 12px;
+  color: var(--muted);
+  width: 12px;
+}
+
+.registry-label,
+.registry-key {
+  font-weight: 600;
+  word-break: break-all;
+}
+
+.registry-meta,
+.registry-summary {
+  color: var(--muted);
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.registry-summary {
+  flex: 1;
+}
+
+.registry-value {
+  margin: 0 10px 8px 0;
+}
+
+.registry-pre {
+  margin: 0;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--titlebar) 70%, transparent);
+  border: 1px solid var(--chrome-border);
+  border-radius: 6px;
+  overflow: auto;
+  max-height: 280px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--ink);
+  font: inherit;
+}
+
+.registry-error {
+  margin: 4px 0 8px;
+}
+
+.registry-loading,
+.registry-count {
+  margin: 4px 0 6px;
+}
+
+.registry-children {
+  min-width: 0;
+}
+
 .settings-panel h2 {
   margin: 0 0 16px;
   font-size: 20px;
