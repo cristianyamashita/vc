@@ -107,6 +107,15 @@ ICONS: dict[str, list[Shape]] = {
         r(18, 16, 6, 6, rad=1, fill=DARK),
         r(24, 16, 6, 6, rad=1),
     ],
+    # Desktop OS File Explorer (native)
+    "os-file_explorer": [
+        r(5, 10, 14, 13, rad=1.5),
+        p([(5, 12), (5, 8), (10, 8), (12, 10), (19, 10), (19, 12)], fill=WHITE),
+        r(15, 6, 12, 16, rad=1.5, fill=DARK),
+        r(18, 9, 6, 1.2),
+        r(18, 12, 6, 1.2),
+        r(18, 15, 4, 1.2),
+    ],
     # Desktop OS Sheets (native spreadsheet)
     "os-sheets": [
         r(6, 6, 20, 20, rad=2),

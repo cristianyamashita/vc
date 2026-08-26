@@ -74,6 +74,31 @@ window.OSCatalog = (function () {
     }
   },
   {
+    "id": "file-explorer",
+    "href": null,
+    "icon": "../assets/icons/svg/os-file_explorer.svg",
+    "kind": "native",
+    "uninstallable": false,
+    "defaultInstalled": true,
+    "multiInstance": true,
+    "channel": "stable",
+    "tag": {
+      "en": "System",
+      "pt": "Sistema",
+      "ja": "システム"
+    },
+    "name": {
+      "en": "File Explorer",
+      "pt": "Explorador de Arquivos",
+      "ja": "エクスプローラー"
+    },
+    "desc": {
+      "en": "Browse folders and files stored in this desktop, with icons or details view.",
+      "pt": "Navegue pastas e arquivos deste desktop, em ícones ou detalhes.",
+      "ja": "このデスクトップに保存したフォルダーとファイルをアイコンまたは詳細表示で参照します。"
+    }
+  },
+  {
     "id": "mobile-ar_object_scanner",
     "href": "mobile/ar_object_scanner.html",
     "icon": "../assets/icons/svg/mobile-ar_object_scanner.svg",
