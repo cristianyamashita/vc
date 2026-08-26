@@ -602,6 +602,7 @@ window.OSFS = (function () {
   function typeLabel(node, t) {
     if (!node) return "";
     if (node.kind === "folder") return t ? t("feFolder") : "Folder";
+    if (node.kind === "shortcut") return t ? t("feShortcut") : "Shortcut";
     const kind = openKind(node);
     if (kind === "image") return t ? t("feImage") : "Image";
     if (kind === "audio") return t ? t("feAudio") : "Audio";
@@ -614,6 +615,9 @@ window.OSFS = (function () {
   function glyph(kind) {
     if (kind === "folder") {
       return `<svg class="fe-glyph" viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="14" width="32" height="20" rx="3" fill="#e6c35c"/><path d="M4 16V12c0-1.2 1-2 2.2-2h9.2L18 14h16.8c1.2 0 2.2.8 2.2 2" fill="#f0d78a"/><rect x="4" y="16" width="32" height="18" rx="3" fill="#d4b24a"/></svg>`;
+    }
+    if (kind === "shortcut") {
+      return `<svg class="fe-glyph" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="8" width="24" height="24" rx="5" fill="#008f7d"/><path d="M16 20h8M20 16v8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>`;
     }
     if (kind === "image") {
       return `<svg class="fe-glyph" viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="8" width="28" height="24" rx="3" fill="#3aa89a"/><circle cx="14" cy="16" r="3" fill="#fff"/><path d="M6 26l8-7 6 5 5-4 9 8v2a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="#fff" opacity=".9"/></svg>`;
@@ -630,9 +634,22 @@ window.OSFS = (function () {
     return `<svg class="fe-glyph" viewBox="0 0 40 40" aria-hidden="true"><path d="M12 6h12l8 8v20a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" fill="#cfd6d4"/><path d="M24 6v8h8" fill="#9aa8a4"/></svg>`;
   }
 
+  function escapeAttr(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;");
+  }
+
   function iconFor(node) {
     if (!node) return glyph("file");
     if (node.kind === "folder") return glyph("folder");
+    if (node.kind === "shortcut") {
+      if (node.icon) {
+        return `<img class="fe-glyph fe-app-icon" src="${escapeAttr(node.icon)}" alt="">`;
+      }
+      return glyph("shortcut");
+    }
     const kind = openKind(node);
     if (kind === "download") return glyph("file");
     return glyph(kind);

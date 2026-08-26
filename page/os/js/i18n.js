@@ -219,6 +219,7 @@ window.OSI18n = (function () {
       feDropHere: "Drop files to upload",
       feExpand: "Expand",
       feCollapse: "Collapse",
+      feShortcut: "Application shortcut",
     },
     pt: {
       pageTitle: "Desktop",
@@ -439,6 +440,7 @@ window.OSI18n = (function () {
       feDropHere: "Solte arquivos para enviar",
       feExpand: "Expandir",
       feCollapse: "Recolher",
+      feShortcut: "Atalho de aplicativo",
     },
     ja: {
       pageTitle: "デスクトップ",
@@ -659,6 +661,7 @@ window.OSI18n = (function () {
       feDropHere: "ファイルをドロップしてアップロード",
       feExpand: "展開",
       feCollapse: "折りたたむ",
+      feShortcut: "アプリのショートカット",
     },
   };
 

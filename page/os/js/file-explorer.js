@@ -176,17 +176,69 @@ window.OSFileExplorer = (function () {
     return items.filter((n) => inst.selected.has(n.id));
   }
 
+  async function desktopShortcuts() {
+    const state = window.OS && window.OS.state;
+    if (!state || !Array.isArray(state.desktopIcons)) return [];
+    const lang = (window.OS && window.OS.lang) || "en";
+    const now = Date.now();
+    return state.desktopIcons
+      .map((appId) => {
+        const app = window.OSCatalog.byId(appId);
+        if (!app) return null;
+        if (window.OS && !window.OS.isInstalled(appId)) return null;
+        return {
+          id: "app::" + app.id,
+          appId: app.id,
+          parentId: window.OSFS.DESKTOP_ID,
+          name: window.OSCatalog.displayName(app, lang),
+          kind: "shortcut",
+          mime: "application/x-os-shortcut",
+          size: 0,
+          createdAt: now,
+          modifiedAt: now,
+          icon: app.icon || "",
+          system: false,
+          virtual: true,
+        };
+      })
+      .filter(Boolean);
+  }
+
+  async function listFolderItems(folderId) {
+    const files = await window.OSFS.list(folderId);
+    if (folderId !== window.OSFS.DESKTOP_ID) return files;
+    const shortcuts = await desktopShortcuts();
+    const fileNames = new Set(files.map((n) => n.name.toLowerCase()));
+    const uniqueShortcuts = shortcuts.filter((s) => !fileNames.has(s.name.toLowerCase()));
+    return files.concat(uniqueShortcuts);
+  }
+
+  function findItem(inst, id) {
+    return (inst.items || []).find((n) => n.id === id) || null;
+  }
+
+  function isShortcut(node) {
+    return !!(node && node.kind === "shortcut");
+  }
+
+  function kindRank(node) {
+    if (!node) return 9;
+    if (node.kind === "folder") return 0;
+    if (node.kind === "shortcut") return 1;
+    return 2;
+  }
+
   async function renderMain(inst) {
-    const items = await window.OSFS.list(inst.cwdId);
+    const items = await listFolderItems(inst.cwdId);
     inst.items = items;
     const q = (inst.search || "").trim().toLowerCase();
     let shown = q ? items.filter((n) => n.name.toLowerCase().includes(q)) : items.slice();
     const key = inst.sortKey || "name";
     const dir = inst.sortDir === "desc" ? -1 : 1;
     shown.sort((a, b) => {
-      if (key === "name" || a.kind !== b.kind) {
-        if (a.kind !== b.kind) return a.kind === "folder" ? -1 : 1;
-      }
+      const ra = kindRank(a);
+      const rb = kindRank(b);
+      if (ra !== rb) return ra - rb;
       let av = a.name;
       let bv = b.name;
       if (key === "modified") {
@@ -196,8 +248,8 @@ window.OSFileExplorer = (function () {
         av = window.OSFS.typeLabel(a, t);
         bv = window.OSFS.typeLabel(b, t);
       } else if (key === "size") {
-        av = a.kind === "folder" ? -1 : a.size;
-        bv = b.kind === "folder" ? -1 : b.size;
+        av = a.kind === "folder" || a.kind === "shortcut" ? -1 : a.size;
+        bv = b.kind === "folder" || b.kind === "shortcut" ? -1 : b.size;
       }
       if (av < bv) return -1 * dir;
       if (av > bv) return 1 * dir;
@@ -225,9 +277,10 @@ window.OSFileExplorer = (function () {
             ${shown
               .map((n) => {
                 const sel = inst.selected.has(n.id) ? " selected" : "";
-                const date = new Date(n.modifiedAt).toLocaleString();
-                const size = n.kind === "folder" ? "" : window.OSFS.formatSize(n.size);
-                return `<tr class="fe-row${sel}${n.kind === "folder" ? " fe-drop-target" : ""}" data-id="${escapeHtml(n.id)}"${n.kind === "folder" ? ` data-drop="${escapeHtml(n.id)}"` : ""} draggable="true">
+                const date = isShortcut(n) ? "—" : new Date(n.modifiedAt).toLocaleString();
+                const size = n.kind === "folder" || isShortcut(n) ? "" : window.OSFS.formatSize(n.size);
+                const drag = isShortcut(n) ? "" : ' draggable="true"';
+                return `<tr class="fe-row${sel}${n.kind === "folder" ? " fe-drop-target" : ""}${isShortcut(n) ? " fe-shortcut" : ""}" data-id="${escapeHtml(n.id)}"${n.kind === "folder" ? ` data-drop="${escapeHtml(n.id)}"` : ""}${drag}>
                   <td>${window.OSFS.iconFor(n)}<span>${escapeHtml(n.name)}</span></td>
                   <td>${escapeHtml(date)}</td>
                   <td>${escapeHtml(window.OSFS.typeLabel(n, t))}</td>
@@ -243,7 +296,8 @@ window.OSFileExplorer = (function () {
       main.innerHTML = shown
         .map((n) => {
           const sel = inst.selected.has(n.id) ? " selected" : "";
-          return `<button type="button" class="fe-icon${sel}${n.kind === "folder" ? " fe-drop-target" : ""}" data-id="${escapeHtml(n.id)}"${n.kind === "folder" ? ` data-drop="${escapeHtml(n.id)}"` : ""} draggable="true">${window.OSFS.iconFor(n)}<span>${escapeHtml(n.name)}</span></button>`;
+          const drag = isShortcut(n) ? "" : ' draggable="true"';
+          return `<button type="button" class="fe-icon${sel}${n.kind === "folder" ? " fe-drop-target" : ""}${isShortcut(n) ? " fe-shortcut" : ""}" data-id="${escapeHtml(n.id)}"${n.kind === "folder" ? ` data-drop="${escapeHtml(n.id)}"` : ""}${drag}>${window.OSFS.iconFor(n)}<span>${escapeHtml(n.name)}</span></button>`;
         })
         .join("");
     }
@@ -300,6 +354,10 @@ window.OSFileExplorer = (function () {
 
   async function openNode(inst, node) {
     if (!node) return;
+    if (isShortcut(node)) {
+      if (node.appId) window.OSWindows.open(node.appId);
+      return;
+    }
     if (node.kind === "folder") {
       inst.selected.clear();
       await go(inst, node.id);
@@ -356,15 +414,15 @@ window.OSFileExplorer = (function () {
 
   async function showProperties(inst, node) {
     closeModal(inst);
-    const path = await window.OSFS.pathOf(node.id);
+    const path = isShortcut(node) ? "/Desktop" : await window.OSFS.pathOf(node.id);
     const rows = [
       [t("feName"), node.name],
       [t("fePath"), path],
       [t("feType"), window.OSFS.typeLabel(node, t)],
-      [t("feMime"), node.mime || "—"],
-      [t("feSize"), node.kind === "folder" ? "—" : window.OSFS.formatSize(node.size)],
-      [t("feCreated"), new Date(node.createdAt).toLocaleString()],
-      [t("feModified"), new Date(node.modifiedAt).toLocaleString()],
+      [t("feMime"), isShortcut(node) ? "—" : node.mime || "—"],
+      [t("feSize"), node.kind === "folder" || isShortcut(node) ? "—" : window.OSFS.formatSize(node.size)],
+      [t("feCreated"), isShortcut(node) ? "—" : new Date(node.createdAt).toLocaleString()],
+      [t("feModified"), isShortcut(node) ? "—" : new Date(node.modifiedAt).toLocaleString()],
     ]
       .map(([k, v]) => `<div class="fe-prop"><span>${escapeHtml(k)}</span><strong>${escapeHtml(String(v))}</strong></div>`)
       .join("");
@@ -413,8 +471,8 @@ window.OSFileExplorer = (function () {
   async function renameSelected(inst) {
     const id = [...inst.selected][0];
     if (!id) return;
-    const node = await window.OSFS.get(id);
-    if (!node || window.OSFS.isSystem(node)) return;
+    const node = findItem(inst, id) || (await window.OSFS.get(id));
+    if (!node || isShortcut(node) || window.OSFS.isSystem(node)) return;
     const name = await promptName(t("feRename"), node.name);
     if (!name) return;
     await window.OSFS.rename(id, name);
@@ -423,13 +481,23 @@ window.OSFileExplorer = (function () {
   async function deleteSelected(inst) {
     const ids = [...inst.selected];
     if (!ids.length) return;
+    const nodes = ids.map((id) => findItem(inst, id)).filter(Boolean);
+    const shortcuts = nodes.filter(isShortcut);
+    const files = nodes.filter((n) => !isShortcut(n) && !window.OSFS.isSystem(n));
+    if (!shortcuts.length && !files.length) return;
     if (!confirm(t("feConfirmDelete"))) return;
-    for (const id of ids) {
+    for (const node of shortcuts) {
+      if (node.appId && window.OS.state.desktopIcons.includes(node.appId)) {
+        window.OS.toggleDesktopIcon(node.appId);
+      }
+    }
+    for (const node of files) {
       try {
-        await window.OSFS.remove(id);
+        await window.OSFS.remove(node.id);
       } catch (_err) {}
     }
     inst.selected.clear();
+    await render(inst);
   }
 
   async function dropOn(inst, destId, event) {
@@ -473,6 +541,15 @@ window.OSFileExplorer = (function () {
       ];
     }
     const items = [{ act: "open", label: t("feOpen") }];
+    if (isShortcut(node)) {
+      items.push(
+        { sep: true },
+        { act: "delete", label: t("removeDesktop") },
+        { sep: true },
+        { act: "properties", label: t("feProperties") }
+      );
+      return items;
+    }
     if (node.kind === "file") items.push({ act: "download", label: t("feDownload") });
     items.push(
       { sep: true },
@@ -541,7 +618,10 @@ window.OSFileExplorer = (function () {
       return;
     }
     if (act === "cut" || act === "copy") {
-      const ids = [...inst.selected];
+      const ids = [...inst.selected].filter((id) => {
+        const n = findItem(inst, id);
+        return n && !isShortcut(n) && !window.OSFS.isSystem(n);
+      });
       if (ids.length) window.OSFS.setClipboard(act === "cut" ? "cut" : "copy", ids);
       return;
     }
@@ -550,6 +630,9 @@ window.OSFileExplorer = (function () {
       return;
     }
     if (act === "delete") {
+      if (node && isShortcut(node)) {
+        inst.selected = new Set([node.id]);
+      }
       await deleteSelected(inst);
       return;
     }
@@ -633,7 +716,7 @@ window.OSFileExplorer = (function () {
     root.addEventListener("dblclick", async (e) => {
       const row = itemEl(e.target);
       if (!row || !row.closest(".fe-main")) return;
-      const node = await window.OSFS.get(row.dataset.id);
+      const node = findItem(inst, row.dataset.id) || (await window.OSFS.get(row.dataset.id));
       await openNode(inst, node);
     });
 
@@ -647,7 +730,7 @@ window.OSFileExplorer = (function () {
           inst.anchorId = row.dataset.id;
           await renderMain(inst);
         }
-        const node = await window.OSFS.get(row.dataset.id);
+        const node = findItem(inst, row.dataset.id) || (await window.OSFS.get(row.dataset.id));
         window.OSStart.close();
         window.OSStart.showItems(contextItems(inst, node, false), e.clientX, e.clientY, (act) => runAct(inst, act, node));
         return;
@@ -685,7 +768,7 @@ window.OSFileExplorer = (function () {
         await deleteSelected(inst);
       } else if (e.key === "Enter") {
         const id = [...inst.selected][0];
-        if (id) await openNode(inst, await window.OSFS.get(id));
+        if (id) await openNode(inst, findItem(inst, id) || (await window.OSFS.get(id)));
       } else if (e.key === "Backspace") {
         e.preventDefault();
         await runAct(inst, "up");
@@ -713,8 +796,21 @@ window.OSFileExplorer = (function () {
     root.addEventListener("dragstart", (e) => {
       const row = itemEl(e.target);
       if (!row || !row.closest(".fe-main")) return;
+      const node = findItem(inst, row.dataset.id);
+      if (isShortcut(node)) {
+        e.preventDefault();
+        return;
+      }
       if (!inst.selected.has(row.dataset.id)) inst.selected = new Set([row.dataset.id]);
-      e.dataTransfer.setData(DRAG_MIME, JSON.stringify({ ids: [...inst.selected] }));
+      const ids = [...inst.selected].filter((id) => {
+        const n = findItem(inst, id);
+        return n && !isShortcut(n);
+      });
+      if (!ids.length) {
+        e.preventDefault();
+        return;
+      }
+      e.dataTransfer.setData(DRAG_MIME, JSON.stringify({ ids }));
       e.dataTransfer.effectAllowed = "copyMove";
     });
 
@@ -840,6 +936,12 @@ window.OSFileExplorer = (function () {
     });
   }
 
+  function refreshOpen() {
+    instances.forEach((inst) => {
+      if (inst.root && inst.root.isConnected) render(inst);
+    });
+  }
+
   window.OSFS.onChange(() => {
     instances.forEach((inst) => {
       if (inst.root && inst.root.isConnected) render(inst);
@@ -854,6 +956,7 @@ window.OSFileExplorer = (function () {
     openPath,
     openDesktopNode,
     remountOpen,
+    refreshOpen,
     promptName,
     newFolder,
     dropOn,

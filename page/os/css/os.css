@@ -1928,6 +1928,18 @@ html[data-theme="light"] .wallpaper-preview[data-preset="horizon"] {
   height: 40px;
 }
 
+.fe-icon .fe-app-icon {
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.fe-row .fe-app-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
 .fe-icon span {
   display: -webkit-box;
   -webkit-line-clamp: 2;

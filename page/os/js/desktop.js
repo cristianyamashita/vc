@@ -189,6 +189,7 @@ window.OS = (function () {
     else list.push(id);
     persistNow();
     renderDesktop();
+    if (window.OSFileExplorer && window.OSFileExplorer.refreshOpen) window.OSFileExplorer.refreshOpen();
   }
 
   function toggleInstalled(id) {
