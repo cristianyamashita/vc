@@ -50,6 +50,30 @@ window.OSCatalog = (function () {
     }
   },
   {
+    "id": "sheets",
+    "href": "os/app/sheets/index.html",
+    "icon": "../assets/icons/svg/os-sheets.svg",
+    "kind": "native",
+    "uninstallable": false,
+    "defaultInstalled": true,
+    "channel": "stable",
+    "tag": {
+      "en": "System",
+      "pt": "Sistema",
+      "ja": "システム"
+    },
+    "name": {
+      "en": "Sheets",
+      "pt": "Planilhas",
+      "ja": "表計算"
+    },
+    "desc": {
+      "en": "Spreadsheet with multiple sheets, formulas, and Excel-style references.",
+      "pt": "Planilha com várias abas, fórmulas e referências no estilo Excel.",
+      "ja": "複数シート、数式、Excel 風の参照に対応した表計算アプリ。"
+    }
+  },
+  {
     "id": "mobile-ar_object_scanner",
     "href": "mobile/ar_object_scanner.html",
     "icon": "../assets/icons/svg/mobile-ar_object_scanner.svg",

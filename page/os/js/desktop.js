@@ -55,8 +55,19 @@ window.OS = (function () {
     return window.OSState.write(api.state);
   }
 
+  function notifyNativeFrames() {
+    document.querySelectorAll(".os-window iframe.native-frame").forEach((frame) => {
+      try {
+        if (frame.contentWindow) {
+          frame.contentWindow.postMessage({ type: "os-host-sync" }, location.origin);
+        }
+      } catch (_err) {}
+    });
+  }
+
   function refreshIframes() {
     document.querySelectorAll(".os-window iframe").forEach((frame) => {
+      if (frame.classList.contains("native-frame")) return;
       const src = frame.getAttribute("src");
       if (src) frame.src = src;
     });
@@ -143,6 +154,7 @@ window.OS = (function () {
     localStorage.setItem("app_theme", api.theme);
     persistNow();
     applyWallpaper();
+    notifyNativeFrames();
     refreshIframes();
   }
 
@@ -291,14 +303,76 @@ window.OS = (function () {
     if (window.OSStart.isOpen()) window.OSStart.render();
     window.OSSettings.remountOpen();
     if (window.OSAppBuilder) window.OSAppBuilder.remountOpen();
+    notifyNativeFrames();
     document.getElementById("start-btn").setAttribute("aria-label", window.OSI18n.t("start"));
     document.getElementById("start-btn").setAttribute("title", window.OSI18n.t("start"));
+    syncFullscreenButton();
+  }
+
+  function pad2(n) {
+    return String(n).padStart(2, "0");
   }
 
   function tickClock() {
     const el = document.getElementById("clock");
-    const locale = api.lang === "ja" ? "ja-JP" : api.lang === "pt" ? "pt-BR" : "en-US";
-    el.textContent = new Date().toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
+    const now = new Date();
+    const stamp =
+      now.getFullYear() +
+      "-" +
+      pad2(now.getMonth() + 1) +
+      "-" +
+      pad2(now.getDate()) +
+      " " +
+      pad2(now.getHours()) +
+      ":" +
+      pad2(now.getMinutes());
+    el.textContent = stamp;
+  }
+
+  function isFullscreen() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+
+  function fullscreenEnterIcon() {
+    return `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M3 6V3h3M13 6V3H10M3 10v3h3M13 10v3h-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/>
+    </svg>`;
+  }
+
+  function fullscreenExitIcon() {
+    return `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M6 3v3H3M10 3v3h3M6 13v-3H3M10 13v-3h3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/>
+    </svg>`;
+  }
+
+  function syncFullscreenButton() {
+    const btn = document.getElementById("tray-fullscreen");
+    if (!btn) return;
+    const on = isFullscreen();
+    const key = on ? "exitFullscreen" : "enterFullscreen";
+    const label = window.OSI18n.t(key);
+    btn.setAttribute("aria-label", label);
+    btn.setAttribute("title", label);
+    btn.setAttribute("data-i18n-aria", key);
+    btn.setAttribute("data-i18n-title", key);
+    btn.classList.toggle("active", on);
+    btn.innerHTML = on ? fullscreenExitIcon() : fullscreenEnterIcon();
+  }
+
+  async function toggleFullscreen() {
+    try {
+      if (isFullscreen()) {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) await exit.call(document);
+      } else {
+        const root = document.documentElement;
+        const enter = root.requestFullscreen || root.webkitRequestFullscreen;
+        if (enter) await enter.call(root);
+      }
+    } catch (_err) {
+      /* user cancelled or the browser blocked fullscreen */
+    }
+    syncFullscreenButton();
   }
 
   function bindUi() {
@@ -326,6 +400,11 @@ window.OS = (function () {
       const btn = e.target.closest("[data-task-id]");
       if (btn) window.OSWindows.toggleTask(btn.dataset.taskId);
     });
+    document.getElementById("tray-fullscreen").addEventListener("click", () => {
+      toggleFullscreen();
+    });
+    document.addEventListener("fullscreenchange", syncFullscreenButton);
+    document.addEventListener("webkitfullscreenchange", syncFullscreenButton);
   }
 
   async function boot() {

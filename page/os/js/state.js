@@ -33,7 +33,7 @@ window.OSState = (function () {
       username: "User",
       installed,
       favorites: [...window.OSCatalog.DEFAULT_INSTALLED],
-      desktopIcons: ["app-builder", ...window.OSCatalog.DEFAULT_INSTALLED],
+      desktopIcons: ["sheets", "app-builder", ...window.OSCatalog.DEFAULT_INSTALLED],
       windows: [],
       placements: {},
       wallpaperId: "bloom",

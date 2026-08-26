@@ -208,6 +208,22 @@ def main() -> None:
                 "ja": "URLまたは単一のHTMLページからデスクトップアプリを作成します。",
             },
         },
+        {
+            "id": "sheets",
+            "href": "os/app/sheets/index.html",
+            "icon": "../assets/icons/svg/os-sheets.svg",
+            "kind": "native",
+            "uninstallable": False,
+            "defaultInstalled": True,
+            "channel": "stable",
+            "tag": {"en": "System", "pt": "Sistema", "ja": "システム"},
+            "name": {"en": "Sheets", "pt": "Planilhas", "ja": "表計算"},
+            "desc": {
+                "en": "Spreadsheet with multiple sheets, formulas, and Excel-style references.",
+                "pt": "Planilha com várias abas, fórmulas e referências no estilo Excel.",
+                "ja": "複数シート、数式、Excel 風の参照に対応した表計算アプリ。",
+            },
+        },
     ]
     for card in cards:
         slug = href_to_slug(card["href"])

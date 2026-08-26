@@ -282,7 +282,17 @@ window.OSWindows = (function () {
     `;
     el.querySelector(".titlebar-title").textContent = name;
     const body = el.querySelector(".os-window-body");
-    if (app.kind === "native") {
+    if (app.kind === "native" && app.href) {
+      const iframe = document.createElement("iframe");
+      iframe.className = "native-frame";
+      iframe.src = window.OSCatalog.resolveHref(app);
+      iframe.title = name;
+      iframe.setAttribute(
+        "allow",
+        "camera; microphone; fullscreen; clipboard-read; clipboard-write; autoplay"
+      );
+      body.appendChild(iframe);
+    } else if (app.kind === "native") {
       const root = document.createElement("div");
       root.className = "native-root";
       body.appendChild(root);
@@ -502,7 +512,7 @@ window.OSWindows = (function () {
     windows.set(id, win);
     bindWindow(win);
     applyRect(win);
-    if (app.kind === "native") mountNative(win);
+    if (app.kind === "native" && !app.href) mountNative(win);
     setFocused(id);
     persist();
     return win;
