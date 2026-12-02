@@ -365,6 +365,7 @@
       <p data-i18n="helpVars"></p>
       <h3 data-i18n="helpTextTitle">Text and result</h3>
       <p data-i18n="helpText"></p>
+      <p data-i18n="helpSourceAssignment"></p>
       <h3 data-i18n="helpNotesTitle">Notes</h3>
       <p data-i18n="helpNotes"></p>
       <h3 data-i18n="helpAffixTitle">Prefix and suffix</h3>
@@ -486,6 +487,7 @@
         helpVars: 'Each line is name: value. The name is the text before the first colon. Everything after that colon until # is the value; after # is a comment. Lines that start with # are comments. Names may point at other names with @. Each value is substituted for up to 5 passes, and text inserted by one pass is expanded on the next. A cycle stops after the fifth pass.',
         helpTextTitle: 'Text and result',
         helpText: 'On the left, @name is replaced on the right using the expanded variables. A line whose first visible character is #, and a blank line, stay on the left only and do not receive a prefix or suffix. Scrolling one pane follows the matching line in the other, and the current left line is highlighted on the right. Word wrap is on by default for every pane; turn it off next to Duplicate to keep one line per row.',
+        helpSourceAssignment: 'Write ::{name}: new value on its own line in Text to set the value for the lines below it. References to that variable update in other variables, prefixes, and suffixes. The assignment line stays in Text only. As in Variables, # starts a comment in the value.',
         helpNotesTitle: 'Notes',
         helpNotes: 'The bottom pane stores reference text for the file and is not expanded. Drag the bars between the three rows to change their height; each row can shrink to about one line.',
         helpAffixTitle: 'Prefix and suffix',
@@ -551,6 +553,7 @@
         helpVars: 'Cada linha é nome: valor. O nome é o texto antes do primeiro dois-pontos. O que vem depois até # é o valor; depois de # é comentário. Linhas que começam com # são comentários. Nomes podem apontar para outros com @. Cada valor é substituído em até 5 passagens, e o texto inserido numa passagem é expandido na seguinte. Um ciclo para na quinta passagem.',
         helpTextTitle: 'Texto e resultado',
         helpText: 'À esquerda, @nome é trocado à direita pelas variáveis já expandidas. Uma linha cujo primeiro caractere visível é #, e uma linha em branco, ficam só à esquerda e não recebem prefixo nem sufixo. Rolar um painel acompanha a linha correspondente no outro, e a linha atual da esquerda é destacada à direita. A quebra de linha vem ligada em todas as caixas; desligue ao lado de Duplicar para manter uma linha por linha.',
+        helpSourceAssignment: 'Escreva ::{nome}: novo valor em uma linha separada no Texto para definir o valor a partir da linha seguinte. A mudança também vale para referências em outras variáveis, no prefixo e no sufixo. A linha de atribuição fica só no Texto. Como no campo Variáveis, # inicia um comentário no valor.',
         helpNotesTitle: 'Anotações',
         helpNotes: 'A faixa de baixo guarda texto de referência do arquivo e não é expandida. Arraste as barras entre as três faixas para mudar a altura; cada uma pode encolher até cerca de uma linha.',
         helpAffixTitle: 'Prefixo e sufixo',
@@ -616,6 +619,7 @@
         helpVars: '各行は 名前: 値 です。名前は最初のコロンより前、値はそのコロンから # の直前まで、# の後はコメントです。# で始まる行はコメントです。名前は @ で他の名前を参照できます。各値は最大 5 回まで置換され、ある回で挿入されたテキストは次の回で展開されます。循環は 5 回目で止まります。',
         helpTextTitle: 'テキストと結果',
         helpText: '左側の @名前 は、展開済みの変数で右側に置換されます。先頭の見える文字が # の行と空行は左だけに残り、接頭も接尾も付きません。一方をスクロールすると対応する行が他方について動き、左の現在行が右で強調されます。折り返しはすべての欄で最初からオンです。複製の横でオフにすると 1 行がそのまま 1 行になります。',
+        helpSourceAssignment: 'テキスト欄の独立した行に ::{名前}: 新しい値 と書くと、次の行からその値が使われます。この変数を参照している他の変数や接頭・接尾にも反映されます。代入行はテキスト欄にのみ残ります。変数欄と同じく、値に含まれる # 以降はコメントです。',
         helpNotesTitle: 'メモ',
         helpNotes: '一番下の欄はファイルの参考テキストで、展開されません。3 つの行の間のバーをドラッグして高さを変えられます。各行はおよそ 1 行まで縮められます。',
         helpAffixTitle: '接頭と接尾',
@@ -712,24 +716,36 @@
     });
 
     const isCommentLine = (line) => line.trimStart().startsWith('#');
-    const isBlankLine = (line) => !String(line).trim();
-    const isSkippedSourceLine = (line) => isCommentLine(line) || isBlankLine(line);
+    const isNonContentLine = (line) => !line.trim() || isCommentLine(line);
 
-    const parseVariableLine = (line) => {
-      if (!line.trim() || isCommentLine(line)) return null;
-      const colon = line.indexOf(':');
-      if (colon === -1) return null;
-      const name = line.slice(0, colon).trim();
-      if (!name) return null;
+    const parseVariableValue = (line, colon) => {
       const rest = line.slice(colon + 1);
       const hash = rest.indexOf('#');
       const rawValue = hash === -1 ? rest : rest.slice(0, hash);
       const comment = hash === -1 ? '' : rest.slice(hash);
-      return { name, rawValue, value: rawValue.trim(), comment, colon };
+      return { rawValue, value: rawValue.trim(), comment, colon };
     };
 
+    const parseVariableLine = (line) => {
+      if (isNonContentLine(line)) return null;
+      const colon = line.indexOf(':');
+      if (colon === -1) return null;
+      const name = line.slice(0, colon).trim();
+      if (!name) return null;
+      return { name, ...parseVariableValue(line, colon) };
+    };
+
+    const parseSourceAssignment = (line) => {
+      const match = /^\s*::\{([^}:]+)\}\s*:/.exec(line);
+      const name = match?.[1].trim();
+      if (!name) return null;
+      return { name, ...parseVariableValue(line, match[0].length - 1) };
+    };
+
+    const isSkippedSourceLine = (line) => isNonContentLine(line) || Boolean(parseSourceAssignment(line));
+
     const parseVariables = (text) => {
-      const raw = {};
+      const raw = Object.create(null);
       String(text || '').split('\n').forEach((line) => {
         const parsed = parseVariableLine(line);
         if (parsed) raw[parsed.name] = parsed.value;
@@ -761,11 +777,10 @@
 
     const EXPAND_PASSES = 5;
 
-    const expandVariables = (text) => {
-      const raw = parseVariables(text);
-      let current = { ...raw };
+    const expandVariables = (raw) => {
+      let current = raw;
       for (let pass = 1; pass <= EXPAND_PASSES; pass += 1) {
-        const next = {};
+        const next = Object.create(null);
         Object.keys(raw).forEach((name) => {
           next[name] = applyVars(raw[name], current);
         });
@@ -774,17 +789,28 @@
       return current;
     };
 
-    const expandSourceLines = (source, expanded) => {
-      return String(source || '').split('\n').filter((line) => !isSkippedSourceLine(line)).map((line) => applyVars(line, expanded));
-    };
-
     const buildResult = (file) => {
-      const expanded = expandVariables(file.variables || '');
-      const lines = expandSourceLines(file.source || '', expanded);
-      if (!lines.length) return '';
-      const prefix = applyVars(file.resultPrefix || '', expanded);
-      const suffix = applyVars(file.resultSuffix || '', expanded);
-      return lines.map((line) => prefix + line + suffix).join('\n');
+      const raw = parseVariables(file.variables);
+      const lines = [];
+      let expanded = null;
+      let prefix = '';
+      let suffix = '';
+      for (const line of String(file.source || '').split('\n')) {
+        if (isNonContentLine(line)) continue;
+        const assignment = parseSourceAssignment(line);
+        if (assignment) {
+          raw[assignment.name] = assignment.value;
+          expanded = null;
+          continue;
+        }
+        if (!expanded) {
+          expanded = expandVariables(raw);
+          prefix = applyVars(file.resultPrefix || '', expanded);
+          suffix = applyVars(file.resultSuffix || '', expanded);
+        }
+        lines.push(prefix + applyVars(line, expanded) + suffix);
+      }
+      return lines.join('\n');
     };
 
     const filterLines = (text, query) => {
