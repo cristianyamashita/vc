@@ -162,6 +162,8 @@
     .text-color-viewport {
       position: absolute; top: 0; left: 0; overflow: hidden; pointer-events: none; user-select: none;
     }
+    .line-measure { position: fixed; top: 0; left: 0; height: 0; overflow: hidden; visibility: hidden; }
+    .line-measure > div { min-height: var(--line-h); }
     #result-colors { color: var(--muted); }
     .text-colors .variable-color { color: #202824; background: var(--variable-color); border-radius: 2px; }
     .text-color-viewport.composing { visibility: hidden; }
@@ -448,6 +450,7 @@
   </dialog>
 
   <div class="toast" id="toast"></div>
+  <div class="text-colors line-measure" id="line-measure" aria-hidden="true"></div>
 
   <script>
     const i18n = {
@@ -663,8 +666,8 @@
     let currentLanguage = localStorage.getItem('app_lang') || 'en';
     let currentTheme = localStorage.getItem('app_theme') || 'dark';
     let saveTimeout = null;
-    let syncingScroll = false;
     let fullResult = '';
+    let resultSourceRows = [];
     let toastTimer = null;
 
     const state = {
@@ -763,8 +766,6 @@
       return { name, ...parseVariableValue(line, match[0].length - 1) };
     };
 
-    const isSkippedSourceLine = (line) => isNonContentLine(line) || Boolean(parseSourceAssignment(line));
-
     const VARIABLE_PASTELS = Array.from({ length: 50 }, (_, index) => {
       const hue = Math.round(index * 137.508) % 360;
       const lightness = [83, 76, 90, 80, 87][Math.floor(index / 10)];
@@ -845,11 +846,12 @@
     const buildResult = (file, { values: raw, colors }) => {
       const lines = [];
       const ranges = [];
+      const sourceRows = [];
       let offset = 0;
       let expanded = null;
       let prefix;
       let suffix;
-      for (const line of String(file.source || '').split('\n')) {
+      for (const [sourceRow, line] of String(file.source || '').split('\n').entries()) {
         if (isNonContentLine(line)) continue;
         const assignment = parseSourceAssignment(line);
         if (assignment) {
@@ -869,20 +871,22 @@
         for (const range of suffix.ranges) ranges.push(offsetRange(range, offset + withPrefix.length));
         const rendered = withPrefix + suffix.text;
         lines.push(rendered);
+        for (const _ of rendered.split('\n')) sourceRows.push(sourceRow);
         offset += rendered.length + 1;
       }
-      return { text: lines.join('\n'), ranges };
+      return { text: lines.join('\n'), ranges, sourceRows };
     };
 
-    const filterColoredText = ({ text, ranges }, query) => {
-      if (!query) return { text, ranges };
+    const filterColoredText = ({ text, ranges, sourceRows }, query) => {
+      if (!query) return { text, ranges, sourceRows };
       const q = query.toLowerCase();
       const visibleLines = [];
       const visibleRanges = [];
+      const visibleSourceRows = [];
       let offset = 0;
       let visibleOffset = 0;
       let rangeIndex = 0;
-      for (const line of text.split('\n')) {
+      for (const [index, line] of text.split('\n').entries()) {
         const shown = line.toLowerCase().includes(q);
         const end = offset + line.length;
         // Variable values are parsed one line at a time, so ranges cannot cross line breaks.
@@ -892,42 +896,12 @@
         }
         if (shown) {
           visibleLines.push(line);
+          if (sourceRows) visibleSourceRows.push(sourceRows[index]);
           visibleOffset += line.length + 1;
         }
         offset = end + 1;
       }
-      return { text: visibleLines.join('\n'), ranges: visibleRanges };
-    };
-
-    const sourceLineToResultLine = (sourceLines, sourceIndex) => {
-      if (sourceIndex < 0 || sourceIndex >= sourceLines.length || isSkippedSourceLine(sourceLines[sourceIndex])) return -1;
-      let resultIdx = 0;
-      for (let i = 0; i < sourceIndex; i += 1) {
-        if (!isSkippedSourceLine(sourceLines[i])) resultIdx += 1;
-      }
-      return resultIdx;
-    };
-
-    const resultLineToSourceLine = (sourceLines, resultIndex) => {
-      let resultIdx = 0;
-      for (let i = 0; i < sourceLines.length; i += 1) {
-        if (isSkippedSourceLine(sourceLines[i])) continue;
-        if (resultIdx === resultIndex) return i;
-        resultIdx += 1;
-      }
-      return -1;
-    };
-
-    const displayedIndex = (lines, index, query) => {
-      if (index < 0 || index >= lines.length) return -1;
-      if (!query) return index;
-      const q = query.toLowerCase();
-      if (!lines[index].toLowerCase().includes(q)) return -1;
-      let shown = 0;
-      for (let i = 0; i < index; i += 1) {
-        if (lines[i].toLowerCase().includes(q)) shown += 1;
-      }
-      return shown;
+      return { text: visibleLines.join('\n'), ranges: visibleRanges, sourceRows: visibleSourceRows };
     };
 
     const replaceInVariables = (text, find, replace, mode) => {
@@ -1093,12 +1067,10 @@
       viewport.style.width = `${clientWidth}px`;
       viewport.style.height = `${clientHeight}px`;
       const layer = viewport.firstElementChild;
-      layer.style.paddingTop = textarea.style.paddingTop;
       layer.style.transform = `translate(${-scrollLeft}px, ${-scrollTop}px)`;
     };
 
-    const renderColorLayer = (textarea, content, colors, query) => {
-      const { text, ranges } = filterColoredText(content, query);
+    const renderColorLayer = (textarea, { text, ranges }, colors) => {
       if (textarea.value !== text) textarea.value = text;
       const viewport = textarea.previousElementSibling;
       const layer = viewport.firstElementChild;
@@ -1123,149 +1095,139 @@
       syncColorLayer(textarea);
     };
 
-    const baseTaPad = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ta-pad')) || 8;
+    const lineLayouts = new WeakMap();
+    const paneScrollPositions = new WeakMap();
 
-    const lineBox = (ta) => {
-      const cs = getComputedStyle(ta);
-      const pad = parseFloat(cs.paddingTop) || 0;
-      const padB = parseFloat(cs.paddingBottom) || 0;
-      const cssH = parseFloat(cs.lineHeight) || 18;
-      if (ta.wrap === 'off' && ta.scrollHeight > ta.clientHeight + 1) {
-        const lines = String(ta.value).split('\n').length;
-        if (lines > 1) {
-          const lineH = (ta.scrollHeight - pad - padB) / lines;
-          if (lineH > 8 && lineH < 80) return { lineH, pad };
+    const lineOffsets = (textarea) => {
+      const { value, clientWidth, wrap } = textarea;
+      const cached = lineLayouts.get(textarea);
+      if (cached && cached.value === value && cached.clientWidth === clientWidth && cached.wrap === wrap) {
+        return cached.offsets;
+      }
+      const style = getComputedStyle(textarea);
+      const lineHeight = parseFloat(style.lineHeight);
+      const lines = value.split('\n');
+      const offsets = [parseFloat(style.paddingTop)];
+      const unwrappedHeight = offsets[0] + lines.length * lineHeight + parseFloat(style.paddingBottom);
+      if (wrap === 'off' || !clientWidth || textarea.scrollHeight <= unwrappedHeight) {
+        for (const _ of lines) offsets.push(offsets[offsets.length - 1] + lineHeight);
+      } else {
+        // Use the textarea font and content width to include soft-wrapped rows.
+        const fragment = document.createDocumentFragment();
+        for (const line of lines) {
+          const row = document.createElement('div');
+          row.textContent = line;
+          fragment.append(row);
         }
+        lineMeasure.style.width = `${clientWidth}px`;
+        lineMeasure.replaceChildren(fragment);
+        for (const row of lineMeasure.children) offsets.push(offsets[offsets.length - 1] + row.getBoundingClientRect().height);
+        lineMeasure.replaceChildren();
       }
-      return { lineH: cssH, pad };
+      lineLayouts.set(textarea, { value, clientWidth, wrap, offsets });
+      return offsets;
     };
 
-    const caretLine = (ta) => ta.value.slice(0, ta.selectionStart).split('\n').length - 1;
-
-    const topLine = (ta, lineH) => Math.max(0, Math.floor(ta.scrollTop / lineH));
-
-    const nearestMappedSourceLine = (sourceLines, startIndex, direction) => {
-      let i = startIndex;
-      while (i >= 0 && i < sourceLines.length) {
-        if (!isSkippedSourceLine(sourceLines[i])) return i;
-        i += direction;
+    const firstAtOrAfter = (values, value) => {
+      let start = 0;
+      let end = values.length;
+      while (start < end) {
+        const mid = Math.floor((start + end) / 2);
+        if (values[mid] < value) start = mid + 1;
+        else end = mid;
       }
-      return -1;
+      return start;
     };
+
+    const visibleRow = (textarea) => {
+      const offsets = lineOffsets(textarea);
+      const top = Math.max(0, textarea.scrollTop) + offsets[0];
+      const next = firstAtOrAfter(offsets, top);
+      const row = Math.min(offsets.length - 2, offsets[next] === top ? next : next - 1);
+      const fraction = Math.min(1, (top - offsets[row]) / (offsets[row + 1] - offsets[row]));
+      return { row, fraction };
+    };
+
+    const setPaneScroll = (textarea, top) => {
+      if (Math.abs(textarea.scrollTop - top) > 0.5) textarea.scrollTop = top;
+      // The browser dispatches scroll later, after this assignment has finished.
+      paneScrollPositions.set(textarea, textarea.scrollTop);
+    };
+
+    const scrollToRow = (textarea, row, fraction) => {
+      const offsets = lineOffsets(textarea);
+      if (row >= offsets.length - 1) return;
+      const height = offsets[row + 1] - offsets[row];
+      setPaneScroll(textarea, offsets[row] - offsets[0] + fraction * height);
+    };
+
+    const syncOtherPane = (textarea) => {
+      if (!resultSourceRows.length || !textarea.clientHeight) return;
+      const { row, fraction } = visibleRow(textarea);
+      if (textarea === resultTa) {
+        const sourceRow = resultSourceRows[row];
+        if (sourceRow !== undefined) scrollToRow(sourceTa, sourceRow, fraction);
+        return;
+      }
+      const resultRow = Math.min(firstAtOrAfter(resultSourceRows, row), resultSourceRows.length - 1);
+      scrollToRow(resultTa, resultRow, resultSourceRows[resultRow] === row ? fraction : 0);
+    };
+
+    const caretRow = () => sourceTa.value.slice(0, sourceTa.selectionStart).split('\n').length - 1;
 
     const updateHighlight = () => {
-      const file = currentFile();
-      if (!file) {
-        resultHl.hidden = true;
-        return;
-      }
       syncColorLayer(resultTa);
-      const { lineH, pad } = lineBox(resultTa);
-      const sourceLines = sourceTa.value.split('\n');
-      const resultLines = fullResult ? fullResult.split('\n') : [];
-      const mapped = sourceLineToResultLine(sourceLines, caretLine(sourceTa));
-      const shown = displayedIndex(resultLines, mapped, filterQuery());
-      if (shown < 0) {
+      const row = resultSourceRows.indexOf(caretRow());
+      if (row < 0 || !currentFile()) {
         resultHl.hidden = true;
         return;
       }
-      const top = pad + shown * lineH - resultTa.scrollTop;
-      const viewH = resultTa.clientHeight;
-      if (top + lineH <= 0 || top >= viewH) {
-        resultHl.hidden = true;
-        return;
-      }
-      resultHl.hidden = false;
-      resultHl.style.height = `${lineH}px`;
+      const offsets = lineOffsets(resultTa);
+      const top = offsets[row] - resultTa.scrollTop;
+      const height = offsets[row + 1] - offsets[row];
+      resultHl.hidden = top + height <= 0 || top >= resultTa.clientHeight;
+      resultHl.style.height = `${height}px`;
       resultHl.style.top = `${top}px`;
     };
 
-    const setResultScrollFromSource = () => {
-      const src = lineBox(sourceTa);
-      const res = lineBox(resultTa);
-      const sourceLines = sourceTa.value.split('\n');
-      const resultLines = fullResult ? fullResult.split('\n') : [];
-      const caret = caretLine(sourceTa);
-      let anchor = caret;
-      let mapped = sourceLineToResultLine(sourceLines, anchor);
-      if (mapped < 0) {
-        anchor = nearestMappedSourceLine(sourceLines, topLine(sourceTa, src.lineH), 1);
-        if (anchor < 0) anchor = nearestMappedSourceLine(sourceLines, topLine(sourceTa, src.lineH), -1);
-        if (anchor < 0) return;
-        mapped = sourceLineToResultLine(sourceLines, anchor);
+    const revealResultForCaret = () => {
+      const sourceRow = caretRow();
+      const resultRow = resultSourceRows.indexOf(sourceRow);
+      if (resultRow < 0) return;
+      const sourceOffsets = lineOffsets(sourceTa);
+      const sourceTop = sourceOffsets[sourceRow] - sourceTa.scrollTop;
+      if (sourceOffsets[sourceRow + 1] <= sourceTa.scrollTop || sourceTop >= sourceTa.clientHeight) return;
+      const resultOffsets = lineOffsets(resultTa);
+      if (resultOffsets[resultRow + 1] <= resultTa.scrollTop || resultOffsets[resultRow] >= resultTa.scrollTop + resultTa.clientHeight) {
+        setPaneScroll(resultTa, resultOffsets[resultRow] - Math.max(resultOffsets[0], sourceTop));
       }
-      const shown = displayedIndex(resultLines, mapped, filterQuery());
-      if (shown < 0) {
-        resultTa.style.paddingTop = '';
-        return;
-      }
-      const visual = src.pad + anchor * src.lineH - sourceTa.scrollTop;
-      const wanted = baseTaPad() + shown * res.lineH - visual;
-      if (wanted < -0.5) {
-        resultTa.style.paddingTop = `${baseTaPad() - wanted}px`;
-        if (resultTa.scrollTop !== 0) resultTa.scrollTop = 0;
-        return;
-      }
-      if (resultTa.style.paddingTop) resultTa.style.paddingTop = '';
-      const max = Math.max(0, resultTa.scrollHeight - resultTa.clientHeight);
-      const next = Math.min(max, Math.max(0, wanted));
-      if (Math.abs(resultTa.scrollTop - next) > 0.5) resultTa.scrollTop = next;
-    };
-
-    const setSourceScrollFromResult = () => {
-      const srcBox = lineBox(sourceTa);
-      const resBox = lineBox(resultTa);
-      const lineH = resBox.lineH;
-      const sourceLines = sourceTa.value.split('\n');
-      const resultLines = fullResult ? fullResult.split('\n') : [];
-      const query = filterQuery();
-      const lastDisplayedLine = resultTa.value.split('\n').length - 1;
-      const vis = Math.min(topLine(resultTa, lineH), lastDisplayedLine);
-      let resultIdx = vis;
-      if (query) {
-        let count = 0;
-        resultIdx = -1;
-        const q = query.toLowerCase();
-        for (let i = 0; i < resultLines.length; i += 1) {
-          if (resultLines[i].toLowerCase().includes(q)) {
-            if (count === vis) { resultIdx = i; break; }
-            count += 1;
-          }
-        }
-      }
-      const srcLine = resultLineToSourceLine(sourceLines, resultIdx);
-      if (srcLine < 0) return;
-      const visual = resBox.pad + vis * resBox.lineH - resultTa.scrollTop;
-      const max = Math.max(0, sourceTa.scrollHeight - sourceTa.clientHeight);
-      const next = Math.min(max, Math.max(0, srcBox.pad + srcLine * srcBox.lineH - visual));
-      if (Math.abs(sourceTa.scrollTop - next) > 0.5) sourceTa.scrollTop = next;
     };
 
     const renderPreview = (file) => {
       const query = filterQuery();
       const variables = parseVariables(String(file.variables || ''));
       const result = buildResult(file, variables);
+      const visibleResult = filterColoredText(result, query);
       fullResult = result.text;
+      resultSourceRows = visibleResult.sourceRows;
       varsTa.readOnly = Boolean(query);
-      renderColorLayer(varsTa, variables, variables.colors, query);
-      renderColorLayer(resultTa, result, variables.colors, query);
+      renderColorLayer(varsTa, filterColoredText(variables, query), variables.colors);
+      const resultTop = resultTa.scrollTop;
+      renderColorLayer(resultTa, visibleResult, variables.colors);
+      setPaneScroll(resultTa, resultTop);
     };
 
     const renderOutput = () => {
       const file = currentFile();
       renderPreview(file || {});
       if (!file) {
-        resultTa.style.paddingTop = '';
         resultHl.hidden = true;
         return;
       }
-      sourceTa.value = file.source || '';
+      if (sourceTa.value !== (file.source || '')) sourceTa.value = file.source || '';
       notesTa.value = file.notes || '';
-      if (!syncingScroll) {
-        syncingScroll = true;
-        setResultScrollFromSource();
-        syncingScroll = false;
-      }
+      setPaneScroll(sourceTa, sourceTa.scrollTop);
+      syncOtherPane(sourceTa);
       updateHighlight();
     };
 
@@ -1358,6 +1320,7 @@
         emptyState.hidden = false;
         editor.hidden = true;
         fullResult = '';
+        resultSourceRows = [];
         return;
       }
       emptyState.hidden = true;
@@ -1689,10 +1652,20 @@
       try {
         await navigator.clipboard.writeText(text);
       } catch (e) {
-        resultTa.value = text;
-        resultTa.select();
-        document.execCommand('copy');
-        renderOutput();
+        const active = document.activeElement;
+        const field = document.createElement('textarea');
+        field.value = text;
+        field.readOnly = true;
+        field.tabIndex = -1;
+        field.style.cssText = 'position: fixed; top: 0; left: 0; opacity: 0; pointer-events: none;';
+        document.body.append(field);
+        field.select();
+        try {
+          document.execCommand('copy');
+        } finally {
+          field.remove();
+          active?.focus({ preventScroll: true });
+        }
       }
       showToast(t('copied'));
     };
@@ -1745,6 +1718,7 @@
     const notesTa = document.getElementById('notes-ta');
     const resultTa = document.getElementById('result-ta');
     const resultHl = document.getElementById('result-hl');
+    const lineMeasure = document.getElementById('line-measure');
     const helpDialog = document.getElementById('help-dialog');
     const replaceDialog = document.getElementById('replace-dialog');
     const affixDialog = document.getElementById('affix-dialog');
@@ -1756,6 +1730,7 @@
     let wrapOn = localStorage.getItem('text_fill_wrap') !== '0';
 
     const applyWrap = (on) => {
+      const anchor = currentFile() ? visibleRow(sourceTa) : null;
       wrapOn = on;
       document.documentElement.classList.toggle('wrap-off', !on);
       document.querySelectorAll('textarea.editor-ta').forEach((ta) => {
@@ -1763,6 +1738,10 @@
       });
       wrapBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
       localStorage.setItem('text_fill_wrap', on ? '1' : '0');
+      if (anchor) {
+        scrollToRow(sourceTa, anchor.row, anchor.fraction);
+        syncOtherPane(sourceTa);
+      }
       syncColorLayer(varsTa);
       updateHighlight();
     };
@@ -1865,27 +1844,19 @@
       });
       ['keyup', 'click', 'select'].forEach((evt) => {
         sourceTa.addEventListener(evt, () => {
-          if (syncingScroll) return;
-          syncingScroll = true;
-          setResultScrollFromSource();
+          revealResultForCaret();
           updateHighlight();
-          syncingScroll = false;
         });
       });
-      sourceTa.addEventListener('scroll', () => {
-        if (syncingScroll) return;
-        syncingScroll = true;
-        setResultScrollFromSource();
-        updateHighlight();
-        syncingScroll = false;
-      });
-      resultTa.addEventListener('scroll', () => {
-        if (syncingScroll) return;
-        syncingScroll = true;
-        setSourceScrollFromResult();
-        updateHighlight();
-        syncingScroll = false;
-      });
+      for (const pane of [sourceTa, resultTa]) {
+        pane.addEventListener('scroll', () => {
+          if (paneScrollPositions.get(pane) !== pane.scrollTop) {
+            paneScrollPositions.set(pane, pane.scrollTop);
+            syncOtherPane(pane);
+          }
+          updateHighlight();
+        });
+      }
       setupCollapse();
       setupRowResize();
       setupColorLayers();
