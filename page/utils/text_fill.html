@@ -143,18 +143,33 @@
     .pane-head .btn { height: 24px; padding: 0 8px; font-size: 12px; }
     .split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-height: 0; }
     .ta-wrap { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+    textarea.editor-ta, .text-colors {
+      padding: var(--ta-pad);
+      font-family: var(--mono); font-size: 13px; line-height: var(--line-h);
+      white-space: pre-wrap; overflow-wrap: anywhere;
+    }
     textarea.editor-ta {
       position: relative; z-index: 1; width: 100%; height: 100%; border: 0; resize: none;
-      padding: var(--ta-pad); background: transparent; color: var(--text);
-      font-family: var(--mono); font-size: 13px; line-height: var(--line-h);
-      white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto;
+      background: transparent; color: var(--text); overflow: auto;
     }
-    html.wrap-off textarea.editor-ta { white-space: pre; overflow-wrap: normal; }
+    html.wrap-off :is(textarea.editor-ta, .text-colors) { white-space: pre; overflow-wrap: normal; }
     textarea.editor-ta[readonly] { color: var(--muted); }
     #result-ta { cursor: default; }
     .line-hl {
       position: absolute; left: 0; right: 0; height: var(--line-h);
       background: var(--accent-soft); pointer-events: none; z-index: 0;
+    }
+    .text-color-viewport {
+      position: absolute; top: 0; left: 0; overflow: hidden; pointer-events: none; user-select: none;
+    }
+    #result-colors { color: var(--muted); }
+    .text-colors .variable-color { color: #202824; background: var(--variable-color); border-radius: 2px; }
+    .text-color-viewport.composing { visibility: hidden; }
+    .text-color-viewport:not([hidden], .composing) + textarea.editor-ta { color: transparent; caret-color: var(--text); }
+    .text-color-viewport:not([hidden], .composing) + textarea.editor-ta::selection { color: #fff; background: #006056; }
+    @media (forced-colors: active) {
+      .text-color-viewport { visibility: hidden; }
+      .text-color-viewport:not([hidden], .composing) + textarea.editor-ta { color: CanvasText; }
     }
 
     dialog {
@@ -309,6 +324,7 @@
             <div class="pane" id="vars-pane">
               <div class="pane-head"><span data-i18n="variables">Variables</span></div>
               <div class="ta-wrap">
+                <div class="text-color-viewport" id="vars-colors" aria-hidden="true" hidden><div class="text-colors"></div></div>
                 <textarea id="vars-ta" class="editor-ta" spellcheck="false" data-i18n-placeholder="varsPlaceholder" placeholder="name: value"></textarea>
               </div>
             </div>
@@ -333,6 +349,7 @@
                 </div>
                 <div class="ta-wrap">
                   <div class="line-hl" id="result-hl" hidden></div>
+                  <div class="text-color-viewport" id="result-colors" aria-hidden="true" hidden><div class="text-colors"></div></div>
                   <textarea id="result-ta" class="editor-ta" spellcheck="false" readonly></textarea>
                 </div>
               </div>
@@ -363,6 +380,7 @@
       <p data-i18n="helpOrganize"></p>
       <h3 data-i18n="helpVarsTitle">Variables</h3>
       <p data-i18n="helpVars"></p>
+      <p data-i18n="helpVariableColors"></p>
       <h3 data-i18n="helpTextTitle">Text and result</h3>
       <p data-i18n="helpText"></p>
       <p data-i18n="helpSourceAssignment"></p>
@@ -485,6 +503,7 @@
         helpOrganize: 'Add a project, then a directory, then a file. Hover an item to rename or delete it. Duplicate makes a new file with a new ID. Column arrows collapse the lists.',
         helpVarsTitle: 'Variables',
         helpVars: 'Each line is name: value. The name is the text before the first colon. Everything after that colon until # is the value; after # is a comment. Lines that start with # are comments. Names may point at other names with @. Each value is substituted for up to 5 passes, and text inserted by one pass is expanded on the next. A cycle stops after the fifth pass.',
+        helpVariableColors: 'Each variable name has a pastel highlight. Its color marks the text inserted by that reference in the Result, even if the variable uses other variables. Copy uses plain text.',
         helpTextTitle: 'Text and result',
         helpText: 'On the left, @name is replaced on the right using the expanded variables. A line whose first visible character is #, and a blank line, stay on the left only and do not receive a prefix or suffix. Scrolling one pane follows the matching line in the other, and the current left line is highlighted on the right. Word wrap is on by default for every pane; turn it off next to Duplicate to keep one line per row.',
         helpSourceAssignment: 'Write ::{name}: new value on its own line in Text to set the value for the lines below it. References to that variable update in other variables, prefixes, and suffixes. The assignment line stays in Text only. As in Variables, # starts a comment in the value.',
@@ -551,6 +570,7 @@
         helpOrganize: 'Adicione um projeto, depois um diretório e depois um arquivo. Passe o mouse para renomear ou excluir. Duplicar cria um arquivo novo com outro ID. As setas recolhem as listas.',
         helpVarsTitle: 'Variáveis',
         helpVars: 'Cada linha é nome: valor. O nome é o texto antes do primeiro dois-pontos. O que vem depois até # é o valor; depois de # é comentário. Linhas que começam com # são comentários. Nomes podem apontar para outros com @. Cada valor é substituído em até 5 passagens, e o texto inserido numa passagem é expandido na seguinte. Um ciclo para na quinta passagem.',
+        helpVariableColors: 'Cada nome de variável tem um destaque pastel. Essa cor marca o trecho inserido pela referência no Resultado, mesmo quando a variável usa outras variáveis. A cópia é em texto puro.',
         helpTextTitle: 'Texto e resultado',
         helpText: 'À esquerda, @nome é trocado à direita pelas variáveis já expandidas. Uma linha cujo primeiro caractere visível é #, e uma linha em branco, ficam só à esquerda e não recebem prefixo nem sufixo. Rolar um painel acompanha a linha correspondente no outro, e a linha atual da esquerda é destacada à direita. A quebra de linha vem ligada em todas as caixas; desligue ao lado de Duplicar para manter uma linha por linha.',
         helpSourceAssignment: 'Escreva ::{nome}: novo valor em uma linha separada no Texto para definir o valor a partir da linha seguinte. A mudança também vale para referências em outras variáveis, no prefixo e no sufixo. A linha de atribuição fica só no Texto. Como no campo Variáveis, # inicia um comentário no valor.',
@@ -617,6 +637,7 @@
         helpOrganize: 'プロジェクト、ディレクトリ、ファイルの順に追加します。項目にマウスを乗せると名前変更や削除ができます。複製は新しい ID のファイルを作ります。列の矢印でリストを折りたためます。',
         helpVarsTitle: '変数',
         helpVars: '各行は 名前: 値 です。名前は最初のコロンより前、値はそのコロンから # の直前まで、# の後はコメントです。# で始まる行はコメントです。名前は @ で他の名前を参照できます。各値は最大 5 回まで置換され、ある回で挿入されたテキストは次の回で展開されます。循環は 5 回目で止まります。',
+        helpVariableColors: '変数名はパステルカラーで表示されます。結果では、参照した変数の色で挿入部分が強調されます。他の変数を含む場合も同じです。コピーはプレーンテキストです。',
         helpTextTitle: 'テキストと結果',
         helpText: '左側の @名前 は、展開済みの変数で右側に置換されます。先頭の見える文字が # の行と空行は左だけに残り、接頭も接尾も付きません。一方をスクロールすると対応する行が他方について動き、左の現在行が右で強調されます。折り返しはすべての欄で最初からオンです。複製の横でオフにすると 1 行がそのまま 1 行になります。',
         helpSourceAssignment: 'テキスト欄の独立した行に ::{名前}: 新しい値 と書くと、次の行からその値が使われます。この変数を参照している他の変数や接頭・接尾にも反映されます。代入行はテキスト欄にのみ残ります。変数欄と同じく、値に含まれる # 以降はコメントです。',
@@ -744,16 +765,36 @@
 
     const isSkippedSourceLine = (line) => isNonContentLine(line) || Boolean(parseSourceAssignment(line));
 
-    const parseVariables = (text) => {
-      const raw = Object.create(null);
-      String(text || '').split('\n').forEach((line) => {
-        const parsed = parseVariableLine(line);
-        if (parsed) raw[parsed.name] = parsed.value;
-      });
-      return raw;
+    const VARIABLE_PASTELS = Array.from({ length: 50 }, (_, index) => {
+      const hue = Math.round(index * 137.508) % 360;
+      const lightness = [83, 76, 90, 80, 87][Math.floor(index / 10)];
+      return `hsl(${hue} 72% ${lightness}%)`;
+    });
+
+    const assignVariableColor = (colors, name) => {
+      if (!colors.has(name)) colors.set(name, VARIABLE_PASTELS[colors.size % VARIABLE_PASTELS.length]);
     };
 
-    const applyVars = (text, values) => {
+    const parseVariables = (text = '') => {
+      const values = Object.create(null);
+      const colors = new Map();
+      const ranges = [];
+      let offset = 0;
+      for (const line of text.split('\n')) {
+        const parsed = parseVariableLine(line);
+        if (parsed) {
+          const { name, value } = parsed;
+          const start = offset + line.length - line.trimStart().length;
+          ranges.push({ start, end: start + name.length, name });
+          values[name] = value;
+          assignVariableColor(colors, name);
+        }
+        offset += line.length + 1;
+      }
+      return { text, values, colors, ranges };
+    };
+
+    const applyVars = (text, values, ranges, offset = 0) => {
       const names = Object.keys(values).sort((a, b) => b.length - a.length);
       if (!names.length) return text;
       let out = '';
@@ -764,7 +805,12 @@
           const rest = src.slice(i + 1);
           const match = names.find((n) => rest.startsWith(n));
           if (match) {
-            out += values[match];
+            const value = values[match];
+            if (ranges && value.length) {
+              const start = offset + out.length;
+              ranges.push({ start, end: start + value.length, name: match });
+            }
+            out += value;
             i += 1 + match.length;
             continue;
           }
@@ -789,34 +835,68 @@
       return current;
     };
 
-    const buildResult = (file) => {
-      const raw = parseVariables(file.variables);
+    const expandAffix = (text, values) => {
+      const ranges = [];
+      return { text: applyVars(text || '', values, ranges), ranges };
+    };
+
+    const offsetRange = ({ start, end, name }, offset) => ({ start: start + offset, end: end + offset, name });
+
+    const buildResult = (file, { values: raw, colors }) => {
       const lines = [];
+      const ranges = [];
+      let offset = 0;
       let expanded = null;
-      let prefix = '';
-      let suffix = '';
+      let prefix;
+      let suffix;
       for (const line of String(file.source || '').split('\n')) {
         if (isNonContentLine(line)) continue;
         const assignment = parseSourceAssignment(line);
         if (assignment) {
           raw[assignment.name] = assignment.value;
+          assignVariableColor(colors, assignment.name);
           expanded = null;
           continue;
         }
         if (!expanded) {
           expanded = expandVariables(raw);
-          prefix = applyVars(file.resultPrefix || '', expanded);
-          suffix = applyVars(file.resultSuffix || '', expanded);
+          prefix = expandAffix(file.resultPrefix, expanded);
+          suffix = expandAffix(file.resultSuffix, expanded);
         }
-        lines.push(prefix + applyVars(line, expanded) + suffix);
+        for (const range of prefix.ranges) ranges.push(offsetRange(range, offset));
+        const body = applyVars(line, expanded, ranges, offset + prefix.text.length);
+        const withPrefix = prefix.text + body;
+        for (const range of suffix.ranges) ranges.push(offsetRange(range, offset + withPrefix.length));
+        const rendered = withPrefix + suffix.text;
+        lines.push(rendered);
+        offset += rendered.length + 1;
       }
-      return lines.join('\n');
+      return { text: lines.join('\n'), ranges };
     };
 
-    const filterLines = (text, query) => {
-      if (!query) return text;
+    const filterColoredText = ({ text, ranges }, query) => {
+      if (!query) return { text, ranges };
       const q = query.toLowerCase();
-      return String(text || '').split('\n').filter((line) => line.toLowerCase().includes(q)).join('\n');
+      const visibleLines = [];
+      const visibleRanges = [];
+      let offset = 0;
+      let visibleOffset = 0;
+      let rangeIndex = 0;
+      for (const line of text.split('\n')) {
+        const shown = line.toLowerCase().includes(q);
+        const end = offset + line.length;
+        // Variable values are parsed one line at a time, so ranges cannot cross line breaks.
+        while (rangeIndex < ranges.length && ranges[rangeIndex].start < end) {
+          if (shown) visibleRanges.push(offsetRange(ranges[rangeIndex], visibleOffset - offset));
+          rangeIndex += 1;
+        }
+        if (shown) {
+          visibleLines.push(line);
+          visibleOffset += line.length + 1;
+        }
+        offset = end + 1;
+      }
+      return { text: visibleLines.join('\n'), ranges: visibleRanges };
     };
 
     const sourceLineToResultLine = (sourceLines, sourceIndex) => {
@@ -1005,6 +1085,44 @@
       duplicateBtn.disabled = !state.selectedFileId;
     };
 
+    // Keep editing, selection, and clipboard access in the native textareas.
+    const syncColorLayer = (textarea) => {
+      const viewport = textarea.previousElementSibling;
+      if (viewport.hidden) return;
+      const { clientWidth, clientHeight, scrollLeft, scrollTop } = textarea;
+      viewport.style.width = `${clientWidth}px`;
+      viewport.style.height = `${clientHeight}px`;
+      const layer = viewport.firstElementChild;
+      layer.style.paddingTop = textarea.style.paddingTop;
+      layer.style.transform = `translate(${-scrollLeft}px, ${-scrollTop}px)`;
+    };
+
+    const renderColorLayer = (textarea, content, colors, query) => {
+      const { text, ranges } = filterColoredText(content, query);
+      if (textarea.value !== text) textarea.value = text;
+      const viewport = textarea.previousElementSibling;
+      const layer = viewport.firstElementChild;
+      viewport.hidden = ranges.length === 0;
+      if (viewport.hidden) {
+        layer.replaceChildren();
+        return;
+      }
+      const fragment = document.createDocumentFragment();
+      let offset = 0;
+      for (const { start, end, name } of ranges) {
+        if (start > offset) fragment.append(text.slice(offset, start));
+        const span = document.createElement('span');
+        span.className = 'variable-color';
+        span.style.setProperty('--variable-color', colors.get(name));
+        span.textContent = text.slice(start, end);
+        fragment.append(span);
+        offset = end;
+      }
+      if (offset < text.length) fragment.append(text.slice(offset));
+      layer.replaceChildren(fragment);
+      syncColorLayer(textarea);
+    };
+
     const baseTaPad = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ta-pad')) || 8;
 
     const lineBox = (ta) => {
@@ -1041,6 +1159,7 @@
         resultHl.hidden = true;
         return;
       }
+      syncColorLayer(resultTa);
       const { lineH, pad } = lineBox(resultTa);
       const sourceLines = sourceTa.value.split('\n');
       const resultLines = fullResult ? fullResult.split('\n') : [];
@@ -1100,8 +1219,8 @@
       const sourceLines = sourceTa.value.split('\n');
       const resultLines = fullResult ? fullResult.split('\n') : [];
       const query = filterQuery();
-      const displayed = fullResult ? filterLines(fullResult, query).split('\n') : [];
-      const vis = displayed.length ? Math.min(topLine(resultTa, lineH), displayed.length - 1) : 0;
+      const lastDisplayedLine = resultTa.value.split('\n').length - 1;
+      const vis = Math.min(topLine(resultTa, lineH), lastDisplayedLine);
       let resultIdx = vis;
       if (query) {
         let count = 0;
@@ -1122,22 +1241,26 @@
       if (Math.abs(sourceTa.scrollTop - next) > 0.5) sourceTa.scrollTop = next;
     };
 
+    const renderPreview = (file) => {
+      const query = filterQuery();
+      const variables = parseVariables(String(file.variables || ''));
+      const result = buildResult(file, variables);
+      fullResult = result.text;
+      varsTa.readOnly = Boolean(query);
+      renderColorLayer(varsTa, variables, variables.colors, query);
+      renderColorLayer(resultTa, result, variables.colors, query);
+    };
+
     const renderOutput = () => {
       const file = currentFile();
-      const query = filterQuery();
+      renderPreview(file || {});
       if (!file) {
-        fullResult = '';
-        resultTa.value = '';
         resultTa.style.paddingTop = '';
         resultHl.hidden = true;
         return;
       }
-      fullResult = buildResult(file);
-      varsTa.value = filterLines(file.variables || '', query);
-      varsTa.readOnly = Boolean(query);
       sourceTa.value = file.source || '';
       notesTa.value = file.notes || '';
-      resultTa.value = filterLines(fullResult, query);
       if (!syncingScroll) {
         syncingScroll = true;
         setResultScrollFromSource();
@@ -1458,8 +1581,7 @@
       captureOpenFile();
       const file = currentFile();
       if (!file) return;
-      fullResult = buildResult(file);
-      resultTa.value = filterLines(fullResult, filterQuery());
+      renderPreview(file);
       updateHighlight();
       scheduleSave();
     };
@@ -1641,7 +1763,21 @@
       });
       wrapBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
       localStorage.setItem('text_fill_wrap', on ? '1' : '0');
+      syncColorLayer(varsTa);
       updateHighlight();
+    };
+
+    const setupColorLayers = () => {
+      const viewport = varsTa.previousElementSibling;
+      varsTa.addEventListener('compositionstart', () => viewport.classList.add('composing'));
+      varsTa.addEventListener('compositionend', () => viewport.classList.remove('composing'));
+      varsTa.addEventListener('scroll', () => syncColorLayer(varsTa));
+      if (typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver((entries) => {
+        for (const { target } of entries) syncColorLayer(target);
+      });
+      observer.observe(varsTa);
+      observer.observe(resultTa);
     };
 
     const setupEvents = () => {
@@ -1671,8 +1807,7 @@
         if (!file) return;
         file.resultPrefix = affixPrefix.value;
         file.resultSuffix = affixSuffix.value;
-        fullResult = buildResult(file);
-        resultTa.value = filterLines(fullResult, filterQuery());
+        renderPreview(file);
         updateHighlight();
         scheduleSave();
       });
@@ -1753,6 +1888,7 @@
       });
       setupCollapse();
       setupRowResize();
+      setupColorLayers();
     };
 
     const init = async () => {
