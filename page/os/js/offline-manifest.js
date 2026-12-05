@@ -669,6 +669,7 @@
     "assets/icons/ico/utils-char_art_creator.ico",
     "assets/icons/ico/utils-checklist.ico",
     "assets/icons/ico/utils-code_flow.ico",
+    "assets/icons/ico/utils-code_generator.ico",
     "assets/icons/ico/utils-code_lab.ico",
     "assets/icons/ico/utils-code_runner.ico",
     "assets/icons/ico/utils-collage.ico",
@@ -869,6 +870,7 @@
     "assets/icons/png/utils-char_art_creator.png",
     "assets/icons/png/utils-checklist.png",
     "assets/icons/png/utils-code_flow.png",
+    "assets/icons/png/utils-code_generator.png",
     "assets/icons/png/utils-code_lab.png",
     "assets/icons/png/utils-code_runner.png",
     "assets/icons/png/utils-collage.png",
@@ -1069,6 +1071,7 @@
     "assets/icons/svg/utils-char_art_creator.svg",
     "assets/icons/svg/utils-checklist.svg",
     "assets/icons/svg/utils-code_flow.svg",
+    "assets/icons/svg/utils-code_generator.svg",
     "assets/icons/svg/utils-code_lab.svg",
     "assets/icons/svg/utils-code_runner.svg",
     "assets/icons/svg/utils-collage.svg",
@@ -1650,6 +1653,7 @@
     "utils/char_art_creator.html",
     "utils/checklist.html",
     "utils/code_flow.html",
+    "utils/code_generator.html",
     "utils/code_lab.html",
     "utils/collage.html",
     "utils/color_picker.html",
@@ -1774,6 +1778,7 @@
     "https://cdn.jsdelivr.net/npm/html2canvas-pro@1.5.11/dist/html2canvas-pro.min.js",
     "https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/idb-keyval.iife.min.js",
     "https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js",
+    "https://cdn.jsdelivr.net/npm/jsbarcode@3.12.1/dist/JsBarcode.all.min.js",
     "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js",
     "https://cdn.jsdelivr.net/npm/konva@9.3.11/konva.min.js",
     "https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js",
@@ -1791,6 +1796,7 @@
     "https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js",
     "https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js",
     "https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css",
+    "https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.min.js",
     "https://cdn.jsdelivr.net/npm/sortablejs@1.15.3/Sortable.min.js",
     "https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js",
     "https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js",
@@ -1925,6 +1931,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "ff17af4d37f9"
+  "version": "d72ba58b8d0f"
 };
 })(typeof self !== "undefined" ? self : window);

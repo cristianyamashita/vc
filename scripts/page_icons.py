@@ -82,6 +82,11 @@ def slug_from_relpath(rel: str) -> str:
 # --- catalog -----------------------------------------------------------------
 
 ICONS: dict[str, list[Shape]] = {
+    "utils-code_generator": [
+        r(5, 5, 9, 9), r(7.3, 7.3, 4.4, 4.4, DARK),
+        r(5, 18, 9, 9), r(7.3, 20.3, 4.4, 4.4, DARK),
+        r(17, 5, 2, 22), r(21, 5, 3, 22), r(26, 5, 1.5, 22),
+    ],
     "utils-robot-lab": [
         # Full articulated humanoid with circular joints and a dark visor.
         r(12.5, 3.5, 7, 6, rad=2), r(13.6, 5.2, 4.8, 1.6, DARK, .5),

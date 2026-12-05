@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="../assets/icons/ico/utils-code_generator.ico" type="image/x-icon">
+  <title>QR &amp; Barcode Generator</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111615; --panel: #1a2120; --field: #121918; --border: #374542;
+      --text: #e8efee; --muted: #a6b4b1; --accent: #35c6b1; --primary: #006056; --error: #ffaaa0;
+    }
+    html[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f3f6f5; --panel: #fff; --field: #f7f9f8; --border: #d0dcda;
+      --text: #172120; --muted: #566763; --accent: #007c6c; --error: #a92b21;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, sans-serif; overflow: hidden; }
+    [hidden] { display: none !important; }
+    .app { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); height: 100%; }
+    .topbar { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; background: var(--panel); border-bottom: 1px solid var(--border); }
+    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; margin-right: auto; }
+    .brand img { flex: none; width: 18px; height: 18px; }
+    h1, h2 { margin: 0; font-size: 15px; font-weight: 650; }
+    h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .controls { display: flex; gap: 6px; }
+    button, select, textarea { font: inherit; color: inherit; }
+    button, select { height: 32px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--field); }
+    button { cursor: pointer; }
+    button:hover:not(:disabled) { border-color: var(--accent); }
+    button:disabled { opacity: .55; cursor: default; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .icon-button { width: 32px; padding: 0; }
+    .primary { padding: 0 12px; background: var(--primary); color: #fff; border-color: transparent; white-space: nowrap; }
+
+    main { min-width: 0; min-height: 0; overflow: auto; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; max-width: 1100px; height: 100%; min-height: 340px; margin: auto; padding: 12px; }
+    .panel { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
+    #format { min-width: 0; }
+    label { font-weight: 600; }
+    label[for="text"] { margin-top: 4px; }
+    textarea { flex: 1; min-height: 96px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--field); resize: none; }
+    textarea::placeholder, .status { color: var(--muted); }
+    textarea[aria-invalid="true"] { border-color: var(--error); }
+    .stage { position: relative; display: grid; place-items: center; flex: 1; min-height: 0; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--field); }
+    .stage canvas { position: absolute; max-width: min(calc(100% - 24px), var(--preview-width, 360px)); max-height: calc(100% - 24px); image-rendering: pixelated; }
+    .stage[data-format="barcode"] { --preview-width: 100%; }
+    .status { margin: 0; text-align: center; }
+    .status.error { color: var(--error); }
+    .status.ready { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    dialog { max-width: min(440px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); color: var(--text); }
+    dialog::backdrop { background: rgb(0 0 0 / 55%); }
+    dialog p { margin: 8px 0 0; }
+
+    @media (max-width: 719px) {
+      .workspace { height: auto; grid-template-columns: minmax(0, 1fr); }
+      textarea { flex: none; height: 110px; }
+      .stage { min-height: 260px; }
+    }
+  </style>
+  <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.min.js"
+    integrity="sha384-o5vdFlIHJf1L/hUFEtj8tgNVtCT+02DKNT3MPA47wJ9Eo5HocC7qCL2YL+sWNsk8" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jsbarcode@3.12.1/dist/JsBarcode.all.min.js"
+    integrity="sha384-GOJorjMf7THaQGDBFbJts7rGe9W614DJjXutlminElhJN5jEGek16fjuWiDdlFnI" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <img src="../assets/icons/svg/utils-code_generator.svg" alt="">
+        <h1 data-i18n="title">QR &amp; Barcode Generator</h1>
+      </div>
+      <div class="controls">
+        <button type="button" class="icon-button" id="help-button" data-label="help" aria-label="Help">?</button>
+        <select id="lang-switcher" data-label="language" aria-label="Language">
+          <option value="en">EN</option><option value="pt">PT</option><option value="ja">JA</option>
+        </select>
+        <button type="button" class="icon-button" id="theme-switcher" data-label="theme" aria-label="Switch theme">☀</button>
+      </div>
+    </header>
+    <main>
+      <div class="workspace">
+        <section class="panel" aria-labelledby="text-label">
+          <div class="panel-head">
+            <label for="format" data-i18n="format">Format</label>
+            <select id="format">
+              <option value="qr" data-i18n="qr">QR Code</option>
+              <option value="barcode" data-i18n="barcode">Barcode (Code 128)</option>
+              <option value="jan-13">JAN-13</option>
+              <option value="jan-8">JAN-8</option>
+              <option value="ean-13">EAN-13</option>
+              <option value="ean-8">EAN-8</option>
+              <option value="upc-a">UPC-A</option>
+              <option value="code-39">Code 39</option>
+            </select>
+          </div>
+          <label for="text" id="text-label" data-i18n="text">Text</label>
+          <textarea id="text" placeholder="Enter text or paste a link" aria-describedby="status" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+        </section>
+        <section class="panel" aria-labelledby="preview-title">
+          <div class="panel-head">
+            <h2 id="preview-title" data-i18n="preview">Preview</h2>
+            <button type="button" class="primary" id="download" data-i18n="download" disabled>Download PNG</button>
+          </div>
+          <div class="stage" id="stage">
+            <canvas id="image" role="img" hidden></canvas>
+            <p id="status" class="status" role="status">Enter text to generate a code.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="help" aria-labelledby="help-title">
+    <div class="panel-head">
+      <h2 id="help-title" data-i18n="help">Help</h2>
+      <form method="dialog"><button type="submit" data-i18n="close">Close</button></form>
+    </div>
+    <p data-i18n="helpUsage"></p>
+    <p data-i18n="helpQr"></p>
+    <p data-i18n="helpBarcode"></p>
+    <p data-i18n="helpRetail"></p>
+    <p data-i18n="helpJan"></p>
+    <p data-i18n="helpCode39"></p>
+    <p data-i18n="helpLocal"></p>
+  </dialog>
+
+  <script>
+    (() => {
+      const BARCODE_LIMIT = 80;
+      const QR_LIMIT = 5596; // Maximum number of digits at error correction level M.
+      const BARCODES = {
+        barcode: { encoder: 'CODE128', example: 'ITEM-12345', invalid: /[^\x20-\x7e]/, error: 'ascii' },
+        'jan-13': { encoder: 'EAN13', digits: 13, height: 210, example: '456995111617', jan: true },
+        'jan-8': { encoder: 'EAN8', digits: 8, height: 165, example: '4550000', jan: true },
+        'ean-13': { encoder: 'EAN13', digits: 13, height: 210, example: '590123412345' },
+        'ean-8': { encoder: 'EAN8', digits: 8, height: 165, example: '9638507' },
+        'upc-a': { encoder: 'UPC', digits: 12, height: 210, example: '01234567890' },
+        'code-39': { encoder: 'CODE39', example: 'ITEM-12345', invalid: /[^A-Z0-9 .$/+%-]/, error: 'code39Chars' }
+      };
+      const I18N = {
+        en: {
+          title: 'QR & Barcode Generator', format: 'Format', qr: 'QR Code', barcode: 'Barcode (Code 128)',
+          text: 'Text', preview: 'Preview', download: 'Download PNG', help: 'Help', close: 'Close',
+          language: 'Language', theme: 'Switch theme', qrPlaceholder: 'Enter text or paste a link',
+          example: (value) => `Example ${value}`, empty: 'Enter text to generate a code.',
+          ready: 'Image ready to download.', ascii: 'Use printable ASCII characters for Code 128, or switch to QR Code.',
+          barcodeLong: `Use ${BARCODE_LIMIT} characters or fewer.`, qrLong: 'The text is too long for one QR Code.',
+          code39Chars: 'Code 39 accepts uppercase A–Z, digits, spaces and - . $ / + %.',
+          digitsOnly: 'Use only digits from 0 to 9.',
+          digitLength: (digits) => `Enter ${digits - 1} digits to calculate the check digit, or all ${digits} digits.`,
+          janPrefix: 'JAN requires a code beginning with 45 or 49.',
+          checksum: 'Invalid check digit. Check the number or remove the final digit to recalculate it.',
+          library: 'Could not load the generator. Check your connection and reload the page.',
+          failed: 'Could not generate the image.',
+          helpUsage: 'Choose a format and enter your text. The preview updates automatically. Use Download PNG to save the image.',
+          helpQr: 'QR Code accepts links, accents, Japanese, emoji and line breaks.',
+          helpBarcode: `Code 128 accepts up to ${BARCODE_LIMIT} printable ASCII characters, such as ITEM-12345.`,
+          helpRetail: 'JAN-13 and EAN-13 use 13 digits. JAN-8 and EAN-8 use 8 digits. UPC-A uses 12 digits. Omit the last digit to calculate it automatically, or provide the full code to validate it.',
+          helpJan: 'JAN-13 and JAN-8 use Japanese GS1 prefixes 45 and 49.',
+          helpCode39: `Code 39 accepts up to ${BARCODE_LIMIT} characters using uppercase A–Z, digits, spaces and - . $ / + %.`,
+          helpLocal: 'The browser loads the libraries from a CDN and generates the image locally. The page keeps the text in memory.'
+        },
+        pt: {
+          title: 'Gerador de QR e código de barras', format: 'Formato', qr: 'QR Code', barcode: 'Código de barras (Code 128)',
+          text: 'Texto', preview: 'Prévia', download: 'Baixar PNG', help: 'Ajuda', close: 'Fechar',
+          language: 'Idioma', theme: 'Alternar tema', qrPlaceholder: 'Digite um texto ou cole um link',
+          example: (value) => `Exemplo ${value}`, empty: 'Digite um texto para gerar o código.',
+          ready: 'Imagem pronta para baixar.', ascii: 'Use caracteres ASCII imprimíveis no Code 128 ou selecione QR Code.',
+          barcodeLong: `Use até ${BARCODE_LIMIT} caracteres.`, qrLong: 'O texto é longo demais para um único QR Code.',
+          code39Chars: 'O Code 39 aceita letras maiúsculas de A a Z, números, espaços e - . $ / + %.',
+          digitsOnly: 'Use apenas dígitos de 0 a 9.',
+          digitLength: (digits) => `Digite ${digits - 1} dígitos para calcular o verificador ou os ${digits} dígitos completos.`,
+          janPrefix: 'Use um código que comece por 45 ou 49 para gerar um JAN.',
+          checksum: 'Dígito verificador inválido. Confira o código ou apague o último dígito para recalcular.',
+          library: 'Falha ao carregar o gerador. Confira a conexão e recarregue a página.',
+          failed: 'Falha ao gerar a imagem.',
+          helpUsage: 'Escolha o formato e digite o texto. A prévia é atualizada automaticamente. Use Baixar PNG para salvar a imagem.',
+          helpQr: 'O QR Code aceita links, acentos, japonês, emojis e quebras de linha.',
+          helpBarcode: `O Code 128 aceita até ${BARCODE_LIMIT} caracteres ASCII imprimíveis, como ITEM-12345.`,
+          helpRetail: 'JAN-13 e EAN-13 usam 13 dígitos. JAN-8 e EAN-8 usam 8 dígitos. UPC-A usa 12 dígitos. O último dígito é calculado automaticamente quando omitido e validado quando informado.',
+          helpJan: 'JAN-13 e JAN-8 usam os prefixos 45 e 49 da GS1 Japão.',
+          helpCode39: `O Code 39 aceita até ${BARCODE_LIMIT} caracteres, incluindo letras maiúsculas de A a Z, números, espaços e - . $ / + %.`,
+          helpLocal: 'O navegador carrega as bibliotecas por CDN e gera a imagem localmente. A página mantém o texto em memória.'
+        },
+        ja: {
+          title: 'QRコード・バーコード作成', format: '形式', qr: 'QRコード', barcode: 'バーコード（Code 128）',
+          text: 'テキスト', preview: 'プレビュー', download: 'PNGを保存', help: 'ヘルプ', close: '閉じる',
+          language: '言語', theme: 'テーマを切り替え', qrPlaceholder: 'テキストを入力、またはリンクを貼り付け',
+          example: (value) => `入力例 ${value}`, empty: 'テキストを入力するとコードが表示されます。',
+          ready: '画像を保存できます。', ascii: 'Code 128には印字可能なASCII文字を使用するか、QRコードを選択してください。',
+          barcodeLong: `${BARCODE_LIMIT}文字まで入力できます。`, qrLong: '1つのQRコードに収まる文字数を超えています。',
+          code39Chars: 'Code 39では半角英大文字、数字、スペース、記号（- . $ / + %）を使用できます。',
+          digitsOnly: '半角数字（0〜9）のみ入力してください。',
+          digitLength: (digits) => `半角数字で${digits - 1}桁を入力するとチェックデジットが計算されます。${digits}桁すべて入力すると検証されます。`,
+          janPrefix: 'JANコードは45または49で始まる番号を入力してください。',
+          checksum: 'チェックデジットが正しくありません。番号を確認するか、末尾の数字を削除して再計算してください。',
+          library: '必要なライブラリを読み込めませんでした。接続を確認してページを再読み込みしてください。',
+          failed: '画像を生成できませんでした。',
+          helpUsage: '形式を選んでテキストを入力すると、プレビューが自動で更新されます。「PNGを保存」で画像を保存できます。',
+          helpQr: 'QRコードにはリンク、日本語、アクセント付き文字、絵文字、改行を含めることができます。',
+          helpBarcode: `Code 128では、ITEM-12345のような印字可能なASCII文字を${BARCODE_LIMIT}文字まで使用できます。`,
+          helpRetail: 'JAN-13とEAN-13は13桁、JAN-8とEAN-8は8桁、UPC-Aは12桁です。末尾のチェックデジットを省略すると自動計算され、入力すると検証されます。',
+          helpJan: 'JAN-13とJAN-8には、GS1 Japanの45または49で始まる番号を使用します。',
+          helpCode39: `Code 39では半角英大文字、数字、スペース、記号（- . $ / + %）を${BARCODE_LIMIT}文字まで使用できます。`,
+          helpLocal: 'ライブラリはCDNから読み込まれ、画像はブラウザー内で生成されます。入力内容はページのメモリー内に保持されます。'
+        }
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const format = $('format');
+      const input = $('text');
+      const canvas = $('image');
+      const status = $('status');
+      const download = $('download');
+      const help = $('help');
+      const langSwitcher = $('lang-switcher');
+      const themeSwitcher = $('theme-switcher');
+      const root = document.documentElement;
+      let lang;
+      let theme;
+      let message = 'empty';
+      let renderTimer;
+
+      function preference(key, value) {
+        try {
+          if (value === undefined) return localStorage.getItem(key);
+          localStorage.setItem(key, value);
+        } catch { /* Keep the active preference when storage is unavailable. */ }
+      }
+
+      function updateMessage() {
+        const invalid = ['ascii', 'barcodeLong', 'qrLong', 'code39Chars', 'digitsOnly', 'digitLength', 'janPrefix', 'checksum'].includes(message);
+        input.setAttribute('aria-invalid', String(invalid));
+        const label = I18N[lang][message];
+        status.textContent = message === 'digitLength' ? label(BARCODES[format.value].digits) : label || '';
+        status.classList.toggle('ready', message === 'ready');
+        status.classList.toggle('error', !!message && message !== 'empty' && message !== 'ready');
+      }
+
+      function applyLanguage(value) {
+        lang = Object.hasOwn(I18N, value) ? value : 'en';
+        root.lang = lang;
+        langSwitcher.value = lang;
+        const strings = I18N[lang];
+        document.title = strings.title;
+        document.querySelectorAll('[data-i18n]').forEach((node) => { node.textContent = strings[node.dataset.i18n]; });
+        document.querySelectorAll('[data-label]').forEach((node) => {
+          node.setAttribute('aria-label', strings[node.dataset.label]);
+          node.title = strings[node.dataset.label];
+        });
+        updateFormat();
+        updateMessage();
+      }
+
+      function applyTheme(value) {
+        theme = value === 'light' ? 'light' : 'dark';
+        root.dataset.theme = theme;
+        themeSwitcher.textContent = theme === 'dark' ? '☀' : '☾';
+      }
+
+      function updateFormat() {
+        const strings = I18N[lang];
+        const barcode = BARCODES[format.value];
+        input.placeholder = barcode ? strings.example(barcode.example) : strings.qrPlaceholder;
+        input.inputMode = barcode?.digits ? 'numeric' : 'text';
+        canvas.setAttribute('aria-label', format.selectedOptions[0].textContent);
+        $('stage').dataset.format = barcode ? 'barcode' : 'qr';
+      }
+
+      function setPreview(key) {
+        message = key;
+        const ready = key === 'ready';
+        canvas.hidden = !ready;
+        download.disabled = !ready;
+        updateMessage();
+      }
+
+      function drawQr(text) {
+        const qr = window.qrcode(0, 'M');
+        const mode = /[^0-9]/.test(text) ? 'Byte' : 'Numeric';
+        qr.addData(text, mode);
+        qr.make();
+        const modules = qr.getModuleCount();
+        const margin = 4;
+        const cells = modules + margin * 2;
+        const scale = Math.max(4, Math.floor(640 / cells));
+        canvas.width = canvas.height = cells * scale;
+        const context = canvas.getContext('2d', { alpha: false });
+        context.fillStyle = '#fff';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.fillStyle = '#000';
+        for (let row = 0; row < modules; row++) {
+          for (let column = 0; column < modules; column++) {
+            if (qr.isDark(row, column)) context.fillRect((column + margin) * scale, (row + margin) * scale, scale, scale);
+          }
+        }
+      }
+
+      function drawBarcode(text, barcode) {
+        const { encoder, digits, jan, height = 88 } = barcode;
+        if (digits) {
+          if (/[^0-9]/.test(text)) return 'digitsOnly';
+          if (text.length < digits - 1 || text.length > digits) return 'digitLength';
+          if (jan && !/^4[59]/.test(text)) return 'janPrefix';
+        } else {
+          if (barcode.invalid.test(text)) return barcode.error;
+          if (text.length > BARCODE_LIMIT) return 'barcodeLong';
+        }
+        if (!window.JsBarcode) return 'library';
+
+        let valid = false;
+        window.JsBarcode(canvas, text, {
+          format: encoder, width: 3, height, margin: 30, marginTop: 12, marginBottom: 12, fontSize: 18,
+          valid: (accepted) => { valid = accepted; }
+        });
+        if (valid) return 'ready';
+        return digits ? 'checksum' : 'failed';
+      }
+
+      function render() {
+        const barcode = BARCODES[format.value];
+        const text = barcode?.digits ? input.value.trim() : input.value;
+        if (!text) return setPreview('empty');
+
+        try {
+          if (barcode) return setPreview(drawBarcode(text, barcode));
+          if (text.length > QR_LIMIT) return setPreview('qrLong');
+          if (!window.qrcode) return setPreview('library');
+          drawQr(text);
+          setPreview('ready');
+        } catch (error) {
+          setPreview(!barcode && String(error).startsWith('code length overflow.') ? 'qrLong' : 'failed');
+        }
+      }
+
+      function queueRender(event) {
+        clearTimeout(renderTimer);
+        setPreview('');
+        if (!event.isComposing) renderTimer = setTimeout(render, 120);
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        if (window.qrcode) {
+          const encoder = new TextEncoder();
+          window.qrcode.stringToBytes = (text) => encoder.encode(text);
+        }
+        render();
+      });
+
+      applyLanguage(preference('app_lang'));
+      applyTheme(preference('app_theme'));
+      langSwitcher.addEventListener('change', () => {
+        applyLanguage(langSwitcher.value);
+        preference('app_lang', lang);
+      });
+      themeSwitcher.addEventListener('click', () => {
+        applyTheme(theme === 'light' ? 'dark' : 'light');
+        preference('app_theme', theme);
+      });
+      window.addEventListener('storage', (event) => {
+        if (event.key === 'app_lang') applyLanguage(event.newValue);
+        if (event.key === 'app_theme') applyTheme(event.newValue);
+      });
+
+      input.addEventListener('input', queueRender);
+      input.addEventListener('compositionend', queueRender);
+      format.addEventListener('change', () => {
+        clearTimeout(renderTimer);
+        updateFormat();
+        render();
+      });
+      download.addEventListener('click', () => {
+        const link = document.createElement('a');
+        link.download = format.value === 'qr' ? 'qr-code.png' : `${format.value}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      });
+      $('help-button').addEventListener('click', () => help.showModal());
+      document.addEventListener('keydown', (event) => {
+        if (event.key === '?' && !event.isComposing && !help.open && !event.target.matches('input, textarea, select')) {
+          event.preventDefault();
+          help.showModal();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

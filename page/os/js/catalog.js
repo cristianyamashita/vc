@@ -883,6 +883,30 @@ window.OSCatalog = (function () {
     }
   },
   {
+    "id": "utils-code_generator",
+    "href": "utils/code_generator.html",
+    "icon": "../assets/icons/svg/utils-code_generator.svg",
+    "kind": "site",
+    "uninstallable": true,
+    "defaultInstalled": false,
+    "channel": "stable",
+    "tag": {
+      "en": "Utility",
+      "pt": "Utilitário",
+      "ja": "ユーティリティ"
+    },
+    "name": {
+      "en": "QR & Barcode Generator",
+      "pt": "Gerador de QR e código de barras",
+      "ja": "QRコード・バーコード作成"
+    },
+    "desc": {
+      "en": "Generate QR Codes and JAN, EAN, UPC-A, Code 128 and Code 39 barcodes. Download as PNG.",
+      "pt": "Gere QR Codes e códigos de barras JAN, EAN, UPC-A, Code 128 e Code 39. Baixe em PNG.",
+      "ja": "QRコードやJAN、EAN、UPC-A、Code 128、Code 39のバーコードを作成し、PNG画像として保存します。"
+    }
+  },
+  {
     "id": "utils-handwritten_digit_ocr",
     "href": "utils/handwritten_digit_ocr.html",
     "icon": "../assets/icons/svg/utils-handwritten_digit_ocr.svg",
