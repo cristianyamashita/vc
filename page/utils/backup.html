@@ -618,6 +618,8 @@
     // poses and motion sequences. Full localStorage enumeration includes this
     // key in export and both merge/replace restores; app_lang/app_theme too.
     const KNOWN_IDB_DATABASES = [
+      // Code Generator stores Single/Batch drafts and options under explicit keys.
+      { name: 'CodeGeneratorDB', version: 1, stores: ['workspace'] },
       // Comic Studio: projects with page formats, named issues, ordered pages and original image blobs.
       // Portable JSON imports, removed dividers and preserved image frames use these same stores.
       // Comic projects include balloon typography and panel/balloon image references; all assets are backed up.

@@ -10,11 +10,15 @@
       color-scheme: dark;
       --bg: #111615; --panel: #1a2120; --field: #121918; --border: #374542;
       --text: #e8efee; --muted: #a6b4b1; --accent: #35c6b1; --primary: #006056; --error: #ffaaa0;
+      --pastel-0: #36534a; --pastel-1: #484765; --pastel-2: #624753; --pastel-3: #5e543b; --pastel-4: #3a5367;
+      --pastel-5: #554365; --pastel-6: #515e42; --pastel-7: #654a3c; --pastel-8: #37595a; --pastel-9: #63485d;
     }
     html[data-theme="light"] {
       color-scheme: light;
       --bg: #f3f6f5; --panel: #fff; --field: #f7f9f8; --border: #d0dcda;
       --text: #172120; --muted: #566763; --accent: #007c6c; --error: #a92b21;
+      --pastel-0: #dcece4; --pastel-1: #e6e4f5; --pastel-2: #f2dfe5; --pastel-3: #f2ead6; --pastel-4: #dce9f3;
+      --pastel-5: #ebe0f2; --pastel-6: #e7eed8; --pastel-7: #f3e3d9; --pastel-8: #dceeed; --pastel-9: #efdfeb;
     }
     * { box-sizing: border-box; }
     html, body { height: 100%; margin: 0; }
@@ -22,7 +26,7 @@
     [hidden] { display: none !important; }
     .app { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); height: 100%; }
     .topbar { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; background: var(--panel); border-bottom: 1px solid var(--border); }
-    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; margin-right: auto; }
+    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .brand img { flex: none; width: 18px; height: 18px; }
     h1, h2 { margin: 0; font-size: 15px; font-weight: 650; }
     h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -35,23 +39,54 @@
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .icon-button { width: 32px; padding: 0; }
     .primary { padding: 0 12px; background: var(--primary); color: #fff; border-color: transparent; white-space: nowrap; }
+    .mode-tabs { display: flex; flex: none; gap: 2px; margin-inline-end: auto; }
+    .mode-tabs button { height: 30px; border-color: transparent; background: transparent; color: var(--muted); }
+    .mode-tabs [aria-selected="true"] { background: var(--primary); color: #fff; }
 
     main { min-width: 0; min-height: 0; overflow: auto; }
-    .workspace { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; max-width: 1100px; height: 100%; min-height: 340px; margin: auto; padding: 12px; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; max-width: 1100px; height: 100%; min-height: 450px; margin: auto; padding: 12px; }
     .panel { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); }
     .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
     #format { min-width: 0; }
     label { font-weight: 600; }
     label[for="text"] { margin-top: 4px; }
+    .settings { display: flex; flex-wrap: wrap; gap: 8px; }
+    .setting { display: grid; flex: 1 1 120px; min-width: 0; max-width: 190px; gap: 4px; }
+    .setting label, .count { font-size: 12px; }
+    .setting select { min-width: 0; }
+    .batch-options, .batch-setting, .transport, .counts, .batch-meter { display: flex; align-items: center; gap: 8px; }
+    .batch-options, .counts { flex-wrap: wrap; }
+    .batch-setting label { font-size: 12px; }
+    .transport { margin-inline-start: auto; }
+    #play-pause { min-width: 68px; }
+    .batch-meter progress { flex: 1; min-width: 0; height: 8px; accent-color: var(--accent); }
+    #microphone-status { flex: 1; min-width: 0; }
+    #microphone-status.error { color: var(--error); }
     textarea { flex: 1; min-height: 96px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--field); resize: none; }
     textarea::placeholder, .status { color: var(--muted); }
     textarea[aria-invalid="true"] { border-color: var(--error); }
-    .stage { position: relative; display: grid; place-items: center; flex: 1; min-height: 0; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--field); }
+    .count { margin: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .stage { position: relative; display: grid; place-items: center; flex: 1; min-height: 0; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--stage-color, var(--field)); }
+    .stage[data-batch-color="0"] { --stage-color: var(--pastel-0); }
+    .stage[data-batch-color="1"] { --stage-color: var(--pastel-1); }
+    .stage[data-batch-color="2"] { --stage-color: var(--pastel-2); }
+    .stage[data-batch-color="3"] { --stage-color: var(--pastel-3); }
+    .stage[data-batch-color="4"] { --stage-color: var(--pastel-4); }
+    .stage[data-batch-color="5"] { --stage-color: var(--pastel-5); }
+    .stage[data-batch-color="6"] { --stage-color: var(--pastel-6); }
+    .stage[data-batch-color="7"] { --stage-color: var(--pastel-7); }
+    .stage[data-batch-color="8"] { --stage-color: var(--pastel-8); }
+    .stage[data-batch-color="9"] { --stage-color: var(--pastel-9); }
     .stage canvas { position: absolute; max-width: min(calc(100% - 24px), var(--preview-width, 360px)); max-height: calc(100% - 24px); image-rendering: pixelated; }
     .stage[data-format="barcode"] { --preview-width: 100%; }
     .status { margin: 0; text-align: center; }
     .status.error { color: var(--error); }
     .status.ready { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .payload { margin-top: 4px; }
+    .payload h3 { margin: 0 0 4px; font-size: 13px; }
+    .payload-value { max-height: 90px; overflow: auto; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--field); }
+    .payload-value span { white-space: break-spaces; overflow-wrap: anywhere; }
+    .payload-value kbd { margin-inline-start: 8px; padding: 1px 4px; border: 1px solid var(--border); border-radius: 4px; font-size: 11px; }
     dialog { max-width: min(440px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); color: var(--text); }
     dialog::backdrop { background: rgb(0 0 0 / 55%); }
     dialog p { margin: 8px 0 0; }
@@ -60,6 +95,9 @@
       .workspace { height: auto; grid-template-columns: minmax(0, 1fr); }
       textarea { flex: none; height: 110px; }
       .stage { min-height: 260px; }
+    }
+    @media (max-width: 479px) {
+      .brand h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     }
   </style>
   <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.min.js"
@@ -74,6 +112,10 @@
         <img src="../assets/icons/svg/utils-code_generator.svg" alt="">
         <h1 data-i18n="title">QR &amp; Barcode Generator</h1>
       </div>
+      <div id="mode-tabs" class="mode-tabs" role="tablist" data-label="mode" aria-label="Mode">
+        <button type="button" id="tab-single" role="tab" data-mode="single" aria-controls="workspace" aria-selected="true" data-i18n="single">Single</button>
+        <button type="button" id="tab-batch" role="tab" data-mode="batch" aria-controls="workspace" aria-selected="false" tabindex="-1" data-i18n="batch">Batch</button>
+      </div>
       <div class="controls">
         <button type="button" class="icon-button" id="help-button" data-label="help" aria-label="Help">?</button>
         <select id="lang-switcher" data-label="language" aria-label="Language">
@@ -83,7 +125,7 @@
       </div>
     </header>
     <main>
-      <div class="workspace">
+      <div class="workspace" id="workspace" role="tabpanel" aria-labelledby="tab-single">
         <section class="panel" aria-labelledby="text-label">
           <div class="panel-head">
             <label for="format" data-i18n="format">Format</label>
@@ -98,8 +140,54 @@
               <option value="code-39">Code 39</option>
             </select>
           </div>
+          <div class="batch-options" id="batch-options" hidden>
+            <div class="batch-setting">
+              <label for="advance" data-i18n="advance">Advance</label>
+              <select id="advance">
+                <option value="timer" data-i18n="advanceTimer">Timer</option>
+                <option value="beep" data-i18n="advanceBeep">Beep</option>
+              </select>
+            </div>
+            <div class="batch-setting" id="interval-field">
+              <label for="interval" data-i18n="interval">Interval</label>
+              <select id="interval">
+                <option value="500">500 ms</option>
+                <option value="1000" selected>1 s</option>
+                <option value="2000">2 s</option>
+                <option value="3000">3 s</option>
+                <option value="5000">5 s</option>
+              </select>
+            </div>
+            <div class="transport">
+              <button type="button" id="play-pause" class="primary" disabled>Play</button>
+              <button type="button" id="stop" data-i18n="stop" disabled>Stop</button>
+            </div>
+          </div>
+          <div class="settings" id="settings">
+            <div class="setting" id="qr-options">
+              <label for="qr-encoding" data-i18n="encoding">Encoding</label>
+              <select id="qr-encoding">
+                <option value="ascii" data-i18n="encodingAscii">Compatible (ASCII)</option>
+                <option value="utf8" data-i18n="encodingUtf8">Original (UTF-8)</option>
+              </select>
+            </div>
+            <div class="setting">
+              <label for="ending" data-i18n="ending">Ending</label>
+              <select id="ending">
+                <option value="enter">Enter</option>
+                <option value="tab">Tab</option>
+                <option value="none" data-i18n="endingNone">None</option>
+              </select>
+            </div>
+          </div>
           <label for="text" id="text-label" data-i18n="text">Text</label>
-          <textarea id="text" placeholder="Enter text or paste a link" aria-describedby="status" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+          <textarea id="text" placeholder="Enter text or paste a link" aria-describedby="character-count status" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+          <div class="counts">
+            <p class="count" id="character-count"></p>
+            <p class="count" id="batch-count" hidden></p>
+            <p class="count" id="batch-invalid" hidden></p>
+          </div>
+          <p class="count" id="storage-error" data-i18n="storageError" role="status" hidden></p>
         </section>
         <section class="panel" aria-labelledby="preview-title">
           <div class="panel-head">
@@ -109,6 +197,15 @@
           <div class="stage" id="stage">
             <canvas id="image" role="img" hidden></canvas>
             <p id="status" class="status" role="status">Enter text to generate a code.</p>
+          </div>
+          <div class="batch-meter" id="batch-meter" hidden>
+            <progress id="batch-progress" max="1" value="0" data-label="itemProgress" aria-label="Time for current code"></progress>
+            <p class="count" id="microphone-status" role="status" hidden></p>
+            <span class="count" id="batch-position"></span>
+          </div>
+          <div class="payload" id="payload" hidden>
+            <h3 id="payload-title" data-i18n="payload">Encoded text</h3>
+            <div class="payload-value" role="region" aria-labelledby="payload-title" tabindex="0"><span id="payload-text"></span><kbd id="payload-ending" hidden></kbd></div>
           </div>
         </section>
       </div>
@@ -121,7 +218,10 @@
       <form method="dialog"><button type="submit" data-i18n="close">Close</button></form>
     </div>
     <p data-i18n="helpUsage"></p>
+    <p data-i18n="helpBatch"></p>
+    <p data-i18n="helpBeep"></p>
     <p data-i18n="helpQr"></p>
+    <p data-i18n="helpEnding"></p>
     <p data-i18n="helpBarcode"></p>
     <p data-i18n="helpRetail"></p>
     <p data-i18n="helpJan"></p>
@@ -133,8 +233,17 @@
     (() => {
       const BARCODE_LIMIT = 80;
       const QR_LIMIT = 5596; // Maximum number of digits at error correction level M.
+      const ENDINGS = { enter: '\r', tab: '\t', none: '' };
+      const MODE_KEY = 'codeGenerator.mode';
+      const DB_NAME = 'CodeGeneratorDB';
+      const STORE_NAME = 'workspace';
+      const PENDING_PREFIX = 'codeGenerator.pending.';
+      const BEEP = {
+        minHz: 650, maxHz: 6000, minimumDb: -65, toneShare: 0.60,
+        minMs: 24, maxMs: 700, releaseMs: 55, rearmMs: 220
+      };
       const BARCODES = {
-        barcode: { encoder: 'CODE128', example: 'ITEM-12345', invalid: /[^\x20-\x7e]/, error: 'ascii' },
+        barcode: { encoder: 'CODE128', example: 'ITEM-12345', invalid: /[^\x20-\x7e]/, error: 'ascii', supportsEnding: true },
         'jan-13': { encoder: 'EAN13', digits: 13, height: 210, example: '456995111617', jan: true },
         'jan-8': { encoder: 'EAN8', digits: 8, height: 165, example: '4550000', jan: true },
         'ean-13': { encoder: 'EAN13', digits: 13, height: 210, example: '590123412345' },
@@ -146,9 +255,25 @@
         en: {
           title: 'QR & Barcode Generator', format: 'Format', qr: 'QR Code', barcode: 'Barcode (Code 128)',
           text: 'Text', preview: 'Preview', download: 'Download PNG', help: 'Help', close: 'Close',
+          encoding: 'Encoding', encodingAscii: 'Compatible (ASCII)', encodingUtf8: 'Original (UTF-8)',
+          ending: 'Ending', endingNone: 'None', payload: 'Encoded text',
+          characterCount: (n, display) => n === 1 ? `${display} character` : `${display} characters`,
+          mode: 'Mode', single: 'Single', batch: 'Batch', interval: 'Interval', play: 'Play', pause: 'Pause', stop: 'Stop',
+          advance: 'Advance', advanceTimer: 'Timer', advanceBeep: 'Beep',
+          itemProgress: 'Time for current code', batchPosition: (current, total) => `Item ${current}/${total}`,
+          batchCount: (shown, total) => `${shown} of ${total} ${total === '1' ? 'code' : 'codes'} shown`, batchInvalid: (n) => `${n} invalid`,
+          beepCount: (heard, total) => `${heard} of ${total} with a beep`,
+          micOff: 'Press Play to start listening.', micStarting: 'Waiting for microphone permission…',
+          micLearning: 'Scan the first code to teach the beep.', micListening: 'Listening for the scanner beep…', micDone: 'Batch finished.',
+          micDenied: 'Allow microphone access in your browser and press Play.',
+          micMissing: 'Connect a microphone and press Play.', micUnavailable: 'This browser cannot use the microphone here.',
+          micFailed: 'Microphone unavailable. Check the device and press Play.',
+          batchPlaceholder: 'Enter one code per line', batchEmpty: 'Enter one code per line to start.',
+          storageError: 'The browser could not save or load the draft.',
           language: 'Language', theme: 'Switch theme', qrPlaceholder: 'Enter text or paste a link',
           example: (value) => `Example ${value}`, empty: 'Enter text to generate a code.',
           ready: 'Image ready to download.', ascii: 'Use printable ASCII characters for Code 128, or switch to QR Code.',
+          asciiEmpty: 'No text remains in ASCII. Choose Original (UTF-8) to keep it.',
           barcodeLong: `Use ${BARCODE_LIMIT} characters or fewer.`, qrLong: 'The text is too long for one QR Code.',
           code39Chars: 'Code 39 accepts uppercase A–Z, digits, spaces and - . $ / + %.',
           digitsOnly: 'Use only digits from 0 to 9.',
@@ -158,19 +283,38 @@
           library: 'Could not load the generator. Check your connection and reload the page.',
           failed: 'Could not generate the image.',
           helpUsage: 'Choose a format and enter your text. The preview updates automatically. Use Download PNG to save the image.',
-          helpQr: 'QR Code accepts links, accents, Japanese, emoji and line breaks.',
+          helpBatch: 'In Batch, enter one code per line and choose Timer or Beep. The background cycles through ten colors when the item changes. Pause holds the current item and Stop returns to the first. Invalid entries are counted separately.',
+          helpBeep: 'In Beep mode, allow microphone access and scan the first code to teach the scanner tone. Each matching beep advances one item. Stop and Play again to teach a different tone. The sound is analyzed live on this device and the microphone is released when playback stops or pauses.',
+          helpQr: 'Compatible (ASCII) removes accents and drops characters without an ASCII equivalent. Original (UTF-8) keeps accents, Japanese and emoji. The text below the preview shows what the code contains.',
+          helpEnding: 'QR Code and Code 128 can end with Enter (carriage return), Tab or no suffix. The reader decides whether to send the suffix as a keystroke. For exact links, use Original (UTF-8) and no suffix.',
           helpBarcode: `Code 128 accepts up to ${BARCODE_LIMIT} printable ASCII characters, such as ITEM-12345.`,
           helpRetail: 'JAN-13 and EAN-13 use 13 digits. JAN-8 and EAN-8 use 8 digits. UPC-A uses 12 digits. Omit the last digit to calculate it automatically, or provide the full code to validate it.',
           helpJan: 'JAN-13 and JAN-8 use Japanese GS1 prefixes 45 and 49.',
           helpCode39: `Code 39 accepts up to ${BARCODE_LIMIT} characters using uppercase A–Z, digits, spaces and - . $ / + %.`,
-          helpLocal: 'The browser loads the libraries from a CDN and generates the image locally. The page keeps the text in memory.'
+          helpLocal: 'The browser loads the libraries from a CDN and generates the image locally. Drafts and settings are saved on this device. Reloading restores them with playback stopped.'
         },
         pt: {
           title: 'Gerador de QR e código de barras', format: 'Formato', qr: 'QR Code', barcode: 'Código de barras (Code 128)',
           text: 'Texto', preview: 'Prévia', download: 'Baixar PNG', help: 'Ajuda', close: 'Fechar',
+          encoding: 'Codificação', encodingAscii: 'Compatível (ASCII)', encodingUtf8: 'Original (UTF-8)',
+          ending: 'Encerramento', endingNone: 'Sem sufixo', payload: 'Texto no código',
+          characterCount: (n, display) => n === 1 ? `${display} caractere` : `${display} caracteres`,
+          mode: 'Modo', single: 'Single', batch: 'Batch', interval: 'Intervalo', play: 'Reproduzir', pause: 'Pausar', stop: 'Parar',
+          advance: 'Avançar', advanceTimer: 'Tempo', advanceBeep: 'Beep',
+          itemProgress: 'Tempo do código atual', batchPosition: (current, total) => `Item ${current}/${total}`,
+          batchCount: (shown, total) => `${shown} de ${total} ${total === '1' ? 'código exibido' : 'códigos exibidos'}`, batchInvalid: (n) => `${n} inválido${n === '1' ? '' : 's'}`,
+          beepCount: (heard, total) => `${heard} de ${total} com beep`,
+          micOff: 'Pressione Reproduzir para ligar o microfone.', micStarting: 'Aguardando permissão do microfone…',
+          micLearning: 'Escaneie o primeiro código para ensinar o beep.', micListening: 'Aguardando o beep do leitor…', micDone: 'Lote concluído.',
+          micDenied: 'Permita o microfone no navegador e pressione Reproduzir.',
+          micMissing: 'Conecte um microfone e pressione Reproduzir.', micUnavailable: 'O navegador não oferece acesso ao microfone nesta página.',
+          micFailed: 'Verifique o microfone e pressione Reproduzir novamente.',
+          batchPlaceholder: 'Digite um código por linha', batchEmpty: 'Digite um código por linha para começar.',
+          storageError: 'O navegador não conseguiu salvar ou carregar o rascunho.',
           language: 'Idioma', theme: 'Alternar tema', qrPlaceholder: 'Digite um texto ou cole um link',
           example: (value) => `Exemplo ${value}`, empty: 'Digite um texto para gerar o código.',
           ready: 'Imagem pronta para baixar.', ascii: 'Use caracteres ASCII imprimíveis no Code 128 ou selecione QR Code.',
+          asciiEmpty: 'Nenhum caractere restou em ASCII. Selecione Original (UTF-8) para preservar o texto.',
           barcodeLong: `Use até ${BARCODE_LIMIT} caracteres.`, qrLong: 'O texto é longo demais para um único QR Code.',
           code39Chars: 'O Code 39 aceita letras maiúsculas de A a Z, números, espaços e - . $ / + %.',
           digitsOnly: 'Use apenas dígitos de 0 a 9.',
@@ -180,19 +324,38 @@
           library: 'Falha ao carregar o gerador. Confira a conexão e recarregue a página.',
           failed: 'Falha ao gerar a imagem.',
           helpUsage: 'Escolha o formato e digite o texto. A prévia é atualizada automaticamente. Use Baixar PNG para salvar a imagem.',
-          helpQr: 'O QR Code aceita links, acentos, japonês, emojis e quebras de linha.',
+          helpBatch: 'No Batch, digite um código por linha e escolha Tempo ou Beep. O fundo alterna entre dez cores a cada troca de item. Pausar mantém o item atual e Parar volta ao primeiro. As entradas inválidas são contadas à parte.',
+          helpBeep: 'No modo Beep, permita o microfone e escaneie o primeiro código para ensinar o som do leitor. Cada beep parecido avança um item. Para aprender outro som, pare e reproduza novamente. O som é analisado ao vivo no dispositivo e o microfone é liberado ao pausar ou parar.',
+          helpQr: 'Compatível (ASCII) remove acentos e descarta caracteres sem equivalente em ASCII. Original (UTF-8) preserva acentos, japonês e emojis. O texto abaixo da prévia mostra o conteúdo do código.',
+          helpEnding: 'QR Code e Code 128 podem terminar com Enter (retorno de carro), Tab ou sem sufixo. O leitor decide se envia o sufixo como uma tecla. Para preservar um link exato, use Original (UTF-8) e Sem sufixo.',
           helpBarcode: `O Code 128 aceita até ${BARCODE_LIMIT} caracteres ASCII imprimíveis, como ITEM-12345.`,
           helpRetail: 'JAN-13 e EAN-13 usam 13 dígitos. JAN-8 e EAN-8 usam 8 dígitos. UPC-A usa 12 dígitos. O último dígito é calculado automaticamente quando omitido e validado quando informado.',
           helpJan: 'JAN-13 e JAN-8 usam os prefixos 45 e 49 da GS1 Japão.',
           helpCode39: `O Code 39 aceita até ${BARCODE_LIMIT} caracteres, incluindo letras maiúsculas de A a Z, números, espaços e - . $ / + %.`,
-          helpLocal: 'O navegador carrega as bibliotecas por CDN e gera a imagem localmente. A página mantém o texto em memória.'
+          helpLocal: 'O navegador carrega as bibliotecas por CDN e gera a imagem localmente. Os textos e as opções ficam neste dispositivo. Ao recarregar, eles voltam com a reprodução parada.'
         },
         ja: {
           title: 'QRコード・バーコード作成', format: '形式', qr: 'QRコード', barcode: 'バーコード（Code 128）',
           text: 'テキスト', preview: 'プレビュー', download: 'PNGを保存', help: 'ヘルプ', close: '閉じる',
+          encoding: '文字コード', encodingAscii: '互換モード（ASCII）', encodingUtf8: '元の文字（UTF-8）',
+          ending: '末尾の文字', endingNone: 'なし', payload: 'コードに含まれるテキスト',
+          characterCount: (n, display) => `${display}文字`,
+          mode: 'モード', single: '単発', batch: '一括', interval: '表示間隔', play: '再生', pause: '一時停止', stop: '停止',
+          advance: '進め方', advanceTimer: '時間', advanceBeep: 'ビープ音',
+          itemProgress: '現在のコードの表示時間', batchPosition: (current, total) => `${current}/${total}件目`,
+          batchCount: (shown, total) => `${total}件中${shown}件を表示済み`, batchInvalid: (n) => `無効${n}件`,
+          beepCount: (heard, total) => `${total}件中${heard}件でビープ音を検出`,
+          micOff: '再生ボタンでマイクをオンにします。', micStarting: 'マイクの使用許可を待っています…',
+          micLearning: '最初のコードを読み取り、ビープ音を認識させてください。', micListening: '読み取り機のビープ音を待っています…', micDone: '一括表示が完了しました。',
+          micDenied: 'ブラウザーでマイクを許可してから再生してください。',
+          micMissing: 'マイクを接続してから再生してください。', micUnavailable: 'このページではマイクを使用できません。',
+          micFailed: 'マイクを確認してから再生し直してください。',
+          batchPlaceholder: '1行に1つずつ入力', batchEmpty: 'コードを1行に1つずつ入力してください。',
+          storageError: 'ブラウザーに下書きを保存できないか、読み込めませんでした。',
           language: '言語', theme: 'テーマを切り替え', qrPlaceholder: 'テキストを入力、またはリンクを貼り付け',
           example: (value) => `入力例 ${value}`, empty: 'テキストを入力するとコードが表示されます。',
           ready: '画像を保存できます。', ascii: 'Code 128には印字可能なASCII文字を使用するか、QRコードを選択してください。',
+          asciiEmpty: 'ASCIIに変換できる文字がありません。「元の文字（UTF-8）」を選択してください。',
           barcodeLong: `${BARCODE_LIMIT}文字まで入力できます。`, qrLong: '1つのQRコードに収まる文字数を超えています。',
           code39Chars: 'Code 39では半角英大文字、数字、スペース、記号（- . $ / + %）を使用できます。',
           digitsOnly: '半角数字（0〜9）のみ入力してください。',
@@ -202,27 +365,56 @@
           library: '必要なライブラリを読み込めませんでした。接続を確認してページを再読み込みしてください。',
           failed: '画像を生成できませんでした。',
           helpUsage: '形式を選んでテキストを入力すると、プレビューが自動で更新されます。「PNGを保存」で画像を保存できます。',
-          helpQr: 'QRコードにはリンク、日本語、アクセント付き文字、絵文字、改行を含めることができます。',
+          helpBatch: '一括モードでは1行に1つずつ入力し、「時間」か「ビープ音」を選択します。コードが切り替わるたびに背景が10色で順番に変わります。一時停止で現在のコードを維持し、停止で先頭に戻ります。無効な件数は別に表示されます。',
+          helpBeep: 'ビープ音モードではマイクを許可し、最初のコードを読み取って読み取り機の音を認識させます。似た音を検出するたびに次へ進みます。別の音を認識させるには停止してから再生してください。音は端末上で処理され、一時停止または停止でマイクを解除します。',
+          helpQr: '「互換モード（ASCII）」ではアクセント記号とASCIIに変換できない文字を除きます。「元の文字（UTF-8）」では日本語、アクセント付き文字、絵文字がそのまま入ります。プレビューの下にコードの内容が表示されます。',
+          helpEnding: 'QRコードとCode 128の末尾にはEnter（復帰）、Tab、または「なし」を指定できます。キー入力として送信するかは読み取り機の設定によります。URLをそのまま入れるには「元の文字（UTF-8）」と「なし」を選択します。',
           helpBarcode: `Code 128では、ITEM-12345のような印字可能なASCII文字を${BARCODE_LIMIT}文字まで使用できます。`,
           helpRetail: 'JAN-13とEAN-13は13桁、JAN-8とEAN-8は8桁、UPC-Aは12桁です。末尾のチェックデジットを省略すると自動計算され、入力すると検証されます。',
           helpJan: 'JAN-13とJAN-8には、GS1 Japanの45または49で始まる番号を使用します。',
           helpCode39: `Code 39では半角英大文字、数字、スペース、記号（- . $ / + %）を${BARCODE_LIMIT}文字まで使用できます。`,
-          helpLocal: 'ライブラリはCDNから読み込まれ、画像はブラウザー内で生成されます。入力内容はページのメモリー内に保持されます。'
+          helpLocal: 'ライブラリはCDNから読み込まれ、画像はブラウザー内で生成されます。入力内容と設定はこの端末に保存され、再読み込み時は再生を停止した状態で復元されます。'
         }
       };
 
       const $ = (id) => document.getElementById(id);
       const format = $('format');
+      const qrEncoding = $('qr-encoding');
+      const ending = $('ending');
+      const advance = $('advance');
+      const interval = $('interval');
+      const tabs = [...$('mode-tabs').querySelectorAll('[role="tab"]')];
+      const playPause = $('play-pause');
+      const stop = $('stop');
+      const progress = $('batch-progress');
+      const stage = $('stage');
+      const microphoneStatus = $('microphone-status');
       const input = $('text');
       const canvas = $('image');
       const status = $('status');
       const download = $('download');
+      const payload = $('payload');
+      const payloadText = $('payload-text');
+      const payloadEnding = $('payload-ending');
       const help = $('help');
       const langSwitcher = $('lang-switcher');
       const themeSwitcher = $('theme-switcher');
       const root = document.documentElement;
+      const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : null;
+      const drafts = { single: '', batch: '' };
+      const workspaceOptions = { format, qrEncoding, ending, advance, interval };
+      const changedKeys = new Set();
+      const workspaceSession = Math.random().toString(36).slice(2);
+      let saveSequence = 0;
+      const batch = {
+        items: [], index: 0, shown: 0, invalid: 0, duration: Number(interval.value),
+        elapsed: 0, startedAt: 0, frame: null, phase: 'idle', beepHz: 0, micError: ''
+      };
       let lang;
       let theme;
+      let mode;
+      let workspaceConnection;
+      let microphone = null;
       let message = 'empty';
       let renderTimer;
 
@@ -233,13 +425,145 @@
         } catch { /* Keep the active preference when storage is unavailable. */ }
       }
 
+      function openWorkspace() {
+        if (!workspaceConnection) {
+          workspaceConnection = new Promise((resolve, reject) => {
+            const request = indexedDB.open(DB_NAME, 1);
+            request.onupgradeneeded = () => request.result.createObjectStore(STORE_NAME);
+            request.onsuccess = () => {
+              const db = request.result;
+              db.onversionchange = () => {
+                db.close();
+                workspaceConnection = null;
+              };
+              resolve(db);
+            };
+            request.onerror = () => reject(request.error);
+          }).catch((error) => {
+            workspaceConnection = null;
+            throw error;
+          });
+        }
+        return workspaceConnection;
+      }
+
+      async function saveWorkspace(key, value, pending) {
+        changedKeys.add(key);
+        const pendingKey = PENDING_PREFIX + key;
+        // IndexedDB can abort a write when the page reloads. Keep that edit until it commits.
+        if (!pending) {
+          pending = JSON.stringify({ version: workspaceSession + ':' + ++saveSequence, value });
+          preference(pendingKey, pending);
+        }
+        try {
+          const db = await openWorkspace();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.oncomplete = resolve;
+            tx.onabort = () => reject(tx.error);
+            tx.objectStore(STORE_NAME).put(value, key);
+          });
+          try {
+            if (localStorage.getItem(pendingKey) === pending) localStorage.removeItem(pendingKey);
+          } catch { /* IndexedDB has already saved the value. */ }
+          $('storage-error').hidden = true;
+        } catch {
+          $('storage-error').hidden = false;
+        }
+      }
+
+      async function restoreWorkspace() {
+        const keys = ['single', 'batch', 'options'];
+        const values = {};
+        try {
+          const db = await openWorkspace();
+          const store = db.transaction(STORE_NAME).objectStore(STORE_NAME);
+          await Promise.all(keys.map((key) => new Promise((resolve, reject) => {
+            const request = store.get(key);
+            request.onsuccess = () => {
+              values[key] = request.result;
+              resolve();
+            };
+            request.onerror = () => reject(request.error);
+          })));
+        } catch {
+          $('storage-error').hidden = false;
+        }
+        for (const key of keys) {
+          if (changedKeys.has(key)) continue;
+          let value = values[key];
+          const pending = preference(PENDING_PREFIX + key);
+          if (pending) {
+            try {
+              value = JSON.parse(pending).value;
+              saveWorkspace(key, value, pending);
+            } catch { /* Use the IndexedDB value if the pending edit cannot be read. */ }
+          }
+          if (key === 'options') {
+            for (const [name, select] of Object.entries(workspaceOptions)) {
+              if ([...select.options].some((option) => option.value === value?.[name])) select.value = value[name];
+            }
+            batch.duration = Number(interval.value);
+          } else if (typeof value === 'string') {
+            drafts[key] = value;
+          }
+        }
+        input.value = drafts[mode];
+        refreshMode();
+      }
+
+      function saveOptions() {
+        saveWorkspace('options', Object.fromEntries(Object.entries(workspaceOptions).map(([name, select]) => [name, select.value])));
+      }
+
       function updateMessage() {
-        const invalid = ['ascii', 'barcodeLong', 'qrLong', 'code39Chars', 'digitsOnly', 'digitLength', 'janPrefix', 'checksum'].includes(message);
+        const invalid = ['ascii', 'asciiEmpty', 'barcodeLong', 'qrLong', 'code39Chars', 'digitsOnly', 'digitLength', 'janPrefix', 'checksum'].includes(message);
         input.setAttribute('aria-invalid', String(invalid));
         const label = I18N[lang][message];
-        status.textContent = message === 'digitLength' ? label(BARCODES[format.value].digits) : label || '';
+        const text = message === 'digitLength' ? label(BARCODES[format.value].digits) : label || '';
+        if (status.textContent !== text) status.textContent = text;
         status.classList.toggle('ready', message === 'ready');
-        status.classList.toggle('error', !!message && message !== 'empty' && message !== 'ready');
+        status.classList.toggle('error', !['', 'empty', 'batchEmpty', 'ready'].includes(message));
+      }
+
+      function updateCount() {
+        let count = 0;
+        for (const character of segmenter ? segmenter.segment(input.value) : input.value) count++;
+        $('character-count').textContent = I18N[lang].characterCount(count, count.toLocaleString(lang));
+      }
+
+      function usingBeep() {
+        return advance.value === 'beep';
+      }
+
+      function batchActive() {
+        return batch.phase === 'playing' || batch.phase === 'starting';
+      }
+
+      function updateBatchDisplay() {
+        const strings = I18N[lang];
+        const total = batch.items.length;
+        const shown = batch.shown.toLocaleString(lang);
+        const invalid = batch.invalid.toLocaleString(lang);
+        const beep = usingBeep();
+        $('batch-count').textContent = (beep ? strings.beepCount : strings.batchCount)(shown, total.toLocaleString(lang));
+        $('batch-invalid').textContent = strings.batchInvalid(invalid);
+        $('batch-invalid').hidden = mode !== 'batch' || !batch.invalid;
+        $('batch-position').textContent = total ? strings.batchPosition((batch.index + 1).toLocaleString(lang), total.toLocaleString(lang)) : '';
+        $('interval-field').hidden = beep;
+        progress.hidden = beep;
+        progress.value = Math.min(batch.elapsed / batch.duration, 1);
+        microphoneStatus.hidden = !beep || !total;
+        const micState = {
+          idle: 'micOff', paused: 'micOff', starting: 'micStarting',
+          playing: batch.beepHz ? 'micListening' : 'micLearning', finished: 'micDone'
+        };
+        const micLabel = strings[batch.micError || micState[batch.phase]];
+        if (microphoneStatus.textContent !== micLabel) microphoneStatus.textContent = micLabel;
+        microphoneStatus.classList.toggle('error', Boolean(batch.micError));
+        playPause.textContent = batchActive() ? strings.pause : strings.play;
+        playPause.disabled = !total;
+        stop.disabled = batch.phase === 'idle';
       }
 
       function applyLanguage(value) {
@@ -255,6 +579,8 @@
         });
         updateFormat();
         updateMessage();
+        updateCount();
+        updateBatchDisplay();
       }
 
       function applyTheme(value) {
@@ -266,24 +592,36 @@
       function updateFormat() {
         const strings = I18N[lang];
         const barcode = BARCODES[format.value];
-        input.placeholder = barcode ? strings.example(barcode.example) : strings.qrPlaceholder;
-        input.inputMode = barcode?.digits ? 'numeric' : 'text';
+        $('settings').hidden = Boolean(barcode && !barcode.supportsEnding);
+        $('qr-options').hidden = Boolean(barcode);
+        input.placeholder = mode === 'batch' ? strings.batchPlaceholder : barcode ? strings.example(barcode.example) : strings.qrPlaceholder;
+        input.inputMode = mode !== 'batch' && barcode?.digits ? 'numeric' : 'text';
         canvas.setAttribute('aria-label', format.selectedOptions[0].textContent);
-        $('stage').dataset.format = barcode ? 'barcode' : 'qr';
+        stage.dataset.format = barcode ? 'barcode' : 'qr';
       }
 
-      function setPreview(key) {
+      function setPreview(key, text = '', suffix = '') {
         message = key;
         const ready = key === 'ready';
         canvas.hidden = !ready;
+        if (ready && mode === 'batch') stage.dataset.batchColor = String(batch.index % 10);
+        else delete stage.dataset.batchColor;
         download.disabled = !ready;
+        payload.hidden = !ready || !text;
+        payloadText.textContent = ready ? text : '';
+        payloadEnding.hidden = !ready || !suffix;
+        payloadEnding.textContent = suffix ? ending.selectedOptions[0].textContent : '';
         updateMessage();
       }
 
-      function drawQr(text) {
+      function drawQr(text, suffix) {
         const qr = window.qrcode(0, 'M');
-        const mode = /[^0-9]/.test(text) ? 'Byte' : 'Numeric';
-        qr.addData(text, mode);
+        if (/[^0-9]/.test(text)) {
+          qr.addData(text + suffix, 'Byte');
+        } else {
+          qr.addData(text, 'Numeric');
+          if (suffix) qr.addData(suffix, 'Byte');
+        }
         qr.make();
         const modules = qr.getModuleCount();
         const margin = 4;
@@ -301,45 +639,267 @@
         }
       }
 
-      function drawBarcode(text, barcode) {
+      function drawBarcode(text, barcode, suffix) {
         const { encoder, digits, jan, height = 88 } = barcode;
         if (digits) {
-          if (/[^0-9]/.test(text)) return 'digitsOnly';
-          if (text.length < digits - 1 || text.length > digits) return 'digitLength';
-          if (jan && !/^4[59]/.test(text)) return 'janPrefix';
+          if (/[^0-9]/.test(text)) return setPreview('digitsOnly');
+          if (text.length < digits - 1 || text.length > digits) return setPreview('digitLength');
+          if (jan && !/^4[59]/.test(text)) return setPreview('janPrefix');
+          if (text.length === digits - 1 && mode === 'batch') {
+            let sum = 0;
+            for (let offset = 0; offset < text.length; offset++) {
+              sum += Number(text.at(-1 - offset)) * (offset % 2 ? 1 : 3);
+            }
+            text += (10 - sum % 10) % 10;
+          }
         } else {
-          if (barcode.invalid.test(text)) return barcode.error;
-          if (text.length > BARCODE_LIMIT) return 'barcodeLong';
+          if (barcode.invalid.test(text)) return setPreview(barcode.error);
+          if (text.length > BARCODE_LIMIT) return setPreview('barcodeLong');
         }
-        if (!window.JsBarcode) return 'library';
+        if (!window.JsBarcode) return setPreview('library');
 
         let valid = false;
-        window.JsBarcode(canvas, text, {
+        window.JsBarcode(canvas, text + suffix, {
           format: encoder, width: 3, height, margin: 30, marginTop: 12, marginBottom: 12, fontSize: 18,
           valid: (accepted) => { valid = accepted; }
         });
-        if (valid) return 'ready';
-        return digits ? 'checksum' : 'failed';
+        if (!valid) return setPreview(digits ? 'checksum' : 'failed');
+        setPreview('ready', (mode === 'batch' || barcode.supportsEnding) ? text : '', suffix);
       }
 
       function render() {
         const barcode = BARCODES[format.value];
-        const text = barcode?.digits ? input.value.trim() : input.value;
-        if (!text) return setPreview('empty');
+        const source = mode === 'batch' ? (batch.items[batch.index] ?? '') : input.value;
+        let text = barcode?.digits ? source.trim() : source;
+        if (!text) return setPreview(mode === 'batch' ? 'batchEmpty' : 'empty');
+        const supportsEnding = !barcode || barcode.supportsEnding;
+        const suffix = supportsEnding ? ENDINGS[ending.value] : '';
 
         try {
-          if (barcode) return setPreview(drawBarcode(text, barcode));
+          if (barcode) return drawBarcode(text, barcode, suffix);
+          if (qrEncoding.value === 'ascii') {
+            const converted = text.normalize('NFKD').replace(/[^\t\n\r\x20-\x7e]/g, '');
+            if (!converted || (!converted.trim() && text.trim())) return setPreview('asciiEmpty');
+            text = converted;
+          }
           if (text.length > QR_LIMIT) return setPreview('qrLong');
           if (!window.qrcode) return setPreview('library');
-          drawQr(text);
-          setPreview('ready');
+          drawQr(text, suffix);
+          setPreview('ready', text, suffix);
         } catch (error) {
           setPreview(!barcode && String(error).startsWith('code length overflow.') ? 'qrLong' : 'failed');
         }
       }
 
+      function releasePlayback() {
+        if (batch.frame !== null) cancelAnimationFrame(batch.frame);
+        batch.frame = null;
+        const session = microphone;
+        microphone = null;
+        for (const track of session?.stream?.getTracks() ?? []) track.stop();
+        if (session?.context && session.context.state !== 'closed') session.context.close().catch(() => {});
+      }
+
+      function resetBatch(items = batch.items) {
+        releasePlayback();
+        Object.assign(batch, { items, index: 0, shown: 0, invalid: 0, elapsed: 0, phase: 'idle', beepHz: 0, micError: '' });
+        updateBatchDisplay();
+      }
+
+      function batchItems() {
+        return input.value.split('\n').filter((line) => line.trim());
+      }
+
+      function refreshMode() {
+        clearTimeout(renderTimer);
+        resetBatch(mode === 'batch' ? batchItems() : []);
+        updateFormat();
+        updateCount();
+        render();
+      }
+
+      function selectMode(next, updateHash = false) {
+        if (!Object.hasOwn(drafts, next)) next = 'single';
+        if (updateHash && location.hash !== '#' + next) history.replaceState(null, '', '#' + next);
+        if (mode === next) return;
+        mode = next;
+        preference(MODE_KEY, mode);
+        input.value = drafts[mode];
+        const isBatch = mode === 'batch';
+        for (const tab of tabs) {
+          const selected = tab.dataset.mode === mode;
+          tab.setAttribute('aria-selected', String(selected));
+          tab.tabIndex = selected ? 0 : -1;
+        }
+        $('workspace').setAttribute('aria-labelledby', 'tab-' + mode);
+        $('batch-options').hidden = $('batch-count').hidden = $('batch-meter').hidden = !isBatch;
+        refreshMode();
+      }
+
+      function advanceBatch() {
+        if (message === 'ready') batch.shown++;
+        else batch.invalid++;
+        if (batch.index === batch.items.length - 1) {
+          batch.phase = 'finished';
+          releasePlayback();
+          updateBatchDisplay();
+          return false;
+        }
+        batch.index++;
+        batch.elapsed = 0;
+        render();
+        batch.startedAt = performance.now();
+        updateBatchDisplay();
+        return true;
+      }
+
+      function tickBatch() {
+        if (batch.phase !== 'playing') return;
+        batch.elapsed = performance.now() - batch.startedAt;
+        if (batch.elapsed >= batch.duration && !advanceBatch()) return;
+        progress.value = batch.elapsed / batch.duration;
+        batch.frame = requestAnimationFrame(tickBatch);
+      }
+
+      function skipInvalidBeepItems() {
+        while (message !== 'ready' && message !== 'library') {
+          if (!advanceBatch()) return false;
+        }
+        return message === 'ready';
+      }
+
+      function dominantBeepFrequency(session) {
+        const { analyser, spectrum, binHz } = session;
+        analyser.getFloatFrequencyData(spectrum);
+        let peak = 0;
+        for (let bin = Math.ceil(BEEP.minHz / binHz); bin <= Math.floor(BEEP.maxHz / binHz); bin++) {
+          if (!peak || spectrum[bin] > spectrum[peak]) peak = bin;
+        }
+        if (spectrum[peak] < BEEP.minimumDb) return 0;
+
+        let bandPower = 0;
+        let peakPower = 0;
+        const top = Math.min(spectrum.length - 1, Math.floor(8000 / binHz));
+        for (let bin = Math.ceil(100 / binHz); bin <= top; bin++) {
+          const power = 10 ** (spectrum[bin] / 10);
+          bandPower += power;
+          if (Math.abs(bin - peak) <= 2) peakPower += power;
+        }
+        return peakPower >= BEEP.toneShare * bandPower ? peak * binHz : 0;
+      }
+
+      function detectBeep(session, now) {
+        if (now < session.rearmAt) return 0;
+        const hz = dominantBeepFrequency(session);
+        const reference = batch.beepHz || session.tone?.hz || hz;
+        if (hz && Math.abs(hz - reference) <= Math.max(75, reference * .065)) {
+          if (session.tone) session.tone.last = now;
+          else session.tone = { hz, first: now, last: now };
+          return 0;
+        }
+        if (!session.tone || now - session.tone.last < BEEP.releaseMs) return 0;
+        const tone = session.tone;
+        session.tone = null;
+        const duration = tone.last - tone.first;
+        if (duration < BEEP.minMs || duration > BEEP.maxMs) return 0;
+        session.rearmAt = now + BEEP.rearmMs;
+        return tone.hz;
+      }
+
+      function tickMicrophone() {
+        const session = microphone;
+        if (!session || batch.phase !== 'playing') return;
+        const hz = detectBeep(session, performance.now());
+        if (hz) {
+          if (!batch.beepHz) batch.beepHz = hz;
+          if (!advanceBatch()) return;
+          if (!skipInvalidBeepItems()) return pauseBatch();
+        }
+        batch.frame = requestAnimationFrame(tickMicrophone);
+      }
+
+      function microphoneFailed(key) {
+        releasePlayback();
+        batch.micError = key;
+        batch.phase = 'paused';
+        updateBatchDisplay();
+      }
+
+      async function startMicrophone() {
+        const Audio = window.AudioContext || window.webkitAudioContext;
+        if (!Audio || !navigator.mediaDevices?.getUserMedia) return microphoneFailed('micUnavailable');
+
+        const session = { context: null, stream: null, tone: null, rearmAt: 0 };
+        microphone = session;
+        batch.micError = '';
+        batch.phase = 'starting';
+        updateBatchDisplay();
+        try {
+          session.context = new Audio();
+          const inputStream = navigator.mediaDevices.getUserMedia({
+            audio: { autoGainControl: false, echoCancellation: false, noiseSuppression: false }
+          }).then((stream) => {
+            if (microphone === session) session.stream = stream;
+            else for (const track of stream.getTracks()) track.stop();
+          });
+          await Promise.all([session.context.resume(), inputStream]);
+          if (microphone !== session) return;
+
+          const analyser = session.context.createAnalyser();
+          analyser.fftSize = 2048;
+          analyser.smoothingTimeConstant = 0;
+          session.analyser = analyser;
+          session.spectrum = new Float32Array(analyser.frequencyBinCount);
+          session.binHz = session.context.sampleRate / analyser.fftSize;
+          session.context.createMediaStreamSource(session.stream).connect(analyser);
+          for (const track of session.stream.getAudioTracks()) {
+            track.addEventListener('ended', () => {
+              if (microphone === session) microphoneFailed('micFailed');
+            }, { once: true });
+          }
+          batch.phase = 'playing';
+          updateBatchDisplay();
+          batch.frame = requestAnimationFrame(tickMicrophone);
+        } catch (error) {
+          if (microphone !== session) return;
+          const reason = { NotAllowedError: 'micDenied', SecurityError: 'micDenied', NotFoundError: 'micMissing' };
+          microphoneFailed(reason[error.name] || 'micFailed');
+        }
+      }
+
+      function pauseBatch() {
+        if (!batchActive()) return;
+        if (!usingBeep()) batch.elapsed = Math.min(performance.now() - batch.startedAt, batch.duration);
+        releasePlayback();
+        batch.phase = 'paused';
+        updateBatchDisplay();
+      }
+
+      function toggleBatch() {
+        if (!batch.items.length) return;
+        if (batchActive()) return pauseBatch();
+        if (batch.phase === 'finished') resetBatch();
+        clearTimeout(renderTimer);
+        render();
+        if (message === 'library') return;
+        if (usingBeep()) {
+          if (skipInvalidBeepItems()) startMicrophone();
+          return;
+        }
+        batch.phase = 'playing';
+        batch.startedAt = performance.now() - batch.elapsed;
+        batch.frame = requestAnimationFrame(tickBatch);
+        updateBatchDisplay();
+      }
+
       function queueRender(event) {
         clearTimeout(renderTimer);
+        if (input.value !== drafts[mode]) {
+          drafts[mode] = input.value;
+          saveWorkspace(mode, input.value);
+        }
+        if (mode === 'batch') resetBatch(batchItems());
+        updateCount();
         setPreview('');
         if (!event.isComposing) renderTimer = setTimeout(render, 120);
       }
@@ -349,11 +909,14 @@
           const encoder = new TextEncoder();
           window.qrcode.stringToBytes = (text) => encoder.encode(text);
         }
+        updateCount();
         render();
       });
 
       applyLanguage(preference('app_lang'));
       applyTheme(preference('app_theme'));
+      selectMode(location.hash.slice(1) || preference(MODE_KEY), true);
+      restoreWorkspace();
       langSwitcher.addEventListener('change', () => {
         applyLanguage(langSwitcher.value);
         preference('app_lang', lang);
@@ -369,11 +932,41 @@
 
       input.addEventListener('input', queueRender);
       input.addEventListener('compositionend', queueRender);
-      format.addEventListener('change', () => {
-        clearTimeout(renderTimer);
-        updateFormat();
+      for (const select of [format, qrEncoding, ending, advance]) {
+        select.addEventListener('change', () => {
+          saveOptions();
+          refreshMode();
+        });
+      }
+      interval.addEventListener('change', () => {
+        const now = performance.now();
+        const elapsed = batch.phase === 'playing' ? now - batch.startedAt : batch.elapsed;
+        const duration = Number(interval.value);
+        batch.elapsed = Math.min(elapsed / batch.duration, 1) * duration;
+        batch.duration = duration;
+        batch.startedAt = now - batch.elapsed;
+        updateBatchDisplay();
+        saveOptions();
+      });
+      playPause.addEventListener('click', toggleBatch);
+      stop.addEventListener('click', () => {
+        resetBatch();
         render();
       });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) pauseBatch();
+      });
+      window.addEventListener('pagehide', pauseBatch);
+      for (const tab of tabs) tab.addEventListener('click', () => selectMode(tab.dataset.mode, true));
+      $('mode-tabs').addEventListener('keydown', (event) => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        const selectFirst = event.key === 'Home' || (event.key !== 'End' && mode === 'batch');
+        const tab = tabs[selectFirst ? 0 : 1];
+        selectMode(tab.dataset.mode, true);
+        tab.focus();
+      });
+      window.addEventListener('hashchange', () => selectMode(location.hash.slice(1)));
       download.addEventListener('click', () => {
         const link = document.createElement('a');
         link.download = format.value === 'qr' ? 'qr-code.png' : `${format.value}.png`;
