@@ -62,6 +62,7 @@
     .batch-meter progress { flex: 1; min-width: 0; height: 8px; accent-color: var(--accent); }
     #microphone-status { flex: 1; min-width: 0; }
     #microphone-status.error { color: var(--error); }
+    #scan-rate { color: var(--text); white-space: nowrap; }
     textarea { flex: 1; min-height: 96px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--field); resize: none; }
     textarea::placeholder, .status { color: var(--muted); }
     textarea[aria-invalid="true"] { border-color: var(--error); }
@@ -201,6 +202,7 @@
           <div class="batch-meter" id="batch-meter" hidden>
             <progress id="batch-progress" max="1" value="0" data-label="itemProgress" aria-label="Time for current code"></progress>
             <p class="count" id="microphone-status" role="status" hidden></p>
+            <span class="count" id="scan-rate" hidden></span>
             <span class="count" id="batch-position"></span>
           </div>
           <div class="payload" id="payload" hidden>
@@ -238,6 +240,7 @@
       const DB_NAME = 'CodeGeneratorDB';
       const STORE_NAME = 'workspace';
       const PENDING_PREFIX = 'codeGenerator.pending.';
+      const SCAN_RATE_WINDOW = 5;
       const BEEP = {
         minHz: 650, maxHz: 6000, minimumDb: -65, toneShare: 0.60,
         minMs: 24, maxMs: 700, releaseMs: 55, rearmMs: 220
@@ -263,6 +266,7 @@
           itemProgress: 'Time for current code', batchPosition: (current, total) => `Item ${current}/${total}`,
           batchCount: (shown, total) => `${shown} of ${total} ${total === '1' ? 'code' : 'codes'} shown`, batchInvalid: (n) => `${n} invalid`,
           beepCount: (heard, total) => `${heard} of ${total} with a beep`,
+          scanRate: (rate) => `${rate} scans/min`,
           micOff: 'Press Play to start listening.', micStarting: 'Waiting for microphone permission…',
           micLearning: 'Scan the first code to teach the beep.', micListening: 'Listening for the scanner beep…', micDone: 'Batch finished.',
           micDenied: 'Allow microphone access in your browser and press Play.',
@@ -284,7 +288,7 @@
           failed: 'Could not generate the image.',
           helpUsage: 'Choose a format and enter your text. The preview updates automatically. Use Download PNG to save the image.',
           helpBatch: 'In Batch, enter one code per line and choose Timer or Beep. The background cycles through ten colors when the item changes. Pause holds the current item and Stop returns to the first. Invalid entries are counted separately.',
-          helpBeep: 'In Beep mode, allow microphone access and scan the first code to teach the scanner tone. Each matching beep advances one item. Stop and Play again to teach a different tone. The sound is analyzed live on this device and the microphone is released when playback stops or pauses.',
+          helpBeep: 'In Beep mode, allow microphone access and scan the first code to teach the scanner tone. Each matching beep advances one item. The scan rate uses the last five detected beeps and excludes pauses. Stop and Play again to teach a different tone. The sound is analyzed live on this device and the microphone is released when playback stops or pauses.',
           helpQr: 'Compatible (ASCII) removes accents and drops characters without an ASCII equivalent. Original (UTF-8) keeps accents, Japanese and emoji. The text below the preview shows what the code contains.',
           helpEnding: 'QR Code and Code 128 can end with Enter (carriage return), Tab or no suffix. The reader decides whether to send the suffix as a keystroke. For exact links, use Original (UTF-8) and no suffix.',
           helpBarcode: `Code 128 accepts up to ${BARCODE_LIMIT} printable ASCII characters, such as ITEM-12345.`,
@@ -304,6 +308,7 @@
           itemProgress: 'Tempo do código atual', batchPosition: (current, total) => `Item ${current}/${total}`,
           batchCount: (shown, total) => `${shown} de ${total} ${total === '1' ? 'código exibido' : 'códigos exibidos'}`, batchInvalid: (n) => `${n} inválido${n === '1' ? '' : 's'}`,
           beepCount: (heard, total) => `${heard} de ${total} com beep`,
+          scanRate: (rate) => `${rate} scans/min`,
           micOff: 'Pressione Reproduzir para ligar o microfone.', micStarting: 'Aguardando permissão do microfone…',
           micLearning: 'Escaneie o primeiro código para ensinar o beep.', micListening: 'Aguardando o beep do leitor…', micDone: 'Lote concluído.',
           micDenied: 'Permita o microfone no navegador e pressione Reproduzir.',
@@ -325,7 +330,7 @@
           failed: 'Falha ao gerar a imagem.',
           helpUsage: 'Escolha o formato e digite o texto. A prévia é atualizada automaticamente. Use Baixar PNG para salvar a imagem.',
           helpBatch: 'No Batch, digite um código por linha e escolha Tempo ou Beep. O fundo alterna entre dez cores a cada troca de item. Pausar mantém o item atual e Parar volta ao primeiro. As entradas inválidas são contadas à parte.',
-          helpBeep: 'No modo Beep, permita o microfone e escaneie o primeiro código para ensinar o som do leitor. Cada beep parecido avança um item. Para aprender outro som, pare e reproduza novamente. O som é analisado ao vivo no dispositivo e o microfone é liberado ao pausar ou parar.',
+          helpBeep: 'No modo Beep, permita o microfone e escaneie o primeiro código para ensinar o som do leitor. Cada beep parecido avança um item. A taxa usa os últimos cinco beeps detectados e desconta as pausas. Para aprender outro som, pare e reproduza novamente. O som é analisado ao vivo no dispositivo e o microfone é liberado ao pausar ou parar.',
           helpQr: 'Compatível (ASCII) remove acentos e descarta caracteres sem equivalente em ASCII. Original (UTF-8) preserva acentos, japonês e emojis. O texto abaixo da prévia mostra o conteúdo do código.',
           helpEnding: 'QR Code e Code 128 podem terminar com Enter (retorno de carro), Tab ou sem sufixo. O leitor decide se envia o sufixo como uma tecla. Para preservar um link exato, use Original (UTF-8) e Sem sufixo.',
           helpBarcode: `O Code 128 aceita até ${BARCODE_LIMIT} caracteres ASCII imprimíveis, como ITEM-12345.`,
@@ -345,6 +350,7 @@
           itemProgress: '現在のコードの表示時間', batchPosition: (current, total) => `${current}/${total}件目`,
           batchCount: (shown, total) => `${total}件中${shown}件を表示済み`, batchInvalid: (n) => `無効${n}件`,
           beepCount: (heard, total) => `${total}件中${heard}件でビープ音を検出`,
+          scanRate: (rate) => `${rate}件/分`,
           micOff: '再生ボタンでマイクをオンにします。', micStarting: 'マイクの使用許可を待っています…',
           micLearning: '最初のコードを読み取り、ビープ音を認識させてください。', micListening: '読み取り機のビープ音を待っています…', micDone: '一括表示が完了しました。',
           micDenied: 'ブラウザーでマイクを許可してから再生してください。',
@@ -366,7 +372,7 @@
           failed: '画像を生成できませんでした。',
           helpUsage: '形式を選んでテキストを入力すると、プレビューが自動で更新されます。「PNGを保存」で画像を保存できます。',
           helpBatch: '一括モードでは1行に1つずつ入力し、「時間」か「ビープ音」を選択します。コードが切り替わるたびに背景が10色で順番に変わります。一時停止で現在のコードを維持し、停止で先頭に戻ります。無効な件数は別に表示されます。',
-          helpBeep: 'ビープ音モードではマイクを許可し、最初のコードを読み取って読み取り機の音を認識させます。似た音を検出するたびに次へ進みます。別の音を認識させるには停止してから再生してください。音は端末上で処理され、一時停止または停止でマイクを解除します。',
+          helpBeep: 'ビープ音モードではマイクを許可し、最初のコードを読み取って読み取り機の音を認識させます。似た音を検出するたびに次へ進みます。読み取り速度は直近5回のビープ音をもとに、一時停止時間を除いて計算します。別の音を認識させるには停止してから再生してください。音は端末上で処理され、一時停止または停止でマイクを解除します。',
           helpQr: '「互換モード（ASCII）」ではアクセント記号とASCIIに変換できない文字を除きます。「元の文字（UTF-8）」では日本語、アクセント付き文字、絵文字がそのまま入ります。プレビューの下にコードの内容が表示されます。',
           helpEnding: 'QRコードとCode 128の末尾にはEnter（復帰）、Tab、または「なし」を指定できます。キー入力として送信するかは読み取り機の設定によります。URLをそのまま入れるには「元の文字（UTF-8）」と「なし」を選択します。',
           helpBarcode: `Code 128では、ITEM-12345のような印字可能なASCII文字を${BARCODE_LIMIT}文字まで使用できます。`,
@@ -389,6 +395,7 @@
       const progress = $('batch-progress');
       const stage = $('stage');
       const microphoneStatus = $('microphone-status');
+      const scanRate = $('scan-rate');
       const input = $('text');
       const canvas = $('image');
       const status = $('status');
@@ -408,7 +415,8 @@
       let saveSequence = 0;
       const batch = {
         items: [], index: 0, shown: 0, invalid: 0, duration: Number(interval.value),
-        elapsed: 0, startedAt: 0, frame: null, phase: 'idle', beepHz: 0, micError: ''
+        elapsed: 0, startedAt: 0, frame: null, phase: 'idle', beepHz: 0, micError: '',
+        scanTimes: [], listeningMs: 0
       };
       let lang;
       let theme;
@@ -561,6 +569,12 @@
         const micLabel = strings[batch.micError || micState[batch.phase]];
         if (microphoneStatus.textContent !== micLabel) microphoneStatus.textContent = micLabel;
         microphoneStatus.classList.toggle('error', Boolean(batch.micError));
+        scanRate.hidden = !beep || batch.phase === 'idle';
+        const scans = batch.scanTimes;
+        const rate = scans.length === SCAN_RATE_WINDOW
+          ? (60000 * (scans.length - 1) / (scans.at(-1) - scans[0])).toLocaleString(lang, { maximumFractionDigits: 1 })
+          : '—';
+        scanRate.textContent = strings.scanRate(rate);
         playPause.textContent = batchActive() ? strings.pause : strings.play;
         playPause.disabled = !total;
         stop.disabled = batch.phase === 'idle';
@@ -696,13 +710,15 @@
         batch.frame = null;
         const session = microphone;
         microphone = null;
+        if (session?.listeningSince !== undefined) batch.listeningMs += performance.now() - session.listeningSince;
         for (const track of session?.stream?.getTracks() ?? []) track.stop();
         if (session?.context && session.context.state !== 'closed') session.context.close().catch(() => {});
       }
 
       function resetBatch(items = batch.items) {
         releasePlayback();
-        Object.assign(batch, { items, index: 0, shown: 0, invalid: 0, elapsed: 0, phase: 'idle', beepHz: 0, micError: '' });
+        batch.scanTimes.length = 0;
+        Object.assign(batch, { items, index: 0, shown: 0, invalid: 0, elapsed: 0, phase: 'idle', beepHz: 0, micError: '', listeningMs: 0 });
         updateBatchDisplay();
       }
 
@@ -809,9 +825,12 @@
       function tickMicrophone() {
         const session = microphone;
         if (!session || batch.phase !== 'playing') return;
-        const hz = detectBeep(session, performance.now());
+        const now = performance.now();
+        const hz = detectBeep(session, now);
         if (hz) {
           if (!batch.beepHz) batch.beepHz = hz;
+          batch.scanTimes.push(batch.listeningMs + now - session.listeningSince);
+          if (batch.scanTimes.length > SCAN_RATE_WINDOW) batch.scanTimes.shift();
           if (!advanceBatch()) return;
           if (!skipInvalidBeepItems()) return pauseBatch();
         }
@@ -857,6 +876,7 @@
               if (microphone === session) microphoneFailed('micFailed');
             }, { once: true });
           }
+          session.listeningSince = performance.now();
           batch.phase = 'playing';
           updateBatchDisplay();
           batch.frame = requestAnimationFrame(tickMicrophone);
