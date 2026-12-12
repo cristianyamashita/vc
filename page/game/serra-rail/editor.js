@@ -37,6 +37,7 @@ Serra.editor = (app) => {
   function reset() {
     undo.length = redo.length = 0;
     route = street = 0;
+    hill = null;
     draft = null;
     cancel();
   }
@@ -120,6 +121,115 @@ Serra.editor = (app) => {
     choice('models', model);
   }
   const lineLabel = (i) => t('line') + ' ' + (i + 1);
+  let hill = null,
+    sites = [];
+  const metres = (value) =>
+    value.toLocaleString(document.documentElement.lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' m';
+  function profileView(area) {
+    const chart = $('hillProfile'),
+      c = chart.getContext('2d');
+    const style = getComputedStyle(chart);
+    const ink = (key) => style.getPropertyValue('--' + key).trim();
+    const line = app.lines[area.track];
+    const margin = Math.max(15, area.mode === 'climb' ? area.height / 0.24 + 6 : area.length * 0.27);
+    const extent = Math.min(line.length, area.length + 2 * margin);
+    const samples = Array.from({ length: 125 }, (_, i) => {
+      const d = area.start + area.length / 2 + extent * (i / 124 - 0.5);
+      const p = line.point(d);
+      return {
+        x: 8 + 2 * i,
+        land: Math.max(0, app.land.rawHeight(p.x, p.z) + 0.47),
+        rail: p.y,
+        covered: line.tunnelAt(d),
+      };
+    });
+    const max = Math.max(5, ...samples.map((s) => Math.max(s.land, s.rail)));
+    const y = (v) => 55 - (44 * v) / max;
+    c.setTransform(2, 0, 0, 2, 0, 0);
+    c.clearRect(0, 0, 264, 67);
+    c.beginPath();
+    c.moveTo(8, 60);
+    for (const s of samples) c.lineTo(s.x, y(s.land));
+    c.lineTo(256, 60);
+    c.fillStyle = ink('mint');
+    c.globalAlpha = 0.21;
+    c.fill();
+    c.globalAlpha = 1;
+    c.beginPath();
+    for (const s of samples) c.lineTo(s.x, y(s.land));
+    c.strokeStyle = ink('mint');
+    c.lineWidth = 1.25;
+    c.stroke();
+    c.beginPath();
+    for (const s of samples) c.lineTo(s.x, y(s.rail));
+    c.lineWidth = 2.6;
+    c.strokeStyle = ink('warm');
+    c.stroke();
+    for (const s of samples)
+      if (s.covered) {
+        c.fillStyle = ink('text');
+        c.fillRect(s.x - 1, y(s.rail) - 2, 2, 4);
+      }
+    c.fillStyle = ink('text');
+    c.font = 'bold 10px sans-serif';
+    c.fillText(t(area.mode), 9, 13);
+    const span = area.mode === 'tunnel' ? area.bores.reduce((n, b) => n + b.length, 0) : area.length;
+    const label = Math.round(span) + ' m';
+    c.fillText(label, 255 - c.measureText(label).width, 13);
+    chart.setAttribute('aria-label', t(area.mode) + ' · ' + label + ' · ' + $('hillHeight').value);
+  }
+  function hillsView() {
+    const parent = tab === 'track' ? $('trackRelief') : $('terrainRelief');
+    if ($('hillWorks').parentElement !== parent) parent.append($('hillWorks'));
+    sites = tab === 'track' ? track().areas : app.lines.flatMap((l) => l.areas);
+    hill = sites.find((a) => hill && a.track === hill.track && a.contains(hill)) ?? sites[0];
+    $('noHills').hidden = !!hill;
+    for (const id of ['hillSite', 'hillProfile', 'hillChoices']) $(id).hidden = !hill;
+    $('hillHeight').value = hill ? '↑ ' + metres(hill.height) : '';
+    if (!hill) return;
+    $('hillSite').replaceChildren(
+      ...sites.map((a, i) => {
+        const number = app.lines[a.track].areas.indexOf(a) + 1;
+        return new Option(
+          lineLabel(a.track) +
+            ' · ' +
+            t('hill') +
+            ' ' +
+            number +
+            ' · ' +
+            Math.round(a.at * app.lines[a.track].length) +
+            ' m',
+          i,
+          false,
+          a === hill
+        );
+      })
+    );
+    for (const btn of $('hillChoices').children) {
+      const mode = btn.dataset.mode;
+      btn.hidden = mode === 'tunnel' && !hill.bores.length;
+      btn.classList.toggle('active', mode === hill.mode);
+      btn.setAttribute('aria-pressed', mode === hill.mode);
+    }
+    profileView(hill);
+  }
+  $('hillSite').onchange = (e) => {
+    hill = sites[Number(e.target.value)];
+    route = hill.track;
+    cancel();
+    refresh();
+  };
+  for (const btn of $('hillChoices').children)
+    btn.onclick = () => {
+      const mode = btn.dataset.mode;
+      if (!hill || mode === hill.mode || (mode === 'tunnel' && !hill.bores.length)) return;
+      cancel();
+      const { track, at, length, contains } = hill;
+      edit((l) => {
+        l.structures = l.structures.filter((s) => s.track !== track || s.kind === 'bridge' || !contains(s));
+        if (mode !== 'cut') l.structures.push({ track, at, length, kind: mode });
+      });
+    };
   function tracksView() {
     $('trackSettings').hidden = !!draft;
     if (draft) {
@@ -155,7 +265,7 @@ Serra.editor = (app) => {
     $('addRoad').querySelector('span').textContent = t(placing === 'road' ? 'cancel' : 'addRoad');
     $('structures').replaceChildren();
     app.layout.structures.forEach((s, i) => {
-      if (s.track !== route) return;
+      if (s.track !== route || s.kind !== 'bridge') return;
       const row = document.createElement('div');
       row.className = 'row';
       const label = document.createElement('span');
@@ -352,6 +462,7 @@ Serra.editor = (app) => {
     canvas.classList.toggle('painting', tab === 'scenery' || tab === 'terrain' || !!draft || placing);
     if (tab === 'scenery') paletteView();
     if (tab === 'track') tracksView();
+    if (!draft && (tab === 'track' || tab === 'terrain')) hillsView();
     if (tab === 'terrain') {
       choice('sculpt', sculpt);
       choice('biomes', biomes[biome()]);
@@ -361,15 +472,6 @@ Serra.editor = (app) => {
   function edit(change, keep = -1, importRecords = false) {
     const copy = structuredClone(app.layout);
     change(copy);
-    if (!importRecords && copy.records.length) {
-      const course = (l, i) =>
-        JSON.stringify([
-          i ? l.extra[i - 1] : l.nodes,
-          l.sidings.filter((s) => s.track === i),
-          l.structures.filter((s) => s.track === i),
-        ]);
-      copy.records = copy.records.filter((r) => course(copy, r.track) === course(app.layout, r.track));
-    }
     if (
       copy.crossings.length > 24 ||
       copy.items.length > 360 ||
@@ -383,15 +485,39 @@ Serra.editor = (app) => {
       toast('invalid');
       return false;
     }
-    const trackEdit = ['nodes', 'extra', 'sidings', 'structures'].some(
+    const trackEdit = ['nodes', 'extra', 'sidings', 'structures', 'strokes', 'hills', 'extent', 'biome'].some(
       (k) => JSON.stringify(app.layout[k]) !== JSON.stringify(copy[k])
     );
-    if (trackEdit && Serra.conflicts(Serra.routes(copy))) {
-      toast('crossing');
-      return false;
+    const lines = trackEdit || copy.crossings.length || copy.streets.length ? Serra.routes(copy) : null;
+    if (trackEdit) {
+      // A flattened hill must not leave a dormant tunnel behind. Keep the
+      // anchor on the actual summit if a brush has moved it.
+      copy.structures = copy.structures.filter((s) => {
+        if (s.kind === 'bridge') return true;
+        const site = lines[s.track].areas.find((a) => a.choice === s);
+        if (!site || site.mode === 'cut') return false;
+        s.at = site.at;
+        s.length = site.length;
+        return true;
+      });
+      if (Serra.conflicts(lines)) {
+        toast(copy.structures.some((s) => s.kind !== 'bridge') ? 'hillConflict' : 'crossing');
+        return false;
+      }
+    }
+    if (trackEdit && !importRecords && copy.records.length) {
+      const course = (l, route, i) =>
+        JSON.stringify([
+          i ? l.extra[i - 1] : l.nodes,
+          l.sidings.filter((s) => s.track === i),
+          route.structures,
+          route.path.map((p) => p.y),
+        ]);
+      copy.records = copy.records.filter(
+        ({ track: i }) => app.lines[i] && course(copy, lines[i], i) === course(app.layout, app.lines[i], i)
+      );
     }
     if (copy.crossings.length || copy.streets.length) {
-      const lines = Serra.routes(copy);
       const land = Serra.ground(
         copy,
         lines.flatMap((l) => [l, ...l.branches])
@@ -847,7 +973,7 @@ Serra.editor = (app) => {
         return;
       }
       if (placing === 'span') {
-        const span = { track: route, at: hit.at, kind: $('structure').value, length: Number($('spanLength').value) };
+        const span = { track: route, at: hit.at, kind: 'bridge', length: Number($('spanLength').value) };
         if (edit((l) => l.structures.push(span))) {
           placing = false;
           $('toast').hidden = true;
@@ -891,9 +1017,24 @@ Serra.editor = (app) => {
     if (!op.samples) return;
     if (tab === 'terrain') {
       const radius = Number($('radius').value);
-      edit((l) => {
-        for (const [a, b] of op.samples) l.strokes.push([a, b, radius, sculpt]);
-      });
+      if (
+        edit((l) => {
+          for (const [a, b] of op.samples) l.strokes.push([a, b, radius, sculpt]);
+        })
+      ) {
+        const [a, b] = op.samples.at(-1);
+        let best = radius * 2;
+        for (const area of sites) {
+          const p = app.lines[area.track].point(area.at * app.lines[area.track].length);
+          const distance = Math.hypot(a - p.x, b - p.z);
+          if (distance < best) {
+            hill = area;
+            route = area.track;
+            best = distance;
+          }
+        }
+        hillsView();
+      }
     } else {
       const valid = op.samples.filter(([a, b]) => allowed(a, b, model));
       if (!valid.length) return toast('blocked');
@@ -1042,7 +1183,7 @@ Serra.editor = (app) => {
       }
       if (!draft && !drag?.move)
         app.layout.structures.forEach((s, i) => {
-          if (s.track === route) markSpan(s, i + 1);
+          if (s.track === route && s.kind === 'bridge') markSpan(s, i + 1);
         });
       if (!draft && !drag?.move) {
         const start = line.point(line.start),
@@ -1076,7 +1217,7 @@ Serra.editor = (app) => {
       }
       if (placing === 'span' && cursor) {
         const hit = onLine(cursor);
-        if (hit) markSpan({ kind: $('structure').value, at: hit.at, length: Number($('spanLength').value) });
+        if (hit) markSpan({ kind: 'bridge', at: hit.at, length: Number($('spanLength').value) });
       }
       if (placing === 'siding' && cursor) {
         const hit = onLine(cursor);
@@ -1102,6 +1243,32 @@ Serra.editor = (app) => {
           dot(p, chosen ? 9 : 6, chosen ? mint : amber, dark, 1.5);
           dot(p, 2.5, dark, dark, 0.5);
         });
+    }
+    if (hill && (tab === 'track' || tab === 'terrain') && !draft && !placing && !drag?.move) {
+      const route = app.lines[hill.track];
+      const color = hill.mode === 'tunnel' ? '#e9aaff' : hill.mode === 'climb' ? mint : amber;
+      const path = Array.from({ length: 75 }, (_, i) => {
+        const p = route.point(hill.start + (hill.length * i) / 74);
+        return project(p.x, p.z, p.y);
+      });
+      stroke(path, dark, 5.5);
+      stroke(path, color, 2.8);
+      const peak = route.point(hill.at * route.length);
+      const p = project(peak.x, peak.z, peak.y);
+      const label = metres(hill.height);
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      const w = ctx.measureText(label).width + 14;
+      ctx.strokeStyle = color;
+      ctx.fillStyle = dark;
+      ctx.beginPath();
+      ctx.roundRect(p.x - w / 2, p.y - 34, w, 19, 5);
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.fillText(label, p.x, p.y - 21);
+      stroke([{ x: p.x, y: p.y - 15 }, p], color, 1.6);
     }
     if (cursor && (tab === 'scenery' || tab === 'terrain') && !drag?.pan) {
       const painting = tab === 'terrain';

@@ -18,9 +18,7 @@
     // Positions along the line use horizontal chainage. This keeps every
     // switch and portal anchored when an approach ramp is added or removed.
     const bridges = structures.filter((s) => s.kind === 'bridge');
-    const tunnels = structures.filter((s) => s.kind === 'tunnel');
     const gap = (s, d) => arcDistance(s.at * length, d, length) - s.length / 2;
-    const tunnelAt = (d) => tunnels.find((s) => gap(s, d) <= 0);
     function elevation(d) {
       let h = 0;
       for (const s of bridges) h = Math.max(h, deck * (1 - smooth(gap(s, d), 0, rampLength)));
@@ -32,7 +30,7 @@
       const i = Math.min(Math.floor(n), path.length - 2);
       return path[i].clone().lerp(path[i + 1], n - i);
     }
-    return { path, point, length, nodes, structures, elevation, tunnelAt };
+    return { path, point, length, nodes, structures, bridges, bridgeAt: elevation };
   }
   function normal(track, d) {
     const v = track
@@ -78,6 +76,11 @@
     }
     const count = Math.ceil(length * 1.25);
     const path = Array.from({ length: count + 1 }, (_, i) => point((i * length) / count));
+    const bridgeAt = (d) => track.bridgeAt(start + sign * d);
+    path.forEach((p, i) => {
+      if (p.y > 0 && track.climbAt(start + (sign * i * length) / count) > bridgeAt((i * length) / count))
+        p.fillHeight = p.y;
+    });
     const along = (d) => wrap((d - start) * sign, track.length);
     // Sample the same segments used by the rail mesh, including tight bends.
     function sample(d) {
@@ -85,7 +88,7 @@
       const i = Math.max(0, Math.min(count - 1, Math.floor(n)));
       return path[i].clone().lerp(path[i + 1], n - i);
     }
-    return { path, point: sample, length, along, config, active: config.enabled };
+    return { path, point: sample, length, along, config, bridgeAt, active: config.enabled };
   }
   // Signals, lap posts and turnouts use the main loop's coordinates. Travel
   // distances instead follow the selected rails, including grades and sidings.
@@ -97,7 +100,7 @@
     function rebuild() {
       selected = branches.map((b) => b.active);
       arc = null;
-      if (!selected.some(Boolean) && !track.structures.some((s) => s.kind === 'bridge')) return;
+      if (!selected.some(Boolean) && !track.bridges.length && !track.areas.some((a) => a.mode === 'climb')) return;
       arc = new Float64Array(count + 1);
       for (let i = 0; i < count; i++) {
         const mid = (i + 0.5) * step;
@@ -133,6 +136,7 @@
     };
   }
   function routes(l) {
+    const { rawHeight } = Serra.ground(l, []);
     const tracks = [l.nodes, ...l.extra].map((nodes, i) =>
       loop(
         nodes,
@@ -140,16 +144,23 @@
       )
     );
     for (const [i, track] of tracks.entries()) {
+      Serra.relief.scan(track, i, rawHeight, track.structures);
       track.branches = l.sidings.filter((s) => s.track === i).map((s) => siding(track, s));
       track.sign = direction(i);
       track.advance = measure(track);
       // Use one fixed timing post per loop. Prefer the original spawn,
       // but keep starts away from turnouts and active dead ends.
-      const preferred = i === 1 ? 210 % track.length : 0;
+      let preferred = i === 1 ? 210 % track.length : 0;
+      const entrance = track.tunnels.find(
+        (s) => arcDistance(preferred, s.at * track.length, track.length) < s.length / 2 + 12
+      );
+      if (entrance)
+        preferred = wrap(entrance.at * track.length - track.sign * (entrance.length / 2 + 28), track.length);
       track.start = preferred;
       let best = -Infinity;
       for (let n = 0; n < track.length; n += 2) {
         const pos = wrap(preferred + n * track.sign, track.length);
+        if (track.tunnelAt(pos)) continue;
         let score = 110;
         for (const b of track.branches) {
           const d = b.along(pos);
@@ -212,6 +223,15 @@
       for (const s of track.structures) {
         if (s.length > track.length - 10) return true;
         if (s.kind !== 'tunnel') continue;
+        if (
+          track.path.some(
+            (p, i) =>
+              p.y > 0.05 &&
+              arcDistance((i * track.length) / (track.path.length - 1), s.at * track.length, track.length) <
+                s.length / 2 + 3
+          )
+        )
+          return true;
         if (
           track.structures.some(
             (b) =>
@@ -347,6 +367,16 @@
       { track: 0, kind: 'tunnel', at: closest(first, 237, 0), length: 72 },
       { track: 1, kind: 'tunnel', at: closest(second, -18, -149), length: 68 },
     ];
+    // Two sculpted mountain passes. Removing a bore leaves the same hills.
+    for (const s of l.structures.filter((s) => s.kind === 'tunnel')) {
+      const line = s.track ? second : first;
+      // Leave enough room for the second line to descend under the viaduct.
+      const layers = s.track ? 2 : 4;
+      for (const shift of [-23, 0, 23]) {
+        const p = line.point(line.length * s.at + shift);
+        for (let i = 0; i < layers; i++) l.strokes.push([p.x, p.z, 42, 'raise']);
+      }
+    }
     for (const [kind, x, z, angle = 0] of [
       ['station', 57, 54],
       ['house', 66, 29, 0.4],

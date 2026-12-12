@@ -144,7 +144,7 @@
       if (layout.biome === 3) return (x + 188) / 28 + 0.24 * Math.sin(z * 0.06);
       return Math.hypot((x + 111) / 54, (z - 7) / 49) + 0.06 * Math.sin(x * 0.14 + z * 0.08);
     }
-    function height(x, z) {
+    function rawHeight(x, z) {
       const shore = T.MathUtils.smoothstep(lake(x, z), 0.83, 1.08);
       if (shore === 0) return -4;
       const outer = T.MathUtils.smoothstep(Math.hypot(x / 185, z / 124) / (layout.extent || 1), 0.76, 1.17);
@@ -160,9 +160,32 @@
           if (kind === 'flatten') y *= 1 - Math.min(1, strength * 1.8);
           if (kind === 'raise' || kind === 'lower') y += (kind === 'raise' ? 3 : -3) * strength ** 2;
         }
-      return -4 + (3.53 + clamp(y, -4, 32) * T.MathUtils.smoothstep(clearance(x, z), 3, 14)) * shore;
+      return -4 + (3.53 + clamp(y, -4, 32)) * shore;
     }
-    return { clearance, height, lake, biome: layout.biome };
+    function sample(x, z, withRoof) {
+      const raw = rawHeight(x, z);
+      let nearest,
+        dist = 256;
+      for (const p of bins.get(Math.floor(x / 16) + Math.floor(z / 16) * 100) || []) {
+        const ds = (x - p.x) ** 2 + (z - p.z) ** 2;
+        if (ds < dist) {
+          nearest = p;
+          dist = ds;
+        }
+      }
+      if (!nearest) return raw;
+      const lateral = Math.sqrt(dist);
+      if (withRoof && nearest.coverDepth != null) return Serra.relief.roof(raw, nearest.coverDepth, lateral);
+      const fill = (withRoof && nearest.fillHeight) || 0;
+      const base = fill > 0 ? fill - 0.55 : -4 + 3.53 * T.MathUtils.smoothstep(lake(x, z), 0.83, 1.08);
+      // The 2 m terrain grid needs an extra cell diagonal beside a high
+      // cutting, otherwise a triangle can poke through the tunnel walkway.
+      const floor = fill > 0 ? 4.4 : 3 + 2.8 * T.MathUtils.smoothstep(raw, 1, 6);
+      return T.MathUtils.lerp(base, raw, T.MathUtils.smoothstep(lateral, floor, fill > 0 ? 12 : 14));
+    }
+    const height = (x, z) => sample(x, z, true);
+    const bedHeight = (x, z) => sample(x, z, false);
+    return { clearance, height, rawHeight, bedHeight, lake, biome: layout.biome, extent: layout.extent };
   }
 
   // Safety railing at the raised verges, and route indicators by the turnouts.
@@ -286,7 +309,15 @@
     const tunnels = new T.Group();
     for (const line of lines) {
       const { point, length, config } = line;
-      if (!config) for (const s of line.structures) if (s.kind === 'tunnel') tunnels.add(Serra.tunnel(line, s, land));
+      if (!config) for (const s of line.tunnels) tunnels.add(Serra.tunnel(line, s, land));
+      const step = length / (line.path.length - 1);
+      for (let j = 0; j < line.path.length; j++) {
+        if (!line.path[j].fillHeight) continue;
+        const first = Math.max(0, j - 1);
+        while (j < line.path.length && line.path[j].fillHeight) j++;
+        const last = Math.min(line.path.length - 1, j);
+        if (last > first) tunnels.add(Serra.embankment(line, land, first * step, (last - first) * step));
+      }
       const branch = !!config;
       const from = 0,
         to = length;
@@ -305,7 +336,7 @@
             .clone()
             .addScaledVector(side, offset)
             .setY(p.y + h);
-        const bridge = p.y > 0.09 || land.lake(p.x, p.z) < 1.04;
+        const bridge = line.bridgeAt(d) > 0.09 || land.lake(p.x, p.z) < 1.04;
         if (i < steps) {
           b.box(
             p.x,

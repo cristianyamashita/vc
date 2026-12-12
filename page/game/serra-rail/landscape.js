@@ -161,7 +161,7 @@
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i),
         z = pos.getZ(i),
-        y = land.height(x, z);
+        y = land.network.bedHeight(x, z);
       pos.setY(i, y);
       const f = 0.93 + 0.17 * Math.sin(x * 0.16) * Math.cos(z * 0.175) + rng() * 0.16;
       const c = vary(land.lake(x, z) < (id === 3 ? 1.42 : 1.02) ? 0xe5c994 : theme.ground, f);
@@ -169,9 +169,21 @@
     }
     g.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
     g.computeVertexNormals();
+    // Expose rock on the steep faces of railway cuts, retaining the grass
+    // and snow along the rim and the gentler slopes.
+    const channel = g.attributes.color;
+    for (let i = 0; i < pos.count; i++) {
+      const up = g.attributes.normal.getY(i);
+      if (up > 0.85) continue;
+      const x = pos.getX(i),
+        z = pos.getZ(i);
+      if (land.clearance(x, z) > 14 || land.rawHeight(x, z) - pos.getY(i) < 0.5) continue;
+      const rock = vary(theme.rock, 0.93 + 0.16 * Math.sin(pos.getY(i) * 2.7 + x * 0.3 + z * 0.14));
+      const c = new T.Color().fromBufferAttribute(channel, i).lerp(rock, 1 - T.MathUtils.smoothstep(up, 0.5, 0.85));
+      channel.setXYZ(i, c.r, c.g, c.b);
+    }
     // Local occlusion under the foliage and the buildings even in diffuse light.
     function shade(x, z, r, strength) {
-      const channel = g.attributes.color;
       for (let i = Math.max(0, Math.floor((x + halfW - r) / 2)); i <= Math.min(halfW, (x + halfW + r) / 2); i++)
         for (let j = Math.max(0, Math.floor((z + halfD - r) / 2)); j <= Math.min(halfD, (z + halfD + r) / 2); j++) {
           const k = i + j * (halfW + 1);
