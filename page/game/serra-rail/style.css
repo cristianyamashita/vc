@@ -1282,3 +1282,31 @@ dialog::backdrop {
     width: 125px;
   }
 }
+#hillWorks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+#hillWorks .heading {
+  justify-content: space-between;
+}
+#hillHeight {
+  color: var(--mint);
+  font-variant-numeric: tabular-nums;
+}
+#noHills {
+  font-size: 11px;
+  color: var(--muted);
+}
+#hillProfile {
+  display: block;
+  width: 100%;
+  height: 67px;
+  border-radius: 7px;
+  background: var(--hover);
+}
+#hillChoices button {
+  font-size: 12px;
+  font-weight: 650;
+  height: 30px;
+}

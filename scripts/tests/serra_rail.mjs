@@ -256,15 +256,47 @@ try {
   // Extend an older layout, then check grade separation and train assignments.
   await page.setViewportSize({ width: 960, height: 640 });
   await page.selectOption('#lang-switcher', 'pt');
+  // A hill straddling the lap marker must have one continuous grade or bore.
+  await tool('terrain');
+  assert(await page.isVisible('#noHills'));
+  await page.mouse.click(633, 484);
+  assert.equal(await page.getAttribute('[data-mode="cut"]', 'aria-pressed'), 'true');
+  assert(await page.isHidden('[data-mode="tunnel"]'));
+  await click('[data-mode="climb"]');
+  assert.equal((await saved()).structures[0].kind, 'climb');
+  await click('#undo');
+  for (let i = 0; i < 3; i++) await page.mouse.click(633, 484);
   await tool('track');
-  await page.selectOption('#structure', 'tunnel');
-  await click('#addSpan');
-  await page.mouse.click(633, 485);
+  await click('[data-mode="tunnel"]');
   assert.equal((await saved()).structures[0].kind, 'tunnel');
+  assert(
+    await page.evaluate(() => {
+      const layout = JSON.parse(localStorage.getItem('vc.serraRail.v1')).lines[0];
+      const lines = Serra.routes(layout),
+        line = lines[0],
+        p = line.point(0);
+      const ground = Serra.ground(layout, lines);
+      if (line.tunnels.length !== 1 || !line.tunnelAt(0) || !line.tunnelAt(line.length - 1)) return false;
+      if (p.y !== 0 || ground.height(p.x, p.z) < 10 || ground.bedHeight(p.x, p.z) > 0) return false;
+      layout.structures[0].kind = 'climb';
+      const ramp = Serra.routes(layout)[0],
+        step = ramp.length / (ramp.path.length - 1);
+      if (ramp.point(0).y < 10 || ramp.path.some((q, i) => i && Math.abs(q.y - ramp.path[i - 1].y) / step > 0.2001))
+        return false;
+      layout.structures[0].kind = 'tunnel';
+      layout.strokes = [];
+      return !Serra.routes(layout)[0].tunnels.length;
+    })
+  );
   await click('#drive');
   await page.keyboard.press('2');
   await click('#build');
   await click('#undo');
+  assert.equal((await saved()).structures.length, 0);
+  await click('#redo');
+  assert.equal((await saved()).structures[0].kind, 'tunnel');
+  for (let i = 0; i < 5; i++) await click('#undo');
+  assert.equal((await saved()).strokes.length, 0);
   await tool('select');
   await page.selectOption('#extent', '1.5');
   await tool('track');
@@ -297,6 +329,16 @@ try {
   await click('#scene');
   await click('#menu button:nth-child(4)');
   assert.equal(await page.textContent('#scene span'), 'Vale dos Viadutos');
+  assert(
+    await page.evaluate(() => {
+      const layout = Serra.initial(23);
+      const lines = Serra.routes(layout);
+      if (Serra.conflicts(lines) || lines.flatMap((l) => l.tunnels).length !== 2) return false;
+      for (const s of layout.structures) if (s.kind === 'tunnel') s.kind = 'climb';
+      const raised = Serra.routes(layout);
+      return !Serra.conflicts(raised) && raised.slice(0, 2).every((l) => l.path.some((p) => p.fillHeight > 9));
+    })
+  );
   await click('#help');
   assert.equal(await page.getAttribute('#credit a', 'href'), 'https://www.youtube.com/@matthew_berman');
   await page.keyboard.press('Escape');
@@ -715,7 +757,7 @@ try {
   assert(grading.crossings.length && grading.crossings.every((y) => Math.abs(y + 0.041) < 0.001));
   assert.deepEqual(errors, []);
   console.log(
-    'PASS Serra Rail drive controls, editor, persistence, localization, physics, laps, turnouts, barriers, roads, grading, house connections, traffic and couplings'
+    'PASS Serra Rail drive controls, editor, persistence, localization, physics, laps, turnouts, barriers, roads, grading, house connections, traffic, couplings, cuts, climbs and tunnels'
   );
 } finally {
   await browser.close();

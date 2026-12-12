@@ -128,8 +128,8 @@
         const s = cross(a.x - p.x, a.z - p.z, u, v) / det;
         if (t < -1e-6 || t > 1.000001 || s < -1e-6 || s > 1.000001) return;
         const y = a.y + (b.y - a.y) * s;
-        if (y > 7) return; // Pass below a viaduct.
         const local = (section.length * (i - 1 + s)) / (section.path.length - 1);
+        if (y > 7 && section.bridgeAt?.(local) > 7) return; // Pass below a viaduct.
         const d = section.config ? wrap(section.config.at * line.length + local * line.sign, line.length) : local;
         const at = road.distances[j - 1] + t * Math.hypot(u, v);
         if (hits.some((h) => h.track === track && Math.abs(h.z - at) < 1)) return;
@@ -235,8 +235,8 @@
   // Project onto the nearest segment instead of the nearest vertex. This
   // avoids stair steps along the verge. The flat bed extends past the 4 m
   // half-width by one terrain cell diagonal (the grid has a 2 m pitch).
-  function gradeTerrain(roads, land, naturalHeight) {
-    if (!roads.length) return naturalHeight;
+  function gradeTerrain(roads, land) {
+    if (!roads.length) return (height) => height;
     const segments = grid();
     for (const { path } of roads) {
       for (let i = 1; i < path.length; i++) {
@@ -249,7 +249,7 @@
     }
     const bed = 4 + 2 * Math.SQRT2,
       edge = bed + 6;
-    return (x, z) => {
+    return (naturalHeight) => (x, z) => {
       const natural = naturalHeight(x, z);
       let nearest = edge * edge,
         level;
@@ -371,7 +371,9 @@
     }
     const onStreet = (x, z, pad = 0) => covered(paving, x, z, pad);
     const covers = (x, z, pad = 0) => roads.length > 0 && (onStreet(x, z, pad) || covered(entries, x, z, pad));
-    return { roads, access, onStreet, covers, height: gradeTerrain(roads, land, naturalHeight) };
+    // Grade both surfaces with the same road cuts, including the verges.
+    const grade = gradeTerrain(roads, land);
+    return { roads, access, onStreet, covers, height: grade(naturalHeight), bedHeight: grade(land.bedHeight) };
   }
 
   function mesh(net, land) {

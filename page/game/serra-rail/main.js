@@ -34,7 +34,7 @@
       !l.structures.every(
         (s) =>
           s &&
-          ['bridge', 'tunnel'].includes(s.kind) &&
+          ['bridge', 'tunnel', 'climb'].includes(s.kind) &&
           Number.isInteger(s.track) &&
           s.track >= 0 &&
           s.track <= l.extra.length &&
@@ -42,7 +42,7 @@
           s.at >= 0 &&
           s.at < 1 &&
           Number.isFinite(s.length) &&
-          s.length >= 10 &&
+          s.length >= (s.kind === 'bridge' ? 10 : 4) &&
           s.length <= 3900
       )
     )
@@ -151,6 +151,26 @@
         const l = data.lines?.[i],
           entry = data.copies?.[i];
         if (!validLayout(l)) continue;
+        // Old versions drew artificial mounds in Viaduct Valley. Only replace
+        // them with the new terrain on the unmodified demonstration layout.
+        if (i === 23 && !l.strokes.length && !l.hills.length) {
+          const preset = Serra.initial(23);
+          const original = [
+            'nodes',
+            'extra',
+            'items',
+            'structures',
+            'sidings',
+            'extent',
+            'streets',
+            'crossings',
+            'density',
+            'wires',
+            'signals',
+            'biome',
+          ].every((k) => JSON.stringify(l[k]) === JSON.stringify(preset[k]));
+          if (original) l.strokes = preset.strokes;
+        }
         if (i >= 3 && i !== 23) {
           if (![0, 1, 2, 23].includes(entry?.base) || typeof entry.name !== 'string') continue;
           store.copies[i] = { base: entry.base, name: entry.name.slice(0, 36) };
@@ -642,19 +662,34 @@
           .setY(p.y + 43);
         target.addScaledVector(dir, -13);
       }
+      // From outside, watch the train disappear and then emerge. Following
+      // the buried locomotive directly would leave the camera facing dirt.
+      const route = line(tr);
+      const bore = view !== 1 && route.tunnelAt(tr.distance);
+      if (bore) {
+        const mid = bore.at * route.length;
+        const side = Serra.wrap(tr.distance - mid, route.length) < route.length / 2 ? 1 : -1;
+        const mouth = mid + (side * bore.length) / 2;
+        target.copy(route.point(mouth));
+        target.y += 2.3;
+        const outward = route
+          .point(mouth + side * 3)
+          .sub(route.point(mouth))
+          .normalize();
+        const range = view === 0 ? clamp(distance * 0.72, 15, 54) : 28;
+        eye
+          .copy(target)
+          .addScaledVector(outward, range)
+          .addScaledVector(vec(-outward.z, 0, outward.x), range * 0.55 * Math.sin(yaw));
+        eye.y += range * (view === 4 ? 1.2 : clamp(pitch, 0.12, 0.75));
+      }
       if (view !== 1 && view !== 5) eye.y = Math.max(eye.y, land.height(eye.x, eye.z) + 1);
       camera.lookAt(target);
       if (view === 1) {
         camera.rotateY(-look.yaw);
         camera.rotateX(look.pitch);
       }
-      focusDistance = eye.distanceTo(p.clone().setY(p.y + 2));
-    }
-    // Reveal the consist through its tunnel in exterior follow views.
-    const bore = line(tr).tunnelAt(tr.distance);
-    for (const tunnel of rail.tunnels.children) {
-      const section = tunnel.userData.section;
-      tunnel.visible = topView || view === 1 || !bore || bore.at !== section.at || bore.track !== section.track;
+      focusDistance = eye.distanceTo(bore ? target : p.clone().setY(p.y + 2));
     }
     const check = !build && [0, 2, 3].includes(view);
     sight.set(eye, target.clone().sub(eye).normalize());

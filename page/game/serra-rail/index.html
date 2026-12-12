@@ -14,6 +14,7 @@
   <script defer src="landscape.js"></script>
   <script defer src="ui.js"></script>
   <script defer src="cab.js"></script>
+  <script defer src="relief.js"></script>
   <script defer src="tunnels.js"></script>
   <script defer src="network.js"></script>
   <script defer src="scenery.js"></script>
@@ -148,12 +149,13 @@
           <div id="trackSettings">
             <select id="route" data-tip="track"></select>
             <div class="choices"><button id="redraw" data-t="redraw"></button><button id="newTrack" data-t="newTrack"></button><button id="dropTrack" data-tip="dropTrack"><i data-icon="delete"></i></button></div>
+            <div id="trackRelief"></div>
             <div class="heading" data-t="gradeCrossing"></div>
             <div id="crossings"></div>
             <button id="addRoad"><i data-icon="barrier"></i><span data-t="addRoad"></span></button>
-            <div class="heading" data-t="works"></div>
+            <div class="heading" data-t="bridge"></div>
             <div id="structures"></div>
-            <div class="choices"><select id="structure" data-tip="works"><option value="bridge" data-t="bridge"></option><option value="tunnel" data-t="tunnel"></option></select><button id="addSpan" data-t="addSpan"></button></div>
+            <button id="addSpan" data-t="addSpan"></button>
             <label><span data-t="spanLength"></span><output for="spanLength"></output><input type="range" id="spanLength" min="30" max="210" step="5" value="75"></label>
             <div class="heading" data-t="sidings"></div>
             <div id="sidings"></div>
@@ -180,6 +182,19 @@
         <div id="terrain" hidden>
           <div id="sculpt" class="grid"></div>
           <label><span data-t="radius"></span><output for="radius"></output><input type="range" id="radius" min="5" max="46" value="20"></label>
+          <div id="terrainRelief">
+            <div id="hillWorks">
+              <div class="row heading"><span data-t="relief"></span><output id="hillHeight"></output></div>
+              <span id="noHills" data-t="noHills"></span>
+              <select id="hillSite" data-tip="relief"></select>
+              <canvas id="hillProfile" width="528" height="134" role="img"></canvas>
+              <div class="choices" id="hillChoices">
+                <button data-t="cut" data-mode="cut"></button>
+                <button data-t="climb" data-mode="climb"></button>
+                <button data-t="tunnel" data-mode="tunnel"></button>
+              </div>
+            </div>
+          </div>
           <div class="heading" data-t="biome"></div>
           <div id="biomes" class="grid"></div>
         </div>
