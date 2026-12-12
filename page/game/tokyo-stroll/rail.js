@@ -103,6 +103,7 @@ Tokyo.railway = (scene, lighting) => {
       const center = station + dir * Math.sign(tt) * d;
       group.visible = p.z > 215 && center > -108 && center < length + 108;
       if (!group.visible) return;
+      let nearest;
       for (const [i, car] of group.children.entries()) {
         const s = center + dir * (4.5 - i) * 20.12;
         car.visible = s >= 0 && s <= length;
@@ -110,15 +111,20 @@ Tokyo.railway = (scene, lighting) => {
         const a = curve.getPointAt(Math.max(0, (s - 6.86) / length));
         const b = curve.getPointAt(Math.min(1, (s + 6.86) / length));
         car.position.copy(a).lerp(b, 0.5);
+        const d = distance(car.position, p);
+        if (d < 105 && (!nearest || d < nearest.d))
+          nearest = { x: car.position.x, z: car.position.z, d, speed: Math.min(speed, Math.abs(tt)) };
         car.rotation.y = PI / 2 - bearing(a, b) + (dir < 0 ? PI : 0) + (i === 9 ? PI : 0);
       }
+      return nearest;
     };
   }
   const east = service(1),
     west = service(-1);
   return (t, p) => {
     windows.color.set(0x64798a).lerp(cabinLight, lighting.uniforms.night.value);
-    east(t, p);
-    west(t, p);
+    const a = east(t, p),
+      b = west(t, p);
+    return !b || (a && a.d < b.d) ? a : b;
   };
 };

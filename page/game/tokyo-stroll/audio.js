@@ -1,0 +1,424 @@
+// One decoded buffer for the whole city, including file:// launches.
+// Positions are in metres. All spatial sounds follow the camera heading.
+Tokyo.audio = () => {
+  const { clamp, bearing, distance } = Tokyo;
+  const loops = new Map(),
+    shots = new Set(),
+    strides = new WeakMap();
+  const buses = {};
+  const filters = {};
+  let ctx,
+    master,
+    bank,
+    ready = false,
+    failed = false,
+    origin = 0;
+  let levels,
+    muted,
+    paused = false,
+    sleep,
+    frame = 0;
+  let car,
+    phase,
+    alerted = false,
+    onFoot = false,
+    pendingHorn = false,
+    gear = 0,
+    lastWalk = 0,
+    foot = 0;
+  let chat = 0,
+    exchange = -1,
+    birds = 0,
+    thunder = 0,
+    platform = 0,
+    lastHorn = -1,
+    nextCall = 0;
+  const random = (lo, hi) => lo + Math.random() * (hi - lo);
+  const pan = (p, q) => 0.94 * Math.sin(bearing(p, q) - p.view);
+  const fade = (d, reach) => Math.max(0, 1 - d / reach) ** 2;
+  function glide(param, value, tau = 0.048) {
+    param.setTargetAtTime(value, ctx.currentTime, tau);
+  }
+  function apply() {
+    if (!master) return;
+    glide(master.gain, muted || paused ? 0 : levels.volume / 100, 0.015);
+    for (const [name, node] of Object.entries(buses)) glide(node.gain, levels[name] / 100);
+  }
+  const toggle = UI.mixer((value, off) => {
+    const wasMuted = muted;
+    levels = value;
+    muted = off;
+    if (muted && !wasMuted) silence();
+    if (wasMuted && !off) unlock();
+    apply();
+  });
+  function unavailable() {
+    failed = true;
+    if (ctx) ctx.close().catch(() => {});
+    UI.toast('audioError');
+  }
+  async function unlock() {
+    if (muted || failed || document.hidden) return;
+    try {
+      if (ctx) {
+        if (!paused && ctx.state !== 'running') await ctx.resume();
+        return;
+      }
+      // Create/resume directly in the user gesture, before any async work.
+      ctx = new AudioContext({ latencyHint: 'interactive' });
+      const resumed = ctx.resume();
+      master = ctx.createGain();
+      master.gain.value = 0;
+      master.connect(ctx.destination);
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -14;
+      limiter.knee.value = 10;
+      limiter.ratio.value = 6;
+      limiter.attack.value = 0.004;
+      limiter.release.value = 0.22;
+      limiter.connect(master);
+      for (const name of ['vehicles', 'ambience', 'voices']) {
+        buses[name] = ctx.createGain();
+        if (name === 'voices') {
+          buses[name].connect(limiter);
+          // A short, quiet reflection from the opposite facade.
+          const echo = ctx.createDelay(0.15),
+            reflection = ctx.createGain();
+          echo.delayTime.value = 0.074;
+          reflection.gain.value = 0.105;
+          buses[name].connect(echo).connect(reflection).connect(limiter);
+        } else {
+          filters[name] = ctx.createBiquadFilter();
+          filters[name].frequency.value = 15000;
+          filters[name].Q.value = -3;
+          buses[name].connect(filters[name]).connect(limiter);
+        }
+      }
+      apply();
+      await resumed;
+      const bytes = Uint8Array.from(atob(Tokyo.soundBank.mp3), (s) => s.charCodeAt(0));
+      bank = await ctx.decodeAudioData(bytes.buffer);
+      const samples = bank.getChannelData(0);
+      let peak = 0;
+      for (let i = 1; i < bank.sampleRate * 0.14; i++)
+        if (Math.abs(samples[i]) > Math.abs(samples[peak])) peak = i;
+      origin = peak / bank.sampleRate - 0.05;
+      ready = true;
+    } catch {
+      unavailable();
+    }
+  }
+  for (const event of ['keydown', 'pointerdown', 'touchend', 'click']) {
+    addEventListener(
+      event,
+      () => {
+        if (!ctx || ctx.state === 'suspended' || ctx.state === 'interrupted') unlock();
+      },
+      { capture: true, passive: true },
+    );
+  }
+  function pause(value) {
+    if (paused === value) return;
+    paused = value;
+    apply();
+    clearTimeout(sleep);
+    if (!ctx || failed) return;
+    if (paused) sleep = setTimeout(() => ctx.suspend().catch(() => {}), 100);
+    else if (!muted) ctx.resume().catch(() => {});
+  }
+  addEventListener('pagehide', () => pause(true));
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pause(true);
+  });
+
+  function source(name, bus, gain, rate, side, loop, delay, length) {
+    const [index, size] = Tokyo.soundBank.cues[name];
+    const start = origin + index / 24000,
+      duration = size / 24000;
+    const node = ctx.createBufferSource(),
+      volume = ctx.createGain(),
+      stereo = ctx.createStereoPanner();
+    node.buffer = bank;
+    node.playbackRate.value = rate;
+    volume.gain.value = gain;
+    stereo.pan.value = side;
+    node.connect(volume).connect(stereo).connect(buses[bus]);
+    const when = ctx.currentTime + delay;
+    const sound = { node, gain: volume.gain, pan: stereo.pan, name };
+    if (loop) {
+      node.loop = true;
+      node.loopStart = start;
+      node.loopEnd = start + duration;
+      node.start(when, start + random(0, duration * 0.9));
+    } else {
+      if (length) {
+        volume.gain.setValueAtTime(gain, when + length);
+        volume.gain.setTargetAtTime(0, when + length, 0.022);
+      }
+      shots.add(sound);
+      node.onended = () => shots.delete(sound);
+      node.start(when, start, length ? length + 0.14 : duration);
+    }
+    return sound;
+  }
+  function stop(sound) {
+    sound.gain.cancelScheduledValues(ctx.currentTime);
+    glide(sound.gain, 0, 0.012);
+    sound.node.stop(ctx.currentTime + 0.065);
+  }
+  function play(name, bus, gain, rate = 1, side = 0, delay = 0, length) {
+    if (!ready || paused || muted) return;
+    return source(name, bus, gain, rate, side, false, delay, length);
+  }
+  // Loops live only while their source is audible. Each vehicle retains
+  // its own phase even when it changes position in the nearest-car list.
+  function loop(id, name, bus, gain, rate = 1, side = 0, tau = 0.075) {
+    if (gain < 0.002) return;
+    let s = loops.get(id);
+    if (!s || s.name !== name) {
+      if (s) stop(s);
+      s = source(name, bus, 0, rate, side, true, 0);
+      loops.set(id, s);
+    }
+    s.frame = frame;
+    glide(s.gain, gain, tau);
+    glide(s.node.playbackRate, rate, tau);
+    glide(s.pan, side);
+  }
+  function silence() {
+    for (const s of [...loops.values(), ...shots]) stop(s);
+    loops.clear();
+    shots.clear();
+  }
+  function reset(life) {
+    silence();
+    car = life.player.car;
+    phase = life.fares.phase;
+    alerted = onFoot = false;
+    pendingHorn = false;
+    nextCall = 0;
+    gear = lastWalk = 0;
+    const now = ctx?.currentTime || 0;
+    chat = now + 1;
+    birds = now + random(2, 6);
+    thunder = now + random(5, 12);
+    platform = now + 2;
+  }
+  function impact(speed, soft = false) {
+    play(soft || speed < 4 ? 'thud' : 'crash', 'vehicles', clamp(speed / 17, 0.29, 1.15), random(0.86, 1.13));
+  }
+  function honk() {
+    // A restored driver may honk as the very first gesture.
+    pendingHorn = !ready && !muted;
+    if (!ready || ctx.currentTime - lastHorn < 0.36) return;
+    lastHorn = ctx.currentTime;
+    play('horn', 'vehicles', 0.46, car?.type === 'suv' ? 0.91 : 1, 0, 0, 0.27);
+  }
+
+  function drive(p, first, wet, t) {
+    const v = Math.abs(p.speed),
+      power = Math.abs(car.throttle);
+    const sport = car.type === 'sport',
+      cab = car.type === 'taxi';
+    // Shift with hysteresis. Pull the revs back when a damaged engine cuts out.
+    const gears = [0, 6, 11, 17, 23];
+    if (gear + 1 < gears.length && v > gears[gear + 1] + 1) gear++;
+    if (gear && v < gears[gear] - 1) gear--;
+    const rev =
+      (0.52 + v * [0.185, 0.112, 0.084, 0.068, 0.057][gear] + power * 0.34) * (cab ? 0.86 : sport ? 1.1 : 0.96);
+    const misfire = car.damage > 0.7 && t % 3.4 < 0.65;
+    const volume = (first ? 0.77 : 1) * (misfire ? 0.24 : 1) * (cab ? 0.72 : 1);
+    loop(
+      'engine',
+      sport ? 'exhaust' : 'engine',
+      'vehicles',
+      (0.19 + power * 0.34 + v * 0.005) * volume,
+      rev * (misfire ? 0.7 : 1),
+      0,
+      0.115,
+    );
+    loop('tyres', 'road', 'vehicles', Math.min(v * 0.012, 0.24) * (1 + wet * 0.7), 0.56 + v * 0.039);
+    const slip = (Math.abs(Math.tan(car.steer)) * v * v) / car.wheelbase;
+    const brake = car.stops.visible ? clamp((v - 2.2) / 7, 0, 1) : 0;
+    const skid = Math.max(brake, clamp((slip - 10) / 7, 0, 0.55));
+    loop('brake', 'skid', 'vehicles', skid * 0.31 * (1 - 0.4 * wet), 0.72 + v * 0.024, 0, 0.025);
+  }
+  function traffic(life, p, outside) {
+    const nearby = [];
+    for (const c of [...life.cars, ...life.pursuit.patrols]) {
+      if (c === car || c.parked || !c.g.visible) continue;
+      const d = distance(c, p);
+      if (d < 38) nearby.push({ c, d });
+    }
+    nearby.sort((a, b) => a.d - b.d);
+    for (const { c, d } of nearby.slice(0, 4)) {
+      const v = c.velocity,
+        az = bearing(c, p);
+      const closing = v * Math.cos(az - c.angle) - p.speed * Math.cos(az - p.angle);
+      const amount = outside * fade(d, 38) * (c.type === 'taxi' ? 0.78 : 1);
+      const rate = (1 + closing / 240) * (0.53 + 0.71 * Math.min(v / 8, 1));
+      const side = pan(p, c);
+      loop(c, 'engine', 'vehicles', amount * (0.082 + Math.min(0.18, v * 0.022)), rate, side);
+      loop(c.g, 'road', 'vehicles', amount * Math.min(0.18, v * 0.019), rate, side);
+    }
+    const unit = life.pursuit.patrols.find((c) => c.g.visible);
+    for (const c of life.pursuit.patrols) {
+      if (!c.g.visible) continue;
+      const d = distance(p, c),
+        walking = c.officer.root.visible;
+      const level = (0.08 + 0.31 * fade(d, 76)) * fade(d, 165) * (walking ? 0.42 : 1);
+      loop(c.beacons, 'siren', 'vehicles', level, 1 + c.index * 0.052, pan(p, c));
+    }
+    if (!life.pursuit.wanted) alerted = onFoot = false;
+    if (unit && !alerted && car) {
+      play('voice24', 'voices', 0.52, 1, pan(p, unit), 0.55);
+      alerted = true;
+      nextCall = ctx.currentTime + 3.4;
+    }
+    if (!car && !onFoot && unit?.officer.root.visible && ctx.currentTime >= nextCall) {
+      play('voice25', 'voices', 0.49, 1.08, pan(p, unit.officer));
+      onFoot = true;
+    }
+  }
+  function step(gain, side, wet, snow, speed) {
+    const rate = random(0.89, 1.1) * (speed > 3 ? 1.09 : 1);
+    play('step' + (foot++ % 4), 'ambience', gain * (snow ? 0.38 : 1), rate, side);
+    if (wet || snow) play(snow ? 'snow' : 'splash', 'ambience', gain * (snow ? 1.22 : wet * 0.83), rate, side);
+  }
+  function walkers(life, p, wet, snow, outside, now) {
+    if (!car && p.speed && (lastWalk === 0 || p.walk - lastWalk > (p.speed > 3 ? 1.31 : 0.8))) {
+      step(p.speed > 3 ? 0.51 : 0.37, foot % 2 ? 0.13 : -0.13, wet, snow, p.speed);
+      lastWalk = p.walk;
+    }
+    let closest,
+      nearest = 18,
+      partner;
+    for (const a of [...life.people, ...life.pursuit.patrols.map((c) => c.officer)]) {
+      if (!a.root.visible || a.injured) continue;
+      const q = a.root.position,
+        d = distance(p, q);
+      const officer = a.root.name === 'officer';
+      if (!officer && d < nearest) {
+        closest = a;
+        nearest = d;
+      }
+      if (d > 10) continue;
+      const stride = Math.floor(a.travel / (officer ? 1.07 : 0.63));
+      const previous = strides.get(a);
+      if (previous !== undefined && stride > previous) {
+        step((officer ? 0.49 : 0.22) * fade(d, 10) * outside, pan(p, q), wet, snow, officer ? 3.45 : 1);
+      }
+      strides.set(a, stride);
+    }
+    if (now >= chat && closest && !life.pursuit.wanted && !car) {
+      partner = life.people.find(
+        (a) =>
+          a !== closest && a.root.visible && !a.injured && distance(a.root.position, closest.root.position) < 5,
+      );
+      exchange = (exchange + 1 + Math.floor(random(0, 7))) % 9;
+      const id = 2 * exchange;
+      const line = (actor, i, delay) => {
+        const shot = play('voice' + i, 'voices', 0, random(0.968, 1.045), pan(p, actor.root.position), delay);
+        shot.speaker = actor;
+      };
+      line(closest, id, 0);
+      if (partner) line(partner, id + 1, Tokyo.soundBank.cues['voice' + id][1] / 24000 + 0.19);
+      chat = now + random(5, 10);
+    }
+    for (const shot of shots) {
+      const a = shot.speaker;
+      if (!a) continue;
+      const q = a.root.position;
+      const gain = a.root.visible && !a.injured ? 0.53 * fade(distance(p, q), 22) * outside : 0;
+      glide(shot.gain, gain);
+      glide(shot.pan, pan(p, q));
+    }
+  }
+  function taxi(fares) {
+    const next = fares.phase;
+    // The same rider should say goodbye even after a reload during the fare.
+    const passenger = 18 + 2 * ((fares.snapshot()?.serial ?? 0) % 3);
+    if (next === 'boarding') {
+      play('door', 'vehicles', 0.42, 1.15, -0.54);
+    } else if (next === 'dropoff' && phase === 'boarding') {
+      play('door', 'vehicles', 0.59, 0.96, -0.54);
+      play('voice' + passenger, 'voices', 0.7, 1, -0.28, 0.19);
+    } else if (next === 'alighting') {
+      play('voice' + (passenger + 1), 'voices', 0.7, 1, -0.28);
+    } else if (next === 'pickup' && phase === 'alighting') {
+      play('door', 'vehicles', 0.56, 1.04, -0.54);
+      play('ding', 'vehicles', 0.43, 1, 0, 0.16);
+    }
+    phase = next;
+  }
+  function surroundings(p, train, outside, wet, snow, night, now) {
+    const city = (0.103 - night * 0.035 - snow * 0.042) * outside;
+    for (const side of [-1, 1]) {
+      loop('city' + side, 'city', 'ambience', city, 0.95 + side * 0.054, side * 0.74);
+      loop('rain' + side, 'rain', 'ambience', wet * wet * 0.23 * outside, 0.96 + side * 0.057, side * 0.8);
+    }
+    if (wet === 1 && now > thunder) {
+      play('thunder', 'ambience', 0.44 * outside, random(0.8, 1), random(-0.7, 0.7));
+      thunder = now + random(24, 47);
+    }
+    if (now > birds && !wet && !snow && night < 0.2) {
+      play(
+        Math.random() < 0.5 ? 'bird0' : 'bird1',
+        'ambience',
+        0.126 * outside,
+        random(0.86, 1.04),
+        random(-0.86, 0.86),
+      );
+      birds = now + random(9, 23);
+    }
+    if (!train) return;
+    const speed = train.speed;
+    loop(
+      'train',
+      'rail',
+      'ambience',
+      outside * fade(train.d, 105) * Math.min(0.55, 0.065 * speed),
+      0.43 + 0.04 * speed,
+      pan(p, train),
+    );
+    if (now > platform && speed > 0 && speed < 9 && train.d < 48 && distance(p, { x: -816, z: 799 }) < 113) {
+      play('voice26', 'voices', 0.42 * outside, 1, pan(p, train));
+      platform = now + 50;
+    }
+  }
+  function update(life, uniforms, train, first, time) {
+    if (muted) {
+      car = life.player.car;
+      phase = life.fares.phase;
+      pendingHorn = false;
+      return;
+    }
+    if (!ready || paused) return;
+    const p = life.player,
+      now = ctx.currentTime;
+    const wet = uniforms.rain.value,
+      snow = uniforms.snow.value;
+    frame++;
+    if (car !== p.car) {
+      car = p.car;
+      gear = 0;
+      play('door', 'vehicles', 0.72, car ? 0.94 : 1.08, 0.34);
+      if (car) play('start', 'vehicles', 0.46, car.type === 'taxi' ? 0.92 : 1, 0, 0.19);
+    }
+    glide(filters.ambience.frequency, car && first ? 1800 : 15000, 0.12);
+    glide(filters.vehicles.frequency, car && first ? 3300 : 15000, 0.12);
+    const outside = car ? (first ? 0.37 : 0.66) : 1;
+    if (pendingHorn && car) honk();
+    if (car) drive(p, first, wet, time);
+    if (life.fares.phase !== phase) taxi(life.fares);
+    traffic(life, p, outside);
+    walkers(life, p, wet, snow, outside, now);
+    surroundings(p, train, outside, wet, snow, uniforms.night.value, now);
+    for (const [id, s] of loops) {
+      if (s.frame === frame) continue;
+      stop(s);
+      loops.delete(id);
+    }
+  }
+  return { update, pause, reset, impact, honk, toggle };
+};

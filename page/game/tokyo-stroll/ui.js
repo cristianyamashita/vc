@@ -2,6 +2,50 @@ const UI = (() => {
   const $ = (id) => document.getElementById(id);
   const words = {
     en: {
+      sound: 'Sound',
+      volume: 'Volume',
+      vehicles: 'Vehicles',
+      ambience: 'Ambience',
+      voices: 'Voices',
+      mute: 'Mute',
+      unmute: 'Unmute',
+      toggleSound: 'Mute or unmute',
+      horn: 'Honk',
+      audioError: 'Audio unavailable. The game will continue without sound.',
+      officer: 'Officer',
+      policeStation: 'Honjo Police Station',
+      runAway: 'Run or take another car',
+      reverse: 'Brake / hold for reverse',
+      driveTaxi: 'Drive taxi',
+      rank: 'Taxi stand',
+      taxi: 'Taxi',
+      fugitive: 'Pursuit',
+      patrol: 'Patrol car',
+      condition: 'Car condition',
+      pickup: 'Pick up rider',
+      dropoff: 'Drop off rider',
+      boarding: 'Boarding…',
+      alighting: 'Getting out…',
+      pullOver: 'Stop by the marker',
+      fare: 'Fare',
+      yellow: 'Follow the yellow pin',
+      paid: '+{amount} · Trip paid',
+      paidClean: '+{amount} · Includes ¥150 bonus',
+      noFare: 'No nearby rider',
+      engine: 'Engine trouble',
+      injury: 'Pedestrian injured · Police alerted',
+      chased: 'Lose the police',
+      watch: 'No pursuit',
+      arrest: 'Arrest in',
+      escape: 'Escape in',
+      caught: 'Arrested · Released {amount} h later',
+      escaped: 'Police lost',
+      fareHelp:
+        'From the map, choose Taxi stand and enter the taxi with E. Stop at the yellow marker to pick up your rider, then stop at the green flag. A trip without crashes earns an extra ¥150. Your earnings stay in this browser.',
+      chaseHelp:
+        'Press E to take any car except a taxi. Hitting a pedestrian starts a police chase. Use E to get out, run with Shift or take another car. Stay clear for 8 seconds to escape. If caught, you leave the police station hours later at night.',
+      damageHelp:
+        'Crashes dent both cars. Heavy damage reduces power and causes misfires. Leaving a taxi cancels the fare. Fast travel and R do not clear a pursuit.',
       brastel: 'Brastel',
       olinas: 'Olinas Kinshichō',
       kinshi: 'Kinshi Park',
@@ -48,7 +92,7 @@ const UI = (() => {
       drag: 'Drag · ← →',
       run: 'Run',
       ride: 'Enter or exit a nearby car',
-      brake: 'Brake',
+      brake: 'Emergency brake',
       space: 'Space',
       reset: 'Return to starting point',
       intro:
@@ -92,6 +136,50 @@ const UI = (() => {
       loading: 'Building the streets of Sumida…',
     },
     pt: {
+      sound: 'Som',
+      volume: 'Volume',
+      vehicles: 'Veículos',
+      ambience: 'Ambiente',
+      voices: 'Vozes',
+      mute: 'Silenciar',
+      unmute: 'Ativar som',
+      toggleSound: 'Silenciar ou ativar o som',
+      horn: 'Buzinar',
+      audioError: 'Áudio indisponível. O jogo continuará sem som.',
+      officer: 'Policial',
+      policeStation: 'Delegacia de Honjo',
+      runAway: 'Corra ou pegue outro carro',
+      reverse: 'Frear / segurar para dar ré',
+      driveTaxi: 'Dirigir táxi',
+      rank: 'Ponto de táxi',
+      taxi: 'Taxista',
+      fugitive: 'Fuga',
+      patrol: 'Viatura',
+      condition: 'Estado do carro',
+      pickup: 'Buscar cliente',
+      dropoff: 'Levar ao destino',
+      boarding: 'Embarcando…',
+      alighting: 'Desembarcando…',
+      pullOver: 'Pare junto à marca',
+      fare: 'Tarifa',
+      yellow: 'Siga a marca amarela',
+      paid: '+{amount} · Corrida concluída',
+      paidClean: '+{amount} · Inclui bônus de ¥150',
+      noFare: 'Sem clientes por perto',
+      engine: 'Falha no motor',
+      injury: 'Pedestre ferido · Polícia a caminho',
+      chased: 'Fuja da polícia',
+      watch: 'Sem perseguição',
+      arrest: 'Captura em',
+      escape: 'Fuga em',
+      caught: 'Solto após {amount} h de detenção',
+      escaped: 'Você despistou a polícia',
+      fareHelp:
+        'No mapa, escolha Ponto de táxi e entre com E. Pare na marca amarela para o cliente embarcar e depois na bandeira verde para desembarcar. Uma corrida sem batidas rende ¥150 extras. O saldo fica salvo neste navegador.',
+      chaseHelp:
+        'Use E para roubar qualquer carro que não seja um táxi. Atropelar alguém inicia a perseguição. Saia com E, corra com Shift ou pegue outro carro. Mantenha distância da polícia por 8 segundos para escapar. Se for preso, você sai da delegacia horas depois, à noite.',
+      damageHelp:
+        'Batidas amassam os dois carros. Com muitos danos, o motor perde potência e falha. Sair do táxi cancela a corrida. A perseguição continua mesmo após um salto no mapa ou o uso de R.',
       brastel: 'Brastel',
       olinas: 'Olinas Kinshichō',
       kinshi: 'Parque Kinshi',
@@ -138,7 +226,7 @@ const UI = (() => {
       drag: 'Arrastar · ← →',
       run: 'Correr',
       ride: 'Entrar ou sair de um carro próximo',
-      brake: 'Frear',
+      brake: 'Freio de emergência',
       space: 'Espaço',
       reset: 'Voltar ao ponto de partida',
       intro:
@@ -182,6 +270,50 @@ const UI = (() => {
       loading: 'Montando as ruas de Sumida…',
     },
     ja: {
+      sound: 'サウンド',
+      volume: '全体音量',
+      vehicles: '車両',
+      ambience: '環境音',
+      voices: '話し声',
+      mute: 'ミュート',
+      unmute: 'ミュート解除',
+      toggleSound: 'ミュート切り替え',
+      horn: 'クラクション',
+      audioError: '音声を再生できないため、無音で続行します。',
+      officer: '警察官',
+      policeStation: '本所警察署',
+      runAway: '走るか別の車に乗ろう',
+      reverse: 'ブレーキ・長押しで後退',
+      driveTaxi: 'タクシーを運転',
+      rank: 'タクシー乗り場',
+      taxi: 'タクシー',
+      fugitive: '逃走',
+      patrol: 'パトカー',
+      condition: '車の状態',
+      pickup: '乗客を迎えに行く',
+      dropoff: '目的地へ送る',
+      boarding: '乗車中…',
+      alighting: '降車中…',
+      pullOver: '目印の横で停車',
+      fare: '運賃',
+      yellow: '黄色の目印へ',
+      paid: '+{amount} · 乗車完了',
+      paidClean: '+{amount} · 無事故ボーナス150円込み',
+      noFare: '近くに乗客がいません',
+      engine: 'エンジン不調',
+      injury: '歩行者が負傷しました。警察が出動します',
+      chased: '警察を振り切ろう',
+      watch: '追跡なし',
+      arrest: '逮捕まで',
+      escape: '逃走成功まで',
+      caught: '逮捕から{amount}時間後に釈放',
+      escaped: '追跡を振り切りました',
+      fareHelp:
+        '地図で「タクシー乗り場」を選び、E で乗車します。黄色の目印で停車して乗客を乗せ、緑の旗で降ろします。無事故なら150円のボーナスが付きます。売上はこのブラウザに保存されます。',
+      chaseHelp:
+        'タクシー以外の車は E で奪います。歩行者をはねると警察に追われます。E で降りて Shift で走るか、別の車に乗り換えましょう。8秒間距離を取れば逃走成功です。逮捕されると数時間後の夜に警察署の前から再開します。',
+      damageHelp:
+        '衝突すると両方の車がへこみます。損傷が大きくなるとエンジンの出力が落ち、時々止まります。タクシーを降りると乗務を中止します。地図で移動したり R を押したりしても追跡は続きます。',
       brastel: 'ブラステル',
       olinas: 'オリナス錦糸町',
       kinshi: '錦糸公園',
@@ -228,7 +360,7 @@ const UI = (() => {
       drag: 'ドラッグ・← →',
       run: '走る',
       ride: '近くの車に乗る・降りる',
-      brake: 'ブレーキ',
+      brake: '急ブレーキ',
       space: 'スペース',
       reset: 'スタート地点に戻る',
       intro:
@@ -273,6 +405,11 @@ const UI = (() => {
     },
   };
   const icons = {
+    sound: 'M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14',
+    mute: 'M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6',
+    taxi: 'M3 11l2-5h14l2 5v8H3zM9 6V3h6v3M3 11h18M6 15h2m8 0h2M5 19v2m14-2v2',
+    fugitive: 'M5 17V11a7 7 0 0 1 14 0v6M3 17h18v4H3zM8 11a4 4 0 0 1 4-4M2 5l1 1m18 0 1-1',
+    tools: 'M14 5a6 6 0 0 0-1 7L4 19l2 2 8-8a6 6 0 0 0 7-7l-4 4-3-3 4-4a6 6 0 0 0-4 2',
     map: 'M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3z M9 2v17M15 5v17',
     camera: 'M3 6h5l2-3h4l2 3h5v14H3z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
     link: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.08-7.08L11.75 5.2M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.08 7.08l1.71-1.74',
@@ -342,9 +479,9 @@ const UI = (() => {
   }
   sync();
   let timeout;
-  function toast(k) {
+  function toast(k, extra = '') {
     clearTimeout(timeout);
-    $('status').textContent = t(k);
+    $('status').textContent = t(k).replace('{amount}', extra);
     $('status').hidden = false;
     timeout = setTimeout(() => ($('status').hidden = true), 2100);
   }
@@ -361,5 +498,67 @@ const UI = (() => {
       field.select();
     }
   }
-  return { $, t, icon, toast, copyLink };
+  function mixer(change) {
+    const key = 'vc.tokyoStroll.sound.v1';
+    const levels = { volume: 75, vehicles: 85, ambience: 80, voices: 90 };
+    let muted = false;
+    try {
+      const stored = JSON.parse(localStorage.getItem(key));
+      muted = stored?.muted === true;
+      for (const k of Object.keys(levels)) {
+        if (Number.isInteger(stored?.[k]) && stored[k] >= 0 && stored[k] <= 100) levels[k] = stored[k];
+      }
+    } catch {}
+    const panel = $('mixer');
+    function update() {
+      const off = muted || !levels.volume;
+      $('sound').innerHTML = icon(off ? 'mute' : 'sound');
+      $('mute').querySelector('i').innerHTML = icon(off ? 'sound' : 'mute');
+      $('mute').querySelector('span').textContent = t(off ? 'unmute' : 'mute');
+      for (const k of Object.keys(levels)) {
+        $(k).value = levels[k];
+        $(k).nextElementSibling.value = levels[k] + '%';
+      }
+      change(levels, off);
+    }
+    function commit() {
+      try {
+        localStorage.setItem(key, JSON.stringify({ ...levels, muted }));
+      } catch {}
+      update();
+    }
+    function toggle() {
+      muted = !muted && levels.volume > 0;
+      if (!levels.volume) levels.volume = 75;
+      commit();
+    }
+    for (const k of Object.keys(levels)) {
+      $(k).oninput = () => {
+        levels[k] = Number($(k).value);
+        if (k === 'volume') muted = false;
+        commit();
+      };
+    }
+    function show(open) {
+      panel.hidden = !open;
+      $('sound').setAttribute('aria-expanded', String(open));
+    }
+    $('sound').onclick = () => show(panel.hidden);
+    $('mute').onclick = toggle;
+    const outside = (e) => {
+      if (!panel.hidden && !$('audio-controls').contains(e.target)) show(false);
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !panel.hidden) {
+        show(false);
+        $('sound').focus();
+      }
+    });
+    addEventListener('translate', update);
+    update();
+    return toggle;
+  }
+  return { $, t, icon, toast, copyLink, mixer };
 })();

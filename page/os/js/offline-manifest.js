@@ -1336,13 +1336,17 @@
     "game/tokyo-stroll/assets/brastel-sim.webp",
     "game/tokyo-stroll/assets/interiors.webp",
     "game/tokyo-stroll/assets/posters.webp",
+    "game/tokyo-stroll/assets/sounds.js",
+    "game/tokyo-stroll/audio.js",
     "game/tokyo-stroll/basudev.js",
     "game/tokyo-stroll/brastel.js",
     "game/tokyo-stroll/bridge.js",
     "game/tokyo-stroll/buildings.js",
+    "game/tokyo-stroll/damage.js",
     "game/tokyo-stroll/district.js",
     "game/tokyo-stroll/driving.js",
     "game/tokyo-stroll/facades.js",
+    "game/tokyo-stroll/fares.js",
     "game/tokyo-stroll/fixtures.js",
     "game/tokyo-stroll/geography.js",
     "game/tokyo-stroll/lamps.js",
@@ -1355,6 +1359,7 @@
     "game/tokyo-stroll/museum.js",
     "game/tokyo-stroll/navigation.js",
     "game/tokyo-stroll/olinas.js",
+    "game/tokyo-stroll/pursuit.js",
     "game/tokyo-stroll/rail.js",
     "game/tokyo-stroll/retail.js",
     "game/tokyo-stroll/riverside.js",
@@ -2069,6 +2074,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "1323fb5ec396"
+  "version": "8a3683c39da6"
 };
 })(typeof self !== "undefined" ? self : window);

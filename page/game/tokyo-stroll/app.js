@@ -47,7 +47,8 @@
     const lighting = Tokyo.lighting(gpu, scene, camera);
     const stream = Tokyo.streets(scene, lighting);
     const trains = Tokyo.railway(scene, lighting);
-    const life = Tokyo.life(scene, lighting),
+    const sound = Tokyo.audio();
+    const life = Tokyo.life(scene, lighting, sound),
       p = life.player;
     const map = Tokyo.map(life, travel, stream);
     let first = false,
@@ -88,7 +89,9 @@
       map.navigate();
       if (place.firstPerson !== undefined && place.firstPerson !== first) view();
       if (place.key === 'ryogoku') stationArrival = clock;
-      life.reset(place);
+      // Travel can move the player, but cannot clear an active pursuit.
+      life.reset(life.pursuit.wanted ? { ...place, wanted: life.pursuit.wanted } : place);
+      sound.reset(life);
       stream(p);
       map.draw();
       holdLook = 0;
@@ -96,8 +99,21 @@
       canvas.focus({ preventScroll: true });
     }
     const idle = () => $('guide').open || $('atlas').open || $('share-dialog').open || document.hidden;
+    function release() {
+      const before = Number($('hour').value);
+      let hours = 5;
+      const time = () => (before + 60 * hours) % 1440;
+      while (time() >= 240 && time() < 1200) hours++;
+      $('hour').value = time();
+      climate();
+      travel(map.policeStation);
+      canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 850, easing: 'ease-out' });
+      toast('caught', hours);
+      hud();
+    }
     function action() {
-      if (!life.enterExit() && p.car) toast('noExit');
+      if (!life.enterExit() && p.car) toast(life.fares.busy ? life.fares.phase : 'noExit');
+      hud();
       canvas.focus();
     }
     function view() {
@@ -156,6 +172,8 @@
         return;
       }
       if (e.repeat) return;
+      if (e.code === 'KeyV') sound.toggle();
+      if (e.code === 'KeyH' && p.car) sound.honk();
       if (e.code === 'KeyE') action();
       if (e.code === 'KeyC') view();
       if (e.code === 'KeyM') map.open();
@@ -211,6 +229,27 @@
       if (action) $('action').querySelector('span').textContent = t(action);
       $('speed').hidden = !p.car;
       $('speed').querySelector('b').textContent = Math.round(Math.abs(p.speed) * 3.6);
+      const { fares, pursuit } = life;
+      $('action').disabled = fares.busy;
+      $('dashboard').hidden = !p.car && !pursuit.wanted;
+      $('condition').hidden = !p.car;
+      if (p.car || pursuit.wanted) {
+        const mode = !pursuit.wanted && p.car?.type === 'taxi' ? 'taxi' : 'fugitive';
+        const panel = $('dashboard');
+        if (panel.dataset.mode !== mode) {
+          panel.dataset.mode = mode;
+          $('mode-icon').innerHTML = icon(mode);
+        }
+        $('mode').textContent = t(mode);
+        $('score').textContent =
+          mode === 'fugitive' ? '★'.repeat(pursuit.wanted) + '☆'.repeat(3 - pursuit.wanted) : fares.amount;
+        if (p.car) {
+          const health = Math.round(100 * (1 - p.car.damage));
+          $('health').value = health;
+          $('percent').textContent = health + '%';
+        }
+        $('mission').textContent = mode === 'fugitive' ? pursuit.hint : fares.hint;
+      }
       const nearEdge = p.x > Tokyo.east - 4 || Math.max(-p.x, Math.abs(p.z)) > Tokyo.border - 4;
       if (nearEdge && !edge) toast('edge');
       edge = nearEdge;
@@ -220,7 +259,9 @@
       const dt = clamp((now - last) / 1000, 0.001, 0.1);
       last = now;
       requestAnimationFrame(frame);
-      if (idle()) {
+      const paused = idle();
+      sound.pause(paused);
+      if (paused) {
         keys.clear();
         return;
       }
@@ -231,15 +272,17 @@
         turn: clamp(pressed('ArrowRight') - pressed('ArrowLeft') + (p.car ? side : 0), -1, 1),
         strafe: p.car ? 0 : side,
         run: pressed('ShiftLeft', 'ShiftRight'),
-        brake: pressed('Space'),
+        brake: pressed('Space') || (pressed('KeyW', 'ArrowUp') && pressed('KeyS', 'ArrowDown')),
         looking: drag || clock < holdLook,
         look: pressed('KeyF') - pressed('KeyQ'),
       };
       const count = Math.ceil(dt * 60);
-      for (let i = 0; i < count; i++) life.step(dt / count, clock, input);
+      for (let i = 0; i < count && !p.caught; i++) life.step(dt / count, clock, input);
+      if (p.caught) release();
       stream(p);
       Tokyo.signals.refresh(clock);
-      trains(clock - stationArrival, p);
+      const train = trains(clock - stationArrival, p);
+      sound.update(life, lighting.uniforms, train, first, clock);
       life.follow(camera, first);
       lighting.render(clock, life);
       if (clock - lastMap > 0.07) {

@@ -188,18 +188,18 @@ Tokyo.map = (life, travel, stream) => {
   };
   const navigation = Tokyo.navigation();
   let destination,
+    routed,
     guide,
     arrived = false;
   function navigate(place) {
     destination = place;
     player.store = place?.store;
-    navigation.target((place || skytree).parking);
-    guide = navigation.from(player);
+    routed = null;
     arrived = false;
     if ($('atlas').open) $('atlas').close();
   }
   function route(ctx, width) {
-    if (arrived) return;
+    if (arrived || life.pursuit.wanted) return;
     ctx.beginPath();
     path(ctx, guide.points);
     ctx.lineJoin = 'round';
@@ -207,10 +207,44 @@ Tokyo.map = (life, travel, stream) => {
     ctx.strokeStyle = '#102537';
     ctx.lineWidth = width * 1.48;
     ctx.stroke();
-    ctx.strokeStyle = '#54edd2';
+    ctx.strokeStyle = life.fares.target?.key === 'pickup' ? '#ffca49' : '#54edd2';
     ctx.lineWidth = width;
     ctx.stroke();
     dot(ctx, guide.end.x, guide.end.z, width * 1.5, '#ffcc63');
+  }
+  function markers(ctx, project, r) {
+    const target = life.fares.target;
+    if (target) {
+      const [x, y] = project(target);
+      const color = target.key === 'pickup' ? '#ffcd54' : '#50f3c4';
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = '#102439';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-r, -r * 1.5);
+      ctx.lineTo(r, -r * 1.5);
+      ctx.fill();
+      dot(ctx, 0, -r * 1.6, r * 1.18, '#102439');
+      dot(ctx, 0, -r * 1.6, r, color);
+      ctx.fillStyle = '#102439';
+      if (target.key === 'pickup') {
+        dot(ctx, 0, -r * 1.88, r * 0.31, '#102439');
+        ctx.beginPath();
+        ctx.arc(0, -r * 1.04, r * 0.53, Math.PI, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillRect(-0.37 * r, -2.23 * r, 0.14 * r, 1.28 * r);
+        ctx.fillRect(-0.27 * r, -2.23 * r, 0.78 * r, 0.65 * r);
+      }
+      ctx.restore();
+    }
+    for (const unit of life.pursuit.units) {
+      const [x, y] = project(unit);
+      dot(ctx, x, y, r * 0.82, '#102439');
+      dot(ctx, x, y, r * 0.64, '#ff4457');
+      dot(ctx, x, y, r * 0.27, '#fff');
+    }
   }
   function drawPlan() {
     $('zoomOut').disabled = zoomLevel === 0;
@@ -237,7 +271,9 @@ Tokyo.map = (life, travel, stream) => {
     });
     const nearby = places.findIndex((p) => distance(player, p) < 48);
     const nearPin = places.some((p) => distance(player, p.point || p) * unit < 39);
-    if (!nearPin) arrow(g, mx(player.x), my(player.z), 20, player.view);
+    if (!nearPin || life.fares.target || life.pursuit.wanted)
+      arrow(g, mx(player.x), my(player.z), 20, player.view);
+    markers(g, (p) => [mx(p.x), my(p.z)], 28);
     [...$('places').children].forEach((el, i) => el.classList.toggle('here', i === nearby));
   }
   const directory = Tokyo.directory(life, travel, parkingAt, drawPlan, sheet, plan, navigate);
@@ -313,7 +349,9 @@ Tokyo.map = (life, travel, stream) => {
     travel(arrival);
   }
   $('map').onclick = $('locator').onclick = $('goal').onclick = open;
+  $('rank').onclick = () => travel(linked('taxi'));
   function location() {
+    if (distance(player, Tokyo.policeStation) < 32) return t('policeStation');
     const nearby = places.find((p) => distance(player, p) < 48);
     if (nearby) return t(nearby.key);
     if (Tokyo.museum.onDeck(player)) return t('museum');
@@ -369,10 +407,17 @@ Tokyo.map = (life, travel, stream) => {
   }
   function draw() {
     const { x, z, view } = player;
+    const job = life.fares.target;
+    const request = job || destination || skytree;
+    if (routed !== request) {
+      routed = request;
+      navigation.target(request.parking);
+      arrived = false;
+    }
     guide = navigation.from(player);
     // Along a divided street, the opposite lane may be a long detour by
     // road even though the arrival point is just across the crossing.
-    const closeToGoal = distance(player, guide.end) < 11 || distance(player, destination || skytree) < 6;
+    const closeToGoal = !job && (distance(player, guide.end) < 11 || distance(player, destination || skytree) < 6);
     if (destination && closeToGoal && !arrived) UI.toast('arrived');
     arrived = closeToGoal;
     const w = mini.width,
@@ -396,8 +441,20 @@ Tokyo.map = (life, travel, stream) => {
       }
     dot(m, tower.x - x, tower.z - z, 7, '#f7bc62');
     m.restore();
-    shops(m, w, h, zoom);
+    if (!job && !life.pursuit.wanted) shops(m, w, h, zoom);
     arrow(m, w / 2, h / 2, 22, 0);
+    markers(
+      m,
+      (p) => {
+        const dx = (p.x - x) * zoom,
+          dz = (p.z - z) * zoom;
+        const u = dx * Math.cos(view) + dz * Math.sin(view),
+          v = dz * Math.cos(view) - dx * Math.sin(view);
+        const k = Math.max(1, Math.abs(u) / (w / 2 - 25), Math.abs(v) / (h / 2 - 60));
+        return [w / 2 + u / k, h / 2 + v / k];
+      },
+      21,
+    );
     m.save();
     m.translate(w - 34, 34);
     dot(m, 0, 0, 23, '#0b192adc');
@@ -415,23 +472,34 @@ Tokyo.map = (life, travel, stream) => {
     m.restore();
     $('location').textContent = location();
     const goal = $('goal');
-    const target = destination?.store ? directory.label(destination.store) : t(destination?.key || 'skytree');
+    const police = life.pursuit.units.sort((a, b) => distance(a, player) - distance(b, player))[0];
+    const target = police
+      ? t(police.root ? 'officer' : 'patrol')
+      : request.store
+        ? directory.label(request.store)
+        : t(request.key);
+    goal.classList.toggle('pursued', !!police);
     goal.querySelector('span').textContent = target;
-    const d = guide.length;
+    const d = police
+      ? distance(player, police)
+      : job && distance(player, job.parking) < 30
+        ? distance(player, job.parking)
+        : guide.length;
     $('goal').querySelector('b').textContent =
       d > 1000
         ? (d / 1000).toLocaleString(document.documentElement.lang, { maximumFractionDigits: 2 }) + ' km'
         : Math.round(d) + ' m';
-    if (arrived) goal.querySelector('b').textContent = t('arrived');
-    const aim = arrived ? destination?.lookAt || destination?.point || tower : guide.aim;
+    if (arrived && !police) goal.querySelector('b').textContent = t('arrived');
+    const aim =
+      police ||
+      (job && d < 22 ? job.parking : arrived ? destination?.lookAt || destination?.point || tower : guide.aim);
     goal.querySelector('i').style.transform = 'rotate(' + delta(view, bearing(player, aim)) + 'rad)';
   }
   function inspect(store) {
     open();
     directory.inspect(store);
   }
-  function linked() {
-    const id = window.location.hash.slice(1);
+  function linked(id = window.location.hash.slice(1)) {
     if (id.startsWith('view=')) return Tokyo.position.fromLink(id.slice(5), life, stream);
     if (id === 'taxi') {
       const station = places.find((p) => p.key === 'ryogoku');
@@ -478,6 +546,7 @@ Tokyo.map = (life, travel, stream) => {
     draw,
     open,
     home,
+    policeStation: Tokyo.policeStation,
     navigate,
     inspect,
     get start() {
