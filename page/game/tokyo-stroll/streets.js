@@ -1,0 +1,491 @@
+Tokyo.streets = (scene, light) => {
+  const {
+    T,
+    vec,
+    random,
+    Batch,
+    PI,
+    sin,
+    cos,
+    offset,
+    along,
+    distance,
+    segmentDistance,
+    blocked,
+    floor,
+    nearest,
+  } = Tokyo;
+  const retail = Tokyo.retail(),
+    architecture = Tokyo.architecture(light),
+    windows = Tokyo.windows(light),
+    finish = Tokyo.streetFinish(light);
+  const tileSize = 84,
+    cells = new Map();
+  function put(p, key, data) {
+    const i = Math.floor(p.x / tileSize),
+      j = Math.floor(p.z / tileSize),
+      id = i * 1000 + j;
+    if (!cells.has(id))
+      cells.set(id, {
+        x: (i + 0.5) * tileSize,
+        z: (j + 0.5) * tileSize,
+        houses: [],
+        stores: [],
+        trees: [],
+        shrubs: [],
+        edges: [],
+        poles: [],
+        fixtures: [],
+        junctions: [],
+      });
+    cells.get(id)[key].push(data);
+    if (key === 'poles' && data.main) light.lamps.pole(data);
+  }
+  const fixtures = Tokyo.fixtures(put, architecture);
+  Tokyo.lots = fixtures.lots;
+  for (const h of Tokyo.houses)
+    if (!h.model || ['station', 'noren', 'solamachi'].includes(h.model)) put(h, 'houses', h);
+  for (const s of Tokyo.stores) if (s.front && !s.model) put(s.front, 'stores', s);
+  function ground(areas, y, material, curbs = false) {
+    const b = new Batch(),
+      uv = [];
+    for (const { ring, holes } of areas) {
+      const contour = (r) => r.map((p) => new T.Vector2(p.x, p.z));
+      const triangles = T.ShapeUtils.triangulateShape(contour(ring), holes.map(contour));
+      const base = b.vertices.length / 3;
+      for (const r of [ring, ...holes]) {
+        for (let j = r.length - 1, i = 0; i < r.length; j = i++) {
+          const a = r[j],
+            c = r[i];
+          b.vertices.push(c.x, y, c.z);
+          uv.push(c.x / 3.6, c.z / 3.6);
+          if (curbs) {
+            const len = distance(a, c);
+            if (len > 0.06) put(a, 'edges', { a, c, len, angle: Tokyo.bearing(a, c) });
+          }
+        }
+      }
+      for (const [a, c, d] of triangles) b.indices.push(base + a, base + d, base + c);
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(b.vertices, 3));
+    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    g.setIndex(b.indices);
+    g.computeVertexNormals();
+    const mesh = new T.Mesh(g, material);
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+  }
+  ground(Tokyo.blocks, 0.125, light.concrete, true);
+  ground(Tokyo.sidewalks, 0.138, light.pavement);
+  ground(Tokyo.parks, 0.146, light.grass);
+  ground(Tokyo.water, 0.045, light.water);
+
+  // A collection of small leaf clusters, with gaps between them for sunlight.
+  const leaves = document.createElement('canvas');
+  leaves.width = leaves.height = 384;
+  const ctx = leaves.getContext('2d'),
+    rng = random(53);
+  for (let k = 0; k < 94; k++) {
+    const d = Math.sqrt(rng()) * 150,
+      a = rng() * PI * 2;
+    const x = 192 + d * cos(a),
+      y = 192 + d * sin(a);
+    ctx.strokeStyle = '#393d1f';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(192, 192);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    for (let i = 0; i < 63; i++) {
+      const r = rng() * 39,
+        t = rng() * PI * 2;
+      const l = 50 + rng() * 124;
+      ctx.fillStyle = 'rgb(' + [l * 0.71, l, l * 0.4].join(',') + ')';
+      ctx.beginPath();
+      ctx.ellipse(x + r * cos(t), y + r * sin(t), 3 + rng() * 5, 2.3 + rng() * 2, t, 0, 2 * PI);
+      ctx.fill();
+    }
+  }
+  const leafTexture = new T.CanvasTexture(leaves);
+  leafTexture.colorSpace = T.SRGBColorSpace;
+  const leafMat = new T.MeshLambertMaterial({
+    map: leafTexture,
+    vertexColors: true,
+    alphaTest: 0.43,
+    side: T.DoubleSide,
+    alphaToCoverage: true,
+  });
+  leafMat.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, light.uniforms);
+    s.fragmentShader =
+      'uniform float snow,rain;\n' +
+      s.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+        #include <color_fragment>
+        float frost=smoothstep(.09,.46,diffuseColor.g+vMapUv.y*.23);
+        diffuseColor.rgb=mix(diffuseColor.rgb*(1.-rain*.25),vec3(.78,.88,.96),snow*frost*.82);
+      `,
+      );
+  };
+  function tree(b, foliage, p, size, r) {
+    const h = size * 3.6 + (p.raise || 0);
+    Tokyo.obstacle(p, 0.144 * size);
+    b.rod(vec(p.x, 0.11, p.z), vec(p.x, h, p.z), size * (p.trunk || 0.144), p.bark || 0x5b5141, 7, 0.43);
+    for (let j = 0; j < 8; j++) {
+      const a = j * 2.3999,
+        dx = sin(a),
+        dz = cos(a),
+        span = (0.76 + r() * 0.49) * size;
+      const s = j < 5 ? 0.69 : 0.43;
+      const q = { x: p.x + s * size * dx, z: p.z + s * size * dz };
+      const y = h + size * (j < 5 ? r() * 0.85 : 1.3 + r() * 0.58);
+      b.rod(vec(p.x, h * 0.61, p.z), vec(q.x, y, q.z), 0.054 * size, 0x655844, 5, 0.26);
+      const tint = j < 4 ? 0xb3c494 : j < 6 ? 0xe0ebaf : 0xf7faca;
+      for (let i = 0; i < 2; i++) {
+        const x = i ? dx : dz,
+          z = i ? dz : -dx;
+        const at = (u, v) =>
+          vec(q.x + x * u * span + z * v * 0.35, y + v * span * 1.19, q.z + z * u * span - x * v * 0.35);
+        foliage.quad(at(-1, -1), at(1, -1), at(1, 1), at(-1, 1), tint);
+      }
+    }
+  }
+  for (const park of Tokyo.parks) {
+    const { left, right, top, bottom, ring } = park;
+    for (let x = left; x < right; x += 6.5)
+      for (let z = top; z < bottom; z += 6.5) {
+        const p = { x: x + rng() * 6, z: z + rng() * 6 };
+        if (
+          (p.x > 1282 && p.x < 1426 && p.z > 344 && p.z < 538) ||
+          (p.x > 1212 && p.x < 1301 && p.z > 472 && p.z < 527) ||
+          (p.x > 1206 && p.x < 1267 && p.z > 390 && p.z < 430)
+        )
+          continue;
+        if (Tokyo.bridge.riverfront(p)) continue;
+        if (p.x > 1160 && p.x < 1212 && p.z > 336 && p.z < 365) continue;
+        if (p.x > 781 && p.x < 814 && p.z < -701 && p.z > -749) continue;
+        if (p.x > -515 && p.x < -436 && Math.abs(p.z - 423 + (p.x + 442) * 0.073) < 7) continue;
+        if (rng() < 0.57 && Tokyo.inside(p, ring) && !blocked(p) && floor(p))
+          put(p, 'trees', { ...p, size: 1.16 + rng() * 0.66 });
+      }
+  }
+
+  // Street furniture is kept on the outside of the actual kerb, including
+  // on divided main roads. Wires follow the road, with a shallow catenary.
+  const posts = new Tokyo.Grid(5);
+  for (const path of Tokyo.routes) {
+    if (path.w < 5 || path.length < 14) continue;
+    for (const side of [-1, 1]) {
+      let previous;
+      const spacing = path.w < 5.6 ? 32 : 20;
+      for (let s = side > 0 ? 7 : 13; s < path.length; s += spacing) {
+        const p = along(path, s, side * (path.w / 2 + 0.36));
+        // Keep bridges, canal railings and landmark approaches clear.
+        if (
+          Tokyo.bridge.near(p) ||
+          Tokyo.bridge.riverfront(p) ||
+          (p.x > 1144 && p.x < 1172 && p.z > 335 && p.z < 362) ||
+          (p.x > -692 && p.x < -658 && p.z > 204 && p.z < 252) ||
+          (p.x > -390 && p.x < -380 && p.z > 891 && p.z < 905) ||
+          (p.x > 235 && p.x < 266 && p.z > 26 && p.z < 44) ||
+          (p.x > -886 && p.x < -690 && p.z > 794 && p.z < 829) ||
+          (p.x < -215 && p.x > -352 && Math.abs(p.z + 748 - (p.x + 215) * 0.7) < 16) ||
+          (p.x > 660 && p.x < 959 && Math.abs(p.z + 710 + (p.x - 808) * 0.111) < 12) ||
+          (p.x < -870 && p.x > -913 && p.z > 658 && p.z < 719) ||
+          (p.x > 874 && p.x < 889 && p.z > 228 && p.z < 272)
+        )
+          continue;
+        if (!floor(p) || blocked(p, 0.21) || posts.at(p).some((q) => distance(q, p) < 5)) continue;
+        const boulevard = Tokyo.street(p)?.name === 'タワービュー通り';
+        const item = { ...p, side, previous, boulevard, main: boulevard || path.w >= 7 };
+        if (!item.main && side > 0) continue;
+        if (item.main && !item.boulevard && Math.floor(s / spacing) % 2 === 1)
+          put(p, 'trees', { ...p, size: 0.89 + rng() * 0.28 });
+        else {
+          put(p, 'poles', item);
+          previous = p;
+        }
+        posts.add(p, { left: p.x, top: p.z, right: p.x, bottom: p.z }, 5);
+      }
+    }
+  }
+  put({ x: 869.98, z: 256.1 }, 'poles', {
+    x: 869.98,
+    z: 256.1,
+    angle: -0.072,
+    side: -1,
+    main: true,
+    boulevard: true,
+  });
+  const corner = { x: 882.5, z: 260.65, angle: -0.072, side: 1, main: true, boulevard: true };
+  put(corner, 'poles', corner);
+  // Planters on the forecourt, clear of the tactile strip and parking exits.
+  for (const z of [258.2, 262.4]) {
+    const p = { x: 885.3 + (z - 258.2) * 0.07, z };
+    put(p, 'trees', { ...p, size: 0.72, planter: true });
+  }
+  const marks = new Batch(),
+    cream = 0xf3f1df,
+    signal = 0xefaf53;
+  const signals = (Tokyo.signals = Tokyo.intersections(marks, put));
+  for (const road of Tokyo.routes) {
+    if (road.w < 5) continue;
+    for (const seg of road.segs) {
+      const { a, angle, w, len, one } = seg;
+      if (w >= 7 && len > 7) {
+        for (let s = 4; s < len - 1; s += 7) {
+          const p = offset(a, angle, s);
+          if (Tokyo.bridge.near(p) && w === 8.5) continue;
+          if (w === 8 && Math.abs(Tokyo.bridge.along(p)) < 3 && Math.abs(Tokyo.bridge.across(p)) < 86) continue;
+          marks.box(p.x, 0.012, p.z, 0.12, 0.012, Math.min(3, len - s), one ? cream : signal, -angle);
+        }
+      }
+    }
+  }
+  const stripes = marks.mesh(finish.detail);
+  stripes.castShadow = false;
+  scene.add(stripes);
+  function post(b, bulbs, signs, p) {
+    const { x, z, angle, side, previous, main } = p;
+    Tokyo.obstacle(p, 0.11);
+    const metal = p.boulevard ? 0x574238 : 0x626971,
+      top = main ? 6.25 : 7.6;
+    b.rod(vec(x, 0.12, z), vec(x, top, z), 0.099, metal, 9, 0.67);
+    b.box(x, 0.42, z, 0.227, 0.63, 0.227, 0x343b3d, -angle);
+    const at = (u, h, s = 0) => {
+      const q = offset(p, angle, s, u);
+      return vec(q.x, h, q.z);
+    };
+    if (p.boulevard) {
+      b.box(x, 6.12, z, 0.46, 0.79, 0.46, metal, -angle);
+      b.box(x, 6.58, z, 0.56, 0.15, 0.56, metal, -angle);
+      bulbs.box(x, 6.16, z, 0.48, 0.59, 0.48, 0xffe6b7, -angle);
+      const q = offset(p, angle, 0, -side * 0.67);
+      b.box(q.x, 4.75, q.z, 1.42, 0.54, 0.125, metal, -angle);
+      for (const s of [-1, 1])
+        architecture.sign(
+          signs,
+          architecture.roadSigns[
+            Tokyo.street(p)?.id ?? district.streetNames.findIndex(([name]) => name === 'タワービュー通り')
+          ],
+          offset(q, angle, s * 0.069),
+          4.75,
+          angle + (s < 0 ? PI : 0),
+          1.38,
+          0.49,
+        );
+    } else if (main) {
+      b.rod(at(0, 5.63), at(-side * 1.37, 6.26), 0.044, metal, 6);
+      b.rod(at(0, 6.21), at(-side * 1.82, 6.27), 0.053, metal, 6);
+      const q = at(-side * 1.61, 6.2);
+      b.box(q.x, 6.22, q.z, 0.85, 0.15, 0.31, 0x3b4655, -angle);
+      bulbs.box(q.x, 6.13, q.z, 0.83, 0.044, 0.285, 0xffe7ab, -angle);
+      if (side > 0) {
+        const street = Tokyo.street(p);
+        if (street && Math.abs(cos(angle - Tokyo.bearing(street.a, street.b))) > 0.9) {
+          const id = architecture.roadSigns[street.id];
+          const s = offset(p, angle, 0, -side * 0.72);
+          b.box(s.x, 4.9, s.z, 1.47, 0.52, 0.11, 0x354455, -angle);
+          for (const side of [-1, 1])
+            architecture.sign(
+              signs,
+              id,
+              offset(s, angle, side * 0.061),
+              4.9,
+              angle + (side < 0 ? PI : 0),
+              1.44,
+              0.505,
+            );
+        }
+      }
+    } else {
+      b.box(x, 7.14, z, 1.72, 0.108, 0.12, metal, -angle);
+      b.box(x, 6.43, z, 0.45, 0.61, 0.43, 0x999993, -angle);
+      for (let s = -1; s <= 1; s++) b.box(at(s * 0.65, 0).x, 7.32, at(s * 0.65, 0).z, 0.084, 0.33, 0.1, 0x31353a);
+    }
+    if (previous && distance(p, previous) < 53 && !main) {
+      for (const u of [-0.47, 0, 0.48]) {
+        const last = offset(previous, previous.angle, 0, u);
+        const a = vec(last.x, top - 0.16, last.z),
+          end = at(u, top - 0.16);
+        let v = a;
+        for (let j = 1; j <= 6; j++) {
+          const next = a.clone().lerp(end, j / 6);
+          next.y -= sin((j / 6) * PI) * (0.46 + u * 0.29);
+          b.rod(v, next, 0.014, 0x242838, 4);
+          v = next;
+        }
+      }
+    }
+  }
+  function details(cell) {
+    const group = new T.Group(),
+      b = new Batch(),
+      signs = new Batch(),
+      art = new Batch(),
+      bulbs = new Batch(),
+      contacts = new Batch(),
+      panes = new Batch(),
+      pools = new Batch(),
+      foliage = new Batch();
+    const rand = random(Math.round(cell.x * 195 + cell.z));
+    for (const { a, c, len, angle } of cell.edges) {
+      const x = (a.x + c.x) / 2,
+        z = (a.z + c.z) / 2;
+      b.box(x, 0.075, z, 0.155, 0.15, len + 0.012, 0xaba9a1, -angle);
+      if (len < 4.2) continue;
+      const point = { x, z };
+      const { road, d } = nearest(point);
+      if (!road || d > 1.2 || road.w < 5) continue;
+      // Expansion joints and square storm drains along the kerb.
+      if (len > 7) {
+        const joints = Math.ceil(len / 1.5);
+        for (let i = 1; i < joints; i++) {
+          const p = offset(point, angle, len * (i / joints - 0.5));
+          b.box(p.x, 0.088, p.z, 0.159, 0.13, 0.013, 0x646568, -angle);
+        }
+        const drain = offset(point, angle, -len * 0.32, -0.28);
+        if (!floor(drain)) {
+          b.box(drain.x, 0.021, drain.z, 0.4, 0.023, 0.64, 0x42454a, -angle);
+          for (let i = -5; i <= 5; i++) {
+            const q = offset(drain, angle, i * 0.052);
+            b.box(q.x, 0.035, q.z, 0.347, 0.012, 0.028, 0x151e23, -angle);
+          }
+        }
+      }
+      const line = offset(point, angle, 0, -0.32);
+      b.box(line.x, 0.011, line.z, 0.106, 0.012, len - 0.08, cream, -angle);
+      if ((road.w >= 7 || road.w === 5.6) && len > 6) {
+        const guide = offset(point, angle, 0, 0.76);
+        b.box(guide.x, 0.142, guide.z, 0.29, 0.026, len - 0.09, 0xd7ae45, -angle);
+        for (const k of [-0.09, 0, 0.09]) {
+          const rib = offset(guide, angle, 0, k);
+          b.box(rib.x, 0.16, rib.z, 0.027, 0.012, len - 0.09, 0xf5cc57, -angle);
+        }
+      }
+    }
+    for (const prop of cell.fixtures) {
+      fixtures.build(b, signs, prop);
+      finish.contact(contacts, prop, 0.47, prop.kind.startsWith('bicycle') ? 1.16 : 0.51, 0.67, prop.angle);
+    }
+    for (const house of cell.houses) architecture.detail(b, signs, house);
+    for (const shop of cell.stores) {
+      architecture.storefront(b, signs, shop, retail.decorate(b, art, shop));
+      windows.windowPane(panes, pools, shop);
+    }
+    for (const p of cell.trees) {
+      finish.contact(contacts, p, 2.32 * p.size, 2.32 * p.size, 0.25);
+      finish.contact(
+        contacts,
+        p,
+        p.planter ? 1.2 : 0.61,
+        p.planter ? 1.2 : 0.61,
+        0.82,
+        -0.07,
+        p.planter ? 0.83 : 0,
+      );
+      if (p.planter) {
+        Tokyo.obstacle(p, 0.69);
+        b.box(p.x, 0.34, p.z, 1.28, 0.44, 1.28, 0x998f80, 0.07);
+        b.box(p.x, 0.55, p.z, 1.39, 0.13, 1.39, 0xcfc8b7, 0.07);
+        b.box(p.x, 0.62, p.z, 1.2, 0.028, 1.2, 0x574433, 0.07);
+        for (let i = 0; i < 18; i++) {
+          const a = (i * PI) / 9;
+          const x = p.x + sin(a) * 0.52,
+            z = p.z + cos(a) * 0.52;
+          b.rod(vec(x, 0.6, z), vec(x, 0.78 + 0.145 * rand(), z), 0.157, i % 3 ? 0x5f8235 : 0x889f4b, 5, 0.64);
+        }
+      }
+      tree(b, foliage, p, p.size, rand);
+    }
+    for (const { x, z, h, base, r } of cell.shrubs) {
+      // Overlap the leaf clusters, keeping the centre dark and the tips bright.
+      for (let j = 0; j < 24; j++) {
+        const a = j * 2.4,
+          dx = sin(a),
+          dz = cos(a);
+        const y = base + h * (0.46 + 0.401 * rand());
+        const width = r * (0.61 + 0.37 * rand()),
+          height = Math.min(h * 0.35, r * 1.12);
+        const at = (u, v) =>
+          vec(x + dx * r * 0.43 + dz * u * width, y + v * height, z + dz * r * 0.43 - dx * u * width);
+        foliage.quad(at(-1, -1), at(1, -1), at(1, 1), at(-1, 1), j % 2 ? 0xd4ed91 : 0x88ad81);
+      }
+      finish.contact(contacts, { x, z }, r * 1.38, r * 1.38, 0.41);
+    }
+    for (const p of cell.poles) {
+      post(b, bulbs, signs, p);
+      finish.contact(contacts, p, 0.58, 0.57, 0.78);
+      if (p.main) windows.pool(pools, offset(p, p.angle, 0, -p.side * 1.3), p.angle, 4.8, 5.6, 0xffde9f, 0.165);
+    }
+    finish.finish(group, contacts);
+    windows.finish(group, panes, pools);
+    if (cell.junctions.length) {
+      const lamps = signals.materials.map(() => new Batch());
+      for (const junction of cell.junctions) signals.render(b, lamps, junction);
+      lamps.forEach((l, i) => {
+        if (!l.vertices.length) return;
+        const mesh = l.mesh(signals.materials[i]);
+        mesh.castShadow = false;
+        group.add(mesh);
+      });
+    }
+    if (b.vertices.length) group.add(b.mesh(finish.detail));
+    if (art.vertices.length) group.add(retail.mesh(art));
+    if (signs.vertices.length) group.add(architecture.signage(signs));
+    if (bulbs.vertices.length) group.add(bulbs.mesh(light.light));
+    if (foliage.vertices.length) {
+      const mesh = foliage.mesh(leafMat),
+        uv = [];
+      for (let i = 0; i < foliage.vertices.length; i += 12) uv.push(0, 0, 1, 0, 1, 1, 0, 1);
+      mesh.geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+      const n = mesh.geometry.attributes.normal;
+      for (let i = 0; i < n.count; i++) n.setXYZ(i, n.getX(i) * 0.64, 0.77, n.getZ(i) * 0.64);
+      group.add(mesh);
+    }
+    return group;
+  }
+  Tokyo.landmarks(scene, architecture, light);
+  const facades = Tokyo.facades(scene, light, windows, put);
+  // Window meshes and street details have separate draw distances. Keep the
+  // last ring of streamed cells cached so reversing does not rebuild them.
+  function release(object) {
+    scene.remove(object);
+    object.traverse((o) => o.geometry?.dispose());
+  }
+  let last;
+  function stream(p) {
+    if (last && distance(last, p) < 9) return;
+    last = { ...p };
+    facades(p);
+    for (const cell of cells.values()) {
+      const d = distance(cell, p);
+      if (d < 605 && cell.houses.length && !cell.shell) {
+        cell.shell = architecture.meshes(cell.houses);
+        scene.add(cell.shell);
+      }
+      if (cell.shell) {
+        cell.shell.visible = d < 605;
+        cell.shell.castShadow = d < 195;
+        if (d > 738) {
+          release(cell.shell);
+          cell.shell = null;
+        }
+      }
+      if (d < 186 && !cell.detail) {
+        cell.detail = details(cell);
+        scene.add(cell.detail);
+      }
+      if (cell.detail) {
+        cell.detail.visible = d < 186;
+        if (d > 264) {
+          release(cell.detail);
+          cell.detail = null;
+        }
+      }
+    }
+  }
+  return stream;
+};

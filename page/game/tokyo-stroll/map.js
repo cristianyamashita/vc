@@ -1,0 +1,478 @@
+Tokyo.map = (life, travel, stream) => {
+  const { t, $ } = UI,
+    { floor, blocked, distance, offset, bearing, delta, tower, border, PI } = Tokyo;
+  const player = life.player;
+  // Snap each starting point to a stretch where a car and a pedestrian can
+  // both fit. Bearings are independent of vector tile line direction.
+  function parkingAt(p, angle, side) {
+    for (const d of [2.65, 3.25, 4.25, 5.25]) {
+      const parking = offset(p, angle, d > 4.25 ? 1 : 3, -side * d);
+      const clear = [-1.5, 0, 1.5].every((k) => {
+        const q = offset(parking, angle, k);
+        return (
+          !floor(q) && !floor(offset(q, angle, 0, 0.94)) && !floor(offset(q, angle, 0, -0.94)) && !blocked(q, 1)
+        );
+      });
+      if (clear) return parking;
+    }
+  }
+  function place(key, x, z, angle, side = 1, pitch = 0) {
+    const start = { x, z };
+    for (let s = 0; s < 45; s++)
+      for (const sign of [-1, 1]) {
+        const p = offset(start, angle, s * sign);
+        if (!floor(p) || blocked(p, 0.45) || blocked(offset(p, angle, -3.8), 0.35)) continue;
+        const parking = parkingAt(p, angle, side);
+        if (parking) return { ...p, angle, parking, key, pitch };
+      }
+    throw new Error('No starting position at ' + key);
+  }
+  // The numbered marker belongs on the landmark. Start on its approach
+  // with a separate sight line, leaving the car parallel to the kerb.
+  const places = [
+    { ...place('ryogoku', -824, 817.6, -1.48, -1, 0.05), lookAt: { x: -846, z: 802 }, point: { x: -816, z: 799 } },
+    { ...place('kokugikan', -894, 682, 0.46, 1, 0.19), lookAt: Tokyo.arena, point: Tokyo.arena },
+    {
+      ...place('yokoami', -441.8, 422, -0.069, -1, 0.12),
+      lookAt: { x: -542, z: 430 },
+      point: { x: -521, z: 410 },
+    },
+    {
+      ...place('honjo', 238, -140, Math.PI - 0.065, 1, 0.05),
+      lookAt: { x: 233, z: -118 },
+      point: { x: 228, z: -120 },
+    },
+    {
+      ...place('azuma', -268.33, -797.51, 2.183, -1, 0.28),
+      lookAt: { x: -134, z: -776 },
+      point: { x: -255, z: -776 },
+    },
+    place('towerView', 880.3, 265, -0.073, 1, 0.08),
+    { ...place('skytree', 800, -714.5, 1.469, -1, 0.89), lookAt: tower, point: tower },
+    {
+      ...place('brastel', -675.8, 210, 3.61, 1, 0.593),
+      lookAt: { x: -669.9, z: 231 },
+      point: { x: -663, z: 237 },
+    },
+    { ...place('olinas', 1149, 351, 3.07, 1, 0.584), lookAt: { x: 1210, z: 295 }, point: { x: 1215, z: 302 } },
+    { ...place('castalia', 263.6, 34, -0.069, 1, 0.568), lookAt: { x: 236, z: 34.8 }, point: { x: 229, z: 35 } },
+    {
+      ...place('basudev', -387.45, 898, -0.07, 1, 0.268),
+      lookAt: { x: -383, z: 897.8 },
+      point: { x: -381, z: 898 },
+    },
+    // A car stays on the perimeter road when the arrival itself is in the park.
+    {
+      ...Tokyo.landing({ x: 1260, z: 508 }, 0),
+      key: 'kinshi',
+      lookAt: { x: 1274.55, z: 497.35 },
+      point: { x: 1274.55, z: 497.35 },
+      pitch: 0.089,
+    },
+    {
+      ...Tokyo.landing(Tokyo.museum.point(48, 128), 0),
+      key: 'museum',
+      point: Tokyo.museum.point(0, 0),
+      lookAt: Tokyo.museum.point(2, 58),
+      pitch: 0.31,
+    },
+  ];
+  const brastel = places.find((p) => p.key === 'brastel');
+  brastel.parking = offset(brastel, brastel.angle, -3.04, -2.65);
+  for (const p of places) {
+    const shop = Tokyo.stores.find((s) => s.model === p.key);
+    if (shop) shop.arrival = p;
+  }
+  const home = places.find((p) => p.key === 'towerView');
+  const skytree = places.find((p) => p.key === 'skytree');
+  const extent = district.limit,
+    sheet = document.createElement('canvas');
+  const scale = 1.5,
+    width = district.east + extent;
+  sheet.width = width * scale;
+  sheet.height = extent * 2 * scale;
+  const c = sheet.getContext('2d');
+  c.scale(scale, scale);
+  c.translate(extent, extent);
+  c.fillStyle = '#314459';
+  c.fillRect(-extent, -extent, width, extent * 2);
+  function path(ctx, points) {
+    ctx.moveTo(points[0].x, points[0].z);
+    for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].z);
+  }
+  function areas(list, color) {
+    c.fillStyle = color;
+    for (const { ring, holes } of list) {
+      c.beginPath();
+      path(c, ring);
+      for (const r of holes) path(c, r);
+      c.fill('evenodd');
+    }
+  }
+  areas(Tokyo.parks, '#37695a');
+  areas(Tokyo.water, '#2487ac');
+  areas(Tokyo.houses, '#485c70');
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+  for (const routes of [Tokyo.paths, Tokyo.rails, Tokyo.routes]) {
+    for (const route of routes) {
+      c.strokeStyle =
+        route.w >= 7 ? '#d4dfe1' : route.w ? '#92a6bb' : routes === Tokyo.rails ? '#24323e' : '#697f83';
+      c.lineWidth = route.w || (routes === Tokyo.rails ? 3 : 1.28);
+      c.beginPath();
+      path(c, route.points);
+      c.stroke();
+    }
+  }
+  c.strokeStyle = '#7eb6da';
+  c.lineWidth = 1.12;
+  for (const section of Tokyo.riverWalls) {
+    c.beginPath();
+    path(c, section);
+    c.stroke();
+  }
+  c.strokeStyle = '#ffbb76';
+  c.lineWidth = 2;
+  c.setLineDash([8, 7]);
+  c.strokeRect(-border, -border, Tokyo.east + border, 2 * border);
+  function arrow(ctx, x, y, r, a) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a);
+    ctx.fillStyle = '#22e3bf';
+    ctx.strokeStyle = '#102439';
+    ctx.lineWidth = 0.22 * r;
+    ctx.beginPath();
+    ctx.moveTo(0, -r);
+    ctx.lineTo(0.75 * r, r);
+    ctx.lineTo(0, 0.62 * r);
+    ctx.lineTo(-0.75 * r, r);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.fill();
+    ctx.restore();
+  }
+  function dot(ctx, x, y, r, col) {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, 2 * PI);
+    ctx.fill();
+  }
+  const mini = $('mini'),
+    m = mini.getContext('2d');
+  const plan = $('plan'),
+    g = plan.getContext('2d');
+  const mid = plan.width / 2,
+    initial = (district.east - extent) / 2;
+  let unit, focusX, focusZ, zoomLevel;
+  const mx = (x) => mid + (x - focusX) * unit,
+    my = (z) => mid + (z - focusZ) * unit;
+  function centerMap(x, z) {
+    const r = mid / unit;
+    focusX = Tokyo.clamp(x, r - extent, district.east - r);
+    focusZ = r >= extent ? 0 : Tokyo.clamp(z, r - extent, extent - r);
+  }
+  function changeZoom(step, x = mid, y = mid) {
+    const next = Tokyo.clamp(zoomLevel + step, 0, 5);
+    const dx = (x - mid) / unit,
+      dz = (y - mid) / unit;
+    zoomLevel = next;
+    unit = (plan.width / width) * 2 ** zoomLevel;
+    centerMap(focusX + dx - (x - mid) / unit, focusZ + dz - (y - mid) / unit);
+    drawPlan();
+  }
+  $('zoomIn').onclick = () => (zoomLevel === 0 ? changeZoom(1, mx(player.x), my(player.z)) : changeZoom(1));
+  $('zoomOut').onclick = () => changeZoom(-1);
+  $('trace').onchange = () => {
+    $('jumpHint').hidden = $('trace').checked;
+  };
+  const navigation = Tokyo.navigation();
+  let destination,
+    guide,
+    arrived = false;
+  function navigate(place) {
+    destination = place;
+    player.store = place?.store;
+    navigation.target((place || skytree).parking);
+    guide = navigation.from(player);
+    arrived = false;
+    if ($('atlas').open) $('atlas').close();
+  }
+  function route(ctx, width) {
+    if (arrived) return;
+    ctx.beginPath();
+    path(ctx, guide.points);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#102537';
+    ctx.lineWidth = width * 1.48;
+    ctx.stroke();
+    ctx.strokeStyle = '#54edd2';
+    ctx.lineWidth = width;
+    ctx.stroke();
+    dot(ctx, guide.end.x, guide.end.z, width * 1.5, '#ffcc63');
+  }
+  function drawPlan() {
+    $('zoomOut').disabled = zoomLevel === 0;
+    $('zoomIn').disabled = zoomLevel === 5;
+    g.fillStyle = '#1b2c40';
+    g.fillRect(0, 0, plan.width, plan.height);
+    g.drawImage(sheet, mx(-extent), my(-extent), width * unit, 2 * extent * unit);
+    g.save();
+    g.translate(mx(0), my(0));
+    g.scale(unit, unit);
+    route(g, 6 / unit);
+    g.restore();
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = 'bold 28px sans-serif';
+    places.forEach((p, i) => {
+      const x = mx((p.point || p).x),
+        y = my((p.point || p).z);
+      if (distance(player, p) < 48) dot(g, x, y, 34, '#fff0ba');
+      dot(g, x, y, 28, '#102334');
+      dot(g, x, y, 24, '#69e2c4');
+      g.fillStyle = '#132334';
+      g.fillText(i + 1, x, y + 1);
+    });
+    const nearby = places.findIndex((p) => distance(player, p) < 48);
+    const nearPin = places.some((p) => distance(player, p.point || p) * unit < 39);
+    if (!nearPin) arrow(g, mx(player.x), my(player.z), 20, player.view);
+    [...$('places').children].forEach((el, i) => el.classList.toggle('here', i === nearby));
+  }
+  const directory = Tokyo.directory(life, travel, parkingAt, drawPlan, sheet, plan, navigate);
+  function open() {
+    if ($('atlas').open) return;
+    $('trace').checked = false;
+    $('jumpHint').hidden = false;
+    zoomLevel = 0;
+    unit = plan.width / width;
+    centerMap(initial, 0);
+    directory.mode(false);
+    $('atlas').showModal();
+  }
+  places.forEach((p, i) => {
+    const button = document.createElement('button');
+    button.innerHTML = '<b>' + (i + 1) + '</b><span data-t="' + p.key + '">' + t(p.key) + '</span>';
+    const address = {
+      brastel: 'Yokoami 2-6-2 · 横網二丁目6-2',
+      olinas: 'Taihei 4-1-2 · 太平四丁目1-2',
+      castalia: 'Honjo 3-7-11 · 本所三丁目7-11',
+      basudev: 'Midori 1-18-3 · 緑一丁目18-3',
+    }[p.key];
+    if (address) button.title = address;
+    button.onclick = () => {
+      if ($('trace').checked) return navigate(p);
+      $('atlas').close();
+      travel(p);
+    };
+    $('places').append(button);
+  });
+  const cursor = (e) => {
+    const box = plan.getBoundingClientRect();
+    return {
+      x: ((e.clientX - box.left) * plan.width) / box.width,
+      y: ((e.clientY - box.top) * plan.height) / box.height,
+    };
+  };
+  let drag;
+  plan.onwheel = (e) => {
+    if (!$('shops').hidden) return;
+    e.preventDefault();
+    const { x, y } = cursor(e);
+    changeZoom(e.deltaY < 0 ? 1 : -1, x, y);
+  };
+  plan.onpointerdown = (e) => {
+    if (e.button !== 0 || !e.isPrimary) return;
+    plan.setPointerCapture(e.pointerId);
+    drag = { ...cursor(e), id: e.pointerId, focusX, focusZ };
+  };
+  plan.onpointermove = (e) => {
+    if (!drag || drag.id !== e.pointerId || !$('shops').hidden) return;
+    const { x, y } = cursor(e);
+    if (Math.hypot(x - drag.x, y - drag.y) > 12) drag.moved = true;
+    if (!drag.moved) return;
+    centerMap(drag.focusX - (x - drag.x) / unit, drag.focusZ - (y - drag.y) / unit);
+    drawPlan();
+  };
+  plan.onlostpointercapture = () => (drag = null);
+  plan.onpointerup = (e) => {
+    if (!drag || drag.id !== e.pointerId || drag.moved) return;
+    const { x, y } = cursor(e);
+    if (!$('shops').hidden) return directory.click(x, y, jump);
+    const index = places.findIndex((p) => Math.hypot(mx((p.point || p).x) - x, my((p.point || p).z) - y) < 30);
+    if (index !== -1) return $('places').children[index].click();
+    const target = { x: focusX + (x - mid) / unit, z: focusZ + (y - mid) / unit };
+    jump(target);
+  };
+  function jump(target) {
+    if (Math.abs(target.z) > extent) return;
+    const arrival = Tokyo.landing(target, player.view, $('trace').checked && $('shops').hidden ? null : stream);
+    if (!arrival) return UI.toast('edge');
+    if ($('trace').checked && $('shops').hidden) return navigate(arrival);
+    travel(arrival);
+  }
+  $('map').onclick = $('locator').onclick = $('goal').onclick = open;
+  function location() {
+    const nearby = places.find((p) => distance(player, p) < 48);
+    if (nearby) return t(nearby.key);
+    if (Tokyo.museum.onDeck(player)) return t('museum');
+    if (player.x > 1174 && player.x < 1419 && player.z > 201 && player.z < 337) return t('olinas');
+    if (player.x > 1172 && player.x < 1433 && player.z > 344 && player.z < 547) return t('kinshi');
+    if (distance(player, tower) < 105) return t('skytree');
+    if (distance(player, Tokyo.arena) < 95) return t('kokugikan');
+    if (Tokyo.street(player)?.name === 'タワービュー通り') return t('towerView');
+    return directory.label(Tokyo.neighbourhood(player));
+  }
+  function shops(ctx, w, h, zoom) {
+    const targets = [];
+    const cr = Math.cos(player.view),
+      sr = Math.sin(player.view);
+    for (const store of Tokyo.stores) {
+      const dx = (store.x - player.x) * zoom,
+        dz = (store.z - player.z) * zoom;
+      if (Math.abs(dx) > w || Math.abs(dz) > w) continue;
+      const x = w / 2 + dx * cr + dz * sr,
+        y = h / 2 + dz * cr - dx * sr;
+      if (x < 0 || x > w || y < 0 || y > h) continue;
+      const active = store === player.store;
+      dot(ctx, x, y, active ? 10 : 6, '#112f40');
+      dot(ctx, x, y, active ? 8 : 4, active ? '#ffdb63' : '#76e8cd');
+      targets.push({ x, y, store, d: active ? -1 : dx * dx + dz * dz });
+    }
+    targets.sort((a, b) => a.d - b.d);
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.textAlign = 'center';
+    let last;
+    for (const { x, y, store, d } of targets) {
+      const label = directory.label(store);
+      const width = Math.min(ctx.measureText(label).width + 18, 181);
+      const u = Tokyo.clamp(x, width / 2 + 4, w - width / 2 - 4),
+        v = y > 45 ? y - 25 : y + 25;
+      if (
+        (last && Math.abs(v - last) < 42) ||
+        (Math.abs(u - w / 2) < width / 2 + 21 && Math.abs(v - h / 2) < 39) ||
+        (u + width / 2 > w - 65 && v < 76)
+      )
+        continue;
+      ctx.fillStyle = '#102236e8';
+      ctx.beginPath();
+      ctx.roundRect(u - width / 2, v - 16, width, 32, 6);
+      ctx.fill();
+      ctx.fillStyle = d < 0 ? '#ffdb63' : '#e7fff8';
+      ctx.fillText(label, u, v, width - 16);
+      if (last) break;
+      last = v;
+    }
+    ctx.textBaseline = 'alphabetic';
+  }
+  function draw() {
+    const { x, z, view } = player;
+    guide = navigation.from(player);
+    // Along a divided street, the opposite lane may be a long detour by
+    // road even though the arrival point is just across the crossing.
+    const closeToGoal = distance(player, guide.end) < 11 || distance(player, destination || skytree) < 6;
+    if (destination && closeToGoal && !arrived) UI.toast('arrived');
+    arrived = closeToGoal;
+    const w = mini.width,
+      h = mini.height;
+    m.fillStyle = '#192734';
+    m.fillRect(0, 0, w, h);
+    m.save();
+    m.translate(w / 2, h / 2);
+    m.rotate(-view);
+    const zoom = player.car ? 1.52 : 2.46;
+    m.scale(zoom, zoom);
+    m.drawImage(sheet, -x - extent, -z - extent, width, 2 * extent);
+    m.save();
+    m.translate(-x, -z);
+    route(m, 8 / zoom);
+    m.restore();
+    for (const car of life.cars)
+      if (car !== player.car && car.g.visible) {
+        dot(m, car.x - x, car.z - z, 4.1, '#1b2a38');
+        dot(m, car.x - x, car.z - z, 3.15, '#ffcd78');
+      }
+    dot(m, tower.x - x, tower.z - z, 7, '#f7bc62');
+    m.restore();
+    shops(m, w, h, zoom);
+    arrow(m, w / 2, h / 2, 22, 0);
+    m.save();
+    m.translate(w - 34, 34);
+    dot(m, 0, 0, 23, '#0b192adc');
+    m.rotate(-view);
+    m.fillStyle = '#fff';
+    m.textAlign = 'center';
+    m.font = 'bold 19px sans-serif';
+    m.fillText('N', 0, 10);
+    m.fillStyle = '#f56758';
+    m.beginPath();
+    m.moveTo(-5, -10);
+    m.lineTo(0, -20);
+    m.lineTo(5, -10);
+    m.fill();
+    m.restore();
+    $('location').textContent = location();
+    const goal = $('goal');
+    const target = destination?.store ? directory.label(destination.store) : t(destination?.key || 'skytree');
+    goal.querySelector('span').textContent = target;
+    const d = guide.length;
+    $('goal').querySelector('b').textContent =
+      d > 1000
+        ? (d / 1000).toLocaleString(document.documentElement.lang, { maximumFractionDigits: 2 }) + ' km'
+        : Math.round(d) + ' m';
+    if (arrived) goal.querySelector('b').textContent = t('arrived');
+    const aim = arrived ? destination?.lookAt || destination?.point || tower : guide.aim;
+    goal.querySelector('i').style.transform = 'rotate(' + delta(view, bearing(player, aim)) + 'rad)';
+  }
+  function inspect(store) {
+    open();
+    directory.inspect(store);
+  }
+  function linked() {
+    const id = window.location.hash.slice(1);
+    if (id === 'taxi') {
+      const station = places.find((p) => p.key === 'ryogoku');
+      return {
+        ...station,
+        ...offset(station.parking, station.angle, 2.48, -3.89),
+        key: 'taxi',
+        lookAt: offset(station.parking, station.angle, 0.34),
+        pitch: -0.18,
+        firstPerson: true,
+      };
+    }
+    if (id === 'museum-front') return { ...places.find((p) => p.key === 'museum'), firstPerson: true };
+    if (id === 'basudev-sign')
+      return {
+        ...places.find((p) => p.key === 'basudev'),
+        x: -386.31,
+        z: 900.8,
+        lookAt: { x: -382.9, z: 898.63 },
+        pitch: 0.48,
+        firstPerson: true,
+      };
+    // Both ground-level reference views belong to marker 8. Start on the
+    // centre stripe with the parked car out of the camera's line of sight.
+    const point = Tokyo.bridge.point;
+    if (id === 'brastel-entry')
+      return { ...brastel, ...point(0.71, -38.78), lookAt: point(8.75, -39.43), pitch: 0.085, firstPerson: true };
+    if (id === 'brastel-river')
+      return {
+        ...brastel,
+        ...point(-0.65, -71.55),
+        lookAt: point(-2.6, -30),
+        pitch: 0.398,
+        firstPerson: true,
+        parking: point(-0.67, -77.2),
+      };
+    return places.find((p) => p.key === id);
+  }
+  window.addEventListener('hashchange', () => {
+    const next = linked();
+    if (next) travel(next);
+  });
+  const start = linked() || home;
+  return { draw, open, home, start, navigate, inspect };
+};

@@ -1,0 +1,531 @@
+Tokyo.life = (scene, lighting) => {
+  const bridge = Tokyo.bridge;
+  const ground = (p) => bridge.level(p) || floor(p);
+  const sameLevel = (p, q) => !bridge.near(p) || Math.abs(bridge.level(p) - bridge.level(q)) < 2;
+  const { T, PI, along, offset, bearing, random, clamp, distance, blocked, floor, delta, cos, sin } = Tokyo;
+  const rand = random(931);
+  // Use Mercer St's articulated pedestrians, body panels and wheels. Convert
+  // their baked paint channels to linear colours for the Serra lighting pass.
+  Object.assign(Mercer, Mercer.createWorld(true));
+  scene.add(Mercer.street);
+  for (const key of ['shade', 'halo'])
+    Mercer.canvasMap(key, 96, 96, (ctx) => {
+      const g = ctx.createRadialGradient(48, 48, 0, 48, 48, 48);
+      g.addColorStop(0, key === 'shade' ? '#000000bd' : 'white');
+      g.addColorStop(0.48, key === 'shade' ? '#000000a5' : '#ffffff21');
+      g.addColorStop(1, key === 'shade' ? '#00000000' : '#ffffff00');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 96, 96);
+    });
+  const paint = new T.MeshPhongMaterial({
+    vertexColors: true,
+    shininess: 84,
+    specular: 0x45464c,
+    side: T.DoubleSide,
+  });
+  const cloth = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
+  const tinted = new T.MeshPhongMaterial({
+    color: 0x0e1825,
+    transparent: true,
+    depthWrite: false,
+    shininess: 126,
+  });
+  Tokyo.coachwork(lighting, paint, tinted, cloth);
+  const shade = new T.MeshBasicMaterial({ map: Mercer.maps.shade.color, transparent: true, depthWrite: false });
+  const keys = ['shade', 'tint'];
+  const mats = new Map(keys.map((key, i) => [Mercer.material(key), [shade, tinted][i]]));
+  function convert(group, material) {
+    for (const [k, { color }] of Object.entries(Mercer.maps)) {
+      if (!k.startsWith('plate') && k !== 'cab') continue;
+      const source = Mercer.material(k);
+      if (!mats.has(source)) {
+        color.colorSpace = T.SRGBColorSpace;
+        mats.set(
+          source,
+          k === 'cab'
+            ? new T.MeshLambertMaterial({ map: color, transparent: true, depthWrite: false })
+            : new T.MeshBasicMaterial({ map: color }),
+        );
+      }
+    }
+    group.traverse((o) => {
+      o.layers.set(0);
+      if (!o.isMesh) return;
+      const mat = mats.get(o.material);
+      const g = o.geometry;
+      // The shared pedestrian has a fixed side shadow for Mercer St.
+      // In this scene the actual key light supplies the cast shadow.
+      if (mat === shade && material === cloth) g.setDrawRange(0, 6);
+      if (!g.attributes.finish && g.attributes.paint) {
+        const kinds = g.attributes.paint;
+        const finish = new Float32Array(kinds.count);
+        for (let i = 0; i < finish.length; i++) finish[i] = kinds.getW(i);
+        g.setAttribute('finish', new T.BufferAttribute(finish, 1));
+      }
+      if (mat) {
+        o.material = mat;
+        return;
+      }
+      if (!g.attributes.color) {
+        const a = g.attributes.paint,
+          rgb = [],
+          c = new T.Color();
+        for (let j = 0; j < a.count; j++) {
+          c.setRGB(a.getX(j), a.getY(j), a.getZ(j)).convertSRGBToLinear();
+          rgb.push(c.r, c.g, c.b);
+        }
+        g.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
+        g.deleteAttribute('paint');
+      }
+      o.material = material;
+      o.castShadow = o.receiveShadow = true;
+    });
+  }
+  const person = Mercer.pedestrians([], true),
+    vehicle = Mercer.traffic(0, true),
+    taxi = Tokyo.taxis();
+  function makePerson(id, outfit) {
+    const actor = person(id, outfit);
+    convert(actor.root, cloth);
+    return actor;
+  }
+  const hero = makePerson(13);
+  const hiddenBody = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: T.DoubleSide });
+  const body = [];
+  hero.root.traverse((o) => {
+    if (o.material === cloth) body.push(o);
+  });
+  // First person hides the body from the main camera but keeps its
+  // articulated silhouette in both the sun and lamp shadow passes.
+  function bodyVisible(show) {
+    const material = show ? cloth : hiddenBody;
+    if (body[0].material !== material) for (const mesh of body) mesh.material = material;
+  }
+  const driving = Tokyo.driving(lighting.uniforms);
+  // The order also identifies the saved vehicle when resuming a drive.
+  const fleet = [
+    ['sport', 0xc93723],
+    ['suv', 0xf3f1df],
+    ['sedan', 0x305986],
+    ['suv', 0xbac2c5],
+    ['taxi'],
+    ['sedan', 0xf6f5ef],
+    ['taxi'],
+    ['sedan', 0x538e89],
+    ['sedan', 0x293039],
+    ['taxi'],
+    ['sedan', 0xc1c5c9],
+    ['suv', 0x35404d],
+  ];
+  function makeCar(i) {
+    const [type, color] = fleet[i];
+    const plate = 12 + i * 4 + '-' + (76 - i * 2);
+    const car = type === 'taxi' ? taxi(plate) : vehicle(color, 'す ' + plate, type);
+    car.type = type;
+    convert(car.g, paint);
+    car.g.name = 'car';
+    car.halos = car.g.children.filter((o) => o.isSprite);
+    driving.install(car);
+    return car;
+  }
+  function placeCar(car, p, angle, moving = false) {
+    car.x = p.x;
+    car.z = p.z;
+    car.angle = angle;
+    if (!moving) driving.animate(car);
+    car.upper = p.upper ?? bridge.elevated(p, angle);
+    driving.settleWheels(car);
+  }
+  const cars = fleet.map((_, i) => makeCar(i));
+  // Only instantiate nearby parking bays. A parked car joins the
+  // normal vehicle pool when driven off its forecourt.
+  const lotCars = [makeCar(5), makeCar(8), makeCar(11), makeCar(2)];
+  const curbside = cars.concat(lotCars);
+  const lot = { x: 884.7, z: 247.2 };
+  const bays = [-4.02, 1.34].map((u) => ({ ...offset(lot, -PI / 2 - 0.071, 0, u), angle: -PI / 2 - 0.071 }));
+  function parkNearby() {
+    const nearby = [...bays, ...Tokyo.lots].filter((p) => distance(player, p) < 104 && distance(player, p) > 3.6);
+    for (const car of lotCars) {
+      if (car === player.car) continue;
+      if (distance(player, car) > 128) car.g.visible = false;
+    }
+    for (const car of lotCars) {
+      if (car === player.car || car.g.visible) continue;
+      const p = nearby.find((p) => !curbside.some((c) => active(c) && distance(c, p) < 4.95));
+      if (!p) break;
+      car.g.visible = true;
+      car.parked = true;
+      placeCar(car, p, p.angle);
+    }
+  }
+  // Coat, trousers, accessories and shoes. Each walker keeps a distinct
+  // combination when the crowd moves between neighbourhoods.
+  const outfits = [
+    [0x198d90, 0x243754, 0xf6c674, 0xf1eade],
+    [0xf3aa32, 0x475c77, 0x7d354b, 0x583b32],
+    [0xbaacdb, 0x403453, 0x566fb0, 0xe5e0ec],
+    [0x344574, 0xb8a78d, 0xe25b46, 0x372f32],
+    [0xdf574b, 0x283448, 0xf5dabc, 0xf5eadc],
+    [0x98bf93, 0x4e5245, 0x773950, 0x603e2a],
+    [0xf2e6ca, 0x497395, 0x28746a, 0xb66849],
+    [0xa83e61, 0x392d39, 0xe2b057, 0x2a2027],
+    [0x4179c3, 0xd7cdb8, 0xd99565, 0xf1f0e9],
+    [0x373d46, 0x65717d, 0x81caca, 0x211e28],
+    [0xf0a5ae, 0x72545c, 0x934353, 0xf7efea],
+    [0xbd7543, 0x254351, 0x345db3, 0x342725],
+    [0x83c4df, 0x3e4869, 0x474061, 0xf1e9dc],
+    [0x397351, 0xa99a78, 0xf1dfb5, 0x482e25],
+    [0x8952a0, 0x343645, 0xe3cfc7, 0x352339],
+    [0xcecbc4, 0x585573, 0x218682, 0x443b40],
+    [0xe87f47, 0x38546d, 0x323846, 0xf7f2e4],
+  ];
+  const people = outfits.map((outfit, i) => makePerson(i + 1, outfit));
+  const headlights = new T.SpotLight(0xffedc4, 135, 37, 0.47, 0.52, 1.4);
+  scene.add(headlights, headlights.target);
+  const player = { x: 0, z: 0, angle: 0, view: 0, pitch: 0, speed: 0, car: null, walk: 0 };
+  const drivers = Tokyo.drivers(driving, curbside, player, sameLevel, rand);
+  const traffic = Tokyo.routes.filter((r) => r.w >= 5 && r.length > 46);
+  const footpaths = Tokyo.paths.filter((r) => r.length > 23);
+  let localCars = [],
+    localWalks = [],
+    center = null;
+  function nearby(list, radius) {
+    return list
+      .flatMap((path) =>
+        path.segs.flatMap((seg) => {
+          const t = clamp(
+            (player.x - seg.a.x) * sin(seg.angle) - (player.z - seg.a.z) * cos(seg.angle),
+            0,
+            seg.len,
+          );
+          const d = distance(player, offset(seg.a, seg.angle, t));
+          return d < radius ? [{ path, dist: t + seg.start, d }] : [];
+        }),
+      )
+      .sort((a, b) => a.d - b.d);
+  }
+  function freeCar(p, angle, drivingOnCurb = false) {
+    // Keep traffic on the road. A player may cross a low kerb, but poles,
+    // trees, buildings, water and the elevated museum deck still block cars.
+    const samples = drivingOnCurb ? [-1.5, -0.5, 0.5, 1.5] : [-1.38, 0, 1.38];
+    return samples.every((s) => {
+      const q = offset(p, angle, s);
+      if (drivingOnCurb) return floor(q) <= 0.15 && Tokyo.walkable(q, 0.88);
+      return !blocked(q, 0.88) && !floor(q);
+    });
+  }
+  const active = (c) => c.g.visible;
+  function spawn(actor, vehicle, initial) {
+    const object = vehicle ? actor.g : actor.root;
+    object.visible = false;
+    const list = vehicle ? localCars : localWalks;
+    if (!list.length) return;
+    for (let j = 0; j < 24; j++) {
+      const item = list[Math.floor(rand() * Math.min(list.length, j < 12 ? 8 : 24))];
+      const { path } = item;
+      const dir = (path.one && vehicle) || rand() < 0.5 ? 1 : -1;
+      const s = clamp(item.dist + (rand() - 0.5) * (initial ? 133 : 214), 2, path.length - 2);
+      const lateral = vehicle ? drivers.lane(path, dir) : dir * rand() * 0.32;
+      const p = along(path, s, lateral),
+        d = distance(player, p);
+      if (d < (initial ? 7 : 44) || d > (vehicle ? 122 : 89)) continue;
+      if (vehicle) {
+        if (
+          !Tokyo.signals.canSpawn(p) ||
+          !freeCar(p, p.angle) ||
+          curbside.some((c) => active(c) && distance(p, c) < 10)
+        )
+          continue;
+        actor.parked = false;
+        placeCar(actor, p, p.angle + (dir < 0 ? PI : 0));
+      } else {
+        if (
+          !floor(p) ||
+          !Tokyo.walkable(p, 0.31) ||
+          people.some((c) => c.root.visible && distance(c.root.position, p) < 2.75)
+        )
+          continue;
+        actor.root.position.set(p.x, (bridge.level(p, bridge.elevated(p, p.angle)) || floor(p)) + 0.012, p.z);
+      }
+      object.visible = true;
+      Object.assign(actor, {
+        path,
+        s,
+        dir,
+        lateral,
+        pace: vehicle ? 5.6 + rand() * 3.8 : 1.04 + rand() * 0.49,
+        next: undefined,
+        travel: 0,
+        parked: false,
+      });
+      if (vehicle) actor.velocity = actor.pace * driving.grip();
+      return;
+    }
+  }
+  function populate(initial) {
+    center = { x: player.x, z: player.z };
+    localCars = nearby(traffic, 96);
+    localWalks = nearby(footpaths, 73);
+    if (initial) {
+      for (const a of people) a.root.visible = false;
+      for (const car of curbside) car.g.visible = false;
+    }
+  }
+  function reset(place) {
+    Object.assign(player, {
+      upper: false,
+      ...place,
+      view: place.view ?? (place.lookAt ? bearing(place, place.lookAt) : place.angle),
+      pitch: place.pitch ?? 0,
+      speed: 0,
+      car: null,
+      walk: 0,
+    });
+    player.angle = place.driving ? place.angle : player.view;
+    player.store = place.store;
+    populate(true);
+    if (place.parking) seedBlock(place);
+    else if (place.vehicle) {
+      // Reuse the same model and number plate. Traffic starts afresh and
+      // the player's car stays stopped until the controls are pressed.
+      const saved = place.vehicle,
+        car = curbside[saved.id];
+      car.g.visible = car.parked = true;
+      if (place.driving) player.car = car;
+      placeCar(car, place.driving ? player : saved, saved.angle);
+    }
+    parkNearby();
+    cars.forEach((a) => {
+      if (!a.g.visible) spawn(a, true, true);
+    });
+    people.forEach((a) => {
+      if (!a.root.visible) spawn(a, false, true);
+    });
+  }
+  function seedBlock(place) {
+    const rank = ['ryogoku', 'skytree', 'olinas', 'taxi'].includes(place.key);
+    const car = rank ? cars.find((c) => c.type === 'taxi') : cars[0];
+    car.g.visible = true;
+    car.parked = true;
+    placeCar(car, place.parking, place.angle);
+    // Seed the immediate block before filling side streets.
+    const road = Tokyo.nearest(place.parking).road;
+    for (let i = 0; i < 5; i++) {
+      const p = offset(place, place.angle, 9 + i * 7.8, i % 2 ? 0.22 : 0);
+      if (!floor(p) || blocked(p, 0.32)) continue;
+      const a = people[i];
+      a.root.visible = true;
+      const dir = i % 2 ? 1 : -1;
+      const path = { length: 55, segs: [{ a: place, angle: place.angle, start: 0 }] };
+      Object.assign(a, { path, s: 9 + i * 7.8, dir, lateral: 0, travel: 0, pace: 1.12 + i * 0.063 });
+    }
+    if (road) {
+      const p = offset(place.parking, place.angle, 23, 1.98);
+      if (freeCar(p, place.angle)) {
+        const car = cars[1];
+        car.g.visible = true;
+        const dir = road.one || cos(road.angle - place.angle) > 0 ? 1 : -1;
+        const path = traffic.find((r) => r.segs.includes(road));
+        if (path) {
+          const s = road.start + (p.x - road.a.x) * sin(road.angle) - (p.z - road.a.z) * cos(road.angle);
+          const lateral = drivers.lane(path, dir);
+          const start = along(path, s, lateral);
+          if (Tokyo.signals.canSpawn(start) && freeCar(start, start.angle) && distance(start, player) > 8) {
+            Object.assign(car, {
+              path,
+              s,
+              dir,
+              lateral,
+              pace: 6.7,
+              parked: false,
+              velocity: 6.7 * driving.grip(),
+              next: undefined,
+            });
+            placeCar(car, start, start.angle + (dir < 0 ? PI : 0));
+          } else car.g.visible = false;
+        } else car.g.visible = false;
+      }
+    }
+  }
+  function closest() {
+    return curbside
+      .filter((c) => active(c) && sameLevel(player, c))
+      .sort((a, b) => distance(player, a) - distance(player, b))[0];
+  }
+  function touches(p, c, margin = 0.25) {
+    if (!sameLevel(p, c)) return false;
+    const x = p.x - c.x,
+      z = p.z - c.z;
+    return (
+      Math.abs(x * cos(c.angle) + z * sin(c.angle)) < 0.93 + margin &&
+      Math.abs(x * sin(c.angle) - z * cos(c.angle)) < 2.26 + margin
+    );
+  }
+  function interaction() {
+    if (player.car) return 'exit';
+    const c = closest();
+    return c && sameLevel(player, c) && distance(player, c) < 5.6 ? 'enter' : '';
+  }
+  function enterExit() {
+    const car = player.car;
+    if (car) {
+      car.g.visible = true;
+      for (const side of [-1.86, 1.86, -1.4, 1.4, 0])
+        for (const s of [0, -1, 1, -3.1, 3.1]) {
+          const q = offset(car, car.angle, s, side);
+          if (!bridge.allowed(car, q) || !Tokyo.walkable(q) || curbside.some((c) => active(c) && touches(q, c)))
+            continue;
+          driving.animate(car);
+          Object.assign(player, q, { speed: 0, car: null, view: car.angle, angle: car.angle, pitch: 0 });
+          return true;
+        }
+      return false;
+    }
+    if (!interaction()) return false;
+    const c = closest();
+    c.parked = true;
+    driving.animate(c);
+    Object.assign(player, {
+      car: c,
+      upper: c.upper,
+      x: c.x,
+      z: c.z,
+      angle: c.angle,
+      view: c.angle,
+      speed: 0,
+      pitch: 0,
+    });
+    return true;
+  }
+  function updateTraffic(dt, t, rain) {
+    if (distance(player, center) > 27) {
+      populate(false);
+      parkNearby();
+    }
+    for (const c of lotCars) if (active(c) && c !== player.car) driving.animate(c);
+    cars.forEach((c) => {
+      if (c === player.car) return;
+      if (!active(c) || distance(c, player) > 146) {
+        if (!c.parked || distance(c, player) > 146) spawn(c, true, false);
+        return;
+      }
+      if (c.parked) {
+        driving.animate(c);
+        return;
+      }
+      const q = drivers.advance(c, dt, t);
+      if (q) placeCar(c, q, q.angle, true);
+      else spawn(c, true, false);
+    });
+    people.forEach((a) => {
+      if (!a.root.visible || distance(player, a.root.position) > 106) {
+        spawn(a, false, false);
+        return;
+      }
+      const s = a.s + dt * a.dir * a.pace;
+      const p = along(a.path, s, a.lateral);
+      p.upper = bridge.elevated(p, p.angle);
+      if (
+        s < 0.15 ||
+        s > a.path.length - 0.15 ||
+        !Tokyo.walkable(p, 0.21) ||
+        curbside.some((c) => active(c) && touches(p, c, 0.2))
+      ) {
+        a.dir *= -1;
+        return;
+      }
+      a.s = s;
+      a.root.position.set(p.x, ground(p) + 0.012, p.z);
+      a.root.rotation.y = PI / 2 - p.angle + (a.dir < 0 ? PI : 0);
+      a.travel += dt * a.pace;
+      a.animate(t, rain, a.travel);
+    });
+  }
+  function step(dt, t, input) {
+    const { drive, turn, strafe, run, looking, look } = input;
+    const car = player.car;
+    player.view += look * dt * 1.9;
+    if (!looking && (drive || strafe) && Math.abs(player.pitch) > 0.21) player.pitch *= Math.exp(-dt * 4);
+    if (car) {
+      driving.drive(
+        player,
+        dt,
+        input,
+        (q, angle) =>
+          bridge.allowed(player, q, 0.97) &&
+          freeCar(q, angle, true) &&
+          !curbside.some(
+            (c) =>
+              active(c) &&
+              c !== car &&
+              [-1.4, 1.4].some((k) => touches({ ...offset(q, angle, k), upper: q.upper }, c, 0.8)),
+          ),
+      );
+      placeCar(car, player, player.angle, true);
+    } else {
+      player.view += turn * dt * 2.13;
+      const pace = (run ? 5.6 : 2.21) / Math.max(1, Math.hypot(drive, strafe));
+      const q = offset(player, player.view, drive * pace * dt, strafe * pace * dt);
+      const legal = (p) =>
+        bridge.allowed(player, p) && Tokyo.walkable(p) && !curbside.some((c) => active(c) && touches(p, c));
+      const prev = { x: player.x, z: player.z };
+      if (legal(q)) Object.assign(player, q);
+      else for (const k of ['x', 'z']) if (legal({ ...player, [k]: q[k] })) player[k] = q[k];
+      const d = distance(player, prev);
+      player.walk += d;
+      player.speed = d / dt;
+      const heading = d > 0.0001 ? bearing(prev, player) : player.view;
+      player.angle += delta(player.angle, heading) * Math.min(1, dt * 13);
+    }
+    const rain = lighting.uniforms.rain.value ? 1 : 2;
+    hero.root.visible = !car;
+    hero.root.position.set(player.x, ground(player) + 0.01, player.z);
+    hero.root.rotation.y = PI / 2 - player.angle;
+    hero.animate(t, rain, player.walk, player.speed > 0.05);
+    updateTraffic(dt, t, rain);
+    headlights.intensity = car ? lighting.uniforms.night.value * 246 + lighting.uniforms.rain.value * 52 : 0;
+    if (car) {
+      const head = offset(car, car.angle, 2.43),
+        aim = offset(car, car.angle, 15.8);
+      headlights.position.set(head.x, car.g.position.y + 0.66 + car.g.rotation.z * 2.43, head.z);
+      headlights.target.position.set(aim.x, car.g.position.y + car.g.rotation.z * 15.8, aim.z);
+    }
+  }
+  // Just outside the windscreen, slightly to the right of centre. Match
+  // each bonnet's height without changing the pedestrian or chase camera.
+  const eyeHeight = { sport: 1.33, sedan: 1.38, suv: 1.47, taxi: 1.48 };
+  function follow(camera, first) {
+    const p = player;
+    let pitch = p.pitch;
+    const car = p.car;
+    if (first) {
+      bodyVisible(false);
+      if (car) {
+        const look = delta(p.angle, p.view);
+        car.g.visible = Math.abs(look) < PI / 2;
+        car.body.localToWorld(camera.position.set(0.86, eyeHeight[car.type], 0.2));
+        pitch += cos(look) * (car.g.rotation.z + car.body.rotation.z * 0.6 - 0.046);
+      } else camera.position.set(p.x, ground(p) + 1.64 + 0.025 * sin(p.walk * 5.3), p.z);
+    } else {
+      const length = car ? 8.4 : 4.47;
+      const targetY = car ? car.g.position.y + 1.25 : 1.23 + ground(p);
+      const tilt = clamp((car ? 0.273 : 0.186) - pitch, -0.064, 0.99);
+      let d = length * cos(tilt);
+      for (let s = 0.34; s < d; s += 0.23) {
+        if (blocked(offset(p, p.view, -s), 0.19)) {
+          d = Math.max(0.12, s - 0.22);
+          break;
+        }
+      }
+      const eye = offset(p, p.view, -d);
+      const below = !p.upper && (bridge.near(p) || bridge.near(eye));
+      const y = targetY + Math.tan(tilt) * d;
+      camera.position.set(eye.x, below ? Math.min(y, 2.76) : y, eye.z);
+      pitch -= car ? 0.146 : 0.065;
+      bodyVisible(d >= (p.store ? 3.2 : 1.22) && pitch <= 0.36);
+      if (car) car.g.visible = d >= 2.85;
+    }
+    camera.rotation.set(pitch, -p.view, 0, 'YXZ');
+  }
+  return { player, reset, step, enterExit, interaction, follow, cars: curbside, people };
+};

@@ -1,6 +1,6 @@
 // A car faces local +X. The wheel openings are part of the body mesh.
 // Glass is separate from the painted roof so the interior remains visible.
-Mercer.traffic = function (deckHeight) {
+Mercer.traffic = function (deckHeight, independent = false) {
   const { T, Batch, paint, chrome, glow, PI, halo, street, uniforms, canvasMap, label } = Mercer;
   const { tokyo } = Mercer,
     driverSide = tokyo ? 0.382 : -0.382;
@@ -343,8 +343,11 @@ Mercer.traffic = function (deckHeight) {
     bottom.shade(0, 0.019, 0, 6.61, 2.69, 0.86);
     bottom.shade(0, 0.022, 0, 5.31, 2.22, 0.97);
     bottom.build(g);
-    cars.push({ g, x, dir, wheels, nose, upper });
+    const car = { g, x, dir, wheels, nose, upper };
+    if (independent) return car;
+    cars.push(car);
   }
+  if (independent) return (color, plate, type) => vehicle(0, 0, 1, color, plate, type);
   if (tokyo) {
     vehicle(-16, 4.55, 1, 0xecefe9, 'な 31-25', 'suv');
     vehicle(-1.26, 4.55, 1, 0x265994, 'わ 82-07');
