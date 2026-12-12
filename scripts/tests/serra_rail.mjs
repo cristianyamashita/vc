@@ -464,9 +464,258 @@ try {
     { speed: [false, true, true], braking: [false, true, true], advisory: 65 },
     { speed: [true, true, true], braking: [true, true, true], advisory: 52 },
   ]);
+  // Sweep both directions of the loop, including the entry and exit of
+  // the curved siding. Measure the actual ends, not the centre spacing.
+  const joints = await page.evaluate(() => {
+    const { ops, vec } = Serra;
+    const layout = Serra.initial(1);
+    layout.sidings[0].enabled = true;
+    const lines = Serra.routes(layout);
+    let minimum = Infinity,
+      maximum = 0,
+      error = 0;
+    for (const line of lines)
+      for (const model of [0, 1, 2, 3, 4]) {
+        const tr = { model, cars: Array.from({ length: [5, 4, 5, 5, 4][model] }, () => new THREE.Group()) };
+        ops.place(tr, line);
+        const size = (i) =>
+          model === 2 ? 8.78 : i === 0 ? [7.5, 7.4, 8.78, 7.6, 7.5][model] : model === 4 && i === 3 ? 7.5 : 8.75;
+        for (let d = 0; d < line.length; d += 1.25) {
+          tr.distance = d;
+          ops.pose(tr, line);
+          error = Math.max(error, Math.abs(d - line.advance(line.advance(d, -60), 60)));
+          for (let i = 1; i < tr.cars.length; i++) {
+            const prev = tr.cars[i - 1],
+              next = tr.cars[i];
+            const a = vec(1, 0, 0).applyQuaternion(prev.quaternion),
+              b = vec(1, 0, 0).applyQuaternion(next.quaternion);
+            const axis = a.clone().add(b).normalize();
+            const gap = prev.position
+              .clone()
+              .addScaledVector(a, -size(i - 1))
+              .sub(next.position)
+              .addScaledVector(b, -size(i));
+            minimum = Math.min(minimum, gap.dot(axis) - 1.48 * a.distanceTo(b));
+            maximum = Math.max(maximum, gap.length());
+          }
+        }
+      }
+    return { minimum, maximum, error };
+  });
+  assert(joints.minimum > 0 && joints.maximum < 2 && joints.error < 1e-6, JSON.stringify(joints));
+
+  // Wait on both approaches, including a second train on the parallel
+  // track. No car should start through while either barrier is moving.
+  const traffic = await page.evaluate(() => {
+    const { ops, roads } = Serra,
+      layout = Serra.initial(0);
+    layout.streets = [
+      [
+        [12, 124],
+        [12, 65],
+        [15, 49],
+        [12, 19],
+        [24, -18],
+        [16, -61],
+        [15, -111],
+      ],
+    ];
+    const lines = Serra.routes(layout);
+    const land = Serra.ground(layout, lines);
+    const net = Serra.streets.network(layout, lines, land, []);
+    Object.assign(land, { network: net, height: net.height, onRoad: net.covers });
+    const { equipment, gates } = roads.install(lines, land);
+    const { lanes, cars } = gates.userData.traffic;
+    const gate = gates.children[0].userData;
+    const trains = lines.map((line, id) => {
+      const tr = { id, model: id, cars: Array(5) };
+      ops.place(tr, line);
+      return tr;
+    });
+    const position = (track, offset) => {
+      const hit = gate.r.rails.find((h) => h.track === track);
+      trains[track].distance = hit.d + offset * lines[track].sign;
+    };
+    const tick = (dt) => roads.animate(gates, lines, trains, [0, 1], dt, false);
+    position(0, -40);
+    position(1, 160);
+    trains[0].speed = 55;
+    tick(12);
+    const waiting = () =>
+      lanes.every((lane) => {
+        const c = lane.crossings.find((c) => c.signals.includes(gate));
+        return (
+          lane.vehicles.some((v) => Math.abs(v.s - c.stop) < 0.001 && v.speed === 0 && v.braking) &&
+          lane.vehicles.every((v, i) => !i || lane.vehicles[i - 1].s - v.s > 5)
+        );
+      });
+    const stopped = waiting() && gate.closed === 1;
+    const freeze = cars.map((c) => c.s);
+    tick(0);
+    const paused = cars.every((c, i) => c.s === freeze[i]);
+    position(0, 160);
+    position(1, 0);
+    tick(3);
+    const held = gate.closed === 1 && waiting();
+    position(1, 160);
+    tick(1);
+    const opening = gate.closed > 0 && gate.closed < 1 && waiting();
+    tick(1);
+    tick(1.25);
+    const moving = gate.closed === 0 && gate.busy && !waiting();
+    // A car beyond the stop line must have time to leave the crossing.
+    position(0, -55);
+    tick(0.15);
+    const clears = gate.warning && gate.closed === 0 && gate.busy;
+    tick(6);
+    const lowered = gate.closed === 1 && !gate.busy;
+    Serra.dispose(gates);
+    Serra.dispose(equipment);
+    return { stopped, paused, held, opening, moving, clears, lowered };
+  });
+  assert.deepEqual(traffic, {
+    stopped: true,
+    paused: true,
+    held: true,
+    opening: true,
+    moving: true,
+    clears: true,
+    lowered: true,
+  });
+  // Draw across both pairs of tracks and through the village on the standard 1x map.
+  await page.evaluate(() => localStorage.removeItem('vc.serraRail.v1'));
+  await page.reload();
+  await ready();
+  await click('#build');
+  await tool('streets');
+  await click('#newStreet');
+  const roadPoint = (x, z) => [633 + x / 0.578, 342 + z / 0.578];
+  const streetNodes = [
+    [12, 113],
+    [12, 68],
+    [15, 43],
+    [11, 14],
+    [24, -22],
+    [16, -61],
+    [15, -111],
+  ];
+  for (const [x, z] of streetNodes) await page.mouse.click(...roadPoint(x, z));
+  assert.equal(await page.textContent('#streetGates'), '2');
+  assert.equal(await page.textContent('#streetAccess'), '2');
+  await click('#finish');
+  assert.equal((await saved()).streets[0].length, streetNodes.length);
+  await drag(...roadPoint(11, 14), ...roadPoint(10, 5));
+  assert((await saved()).streets[0][3][1] < 9);
+  await page.mouse.click(...roadPoint(12, 94));
+  assert.equal((await saved()).streets[0].length, streetNodes.length + 1);
+  await click('#delete');
+  assert.equal((await saved()).streets[0].length, streetNodes.length);
+  await tool('scenery');
+  await click('[data-tid="house"]');
+  await page.mouse.click(...roadPoint(38, -8));
+  await tool('streets');
+  assert.equal(await page.textContent('#streetAccess'), '3');
+  await tool('select');
+  await drag(...roadPoint(38, -9), ...roadPoint(63, -8));
+  await tool('streets');
+  assert.equal(await page.textContent('#streetAccess'), '2');
+  const drawn = await saved();
+  const [roadsFile] = await Promise.all([page.waitForEvent('download'), click('#export')]);
+  await click('#dropStreet');
+  assert.equal((await saved()).streets.length, 0);
+  await click('#undo');
+  assert.deepEqual(await saved(), drawn);
+  await click('#redo');
+  await page.setInputFiles('#file', await roadsFile.path());
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('vc.serraRail.v1')).lines[0].streets.length === 1);
+  assert.deepEqual(await saved(), drawn);
+  await page.reload();
+  await ready();
+  assert.deepEqual(await saved(), drawn);
+  // The old short crossing should remain editable and can become a longer curved road.
+  await click('#scene');
+  await click('#menu button:nth-child(2)');
+  await click('#build');
+  await tool('streets');
+  await click('#extendStreet');
+  await page.mouse.click(...roadPoint(90, 115));
+  await click('#finish');
+  assert.equal((await snow()).crossings.length, 0);
+  assert.equal((await snow()).streets[0].length, 3);
+  assert.equal(await page.textContent('#streetGates'), '1');
+  // A curved road traverses raised banks, a second road and a level crossing.
+  // Probe the rendered triangles to catch terrain poking through between grid points.
+  const grading = await page.evaluate(() => {
+    const l = Serra.initial(0);
+    l.items = [];
+    l.sidings = [];
+    l.density = 0;
+    l.streets = [
+      [
+        [-77, 108],
+        [-56, 62],
+        [-32, 52],
+        [-10, 56],
+        [24, 56],
+        [61, 42],
+        [94, 43],
+      ],
+      [
+        [5, 10],
+        [4, 92],
+      ],
+    ];
+    for (let i = 0; i < 7; i++) l.strokes.push([4, 46, 21, 'raise']);
+    for (let i = 0; i < 6; i++) l.strokes.push([34, 40, 21, 'raise']);
+    const lines = Serra.routes(l);
+    const land = Serra.ground(l, lines);
+    const natural = land.height;
+    const net = Serra.streets.network(l, lines, land, []);
+    Object.assign(land, { network: net, height: net.height, onRoad: net.covers });
+    const world = Serra.landscape(l, 0, land, lines);
+    const pavement = Serra.streets.mesh(net, land);
+    const ray = new THREE.Raycaster();
+    ray.ray.direction.set(0, -1, 0);
+    const surface = (mesh) => ray.intersectObject(mesh, false)[0].point.y;
+    let tilt = 0,
+      gap = Infinity,
+      cut = 0,
+      fill = 0,
+      peak = 0,
+      grade = 0;
+    const crossings = [];
+    for (const road of net.roads) {
+      for (const { rails } of road.groups) for (const hit of rails) crossings.push(road.at(hit.z).y);
+      for (let i = 1; i < road.path.length; i++) {
+        const p = road.path[i];
+        const d = road.distances[i];
+        grade = Math.max(grade, Math.abs(p.y - road.path[i - 1].y) / (d - road.distances[i - 1]));
+        peak = Math.max(peak, p.y);
+        if (i % 9 || i === road.path.length - 1) continue;
+        for (const offset of [-3.95, 0, 3.95]) {
+          const { x, z } = road.at(d, offset);
+          ray.ray.origin.set(x, 80, z);
+          const y = surface(pavement);
+          const ground = surface(world.earth);
+          tilt = Math.max(tilt, Math.abs(y - p.y));
+          gap = Math.min(gap, y - ground);
+          const change = ground - natural(x, z);
+          cut = Math.max(cut, -change);
+          fill = Math.max(fill, change);
+        }
+      }
+    }
+    Serra.dispose(pavement);
+    Serra.dispose(world.scene);
+    return { tilt, gap, cut, fill, grade, peak, crossings };
+  });
+  assert(grading.tilt < 0.001 && grading.gap > 0, JSON.stringify(grading));
+  assert(grading.cut > 1 && grading.fill > 1 && grading.peak > 3, JSON.stringify(grading));
+  assert(grading.grade <= 0.24001, JSON.stringify(grading));
+  assert(grading.crossings.length && grading.crossings.every((y) => Math.abs(y + 0.041) < 0.001));
   assert.deepEqual(errors, []);
   console.log(
-    'PASS Serra Rail drive controls, editor, persistence, localization, physics, laps, turnouts and barriers'
+    'PASS Serra Rail drive controls, editor, persistence, localization, physics, laps, turnouts, barriers, roads, grading, house connections, traffic and couplings'
   );
 } finally {
   await browser.close();

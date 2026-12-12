@@ -10,15 +10,26 @@
     hard: { speed: 0.8, floor: 52, grace: 0.09, shock: 0.45, brakeMin: 24, brakeRatio: 0.31 },
     off: null,
   };
-  function offset(tr, i) {
-    if (!i) return 0;
-    return (tr.model === 2 ? 18.05 : 16.6) + (i - 1) * 18.05 - (tr.model === 4 && i === tr.cars.length - 1 ? 1.25 : 0);
+  // Half the length of each body, excluding flexible gangways and drawbars.
+  const engines = [7.5, 7.4, 8.78, 7.6, 7.5];
+  function half(tr, i) {
+    if (!i) return engines[tr.model];
+    if (tr.model === 2) return 8.78;
+    return tr.model === 4 && i === tr.cars.length - 1 ? 7.5 : 8.75;
   }
+  function offset(tr, i) {
+    let length = 0;
+    for (let j = 1; j <= i; j++) length += half(tr, j - 1) + half(tr, j) + 0.55;
+    return length;
+  }
+  const move = (route, d, m) => (route.advance ? route.advance(d, m) : d + m);
   const nose = (tr) => (tr.model === 2 ? 9.6 : 8);
-  const tail = (tr) => offset(tr, tr.cars.length - 1) + 9.6;
+  const tail = (tr) => tr.tailSpan ?? offset(tr, tr.cars.length - 1) + 9.6;
   function place(tr, route) {
     Object.assign(tr, {
       distance: route.start,
+      rearSpan: null,
+      tailSpan: null,
       angle: 0,
       direction: 1,
       speed: 0,
@@ -53,7 +64,10 @@
   function occupied(tr, b, length) {
     if (!tr) return false;
     const d = b.along(tr.distance);
-    return d >= length - nose(tr) || d <= b.length + tail(tr);
+    // At high simulation rates several physics steps share the last pose.
+    // Allow for the train unfolding again as it leaves a shorter siding.
+    const span = Math.max(tail(tr), offset(tr, tr.cars.length - 1) + 9.6);
+    return d >= length - nose(tr) || d <= b.length + span;
   }
   function nextFork(tr, route) {
     let next;
@@ -88,7 +102,7 @@
     return Math.max(physics.floor, physics.speed * 3.6 * Math.sqrt(grip / Math.max(0.00001, Math.abs(k))));
   }
   function leading(tr, route) {
-    return tr.distance - (tr.direction < 0 ? route.sign * offset(tr, tr.cars.length - 1) : 0);
+    return tr.distance - (tr.direction < 0 ? route.sign * (tr.rearSpan ?? offset(tr, tr.cars.length - 1)) : 0);
   }
   function advisory(tr, route, physics) {
     const start = leading(tr, route);
@@ -137,12 +151,14 @@
         return;
       }
     } else tr.load = 0;
-    let travel = ((dt * (old + tr.speed)) / 7.2) * tr.direction;
+    const metres = ((dt * (old + tr.speed)) / 7.2) * tr.direction;
+    let travel = metres ? (move(route, tr.distance, metres * route.sign) - tr.distance) * route.sign : 0;
     if (travel > 0)
       for (const b of route.branches) {
         if (!b.active || !b.config.spur) continue;
         const d = b.along(tr.distance);
-        const remaining = b.length - d - nose(tr);
+        const end = tr.distance + (b.length - d) * route.sign;
+        const remaining = (move(route, end, -nose(tr) * route.sign) - tr.distance) * route.sign;
         if (remaining >= -0.01 && travel > remaining + 0.00001) {
           travel = Math.max(0, remaining);
           tr.speed = tr.power = 0;
@@ -152,18 +168,79 @@
       }
     const time = timeLap(tr, route, travel, dt);
     if (time) events.lap(tr, time);
-    tr.angle -= travel / 0.815;
+    tr.angle -= metres / 0.815;
     tr.distance = wrap(tr.distance + travel * route.sign, route.length);
+  }
+  // Fit a rigid body between its bogies. Then slide each following car along
+  // the selected rail until the facing ends have just enough swing clearance.
+  function frame(route, d, size) {
+    const bogie = route.sign * (size - 2.85);
+    const front = route.travel(move(route, d, bogie));
+    const rear = route.travel(move(route, d, -bogie));
+    const dir = front.clone().sub(rear).normalize();
+    return { d, size, dir, center: front.lerp(rear, 0.5) };
+  }
+  function gapError(prev, next, axis) {
+    const gap = prev.center.clone().sub(next.center).dot(axis) - (prev.size + next.size) * axis.dot(next.dir);
+    const swing = 1.5 * Math.hypot(prev.dir.x - next.dir.x, prev.dir.z - next.dir.z);
+    const pitch = Math.max(0, prev.dir.y - next.dir.y) * 4.1;
+    return Math.max(0.55, swing + 0.09) + pitch - gap;
+  }
+  function following(route, prev, size) {
+    let span = prev.size + size + 0.55,
+      next;
+    for (let i = 0; i < 8; i++) {
+      next = frame(route, move(route, prev.d, -route.sign * span), size);
+      const axis = prev.dir.clone().add(next.dir).normalize();
+      const error = gapError(prev, next, axis);
+      if (Math.abs(error) < 0.001) break;
+      span += clamp(error, -2, 2);
+    }
+    return next;
+  }
+  // When just one coach is in a tight curve its overhang swings out. Share
+  // the lateral correction at the joint, pivoting about the two far ends.
+  function align(prev, next) {
+    const side = prev.dir
+      .clone()
+      .add(next.dir)
+      .cross(Serra.vec(0, 1, 0))
+      .normalize();
+    const lateral = prev.center
+      .clone()
+      .sub(next.center)
+      .addScaledVector(prev.dir, -prev.size)
+      .addScaledVector(next.dir, -next.size)
+      .dot(side);
+    if (Math.abs(lateral) < 0.18) return;
+    const shift = clamp((lateral - Math.sign(lateral) * 0.18) * 0.22, -0.38, 0.38);
+    prev.center.addScaledVector(side, -shift);
+    next.center.addScaledVector(side, shift);
+    prev.dir.addScaledVector(side, shift / prev.size).normalize();
+    next.dir.addScaledVector(side, shift / next.size).normalize();
   }
   function pose(tr, route) {
     tr.cars[0].userData.turn?.(tr.angle);
+    const frames = [frame(route, tr.distance, half(tr, 0))];
+    for (let i = 1; i < tr.cars.length; i++) {
+      frames.push(following(route, frames[i - 1], half(tr, i)));
+    }
+    for (let i = 1; i < frames.length; i++) align(frames[i - 1], frames[i]);
+    // A lateral pivot changes the space the two inside corners need.
+    for (let i = 1; i < frames.length; i++) {
+      const a = frames[i - 1],
+        b = frames[i],
+        axis = a.dir.clone().add(b.dir).normalize();
+      b.center.addScaledVector(axis, -gapError(a, b, axis));
+    }
+    const last = frames.at(-1);
+    tr.rearSpan = (tr.distance - last.d) * route.sign;
+    tr.tailSpan = (tr.distance - move(route, last.d, -route.sign * (last.size + 0.8))) * route.sign;
     tr.cars.forEach((car, i) => {
-      const d = tr.distance - route.sign * offset(tr, i);
-      const front = route.travel(d + route.sign * 5.5),
-        rear = route.travel(d - route.sign * 5.5);
-      const dir = front.clone().sub(rear).normalize();
-      car.position.copy(front).lerp(rear, 0.5);
+      const { dir, center } = frames[i];
+      car.position.copy(center);
       car.rotation.set(0, -Math.atan2(dir.z, dir.x), Math.asin(dir.y), 'YXZ');
+      if (i) tr.connect?.(i, frames[i - 1], frames[i], !!tr.derail);
       if (tr.derail) {
         const { side, elapsed, impact } = tr.derail;
         const order = tr.direction > 0 ? i : tr.cars.length - 1 - i;

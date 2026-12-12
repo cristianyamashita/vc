@@ -109,6 +109,7 @@
       [undefined, 0, 1, 2, 3].includes(l.biome) &&
       typeof l.wires === 'boolean' &&
       typeof l.signals === 'boolean' &&
+      Serra.streets.valid(l.streets, extent) &&
       Array.isArray(l.crossings) &&
       l.crossings.length <= 24 &&
       l.crossings.every((r) => r && index(r.track) && Number.isFinite(r.at) && r.at >= 0 && r.at < 1) &&
@@ -310,7 +311,11 @@
     land = Serra.ground(layout, paths);
     land.biome = biome;
     land.roads = Serra.roads.plans(layout, lines, land) || [];
-    land.onRoad = (x, z, pad) => land.roads.some((r) => r.covers(x, z, pad));
+    land.naturalHeight = land.height;
+    land.network = Serra.streets.network(layout, lines, land, land.roads);
+    if (land.network.error) land.network = Serra.streets.network({ ...layout, streets: [] }, lines, land, land.roads);
+    land.height = land.network.height;
+    land.onRoad = land.network.covers;
     world = Serra.landscape(layout, biome, land, paths);
     if (replaceRails) rail = { ...Serra.tracks(paths, land), ...Serra.roads.install(lines, land) };
     rail.masts.visible = rail.wires.visible = layout.wires;
@@ -699,6 +704,13 @@
     ctx.setTransform(1, 0, 0, 1, 270, 160);
     ctx.clearRect(-270, -160, 540, 320);
     ctx.scale(1.26 / layout.extent, 1.16 / layout.extent);
+    ctx.lineWidth = 4 * layout.extent;
+    ctx.strokeStyle = '#a8acb6';
+    for (const street of land.network.roads) {
+      ctx.beginPath();
+      for (const p of street.path) ctx.lineTo(p.x, p.z);
+      ctx.stroke();
+    }
     ctx.lineWidth = 3 * layout.extent;
     for (const [i, route] of lines.entries()) {
       const ink = swatches[layout.assign.indexOf(i)] || '#9abec9';
@@ -1005,11 +1017,16 @@
         zoom = 1;
         focus.set(0, 0, 0);
       }
-      const terrainChanged = changed(['strokes', 'hills', 'biome', 'extent']);
+      const terrainChanged = changed(['strokes', 'hills', 'biome', 'extent', 'streets']);
       const objectsChanged = changed(['items', 'density']);
       layout = store.lines[store.id] = next;
       if (geometryChanged || terrainChanged || objectsChanged)
-        rebuild(geometryChanged || terrainChanged || (objectsChanged && layout.crossings.length > 0), !geometryChanged);
+        rebuild(
+          geometryChanged ||
+            terrainChanged ||
+            (objectsChanged && (layout.crossings.length > 0 || layout.streets.length > 0)),
+          !geometryChanged
+        );
       else {
         rail.masts.visible = rail.wires.visible = layout.wires;
         rail.signals.visible = layout.signals;

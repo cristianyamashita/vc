@@ -57,6 +57,7 @@
     l.models ??= [0, 1];
     l.structures ??= [];
     l.crossings ??= [];
+    l.streets ??= [];
     l.records ??= [];
     l.extent ??= 1;
     l.wires ??= true;
@@ -78,7 +79,58 @@
     const count = Math.ceil(length * 1.25);
     const path = Array.from({ length: count + 1 }, (_, i) => point((i * length) / count));
     const along = (d) => wrap((d - start) * sign, track.length);
-    return { path, point, length, along, config, active: config.enabled };
+    // Sample the same segments used by the rail mesh, including tight bends.
+    function sample(d) {
+      const n = (d * count) / length;
+      const i = Math.max(0, Math.min(count - 1, Math.floor(n)));
+      return path[i].clone().lerp(path[i + 1], n - i);
+    }
+    return { path, point: sample, length, along, config, active: config.enabled };
+  }
+  // Signals, lap posts and turnouts use the main loop's coordinates. Travel
+  // distances instead follow the selected rails, including grades and sidings.
+  function measure(track) {
+    const { length, branches, path } = track;
+    const count = path.length - 1,
+      step = length / count;
+    let selected, arc;
+    function rebuild() {
+      selected = branches.map((b) => b.active);
+      arc = null;
+      if (!selected.some(Boolean) && !track.structures.some((s) => s.kind === 'bridge')) return;
+      arc = new Float64Array(count + 1);
+      for (let i = 0; i < count; i++) {
+        const mid = (i + 0.5) * step;
+        const b = branches.find((b) => b.active && b.along(mid) < b.length);
+        let distance = Math.hypot(step, path[i + 1].y - path[i].y);
+        if (b) {
+          // Do not count a jump back to the main line at a dead end.
+          const d = b.along(mid);
+          const a = Math.max(0, d - step / 2),
+            z = Math.min(b.length, d + step / 2);
+          distance = step - (z - a) + b.point(a).distanceTo(b.point(z));
+        }
+        arc[i + 1] = arc[i] + Math.max(0.001, distance);
+      }
+    }
+    // Keep the result unwrapped so crossing the start post is continuous.
+    return (d, metres) => {
+      if (!selected || branches.some((b, i) => b.active !== selected[i])) rebuild();
+      if (!arc) return d + metres;
+      const n = wrap(d, length) / step;
+      const i = Math.min(count - 1, Math.floor(n));
+      const at = THREE.MathUtils.lerp(arc[i], arc[i + 1], n - i) + metres;
+      const laps = Math.floor(at / arc[count]),
+        target = at - laps * arc[count];
+      let lo = 0,
+        hi = count;
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (arc[mid] < target) lo = mid;
+        else hi = mid;
+      }
+      return d + laps * length + (lo + (target - arc[lo]) / (arc[hi] - arc[lo]) - n) * step;
+    };
   }
   function routes(l) {
     const tracks = [l.nodes, ...l.extra].map((nodes, i) =>
@@ -90,6 +142,7 @@
     for (const [i, track] of tracks.entries()) {
       track.branches = l.sidings.filter((s) => s.track === i).map((s) => siding(track, s));
       track.sign = direction(i);
+      track.advance = measure(track);
       // Use one fixed timing post per loop. Prefer the original spawn,
       // but keep starts away from turnouts and active dead ends.
       const preferred = i === 1 ? 210 % track.length : 0;

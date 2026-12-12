@@ -152,72 +152,75 @@
     base.add(pedestal.mesh(), boom);
     root.add(base);
   }
-  function crossing(r, land) {
-    const root = new T.Group(),
-      arms = [],
-      lights = [],
-      road = new Batch();
-    const { a, b, from, to } = r;
-    const height = (z, x) => {
-      const p = r.at(z, x);
-      return -0.041 + T.MathUtils.smoothstep(Math.max(a - z, z - b), 0, 8) * (land.height(p.x, p.z) + 0.17);
-    };
-    function strip(x1, x2, start, end, lift, tint) {
-      const point = (x, z) => vec(x, height(z, x) + lift, z);
-      for (let z = start; z < end; z += 1) {
-        const next = Math.min(z + 1, end);
-        road.quad(point(x1, z), point(x1, next), point(x2, next), point(x2, z), tint);
-      }
-    }
-    strip(-3.99, 3.99, from, to, -0.035, 0x998f80);
-    strip(-3.46, 3.46, from, to, 0, 0x4e5458);
-    road.box(0, -0.37, (a + b) / 2, 7.96, 0.52, b - a, 0x7a746d);
-    for (const s of [-1, 1]) {
-      for (const [start, end] of [
-        [from, a],
-        [b, to],
-      ]) {
-        strip(s * 3.12, s * 3.23, start, end, 0.009, 0xfffce8);
-        strip(s * 0.063, s * 0.155, start, end, 0.01, 0xffc451);
-      }
-      const edge = s > 0 ? b : a;
-      strip(-3.19, 3.19, edge + s * 1.6 - 0.17, edge + s * 1.6 + 0.17, 0.014, 0xfffbed);
-      gate(root, edge, s, arms, lights);
-    }
-    for (const h of r.rails) {
-      for (let i = -2; i <= 2; i++) road.box(i * 1.38, -0.029, h.z, 1.34, 0.022, 3.32, 0x756d5f);
-    }
-    root.add(road.mesh());
-    root.position.copy(r.origin);
-    root.rotation.y = r.yaw;
-    root.userData = { r, arms, lights, closed: 0, blink: 0 };
-    return root;
-  }
   function install(lines, land) {
     const equipment = new T.Group(),
       gates = new T.Group();
     lines.forEach((route, i) => equipment.add(post(route, i, land)));
-    land.roads.forEach((r) => gates.add(crossing(r, land)));
+    // Short crossings and hand-drawn streets use the same graded pavement.
+    const network = land.network ?? Serra.streets.network({ streets: [], items: [] }, lines, land, land.roads);
+    const pavement = Serra.streets.mesh(network, land);
+    if (pavement) equipment.add(pavement);
+    for (const road of network.roads) {
+      for (const r of road.groups) {
+        const item = new T.Group(),
+          arms = [],
+          lights = [];
+        for (const s of [-1, 1]) {
+          const { p, side } = r.sample(s < 0 ? r.a : r.b);
+          const anchor = new T.Group();
+          anchor.position.copy(p);
+          anchor.rotation.y = -Math.atan2(side.z, side.x);
+          gate(anchor, 0, s, arms, lights);
+          item.add(anchor);
+        }
+        item.userData = { r, arms, lights, closed: 0, blink: 0 };
+        gates.add(item);
+      }
+    }
+    const traffic = Serra.traffic.create(network, gates);
+    gates.userData.traffic = traffic;
+    equipment.add(traffic.group);
+    traffic.reset();
     return { equipment, gates };
   }
-  function approaching(tr, route, d) {
+  function approaching(tr, route, d, sine = 1, seconds = 3.4) {
     if (!tr) return false;
     const offset = wrap((d - tr.distance) * route.sign, route.length);
-    const front = offset - ops.nose(tr) - 4.5;
-    const back = route.length - offset - ops.tail(tr) - 4.5;
+    const front = offset - ops.nose(tr) - 4.5 / sine;
+    const back = route.length - offset - ops.tail(tr) - 4.5 / sine;
     if (front <= 0 || back <= 0) return true;
-    return tr.speed > 0 && (tr.direction > 0 ? front : back) < Math.max(17, (tr.speed / 3.6) * 3.4);
+    if (!tr.speed) return false;
+    const reverse = tr.direction < 0;
+    const start = tr.distance + route.sign * (reverse ? -ops.tail(tr) : ops.nose(tr));
+    const { max, accel } = Serra.fleet[tr.model];
+    const acceleration = Math.max(0, accel * (tr.power / 100 - tr.speed / max) - tr.brake * 0.36);
+    const reach = Math.max(17, (seconds * (tr.speed + 0.5 * acceleration * seconds)) / 3.6);
+    const ahead = route.advance ? Math.abs(route.advance(start, reach * tr.direction * route.sign) - start) : reach;
+    return (reverse ? back : front) < ahead;
   }
   function animate(group, lines, trains, assign, dt, reset) {
+    const traffic = group.userData.traffic;
+    if (reset) traffic.reset();
     for (const item of group.children) {
       const state = item.userData;
-      const active = state.r.rails.some((h) => approaching(trains[assign.indexOf(h.track)], lines[h.track], h.d));
+      // Give cars that have passed the stop line time to leave both tracks.
+      const seconds = state.clearTime;
+      state.warning = state.r.rails.some((h) =>
+        approaching(trains[assign.indexOf(h.track)], lines[h.track], h.d, h.sine, seconds)
+      );
+      if (reset) state.closed = 0;
+    }
+    traffic.update(dt);
+    for (const item of group.children) {
+      const state = item.userData;
+      const active = state.warning && !state.busy;
       state.closed = reset ? Number(active) : clamp(state.closed + ((active ? 1 : -1) * dt) / 1.72, 0, 1);
-      state.blink = active || state.closed > 0 ? state.blink + dt : 0;
+      const blinking = state.warning || state.closed > 0;
+      state.blink = blinking ? state.blink + dt : 0;
       const angle = -1.47 * (1 - T.MathUtils.smoothstep(state.closed, 0, 1));
       for (const arm of state.arms) arm.rotation.z = angle;
       state.lights.forEach((led, i) => {
-        const on = (active || state.closed > 0) && (Math.floor(state.blink * 2.8) + i) % 2 === 0;
+        const on = blinking && (Math.floor(state.blink * 2.8) + i) % 2 === 0;
         led.material.color.set(on ? 0xff3423 : 0x480e10);
       });
     }
