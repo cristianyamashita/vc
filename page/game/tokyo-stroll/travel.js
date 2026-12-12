@@ -77,7 +77,29 @@ Tokyo.position = (() => {
       // Storage may be unavailable for a local file or a private window.
     }
   }
-  function load({ cars }, stream) {
+  // The public URL also works when the sender is playing from a local file.
+  // A driver can look sideways, so keep the car's heading separate from the camera.
+  function link({ player: p, cars }, firstPerson) {
+    const fields = [p.x, p.z, Tokyo.delta(0, p.view), p.pitch, Number(firstPerson), Number(!!p.upper)];
+    if (p.car) fields.push(cars.indexOf(p.car), Tokyo.delta(0, p.angle));
+    const url = new URL(document.querySelector('link[rel="canonical"]').href);
+    url.hash = 'view=' + fields.map((n) => Number(n.toFixed(6))).join(',');
+    return url.href;
+  }
+  function fromLink(value, life, stream) {
+    const fields = value.split(',');
+    if (![6, 8].includes(fields.length) || !fields.every((s) => /^-?\d{1,4}(\.\d{1,6})?$/.test(s))) return;
+    const [x, z, view, pitch, first, upper, id, angle = view] = fields.map(Number);
+    if (![0, 1].includes(first) || ![0, 1].includes(upper) || pitch < -0.91 || pitch > 1.42) return;
+    const state = { x, z, view, pitch, angle, upper: !!upper, firstPerson: !!first };
+    if (id !== undefined) {
+      if (!Number.isInteger(id) || !life.cars[id]) return;
+      state.driving = true;
+      state.vehicle = { ...pose(state), id };
+    }
+    return restore(state, life, stream);
+  }
+  function load(life, stream) {
     // A newly opened landmark link always wins over a previous visit.
     if (location.hash && performance.getEntriesByType('navigation')[0]?.type !== 'reload') return;
     let state;
@@ -87,6 +109,9 @@ Tokyo.position = (() => {
       return;
     }
     if (!state || (location.hash && state.hash !== location.hash)) return;
+    return restore(state, life, stream);
+  }
+  function restore(state, { cars }, stream) {
     const { view, pitch, firstPerson, driving, vehicle } = state;
     const valid = (p) => p && [p.x, p.z, p.angle].every(Number.isFinite) && !Tokyo.blocked(p);
     if (!valid(state) || !Number.isFinite(view) || !Number.isFinite(pitch)) return;
@@ -109,5 +134,5 @@ Tokyo.position = (() => {
     if (!place.driving && !Tokyo.walkable(place)) return Tokyo.landing(place, view);
     return place;
   }
-  return { save, load };
+  return { save, load, link, fromLink };
 })();

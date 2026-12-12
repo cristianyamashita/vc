@@ -55,6 +55,43 @@ async function checkReload() {
   await page.waitForSelector('#loading', { state: 'hidden' });
   assert.deepEqual(await pose(), before);
 }
+// Compare the actual camera rather than just checking the serialized angles.
+const gaze = () =>
+  page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const scene = Mercer.street.parent;
+        const previous = scene.onAfterRender;
+        scene.onAfterRender = (renderer, world, camera) => {
+          if (!camera.isPerspectiveCamera || camera.position.y < 0) return;
+          scene.onAfterRender = previous;
+          resolve(camera.getWorldDirection(new THREE.Vector3()).toArray());
+        };
+      }),
+  );
+async function checkView(link, before, direction) {
+  const url = new URL(link);
+  assert.equal(
+    url.origin + url.pathname,
+    'https://cristianyamashita.github.io/vc/page/game/tokyo-stroll/index.html',
+  );
+  assert.match(url.hash, /^#view=/);
+  await page.goto(base + '/game/tokyo-stroll/index.html' + url.hash);
+  await page.waitForSelector('#loading', { state: 'hidden' });
+  await page.waitForFunction(
+    ([x, , z]) => {
+      const p = Mercer.street.children.find((o) => o.name === 'pedestrian').position;
+      return Math.hypot(p.x - x, p.z - z) < 0.001;
+    },
+    before.position,
+    { timeout: 4000 },
+  );
+  const after = await pose();
+  assert.equal(after.first, before.first);
+  assert.equal(after.driving, before.driving);
+  assert(Math.abs(after.position[1] - before.position[1]) < 0.001);
+  assert((await gaze()).every((n, i) => Math.abs(n - direction[i]) < 0.001));
+}
 try {
   await page.goto(base + '/index.html');
   const card = page.locator('#games article[data-card-id="tokyo-stroll"]');
@@ -688,6 +725,51 @@ try {
   await page.keyboard.up('w');
   await checkReload();
   assert.equal(await page.textContent('#location'), 'Museu Edo-Tóquio');
+  // Share from a local file with clipboard access denied, then visit the
+  // link on a different origin with an unrelated position already saved.
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+  await page.mouse.move(480, 310);
+  await page.mouse.down();
+  await page.mouse.move(590, 260);
+  await page.mouse.up();
+  const onFoot = await pose(),
+    looking = await gaze();
+  await page.click('#share');
+  await page.waitForSelector('#share-dialog:visible');
+  const walkingLink = await page.inputValue('#share-url');
+  assert.equal(
+    await page.locator('#share-url').evaluate((el) => el.selectionEnd - el.selectionStart),
+    walkingLink.length,
+  );
+  await key('Escape');
+  await checkView(walkingLink, onFoot, looking);
+  // A driver's camera can point away from the car's heading. Reopen the
+  // view in the same tab after changing both location and camera mode.
+  await key('r');
+  await page.waitForSelector('#action:visible');
+  await key('e');
+  await page.waitForSelector('#speed:visible');
+  await key('c');
+  await page.mouse.move(450, 310);
+  await page.mouse.down();
+  await page.mouse.move(315, 275);
+  await page.mouse.up();
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (url) => (window.copied = url) } });
+  });
+  await page.click('#share');
+  assert.equal(await page.textContent('#status'), 'Link copiado');
+  const drivingLink = await page.evaluate(() => window.copied);
+  const driver = await pose(),
+    sideways = await gaze();
+  await travel(7);
+  await key('c');
+  await checkView(drivingLink, driver, sideways);
+  assert.equal(await page.textContent('#speed b'), '0');
+  await key('r');
+  await page.waitForSelector('#speed', { state: 'hidden' });
+  await checkReload();
+  assert.equal((await pose()).driving, false);
   assert.deepEqual(issues, []);
   console.log(
     'PASS Tokyo Stroll controls, reload, pedestrians, traffic, route, landmarks, shop search, map, time, weather and layout.',

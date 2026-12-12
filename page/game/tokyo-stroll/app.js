@@ -86,7 +86,7 @@
       keys.clear();
       drag = null;
       map.navigate();
-      if (place.firstPerson && !first) view();
+      if (place.firstPerson !== undefined && place.firstPerson !== first) view();
       if (place.key === 'ryogoku') stationArrival = clock;
       life.reset(place);
       stream(p);
@@ -95,7 +95,7 @@
       last = performance.now();
       canvas.focus({ preventScroll: true });
     }
-    const idle = () => $('guide').open || $('atlas').open || document.hidden;
+    const idle = () => $('guide').open || $('atlas').open || $('share-dialog').open || document.hidden;
     function action() {
       if (!life.enterExit() && p.car) toast('noExit');
       canvas.focus();
@@ -110,6 +110,8 @@
     }
     $('action').onclick = action;
     $('camera').onclick = view;
+    $('share').onclick = () => UI.copyLink(Tokyo.position.link(life, first));
+    $('share').disabled = false;
     for (const id of ['weather', 'lang-switcher', 'hour'])
       $(id).addEventListener('change', () => canvas.focus({ preventScroll: true }));
     for (const d of document.querySelectorAll('dialog')) d.addEventListener('close', () => canvas.focus());

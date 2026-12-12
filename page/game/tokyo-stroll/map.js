@@ -432,6 +432,7 @@ Tokyo.map = (life, travel, stream) => {
   }
   function linked() {
     const id = window.location.hash.slice(1);
+    if (id.startsWith('view=')) return Tokyo.position.fromLink(id.slice(5), life, stream);
     if (id === 'taxi') {
       const station = places.find((p) => p.key === 'ryogoku');
       return {
@@ -473,6 +474,14 @@ Tokyo.map = (life, travel, stream) => {
     const next = linked();
     if (next) travel(next);
   });
-  const start = linked() || home;
-  return { draw, open, home, start, navigate, inspect };
+  return {
+    draw,
+    open,
+    home,
+    navigate,
+    inspect,
+    get start() {
+      return linked() || home;
+    },
+  };
 };
