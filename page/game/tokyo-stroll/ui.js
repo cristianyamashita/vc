@@ -15,6 +15,12 @@ const UI = (() => {
       help: 'Help',
       map: 'Map',
       camera: 'Change camera',
+      copyLink: 'Copy link',
+      shareView: 'Copy link to current position',
+      copied: 'Link copied',
+      manualCopy: 'Automatic copying is unavailable. Copy the link below.',
+      shareHelp:
+        'Use the link button next to the camera to share your position and viewing angle. If you’re driving, the link opens in the same car, stopped.',
       first: 'First person',
       third: 'Third person',
       time: 'Time of day',
@@ -99,6 +105,12 @@ const UI = (() => {
       help: 'Ajuda',
       map: 'Mapa',
       camera: 'Trocar câmera',
+      copyLink: 'Copiar link',
+      shareView: 'Copiar link da posição atual',
+      copied: 'Link copiado',
+      manualCopy: 'Não foi possível copiar automaticamente. Copie o link abaixo.',
+      shareHelp:
+        'Use o botão de link ao lado da câmera para compartilhar sua posição e o ângulo da câmera. Se estiver dirigindo, quem abrir o link estará no mesmo carro, parado.',
       first: '1ª pessoa',
       third: '3ª pessoa',
       time: 'Horário',
@@ -183,6 +195,12 @@ const UI = (() => {
       help: 'ヘルプ',
       map: '地図',
       camera: '視点を切り替える',
+      copyLink: 'リンクをコピー',
+      shareView: '現在地のリンクをコピー',
+      copied: 'リンクをコピーしました',
+      manualCopy: '自動でコピーできませんでした。下のリンクをコピーしてください。',
+      shareHelp:
+        'カメラの横のリンクボタンで、現在地と視点を共有できます。運転中にコピーしたリンクを開くと、同じ車に乗った状態で停車しています。',
       first: '一人称',
       third: '三人称',
       time: '時刻',
@@ -257,6 +275,7 @@ const UI = (() => {
   const icons = {
     map: 'M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3z M9 2v17M15 5v17',
     camera: 'M3 6h5l2-3h4l2 3h5v14H3z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+    link: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.08-7.08L11.75 5.2M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.08 7.08l1.71-1.74',
     time: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
     clear: 'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
     moon: 'M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z',
@@ -329,5 +348,18 @@ const UI = (() => {
     $('status').hidden = false;
     timeout = setTimeout(() => ($('status').hidden = true), 2100);
   }
-  return { $, t, icon, toast };
+  async function copyLink(url) {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast('copied');
+      $('world').focus({ preventScroll: true });
+    } catch {
+      // Embedded browsers and local files may not have clipboard access.
+      const field = $('share-url');
+      field.value = url;
+      $('share-dialog').showModal();
+      field.select();
+    }
+  }
+  return { $, t, icon, toast, copyLink };
 })();

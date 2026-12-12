@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Tokyo Stroll</title>
+    <link rel="canonical" href="https://cristianyamashita.github.io/vc/page/game/tokyo-stroll/index.html" />
     <link rel="icon" href="../../assets/icons/ico/game-tokyo-stroll.ico" type="image/x-icon" />
     <link rel="stylesheet" href="styles.css" />
     <script defer src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
@@ -56,6 +57,7 @@
       </h1>
       <button id="map" data-tip="map"><i data-icon="map"></i><span data-t="map"></span></button>
       <button id="camera" data-tip="camera" aria-pressed="false"><i data-icon="camera"></i><span data-t="third"></span></button>
+      <button id="share" data-tip="shareView" disabled><i data-icon="link"></i><span data-t="copyLink"></span></button>
       <div class="right"></div>
       <label class="clock"
         ><i data-icon="time"></i><output for="hour" id="time">15:30</output>
@@ -97,6 +99,14 @@
         <button data-key="ArrowUp" data-tip="go">▲</button>
       </div>
     </main>
+    <dialog id="share-dialog" aria-labelledby="share-title">
+      <form method="dialog">
+        <h2 id="share-title" data-t="shareView"></h2>
+        <button data-tip="close">×</button>
+      </form>
+      <p id="share-hint" data-t="manualCopy"></p>
+      <input id="share-url" type="url" readonly aria-labelledby="share-title" aria-describedby="share-hint" />
+    </dialog>
     <dialog id="atlas">
       <form method="dialog">
         <h2 data-t="mapTitle"></h2>
@@ -176,6 +186,7 @@
         <dd>?</dd>
       </dl>
       <p data-t="tips"></p>
+      <p data-t="shareHelp"></p>
       <p data-t="lookup"></p>
       <p data-t="source"></p>
       <a href="https://www.geospatial.jp/ckan/dataset/plateau-13107-sumida-ku-2025" target="_blank" rel="noopener"

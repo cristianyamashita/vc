@@ -29,6 +29,7 @@ body {
 }
 body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   background: var(--base);
   color: var(--fg);
@@ -123,14 +124,19 @@ form button {
   background: transparent;
 }
 .clock {
+  min-width: 0;
   cursor: default;
 }
 input[type='range'] {
   width: 94px;
+  min-width: 24px;
   accent-color: var(--accent);
   margin: 0;
   cursor: ew-resize;
   height: 24px;
+}
+#time {
+  flex-shrink: 0;
 }
 output {
   min-width: 34px;
@@ -354,17 +360,25 @@ nav b {
   height: 19px;
   font-size: 11px;
 }
+@media (max-width: 1030px) {
+  #camera span {
+    display: none;
+  }
+  #camera {
+    padding: 0;
+  }
+}
 @media (max-width: 910px) {
   header {
     padding: 6px 8px;
     gap: 5px;
   }
   #map span,
-  #camera span {
+  #share span {
     display: none;
   }
   #map,
-  #camera {
+  #share {
     padding: 0;
   }
 }
@@ -413,7 +427,6 @@ nav b {
   }
   input[type='range'] {
     width: 100%;
-    min-width: 24px;
     max-width: 100px;
   }
   .choice select {
@@ -450,6 +463,16 @@ nav b {
   }
   #speed {
     bottom: 72px;
+  }
+}
+@media (max-width: 350px) {
+  header {
+    gap: 2px;
+  }
+  .clock {
+    padding: 0 1px;
+    gap: 2px;
+    font-size: 11px;
   }
 }
 @media (pointer: coarse) {
@@ -522,7 +545,12 @@ nav b {
 #visit {
   grid-column: 1/-1;
 }
-#query {
+#share-url {
+  width: 100%;
+  user-select: text;
+}
+#query,
+#share-url {
   padding: 0 8px;
   height: 32px;
   font: inherit;
