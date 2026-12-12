@@ -75,6 +75,24 @@ try {
   await click('#t0');
   assert.equal(await page.textContent('#name'), 'Aurora E6');
   assert(await page.evaluate(() => Serra.fleet.every((tr, i) => !!Serra.train(i).cars[0].getObjectByName(tr.name))));
+  // A ray through the lower windshield should reach the actual locomotive,
+  // while the horizontal view past the cab and the side window stay clear.
+  assert(
+    await page.evaluate(() =>
+      [1, 2, 3].every((model) => {
+        const { cars, seat, cabShell } = Serra.train(model);
+        const head = cars[0];
+        head.updateMatrixWorld();
+        for (const part of cabShell) part.layers.set(1);
+        const sees = (x, y, z) => {
+          const ray = new THREE.Raycaster(seat.eye, Serra.vec(x, y, z).normalize());
+          return ray.intersectObject(head, true)[0];
+        };
+        const nose = model === 1 ? sees(1, -0.1, 0.22) : sees(1, -Math.tan(seat.tilt + 0.18), 0);
+        return nose && nose.distance > 1 && !sees(1, 0, 0) && !sees(0, 0, -1);
+      })
+    )
+  );
   // The E5 glazing must face outwards and sit flush with the shell on
   // both shoulders. A single reversed panel disappears under backface culling.
   assert(
@@ -1069,6 +1087,55 @@ try {
   assert.equal(await page.getAttribute('#doors', 'aria-pressed'), 'true');
   assert(await page.isDisabled('#power'));
   assert(await page.isDisabled('#pilot'));
+
+  // Themed presets share the editor's checks for platforms, roads and railway geometry.
+  const presets = [
+    ['Costa dos Faróis', 'crane', 5, 'clear'],
+    ['Expresso Glacial', 'lift', 5, 'snowing'],
+    ['Cânion Rubro', 'mine', 3, 'clear'],
+    ['Metrópole Central', 'highrise', 10, 'rain'],
+    ['Delta dos Moinhos', 'field', 8, 'clear'],
+  ];
+  for (const [i, [name, landmark, count, weather]] of presets.entries()) {
+    await click('#scene');
+    await click('#menu button:nth-child(' + (6 + i) + ')');
+    assert.equal(await page.textContent('#scene span'), name);
+    const layout = await custom();
+    assert.equal(layout.sky.weather, weather);
+    assert(layout.items.some((item) => item.kind === landmark));
+    assert.equal(layout.stops.length, count);
+    assert(
+      await page.evaluate((l) => {
+        const lines = Serra.routes(l);
+        const land = Serra.ground(l, lines.flatMap((r) => [r, ...r.branches, ...r.links]));
+        const crossings = Serra.roads.plans(l, lines, land);
+        if (Serra.conflicts(lines) || !crossings || lines.flatMap((r) => r.links).length !== l.links.length)
+          return false;
+        const net = Serra.streets.network(l, lines, land, crossings);
+        if (net.error || !net.roads.some((r) => r.groups.length)) return false;
+        land.onRoad = net.covers;
+        return Serra.stations.plan(l, lines, land).filter((s) => s.index >= 0).length === l.stops.length;
+      }, layout),
+      name
+    );
+  }
+  await click('#weather');
+  await click('#menu button:last-child');
+  assert.equal((await custom()).sky.weather, 'fog');
+  await click('#build');
+  await click('#copy');
+  await page.fill('#layoutName', 'Delta II');
+  await click('#saveScene');
+  await page.reload();
+  await ready();
+  assert.equal(await page.textContent('#scene span'), 'Delta II');
+  await click('#build');
+  await click('#restore');
+  assert.equal((await custom()).sky.weather, 'clear');
+  await click('#drive');
+  await click('#scene');
+  await click('#menu button:nth-child(10)');
+  assert.equal((await custom()).sky.weather, 'fog');
 
   assert.deepEqual(errors, []);
   console.log(

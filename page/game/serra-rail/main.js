@@ -12,7 +12,7 @@
   const T = THREE;
   const { vec, clamp, dispose, ops } = Serra;
   const key = 'vc.serraRail.v1';
-  const scenes = ['lake', 'snow', 'mesa'],
+  const scenes = Object.keys(Serra.scenarios).map(Number),
     times = ['day', 'dusk', 'night', 'dawn'];
   const climates = ['clear', 'cloudy', 'rain', 'heavy', 'snowing', 'fog'];
   const views = ['orbit', 'cab', 'chase', 'side', 'aerial', 'overview'];
@@ -21,7 +21,7 @@
   const difficulties = Object.keys(ops.levels);
   const store = { id: 0, time: 0, weather: 'clear', difficulty: 'easy', lines: {}, copies: {} };
   const baseId = () => store.copies[store.id]?.base ?? store.id;
-  const sceneName = (i) => store.copies[i]?.name ?? t(i === 24 ? 'fuji' : i === 23 ? 'bridges' : scenes[i]);
+  const sceneName = (i) => store.copies[i]?.name ?? t(Serra.scenarios[i].name);
   function validLayout(l) {
     const extent = l?.extent ?? 1;
     if (![1, 1.5, 2].includes(extent)) return false;
@@ -84,6 +84,7 @@
       l.extra.length >= 1 &&
       l.extra.length <= 5 &&
       l.extra.every((n) => Serra.valid(n, extent)) &&
+      (l.sky === undefined || (Number.isInteger(l.sky?.time) && times[l.sky.time] && climates.includes(l.sky.weather))) &&
       (l.flat === undefined || typeof l.flat === 'boolean') &&
       (l.fuji === undefined || typeof l.fuji === 'boolean') &&
       Array.isArray(l.stops) &&
@@ -178,7 +179,7 @@
   try {
     const data = JSON.parse(localStorage.getItem(key));
     if (data) {
-      for (let i = 0; i <= 24; i++) {
+      for (const i of [...scenes, ...Array.from({ length: 20 }, (_, j) => j + 3)]) {
         const l = data.lines?.[i],
           entry = data.copies?.[i];
         if (!validLayout(l)) continue;
@@ -202,8 +203,8 @@
           ].every((k) => JSON.stringify(l[k]) === JSON.stringify(preset[k]));
           if (original) l.strokes = preset.strokes;
         }
-        if (i >= 3 && i < 23) {
-          if (![0, 1, 2, 23, 24].includes(entry?.base) || typeof entry.name !== 'string') continue;
+        if (!scenes.includes(i)) {
+          if (!scenes.includes(entry?.base) || typeof entry.name !== 'string') continue;
           store.copies[i] = { base: entry.base, name: entry.name.slice(0, 36) };
           const start = entry.starter;
           if ([1, 1.5, 2].includes(start?.extent) && [0, 1, 2, 3].includes(start.biome))
@@ -265,32 +266,35 @@
     [0x877264, 0xffd898, 0.79, 0xe0e8fc, 0x998678, 1.03, 0.2, 0xe0a35f],
   ];
   let fog;
+  // Presets with their own sky keep time and weather local to that layout.
+  const conditions = () => layout?.sky ?? store;
   function sunlight() {
-    const [haze, tint, intensity, top, base, fill, exposure, glow] = lightModes[store.time];
-    const strength = [1, 0.72, 0.56, 0.35, 0.74, 0.54][climates.indexOf(store.weather)];
-    const mist = store.weather === 'fog',
-      snow = store.weather === 'snowing';
-    const overcast = store.weather !== 'clear';
+    const { time, weather } = conditions();
+    const [haze, tint, intensity, top, base, fill, exposure, glow] = lightModes[time];
+    const strength = [1, 0.72, 0.56, 0.35, 0.74, 0.54][climates.indexOf(weather)];
+    const mist = weather === 'fog',
+      snow = weather === 'snowing';
+    const overcast = weather !== 'clear';
     const cloudColor = new T.Color(haze).lerp(
-      new T.Color(store.time === 2 ? 0x343f5b : snow ? 0xe7edf3 : 0xa5afb6),
+      new T.Color(time === 2 ? 0x343f5b : snow ? 0xe7edf3 : 0xa5afb6),
       overcast ? 0.76 : 0
     );
     scene.backgroundIntensity = exposure * (0.58 + 0.42 * strength);
     fog = new T.Fog(
-      layout?.fuji && !overcast && store.time === 0 ? new T.Color(0xb9d8ed) : cloudColor,
+      layout?.fuji && !overcast && time === 0 ? new T.Color(0xb9d8ed) : cloudColor,
       mist ? 5 : overcast ? 26 : 75,
-      [742, 445, 304, 164, 228, 102][climates.indexOf(store.weather)]
+      [742, 445, 304, 164, 228, 102][climates.indexOf(weather)]
     );
     scene.userData.sky = scene.userData.sky || scene.background;
     scene.background = layout?.fuji
-      ? new T.Color([0x96ceef, 0xfec68d, 0x122039, 0xebae91][store.time]).lerp(cloudColor, overcast ? 0.83 : 0.13)
+      ? new T.Color([0x96ceef, 0xfec68d, 0x122039, 0xebae91][time]).lerp(cloudColor, overcast ? 0.83 : 0.13)
       : mist
         ? cloudColor
         : scene.userData.sky;
-    Serra.trackSteel.roughness = ['rain', 'heavy'].includes(store.weather) ? 0.14 : 0.32;
-    Serra.stones.roughness = store.weather === 'heavy' ? 0.35 : 0.9;
+    Serra.trackSteel.roughness = ['rain', 'heavy'].includes(weather) ? 0.14 : 0.32;
+    Serra.stones.roughness = weather === 'heavy' ? 0.35 : 0.9;
     Serra.turf.color.set(snow ? 0xe2efff : overcast ? 0xcad5e2 : 0xffffff);
-    Serra.turf.emissive.set(snow ? (store.time === 2 ? 0x242a37 : 0x888f93) : 0x000000);
+    Serra.turf.emissive.set(snow ? (time === 2 ? 0x242a37 : 0x888f93) : 0x000000);
     sun.color.set(tint);
     sun.intensity = intensity * strength;
     sky.color.set(top);
@@ -302,8 +306,8 @@
     Serra.paint.envMapIntensity = 0.69 * exposure;
     Serra.alloy.envMapIntensity = 1.35 * exposure;
     strip.color.set(tint);
-    strip.intensity = [0.21, 0.39, 0.045, 0.31][store.time] * strength;
-    Serra.glassLight(store.time);
+    strip.intensity = [0.21, 0.39, 0.045, 0.31][time] * strength;
+    Serra.glassLight(time);
     Serra.trackSteel.envMapIntensity = 0.9 * exposure;
   }
 
@@ -350,7 +354,7 @@
     layout,
     stops: land.stops,
     physics: ops.levels[store.difficulty],
-    weather: store.weather,
+    weather: conditions().weather,
     events,
     save,
     onCall(tr, call) {
@@ -380,7 +384,7 @@
     if (previous && keepTurnouts)
       lines.forEach((r, i) => r.branches.forEach((b, j) => (b.active = previous[i].branches[j].active)));
     const paths = lines.flatMap((l) => [l, ...l.branches, ...l.links]);
-    const biome = layout.biome ?? (baseId() === 23 ? 0 : baseId());
+    const biome = layout.biome ?? (baseId() < 3 ? baseId() : 0);
     land = Serra.ground(layout, paths);
     land.biome = biome;
     land.roads = Serra.roads.plans(layout, lines, land) || [];
@@ -637,9 +641,7 @@
 
   function recenter() {
     view = 0;
-    yaw = layout.fuji ? 0.47 : 0.77;
-    pitch = layout.fuji ? 0.055 : 0.215;
-    distance = layout.fuji ? 53 : 38;
+    [yaw, pitch, distance] = layout.fuji ? [0.47, 0.055, 53] : Serra.scenarios[baseId()].orbit ?? [0.77, 0.215, 38];
     trackside = null;
     focus.set(0, 0, 0);
     zoom = 1;
@@ -674,6 +676,7 @@
     const tr = current(),
       p = tr.cars[0].position,
       dir = tr.dir;
+    const seat = tr.seat;
     const side = vec(-dir.z, 0, dir.x);
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
@@ -717,12 +720,14 @@
         layout.fuji && view === 0
           ? Math.min(1.49, Math.max(1, 1.48 / camera.aspect))
           : Math.max(1, 1.56 / camera.aspect);
-      camera.fov = view === 0 ? 29 : view === 1 ? 42 : 39;
+      camera.fov = view === 0 ? 29 : view === 1 ? seat.fov : 39;
       if (layout.fuji && view === 0 && camera.aspect < 1) camera.fov = 41;
-      camera.userData.focusScale = layout.fuji && view === 0 ? 0.34 : 1;
+      const scenic = view === 0 && Serra.scenarios[baseId()].orbit;
+      camera.userData.focusScale = view === 0 && layout.fuji ? 0.34 : scenic ? 0.42 : 1;
       const range = distance * scale;
       camera.setViewOffset(w, h, 0, layout.fuji && view === 0 ? offset * 0.22 : offset, w, h);
       if (layout.fuji && view === 0) target.y += 2.5;
+      else if (scenic) target.y += Math.min(5, distance * 0.052);
       if (view === 0) {
         eye
           .copy(target)
@@ -730,9 +735,7 @@
           .addScaledVector(side, range * Math.cos(yaw) * Math.cos(pitch));
         eye.y += range * Math.sin(pitch);
       } else if (view === 1) {
-        eye.copy(p).addScaledVector(dir, tr.model === 2 ? 1.2 : 6.3);
-        eye.y += 3.36;
-        target.copy(eye).addScaledVector(dir, 33);
+        eye.copy(seat.eye).applyQuaternion(tr.cars[0].quaternion).add(p);
       } else if (view === 2) {
         eye
           .copy(p)
@@ -781,11 +784,11 @@
         eye.y += range * (view === 4 ? 1.2 : clamp(pitch, 0.12, 0.75));
       }
       if (view !== 1 && view !== 5) eye.y = Math.max(eye.y, land.height(eye.x, eye.z) + 1);
-      camera.lookAt(target);
       if (view === 1) {
-        camera.rotateY(-look.yaw);
-        camera.rotateX(look.pitch);
-      }
+        camera.quaternion.copy(tr.cars[0].quaternion);
+        camera.rotateY(-Math.PI / 2 - look.yaw);
+        camera.rotateX(look.pitch - seat.tilt);
+      } else camera.lookAt(target);
       focusDistance = eye.distanceTo(bore ? target : p.clone().setY(p.y + 2));
     }
     const check = !build && [0, 2, 3].includes(view);
@@ -825,7 +828,7 @@
     sun.target.position.copy(build ? focus : p);
     sun.position
       .copy(sun.target.position)
-      .addScaledVector(vec(77, store.time === 0 ? 112 : 54, -61), build ? 2.16 * layout.extent : 1);
+      .addScaledVector(vec(77, conditions().time === 0 ? 112 : 54, -61), build ? 2.16 * layout.extent : 1);
     return topView ? overhead : camera;
   }
 
@@ -985,7 +988,7 @@
   }
   function update() {
     const tr = current();
-    tr.grip = Serra.service.adhesion(store.weather);
+    tr.grip = Serra.service.adhesion(conditions().weather);
     $('instruments').hidden = $('hud').hidden = hidden || build;
     $('incident').hidden = hidden || build || !tr.derail;
     $('reason').textContent = tr.derail ? t(tr.derail.cause) : '';
@@ -999,12 +1002,12 @@
     $('drive').classList.toggle('active', !build);
     $('build').classList.toggle('active', build);
     $('scene').querySelector('span').textContent = sceneName(store.id);
-    label('time', times[store.time]);
+    label('time', times[conditions().time]);
     icon($('time').firstElementChild, 'clock');
-    label('weather', store.weather);
-    icon($('weather').firstElementChild, store.weather);
-    tip($('weather'), t('weather') + ' · ' + t(store.weather));
-    tip($('time'), t('time') + ' · ' + t(times[store.time]));
+    label('weather', conditions().weather);
+    icon($('weather').firstElementChild, conditions().weather);
+    tip($('weather'), t('weather') + ' · ' + t(conditions().weather));
+    tip($('time'), t('time') + ' · ' + t(times[conditions().time]));
     label('camera', views[view]);
     label('rate', rates[rate] + '×');
     action('play', running ? 'pause' : 'play', running ? 'pause' : 'play');
@@ -1038,7 +1041,7 @@
 
   $('scene').onclick = () => {
     if (editor.drawing()) return toast('unfinished');
-    const ids = [0, 1, 2, 23, 24, ...Object.keys(store.copies).map(Number)];
+    const ids = [...scenes, ...Object.keys(store.copies).map(Number)];
     menu(
       'scene',
       [...ids.map((i) => ({ label: sceneName(i) })), { label: t('newScene'), action: true }],
@@ -1053,15 +1056,15 @@
     );
   };
   $('time').onclick = () =>
-    menu('time', times, store.time, (i) => {
-      store.time = i;
+    menu('time', times, conditions().time, (i) => {
+      conditions().time = i;
       sunlight();
       save();
       update();
     });
   $('weather').onclick = () =>
-    menu('weather', climates, climates.indexOf(store.weather), (i) => {
-      store.weather = climates[i];
+    menu('weather', climates, climates.indexOf(conditions().weather), (i) => {
+      conditions().weather = climates[i];
       sunlight();
       save();
       update();
@@ -1220,7 +1223,7 @@
       }
       const terrainChanged = changed(['strokes', 'hills', 'biome', 'flat', 'extent', 'streets']);
       const objectsChanged = changed(['items', 'density']);
-      const panoramaChanged = changed(['fuji']);
+      const panoramaChanged = changed(['fuji', 'sky']);
       layout = store.lines[store.id] = next;
       if (panoramaChanged) {
         sunlight();
@@ -1433,10 +1436,7 @@
     if (tr.speed > 1 && smokeClock > 0.1 && !line(tr).tunnelAt(tr.distance)) {
       smokeClock = 0;
       const puff = clouds[nextCloud++ % clouds.length];
-      puff.position
-        .copy(tr.cars[0].position)
-        .addScaledVector(tr.dir, 5.5)
-        .setY(tr.cars[0].position.y + 4.62);
+      puff.position.set(5.5, 4.62, 0).applyQuaternion(tr.cars[0].quaternion).add(tr.cars[0].position);
       puff.visible = true;
       puff.userData.age = 0;
     }
@@ -1447,7 +1447,7 @@
         puff.position.x += dt * 0.68;
         puff.material.rotation += dt * 0.38;
         puff.scale.setScalar(0.975 + age * 1.67);
-        puff.material.color.set([0xe8e3dc, 0xd8c5aa, 0x506379, 0xb3b2ab][store.time]);
+        puff.material.color.set([0xe8e3dc, 0xd8c5aa, 0x506379, 0xb3b2ab][conditions().time]);
         puff.material.opacity = 0.54 * Math.max(0, 1 - age / 2.65) ** 1.34;
         puff.visible = age < 2.65;
       }
@@ -1474,11 +1474,12 @@
     const paused = $('dutyDialog').open || $('copyDialog').open;
     const dt = paused ? 0 : Math.max(0, Math.min(0.25, (now - last) / 1000)) * rates[rate];
     last = now;
-    const weatherMoves = !build && view !== 5 && ['rain', 'heavy', 'snowing'].includes(store.weather);
+    const weatherMoves = !build && view !== 5 && ['rain', 'heavy', 'snowing'].includes(conditions().weather);
     if ((!running && !dirty && !weatherMoves) || (paused && !dirty)) return;
     dirty = false;
     if (running || weatherMoves) elapsed += dt / rates[rate];
     advanceTime(running ? dt : 0);
+    if (running) for (const model of world.scenery.children) model.userData.animate?.(dt);
     Serra.roads.animate(rail.gates, lines, trains, layout.assign, running ? dt : 0, false);
     if (audio) {
       motor.frequency.value = 40 + current().speed * 1.42;
@@ -1489,21 +1490,13 @@
     scene.fog = cam === overhead ? null : fog;
     scene.backgroundBlurriness = cam === overhead ? 1 : 0.056;
     const inside = !build && view === 1;
-    // Keep the headlights active while hiding the opaque exterior from the driver.
-    const head = current().cars[0];
-    if (inside)
-      head.traverse((o) => {
-        if (o.isMesh) o.layers.set(1);
-      });
-    const sheltered =
-      inside &&
-      line(current()).tunnelAt(current().distance + (current().model === 2 ? 1.2 : 6.3) * line(current()).sign);
-    photograph(cam, view, focusDistance, sheltered ? 'clear' : store.weather, elapsed);
+    const train = current();
+    const sheltered = inside && line(train).tunnelAt(train.distance + train.seat.eye.x * line(train).sign);
+    if (inside) for (const part of train.cabShell) part.layers.set(1);
+    photograph(cam, view, focusDistance, sheltered ? 'clear' : conditions().weather, elapsed);
     if (inside) {
-      head.traverse((o) => {
-        if (o.isMesh) o.layers.set(0);
-      });
-      drawCab(camera, look, current(), store.time, elapsed, store.weather);
+      for (const part of train.cabShell) part.layers.set(0);
+      drawCab(camera, look, train, conditions().time, elapsed, conditions().weather);
     }
     meters();
     editor.draw();

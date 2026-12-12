@@ -26,7 +26,7 @@ Serra.editor = (app) => {
     draft = null,
     drag = null,
     cursor = null;
-  const biome = () => app.layout.biome ?? (app.baseId() === 23 ? 0 : app.baseId());
+  const biome = () => app.layout.biome ?? (app.baseId() < 3 ? app.baseId() : 0);
   const track = () => app.lines[route];
   const nodes = (l) => (route ? l.extra[route - 1] : l.nodes);
   const terrain = ['raise', 'lower', 'flatten', 'water'];
@@ -945,6 +945,7 @@ Serra.editor = (app) => {
       edit((l) => {
         const start = store.copies[store.id]?.starter;
         const original = start ? Serra.newLayout(start) : Serra.initial(app.baseId());
+        delete l.sky;
         delete l.flat;
         delete l.biome;
         delete l.fuji;
@@ -975,6 +976,7 @@ Serra.editor = (app) => {
               'links',
               'pilots',
               'scores',
+              'sky',
               'fuji',
               'flat',
               'nodes',

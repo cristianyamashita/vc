@@ -9,6 +9,14 @@ window.Serra = (() => {
     { name: 'Azul L4', number: '004', max: 125, mass: 171, accel: 16, spec: 'metro' },
   ];
   const vec = (x, y, z) => new T.Vector3(x, y, z);
+  // Seat coordinates are local to the locomotive (+X forward, +Z to the right).
+  const seats = [
+    { eye: vec(6.3, 3.36, 0), fov: 42, tilt: 0 },
+    { eye: vec(-4.35, 3.76, -1.21), fov: 56, tilt: 0 },
+    { eye: vec(0.94, 3.59, 0), fov: 56, tilt: 0.18 },
+    { eye: vec(4.15, 3.22, 0), fov: 54, tilt: 0.1 },
+    { eye: vec(6.3, 3.36, 0), fov: 42, tilt: 0 },
+  ];
   const color = (value) => new T.Color(value);
   const paint = new T.MeshStandardMaterial({
     vertexColors: true,
@@ -408,25 +416,32 @@ window.Serra = (() => {
     return group;
   }
 
+  // These are parts of the exterior model which the driver sees through the glass.
+  function nose(mesh) {
+    mesh.userData.fromCab = true;
+    return mesh;
+  }
+
   function steam() {
     const b = new Batch(),
+      boiler = new Batch(),
       group = new T.Group();
     base(b, 14.6);
     b.box(0, 1.2, 0, 14.8, 0.29, 2.95, red);
-    b.rod(vec(-4.4, 2.32, 0), vec(6.9, 2.32, 0), 1.03, 0x27323a, 24);
-    b.rod(vec(6.9, 2.32, 0), vec(7.18, 2.32, 0), 0.87, iron, 24);
-    b.rod(vec(7.18, 2.32, 0), vec(7.25, 2.32, 0), 0.39, gold, 24);
-    for (let i = -3; i < 7; i += 1.5) b.rod(vec(i, 2.32, 0), vec(i + 0.093, 2.32, 0), 1.055, 0xbb8b44, 24);
-    b.rod(vec(5.5, 3.22, 0), vec(5.5, 4.6, 0), 0.35, iron, 14, 1.54);
-    b.rod(vec(5.5, 4.37, 0), vec(5.5, 4.56, 0), 0.59, 0xbb8b44, 14);
-    b.rod(vec(1, 3, 0), vec(1, 3.94, 0), 0.53, 0xbf8a3c, 14, 0.78);
+    boiler.rod(vec(-4.4, 2.32, 0), vec(6.9, 2.32, 0), 1.03, 0x27323a, 24);
+    boiler.rod(vec(6.9, 2.32, 0), vec(7.18, 2.32, 0), 0.87, iron, 24);
+    boiler.rod(vec(7.18, 2.32, 0), vec(7.25, 2.32, 0), 0.39, gold, 24);
+    for (let i = -3; i < 7; i += 1.5) boiler.rod(vec(i, 2.32, 0), vec(i + 0.093, 2.32, 0), 1.055, 0xbb8b44, 24);
+    boiler.rod(vec(5.5, 3.22, 0), vec(5.5, 4.6, 0), 0.35, iron, 14, 1.54);
+    boiler.rod(vec(5.5, 4.37, 0), vec(5.5, 4.56, 0), 0.59, 0xbb8b44, 14);
+    boiler.rod(vec(1, 3, 0), vec(1, 3.94, 0), 0.53, 0xbf8a3c, 14, 0.78);
     b.box(-5.33, 2.55, 0, 3.8, 2.54, 2.89, red);
     b.box(-5.33, 3.96, 0, 4.22, 0.25, 3.1, iron);
     const rods = new Batch(),
       panes = new Batch();
-    b.rod(vec(-1.45, 3.2, 0), vec(-1.45, 3.78, 0), 0.46, iron, 18, 0.86);
-    b.rod(vec(-1.45, 3.78, 0), vec(-1.45, 3.87, 0), 0.41, 0xbd8a45, 18, 0.72);
-    b.rod(vec(5.5, 3.17, 0), vec(5.5, 3.45, 0), 0.68, iron, 20, 0.82);
+    boiler.rod(vec(-1.45, 3.2, 0), vec(-1.45, 3.78, 0), 0.46, iron, 18, 0.86);
+    boiler.rod(vec(-1.45, 3.78, 0), vec(-1.45, 3.87, 0), 0.41, 0xbd8a45, 18, 0.72);
+    boiler.rod(vec(5.5, 3.17, 0), vec(5.5, 3.45, 0), 0.68, iron, 20, 0.82);
     b.box(-5.33, 4.13, 0, 1.2, 0.15, 1.6, steel);
     for (let j = 0; j < 20; j++) {
       const phi = j * Math.PI * 0.1;
@@ -449,13 +464,13 @@ window.Serra = (() => {
       b.rod(vec(7.85, 0.98, s * 0.97), vec(7.97, 0.98, s * 0.97), 0.253, steel, 16);
       b.rod(vec(4.55, 0.964, s * 1.14), vec(5.83, 0.964, s * 1.14), 0.389, iron, 16);
       b.rod(vec(5.82, 0.964, s * 1.14), vec(5.915, 0.964, s * 1.14), 0.362, steel, 16);
-      b.box(1.88, 1.75, s * 1.17, 10.75, 0.13, 0.62, iron);
-      b.box(1.88, 1.75, s * 1.49, 10.75, 0.055, 0.02, ivory);
-      b.rod(vec(-3.74, 2.15, s * 1.14), vec(5.18, 2.15, s * 1.14), 0.076, 0xad603a);
-      b.rod(vec(5.18, 2.15, s * 1.14), vec(5.79, 1.57, s * 1.14), 0.076, 0xad603a);
+      boiler.box(1.88, 1.75, s * 1.17, 10.75, 0.13, 0.62, iron);
+      boiler.box(1.88, 1.75, s * 1.49, 10.75, 0.055, 0.02, ivory);
+      boiler.rod(vec(-3.74, 2.15, s * 1.14), vec(5.18, 2.15, s * 1.14), 0.076, 0xad603a);
+      boiler.rod(vec(5.18, 2.15, s * 1.14), vec(5.79, 1.57, s * 1.14), 0.076, 0xad603a);
       for (let j = 0; j < 7; j++) {
-        b.rod(vec(j * 1.5 - 3, 2.49, s * 0.97), vec(j * 1.5 - 3, 2.49, s * 1.17), 0.056, steel);
-        b.box(j * 1.5 - 3, 2.15, s * 1.13, 0.063, 0.214, 0.21, steel);
+        boiler.rod(vec(j * 1.5 - 3, 2.49, s * 0.97), vec(j * 1.5 - 3, 2.49, s * 1.17), 0.056, steel);
+        boiler.box(j * 1.5 - 3, 2.15, s * 1.13, 0.063, 0.214, 0.21, steel);
       }
       for (let j = 0; j < 4; j++) b.box(-6.62, 0.58 + j * 0.201, s * 1.47, 0.84, 0.065, 0.27, steel);
       b.box(-6.98, 2.37, s * 1.488, 0.055, 2.29, 0.054, gold);
@@ -463,7 +478,7 @@ window.Serra = (() => {
       b.box(-5.33, 3.768, s * 1.455, 3.74, 0.043, 0.045, gold);
       b.box(-5.33, 3.05, s * 1.46, 2.95, 1.25, 0.075, ivory);
       for (let i = -1; i <= 1; i++) panes.box(-5.33 + i * 0.95, 3.05, s * 1.51, 0.83, 1.11, 0.074, glass);
-      b.rod(vec(-4, 2.48, s * 1.14), vec(6.8, 2.48, s * 1.14), 0.045, gold);
+      boiler.rod(vec(-4, 2.48, s * 1.14), vec(6.8, 2.48, s * 1.14), 0.045, gold);
       for (let i = -2; i <= 2; i++) {
         b.rod(vec(i * 1.75, 0.83, s * 1.12), vec(i * 1.75, 0.83, s * 1.34), 0.815, iron, 20);
         b.rod(vec(i * 1.75, 0.83, s * 1.34), vec(i * 1.75, 0.83, s * 1.37), 0.69, red, 20);
@@ -478,7 +493,7 @@ window.Serra = (() => {
       for (let j = -2; j <= 2; j++) rods.box(j * 1.75, 0.83, s * 1.5, 0.26, 0.25, 0.16, steel);
       sign(group, fleet[1].name, 2.41, 0.52, -5.33, 1.94, s * 1.46, s > 0 ? 0 : Math.PI, '#ffdf9e');
     }
-    group.add(b.mesh(paint), panes.mesh(glazing));
+    group.add(b.mesh(paint), nose(boiler.mesh(paint)), panes.mesh(glazing));
     const linkage = rods.mesh(paint);
     group.add(linkage);
     const wheels = group.children.filter((part) => part.name === 'wheel');
@@ -580,7 +595,10 @@ window.Serra = (() => {
       [8.73, 0.12, 1.22, 1.07],
       [8.76, 0.015, 1.12, 1.05],
     ];
-    const cabFaces = [];
+    const cabFaces = [],
+      noseFaces = [],
+      shellFaces = [],
+      fairings = new Batch();
     const sections = lead ? profile : [profile[0], [8.78, 1.46, 3.8, 2.04]];
     const ring = ([x, w, h, y], s) => {
       const bottom = x < 4 ? 0.52 : 0.52 + Math.max(0, x - 4) ** 2 * 0.019;
@@ -617,18 +635,25 @@ window.Serra = (() => {
             // sides facing out and the centreline normals continuous.
             if (s > 0) body.quad(prev[j], row[j], row[j + 1], prev[j + 1], tint);
             else body.quad(prev[j], prev[j + 1], row[j + 1], row[j], tint);
-            if (lead && j >= 5 && section[0] > -2.2 && section[0] <= 3.52) cabFaces.push(...body.indices.slice(-6));
+            if (lead) {
+              const face = body.indices.slice(-6);
+              if (j >= 5 && section[0] > -2.2 && section[0] <= 3.52) cabFaces.push(...face);
+              (section[0] > 2.5 ? noseFaces : shellFaces).push(...face);
+            }
           }
         prev = row;
       }
       for (const section of [sections[0], sections.at(-1)]) {
         const row = ring(section, s);
-        for (let j = 1; j < row.length - 1; j++) body.quad(row[0], row[j], row[j + 1], row[0], iron);
+        for (let j = 1; j < row.length - 1; j++) {
+          body.quad(row[0], row[j], row[j + 1], row[0], iron);
+          if (lead) (section[0] > 0 ? noseFaces : shellFaces).push(...body.indices.slice(-6));
+        }
       }
       if (lead) {
-        trim.rod(vec(3.95, 2.11, s * 0.68), vec(4.71, 1.97, s * 0.54), 0.115, iron, 12);
+        fairings.rod(vec(3.95, 2.11, s * 0.68), vec(4.71, 1.97, s * 0.54), 0.115, iron, 12);
         lamps.rod(vec(4.04, 2.155, s * 0.68), vec(4.68, 2.014, s * 0.54), 0.078, ivory, 12);
-        trim.rod(vec(7.75, 1.07, s * 0.724), vec(8.19, 1.036, s * 0.568), 0.037, 0xb0bfbe);
+        fairings.rod(vec(7.75, 1.07, s * 0.724), vec(8.19, 1.036, s * 0.568), 0.037, 0xb0bfbe);
       }
       for (let j = 0; j < (lead ? 4 : 12); j++) {
         const x = -5.71 + j * 1.04;
@@ -662,6 +687,14 @@ window.Serra = (() => {
     });
     g.add(skin, trim.mesh(paint), windows.mesh(glazing));
     if (lead) {
+      // Split only after smoothing, so reflections stay continuous across the windscreen sill.
+      const front = new T.BufferGeometry();
+      for (const [key, attr] of Object.entries(skin.geometry.attributes)) front.setAttribute(key, attr);
+      front.setIndex(noseFaces);
+      skin.geometry.setIndex(shellFaces);
+      const hood = new T.Mesh(front, paint);
+      hood.castShadow = hood.receiveShadow = true;
+      g.add(nose(hood), nose(fairings.mesh(paint)));
       const geometry = new T.BufferGeometry();
       geometry.setAttribute('position', position);
       geometry.setAttribute('normal', normal);
@@ -705,15 +738,26 @@ window.Serra = (() => {
       b.box(-2.6, 2.57, 0, 9.75, 2.57, 2.13, 0x3b464e);
       b.box(4.02, 2.62, 0, 3.78, 2.9, 2.88, orange);
       b.box(4.02, 4.14, 0, 4.1, 0.23, 3.02, iron);
-      b.box(6.69, 1.85, 0, 1.64, 1.2, 1.94, orange);
-      b.box(7.52, 1.78, 0, 0.075, 0.51, 2.08, 0x333b40);
-      b.box(7.54, 1.29, 0, 0.11, 0.13, 2.91, ivory);
-      for (let k = 0; k < 6; k++) b.box(7.57, 1.58 + 0.073 * k, 0, 0.04, 0.026, 1.31, 0x879191);
+      const hood = new Batch();
+      hood.box(6.69, 1.85, 0, 1.64, 1.2, 1.94, orange);
+      // Recessed access cover and grab handles on the short diesel hood.
+      hood.box(6.97, 2.452, 0, 0.78, 0.012, 1.36, iron);
+      hood.box(6.97, 2.465, 0, 0.76, 0.025, 1.34, 0xd95820);
       for (const s of [-1, 1]) {
-        b.rod(vec(7.49, 1.85, s * 0.87), vec(7.61, 1.85, s * 0.87), 0.185, iron, 16);
-        b.box(6.91, 1.77, s * 1.33, 0.067, 0.88, 0.065, rail);
-        b.box(6.42, 2.21, s * 1.33, 1.04, 0.054, 0.058, rail);
+        hood.box(6.69, 2.455, s * 0.91, 1.64, 0.018, 0.04, ivory);
+        for (const x of [6.73, 7.1]) hood.box(x, 2.51, s * 0.54, 0.035, 0.08, 0.035, iron);
+        hood.rod(vec(6.71, 2.55, s * 0.54), vec(7.12, 2.55, s * 0.54), 0.021, rail);
+        hood.box(7.34, 2.49, s * 0.41, 0.067, 0.035, 0.16, steel);
       }
+      hood.box(7.52, 1.78, 0, 0.075, 0.51, 2.08, 0x333b40);
+      hood.box(7.54, 1.29, 0, 0.11, 0.13, 2.91, ivory);
+      for (let k = 0; k < 6; k++) hood.box(7.57, 1.58 + 0.073 * k, 0, 0.04, 0.026, 1.31, 0x879191);
+      for (const s of [-1, 1]) {
+        hood.rod(vec(7.49, 1.85, s * 0.87), vec(7.61, 1.85, s * 0.87), 0.185, iron, 16);
+        hood.box(6.91, 1.77, s * 1.33, 0.067, 0.88, 0.065, rail);
+        hood.box(6.42, 2.21, s * 1.33, 1.04, 0.054, 0.058, rail);
+      }
+      group.add(nose(hood.mesh(paint)));
       for (const s of [-1, 1]) {
         panes.box(5.92, 3.2, s * 0.673, 0.05, 1.14, 1.19, glass);
         panes.box(4.21, 3.24, s * 1.46, 2.51, 1.02, 0.07, glass);
@@ -824,13 +868,17 @@ window.Serra = (() => {
       for (const s of [-1, 1]) lamps.rod(vec(7.54, 1.85, s * 0.87), vec(7.65, 1.85, s * 0.87), 0.13, ivory, 14);
     if (id === 0) lamps.box(7.28, 3.67, 0, 0.02, 0.118, 0.46, ivory);
     const lenses = lamps.mesh(new T.MeshBasicMaterial({ color: 0xfff6cd }));
-    head.add(lenses);
+    head.add(id === 2 ? nose(lenses) : lenses);
     const light = new T.SpotLight(0xffe3b4, 240, 46, 0.36, 0.68, 1.4);
     light.position.set(id === 2 ? 8.83 : 7.76, 2.1, 0);
     light.target.position.set(20, 0, 0);
     head.add(light, light.target);
     const doors3D = Serra.stations.doors(cars, id);
-    return { cars, light, lenses, model: id, doors3D, connect: couplings(cars, id) };
+    const cabShell = [];
+    head.traverse((part) => {
+      if (part.isMesh && !part.userData.fromCab) cabShell.push(part);
+    });
+    return { cars, light, lenses, model: id, seat: seats[id], doors3D, cabShell, connect: couplings(cars, id) };
   }
   return { fleet, Batch, vec, color, matte, paint, alloy, glassLight, sign, train };
 })();

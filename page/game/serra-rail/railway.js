@@ -92,8 +92,7 @@
   }
 
   function initial(id) {
-    if (id === 24) return Serra.fuji.layout();
-    if (id === 23) return Serra.crossingScene();
+    if (Serra.scenarios[id]?.create) return Serra.scenarios[id].create();
     const items = [];
     const place = (kind, x, z, angle = 0, size = 1) => items.push({ kind, x, z, angle, size });
     for (const v of [
