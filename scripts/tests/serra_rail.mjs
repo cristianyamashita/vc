@@ -426,7 +426,11 @@ try {
   for (let i = 0; i < 5; i++) await click('#undo');
   assert.equal((await saved()).strokes.length, 0);
   await tool('select');
+  assert(await page.isHidden('#extent'));
+  await tool('terrain');
+  assert(await page.isVisible('#terrain #extent'));
   await page.selectOption('#extent', '1.5');
+  assert.equal((await saved()).extent, 1.5);
   await tool('track');
   await click('#newTrack');
   // This loop intersects each original line twice at the 1.5x editor scale.
@@ -444,7 +448,7 @@ try {
   await click('#finish');
   assert.equal((await saved()).structures.filter((s) => s.kind === 'bridge').length, 4);
   await page.locator('#assignments select').nth(2).selectOption('2');
-  await tool('select');
+  await tool('terrain');
   await page.selectOption('#extent', '1');
   assert.equal((await saved()).extent, 1.5);
   await page.selectOption('#extent', '2');

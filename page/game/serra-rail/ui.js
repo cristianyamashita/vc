@@ -310,9 +310,9 @@ window.RailUI = (() => {
       '建設 → 地形で線路にかかる丘を作ります。地形または線路の地形断面で丘を選びます。切り通しは線路を水平に保ち、登坂は坂を作って丘を越えます。高さ約9 m以上で十分な厚みがある丘にはトンネルも選べます。出入口は斜面に合わせて決まります。分岐や踏切との間隔を確保してください。橋は長さを選び、線路上に中心を指定します。「高架橋の谷」で試せます。',
     ],
     extentHelp: [
-      'In Build → Select, change Map size to add space around the existing layout. Shift-drag or use the right button to pan. Time and weather can be combined independently.',
-      'Em Construir → Selecionar, altere o tamanho do mapa para ganhar espaço ao redor da maquete. Arraste com Shift ou com o botão direito para mover a vista. Combine horário e clima pelos dois menus no topo.',
-      '建設 → 選択でマップの大きさを変更し、周囲を拡張できます。Shift キーを押しながらドラッグ、または右ドラッグで移動します。上部で時刻と天気を別々に選べます。',
+      'In Build → Terrain, change Map size to add space around the existing layout. Shift-drag or use the right button to pan. Time and weather can be combined independently.',
+      'Em Construir → Terreno, altere o tamanho do mapa para ganhar espaço ao redor da maquete. Arraste com Shift ou com o botão direito para mover a vista. Combine horário e clima pelos dois menus no topo.',
+      '建設 → 地形でマップの大きさを変更し、周囲を拡張できます。Shift キーを押しながらドラッグ、または右ドラッグで移動します。上部で時刻と天気を別々に選べます。',
     ],
 
     lake: ['Cedar Lake', 'Lago dos Cedros', '杉の湖'],
