@@ -1275,6 +1275,8 @@
     "game/serra-rail/cab.js",
     "game/serra-rail/crossings.js",
     "game/serra-rail/editor.js",
+    "game/serra-rail/fuji.js",
+    "game/serra-rail/junctions.js",
     "game/serra-rail/landscape.js",
     "game/serra-rail/main.js",
     "game/serra-rail/models.js",
@@ -1284,6 +1286,9 @@
     "game/serra-rail/railway.js",
     "game/serra-rail/relief.js",
     "game/serra-rail/scenery.js",
+    "game/serra-rail/service-panel.js",
+    "game/serra-rail/service.js",
+    "game/serra-rail/stations.js",
     "game/serra-rail/streets.js",
     "game/serra-rail/style.css",
     "game/serra-rail/surfaces.js",
@@ -2064,6 +2069,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "a856c3892af5"
+  "version": "1323fb5ec396"
 };
 })(typeof self !== "undefined" ? self : window);

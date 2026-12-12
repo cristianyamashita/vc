@@ -21,7 +21,7 @@
   const difficulties = Object.keys(ops.levels);
   const store = { id: 0, time: 0, weather: 'clear', difficulty: 'easy', lines: {}, copies: {} };
   const baseId = () => store.copies[store.id]?.base ?? store.id;
-  const sceneName = (i) => store.copies[i]?.name ?? t(i === 23 ? 'bridges' : scenes[i]);
+  const sceneName = (i) => store.copies[i]?.name ?? t(i === 24 ? 'fuji' : i === 23 ? 'bridges' : scenes[i]);
   function validLayout(l) {
     const extent = l?.extent ?? 1;
     if (![1, 1.5, 2].includes(extent)) return false;
@@ -84,6 +84,35 @@
       l.extra.length >= 1 &&
       l.extra.length <= 5 &&
       l.extra.every((n) => Serra.valid(n, extent)) &&
+      (l.fuji === undefined || typeof l.fuji === 'boolean') &&
+      Array.isArray(l.stops) &&
+      l.stops.length <= 36 &&
+      l.stops.every(
+        (s) =>
+          s &&
+          index(s.track) &&
+          Number.isFinite(s.at) &&
+          s.at >= 0 &&
+          s.at < 1 &&
+          typeof s.name === 'string' &&
+          s.name.length <= 20
+      ) &&
+      Array.isArray(l.links) &&
+      l.links.length <= 16 &&
+      l.links.every(
+        (s) =>
+          s &&
+          index(s.track) &&
+          index(s.to) &&
+          s.track !== s.to &&
+          [s.at, s.exit].every((v) => Number.isFinite(v) && v >= 0 && v < 1)
+      ) &&
+      Array.isArray(l.pilots) &&
+      l.pilots.length <= Serra.fleet.length &&
+      l.pilots.every((id) => Number.isInteger(id) && Serra.fleet[id]) &&
+      Array.isArray(l.scores) &&
+      l.scores.length <= 6 * Serra.service.profiles.length &&
+      l.scores.every((n) => n === null || (Number.isInteger(n) && n >= 0 && n <= 3000)) &&
       Array.isArray(l.assign) &&
       l.assign.length >= 2 &&
       l.assign.length <= Serra.fleet.length &&
@@ -147,7 +176,7 @@
   try {
     const data = JSON.parse(localStorage.getItem(key));
     if (data) {
-      for (let i = 0; i <= 23; i++) {
+      for (let i = 0; i <= 24; i++) {
         const l = data.lines?.[i],
           entry = data.copies?.[i];
         if (!validLayout(l)) continue;
@@ -171,8 +200,8 @@
           ].every((k) => JSON.stringify(l[k]) === JSON.stringify(preset[k]));
           if (original) l.strokes = preset.strokes;
         }
-        if (i >= 3 && i !== 23) {
-          if (![0, 1, 2, 23].includes(entry?.base) || typeof entry.name !== 'string') continue;
+        if (i >= 3 && i < 23) {
+          if (![0, 1, 2, 23, 24].includes(entry?.base) || typeof entry.name !== 'string') continue;
           store.copies[i] = { base: entry.base, name: entry.name.slice(0, 36) };
         }
         if (data.branch === true && l.sidings.length) l.sidings[0].enabled = true;
@@ -243,12 +272,16 @@
     );
     scene.backgroundIntensity = exposure * (0.58 + 0.42 * strength);
     fog = new T.Fog(
-      cloudColor,
+      layout?.fuji && !overcast && store.time === 0 ? new T.Color(0xb9d8ed) : cloudColor,
       mist ? 5 : overcast ? 26 : 75,
       [742, 445, 304, 164, 228, 102][climates.indexOf(store.weather)]
     );
     scene.userData.sky = scene.userData.sky || scene.background;
-    scene.background = mist ? cloudColor : scene.userData.sky;
+    scene.background = layout?.fuji
+      ? new T.Color([0x96ceef, 0xfec68d, 0x122039, 0xebae91][store.time]).lerp(cloudColor, overcast ? 0.83 : 0.13)
+      : mist
+        ? cloudColor
+        : scene.userData.sky;
     Serra.trackSteel.roughness = ['rain', 'heavy'].includes(store.weather) ? 0.14 : 0.32;
     Serra.stones.roughness = store.weather === 'heavy' ? 0.35 : 0.9;
     Serra.turf.color.set(snow ? 0xe2efff : overcast ? 0xcad5e2 : 0xffffff);
@@ -306,11 +339,26 @@
     $('traffic').classList.toggle('many', trains.length > 2);
   }
   const current = () => trains[active];
-  const line = (tr) => lines[layout.assign[tr.id]];
+  const line = (tr) => lines[tr.track ?? layout.assign[tr.id]];
+  const context = () => ({
+    lines,
+    layout,
+    stops: land.stops,
+    physics: ops.levels[store.difficulty],
+    weather: store.weather,
+    events,
+    save,
+    onCall(tr, call) {
+      if (tr === current()) toast(tr.mission.done ? 'finished' : call.missed ? 'missed' : 'served');
+    },
+  });
   function restart() {
     running = false;
     dispatch();
-    for (const tr of trains) ops.place(tr, line(tr));
+    for (const tr of trains) {
+      ops.place(tr, lines[layout.assign[tr.id]]);
+      Serra.service.reset(tr, layout);
+    }
     for (const route of lines) for (const b of route.branches) b.active = b.config.enabled;
     Serra.roads.animate(rail.gates, lines, trains, layout.assign, 0, true);
     trackside = null;
@@ -326,7 +374,7 @@
     // A scenic edit must not switch an occupied siding underneath a train.
     if (previous && keepTurnouts)
       lines.forEach((r, i) => r.branches.forEach((b, j) => (b.active = previous[i].branches[j].active)));
-    const paths = lines.flatMap((l) => [l, ...l.branches]);
+    const paths = lines.flatMap((l) => [l, ...l.branches, ...l.links]);
     const biome = layout.biome ?? (baseId() === 23 ? 0 : baseId());
     land = Serra.ground(layout, paths);
     land.biome = biome;
@@ -336,8 +384,21 @@
     if (land.network.error) land.network = Serra.streets.network({ ...layout, streets: [] }, lines, land, land.roads);
     land.height = land.network.height;
     land.onRoad = land.network.covers;
+    land.stops = Serra.stations.plan(layout, lines, land);
     world = Serra.landscape(layout, biome, land, paths);
+    world.scene.add(Serra.stations.build(land.stops, lines));
+    if (layout.fuji) world.scene.add(Serra.fuji.scenery(land));
+    if (keepTurnouts)
+      for (const tr of trains) {
+        for (const key of ['served', 'platform'])
+          if (tr[key]) tr[key] = land.stops.find((s) => s.track === tr[key].track && s.at === tr[key].at);
+        if (!tr.platform) tr.open = false;
+        if (tr.transfer)
+          tr.transfer.link = lines[tr.transfer.link.track].links.find((l) => l.index === tr.transfer.link.index);
+      }
     if (replaceRails) rail = { ...Serra.tracks(paths, land), ...Serra.roads.install(lines, land) };
+    for (const line of lines) line.signals = [];
+    for (const signal of rail.signals.children) lines[signal.userData.line].signals.push(signal.userData);
     rail.masts.visible = rail.wires.visible = layout.wires;
     rail.signals.visible = layout.signals;
     scene.add(world.scene);
@@ -349,6 +410,7 @@
   function changeScene(i) {
     store.id = i;
     layout = store.lines[i] ??= Serra.initial(i);
+    sunlight();
     editor.reset();
     active = 0;
     rebuild();
@@ -409,7 +471,10 @@
   $('horn').onclick = () => chime(false);
   $('bell').onclick = () => chime(true);
   $('direction').onclick = () => {
+    if (current().platform || current().transfer || panel.onDuty(current())) return toast('locked');
     if (current().speed > 0.01) return toast('halt');
+    panel.take(current());
+    current().request = -1;
     current().direction *= -1;
     syncSwitches(current(), line(current()));
     trackside = null;
@@ -418,7 +483,8 @@
   function setBrake(value, emergency = false) {
     const tr = current();
     if (tr.derail) return;
-    ops.brake(tr, line(tr), ops.levels[store.difficulty], value, emergency);
+    panel.take(tr);
+    ops.brake(tr, Serra.junctions.route(tr, lines), ops.levels[store.difficulty], value, emergency);
     if (tr.derail) events.derailed(tr);
     else if (emergency) update();
   }
@@ -450,7 +516,10 @@
   for (const id of ['power', 'brake'])
     $(id).oninput = (e) => {
       if (id === 'brake') setBrake(Number(e.target.value));
-      else current()[id] = Number(e.target.value);
+      else {
+        panel.take(current());
+        current()[id] = Number(e.target.value);
+      }
       fill(e.target);
     };
   const events = {
@@ -468,7 +537,7 @@
       update();
     },
     lap(tr, time) {
-      const track = layout.assign[tr.id];
+      const track = tr.track;
       let record = layout.records.find((r) => r.track === track);
       if (!record) {
         record = { track, count: 0, best: time };
@@ -486,27 +555,35 @@
     for (const b of route.branches) {
       const canEnter = !(b.config.spur && tr?.direction === -1);
       const desired = b.config.enabled && canEnter;
-      if (b.active !== desired && !ops.occupied(tr, b, route.length)) {
+      if (b.active !== desired && !trains.some((o) => line(o) === route && ops.occupied(o, b, route.length))) {
         b.active = desired;
         refreshSignals();
       }
     }
   }
-  function advance(tr, dt) {
-    const route = line(tr);
-    if (running) {
-      const steps = Math.max(1, Math.ceil(dt * 40));
-      for (let i = 0; i < steps; i++) {
+  function advanceTime(dt) {
+    const ctx = context(),
+      steps = Math.ceil(dt * 40);
+    for (let i = 0; i < steps; i++) {
+      let blocks = Serra.junctions.traffic(trains, lines);
+      for (const tr of trains) {
+        const route = line(tr);
         syncSwitches(tr, route);
-        ops.step(tr, route, dt / steps, ops.levels[store.difficulty], events);
+        Serra.service.step(tr, ctx, blocks, dt / steps);
+        if (line(tr) !== route) blocks = Serra.junctions.traffic(trains, lines);
       }
-    } else if (tr.derail) tr.derail.elapsed = 1.5;
-    ops.pose(tr, route);
+    }
+    for (const tr of trains) {
+      if (!running && tr.derail) tr.derail.elapsed = 1.5;
+      ops.pose(tr, Serra.junctions.route(tr, lines));
+    }
+    Serra.stations.animate(land.stops, trains);
+    refreshSignals();
   }
   function toggleSwitch(i) {
     const config = layout.sidings[i],
       route = lines[config.track];
-    const tr = trains[layout.assign.indexOf(config.track)];
+    const tr = trains.find((tr) => tr.track === config.track);
     const b = route.branches.find((item) => item.config === config);
     const next = structuredClone(layout);
     next.sidings[i].enabled = !config.enabled;
@@ -551,9 +628,9 @@
 
   function recenter() {
     view = 0;
-    yaw = 0.77;
-    pitch = 0.215;
-    distance = 38;
+    yaw = layout.fuji ? 0.47 : 0.77;
+    pitch = layout.fuji ? 0.055 : 0.215;
+    distance = layout.fuji ? 53 : 38;
     trackside = null;
     focus.set(0, 0, 0);
     zoom = 1;
@@ -622,10 +699,16 @@
           : hidden
             ? 0
             : Math.max(0, Math.min(h * 0.14, (950 - h) * 0.175));
-      const scale = Math.max(1, 1.56 / camera.aspect);
+      const scale =
+        layout.fuji && view === 0
+          ? Math.min(1.49, Math.max(1, 1.48 / camera.aspect))
+          : Math.max(1, 1.56 / camera.aspect);
       camera.fov = view === 0 ? 29 : view === 1 ? 42 : 39;
+      if (layout.fuji && view === 0 && camera.aspect < 1) camera.fov = 41;
+      camera.userData.focusScale = layout.fuji && view === 0 ? 0.34 : 1;
       const range = distance * scale;
-      camera.setViewOffset(w, h, 0, offset, w, h);
+      camera.setViewOffset(w, h, 0, layout.fuji && view === 0 ? offset * 0.22 : offset, w, h);
+      if (layout.fuji && view === 0) target.y += 2.5;
       if (view === 0) {
         eye
           .copy(target)
@@ -645,7 +728,7 @@
         target.addScaledVector(dir, 9);
       } else if (view === 3) {
         if (!trackside || trackside.distanceTo(p) > 58) {
-          const d = tr.distance + Serra.direction(layout.assign[tr.id]) * tr.direction * 36;
+          const d = tr.distance + line(tr).sign * tr.direction * 36;
           const ahead = line(tr).travel(d);
           const delta = line(tr)
             .travel(d + 1)
@@ -748,8 +831,8 @@
     }
     ctx.lineWidth = 3 * layout.extent;
     for (const [i, route] of lines.entries()) {
-      const ink = swatches[layout.assign.indexOf(i)] || '#9abec9';
-      for (const section of [route, ...route.branches]) {
+      const ink = swatches[trains.findIndex((tr) => tr.track === i)] || '#9abec9';
+      for (const section of [route, ...route.branches, ...route.links]) {
         ctx.beginPath();
         for (const p of section.path) ctx.lineTo(p.x, p.z);
         ctx.strokeStyle = section.config && !section.active ? '#79828b' : ink;
@@ -764,6 +847,12 @@
       ctx.fillStyle = '#101a20';
       ctx.fillRect(p.x - r, p.z - r, r, r);
       ctx.fillRect(p.x, p.z, r, r);
+    }
+    for (const stop of land.stops) {
+      const p = lines[stop.track].point(stop.marker),
+        size = layout.extent * 4;
+      ctx.fillStyle = '#78ffcc';
+      ctx.fillRect(p.x - size, p.z - size, 2 * size, 2 * size);
     }
     for (const gate of rail.gates.children) {
       const { r, closed } = gate.userData;
@@ -827,7 +916,7 @@
     }
     const tr = current(),
       route = line(tr);
-    const record = layout.records.find((r) => r.track === layout.assign[active]);
+    const record = layout.records.find((r) => r.track === tr.track);
     const showText = (id, value) => {
       if ($(id).textContent !== value) $(id).textContent = value;
     };
@@ -836,11 +925,12 @@
     showText('lastLap', ops.formatTime(record?.last));
     showText('bestLap', ops.formatTime(record?.best));
     const physics = ops.levels[store.difficulty];
-    const safe = physics ? ops.advisory(tr, route, physics) : null;
+    const safe = physics ? ops.advisory(tr, Serra.junctions.route(tr, lines), physics) : null;
     showText('limit', physics ? safe + ' km/h' : t('off'));
     $('physics').classList.toggle('warning', safe !== null && tr.speed >= safe * 0.88);
     $('physics').classList.toggle('danger', safe !== null && tr.speed > safe);
-    const fork = ops.nextFork(tr, route);
+    panel.meters();
+    const fork = tr.transfer ? null : ops.nextFork(tr, route);
     $('nextFork').hidden = !fork || !!tr.derail;
     if (fork) {
       const n = layout.sidings.indexOf(fork.b.config) + 1;
@@ -864,16 +954,24 @@
     $('arc').style.strokeDasharray = Math.max(0.5, (k * 100) / Serra.fleet[current().model].max) + ' 100';
   }
   function refreshSignals() {
+    const blocks = Serra.junctions.traffic(trains, lines);
     for (const signal of rail.signals.children) {
       const led = signal.getObjectByName('aspect');
-      const { line, index } = signal.userData;
-      const set = lines[line].branches[index]?.active;
-      led.position.y = set ? 3.95 : 4.48;
-      led.material.color.set(set ? 0xffad25 : 0x4cff80);
+      const { line, index, d, departure, arrival } = signal.userData;
+      const r = lines[line],
+        link = r.links.find((l) => l.index === departure);
+      let aspect = Serra.junctions.aspect(r, d, blocks);
+      const requesting = link && trains.find((tr) => tr.track === line && tr.request === departure);
+      if (requesting) aspect = Serra.junctions.clear(link, lines, blocks, requesting) ? Math.max(1, aspect) : 2;
+      if (arrival != null && trains.some((tr) => tr.transfer?.link.index === arrival)) aspect = 2;
+      if (!aspect && r.branches[index]?.active) aspect = 1;
+      led.position.y = [4.48, 3.95, 3.42][aspect];
+      led.material.color.set([0x4cff80, 0xffad25, 0xff4740][aspect]);
     }
   }
   function update() {
     const tr = current();
+    tr.grip = Serra.service.adhesion(store.weather);
     $('instruments').hidden = $('hud').hidden = hidden || build;
     $('incident').hidden = hidden || build || !tr.derail;
     $('reason').textContent = tr.derail ? t(tr.derail.cause) : '';
@@ -899,6 +997,7 @@
     action('direction', tr.direction === 1 ? 'forward' : 'reverse', tr.direction === 1 ? 'forward' : 'reverse');
     const diverging = layout.sidings.some((s) => s.enabled);
     $('switch').disabled = !layout.sidings.length;
+    $('switch').hidden = !layout.sidings.length && layout.links.length > 0;
     label('switch', layout.sidings.length === 1 ? (diverging ? 'loop' : 'main') : 'switch');
     $('switch').classList.toggle('on', diverging);
     refreshSignals();
@@ -925,7 +1024,7 @@
 
   $('scene').onclick = () => {
     if (editor.drawing()) return toast('unfinished');
-    const ids = [0, 1, 2, 23, ...Object.keys(store.copies).map(Number)];
+    const ids = [0, 1, 2, 23, 24, ...Object.keys(store.copies).map(Number)];
     menu(
       'scene',
       ids.map((i) => ({ label: sceneName(i) })),
@@ -974,6 +1073,7 @@
       (model) => {
         const slot = layout.models.indexOf(model);
         if (slot >= 0) return selectTrain(slot);
+        if (current().transfer || current().platform || panel.onDuty(current())) return toast('locked');
         const previous = trains;
         layout = store.lines[store.id] = structuredClone(layout);
         layout.models[active] = model;
@@ -981,6 +1081,24 @@
         trains.forEach((tr, id) => {
           const old = previous[id];
           for (const key of [
+            'track',
+            'transfer',
+            'auto',
+            'doors',
+            'open',
+            'dwell',
+            'served',
+            'platform',
+            'boarded',
+            'controlIn',
+            'blocked',
+            'passengers',
+            'mass',
+            'grip',
+            'grade',
+            'mission',
+            'request',
+            'aspect',
             'direction',
             'power',
             'brake',
@@ -996,6 +1114,10 @@
             tr[key] = old[key];
           if (tr.model !== old.model) {
             const route = line(tr);
+            Serra.service.reset(tr, layout);
+            tr.passengers = 0;
+            tr.mass = Serra.fleet[tr.model].mass;
+            tr.grade = 0;
             tr.lap = ops.newLap(Math.abs(tr.distance - route.start) < 0.001);
             tr.load = tr.shock = 0;
           }
@@ -1022,6 +1144,22 @@
   $('show').onclick = () => selectView(6);
   window.addEventListener('translate', update);
 
+  const panel = Serra.servicePanel({
+    context,
+    current,
+    selectTrain,
+    update,
+    save,
+    fill,
+    get trains() {
+      return trains;
+    },
+    begin() {
+      running = true;
+      hidden = false;
+      update();
+    },
+  });
   const editor = Serra.editor({
     renderer,
     overhead,
@@ -1047,14 +1185,30 @@
     },
     apply(next) {
       const changed = (keys) => keys.some((k) => JSON.stringify(next[k]) !== JSON.stringify(layout[k]));
-      const geometryChanged = changed(['nodes', 'extra', 'sidings', 'structures', 'crossings', 'assign', 'models']);
+      const geometryChanged = changed([
+        'nodes',
+        'extra',
+        'sidings',
+        'structures',
+        'crossings',
+        'assign',
+        'models',
+        'links',
+        'stops',
+        'fuji',
+      ]);
       if (layout.extent !== next.extent) {
         zoom = 1;
         focus.set(0, 0, 0);
       }
       const terrainChanged = changed(['strokes', 'hills', 'biome', 'extent', 'streets']);
       const objectsChanged = changed(['items', 'density']);
+      const panoramaChanged = changed(['fuji']);
       layout = store.lines[store.id] = next;
+      if (panoramaChanged) {
+        sunlight();
+        recenter();
+      }
       if (geometryChanged || terrainChanged || objectsChanged)
         rebuild(
           geometryChanged ||
@@ -1185,6 +1339,7 @@
       close();
       if (hidden) selectView(6);
     }
+    if ($('dutyDialog').open && !e.repeat && e.key.toLowerCase() === 'm') return $('dutyDialog').close();
     if (document.querySelector('dialog[open]') || e.altKey) return;
     if (e.target.tagName === 'SELECT' && !e.ctrlKey && !e.metaKey && e.key !== '?') return;
     if (build && editor.key(e)) return;
@@ -1201,6 +1356,9 @@
       if (!e.repeat) chooseFork(e.key === 'ArrowLeft' ? -1 : 1);
       return;
     }
+    if (!e.repeat && e.key.toLowerCase() === 'd') $('doors').click();
+    if (!e.repeat && e.key.toLowerCase() === 'a') $('pilot').click();
+    if (!e.repeat && e.key.toLowerCase() === 'm') $('duty').click();
     if (e.code === 'Space') {
       e.preventDefault();
       if (!e.repeat) $('play').click();
@@ -1293,13 +1451,13 @@
   for (const el of [canvas, $('editor'), $('hud')]) resizeObserver.observe(el);
   function render(now) {
     requestAnimationFrame(render);
-    const dt = Math.max(0, Math.min(0.25, (now - last) / 1000)) * rates[rate];
+    const dt = $('dutyDialog').open ? 0 : Math.max(0, Math.min(0.25, (now - last) / 1000)) * rates[rate];
     last = now;
     const weatherMoves = !build && view !== 5 && ['rain', 'heavy', 'snowing'].includes(store.weather);
-    if (!running && !dirty && !weatherMoves) return;
+    if ((!running && !dirty && !weatherMoves) || ($('dutyDialog').open && !dirty)) return;
     dirty = false;
     if (running || weatherMoves) elapsed += dt / rates[rate];
-    for (const tr of trains) advance(tr, dt);
+    advanceTime(running ? dt : 0);
     Serra.roads.animate(rail.gates, lines, trains, layout.assign, running ? dt : 0, false);
     if (audio) {
       motor.frequency.value = 40 + current().speed * 1.42;
@@ -1318,9 +1476,7 @@
       });
     const sheltered =
       inside &&
-      line(current()).tunnelAt(
-        current().distance + (current().model === 2 ? 1.2 : 6.3) * Serra.direction(layout.assign[active])
-      );
+      line(current()).tunnelAt(current().distance + (current().model === 2 ? 1.2 : 6.3) * line(current()).sign);
     photograph(cam, view, focusDistance, sheltered ? 'clear' : store.weather, elapsed);
     if (inside) {
       head.traverse((o) => {

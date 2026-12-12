@@ -57,6 +57,10 @@
     l.crossings ??= [];
     l.streets ??= [];
     l.records ??= [];
+    l.links ??= [];
+    l.stops ??= [];
+    l.pilots ??= [];
+    l.scores ??= [];
     l.extent ??= 1;
     l.wires ??= true;
     l.signals ??= true;
@@ -64,7 +68,7 @@
     return l;
   }
   function siding(track, config) {
-    const sign = direction(config.track);
+    const sign = track.sign ?? direction(config.track);
     const start = track.length * config.at;
     const length = config.length;
     const ramp = Math.min(57, length * 0.4);
@@ -145,8 +149,10 @@
     );
     for (const [i, track] of tracks.entries()) {
       Serra.relief.scan(track, i, rawHeight, track.structures);
+      track.index = i;
+      track.sign = Serra.junctions.direction(l, track, i, direction(i));
       track.branches = l.sidings.filter((s) => s.track === i).map((s) => siding(track, s));
-      track.sign = direction(i);
+
       track.advance = measure(track);
       // Use one fixed timing post per loop. Prefer the original spawn,
       // but keep starts away from turnouts and active dead ends.
@@ -182,6 +188,7 @@
         return track.point(d);
       };
     }
+    Serra.junctions.attach(l, tracks);
     return tracks;
   }
   function valid(nodes, extent = 1, structures = []) {
@@ -242,7 +249,7 @@
         )
           return true;
         for (const b of track.branches) {
-          const mid = b.config.at * track.length + (direction(b.config.track) * b.length) / 2;
+          const mid = b.config.at * track.length + (track.sign * b.length) / 2;
           if (arcDistance(s.at * track.length, mid, track.length) < (s.length + b.length) / 2 + 8) return true;
         }
       }

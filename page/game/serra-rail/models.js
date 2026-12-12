@@ -2,11 +2,11 @@
 window.Serra = (() => {
   const T = THREE;
   const fleet = [
-    { name: 'Aurora E6', number: '006', max: 140, accel: 12, spec: 'electric' },
-    { name: 'Brasa 12', number: '012', max: 90, accel: 9, spec: 'steam' },
-    { name: 'Shinkansen E5', number: 'E5', max: 320, accel: 24, spec: 'highSpeed' },
-    { name: 'Minério D9', number: '009', max: 110, accel: 7, spec: 'diesel' },
-    { name: 'Azul L4', number: '004', max: 125, accel: 16, spec: 'metro' },
+    { name: 'Aurora E6', number: '006', max: 140, mass: 258, accel: 12, spec: 'electric' },
+    { name: 'Brasa 12', number: '012', max: 90, mass: 283, accel: 9, spec: 'steam' },
+    { name: 'Shinkansen E5', number: 'E5', max: 320, mass: 229, accel: 24, spec: 'highSpeed' },
+    { name: 'Minério D9', number: '009', max: 110, mass: 446, accel: 7, spec: 'diesel' },
+    { name: 'Azul L4', number: '004', max: 125, mass: 171, accel: 16, spec: 'metro' },
   ];
   const vec = (x, y, z) => new T.Vector3(x, y, z);
   const color = (value) => new T.Color(value);
@@ -292,10 +292,7 @@ window.Serra = (() => {
       b.box(0, 1.315, s * 1.453, 16.85, 0.035, 0.02, gold);
       for (const d of [-1, 1]) {
         b.box(d * 7.57, 2.25, s * 1.456, 1.3, 2.49, 0.045, 0x0f1d28);
-        b.box(d * 7.57, 2.25, s * 1.48, 1.2, 2.4, 0.039, trim);
-        b.box(d * 7.57, 2.7, s * 1.5, 0.85, 1.06, 0.05, iron);
-        panes.box(d * 7.57, 2.7, s * 1.53, 0.74, 0.96, 0.03, glass);
-        b.box(d * 7.89, 2.027, s * 1.545, 0.29, 0.043, 0.058, rail);
+
         for (let j = 0; j < 3; j++) b.box(d * 7.57, 0.56 + j * 0.187, s * 1.36, 1.28, 0.055, 0.35, steel);
         b.box(d * 8.23, 2.12, s * 1.484, 0.044, 2.4, 0.044, rail);
         b.box(d * 6.86, 2.12, s * 1.484, 0.044, 2.4, 0.044, rail);
@@ -590,10 +587,7 @@ window.Serra = (() => {
       }
       for (const d of lead ? [-1] : [-1, 1]) {
         trim.box(d * 7.38, 2.07, s * 1.455, 1.03, 2.31, 0.021, 0x576d73);
-        trim.box(d * 7.38, 1.43, s * 1.47, 0.96, 0.96, 0.02, porcelain);
-        trim.box(d * 7.38, 1.99, s * 1.47, 0.96, 0.115, 0.02, pink);
-        trim.box(d * 7.38, 2.614, s * 1.47, 0.96, 1.13, 0.02, jade);
-        windows.box(d * 7.38, 2.56, s * 1.489, 0.48, 0.77, 0.02, glass);
+        trim.box(d * 7.38, 2.07, s * 1.47, 1, 2.26, 0.026, iron);
       }
       sign(g, fleet[2].name, 3.25, 0.42, -3.51, 1.56, s * 1.471, s > 0 ? 0 : Math.PI, '#17606d');
     }
@@ -698,9 +692,7 @@ window.Serra = (() => {
       for (let k = -5; k <= 5; k++) {
         const x = k * 1.23;
         if (k % 4 === 0) {
-          b.box(x, 2.25, s * 1.46, 1.17, 2.73, 0.043, blue);
-          for (const d of [-1, 1]) panes.box(x + 0.274 * d, 2.69, s * 1.49, 0.417, 0.94, 0.044, glass);
-          b.box(x, 2.27, s * 1.5, 0.036, 2.65, 0.04, iron);
+          b.box(x, 2.25, s * 1.46, 1.17, 2.73, 0.043, iron);
         } else panes.box(x, 2.74, s * 1.456, 1.131, 1.11, 0.055, glass);
       }
       if (lead) {
@@ -778,7 +770,8 @@ window.Serra = (() => {
     light.position.set(id === 2 ? 8.83 : 7.76, 2.1, 0);
     light.target.position.set(20, 0, 0);
     head.add(light, light.target);
-    return { cars, light, lenses, model: id, connect: couplings(cars, id) };
+    const doors3D = Serra.stations.doors(cars, id);
+    return { cars, light, lenses, model: id, doors3D, connect: couplings(cars, id) };
   }
   return { fleet, Batch, vec, color, matte, paint, alloy, glassLight, sign, train };
 })();

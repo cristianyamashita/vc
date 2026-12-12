@@ -755,9 +755,138 @@ try {
   assert(grading.cut > 1 && grading.fill > 1 && grading.peak > 3, JSON.stringify(grading));
   assert(grading.grade <= 0.24001, JSON.stringify(grading));
   assert(grading.crossings.length && grading.crossings.every((y) => Math.abs(y + 0.041) < 0.001));
+  // Exercise real layouts at simulation speed, independently of browser frame timing.
+  const services = await page.evaluate(() => {
+    const { ops, service: S, junctions: J } = Serra;
+    const layout = Serra.initial(24),
+      lines = Serra.routes(layout);
+    const land = Serra.ground(
+      layout,
+      lines.flatMap((r) => [r, ...r.branches, ...r.links])
+    );
+    const net = Serra.streets.network(layout, lines, land, Serra.roads.plans(layout, lines, land) || []);
+    land.onRoad = net.covers;
+    const stops = Serra.stations.plan(layout, lines, land);
+    let saves = 0;
+    const ctx = {
+      lines,
+      layout,
+      stops,
+      weather: 'clear',
+      physics: ops.levels.easy,
+      events: {
+        lap() {},
+        buffer() {},
+        derailed() {
+          throw Error('Unexpected derailment');
+        },
+      },
+      save() {
+        saves++;
+      },
+    };
+    const trains = layout.models.map((model, id) => ({ model, id, cars: Array(id ? 4 : 5) }));
+    function reset() {
+      trains.forEach((tr, i) => {
+        ops.place(tr, lines[i]);
+        S.reset(tr, layout);
+      });
+    }
+    const [tr, lead] = trains;
+    let gap = Infinity;
+    function run(seconds) {
+      for (let i = 0; i < seconds * 40; i++) {
+        for (const train of trains) {
+          const blocks = J.traffic(trains, lines);
+          gap = Math.min(gap, J.gap(train, lines[train.track], blocks));
+          S.step(train, ctx, blocks, 0.025);
+        }
+      }
+    }
+    const itineraries = [];
+    for (const type of [0, 1, 2]) {
+      reset();
+      const calls = S.schedule(tr, lines[0], stops, type);
+      itineraries.push(calls.map((c) => c.name));
+      S.start(tr, calls, type);
+      for (const call of calls) {
+        tr.served = null;
+        tr.distance = call.marker;
+        tr.mission.travel = call.metres;
+        tr.mission.clock = call.due;
+        if (S.openCommand(tr, ctx)) throw Error('Doors failed');
+        run(1);
+        if (tr.speed || tr.doors !== 1 || S.openCommand(tr, ctx) !== 'boarding') throw Error('Door interlock');
+        run(3.3);
+        if (S.openCommand(tr, ctx)) throw Error('Could not depart');
+        run(0.8);
+      }
+      if (!tr.mission.done || tr.platform || tr.mass <= Serra.fleet[tr.model].mass) throw Error('No passengers');
+    }
+    reset();
+    S.start(tr, S.schedule(tr, lines[0], stops, 2), 2);
+    tr.mission.travel = tr.mission.calls[0].metres + 2.1;
+    if (S.openCommand(tr, ctx) !== 'alignPrecise') throw Error('Precision margin ignored');
+    run(0.05);
+    if (!tr.mission.calls[0].missed || tr.mission.score !== 0) throw Error('Missed stop scored');
+    reset();
+    const link = lines[0].links[0];
+    lead.distance = link.end + 8;
+    lead.power = 0;
+    lead.brake = 100;
+    lead.auto = false;
+    tr.auto = true;
+    tr.request = 0;
+    ctx.weather = 'snowing';
+    run(24);
+    const held = [tr.blocked, tr.speed, tr.track, tr.aspect];
+    lead.auto = true;
+    run(55);
+    const changed = tr.track === 1 && !tr.transfer && tr.passengers > 0;
+    reset();
+    const gradeTest = (grade, grip = 1, passengers = 0) => {
+      const track = { ...lines[0], graded: true, travel: (d) => ({ y: d * grade * lines[0].sign }) };
+      Object.assign(tr, { speed: 15, grip, passengers, power: 85 });
+      ops.step(tr, track, 0.025, null, ctx.events);
+      return tr.speed;
+    };
+    const level = gradeTest(0);
+    const forces =
+      gradeTest(0.15) < level &&
+      gradeTest(-0.15) > level &&
+      gradeTest(0, S.adhesion('heavy')) < level &&
+      gradeTest(0, 1, 120) < level;
+    return { stations: stops.length, itineraries, saves, scores: layout.scores, held, changed, gap, forces };
+  });
+  assert.equal(services.stations, 6);
+  assert.deepEqual(services.itineraries[0], ['Kawaguchiko', 'Arakura', 'Ōishi']);
+  assert.deepEqual(services.itineraries[1], ['Kawaguchiko', 'Ōishi']);
+  assert.deepEqual(services.scores, [3000, 2000, 3000]);
+  assert.equal(services.saves, 3);
+  assert.deepEqual(services.held, [true, 0, 0, 2]);
+  assert(services.changed && services.gap > 0 && services.forces, JSON.stringify(services));
+
+  await click('#drive');
+  await click('#scene');
+  await click('#menu button:nth-child(5)');
+  await click('#pilot');
+  await page.reload();
+  await ready();
+  assert.equal(await page.getAttribute('#pilot', 'aria-pressed'), 'true');
+  await page.keyboard.press('a');
+  assert.equal(await page.getAttribute('#pilot', 'aria-pressed'), 'false');
+  await page.keyboard.press('m');
+  await page.selectOption('#serviceType', '1');
+  assert.equal(await page.locator('#calls > div').count(), 2);
+  await click('#mission');
+  await page.keyboard.press('d');
+  assert.equal(await page.getAttribute('#doors', 'aria-pressed'), 'true');
+  assert(await page.isDisabled('#power'));
+  assert(await page.isDisabled('#pilot'));
+
   assert.deepEqual(errors, []);
   console.log(
-    'PASS Serra Rail drive controls, editor, persistence, localization, physics, laps, turnouts, barriers, roads, grading, house connections, traffic, couplings, cuts, climbs and tunnels'
+    'PASS Serra Rail drive controls, editor, persistence, localization, physics, laps, turnouts, barriers, roads, grading, house connections, traffic, couplings, cuts, climbs, tunnels, Fuji, transfers, signals, stations, timetables and train automation'
   );
 } finally {
   await browser.close();

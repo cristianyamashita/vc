@@ -4,6 +4,8 @@
   const { wrap, fleet, clamp } = Serra;
   // Normal keeps the original model. Grace is measured in simulation seconds
   // near the limit and runs out faster as the train exceeds it.
+  // On the compressed layout a 20% model ramp represents an 8% grade.
+  const gravity = 9.81 * 3.6 * 0.4;
   const levels = {
     easy: { speed: 1.85, floor: 105, grace: 0.65, shock: 0.9, brakeMin: 78, brakeRatio: 0.68 },
     normal: { speed: 1, floor: 57, grace: 0.16, shock: 0.62, brakeMin: 32, brakeRatio: 0.36 },
@@ -27,6 +29,12 @@
   const tail = (tr) => tr.tailSpan ?? offset(tr, tr.cars.length - 1) + 9.6;
   function place(tr, route) {
     Object.assign(tr, {
+      track: route.index,
+      transfer: null,
+      grade: 0,
+      grip: 1,
+      passengers: 0,
+      mass: fleet[tr.model].mass,
       distance: route.start,
       rearSpan: null,
       tailSpan: null,
@@ -136,10 +144,28 @@
       tr.derail.elapsed += dt;
       return;
     }
-    const { max, accel } = fleet[tr.model];
+    const { max, accel, mass } = fleet[tr.model];
     tr.shock = Math.max(0, tr.shock - dt * 1.25);
     const old = tr.speed;
-    tr.speed = clamp(old + dt * (accel * (tr.power / 100 - old / max) - tr.brake * 0.36), 0, max);
+    // In model metres, gravity acts on the whole consist. Sample each axle
+    // group so a long train changes effort gradually over a summit.
+    const load = (tr.passengers || 0) * 0.075;
+    tr.mass = mass + load;
+    const grip = tr.grip ?? 1;
+    let slope = 0;
+    if (route.graded || tr.transfer) {
+      for (let i = 0; i < tr.cars.length; i++) {
+        const d = tr.distance - route.sign * offset(tr, i);
+        slope += (route.travel(d + 5).y - route.travel(d - 5).y) / 10;
+      }
+      slope *= (route.sign * tr.direction) / tr.cars.length;
+    }
+    tr.grade = slope;
+    const effort = accel * (tr.power / 100 - old / max);
+    const traction = effort > 0 ? effort * grip : effort;
+    const braking = tr.brake * 0.36 * grip * Math.sqrt(260 / mass);
+    const force = ((traction - braking) * mass) / tr.mass - gravity * slope;
+    tr.speed = tr.hold || tr.doors > 0 || tr.open ? 0 : clamp(old + dt * force, 0, max);
     if (!tr.power && tr.speed < 0.2) tr.speed = 0;
     if (physics && tr.speed > physics.floor) {
       const k = bend(route, leading(tr, route));
@@ -166,10 +192,11 @@
           events.buffer(tr);
         }
       }
-    const time = timeLap(tr, route, travel, dt);
+    const time = !tr.transfer && timeLap(tr, route, travel, dt);
     if (time) events.lap(tr, time);
     tr.angle -= metres / 0.815;
     tr.distance = wrap(tr.distance + travel * route.sign, route.length);
+    return travel;
   }
   // Fit a rigid body between its bogies. Then slide each following car along
   // the selected rail until the facing ends have just enough swing clearance.
@@ -270,6 +297,7 @@
   }
   Serra.ops = {
     levels,
+    gravity,
     place,
     offset,
     nose,

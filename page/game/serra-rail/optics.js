@@ -234,7 +234,7 @@
       uniforms.pixel.value.set(1 / w, 1 / h);
       uniforms.planes.value.set(camera.near, camera.far);
       uniforms.focal.value = view === 1 ? 18 : focusDistance;
-      uniforms.aperture.value = Math.min(15, h * 0.0105) * [1, 0.085, 0.64, 0.72, 0.34][view];
+      uniforms.aperture.value = Math.min(15, h * 0.0105) * [1, 0.085, 0.64, 0.72, 0.34][view] * (camera.userData.focusScale ?? 1);
       uniforms.strength.value = view === 1 ? 0.68 : 1;
       uniforms.rain.value = weather === 'heavy' ? 2 : weather === 'rain' ? 1 : 0;
       uniforms.snowfall.value = weather === 'snowing' ? 1 : 0;
