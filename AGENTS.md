@@ -4,13 +4,10 @@ These instructions apply to the entire repository.
 
 ## Page Architecture
 
-- Always create each page as a single self-contained HTML file containing its HTML, CSS, and JavaScript.
-- Keep page-specific behavior inside that page file unless there is already a shared local asset that the page must use.
-- Exception: `page/os/` is a multi-file desktop shell (`index.html` plus local CSS/JS). Do not fold it into a single HTML file.
-- Exception: dedicated game folders under `page/game/<slug>/` (`index.html` plus local CSS/JS). Do not fold these into a single HTML file.
-- Exception: `page/utils/house-planner/` is a multi-file 3D planner (`index.html` plus local CSS/JS modules). Do not fold it into a single HTML file.
-- Exception: `page/utils/smart-note/` is a multi-file block editor (`index.html` plus local CSS/JS). Do not fold it into a single HTML file.
-- Exception: `page/utils/robot-lab/` is a multi-file humanoid robotics laboratory (`index.html` plus local CSS/JS modules). Do not fold it into a single HTML file.
+- By default, give each new page its own directory under `page/<category>/<slug>/` (for example, `page/utils/smart-note/`).
+- Keep HTML, CSS, and JavaScript in separate files within that directory. Use `index.html` for markup, `styles.css` for styles, and `app.js` as the JavaScript entry point. Split JavaScript into additional modules as needed.
+- Link the stylesheet and scripts from `index.html` using relative paths. Reuse existing shared assets where appropriate.
+- Existing pages can keep their current file structure.
 - When adding or registering cards in `page/index.html`, include a visible `#NNN` sequence number for each card based on the order the card was first added to the index. If multiple cards share the same commit date and time, continue numbering them sequentially in the page order for that addition.
 - The numbers in `cardSequenceByHref` are contiguous from `#001`, so the last number equals the number of cards on the page. When cards are removed or merged, delete their entries and renumber the remaining cards, keeping their relative order. A new card gets the next number after the current last one.
 
@@ -52,7 +49,7 @@ Every page needs a unique geometric icon. Cards on `page/index.html` pick it up 
 
 Pages also open inside the desktop shell (`page/os/`), where a window is 960×640 by default. Every page must fit that window without scrolling the page body, and still work when opened on its own.
 
-- One top bar, at most 44px tall: an 18px page icon (`../assets/icons/svg/{slug}.svg`) and a 15-16px title, then tabs or the main actions, then on the right a Help button (`?`), the language select (`#lang-switcher`) and the theme button (`#theme-switcher`). The desktop hides those two ids automatically.
+- One top bar, at most 44px tall: an 18px page icon (`../../assets/icons/svg/{slug}.svg` from a nested page, `../assets/icons/svg/{slug}.svg` from a category directory) and a 15-16px title, then tabs or the main actions, then on the right a Help button (`?`), the language select (`#lang-switcher`) and the theme button (`#theme-switcher`). The desktop hides those two ids automatically.
 - No hero sections, eyebrows, subtitles or large headings. Headings inside the page stay at 13-16px.
 - Usage instructions, "how it works" lists, tips and reference tables go into a Help dialog (`<dialog>`) opened by the `?` button and the `?` key, translated in EN/PT/JA. Keep only short labels and placeholders in the page.
 - When there are many buttons, keep the frequent ones in the top bar or a thin toolbar and move the rest into a menu (dropdown) or the dialog.
