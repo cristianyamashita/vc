@@ -116,6 +116,7 @@ select {
   font-weight: 650;
 }
 #full,
+#sound,
 #theme-switcher,
 #help,
 form button {
@@ -126,6 +127,51 @@ form button {
 .clock {
   min-width: 0;
   cursor: default;
+}
+#audio-controls {
+  position: relative;
+  z-index: 5;
+}
+#sound[aria-expanded='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+#mixer {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 260px;
+  background: var(--base);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: 0 8px 28px #05112340;
+}
+#mixer > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+#mixer label {
+  display: grid;
+  grid-template-columns: 74px 1fr 36px;
+  align-items: center;
+  gap: 8px;
+  height: 31px;
+  font-size: 12px;
+}
+#mixer input {
+  width: 100%;
+  max-width: none;
+}
+#mixer output {
+  text-align: right;
+  color: var(--dim);
+}
+#mixer label:first-of-type {
+  color: var(--accent);
+  font-weight: 650;
 }
 input[type='range'] {
   width: 94px;
@@ -243,11 +289,76 @@ main {
   font-weight: 600;
 }
 #action {
+  position: absolute;
+  display: flex;
+  gap: 8px;
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
+  white-space: nowrap;
   font-size: 14px;
   letter-spacing: 0.12px;
+}
+#action:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+#dashboard {
+  --mode-color: var(--accent);
+  top: 14px;
+  right: 14px;
+  min-width: 163px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+#dashboard[data-mode="taxi"], #rank {
+  --mode-color: #ffcc5d;
+}
+#dashboard[data-mode="fugitive"] {
+  --mode-color: #ff9885;
+}
+[data-theme="light"] #dashboard[data-mode="taxi"], [data-theme="light"] #rank {
+  --mode-color: #935800;
+}
+[data-theme="light"] #dashboard[data-mode="fugitive"] {
+  --mode-color: #b92816;
+}
+#dashboard > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#dashboard > div:first-child, #rank {
+  color: var(--mode-color);
+  font-weight: 650;
+  font-size: 13px;
+}
+#rank {
+  margin-left: auto;
+  padding: 0 7px;
+}
+#score {
+  margin-left: auto;
+}
+#condition {
+  margin-top: 6px;
+}
+#health {
+  height: 13px;
+  width: 60px;
+  flex: 1;
+}
+#mission:not(:empty) {
+  border-top: 1px solid var(--line);
+  padding-top: 5px;
+  margin-top: 5px;
+}
+#goal.pursued {
+  --accent:#ff9885;
+}
+[data-theme='light'] #goal.pursued {
+  --accent:#b92816;
 }
 kbd,
 nav b {
@@ -360,7 +471,7 @@ nav b {
   height: 19px;
   font-size: 11px;
 }
-@media (max-width: 1030px) {
+@media (max-width: 1070px) {
   #camera span {
     display: none;
   }
@@ -368,7 +479,7 @@ nav b {
     padding: 0;
   }
 }
-@media (max-width: 910px) {
+@media (max-width: 950px) {
   header {
     padding: 6px 8px;
     gap: 5px;
@@ -382,7 +493,7 @@ nav b {
     padding: 0;
   }
 }
-@media (max-width: 730px) {
+@media (max-width: 770px) {
   h1 span,
   #full {
     display: none;
@@ -404,7 +515,14 @@ nav b {
     padding: 0 5px;
   }
 }
-@media (max-width: 530px) {
+@media (max-width: 570px) {
+  #audio-controls {
+    position: static;
+  }
+  #mixer {
+    top: 46px;
+    right: 6px;
+  }
   header {
     gap: 4px;
     padding: 6px 4px;
@@ -456,23 +574,44 @@ nav b {
     font-size: 11px;
   }
   #action {
-    left: auto;
-    transform: none;
-    right: 9px;
     font-size: 12px;
+  }
+  #rank {
+    white-space: nowrap;
+    font-size: 11px;
+    padding: 0 5px;
+    gap: 4px;
+  }
+  #atlas h2 {
+    font-size: 13px;
   }
   #speed {
     bottom: 72px;
   }
 }
-@media (max-width: 350px) {
+@media (max-width: 380px) {
+  #rank i {
+    display: none;
+  }
   header {
     gap: 2px;
+  }
+  header > button, #sound {
+    min-width: 27px;
   }
   .clock {
     padding: 0 1px;
     gap: 2px;
     font-size: 11px;
+  }
+  #hour {
+    min-width: 15px;
+  }
+  .choice select {
+    width: 29px;
+  }
+  .choice i {
+    left: 6px;
   }
 }
 @media (pointer: coarse) {
@@ -508,6 +647,32 @@ nav b {
   }
   #action kbd {
     display: none;
+  }
+  #dashboard {
+    top: 65px;
+  }
+}
+@media (max-width: 700px) {
+  #action {
+    left: auto;
+    right: 9px;
+    transform: none;
+  }
+  #dashboard {
+    right: 9px;
+    top: 61px;
+    font-size: 11px;
+    min-width: 136px;
+    padding: 6px 9px;
+  }
+  #dashboard > div:first-child {
+    font-size: 12px;
+  }
+  #status {
+    top: 34%;
+    width: max-content;
+    max-width: 90%;
+    text-align: center;
   }
 }
 .layout section {

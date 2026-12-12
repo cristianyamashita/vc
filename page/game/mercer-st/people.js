@@ -255,7 +255,7 @@ Mercer.pedestrians = function (seats, independent = false) {
       const face = head(torso, id, skin, hair);
       face.rotation.y = 0.38 * Math.sin(id * 5.7);
       face.rotation.z = -0.06 - 0.19 * (id % 3);
-      return;
+      return { root };
     }
     const torso = b.build(root, 0, 0.91, 0);
     const face = head(torso, id, skin, hair, outfit ? accent : undefined);
@@ -437,7 +437,7 @@ Mercer.pedestrians = function (seats, independent = false) {
     g.rotation.y = (east ? 0 : PI) + a + slope * (east ? 0.46 : 0.79);
   }
   // A free-roaming scene supplies its own positions and stride distances.
-  if (independent) return (id, outfit) => person(street, 0, 0, 0, 1, 0, id, false, outfit);
+  if (independent) return (id, outfit, seated = false) => person(street, 0, 0, 0, 1, 0, id, seated, outfit);
   if (tokyo) {
     for (let j = 0; j < 9; j++) person(street, -20.8 + j * 4.82, 0.153, j % 2 ? 1.62 : 0.92, j % 2 ? 1.08 : -1.17, 0, j + 1);
     return (t, weather) => people.forEach((move) => move(t, weather));

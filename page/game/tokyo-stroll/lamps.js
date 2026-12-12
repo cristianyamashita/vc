@@ -89,5 +89,5 @@ Tokyo.lamps = (scene, camera, uniforms) => {
     }
     for (; j < fills.length; j++) fills[j].intensity = 0;
   }
-  return { pole, update };
+  return { pole, add, update };
 };

@@ -53,6 +53,7 @@ Tokyo.driving = (uniforms) => {
     }
     c.stops = lamp(stop, red, 'brake lights');
     c.reverse = lamp(reverse, white, 'reverse lights');
+    Tokyo.damage.reset(c);
   }
   // A tyre starts rolling up a kerb before its centre reaches the edge.
   // Sample a small contact patch, keeping the bridge and the street below
@@ -91,6 +92,7 @@ Tokyo.driving = (uniforms) => {
     }
   }
   function animate(c, dt = 0, speed = 0, accel = 0, brake = false, signal = 0) {
+    if (c.damage > 0.7) Tokyo.damage.smoke(c, uniforms.clock.value, Math.abs(speed));
     const steer = dt ? c.steer : 0,
       k = Math.tan(steer) / c.wheelbase;
     if (!dt) c.steer = c.throttle = c.shift = 0;
@@ -125,18 +127,20 @@ Tokyo.driving = (uniforms) => {
       old = p.speed,
       v = Math.abs(old);
     const braking = brake || drive * old < 0;
-    const torque = c.type === 'sport' ? 6.35 : c.type === 'taxi' ? 4.18 : 4.85;
-    const limit = drive < 0 ? 6.5 : c.type === 'sport' ? 27 : 23;
+    const power = Tokyo.damage.power(c);
+    const misfire = c.damage > 0.7 && uniforms.clock.value % 3.4 < 0.65;
+    const torque = (c.type === 'sport' ? 6.35 : c.type === 'taxi' ? 4.18 : 4.85) * power;
+    const limit = drive < 0 ? 6.5 * Math.sqrt(power) : (c.type === 'sport' ? 27 : 23) * power;
     // Stop before selecting reverse. Releasing the accelerator gives a much
     // gentler deceleration than pressing the service brake.
-    if (drive * old < 0) c.shift = 0.16;
+    if (drive * old < 0) c.shift = drive < 0 ? 0.34 : 0.12;
     else c.shift = Math.max(0, c.shift - dt);
     c.throttle = approach(c.throttle, braking || c.shift ? 0 : drive, dt * (drive ? 4.6 : 8));
     if (braking) {
       c.throttle = 0;
-      p.speed = approach(old, 0, dt * (brake ? 10.6 : 7.9) * traction);
-    } else if (drive && !c.shift) {
-      const push = drive < 0 ? 3.75 : torque;
+      p.speed = approach(old, 0, dt * (brake ? 17 : 14.4) * traction);
+    } else if (drive && !c.shift && !misfire) {
+      const push = drive < 0 ? 3.75 * power : torque;
       p.speed = old + dt * c.throttle * push * (1 - 0.75 * (v / limit) ** 2) * Math.sqrt(traction);
       p.speed = clamp(p.speed, -6.5, limit);
     } else p.speed = approach(old, 0, dt * (1.36 + 0.004 * v * v));
@@ -149,8 +153,11 @@ Tokyo.driving = (uniforms) => {
     if ((braking || !drive) && Math.abs(p.speed) * 3.6 < 0.5) p.speed = 0;
     // Bicycle model, with a lateral acceleration limit at speed. The rear
     // axle follows the heading; the cabin pivots midway between the axles.
-    const maxSteer = Math.min(0.583, Math.atan2(c.wheelbase * 8.1 * traction, v * v));
-    c.steer = approach(c.steer, turn * maxSteer, dt * (turn ? 1.87 : 2.42));
+    const maxSteer = Math.min(0.7, Math.atan2(c.wheelbase * 13.6 * traction, v * v));
+    // Quicker lock in tight streets, with enough ramp at speed to allow
+    // small corrections. Reversing direction should not feel like a delay.
+    const steeringRate = Math.min(3.6, 10 * maxSteer);
+    c.steer = approach(c.steer, turn * maxSteer, dt * (turn * c.steer < 0 || !turn ? 4.5 : steeringRate));
     let yaw = (p.speed * dt * Math.tan(c.steer)) / c.wheelbase;
     if (!turn && !c.steer && !c.pavement && v > 2) {
       const road = Tokyo.nearest(p, p.upper).road;
@@ -163,7 +170,7 @@ Tokyo.driving = (uniforms) => {
     const angle = p.angle + yaw;
     if (clear(q, angle)) {
       Object.assign(p, q, { angle });
-      p.view += yaw * (looking || look ? 1 : 0.42);
+      p.view += yaw * (looking || look ? 1 : 0.72);
     } else {
       p.speed = c.throttle = 0;
     }
@@ -176,7 +183,7 @@ Tokyo.driving = (uniforms) => {
 
 // Traffic follows the left lane of the surveyed streets. Find the outgoing
 // lanes only at a route end, including T junctions partway along a polyline.
-Tokyo.drivers = (driving, cars, player, sameLevel, random) => {
+Tokyo.drivers = (driving, cars, player, sameLevel, random, patrols = []) => {
   const { PI, clamp, sin, cos, along, offset, distance, bearing, delta, bridge } = Tokyo;
   const routes = new Map();
   for (const path of Tokyo.routes) if (path.w >= 5) for (const seg of path.segs) routes.set(seg, path);
@@ -230,7 +237,7 @@ Tokyo.drivers = (driving, cars, player, sameLevel, random) => {
     let gap = Tokyo.signals.stopDistance(c, t, old, grip);
     const reaction = (2.7 * grip) / 3.8;
     let limit = Math.min(
-      c.pace * curve * Math.sqrt(grip),
+      c.pace * curve * Math.sqrt(grip) * Tokyo.damage.power(c),
       Math.sqrt(reaction * reaction + 5.4 * grip * gap) - reaction,
     );
     const sa = sin(c.angle),
@@ -254,6 +261,11 @@ Tokyo.drivers = (driving, cars, player, sameLevel, random) => {
       limit = Math.min(limit, Math.sqrt(lead * lead + 5.9 * grip * space), Math.max(0, lead + space - 0.88 * old));
     }
     yieldTo(player, player.speed, !player.car);
+    for (const patrol of patrols) {
+      if (!patrol.g.visible) continue;
+      yieldTo(patrol, patrol.velocity, false);
+      if (patrol.officer.root.visible) yieldTo(patrol.officer, patrol.officer.speed, true);
+    }
     for (const other of cars) {
       if (other === c || other === player.car || !other.g.visible) continue;
       yieldTo(other, other.parked ? 0 : (other.velocity ?? other.pace), false);

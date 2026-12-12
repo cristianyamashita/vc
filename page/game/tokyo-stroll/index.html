@@ -39,9 +39,14 @@
     <script defer src="facades.js"></script>
     <script defer src="streets.js"></script>
     <script defer src="taxi.js"></script>
+    <script defer src="damage.js"></script>
+    <script defer src="fares.js"></script>
+    <script defer src="pursuit.js"></script>
     <script defer src="driving.js"></script>
     <script defer src="life.js"></script>
     <script defer src="ui.js"></script>
+    <script defer src="assets/sounds.js"></script>
+    <script defer src="audio.js"></script>
     <script defer src="shops.js"></script>
     <script defer src="navigation.js"></script>
     <script defer src="travel.js"></script>
@@ -72,6 +77,19 @@
           <option value="snowing" data-t="snowing"></option>
         </select>
       </label>
+      <div id="audio-controls">
+        <button id="sound" data-tip="sound" aria-expanded="false" aria-controls="mixer"></button>
+        <div id="mixer" role="group" aria-labelledby="mixer-title" hidden>
+          <div>
+            <h2 id="mixer-title" data-t="sound"></h2>
+            <button id="mute" aria-keyshortcuts="V"><i></i><span></span></button>
+          </div>
+          <label><span data-t="volume"></span><input id="volume" type="range" /><output for="volume"></output></label>
+          <label><span data-t="vehicles"></span><input id="vehicles" type="range" /><output for="vehicles"></output></label>
+          <label><span data-t="ambience"></span><input id="ambience" type="range" /><output for="ambience"></output></label>
+          <label><span data-t="voices"></span><input id="voices" type="range" /><output for="voices"></output></label>
+        </div>
+      </div>
       <button id="full" data-tip="full"><i data-icon="full"></i></button>
       <button id="help" data-tip="help">?</button>
       <select id="lang-switcher" data-tip="language">
@@ -90,6 +108,11 @@
         <span><i data-icon="pin"></i><b id="location"></b></span>
       </button>
       <button id="action" class="glass" hidden><kbd>E</kbd><i data-icon="car"></i><span></span></button>
+      <div id="dashboard" class="glass" hidden>
+        <div><i id="mode-icon"></i><strong id="mode"></strong><b id="score"></b></div>
+        <div id="condition"><i data-icon="tools" data-tip="condition"></i><meter min="0" max="100" id="health" low="30" high="65" optimum="100" data-tip="condition"></meter><span id="percent"></span></div>
+        <div id="mission"></div>
+      </div>
       <div id="speed" class="glass" hidden><b>0</b> km/h</div>
       <div id="status" class="glass" role="status" hidden></div>
       <div id="touch">
@@ -110,6 +133,7 @@
     <dialog id="atlas">
       <form method="dialog">
         <h2 data-t="mapTitle"></h2>
+        <button id="rank" type="button"><i data-icon="taxi"></i><span data-t="rank"></span></button>
         <button data-tip="close">×</button>
       </form>
       <div class="layout">
@@ -174,8 +198,14 @@
         <dd>Shift</dd>
         <dt data-t="ride"></dt>
         <dd>E</dd>
+        <dt data-t="reverse"></dt>
+        <dd>S · ↓</dd>
         <dt data-t="brake"></dt>
         <dd data-t="space"></dd>
+        <dt data-t="horn"></dt>
+        <dd>H</dd>
+        <dt data-t="toggleSound"></dt>
+        <dd>V</dd>
         <dt data-t="camera"></dt>
         <dd>C</dd>
         <dt data-t="map"></dt>
@@ -186,6 +216,9 @@
         <dd>?</dd>
       </dl>
       <p data-t="tips"></p>
+      <p data-t="fareHelp"></p>
+      <p data-t="chaseHelp"></p>
+      <p data-t="damageHelp"></p>
       <p data-t="shareHelp"></p>
       <p data-t="lookup"></p>
       <p data-t="source"></p>

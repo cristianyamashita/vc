@@ -293,6 +293,49 @@ Tokyo.facades = (scene, light, windows, put) => {
   Tokyo.bridge.build(kit, light);
   Tokyo.riverside(kit);
   Tokyo.museum.build(kit);
+  // North side of the public building in Yokokawa 4-chome. Keep the
+  // entrance and the player's release point in the same local frame.
+  {
+    const { side, tile, bulbs, finish } = site('Honjo Police', 1200.5, -233.65, 190);
+    const front = side(1200.5, -233.65, PI + 0.0493);
+    const { box, beam, at } = front;
+    Tokyo.policeStation = {
+      ...at(-2.63, 6.53),
+      key: 'policeStation',
+      lookAt: at(0, 0),
+      pitch: 0.16,
+    };
+    label('precinct', 628, 90, '#142641', (c, write) => {
+      write('警視庁   本所警察署', 314, 32, 'bold 43px sans-serif', '#f5e2ac');
+      write('H O N J O    P O L I C E    S T A T I O N', 314, 70, 'bold 17px Arial', '#e6f2ff');
+    });
+    box(0, 2.5, 0.18, 15.4, 4.92, 0.48, 0xb1ac9f, tile);
+    box(0, 3.61, 1.34, 9.9, 0.54, 2.74, 0x40485a);
+    box(0, 3.97, 1.34, 10.14, 0.16, 2.82, 0xcdc7b0);
+    box(0, 3.68, 2.72, 6.02, 0.91, 0.1, 0xb29c6c);
+    front.sign('precinct', 0, 3.68, 2.78, 5.91, 0.83);
+    front.window(0, 1.75, 0.5, 5.94, 3.08, 6, 0x8caaac, 0x333e48);
+    for (const s of [-1, 1]) {
+      front.window(6 * s, 1.92, 0.5, 2.5, 2.31, 3, 0x8397af, 0x464e58, true);
+      box(0.09 * s, 1.22, 0.6, 0.05, 0.66, 0.052, 0xc2c5c3);
+      box(1.48 * s, 1.12, 0.566, 2.93, 0.09, 0.023, 0xe3eba5);
+      box(1.76 * s, 3.32, 1.82, 1.4, 0.045, 0.15, 0xffedc0, bulbs);
+      light.lamps.add(at(1.76 * s, 1.82), 3.22, 0xffeacf, 23, 8);
+      box(3.93 * s, 1.73, 2.26, 0.54, 3.39, 0.58, 0xb6b4ad, tile);
+      Tokyo.obstacle(at(3.93 * s, 2.26), 0.34);
+      box(3.93 * s, 2.65, 2.62, 0.3, 0.38, 0.16, 0x272f41);
+      box(3.93 * s, 2.65, 2.73, 0.2, 0.28, 0.12, 0xff0a09, bulbs);
+      light.lamps.add(at(3.93 * s, 2.96), 2.65, 0xff1920, 2, 4);
+      for (let i = 0; i < 3; i++) {
+        const u = s * (3 + i * 1.23);
+        beam([u, 0.12, 3.98], [u, 0.88, 3.98], 0.085, 0x79848e, 10);
+        beam([u, 0.72, 3.98], [u, 0.79, 3.98], 0.09, 0xffce63, 10);
+        Tokyo.obstacle(at(u, 3.98), 0.09);
+      }
+      front.bush(6 * s, 1.8, 1.43, 0.72);
+    }
+    finish();
+  }
   logoTexture.needsUpdate = true;
   return (p) => {
     for (const place of locations) place.group.visible = distance(place, p) < place.range;

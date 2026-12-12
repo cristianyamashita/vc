@@ -63,13 +63,26 @@ Tokyo.landing = function (target, view, prepare) {
 Tokyo.position = (() => {
   const key = 'vc.tokyoStroll.position.v1';
   const pose = ({ x, z, angle, upper }) => ({ x, z, angle, upper: !!upper });
-  function save({ player, cars }, firstPerson) {
+  function save({ player, cars, fares, pursuit }, firstPerson) {
     const { view, pitch, car } = player;
-    const state = { ...pose(player), view, pitch, firstPerson, driving: !!car, hash: location.hash };
+    const state = {
+      ...pose(player),
+      view,
+      pitch,
+      firstPerson,
+      driving: !!car,
+      hash: location.hash,
+      wanted: pursuit.wanted,
+    };
     // Keep the car within reach after getting out, too.
     const vehicle = car || cars.find((c) => c.parked && c.g.visible && Tokyo.distance(player, c) < 5.6);
     if (vehicle) {
-      state.vehicle = { ...pose(vehicle), id: cars.indexOf(vehicle) };
+      state.vehicle = {
+        ...pose(vehicle),
+        id: cars.indexOf(vehicle),
+        dents: vehicle.dents,
+      };
+      state.trip = fares.snapshot();
     }
     try {
       localStorage.setItem(key, JSON.stringify(state));
@@ -121,6 +134,7 @@ Tokyo.position = (() => {
       view,
       pitch: Tokyo.clamp(pitch, -0.91, 1.42),
       firstPerson: firstPerson === true,
+      wanted: state.wanted,
     };
     if (
       valid(vehicle) &&
@@ -128,10 +142,15 @@ Tokyo.position = (() => {
       cars[vehicle.id] &&
       Tokyo.distance(state, vehicle) < 5.6
     ) {
-      place.vehicle = { ...pose(vehicle), id: vehicle.id };
+      place.vehicle = { ...pose(vehicle), id: vehicle.id, dents: vehicle.dents };
+      place.trip = state.trip;
       place.driving = driving === true;
     }
-    if (!place.driving && !Tokyo.walkable(place)) return Tokyo.landing(place, view);
+    if (!place.driving && !Tokyo.walkable(place)) {
+      const nearby = Tokyo.landing(place, view);
+      if (nearby) nearby.wanted = state.wanted;
+      return nearby;
+    }
     return place;
   }
   return { save, load, link, fromLink };
