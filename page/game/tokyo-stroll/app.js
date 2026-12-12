@@ -1,0 +1,257 @@
+(() => {
+  const { $, t, icon, toast } = UI;
+  const canvas = $('world');
+  const loading = $('loading');
+  let error = false;
+  function fail(e) {
+    console.error(e);
+    error = true;
+    loading.hidden = false;
+    loading.textContent = t('error');
+  }
+  const label = () => {
+    loading.textContent = t(error ? 'error' : 'loading');
+  };
+  addEventListener('translate', label);
+  label();
+  function launch() {
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        try {
+          start();
+        } catch (e) {
+          fail(e);
+        }
+      }),
+    );
+  }
+  // WebGL cannot sample sibling file: images. Only local launches need
+  // the self-contained texture bundle, before any loaders start.
+  if (location.protocol === 'file:') {
+    const bundle = document.createElement('script');
+    bundle.setAttribute('src', './assets/local.js');
+    bundle.onload = () => {
+      Tokyo.T.DefaultLoadingManager.setURLModifier((url) => Tokyo.fileTextures[url] || url);
+      launch();
+    };
+    bundle.onerror = fail;
+    document.head.append(bundle);
+  } else launch();
+  function start() {
+    const { T, clamp } = Tokyo;
+    const gpu = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    gpu.shadowMap.enabled = true;
+    gpu.shadowMap.type = T.PCFSoftShadowMap;
+    const scene = new T.Scene(),
+      camera = new T.PerspectiveCamera(64, 1, 0.095, 4100);
+    const lighting = Tokyo.lighting(gpu, scene, camera);
+    const stream = Tokyo.streets(scene, lighting);
+    const trains = Tokyo.railway(scene, lighting);
+    const life = Tokyo.life(scene, lighting),
+      p = life.player;
+    const map = Tokyo.map(life, travel, stream);
+    let first = false,
+      drag = null,
+      clock = 0,
+      stationArrival = 0,
+      last = performance.now(),
+      lastMap = -1,
+      holdLook = 0,
+      edge = false;
+    const keys = new Set(),
+      pressed = (...codes) => Number(codes.some((c) => keys.has(c)));
+    function resize() {
+      const w = canvas.clientWidth,
+        h = canvas.clientHeight;
+      if (!w || !h) return;
+      gpu.setPixelRatio(Math.min(devicePixelRatio, 1.5, Math.sqrt(1800000 / (w * h))));
+      gpu.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.fov = w / h < 1 ? 76 : 64;
+      camera.updateProjectionMatrix();
+    }
+    new ResizeObserver(resize).observe(canvas);
+    resize();
+    function climate() {
+      const m = Number($('hour').value),
+        weather = $('weather').value;
+      $('time').value = [Math.floor(m / 60), m % 60].map((v) => String(v).padStart(2, '0')).join(':');
+      $('hour').setAttribute('aria-valuetext', $('time').value);
+      $('weather-icon').innerHTML = icon(weather);
+      lighting.update(m / 60, weather);
+    }
+    $('hour').oninput = $('weather').onchange = climate;
+    climate();
+    function travel(place) {
+      keys.clear();
+      drag = null;
+      map.navigate();
+      if (place.firstPerson && !first) view();
+      if (place.key === 'ryogoku') stationArrival = clock;
+      life.reset(place);
+      stream(p);
+      map.draw();
+      holdLook = 0;
+      last = performance.now();
+      canvas.focus({ preventScroll: true });
+    }
+    const idle = () => $('guide').open || $('atlas').open || document.hidden;
+    function action() {
+      if (!life.enterExit() && p.car) toast('noExit');
+      canvas.focus();
+    }
+    function view() {
+      first = !first;
+      if (!first || p.car) p.pitch = 0;
+      const el = $('camera').querySelector('span');
+      el.dataset.t = first ? 'first' : 'third';
+      el.textContent = t(el.dataset.t);
+      $('camera').setAttribute('aria-pressed', String(first));
+    }
+    $('action').onclick = action;
+    $('camera').onclick = view;
+    for (const id of ['weather', 'lang-switcher', 'hour'])
+      $(id).addEventListener('change', () => canvas.focus({ preventScroll: true }));
+    for (const d of document.querySelectorAll('dialog')) d.addEventListener('close', () => canvas.focus());
+    const moves = [
+      'KeyW',
+      'KeyA',
+      'KeyS',
+      'KeyD',
+      'ArrowLeft',
+      'ArrowRight',
+      'ArrowUp',
+      'ArrowDown',
+      'ShiftLeft',
+      'ShiftRight',
+      'Space',
+      'KeyQ',
+      'KeyF',
+    ];
+    addEventListener('keydown', (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.target === $('query')) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          $('atlas').close();
+        }
+        return;
+      }
+      if (e.key === '?' && !e.repeat) {
+        if ($('guide').open) $('guide').close();
+        else if (!idle()) $('guide').showModal();
+        return;
+      }
+      if (e.code === 'KeyM' && $('atlas').open && !e.repeat) {
+        $('atlas').close();
+        return;
+      }
+      if (idle()) return;
+      if (e.target.matches('select,input') && e.code.startsWith('Arrow')) return;
+      if (moves.includes(e.code)) {
+        e.preventDefault();
+        keys.add(e.code);
+        return;
+      }
+      if (e.repeat) return;
+      if (e.code === 'KeyE') action();
+      if (e.code === 'KeyC') view();
+      if (e.code === 'KeyM') map.open();
+      if (e.code === 'KeyR') travel(map.home);
+    });
+    addEventListener('keyup', (e) => keys.delete(e.code));
+    addEventListener('blur', () => {
+      keys.clear();
+      drag = null;
+    });
+    const pointer = new T.Raycaster();
+    function storefront(e) {
+      const box = canvas.getBoundingClientRect();
+      pointer.setFromCamera(
+        { x: ((e.clientX - box.left) / box.width) * 2 - 1, y: 1 - ((e.clientY - box.top) / box.height) * 2 },
+        camera,
+      );
+      return Tokyo.shopAt(pointer);
+    }
+    canvas.onpointerdown = (e) => {
+      canvas.focus();
+      canvas.style.cursor = '';
+      canvas.setPointerCapture(e.pointerId);
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, travel: 0 };
+    };
+    canvas.onpointermove = (e) => {
+      if (!drag && e.pointerType === 'mouse') canvas.style.cursor = storefront(e) ? 'pointer' : '';
+      if (!drag || drag.id !== e.pointerId) return;
+      drag.travel += Math.hypot(e.clientX - drag.x, e.clientY - drag.y);
+      p.view += (e.clientX - drag.x) * 0.005;
+      p.pitch = clamp(p.pitch + (drag.y - e.clientY) * 0.004, -0.91, 1.42);
+      drag.x = e.clientX;
+      drag.y = e.clientY;
+      holdLook = clock + 1.6;
+    };
+    canvas.onpointerup = (e) => {
+      if (drag?.id !== e.pointerId || drag.travel > 6 || e.button !== 0 || idle()) return;
+      const store = storefront(e);
+      if (store) map.inspect(store);
+    };
+    canvas.onlostpointercapture = () => (drag = null);
+    for (const button of document.querySelectorAll('[data-key]')) {
+      button.onpointerdown = (e) => {
+        e.preventDefault();
+        button.setPointerCapture(e.pointerId);
+        keys.add(button.dataset.key);
+      };
+      button.onlostpointercapture = () => keys.delete(button.dataset.key);
+    }
+    function hud() {
+      const action = life.interaction();
+      $('action').hidden = !action;
+      if (action) $('action').querySelector('span').textContent = t(action);
+      $('speed').hidden = !p.car;
+      $('speed').querySelector('b').textContent = Math.round(Math.abs(p.speed) * 3.6);
+      const nearEdge = p.x > Tokyo.east - 4 || Math.max(-p.x, Math.abs(p.z)) > Tokyo.border - 4;
+      if (nearEdge && !edge) toast('edge');
+      edge = nearEdge;
+      map.draw();
+    }
+    function frame(now) {
+      const dt = clamp((now - last) / 1000, 0.001, 0.1);
+      last = now;
+      requestAnimationFrame(frame);
+      if (idle()) {
+        keys.clear();
+        return;
+      }
+      clock += dt;
+      const side = pressed('KeyD') - pressed('KeyA');
+      const input = {
+        drive: pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown'),
+        turn: clamp(pressed('ArrowRight') - pressed('ArrowLeft') + (p.car ? side : 0), -1, 1),
+        strafe: p.car ? 0 : side,
+        run: pressed('ShiftLeft', 'ShiftRight'),
+        brake: pressed('Space'),
+        looking: drag || clock < holdLook,
+        look: pressed('KeyF') - pressed('KeyQ'),
+      };
+      const count = Math.ceil(dt * 60);
+      for (let i = 0; i < count; i++) life.step(dt / count, clock, input);
+      stream(p);
+      Tokyo.signals.refresh(clock);
+      trains(clock - stationArrival, p);
+      life.follow(camera, first);
+      lighting.render(clock, life);
+      if (clock - lastMap > 0.07) {
+        hud();
+        lastMap = clock;
+      }
+      loading.hidden = true;
+    }
+    travel(Tokyo.position.load(life, stream) || map.start);
+    const savePosition = () => Tokyo.position.save(life, first);
+    addEventListener('pagehide', savePosition);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) savePosition();
+    });
+    frame(performance.now());
+  }
+})();

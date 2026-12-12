@@ -1581,6 +1581,30 @@ window.OSCatalog = (function () {
     }
   },
   {
+    "id": "game-tokyo-stroll",
+    "href": "game/tokyo-stroll/index.html",
+    "icon": "../assets/icons/svg/game-tokyo-stroll.svg",
+    "kind": "site",
+    "uninstallable": true,
+    "defaultInstalled": false,
+    "channel": "stable",
+    "tag": {
+      "en": "3D",
+      "pt": "3D",
+      "ja": "3D"
+    },
+    "name": {
+      "en": "Tokyo Stroll",
+      "pt": "Tokyo Stroll",
+      "ja": "Tokyo Stroll"
+    },
+    "desc": {
+      "en": "Walk or drive through Sumida from Ryōgoku to Tokyo Skytree. Change the time and weather as you explore.",
+      "pt": "Caminhe ou dirija por Sumida, de Ryōgoku à Tokyo Skytree. Escolha o horário e o clima do passeio.",
+      "ja": "両国から東京スカイツリーまで、徒歩や車で墨田の街を散策。時刻や天気を自由に変えられます。"
+    }
+  },
+  {
     "id": "game-mercer-st",
     "href": "game/mercer-st/index.html",
     "icon": "../assets/icons/svg/game-mercer-st.svg",

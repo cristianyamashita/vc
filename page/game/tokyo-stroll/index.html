@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Tokyo Stroll</title>
+    <link rel="icon" href="../../assets/icons/ico/game-tokyo-stroll.ico" type="image/x-icon" />
+    <link rel="stylesheet" href="styles.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+    <script defer src="../serra-rail/models.js"></script>
+    <script defer src="../serra-rail/railway.js"></script>
+    <script defer src="../serra-rail/surfaces.js"></script>
+    <script defer src="../serra-rail/optics.js"></script>
+    <script defer src="../mercer-st/render.js"></script>
+    <script defer src="../mercer-st/people.js"></script>
+    <script defer src="../mercer-st/cars.js"></script>
+    <script defer src="district.js"></script>
+    <script defer src="geography.js"></script>
+    <script defer src="lens.js"></script>
+    <script defer src="materials.js"></script>
+    <script defer src="snow.js"></script>
+    <script defer src="lamps.js"></script>
+    <script defer src="light.js"></script>
+    <script defer src="retail.js"></script>
+    <script defer src="buildings.js"></script>
+    <script defer src="landmarks.js"></script>
+    <script defer src="windows.js"></script>
+    <script defer src="traffic.js"></script>
+    <script defer src="rail.js"></script>
+    <script defer src="fixtures.js"></script>
+    <script defer src="bridge.js"></script>
+    <script defer src="riverside.js"></script>
+    <script defer src="brastel.js"></script>
+    <script defer src="basudev.js"></script>
+    <script defer src="addresses.js"></script>
+    <script defer src="olinas.js"></script>
+    <script defer src="museum.js"></script>
+    <script defer src="facades.js"></script>
+    <script defer src="streets.js"></script>
+    <script defer src="taxi.js"></script>
+    <script defer src="driving.js"></script>
+    <script defer src="life.js"></script>
+    <script defer src="ui.js"></script>
+    <script defer src="shops.js"></script>
+    <script defer src="navigation.js"></script>
+    <script defer src="travel.js"></script>
+    <script defer src="map.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>
+        <img src="../../assets/icons/svg/game-tokyo-stroll.svg" width="18" height="18" alt="" /><span
+          >Tokyo Stroll</span
+        >
+      </h1>
+      <button id="map" data-tip="map"><i data-icon="map"></i><span data-t="map"></span></button>
+      <button id="camera" data-tip="camera" aria-pressed="false"><i data-icon="camera"></i><span data-t="third"></span></button>
+      <div class="right"></div>
+      <label class="clock"
+        ><i data-icon="time"></i><output for="hour" id="time">15:30</output>
+        <input type="range" id="hour" min="0" max="1430" step="10" value="930" data-tip="time" />
+      </label>
+      <label class="choice"
+        ><i id="weather-icon" data-icon="clear"></i>
+        <select id="weather" data-tip="weather">
+          <option value="clear" data-t="clear"></option>
+          <option value="rain" data-t="rain"></option>
+          <option value="heavy" data-t="heavy"></option>
+          <option value="snowing" data-t="snowing"></option>
+        </select>
+      </label>
+      <button id="full" data-tip="full"><i data-icon="full"></i></button>
+      <button id="help" data-tip="help">?</button>
+      <select id="lang-switcher" data-tip="language">
+        <option value="en">EN</option>
+        <option value="pt">PT</option>
+        <option value="ja">JA</option>
+      </select>
+      <button id="theme-switcher" data-tip="theme"></button>
+    </header>
+    <main>
+      <canvas id="world" tabindex="0" data-tip="scene"></canvas>
+      <div id="loading" role="status">Tokyo Stroll…</div>
+      <button id="goal" class="glass" data-tip="map"><i data-icon="arrow"></i><span></span><b></b></button>
+      <button id="locator" class="glass" data-tip="map">
+        <canvas id="mini" width="464" height="340"></canvas>
+        <span><i data-icon="pin"></i><b id="location"></b></span>
+      </button>
+      <button id="action" class="glass" hidden><kbd>E</kbd><i data-icon="car"></i><span></span></button>
+      <div id="speed" class="glass" hidden><b>0</b> km/h</div>
+      <div id="status" class="glass" role="status" hidden></div>
+      <div id="touch">
+        <button data-key="ArrowLeft" data-tip="left">◀</button>
+        <button data-key="ArrowRight" data-tip="right">▶</button>
+        <button data-key="ArrowDown" data-tip="back">▼</button>
+        <button data-key="ArrowUp" data-tip="go">▲</button>
+      </div>
+    </main>
+    <dialog id="atlas">
+      <form method="dialog">
+        <h2 data-t="mapTitle"></h2>
+        <button data-tip="close">×</button>
+      </form>
+      <div class="layout">
+        <div class="map-view">
+          <canvas id="plan" width="1080" height="1080" data-tip="mapTitle"></canvas>
+          <div id="zoom">
+            <button id="zoomOut" data-tip="zoomOut">−</button>
+            <button id="zoomIn" data-tip="zoomIn">+</button>
+          </div>
+          <span id="jumpHint" data-t="jumpHint"></span>
+        </div>
+        <section>
+          <div class="tabs">
+            <button id="destinations" aria-pressed="true" data-t="travel"></button>
+            <button id="directory" aria-pressed="false" data-t="directory"></button>
+          </div>
+          <label id="directions"><input type="checkbox" id="trace" /><strong data-t="trace"></strong></label>
+          <nav id="places"></nav>
+          <div id="shops" hidden>
+            <input type="search" id="query" autocomplete="off" data-tip="search" />
+            <select id="category" data-tip="directory">
+              <option value="" data-t="all"></option>
+              <option value="dining" data-t="dining"></option>
+              <option value="drinks" data-t="drinks"></option>
+              <option value="coffee" data-t="coffee"></option>
+              <option value="grocery" data-t="grocery"></option>
+              <option value="health" data-t="health"></option>
+              <option value="stay" data-t="stay"></option>
+              <option value="service" data-t="service"></option>
+              <option value="shop" data-t="shop"></option>
+            </select>
+            <output id="count"></output>
+            <div id="results"></div>
+            <div class="shop-actions">
+              <button id="directions-shop" data-t="navigate"></button>
+              <button id="visit" data-t="visit"></button>
+            </div>
+          </div>
+        </section>
+      </div>
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
+        >© OpenStreetMap contributors · ODbL</a
+      >
+      <a href="https://www.geospatial.jp/ckan/dataset/plateau-13107-sumida-ku-2025" target="_blank" rel="noopener"
+        >国土交通省 · PLATEAU 2025</a
+      >
+    </dialog>
+    <dialog id="guide">
+      <form method="dialog">
+        <h2 data-t="help"></h2>
+        <button data-tip="close">×</button>
+      </form>
+      <p data-t="intro"></p>
+      <dl>
+        <dt data-t="move"></dt>
+        <dd>W S · ↑ ↓</dd>
+        <dt data-t="steer"></dt>
+        <dd>A D · ← →</dd>
+        <dt data-t="look"></dt>
+        <dd data-t="drag"></dd>
+        <dt data-t="run"></dt>
+        <dd>Shift</dd>
+        <dt data-t="ride"></dt>
+        <dd>E</dd>
+        <dt data-t="brake"></dt>
+        <dd data-t="space"></dd>
+        <dt data-t="camera"></dt>
+        <dd>C</dd>
+        <dt data-t="map"></dt>
+        <dd>M</dd>
+        <dt data-t="reset"></dt>
+        <dd>R</dd>
+        <dt data-t="help"></dt>
+        <dd>?</dd>
+      </dl>
+      <p data-t="tips"></p>
+      <p data-t="lookup"></p>
+      <p data-t="source"></p>
+      <a href="https://www.geospatial.jp/ckan/dataset/plateau-13107-sumida-ku-2025" target="_blank" rel="noopener"
+        >国土交通省「3D都市モデル（Project PLATEAU）墨田区（2025年度）」を加工して作成</a
+      ><br />
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
+        >© OpenStreetMap contributors · ODbL</a
+      >
+      <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a>
+      <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a>
+      <a href="https://www.mybasket.co.jp/shop/" target="_blank" rel="noopener">まいばすけっと</a>
+    </dialog>
+  </body>
+</html>

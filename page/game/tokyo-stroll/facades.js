@@ -1,0 +1,300 @@
+// A local frame per street elevation. X runs from left to right as seen from
+// the pavement. Z points out of the building. Batches stay in world space for
+// the skyline lookup, fog and planar reflections.
+Tokyo.facades = (scene, light, windows, put) => {
+  const { T, Batch, vec, sin, cos, PI, random, distance } = Tokyo;
+  const stone = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
+  stone.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, light.uniforms, { grain: { value: light.concrete.map } });
+    s.vertexShader =
+      'varying vec3 xyz,axis;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nxyz=position;axis=abs(normal);');
+    s.fragmentShader =
+      'varying vec3 xyz,axis; uniform sampler2D grain; uniform float rain;\n' +
+      s.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+      #include <color_fragment>
+      vec2 uv=vec2(dot(xyz.xz,axis.zx),xyz.y);
+      vec2 tile=uv*vec2(10.,17.);
+      vec2 a=abs(fract(tile+.5)-.5)/max(fwidth(tile),vec2(.001));
+      vec2 b=abs(fract(uv*.48+.5)-.5)/max(fwidth(uv*.48),vec2(.001));
+      float joint=1.-smoothstep(.025,.95,min(a.x,a.y));
+      float seam=1.-smoothstep(.0,.85,min(b.x,b.y));
+      float wear=texture2D(grain,uv*.19).g;
+      joint*=1.-smoothstep(.28,.81,max(fwidth(tile.x),fwidth(tile.y)));
+      seam*=1.-smoothstep(.32,.95,max(fwidth(uv.x),fwidth(uv.y))*.48);
+      diffuseColor.rgb*=(.94+.34*wear-.2*joint-.17*seam)*(1.-rain*.12);
+    `,
+      );
+  };
+  const glass = new T.ShaderMaterial({
+    fog: true,
+    side: T.DoubleSide,
+    vertexColors: true,
+    uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), ...light.uniforms },
+    vertexShader: `
+      #include <fog_pars_vertex>
+      varying vec3 pos,face,tint;
+      varying vec2 panel;
+      varying float frosted;
+      void main(){
+        pos=position;face=normal;tint=color;
+        frosted=step(1.5,uv.x);
+        panel=uv-vec2(2.*frosted,0.);
+        vec4 mvPosition=modelViewMatrix*vec4(position,1.);
+        gl_Position=projectionMatrix*mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `
+      #include <fog_pars_fragment>
+      ${light.surfaces.city}
+      varying vec3 pos,face,tint;
+      varying vec2 panel;
+      varying float frosted;
+      uniform vec3 zenith,horizon;
+      uniform float night,sunset,rain;
+      void main(){
+        vec3 ray=normalize(pos-cameraPosition), N=normalize(face);
+        vec3 ref=reflect(ray,N);
+        vec3 sky=mix(horizon,zenith,smoothstep(.02,.89,ref.y));
+        vec3 view=skyline(pos+N*.23,ref,sky,night);
+        float fresnel=pow(1.-abs(dot(ray,N)),2.);
+        float seed=fract(tint.r*239.+tint.g*71.);
+        vec2 uv=panel+vec2(dot(ray,cross(N,vec3(0,1,0))),ray.y)*.29;
+        vec2 edge=min(panel,1.-panel);
+        float ao=smoothstep(.0,.067,min(edge.x,edge.y));
+        float blind=smoothstep(.0,.66,seed)*step(.54+seed*.31,panel.y);
+        float tube=step(.64,seed)*step(.86,uv.y)*step(uv.y,.891)*step(.16,uv.x)*step(uv.x,.85);
+        vec3 room=tint*(.35+.34*seed+.22*panel.y)+tube*.48;
+        room=mix(room,vec3(.335,.45,.53)*(.85+.1*cos(uv.y*216.)),blind*.65);
+        float lit=smoothstep(.4,.56,seed);
+        room=mix(room, (.006+lit*vec3(.71,.532,.33))*(.56+.52*uv.y+.1*cos(uv.x*19.)+tube),night);
+        vec3 rgb=mix(room,view,(.205+.38*fresnel+rain*.06)*(1.-night*.47));
+        // Diffused light passes through the privacy film across the entire
+        // shopfront. Upper transoms pick up the cooler ceiling fixtures.
+        if(frosted>.5){
+          float glow=.56+.26*panel.y+.09*sin(pos.z*4.5+ray.z*1.3)+.09*cos(pos.z*2.3);
+          vec3 backlight=mix(vec3(.43,.372,.287),vec3(.30,.381,.426),step(2.,pos.y));
+          rgb=mix(mix(tint*.63,backlight,night)*glow,view,.09+.13*fresnel);
+          // The wire reinforcement in the frosted glass fades out across the street.
+          float across=dot(pos,cross(N,vec3(0.,1.,0.)));
+          vec2 wire=(across+vec2(pos.y,-pos.y))*39.;
+          vec2 detail=abs(fract(wire+.5)-.5)/max(fwidth(wire),vec2(.001));
+          float grid=(1.-smoothstep(.0,.68,min(detail.x,detail.y)))*(1.-smoothstep(.22,.67,fwidth(wire.x)));
+          rgb*=1.-.25*grid;
+          if(pos.y>2.){
+            float pool=pow(max(0.,1.-abs(panel.x-.5)*1.94),2.)*panel.y;
+            rgb*=.68+.24*pool;
+            rgb+=night*vec3(.065,.094,.116)*pow(panel.y,4.);
+          }
+        }
+        gl_FragColor=vec4(rgb*(.74+.26*ao),1.);
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }`,
+  });
+  const art = document.createElement('canvas');
+  art.width = 2048;
+  art.height = 2048;
+  const ctx = art.getContext('2d');
+  const logoTexture = new T.CanvasTexture(art);
+  const food = new T.TextureLoader().load('./assets/basudev.webp');
+  function printed(map) {
+    map.colorSpace = T.SRGBColorSpace;
+    map.anisotropy = 8;
+    const m = new T.MeshLambertMaterial({
+      map,
+      emissiveMap: map,
+      emissive: 0x989898,
+      alphaTest: 0.36,
+      side: T.DoubleSide,
+    });
+    m.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, light.uniforms);
+      s.fragmentShader =
+        'uniform float night,sunset;\n' +
+        s.fragmentShader.replace(
+          '#include <emissivemap_fragment>',
+          '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=.48+night*2.05+sunset*.62;',
+        );
+    };
+    return m;
+  }
+  const ink = printed(logoTexture),
+    menu = printed(food);
+  const regions = {};
+  let ax = 0,
+    ay = 0,
+    row = 0;
+  function label(id, w, h, bg, paint) {
+    if (ax + w > 2048) {
+      ay += row + 5;
+      ax = row = 0;
+    }
+    if (ay + h > 2048) throw Error('Sign sheet full');
+    ctx.save();
+    ctx.translate(ax, ay);
+    ctx.beginPath();
+    ctx.rect(0, 0, w, h);
+    ctx.clip();
+    if (bg) {
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+    }
+    const write = (text, x, y, font, color, width = w) => {
+      ctx.font = font;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, y, width);
+    };
+    paint(ctx, write, w, h);
+    ctx.restore();
+    regions[id] = [ax / 2048, 1 - (ay + h) / 2048, (ax + w) / 2048, 1 - ay / 2048];
+    ax += w + 5;
+    row = Math.max(row, h);
+  }
+  const locations = [];
+  Tokyo.shopSigns = [];
+  function site(name, x, z, range = 470, material = light.snowpack.groundDetails) {
+    const group = new T.Group(),
+      solid = new Batch(),
+      tile = new Batch(),
+      panes = new Batch(),
+      signs = new Batch(),
+      foodArt = new Batch(),
+      bulbs = new Batch(),
+      shops = new Batch(),
+      pools = new Batch();
+    const rng = random(Math.abs(Math.round(x * 377 + z)));
+    group.name = name;
+    function side(x, z, yaw) {
+      const co = cos(yaw),
+        si = sin(yaw);
+      const at = (u, v) => ({ x: x + co * u + si * v, z: z - si * u + co * v });
+      function face(u, v, turn = 0) {
+        const q = at(u, v);
+        return side(q.x, q.z, yaw + turn);
+      }
+      function v3(u, y, v) {
+        const p = at(u, v);
+        return vec(p.x, y, p.z);
+      }
+      function box(u, y, v, w, h, d, c, b = solid, roll = 0) {
+        const p = at(u, v);
+        b.box(p.x, y, p.z, w, h, d, c, yaw, roll);
+      }
+      function beam(a, b, r, c, n = 6, top = 1) {
+        solid.rod(v3(...a), v3(...b), r, c, n, top);
+      }
+      function rect(b, u, y, v, w, h, col, [l, bot, r, t] = [0, 0, 1, 1]) {
+        const left = u - w / 2,
+          right = u + w / 2,
+          low = y - h / 2,
+          high = y + h / 2;
+        b.quad(v3(left, low, v), v3(right, low, v), v3(right, high, v), v3(left, high, v), col);
+        (b.uv ??= []).push(l, bot, r, bot, r, t, l, t);
+      }
+      function pane(u, y, v, w, h, col = 0x7391a3, frosted = false) {
+        const c = new T.Color(col).multiplyScalar(0.86 + rng() * 0.21);
+        // A second UV interval selects the privacy film in the same draw call.
+        rect(panes, u, y, v, w, h, c, frosted ? [2, 0, 3, 1] : undefined);
+      }
+      function sign(id, u, y, v, w, h) {
+        rect(signs, u, y, v, w, h, 0xffffff, regions[id]);
+      }
+      function print(top, u, y, v, w, h) {
+        rect(foodArt, u, y, v, w, h, 0xffffff, top ? [0.002, 0.662, 0.998, 0.998] : [0.002, 0.002, 0.998, 0.656]);
+      }
+      function window(u, y, v, w, h, n = 3, col = 0x7092a6, trim = 0x31393e, frosted = false) {
+        box(u, y, v, w + 0.105, h + 0.12, 0.09, trim);
+        for (let i = 0; i < n; i++) {
+          const a = u + w * ((i + 0.5) / n - 0.5);
+          pane(a, y, v + 0.052, w / n - 0.047, h, col, frosted);
+        }
+        box(u, y - h / 2 - 0.063, v + 0.043, w + 0.12, 0.047, 0.145, trim);
+      }
+      function shop(u, v, span, category, name = '', times = {}) {
+        windows.windowPane(shops, pools, { front: at(u, v), normal: PI - yaw, span, category, name, ...times });
+      }
+      function bush(u, v, h, r, base = 0.13) {
+        Tokyo.obstacle(at(u, v), r * 0.7);
+        beam([u, base, v], [u, base + h * 0.81, v], r * 0.1, 0x705235);
+        const p = at(u, v);
+        put(p, 'shrubs', { ...p, h, r, base });
+      }
+      function rail(u, v, w, colour = 0x285746) {
+        for (let i = 0; i <= w; i += 2) {
+          beam([u + i, 0.14, v], [u + i, 0.94, v], 0.045, colour);
+          Tokyo.obstacle(at(u + i, v), 0.065);
+          if (i === w) break;
+          for (const y of [0.31, 0.89]) beam([u + i, y, v], [u + i + 2, y, v], 0.036, colour);
+          for (let k = 0; k < 8; k++) {
+            const a = (k * PI) / 8,
+              b = ((k + 1) * PI) / 8;
+            beam(
+              [u + i + 1 - 0.9 * cos(a), 0.31 + 0.51 * sin(a), v],
+              [u + i + 1 - 0.9 * cos(b), 0.31 + 0.51 * sin(b), v],
+              0.024,
+              colour,
+              5,
+            );
+          }
+        }
+      }
+      function tree(u, v, size, details) {
+        const p = at(u, v);
+        put(p, 'trees', { ...p, size, ...details });
+      }
+      function footprint(u, v, w, d, h) {
+        Tokyo.footprint(
+          [at(u - w / 2, v - d / 2), at(u + w / 2, v - d / 2), at(u + w / 2, v + d / 2), at(u - w / 2, v + d / 2)],
+          h,
+        );
+      }
+      return { at, face, box, beam, pane, window, print, sign, shop, bush, rail, tree, rect, v3, footprint };
+    }
+    function finish(extra, clickable = []) {
+      if (extra) group.add(extra);
+      const shop = Tokyo.stores.find((s) => s.model === name.toLowerCase());
+      for (const [b, m] of [
+        [solid, material],
+        [tile, stone],
+        [panes, glass],
+        [signs, ink],
+        [foodArt, menu],
+        [bulbs, light.light],
+      ]) {
+        if (!b.vertices.length) continue;
+        const mesh = b.mesh(m);
+        if (b.uv) mesh.geometry.setAttribute('uv', new T.Float32BufferAttribute(b.uv, 2));
+        if (b === signs || b === foodArt || b === bulbs || b === panes) mesh.castShadow = false;
+        if (b === signs || b === foodArt) clickable.push(mesh);
+        group.add(mesh);
+      }
+      if (shop)
+        for (const mesh of clickable) {
+          mesh.userData.shop = shop;
+          Tokyo.shopSigns.push(mesh);
+        }
+      windows.finish(group, shops, pools);
+      scene.add(group);
+      locations.push({ x, z, group, range });
+    }
+    return { side, solid, tile, bulbs, finish, rng };
+  }
+  const kit = { site, label, PI, put, light, food };
+  Tokyo.brastel(kit);
+  Tokyo.castalia(kit);
+  Tokyo.basudev(kit);
+  Tokyo.olinas(kit);
+  Tokyo.kinshi(kit, light);
+  Tokyo.bridge.build(kit, light);
+  Tokyo.riverside(kit);
+  Tokyo.museum.build(kit);
+  logoTexture.needsUpdate = true;
+  return (p) => {
+    for (const place of locations) place.group.visible = distance(place, p) < place.range;
+  };
+};

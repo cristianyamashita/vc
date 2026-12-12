@@ -1,0 +1,113 @@
+// Fit a free jump to the actual available ground. Stream the destination
+// before testing furniture, since trees and posts are made on demand.
+Tokyo.landing = function (target, view, prepare) {
+  const { offset, clamp, walkable, border, east, distance, bearing, cos, sin } = Tokyo;
+  const center = { x: clamp(target.x, -border + 1, east - 1), z: clamp(target.z, 1 - border, border - 1) };
+  prepare?.(center);
+  let p;
+  for (let d = 0; !p && d <= 210; d += d < 12 ? 0.55 : 1.7) {
+    const count = Math.max(1, Math.ceil(d * 4));
+    for (let j = 0; j < count; j++) {
+      const q = offset(center, (j * 2 * Math.PI) / count, d);
+      if (!walkable(q, 0.45)) continue;
+      if (d > 0 && !walkable(offset(q, bearing(center, q), 0.75), 0.32)) continue;
+      p = q;
+      break;
+    }
+  }
+  if (!p) return;
+  // Find parking separately, so park paths and riverbanks are also reachable.
+  let best = Infinity,
+    parking,
+    angle;
+  for (const route of Tokyo.routes) {
+    if (route.w < 5) continue;
+    for (const r of route.segs) {
+      const s = clamp((p.x - r.a.x) * sin(r.angle) - (p.z - r.a.z) * cos(r.angle), 0, r.len);
+      if (distance(p, offset(r.a, r.angle, s)) > best + 5) continue;
+      for (const step of [0, 4, -4, 9, -9]) {
+        for (const side of [0, -1, 1]) {
+          const a = offset(r.a, r.angle, s + step, side * (r.w / 2 - 1.45)),
+            d = distance(a, p);
+          if (d < 3.1 || d >= best) continue;
+          if (
+            ![-1.6, 0, 1.6].every((k) => {
+              const pos = offset(a, r.angle, k);
+              return !Tokyo.floor(pos) && !Tokyo.blocked(pos, 1);
+            })
+          )
+            continue;
+          best = d;
+          parking = a;
+          angle = r.angle;
+        }
+      }
+    }
+  }
+  if (!parking) return;
+  const lookAt = distance(center, p) > 1 ? center : offset(p, view, 5);
+  return {
+    ...p,
+    upper: Tokyo.bridge.elevated(p, angle),
+    key: 'custom',
+    parking,
+    angle,
+    lookAt,
+    point: center,
+    pitch: 0.05,
+  };
+};
+
+// Keep the last pose, not the destination marker. A link can stay in the URL
+// long after the player has walked, driven or jumped somewhere else.
+Tokyo.position = (() => {
+  const key = 'vc.tokyoStroll.position.v1';
+  const pose = ({ x, z, angle, upper }) => ({ x, z, angle, upper: !!upper });
+  function save({ player, cars }, firstPerson) {
+    const { view, pitch, car } = player;
+    const state = { ...pose(player), view, pitch, firstPerson, driving: !!car, hash: location.hash };
+    // Keep the car within reach after getting out, too.
+    const vehicle = car || cars.find((c) => c.parked && c.g.visible && Tokyo.distance(player, c) < 5.6);
+    if (vehicle) {
+      state.vehicle = { ...pose(vehicle), id: cars.indexOf(vehicle) };
+    }
+    try {
+      localStorage.setItem(key, JSON.stringify(state));
+    } catch {
+      // Storage may be unavailable for a local file or a private window.
+    }
+  }
+  function load({ cars }, stream) {
+    // A newly opened landmark link always wins over a previous visit.
+    if (location.hash && performance.getEntriesByType('navigation')[0]?.type !== 'reload') return;
+    let state;
+    try {
+      state = JSON.parse(localStorage.getItem(key));
+    } catch {
+      return;
+    }
+    if (!state || (location.hash && state.hash !== location.hash)) return;
+    const { view, pitch, firstPerson, driving, vehicle } = state;
+    const valid = (p) => p && [p.x, p.z, p.angle].every(Number.isFinite) && !Tokyo.blocked(p);
+    if (!valid(state) || !Number.isFinite(view) || !Number.isFinite(pitch)) return;
+    stream(state);
+    const place = {
+      ...pose(state),
+      view,
+      pitch: Tokyo.clamp(pitch, -0.91, 1.42),
+      firstPerson: firstPerson === true,
+    };
+    if (
+      valid(vehicle) &&
+      Number.isInteger(vehicle.id) &&
+      cars[vehicle.id] &&
+      Tokyo.distance(state, vehicle) < 5.6
+    ) {
+      place.vehicle = { ...pose(vehicle), id: vehicle.id };
+      place.driving = driving === true;
+    }
+    if (!place.driving && !Tokyo.walkable(place)) return Tokyo.landing(place, view);
+    return place;
+  }
+  return { save, load };
+})();

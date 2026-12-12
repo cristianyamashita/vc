@@ -41,6 +41,8 @@ SKIP_HOSTS = {
     "www.youtube.com",
     "youtube.com",
     "www.youtube-nocookie.com",
+    "www.geospatial.jp",  # PLATEAU data credit.
+    "www.openstreetmap.org",  # Attribution, not a runtime map service.
     "www.googletagmanager.com",
     "www.google.com",
     "www.google-analytics.com",
@@ -271,6 +273,8 @@ def seed_globs(buckets: dict[str, set[str]]) -> None:
         "game/**/audio/*.mp3",
         # Postcard pictures and thumbnails are selected by destination id.
         "game/postcards/art/*.webp",
+        # These WebGL maps are loaded through Three.js on HTTP.
+        "game/tokyo-stroll/assets/*.webp",
         # Same reason: a game that keeps its content as data builds these
         # paths from an index at runtime, so the scanner never sees them.
         "game/**/models/*.glb",

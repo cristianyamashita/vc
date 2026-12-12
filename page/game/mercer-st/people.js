@@ -1,5 +1,5 @@
 // Local +X is forward. The pivot for each limb is the joint, in metres.
-Mercer.pedestrians = function (seats) {
+Mercer.pedestrians = function (seats, independent = false) {
   const { T, Batch, street, subway, chrome, glow, PI, tokyo } = Mercer;
   const tau = 2 * PI,
     ink = 0x211e23,
@@ -39,7 +39,7 @@ Mercer.pedestrians = function (seats) {
       b.surface(n, 1, (u, v) => [x + rx * Math.sin(tau * u) * v, y, z + rz * Math.cos(tau * u) * v], color, 0, '', j !== 0);
     }
   }
-  function head(parent, id, skin, hair) {
+  function head(parent, id, skin, hair, hatColor) {
     const b = new Batch(),
       cut = id % 7;
     form(
@@ -101,7 +101,7 @@ Mercer.pedestrians = function (seats) {
       b.ball(-0.118, 0.067, 0, 0.067, 0.057, 0.058, hair);
       b.ball(-0.16, -0.037, 0, 0.052, 0.137, 0.054, hair, 0, -0.24);
     } else if (cut === 1 || cut === 6) {
-      const hat = cut === 1 ? 0x773735 : 0x243853;
+      const hat = hatColor ?? (cut === 1 ? 0x773735 : 0x243853);
       b.ball(-0.007, 0.094, 0, 0.128, 0.105, 0.127, hat);
       b.cylinder(-0.007, 0.066, 0, 0.134, 0.045, hat, 0, 0.966, 20);
       if (cut === 6) b.ball(0.105, 0.056, 0, 0.114, 0.017, 0.108, hat);
@@ -149,7 +149,7 @@ Mercer.pedestrians = function (seats) {
     b.cylinder(0.203, 1.153, 0.226, 0.014, 0.14, ink);
     return b.build(parent);
   }
-  function person(parent, x, y, z, speed, angle, id, seated = false) {
+  function person(parent, x, y, z, speed, angle, id, seated = false, outfit) {
     const root = new T.Group();
     root.name = seated ? 'passenger' : 'pedestrian';
     parent.add(root);
@@ -157,7 +157,7 @@ Mercer.pedestrians = function (seats) {
     root.scale.setScalar(scale);
     root.position.set(x, y, z);
     root.rotation.y = angle;
-    const [coat, pants, accent] = outfits[id % outfits.length],
+    const [coat, pants, accent, shoes = ink] = outfit ?? outfits[id % outfits.length],
       skin = faces[(id * 3) % 7],
       hair = hairColors[(id * 5) % 7];
     const hasUmbrella = parent === street && id % 4 === 0,
@@ -228,7 +228,7 @@ Mercer.pedestrians = function (seats) {
         );
       }
       b.ball(-0.154, 0.283, 0, 0.113, 0.225, 0.18, 0x392d2a);
-      b.box(-0.23, 0.218, 0, 0.093, 0.168, 0.263, 0x86513c);
+      b.box(-0.23, 0.218, 0, 0.093, 0.168, 0.263, outfit ? accent : 0x86513c);
       b.box(-0.277, 0.275, 0, 0.012, 0.014, 0.253, brass);
     }
     if (scarf) {
@@ -258,8 +258,8 @@ Mercer.pedestrians = function (seats) {
       return;
     }
     const torso = b.build(root, 0, 0.91, 0);
-    const face = head(torso, id, skin, hair);
-    const parasol = hasUmbrella ? umbrella(torso, [0xa22825, 0x263356, 0xcd924c][(id / 4) % 3]) : null;
+    const face = head(torso, id, skin, hair, outfit ? accent : undefined);
+    const parasol = hasUmbrella ? umbrella(torso, outfit ? accent : [0xa22825, 0x263356, 0xcd924c][(id / 4) % 3]) : null;
     const shadow = new Batch();
     shadow.shade(0, 0, 0, 1.1, 0.61, 0.83);
     if (parent === street) shadow.shade(0, 0.002, 0.43 * Math.cos(angle), 0.6, 1.89, 0.38);
@@ -304,7 +304,7 @@ Mercer.pedestrians = function (seats) {
           [0.007, 0.082, 0.062],
           [0.039, 0.064, 0.053],
         ],
-        ink,
+        shoes,
       );
       foot.box(0.049, -0.082, 0, 0.225, 0.024, 0.108, id % 3 === 1 ? 0xb59d85 : 0x19151b);
       foot.bar([0.064, 0.007, -0.041], [0.064, 0.007, 0.041], 0.007, 0x897363);
@@ -367,14 +367,12 @@ Mercer.pedestrians = function (seats) {
       limbs.push({ s, hip, knee, ankle, shoulder, elbow, bag });
     }
     const stride = 1.24 * scale;
-    people.push((t, weather) => {
-      const walking = !!speed;
-      const travel = t * Math.abs(speed);
+    function animate(t, weather, travel = t * Math.abs(speed), walking = !!speed) {
       const time = t * 0.91 + id * 2.2;
       const phase = travel / stride + id * 0.149;
       const sway = Math.sin(phase * tau);
       const hipHeight = walking ? 0.911 - 0.032 * Math.cos((phase - 0.023) * tau * 2) : 0.947;
-      if (walking) {
+      if (walking && !independent) {
         if (parent === street) walkBlock(root, x, speed * t, z, speed > 0);
         else root.position.x = T.MathUtils.euclideanModulo(x + speed * t + 23.45, 46.9) - 23.45;
       }
@@ -407,7 +405,9 @@ Mercer.pedestrians = function (seats) {
           elbow.rotation.z = 1.86;
         }
       }
-    });
+    }
+    if (independent) return { root, animate };
+    people.push(animate);
   }
   function walkBlock(g, start, travel, z, east) {
     // Continue around the actual corner, along the far pavement.
@@ -436,6 +436,8 @@ Mercer.pedestrians = function (seats) {
     const slope = Math.sign(x + 11.1) * Math.sin(PI * T.MathUtils.clamp((Math.abs(x + 11.1) - 1.58) / 0.83, 0, 1));
     g.rotation.y = (east ? 0 : PI) + a + slope * (east ? 0.46 : 0.79);
   }
+  // A free-roaming scene supplies its own positions and stride distances.
+  if (independent) return (id, outfit) => person(street, 0, 0, 0, 1, 0, id, false, outfit);
   if (tokyo) {
     for (let j = 0; j < 9; j++) person(street, -20.8 + j * 4.82, 0.153, j % 2 ? 1.62 : 0.92, j % 2 ? 1.08 : -1.17, 0, j + 1);
     return (t, weather) => people.forEach((move) => move(t, weather));
