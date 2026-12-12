@@ -17,6 +17,9 @@ Serra.editor = (app) => {
   let route = 0,
     street = 0,
     selected = -1,
+    sidingIndex = -1,
+    sidingHandle = -1,
+    sidingPreview = null,
     angle = 0,
     size = 1,
     placing = false,
@@ -30,6 +33,9 @@ Serra.editor = (app) => {
   const biomes = ['meadow', 'snow', 'desert', 'coast'];
   function cancel() {
     drag = cursor = null;
+    sidingIndex = sidingHandle = -1;
+    sidingPreview = null;
+    canvas.classList.remove('grabSiding');
     selected = -1;
     placing = false;
     invalidate();
@@ -230,6 +236,156 @@ Serra.editor = (app) => {
         if (mode !== 'cut') l.structures.push({ track, at, length, kind: mode });
       });
     };
+  // A siding's start is measured along the parent loop. Keep the preview
+  // separate from the layout so a drag creates just one undo step.
+  const chosenSiding = () => app.layout.sidings[sidingIndex];
+  const currentBranch = () => track().branches.find((b) => b.config === chosenSiding());
+  function selectSiding(index) {
+    selected = sidingHandle = -1;
+    placing = false;
+    sidingIndex = index;
+    sidingPreview = null;
+    route = chosenSiding().track;
+    tab = 'track';
+    refresh();
+    $('sidingTools').scrollIntoView({
+      block: $('sidingTools').offsetHeight > $('editBody').clientHeight ? 'start' : 'center',
+    });
+  }
+  function removeSiding(index) {
+    cancel();
+    if (!edit((l) => l.sidings.splice(index, 1))) refresh();
+  }
+  function showStart(at) {
+    const metres = Math.min(Number($('sidingAt').max), Math.round(at * track().length));
+    $('sidingAt').value = $('sidingMetres').value = metres;
+    const el = $('sidingAt');
+    el.style.setProperty('--pct', (100 * metres) / Number(el.max) + '%');
+  }
+  function showPath(branch) {
+    $('sidingPoints').textContent = branch.nodes.length + ' ' + t(branch.nodes.length === 1 ? 'point' : 'points');
+    $('sidingDistance').value = metres(branch.distance);
+  }
+  function sidingView() {
+    const s = chosenSiding();
+    $('sidingTools').classList.toggle('editing', !!s);
+    $('sidingTools').classList.toggle('blocked', !!sidingPreview?.blocked);
+    $('sidingPosition').hidden = !s;
+    const spur = s?.spur ?? $('junction').value === 'spur';
+    $('length').max = Math.max(80, Math.floor(track().length) - (spur ? 98 : 45));
+    $('length').step = s ? '1' : '5';
+    if (s) {
+      $('sidingNumber').textContent = t('editSiding') + ' S' + (sidingIndex + 1);
+      showPath(currentBranch());
+      $('addSidingPoint').classList.toggle('active', placing === 'point');
+      $('addSidingPoint').setAttribute('aria-pressed', String(placing === 'point'));
+      $('dropSidingPoint').disabled = sidingHandle < 0;
+      $('resetSiding').disabled = !s.nodes && !s.tip;
+      $('sidingAt').max = $('sidingMetres').max = Math.ceil(track().length) - 1;
+      showStart(s.at);
+      $('junction').value = s.spur ? 'spur' : 'loop';
+      $('side').value = s.side;
+      $('length').value = s.length;
+    }
+    rangeLabel($('length'));
+    $('place').classList.toggle('active', placing === 'siding');
+    $('place').querySelector('span').textContent = t(placing === 'siding' ? 'pickTrack' : s ? 'addSiding' : 'place');
+  }
+  // Carry the edited shape with its switches when sliding, stretching
+  // or mirroring the entire siding. Direct point edits use map coordinates.
+  function sidingPatch(patch) {
+    const old = chosenSiding();
+    if (!old.nodes || !('at' in patch || 'side' in patch || 'length' in patch)) return patch;
+    const next = { ...old, ...patch },
+      line = track();
+    function frame(s, fraction) {
+      const d = s.at * line.length + line.sign * fraction * s.length;
+      const dir = line
+        .point(d + 1)
+        .sub(line.point(d - 1))
+        .setY(0)
+        .normalize();
+      return { p: line.point(d), dir, side: vec(-dir.z, 0, dir.x).multiplyScalar(s.side) };
+    }
+    function moveNode([x, z], fraction) {
+      const a = frame(old, fraction),
+        b = frame(next, fraction);
+      const delta = vec(x, 0, z).sub(a.p);
+      const p = b.p.addScaledVector(b.dir, delta.dot(a.dir)).addScaledVector(b.side, delta.dot(a.side));
+      return [p.x, p.z];
+    }
+    const nodes = old.nodes.map((node, i) => moveNode(node, (i + 1) / (old.nodes.length + 1)));
+    return { ...patch, nodes, tip: old.tip && moveNode(old.tip, 1) };
+  }
+  function previewSiding(patch, offTrack = false, handle = -1) {
+    const config = { ...chosenSiding(), ...sidingPatch(patch) };
+    const branch = Serra.siding(track(), config);
+    const branches = track().branches.map((b) => (b.config === chosenSiding() ? branch : b));
+    const lines = app.lines.map((l) => (l === track() ? { ...l, branches } : l));
+    const blocked = offTrack || Serra.conflicts(lines);
+    sidingPreview = { branch, blocked, patch, handle };
+    showPath(branch);
+    $('sidingTools').classList.toggle('blocked', blocked);
+    invalidate();
+  }
+  function changeSiding(patch, handle = -1) {
+    sidingPreview = null;
+    const old = sidingHandle;
+    sidingHandle = handle;
+    if (chosenSiding() && Object.entries(patch).some(([k, v]) => chosenSiding()[k] !== v)) {
+      if (edit((l) => Object.assign(l.sidings[sidingIndex], sidingPatch(patch)))) return;
+      sidingHandle = old;
+    }
+    sidingView();
+    invalidate();
+  }
+  $('addSidingPoint').onclick = () => {
+    placing = placing === 'point' ? false : 'point';
+    sidingHandle = -1;
+    sidingPreview = null;
+    refresh();
+  };
+  $('dropSidingPoint').onclick = () => {
+    const nodes = currentBranch().nodes.slice();
+    nodes.splice(sidingHandle, 1);
+    changeSiding({ nodes });
+  };
+  $('resetSiding').onclick = () => {
+    placing = false;
+    changeSiding({ nodes: undefined, tip: undefined });
+  };
+  $('endSiding').onclick = () => {
+    cancel();
+    refresh();
+  };
+  $('sidingAt').oninput = (e) => {
+    const at = Number(e.target.value) / track().length;
+    showStart(at);
+    previewSiding({ at });
+  };
+  for (const id of ['sidingAt', 'sidingMetres'])
+    $(id).onchange = (e) => {
+      const el = e.target;
+      if (!el.value || !el.validity.valid) {
+        sidingView();
+        return;
+      }
+      changeSiding({ at: Number(el.value) / track().length });
+    };
+  $('sidingMetres').onkeydown = (e) => {
+    if (e.key === 'Escape') sidingView();
+    if (e.key === 'Enter' || e.key === 'Escape') e.target.blur();
+  };
+  $('junction').onchange = (e) => {
+    if (chosenSiding()) changeSiding({ spur: e.target.value === 'spur', tip: undefined });
+    else sidingView();
+  };
+  $('side').onchange = (e) => {
+    if (chosenSiding()) changeSiding({ side: Number(e.target.value) });
+  };
+  $('length').onchange = (e) => {
+    if (chosenSiding()) changeSiding({ length: Math.round(e.target.value) });
+  };
   function tracksView() {
     $('trackSettings').hidden = !!draft;
     if (draft) {
@@ -315,17 +471,22 @@ Serra.editor = (app) => {
       if (s.track !== route) return;
       const row = document.createElement('div');
       row.className = 'row';
+      const pick = button(row, s.spur ? 'spur' : 'passing', () => selectSiding(i));
+      pick.classList.add('pickSiding');
+      pick.classList.toggle('active', i === sidingIndex);
+      pick.setAttribute('aria-pressed', String(i === sidingIndex));
       const num = document.createElement('b');
       num.textContent = 'S' + (i + 1);
-      const label = document.createElement('span');
-      label.textContent = t(s.spur ? 'spur' : 'passing') + ' · ' + s.length + ' m';
-      row.append(num, label);
-      const b = button(row, '', () => edit((l) => l.sidings.splice(i, 1)), 'delete');
+      const size = document.createElement('small');
+      size.textContent = Math.round(track().branches.find((b) => b.config === s).distance) + ' m';
+      pick.prepend(num);
+      pick.append(size);
+      tip(pick, t('editSiding') + ' ' + num.textContent);
+      const b = button(row, '', () => removeSiding(i), 'delete');
       tip(b, t('delete') + ' S' + (i + 1));
       $('sidings').append(row);
     });
-    $('place').classList.toggle('active', placing === 'siding');
-    $('place').querySelector('span').textContent = t(placing === 'siding' ? 'pickTrack' : 'place');
+    sidingView();
     $('assignments').replaceChildren();
     Serra.fleet.forEach((tr, i) => {
       const label = document.createElement('label');
@@ -544,7 +705,13 @@ Serra.editor = (app) => {
         return true;
       });
       if (Serra.conflicts(lines)) {
-        toast(copy.structures.some((s) => s.kind !== 'bridge') ? 'hillConflict' : 'crossing');
+        toast(
+          chosenSiding() && copy.sidings[sidingIndex]?.nodes
+            ? 'sidingPathError'
+            : copy.structures.some((s) => s.kind !== 'bridge')
+              ? 'hillConflict'
+              : 'crossing'
+        );
         return false;
       }
     }
@@ -596,6 +763,12 @@ Serra.editor = (app) => {
     if (undo.length > 45) undo.shift();
     redo.length = 0;
     selected = keep;
+    if (
+      copy.sidings.length !== app.layout.sidings.length ||
+      importRecords ||
+      copy.sidings[sidingIndex]?.track !== route
+    )
+      sidingIndex = -1;
     app.apply(copy);
     return true;
   }
@@ -653,33 +826,40 @@ Serra.editor = (app) => {
     ['addLink', 'link'],
   ]) {
     $(id).onclick = () => {
-      placing = placing === action ? false : action;
-      selected = -1;
+      const enable = placing !== action;
+      cancel();
+      placing = enable && action;
       if (placing) toast('pickTrack');
       refresh();
     };
   }
   $('addRoad').onclick = () => {
-    placing = placing === 'road' ? false : 'road';
-    selected = -1;
+    const enable = placing !== 'road';
+    cancel();
+    placing = enable && 'road';
     if (placing) toast('pickTrack');
     refresh();
   };
   $('addSpan').onclick = () => {
-    placing = placing === 'span' ? false : 'span';
-    selected = -1;
+    const enable = placing !== 'span';
+    cancel();
+    placing = enable && 'span';
     if (placing) toast('pickTrack');
     refresh();
   };
   $('density').oninput = (e) => app.fill(e.target);
   $('density').onchange = (e) => edit((l) => (l.density = Number(e.target.value)));
+  function rangeLabel(el) {
+    el.style.setProperty('--pct', (100 * (el.value - el.min)) / (el.max - el.min) + '%');
+    el.previousElementSibling.value = el.value + ' m';
+  }
   for (const id of ['radius', 'length', 'spanLength']) {
     const el = $(id);
     el.oninput = () => {
-      el.style.setProperty('--pct', (100 * (el.value - el.min)) / (el.max - el.min) + '%');
-      el.previousElementSibling.value = el.value + ' m';
+      rangeLabel(el);
+      if (id === 'length' && chosenSiding()) previewSiding({ length: Number(el.value) });
     };
-    el.oninput();
+    rangeLabel(el);
   }
   $('route').onchange = (e) => {
     route = Number(e.target.value);
@@ -755,14 +935,17 @@ Serra.editor = (app) => {
   };
   for (const id of ['wires', 'signals']) $(id).onchange = (e) => edit((l) => (l[id] = e.target.checked));
   $('place').onclick = () => {
-    placing = placing === 'siding' ? false : 'siding';
-    selected = -1;
+    const enable = placing !== 'siding';
+    cancel();
+    placing = enable && 'siding';
     refresh();
   };
   $('restore').onclick = () => {
     if (confirm(t('confirm')))
       edit((l) => {
-        const original = Serra.initial(app.baseId());
+        const start = store.copies[store.id]?.starter;
+        const original = start ? Serra.newLayout(start) : Serra.initial(app.baseId());
+        delete l.flat;
         delete l.biome;
         delete l.fuji;
         Object.assign(l, original);
@@ -793,6 +976,7 @@ Serra.editor = (app) => {
               'pilots',
               'scores',
               'fuji',
+              'flat',
               'nodes',
               'extra',
               'sidings',
@@ -822,12 +1006,25 @@ Serra.editor = (app) => {
       toast('bad');
     }
   };
-  $('copy').onclick = () => {
-    if (Object.keys(store.copies).length >= 20) return toast('limit');
-    $('layoutName').value = app.sceneName(store.id).slice(0, 31) + ' ' + (Object.keys(store.copies).length + 1);
+  function sceneDialog(fresh) {
+    const count = Object.keys(store.copies).length;
+    if (count >= 20) return toast('limit');
+    $('sceneTitle').textContent = t(fresh ? 'newSceneTitle' : 'copy');
+    $('saveScene').textContent = t(fresh ? 'create' : 'save');
+    $('sceneOptions').hidden = !fresh;
+    if (fresh) {
+      $('sceneSize').replaceChildren(...Array.from($('extent').options, (o) => new Option(o.text, o.value)));
+      $('sceneBiome').replaceChildren(...biomes.map((key, i) => new Option(t(key), i)));
+    }
+    const prefix = fresh ? t('newSceneTitle') : app.sceneName(store.id).slice(0, 31);
+    let n = count + 1;
+    const names = new Set(Object.values(store.copies).map((c) => c.name));
+    while (names.has(prefix + ' ' + n)) n++;
+    $('layoutName').value = prefix + ' ' + n;
     $('copyDialog').showModal();
     $('layoutName').select();
-  };
+  }
+  $('copy').onclick = () => sceneDialog(false);
   $('cancelCopy').onclick = () => $('copyDialog').close();
   $('copyForm').onsubmit = (e) => {
     e.preventDefault();
@@ -836,8 +1033,12 @@ Serra.editor = (app) => {
     let id = 3;
     while (store.copies[id]) id++;
     const old = store.id;
-    store.copies[id] = { name, base: app.baseId() };
-    store.lines[id] = structuredClone(app.layout);
+    const fresh = !$('sceneOptions').hidden;
+    const starter = fresh
+      ? { extent: Number($('sceneSize').value), biome: Number($('sceneBiome').value) }
+      : store.copies[old]?.starter;
+    store.copies[id] = { name, base: fresh ? 0 : app.baseId(), starter };
+    store.lines[id] = fresh ? Serra.newLayout(starter) : structuredClone(app.layout);
     store.id = id;
     $('copyDialog').close();
     if (!app.save()) {
@@ -847,6 +1048,11 @@ Serra.editor = (app) => {
       return;
     }
     app.changeScene(id);
+    if (fresh) {
+      folded = false;
+      app.build();
+      open('track');
+    }
   };
   $('dropCopy').onclick = () => {
     if (!store.copies[store.id] || !confirm(t('confirmCopy'))) return;
@@ -857,7 +1063,7 @@ Serra.editor = (app) => {
     app.save();
   };
   function key(e) {
-    if (e.target === $('stopName')) return true;
+    if (e.target === $('stopName') || e.target === $('sidingMetres')) return true;
     const k = e.key.toLowerCase();
     if (e.ctrlKey || e.metaKey) {
       if (!['y', 'z'].includes(k)) return false;
@@ -877,8 +1083,12 @@ Serra.editor = (app) => {
       $('finish').click();
       return true;
     }
-    if (['delete', 'backspace'].includes(k) && selected >= 0) {
-      $('delete').click();
+    if (['delete', 'backspace'].includes(k) && (selected >= 0 || chosenSiding())) {
+      e.preventDefault();
+      if (placing === 'point') $('addSidingPoint').click();
+      else if (chosenSiding() && sidingHandle >= 0) $('dropSidingPoint').click();
+      else if (chosenSiding()) removeSiding(sidingIndex);
+      else $('delete').click();
       return true;
     }
     if (k === 'q' || k === 'e') {
@@ -944,6 +1154,84 @@ Serra.editor = (app) => {
     const at = index / (track().path.length - 1);
     return { at: at === 1 ? 0 : at, point: track().path[index] };
   }
+  const railSpot = (p) => project(p.x, p.z, p.y);
+  function sidingPin(b, active) {
+    const p = railSpot(b.path[Math.floor(b.path.length / 2)]);
+    // Offset the badge while editing so even a handle at the midpoint
+    // can be grabbed without dragging the entire turnout.
+    if (active) {
+      const toolbar = $('zoom');
+      const edge = p.x + 14 > toolbar.offsetLeft ? toolbar.offsetTop + toolbar.offsetHeight : 0;
+      p.y += p.y > edge + 42 ? -28 : 28;
+    }
+    return p;
+  }
+  const handlePin = (b, i) => project(...b.nodes[i], b.path[b.handles[i]].y);
+  function hitSiding(p) {
+    if (!p || draft || placing || (tab !== 'track' && tab !== 'select')) return null;
+    const lines = tab === 'track' ? [track()] : app.lines;
+    const current = chosenSiding() && currentBranch();
+    if (current) {
+      const handle = current.nodes.findIndex((_, i) => distance(p, handlePin(current, i)) < 10);
+      if (handle >= 0) return { branch: current, handle };
+      if (distance(p, railSpot(current.path[0])) < 9) return { branch: current };
+      if (distance(p, railSpot(current.path.at(-1))) < 9) return { branch: current, resize: true };
+    }
+    let best = null,
+      radius = 8;
+    for (const line of lines)
+      for (const b of line.branches) {
+        if (distance(p, sidingPin(b, b === current)) <= 13) return { branch: b, badge: true };
+        const index = closest(b.path, p, radius);
+        if (index < 0) continue;
+        const d = distance(p, railSpot(b.path[index]));
+        // Keep the main line and its control points selectable at a turnout.
+        if (b !== current && closest(line.path, p, d + 1) >= 0) continue;
+        best = b === current ? { branch: b, insert: index } : { branch: b };
+        radius = d;
+      }
+    return best;
+  }
+  function previewPoint(op) {
+    const branch = currentBranch();
+    const nodes = branch.nodes.slice();
+    const index = op.insert ?? branch.handles[op.handle] ?? branch.path.length - 1;
+    const p = branch.path[index];
+    const [x, z] = ground({ x: op.x, y: op.y + (slope() * p.y) / unit() });
+    if (op.resize) return previewSiding({ nodes, tip: [x, z] });
+    let handle = op.handle;
+    if (op.insert != null) {
+      handle = branch.handles.filter((i) => i < index).length;
+      const snap = !op.moved && distance(railSpot(p), op) < 8;
+      nodes.splice(handle, 0, snap ? [p.x, p.z] : [x, z]);
+    } else nodes[handle] = [x, z];
+    previewSiding({ nodes }, false, handle);
+  }
+  function dragSiding(op) {
+    if (!op.moved || op.siding !== sidingIndex) return;
+    if (op.handle != null || op.insert != null || (op.resize && chosenSiding().spur)) return previewPoint(op);
+    const line = track();
+    const pointer = op.offset ? { x: op.x - op.offset.x, y: op.y - op.offset.y } : op;
+    const index = closest(line.path, pointer, Infinity);
+    const offTrack = distance(pointer, railSpot(line.path[index])) > 16 + 14 / unit();
+    if (op.lastSample === index && op.offTrack === offTrack) return;
+    op.lastSample = index;
+    op.offTrack = offTrack;
+    // Subtract the grab point, so dragging the middle doesn't shift
+    // the entrance under the pointer. Both directions wrap at the lap post.
+    const delta = (index - op.anchor) / (line.path.length - 1);
+    if (op.resize) {
+      const shift = Serra.junctions.delta(delta, 1) * line.sign * line.length;
+      const length = clamp(Math.round(chosenSiding().length + shift), 80, Number($('length').max));
+      $('length').value = length;
+      rangeLabel($('length'));
+      previewSiding({ length }, offTrack);
+    } else {
+      const at = delta === 0 ? chosenSiding().at : wrap(chosenSiding().at + delta, 1);
+      showStart(at);
+      previewSiding({ at }, offTrack);
+    }
+  }
   function streetDown(op) {
     const nodes = draft?.path ?? currentStreet()?.nodes ?? [];
     const handle = nodes.findIndex((p) => distance(handleSpot(p), op) < 10);
@@ -1008,15 +1296,50 @@ Serra.editor = (app) => {
       op.samples = [[x, z]];
       return;
     }
+    if (placing === 'point') {
+      op.siding = sidingIndex;
+      op.insert = closest(currentBranch().path, op, Infinity);
+      previewPoint(op);
+      return;
+    }
     if (draft || placing) return;
+    const hit = hitSiding(op);
+    if (hit) {
+      op.resize = hit.resize;
+      op.handle = hit.handle;
+      op.insert = hit.insert;
+      op.siding = app.layout.sidings.indexOf(hit.branch.config);
+      if (op.siding !== sidingIndex) selectSiding(op.siding);
+      sidingHandle = op.handle ?? -1;
+      sidingView();
+      op.anchor = closest(track().path, op, Infinity);
+      if (hit.badge) {
+        const line = track();
+        const d = line.length * chosenSiding().at + (line.sign * chosenSiding().length) / 2;
+        const mid = railSpot(line.point(d));
+        op.anchor = closest(line.path, mid, Infinity);
+        op.offset = { x: op.x - mid.x, y: op.y - mid.y };
+      }
+      if (op.insert != null) previewPoint(op);
+      canvas.classList.add('grabSiding');
+      invalidate();
+      return;
+    }
+    const wasEditing = !!chosenSiding();
+    sidingIndex = sidingHandle = -1;
+    sidingPreview = null;
     const trackMode = tab === 'track';
-    selected = closest(trackMode ? track().nodes : app.layout.items, op, trackMode ? 10 : 13);
+    selected = wasEditing ? -1 : closest(trackMode ? track().nodes : app.layout.items, op, trackMode ? 10 : 13);
     op.move = selected >= 0;
-    if (!op.move && trackMode) op.insert = onLine(op);
+    if (!op.move && trackMode && !wasEditing) op.insert = onLine(op);
     refresh();
   }
   function move(op) {
     if (op.pan) return false;
+    if (op.siding != null) {
+      dragSiding(op);
+      return true;
+    }
     if (op.samples) {
       const step = tab === 'terrain' ? Number($('radius').value) * 0.54 : spacing[model] * size;
       const [x, z] = tab === 'track' ? ground(op) : surface(op);
@@ -1038,6 +1361,27 @@ Serra.editor = (app) => {
   function up(op) {
     drag = cursor = null;
     if (op.pan) return;
+    if (op.siding != null) {
+      if (!sidingPreview || op.siding !== sidingIndex) return;
+      if (op.offTrack) {
+        sidingPreview = null;
+        sidingView();
+        invalidate();
+        return toast('pickTrack');
+      }
+      const { patch, handle, blocked } = sidingPreview;
+      if (placing === 'point') {
+        placing = false;
+        canvas.classList.remove('painting');
+      }
+      if (blocked && patch.nodes) {
+        sidingPreview = null;
+        sidingView();
+        invalidate();
+        return toast('sidingPathError');
+      }
+      return changeSiding(patch, handle);
+    }
     if (tab === 'streets') return streetUp(op, surface(op));
     const [x, z] = tab === 'track' ? ground(op) : surface(op);
     if (draft) {
@@ -1091,10 +1435,7 @@ Serra.editor = (app) => {
         spur: $('junction').value === 'spur',
         enabled: false,
       };
-      if (edit((l) => l.sidings.push(config))) {
-        placing = false;
-        refresh();
-      }
+      if (edit((l) => l.sidings.push(config))) selectSiding(app.layout.sidings.length - 1);
       return;
     }
     if (op.move && op.moved) {
@@ -1148,6 +1489,16 @@ Serra.editor = (app) => {
   function hover(p) {
     if (cursor === p) return;
     cursor = p;
+    if (placing === 'point') {
+      if (p) previewPoint({ ...p, insert: closest(currentBranch().path, p, Infinity) });
+      else {
+        sidingPreview = null;
+        sidingView();
+        invalidate();
+      }
+      return;
+    }
+    canvas.classList.toggle('grabSiding', !!hitSiding(p));
     if (tab === 'terrain' || tab === 'scenery' || draft || placing) draw();
   }
   function dot(p, r, fill, stroke = '#fff', width = 1.3) {
@@ -1226,7 +1577,46 @@ Serra.editor = (app) => {
       dark = '#132328',
       mint = '#64f9d3';
     if (tab === 'streets') drawStreets();
+    function markSiding(b) {
+      const index = app.layout.sidings.indexOf(b.config);
+      const active = index === sidingIndex;
+      const branch = (active && sidingPreview?.branch) || b;
+      const ink = active && sidingPreview?.blocked ? '#ff655a' : mint;
+      const points = branch.path.map(railSpot);
+      if (active && sidingPreview) {
+        ctx.setLineDash([4, 4]);
+        stroke(b.path.map(railSpot), '#ffffffaa', 2);
+        ctx.setLineDash([]);
+      }
+      if (tab === 'track') {
+        stroke(points, dark, active ? 6 : 3.5);
+        stroke(points, ink, active ? 3.5 : 1.7);
+      }
+      if (active) {
+        dot(points[0], 6.5, ink, dark, 2);
+        dot(points.at(-1), 6, dark, ink, 2);
+      }
+      const p = sidingPin(branch, active);
+      if (active) {
+        const mid = sidingPin(branch, false);
+        stroke([mid, p], dark, 3);
+        stroke([mid, p], ink, 1.5);
+        branch.nodes.forEach((_, i) => {
+          const pt = handlePin(branch, i);
+          const picked = (sidingPreview?.handle ?? sidingHandle) === i;
+          if (picked) dot(pt, 11, ink + '45', ink, 1.5);
+          dot(pt, picked ? 7.5 : 6.5, picked ? '#fff' : ink, dark, 1.8);
+          dot(pt, 2.4, dark, dark, 0.5);
+        });
+      }
+      dot(p, active ? 13 : 11, active ? ink : dark, active ? dark : ink, active ? 2 : 1.3);
+      ctx.fillStyle = active ? dark : ink;
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('S' + (index + 1), p.x, p.y + 3.5);
+    }
     if (tab === 'select') {
+      for (const line of app.lines) for (const b of line.branches) markSiding(b);
       app.layout.items.forEach((o, i) => {
         const chosen = i === selected;
         const p = chosen && drag?.move ? drag : itemSpot(o);
@@ -1295,18 +1685,6 @@ Serra.editor = (app) => {
         stroke([project(...draft.path.at(-1)), cursor], mint, 2);
         ctx.setLineDash([]);
       }
-      if (!draft)
-        for (const b of line.branches) {
-          const points = b.path.map((p) => project(p.x, p.z, p.y));
-          stroke(points, dark, 3.5);
-          stroke(points, mint, 1.7);
-          const p = points[Math.floor(points.length / 2)];
-          dot(p, 11, dark, mint);
-          ctx.fillStyle = mint;
-          ctx.font = 'bold 10px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('S' + (app.layout.sidings.indexOf(b.config) + 1), p.x, p.y + 3.5);
-        }
       function markSpan(s, number) {
         const color = s.kind === 'bridge' ? '#7cdaff' : '#efafff';
         const path = Array.from({ length: 72 }, (_, j) => {
@@ -1379,13 +1757,14 @@ Serra.editor = (app) => {
           );
         }
       }
-      if (!placing)
+      if (!placing && !chosenSiding())
         (draft?.path ?? line.nodes).forEach((v, i) => {
           const chosen = i === selected || (draft && i === 0);
           const p = chosen && drag?.move ? drag : project(...v, draft ? 0 : pointHeight(v));
           dot(p, chosen ? 9 : 6, chosen ? mint : amber, dark, 1.5);
           dot(p, 2.5, dark, dark, 0.5);
         });
+      if (!draft) for (const b of line.branches) markSiding(b);
     }
     if (hill && (tab === 'track' || tab === 'terrain') && !draft && !placing && !drag?.move) {
       const route = app.lines[hill.track];
@@ -1425,5 +1804,17 @@ Serra.editor = (app) => {
       }
     }
   }
-  return { reset, cancel, refresh, key, down, move, up, draw, hover, drawing: () => !!draft };
+  return {
+    reset,
+    cancel,
+    refresh,
+    key,
+    down,
+    move,
+    up,
+    draw,
+    hover,
+    drawing: () => !!draft,
+    createScene: () => sceneDialog(true),
+  };
 };

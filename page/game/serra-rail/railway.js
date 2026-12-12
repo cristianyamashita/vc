@@ -57,6 +57,40 @@
       [-68, 80],
     ],
   ];
+  // Two simple, independently editable circuits keep both trains usable
+  // from the first frame, with room for sidings on either side.
+  function newLayout({ extent, biome }) {
+    const oval = (radius) => {
+      const a = 59,
+        b = radius * Math.SQRT1_2;
+      return [
+        [0, radius],
+        [a, radius],
+        [a + b, b],
+        [a + radius, 0],
+        [a + b, -b],
+        [a, -radius],
+        [0, -radius],
+        [-a, -radius],
+        [-a - b, -b],
+        [-a - radius, 0],
+        [-a - b, b],
+        [-a, radius],
+      ];
+    };
+    return Serra.upgrade({
+      extent,
+      biome,
+      flat: true,
+      density: 0,
+      items: [],
+      hills: [],
+      sidings: [],
+      nodes: oval(72),
+      extra: [oval(40)],
+    });
+  }
+
   function initial(id) {
     if (id === 24) return Serra.fuji.layout();
     if (id === 23) return Serra.crossingScene();
@@ -142,17 +176,19 @@
       return shore;
     }
     function original(x, z) {
-      if (layout.biome === 3) return (x + 188) / 28 + 0.24 * Math.sin(z * 0.06);
+      if (layout.biome === 3) return (x + 188 * (layout.flat ? layout.extent : 1)) / 28 + 0.24 * Math.sin(z * 0.06);
+      if (layout.flat) return 2;
       return Math.hypot((x + 111) / 54, (z - 7) / 49) + 0.06 * Math.sin(x * 0.14 + z * 0.08);
     }
     function rawHeight(x, z) {
       const shore = T.MathUtils.smoothstep(lake(x, z), 0.83, 1.08);
       if (shore === 0) return -4;
       const outer = T.MathUtils.smoothstep(Math.hypot(x / 185, z / 124) / (layout.extent || 1), 0.76, 1.17);
-      let y =
-        outer * (10 + 4 * Math.sin(x * 0.07) + 3 * Math.cos(z * 0.11)) +
-        0.29 * Math.sin(x * 0.085) * Math.cos(z * 0.146) +
-        0.19 * Math.cos(z * 0.24 + x * 0.18);
+      let y = layout.flat
+        ? 0
+        : outer * (10 + 4 * Math.sin(x * 0.07) + 3 * Math.cos(z * 0.11)) +
+          0.29 * Math.sin(x * 0.085) * Math.cos(z * 0.146) +
+          0.19 * Math.cos(z * 0.24 + x * 0.18);
       for (const [a, b, h] of layout.hills) y += h * Math.max(0, 1 - ((x - a) ** 2 + (z - b) ** 2) / 625) ** 2;
       const stamps = at(x, z);
       if (stamps)
@@ -325,7 +361,8 @@
       const branch = !!config;
       const from = 0,
         to = length;
-      const steps = Math.ceil((to - from) / 0.78);
+      // A free siding can cover much more track than its span on the loop.
+      const steps = Math.ceil((line.distance ?? (to - from)) / 0.78);
       let last, lastPole;
       for (let i = 0; i <= steps; i++) {
         const d = from + (i * (to - from)) / steps;
@@ -461,5 +498,5 @@
     roadbed.geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
     return { tunnels, bed: b.mesh(), wires: wire.mesh(), masts, roadbed, signals, rails: rails.mesh(Serra.trackSteel) };
   }
-  Object.assign(Serra, { clamp, wrap, random, themes, initial, ground, tracks });
+  Object.assign(Serra, { clamp, wrap, random, themes, initial, newLayout, ground, tracks });
 })();

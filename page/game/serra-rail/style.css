@@ -424,6 +424,21 @@ input::-moz-range-thumb {
   justify-content: start;
   gap: 10px;
 }
+#menu .menuAction {
+  position: sticky;
+  bottom: 0;
+  margin-top: 4px;
+  background: var(--bg);
+  color: var(--mint);
+  border: 1px solid var(--line);
+}
+#menu .menuAction::before {
+  content: '+';
+  font-size: 18px;
+}
+#menu .menuAction:hover {
+  border-color: var(--mint);
+}
 #menu .picked {
   color: var(--mint);
   background: var(--hover);
@@ -849,14 +864,93 @@ dialog::backdrop {
 #sidings:empty {
   display: none;
 }
-#sidings .row span {
-  margin-right: auto;
+#sidings,
+#sidingTools,
+#sidingPosition {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
 }
-#sidings .row {
-  gap: 7px;
+#sidings .row,
+#sidingPosition .row {
+  gap: 6px;
 }
-#sidings b {
+#sidings .pickSiding {
+  flex: 1;
+  justify-content: start;
+  min-width: 0;
+}
+#sidings .pickSiding span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#sidings .pickSiding:not(.active) b {
   color: var(--warm);
+}
+#sidings .pickSiding small {
+  font-size: 11px;
+  margin-left: auto;
+  color: inherit;
+}
+#sidings .pickSiding.active small {
+  color: inherit;
+}
+#sidingSummary {
+  border-top: 1px solid var(--line);
+  padding-top: 7px;
+  font-weight: 600;
+}
+#sidingSummary output {
+  font-size: 14px;
+  color: var(--mint);
+}
+#sidingActions button:not(#addSidingPoint) {
+  flex: none;
+  width: 34px;
+}
+#sidingTools.editing {
+  scroll-margin-top: 12px;
+  padding: 8px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--mint) 7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mint) 45%, transparent);
+}
+#sidingTools select {
+  min-width: 0;
+}
+#sidingTools #side {
+  flex: 0.72;
+}
+#sidingPosition strong {
+  font-size: 13px;
+  color: var(--mint);
+}
+#sidingPosition #endSiding {
+  height: 28px;
+}
+#sidingMetres {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  padding: 4px;
+  width: 72px;
+  text-align: right;
+}
+#sidingTools.blocked {
+  border-color: var(--red);
+}
+#sidingTools.blocked output,
+#sidingTools.blocked #sidingMetres {
+  color: var(--red);
+}
+#world.grabSiding {
+  cursor: grab;
+}
+#world.grabSiding:active {
+  cursor: grabbing;
 }
 #assignments label {
   margin-bottom: 4px;
@@ -885,6 +979,15 @@ dialog::backdrop {
 }
 #copyDialog {
   width: min(320px, 96%);
+}
+#sceneOptions {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0;
+}
+#sceneOptions select {
+  max-width: 185px;
+  border: 1px solid var(--line);
 }
 #layoutName {
   grid-column: 1/-1;

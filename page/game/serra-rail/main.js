@@ -84,6 +84,7 @@
       l.extra.length >= 1 &&
       l.extra.length <= 5 &&
       l.extra.every((n) => Serra.valid(n, extent)) &&
+      (l.flat === undefined || typeof l.flat === 'boolean') &&
       (l.fuji === undefined || typeof l.fuji === 'boolean') &&
       Array.isArray(l.stops) &&
       l.stops.length <= 36 &&
@@ -166,7 +167,8 @@
           o.at < 1 &&
           Number.isFinite(o.length) &&
           o.length >= 80 &&
-          o.length <= 550 &&
+          o.length <= 1950 * extent &&
+          Serra.validSiding(o, extent) &&
           [-1, 1].includes(o.side) &&
           typeof o.spur === 'boolean' &&
           typeof o.enabled === 'boolean'
@@ -203,6 +205,9 @@
         if (i >= 3 && i < 23) {
           if (![0, 1, 2, 23, 24].includes(entry?.base) || typeof entry.name !== 'string') continue;
           store.copies[i] = { base: entry.base, name: entry.name.slice(0, 36) };
+          const start = entry.starter;
+          if ([1, 1.5, 2].includes(start?.extent) && [0, 1, 2, 3].includes(start.biome))
+            store.copies[i].starter = { extent: start.extent, biome: start.biome };
         }
         if (data.branch === true && l.sidings.length) l.sidings[0].enabled = true;
         store.lines[i] = l;
@@ -580,6 +585,14 @@
     Serra.stations.animate(land.stops, trains);
     refreshSignals();
   }
+  // Layout edits clone the configuration even when the track mesh can be
+  // reused. Keep each branch linked to its current switch without resetting it.
+  function bindSidings() {
+    for (const [j, r] of lines.entries()) {
+      const configs = layout.sidings.filter((s) => s.track === j);
+      r.branches.forEach((branch, k) => (branch.config = configs[k]));
+    }
+  }
   function toggleSwitch(i) {
     const config = layout.sidings[i],
       route = lines[config.track];
@@ -588,11 +601,7 @@
     const next = structuredClone(layout);
     next.sidings[i].enabled = !config.enabled;
     layout = store.lines[store.id] = next;
-    // Preserve the physical state, even when several turnouts are pending.
-    for (const [j, r] of lines.entries()) {
-      const configs = layout.sidings.filter((s) => s.track === j);
-      r.branches.forEach((branch, k) => (branch.config = configs[k]));
-    }
+    bindSidings();
     syncSwitches(tr, route);
     if (b.active !== b.config.enabled) toast('queued');
     save();
@@ -675,7 +684,12 @@
       const bottomEditor = build && $('editor').offsetWidth > w * 0.7;
       const gap = build && !bottomEditor ? $('editor').offsetWidth + 18 : 0;
       const bottom = build ? (bottomEditor ? $('editor').offsetHeight + 12 : 0) : $('hud').offsetHeight;
-      const unit = layout.extent * Math.max(378 / (w - gap), 248 / Math.max(1, h - bottom)) * (build ? zoom : 1);
+      // The overhead driving view also needs room for curves beyond the
+      // outermost control points and for the width of the train.
+      const available = Math.max(1, h - bottom);
+      const unit = layout.extent * (build
+        ? Math.max(378 / (w - gap), 248 / available) * zoom
+        : Math.max(412 / w, 274 / available));
       // A shallow angle keeps the sides of models visible in the builder.
       const tilt = build ? Math.PI / 7 : 0;
       overhead.userData.slope = Math.tan(tilt);
@@ -728,7 +742,7 @@
         target.addScaledVector(dir, 9);
       } else if (view === 3) {
         if (!trackside || trackside.distanceTo(p) > 58) {
-          const d = tr.distance + line(tr).sign * tr.direction * 36;
+          const d = line(tr).advance(tr.distance, line(tr).sign * tr.direction * 36);
           const ahead = line(tr).travel(d);
           const delta = line(tr)
             .travel(d + 1)
@@ -1027,9 +1041,10 @@
     const ids = [0, 1, 2, 23, 24, ...Object.keys(store.copies).map(Number)];
     menu(
       'scene',
-      ids.map((i) => ({ label: sceneName(i) })),
+      [...ids.map((i) => ({ label: sceneName(i) })), { label: t('newScene'), action: true }],
       ids.indexOf(store.id),
       (i) => {
+        if (i === ids.length) return editor.createScene();
         if (ids[i] !== store.id) {
           changeScene(ids[i]);
           save();
@@ -1077,6 +1092,7 @@
         const previous = trains;
         layout = store.lines[store.id] = structuredClone(layout);
         layout.models[active] = model;
+        bindSidings();
         dispatch();
         trains.forEach((tr, id) => {
           const old = previous[id];
@@ -1167,6 +1183,7 @@
     baseId,
     sceneName,
     changeScene,
+    build: () => mode(true),
     save,
     validLayout,
     fill,
@@ -1201,7 +1218,7 @@
         zoom = 1;
         focus.set(0, 0, 0);
       }
-      const terrainChanged = changed(['strokes', 'hills', 'biome', 'extent', 'streets']);
+      const terrainChanged = changed(['strokes', 'hills', 'biome', 'flat', 'extent', 'streets']);
       const objectsChanged = changed(['items', 'density']);
       const panoramaChanged = changed(['fuji']);
       layout = store.lines[store.id] = next;
@@ -1217,6 +1234,7 @@
           !geometryChanged
         );
       else {
+        bindSidings();
         rail.masts.visible = rail.wires.visible = layout.wires;
         rail.signals.visible = layout.signals;
       }
@@ -1278,6 +1296,7 @@
     if (pointers.size > 1) {
       drag = null;
       editor.cancel();
+      if (build) editor.refresh();
       return;
     }
     drag = { ...p, origin: p };
@@ -1324,6 +1343,7 @@
   canvas.onpointercancel = (e) => {
     pointers.delete(e.pointerId);
     editor.cancel();
+    if (build) editor.refresh();
     drag = null;
   };
   canvas.onpointerup = (e) => {
@@ -1451,10 +1471,11 @@
   for (const el of [canvas, $('editor'), $('hud')]) resizeObserver.observe(el);
   function render(now) {
     requestAnimationFrame(render);
-    const dt = $('dutyDialog').open ? 0 : Math.max(0, Math.min(0.25, (now - last) / 1000)) * rates[rate];
+    const paused = $('dutyDialog').open || $('copyDialog').open;
+    const dt = paused ? 0 : Math.max(0, Math.min(0.25, (now - last) / 1000)) * rates[rate];
     last = now;
     const weatherMoves = !build && view !== 5 && ['rain', 'heavy', 'snowing'].includes(store.weather);
-    if ((!running && !dirty && !weatherMoves) || ($('dutyDialog').open && !dirty)) return;
+    if ((!running && !dirty && !weatherMoves) || (paused && !dirty)) return;
     dirty = false;
     if (running || weatherMoves) elapsed += dt / rates[rate];
     advanceTime(running ? dt : 0);

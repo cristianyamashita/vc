@@ -75,6 +75,34 @@ try {
   await click('#t0');
   assert.equal(await page.textContent('#name'), 'Aurora E6');
   assert(await page.evaluate(() => Serra.fleet.every((tr, i) => !!Serra.train(i).cars[0].getObjectByName(tr.name))));
+  // The E5 glazing must face outwards and sit flush with the shell on
+  // both shoulders. A single reversed panel disappears under backface culling.
+  assert(
+    await page.evaluate(() => {
+      const { cars } = Serra.train(2);
+      const pane = cars[0].getObjectByName('E5 windscreen');
+      if (!pane || cars.at(-1).getObjectByName('E5 windscreen')?.geometry !== pane.geometry) return false;
+      const ray = new THREE.Raycaster();
+      const flush = () => {
+        const hit = ray.intersectObject(pane)[0];
+        const outside = ray.intersectObject(cars[0], true)[0];
+        return hit && Math.abs(hit.distance - outside.distance) < 1e-5 && hit.face.normal.dot(ray.ray.direction) < 0;
+      };
+      for (const sign of [-1, 1]) {
+        ray.ray.direction.set(0, -1, 0);
+        for (const x of [0.7, 1.5, 2.2]) {
+          for (const z of [0.001, 0.6, 1]) {
+            ray.ray.origin.set(x, 5, sign * z);
+            if (!flush()) return false;
+          }
+        }
+        ray.ray.direction.set(0, 0, -sign);
+        ray.ray.origin.set(-0.3, 2.9, sign * 4);
+        if (!flush()) return false;
+      }
+      return true;
+    })
+  );
   await click('#time');
   await click('#menu button:last-child');
   assert.equal(await page.textContent('#time span'), 'Amanhecer');
@@ -126,6 +154,106 @@ try {
   await click('#undo');
   assert.deepEqual(await saved(), layout);
   await tool('track');
+  // A drag must move the siding as a unit and leave the parent loop alone.
+  await drag(600, 209, 740, 192);
+  const movedSiding = await saved();
+  assert(movedSiding.sidings[0].at < layout.sidings[0].at - 0.08);
+  assert.deepEqual(movedSiding.nodes, layout.nodes);
+  assert.equal(movedSiding.sidings[0].length, layout.sidings[0].length);
+  await click('#undo');
+  assert.deepEqual(await saved(), layout);
+  await click('#redo');
+  assert.deepEqual(await saved(), movedSiding);
+  await click('#undo');
+  await click('#sidings .pickSiding');
+  assert.equal(await page.inputValue('#sidingAt'), '279');
+  await drag(428, 221, 477, 208);
+  const resized = (await saved()).sidings[0];
+  assert(resized.length < layout.sidings[0].length - 10);
+  assert.equal(resized.at, layout.sidings[0].at);
+  await click('#undo');
+  assert.deepEqual(await saved(), layout);
+  // A selected siding has independent waypoints. Insert on a segment,
+  // bend it away from the main loop, then add another point off the rail.
+  await click('#sidings .pickSiding');
+  await drag(600, 209, 598, 143);
+  const bent = await saved();
+  assert.equal(bent.sidings[0].nodes.length, 3);
+  assert(bent.sidings[0].nodes[1][1] < -110);
+  assert.deepEqual(bent.nodes, layout.nodes);
+  assert.equal(bent.sidings[0].length, layout.sidings[0].length);
+  assert.equal(bent.sidings[0].at, layout.sidings[0].at);
+  await page.mouse.click(650, 159);
+  assert.equal((await saved()).sidings[0].nodes.length, 4);
+  await drag(650, 159, 659, 131);
+  const inserted = await saved();
+  assert(inserted.sidings[0].nodes[1][1] < -120);
+  await click('#addSidingPoint');
+  await page.mouse.click(549, 143);
+  const alternate = await saved();
+  assert.equal(alternate.sidings[0].nodes.length, 5);
+  assert.equal(await page.textContent('#sidingPoints'), '5 pontos');
+  assert(parseInt(await page.textContent('#sidingDistance')) > 260);
+  await drag(549, 143, 545, 335);
+  assert.deepEqual(await saved(), alternate, 'a crossing at grade must not overwrite the valid path');
+  await page.keyboard.press('Delete');
+  assert.deepEqual(await saved(), inserted);
+  await click('#undo');
+  assert.deepEqual(await saved(), alternate);
+  await page.reload();
+  await ready();
+  assert.deepEqual(await saved(), alternate);
+  await click('#build');
+  await tool('track');
+  await click('#sidings .pickSiding');
+  assert.equal(await page.textContent('#sidingPoints'), '5 pontos');
+  await click('#resetSiding');
+  assert.deepEqual(await saved(), layout);
+  await click('#endSiding');
+  // The length on the parent track is a switch interval. An enabled
+  // detour must consume its own metres, even across zero on a reversed loop.
+  assert(
+    await page.evaluate(() => {
+      for (const track of [0, 1]) {
+        const l = Serra.newLayout({ extent: 2, biome: 0 });
+        const line = Serra.routes(l)[track];
+        const at = Serra.wrap(-40 * line.sign, line.length) / line.length;
+        const z = track ? -22 : 190;
+        l.sidings.push({ track, at, length: 80, side: 1, spur: false, enabled: true, nodes: [[0, z]] });
+        const lines = Serra.routes(l),
+          r = lines[track],
+          b = r.branches[0],
+          start = at * r.length;
+        if (Serra.conflicts(lines) || b.distance < 120) return false;
+        const end = r.advance(start, r.sign * b.distance);
+        if (Math.abs(end - start - 80 * r.sign) > 0.001 || r.travel(end).distanceTo(r.point(end)) > 0.001) return false;
+        if (Math.abs(r.advance(end, -r.sign * b.distance) - start) > 0.001) return false;
+        if (Math.abs(r.travel(start + 40 * r.sign).z - z) > 0.1) return false;
+        if (track === 0) {
+          // The street meets the main and alternative routes at separate gates.
+          l.streets = [[[0, 56], [0, 215]]];
+          const land = Serra.ground(l, [...lines, b]);
+          land.network = Serra.streets.network(l, lines, land, []);
+          land.onRoad = land.network.covers;
+          const { gates, equipment } = Serra.roads.install(lines, land);
+          const tr = { model: 0, id: 0, cars: Array(5) };
+          Serra.ops.place(tr, r);
+          tr.distance = 0;
+          for (const enabled of [true, false]) {
+            b.active = enabled;
+            Serra.roads.animate(gates, lines, [tr], [0], 0, true);
+            const warnings = gates.children.map((item) => item.userData.warning);
+            if (warnings.length !== 2 || warnings[0] !== !enabled || warnings[1] !== enabled) return false;
+          }
+          Serra.dispose(gates);
+          Serra.dispose(equipment);
+        }
+        b.active = false;
+        if (r.travel(start + 40 * r.sign).distanceTo(r.point(0)) > 0.001) return false;
+      }
+      return true;
+    })
+  );
   await page.mouse.click(703, 488);
   assert.equal((await saved()).nodes.length, layout.nodes.length + 1);
   await click('#delete');
@@ -298,7 +426,11 @@ try {
   for (let i = 0; i < 5; i++) await click('#undo');
   assert.equal((await saved()).strokes.length, 0);
   await tool('select');
+  assert(await page.isHidden('#extent'));
+  await tool('terrain');
+  assert(await page.isVisible('#terrain #extent'));
   await page.selectOption('#extent', '1.5');
+  assert.equal((await saved()).extent, 1.5);
   await tool('track');
   await click('#newTrack');
   // This loop intersects each original line twice at the 1.5x editor scale.
@@ -316,7 +448,7 @@ try {
   await click('#finish');
   assert.equal((await saved()).structures.filter((s) => s.kind === 'bridge').length, 4);
   await page.locator('#assignments select').nth(2).selectOption('2');
-  await tool('select');
+  await tool('terrain');
   await page.selectOption('#extent', '1');
   assert.equal((await saved()).extent, 1.5);
   await page.selectOption('#extent', '2');
@@ -867,6 +999,60 @@ try {
   assert(services.changed && services.gap > 0 && services.forces, JSON.stringify(services));
 
   await click('#drive');
+  // New starts independently of the edited landscape, with clean records
+  // and enough rail to drive both trains immediately.
+  const custom = () =>
+    page.evaluate(() => {
+      const state = JSON.parse(localStorage.getItem('vc.serraRail.v1'));
+      return state.lines[state.id];
+    });
+  const previous = await custom();
+  await click('#scene');
+  assert.equal(await page.textContent('#menu button:last-child'), 'Novo');
+  await click('#menu button:last-child');
+  await click('#cancelCopy');
+  assert.deepEqual(await custom(), previous);
+  await click('#scene');
+  await click('#menu button:last-child');
+  await page.fill('#layoutName', 'Planalto');
+  await page.selectOption('#sceneBiome', '2');
+  await click('#saveScene');
+  assert.equal(await page.textContent('#scene span'), 'Planalto');
+  assert(await page.isVisible('#trackSettings'));
+  const starter = await custom();
+  assert(starter.flat && starter.biome === 2 && !starter.items.length && !starter.sidings.length);
+  assert.equal(starter.assign.length, 2);
+  await page.selectOption('#junction', 'spur');
+  await page.locator('#length').press('Home');
+  await click('#place');
+  await page.mouse.click(675, 467);
+  assert(await page.isVisible('#sidingPosition'));
+  await click('#place');
+  await page.mouse.click(602, 218);
+  assert.equal((await custom()).sidings.length, 2);
+  const beforeOverlap = await custom();
+  await page.fill('#sidingMetres', '25');
+  await page.locator('#sidingMetres').press('Enter');
+  assert.deepEqual(await custom(), beforeOverlap);
+  await page.fill('#sidingMetres', '250');
+  await page.locator('#sidingMetres').press('Enter');
+  await page.selectOption('#side', '-1');
+  await page.selectOption('#junction', 'loop');
+  const edited = await custom();
+  assert.equal(edited.sidings[1].side, -1);
+  assert.equal(edited.sidings[1].spur, false);
+  assert.equal(await page.inputValue('#sidingAt'), '250');
+  await page.reload();
+  await ready();
+  assert.equal(await page.textContent('#scene span'), 'Planalto');
+  assert.deepEqual(await custom(), edited);
+  await click('#build');
+  await click('#restore');
+  assert.deepEqual(await custom(), starter);
+  await click('#dropCopy');
+  assert.deepEqual(await saved(), drawn);
+  assert.deepEqual(await snow(), previous);
+  await click('#drive');
   await click('#scene');
   await click('#menu button:nth-child(5)');
   await click('#pilot');
@@ -886,7 +1072,7 @@ try {
 
   assert.deepEqual(errors, []);
   console.log(
-    'PASS Serra Rail drive controls, editor, persistence, localization, physics, laps, turnouts, barriers, roads, grading, house connections, traffic, couplings, cuts, climbs, tunnels, Fuji, transfers, signals, stations, timetables and train automation'
+    'PASS Serra Rail drive controls, editor, persistence, localization, physics, laps, turnouts, barriers, roads, grading, house connections, traffic, couplings, cuts, climbs, tunnels, Fuji, transfers, signals, stations, timetables, train automation, siding waypoints and new landscapes'
   );
 } finally {
   await browser.close();

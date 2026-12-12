@@ -196,17 +196,16 @@
   function approaching(tr, route, d, sine = 1, seconds = 3.4) {
     if (!tr) return false;
     const offset = wrap((d - tr.distance) * route.sign, route.length);
-    const front = offset - ops.nose(tr) - 4.5 / sine;
-    const back = route.length - offset - ops.tail(tr) - 4.5 / sine;
+    const metres = (span) => (route.metres ? route.sign * route.metres(tr.distance, route.sign * span) : span);
+    const front = metres(offset) - ops.nose(tr) - 4.5 / sine;
+    const back = metres(-ops.tail(tr)) - metres(offset - route.length) - 4.5 / sine;
     if (front <= 0 || back <= 0) return true;
     if (!tr.speed) return false;
     const reverse = tr.direction < 0;
-    const start = tr.distance + route.sign * (reverse ? -ops.tail(tr) : ops.nose(tr));
     const { max, accel } = Serra.fleet[tr.model];
     const acceleration = Math.max(0, accel * (tr.power / 100 - tr.speed / max) - tr.brake * 0.36);
     const reach = Math.max(17, (seconds * (tr.speed + 0.5 * acceleration * seconds)) / 3.6);
-    const ahead = route.advance ? Math.abs(route.advance(start, reach * tr.direction * route.sign) - start) : reach;
-    return (reverse ? back : front) < ahead;
+    return (reverse ? back : front) < reach;
   }
   function animate(group, lines, trains, assign, dt, reset) {
     const traffic = group.userData.traffic;
@@ -217,6 +216,10 @@
       const seconds = state.clearTime;
       state.warning = state.r.rails.some((h) =>
         trains.some((tr, i) => {
+          // Parallel paths may now cross a street hundreds of metres apart.
+          const route = lines[h.track];
+          if (h.branch >= 0 && !route.branches[h.branch].active) return false;
+          if (h.branch === -1 && route.branches.some((b) => b.active && b.along(h.d) < b.length)) return false;
           const track = tr.track ?? assign[i];
           if (tr.transfer) {
             const link = tr.transfer.link;

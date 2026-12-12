@@ -489,6 +489,63 @@ window.Serra = (() => {
     return group;
   }
 
+  // Use the very same triangles as the cab shell. The perimeter is cut in
+  // car coordinates, so it wraps over the shoulders without intersecting
+  // the body or leaving a gap down the middle of the windscreen.
+  const cabGlass = new T.ShaderMaterial({
+    uniforms: glazing.uniforms,
+    extensions: { derivatives: true },
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -2,
+    vertexShader: `
+      varying vec3 local, outward, world;
+      void main() {
+        local = position;
+        outward = mat3(modelMatrix) * normal;
+        world = (modelMatrix * vec4(position, 1.)).xyz;
+        gl_Position = projectionMatrix * (modelViewMatrix * vec4(position, 1.));
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 skyLight, horizon, tint;
+      varying vec3 local, outward, world;
+      // Rounded intersection of two edges, in model metres.
+      float joinEdges(float a, float b, float radius) {
+        float t = max(radius - abs(a - b), 0.);
+        return min(a,b) - .25*t*t/radius;
+      }
+      void main() {
+        float x = local.x, y = local.y, z = abs(local.z);
+        float sill = y - 2.44 - .10*smoothstep(-.2,2.6,x);
+        float pillar = x - .15 - .22*z*z - .37*(3.63-y);
+        // Sweep the bottom edge back around the nose into the side windows.
+        float lip = sill + .34*smoothstep(.9,2.6,x)*(2.54-.22*z*z-x);
+        float front = joinEdges(pillar, lip, .35);
+        float side = joinEdges(x+1.29, min(sill, 3.27-y), .26);
+        side = joinEdges(side, -pillar-.11, .30);
+        float edge = max(front,side);
+        float aa = clamp(fwidth(edge), .002, .045);
+        if (edge < -.037) discard;
+
+        vec3 ray = normalize(world-cameraPosition);
+        vec3 n = normalize(outward);
+        vec3 r = reflect(ray,n);
+        float rim = pow(max(0.,1.-abs(dot(n,ray))), 3.);
+        vec3 sky = mix(horizon, skyLight, smoothstep(.1,.88,r.y));
+        float shine = .5 + .5*cos(r.x*6. + r.z*3. - r.y*5.);
+        vec3 pane = mix(tint, sky, .20 + .36*rim + .22*pow(shine,6.));
+        pane *= .55 + .70*smoothstep(.0,1.10,sill);
+        pane += skyLight * .14 * smoothstep(.83,.94,r.y);
+        pane *= vec3(.78,1.,1.05);
+        vec3 seal = tint * (1. - .55*smoothstep(-.03,-.008,edge));
+        vec3 col = mix(seal, pane, smoothstep(.038-aa,.038+aa,edge));
+        gl_FragColor = vec4(col,1.);
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+
   // A lofted high-speed unit: the lower shell, belt line, crown and
   // windscreen all taper along the nose instead of sharing a box profile.
   function bullet(lead, lamps) {
@@ -523,11 +580,12 @@ window.Serra = (() => {
       [8.73, 0.12, 1.22, 1.07],
       [8.76, 0.015, 1.12, 1.05],
     ];
+    const cabFaces = [];
     const sections = lead ? profile : [profile[0], [8.78, 1.46, 3.8, 2.04]];
     const ring = ([x, w, h, y], s) => {
       const bottom = x < 4 ? 0.52 : 0.52 + Math.max(0, x - 4) ** 2 * 0.019;
       const v = (a, b) => vec(x, a, s * w * b);
-      return [
+      const row = [
         v(bottom, 0),
         v(bottom, 0.78),
         v(bottom + 0.09, 0.94),
@@ -540,6 +598,13 @@ window.Serra = (() => {
         v(h - 0.018, 0.58),
         v(h, 0),
       ];
+      if (!lead) return row;
+      // Round the shoulders so the reflected sky follows a smooth arc.
+      const shoulder = [];
+      for (let j = 6; j < 10; j++) {
+        shoulder.push(row[j].clone().lerp(row[j - 1], 0.23), row[j].clone().lerp(row[j + 1], 0.23));
+      }
+      return [...row.slice(0, 6), ...shoulder, row[10]];
     };
     for (const s of [-1, 1]) {
       let prev;
@@ -548,7 +613,11 @@ window.Serra = (() => {
         if (prev)
           for (let j = 0; j < row.length - 1; j++) {
             const tint = j < 2 ? 0xa2aeb1 : j === 4 ? pink : j > 4 ? jade : porcelain;
-            body.quad(prev[j], row[j], row[j + 1], prev[j + 1], tint);
+            // Mirror the winding as well as the positions to keep both
+            // sides facing out and the centreline normals continuous.
+            if (s > 0) body.quad(prev[j], row[j], row[j + 1], prev[j + 1], tint);
+            else body.quad(prev[j], prev[j + 1], row[j + 1], row[j], tint);
+            if (lead && j >= 5 && section[0] > -2.2 && section[0] <= 3.52) cabFaces.push(...body.indices.slice(-6));
           }
         prev = row;
       }
@@ -557,25 +626,6 @@ window.Serra = (() => {
         for (let j = 1; j < row.length - 1; j++) body.quad(row[0], row[j], row[j + 1], row[0], iron);
       }
       if (lead) {
-        let last;
-        for (const [x, w, h] of [
-          [0.32, 0.67, 3.64],
-          [1, 1, 3.43],
-          [1.32, 1.05, 3.29],
-          [1.85, 0.98, 2.99],
-          [2.36, 0.74, 2.71],
-        ]) {
-          const row = [vec(x, h, 0.012 * s), vec(x - 0.16, h - 0.065, w * s)];
-          if (last) windows.quad(last[0], last[1], row[1], row[0], glass);
-          last = row;
-        }
-        windows.quad(
-          vec(-0.85, 2.52, 1.469 * s),
-          vec(0.76, 2.5, 1.414 * s),
-          vec(0.05, 3.21, 1.403 * s),
-          vec(-0.85, 3.25, 1.44 * s),
-          glass
-        );
         trim.rod(vec(3.95, 2.11, s * 0.68), vec(4.71, 1.97, s * 0.54), 0.115, iron, 12);
         lamps.rod(vec(4.04, 2.155, s * 0.68), vec(4.68, 2.014, s * 0.54), 0.078, ivory, 12);
         trim.rod(vec(7.75, 1.07, s * 0.724), vec(8.19, 1.036, s * 0.568), 0.037, 0xb0bfbe);
@@ -611,6 +661,15 @@ window.Serra = (() => {
       normal.setXYZ(i, n.x, n.y, n.z);
     });
     g.add(skin, trim.mesh(paint), windows.mesh(glazing));
+    if (lead) {
+      const geometry = new T.BufferGeometry();
+      geometry.setAttribute('position', position);
+      geometry.setAttribute('normal', normal);
+      geometry.setIndex(cabFaces);
+      const windscreen = new T.Mesh(geometry, cabGlass);
+      windscreen.name = 'E5 windscreen';
+      g.add(windscreen);
+    }
     return g;
   }
 

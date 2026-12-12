@@ -131,7 +131,6 @@
       <div id="editBody">
         <div id="selection">
           <div id="shortcuts"></div>
-          <label><span data-t="extent"></span><select id="extent" data-tip="extent"><option value="1">1× · 376 × 244 m</option><option value="1.5">1.5× · 564 × 366 m</option><option value="2">2× · 752 × 488 m</option></select></label>
           <label><span data-t="density"></span><output for="density"></output><input id="density" type="range" min="0" max="100" step="5"></label>
         </div>
         <div id="catalog" hidden>
@@ -177,11 +176,27 @@
             <label><span data-t="spanLength"></span><output for="spanLength"></output><input type="range" id="spanLength" min="30" max="210" step="5" value="75"></label>
             <div class="heading" data-t="sidings"></div>
             <div id="sidings"></div>
-            <div class="choices">
-              <select id="junction" data-tip="sidings"><option value="loop" data-t="passing"></option><option value="spur" data-t="spur"></option></select>
-              <select id="side" data-tip="whichSide"><option value="1" data-t="rightSide"></option><option value="-1" data-t="leftSide"></option></select>
+            <div id="sidingTools">
+              <div id="sidingPosition" hidden>
+                <div class="row"><strong id="sidingNumber"></strong><button id="endSiding" data-t="done"></button></div>
+                <div class="row" id="sidingSummary"><span id="sidingPoints"></span><output id="sidingDistance"></output></div>
+                <div class="choices" id="sidingActions">
+                  <button id="addSidingPoint" aria-pressed="false"><i data-icon="addPoint"></i><span data-t="addPoint"></span></button>
+                  <button id="dropSidingPoint" data-tip="dropPoint"><i data-icon="delete"></i></button>
+                  <button id="resetSiding" data-tip="resetSiding"><i data-icon="reset"></i></button>
+                </div>
+                <div class="row">
+                  <label for="sidingAt" data-t="sidingStart"></label>
+                  <input type="number" id="sidingMetres" min="0" step="1" data-tip="sidingStart"><span>m</span>
+                </div>
+                <input type="range" id="sidingAt" min="0" step="1">
+              </div>
+              <div class="choices">
+                <select id="junction" data-tip="sidings"><option value="loop" data-t="passing"></option><option value="spur" data-t="spur"></option></select>
+                <select id="side" data-tip="whichSide"><option value="1" data-t="rightSide"></option><option value="-1" data-t="leftSide"></option></select>
+              </div>
+              <label><span data-t="sidingSpan"></span><output for="length"></output><input type="range" id="length" min="80" max="260" value="155" step="5"></label>
             </div>
-            <label><span data-t="length"></span><output for="length"></output><input type="range" id="length" min="80" max="260" value="155" step="5"></label>
             <button id="place"><i data-icon="fork"></i><span data-t="place"></span></button>
             <div class="toggles">
               <label><input type="checkbox" id="wires"><span data-t="wires"></span></label>
@@ -198,6 +213,7 @@
         </div>
         <button id="delete" hidden><i data-icon="delete"></i><span data-t="delete"></span></button>
         <div id="terrain" hidden>
+          <label><span data-t="extent"></span><select id="extent" data-tip="extent"><option value="1">1× · 376 × 244 m</option><option value="1.5">1.5× · 564 × 366 m</option><option value="2">2× · 752 × 488 m</option></select></label>
           <div id="sculpt" class="grid"></div>
           <label><span data-t="radius"></span><output for="radius"></output><input type="range" id="radius" min="5" max="46" value="20"></label>
           <div id="terrainRelief">
@@ -236,11 +252,15 @@
       <button id="in" data-tip="bigger">+</button>
       <button id="quickDrive" class="active"><i data-icon="play"></i><span data-t="drive"></span></button>
     </div>
-    <dialog id="copyDialog">
+    <dialog id="copyDialog" aria-labelledby="sceneTitle">
       <form id="copyForm">
-        <strong data-t="copy"></strong>
+        <strong id="sceneTitle"></strong>
         <label><span data-t="layoutName"></span><input id="layoutName" type="text" autocomplete="off" maxlength="36" required></label>
-        <div class="choices"><button type="button" id="cancelCopy" data-t="cancel"></button><button type="submit" class="active" data-t="save"></button></div>
+        <div id="sceneOptions" hidden>
+          <label><span data-t="extent"></span><select id="sceneSize"></select></label>
+          <label><span data-t="biome"></span><select id="sceneBiome"></select></label>
+        </div>
+        <div class="choices"><button type="button" id="cancelCopy" data-t="cancel"></button><button type="submit" id="saveScene" class="active"></button></div>
       </form>
     </dialog>
     <button id="show" class="panel" data-tip="show" hidden><i data-icon="eye"></i></button>
