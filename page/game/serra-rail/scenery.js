@@ -2,9 +2,9 @@
 (() => {
   const { Batch, vec, random, color } = Serra;
   const palette = {
-    buildings: ['house', 'cottage', 'church', 'barn', 'mill', 'beacon', 'tower'],
-    nature: ['pine', 'oak', 'birch', 'hedge', 'flowers', 'rock', 'cactus'],
-    railway: ['station', 'signal', 'tank', 'lamp', 'bench'],
+    buildings: ['house', 'cottage', 'church', 'barn', 'mill', 'beacon', 'tower', 'highrise'],
+    nature: ['pine', 'oak', 'birch', 'hedge', 'flowers', 'rock', 'cactus', 'field'],
+    railway: ['station', 'signal', 'tank', 'lamp', 'bench', 'crane', 'mine', 'lift'],
     details: ['fence', 'car', 'people', 'timber'],
   };
   const spacing = {
@@ -14,6 +14,11 @@
     church: 14,
     mill: 11,
     beacon: 8,
+    highrise: 16,
+    crane: 18,
+    mine: 15,
+    lift: 40,
+    field: 23,
     tower: 7,
     pine: 5,
     oak: 8,
@@ -56,6 +61,123 @@
       post(x, z, y, y + 0.87 * r, r, tint, k, 0.39);
     }
     switch (kind) {
+      case 'highrise': {
+        const floors = 8 + Math.floor(rng() * 5),
+          h = floors * 3.25,
+          frame = [0xbcc5c1, 0x687480, 0xd6be9f][seed % 3],
+          glass = new Batch();
+        box(0, -0.41, 0, 18, 1.1, 17, 0x939799);
+        box(0, h / 2 - 0.3, 0, 13, h + 0.6, 12, frame);
+        for (let i = 0; i < floors; i++) {
+          const y = i * 3.25 + 1.65;
+          (rng() < 0.4 ? glass : b).box(0, y, 0, 13.14, 2.24, 12.14, 0x264054);
+          for (const side of [-1, 1]) {
+            for (let j = -2; j <= 2; j++) {
+              box(2.6 * j, y, side * 6.09, 0.16, 2.4, 0.18, frame);
+              box(side * 6.59, y, 2.4 * j, 0.18, 2.4, 0.16, frame);
+            }
+          }
+        }
+        box(0, h, 0, 13.8, 0.5, 12.8, slate);
+        box(-1, h + 1, 0, 7, 2, 6, frame);
+        for (const z of [-2, 2]) box(4, h + 0.8, z, 2, 1.2, 3, slate);
+        if (seed % 3 === 0) {
+          post(-2, 0, h + 2, h + 10, 0.25, cream, 8, 0.42);
+          post(-2, 0, h + 10, h + 10.6, 0.23, red);
+        }
+        const tower = b.mesh();
+        tower.add(glass.mesh(Serra.roomGlass));
+        return tower;
+      }
+      case 'crane': {
+        const gold = 0xe89b22;
+        for (const z of [-3, 3]) {
+          for (const s of [-1, 1]) {
+            box(4 * s, 0.5, z, 3, 1, 1, iron);
+            b.rod(vec(4 * s, 0.8, z), vec(s, 11, z), 0.57, gold, 6);
+          }
+          box(0, 11, z, 18, 1.3, 0.75, gold);
+          box(0, 12, z, 18, 0.12, 0.75, iron);
+        }
+        for (const x of [-8, 0, 6]) box(x, 11, 0, 0.8, 1, 6, gold);
+        box(5, 9.7, 2.9, 2.1, 2.3, 1.9, gold);
+        box(5, 10, 2.9, 2.15, 1.23, 1.95, slate);
+        for (const z of [-2, 2]) post(6, z, 5.5, 11, 0.069, iron);
+        box(6, 5.4, 0, 1.9, 0.35, 5.6, iron);
+        for (const [x, y, c] of [
+          [-7, 1.2, slate],
+          [-7, 3.6, red],
+          [6, 4, 0x137b85],
+          [0, 1.2, red],
+        ]) {
+          box(x, y, 0, 2.4, 2.4, 6, c);
+          for (let z = -2.8; z < 3; z += 0.5) box(x, y, z, 2.5, 2.32, 0.12, c);
+        }
+        break;
+      }
+      case 'mine': {
+        for (const z of [-2, 2]) {
+          for (const s of [-1, 1]) {
+            b.rod(vec(s * 5, -0.5, z), vec(s, 14, z), 0.39, wood, 6);
+            for (let j = 0; j < 4; j++) {
+              b.rod(vec(s * (5 - j), j * 3.5, z), vec(-s * (4 - j), j * 3.5 + 3.5, z), 0.16, oak, 5);
+            }
+          }
+          box(0, 13.9, z, 5, 0.7, 0.8, iron);
+        }
+        box(0, 2, 0, 6, 5, 5, wood);
+        box(0, 1.9, 2.5, 3, 3.9, 0.2, iron);
+        b.rod(vec(0, 16, -2.5), vec(0, 16, 2.5), 0.4, iron);
+        const rim = (a) => vec(2.5 * Math.sin(a), 16 + 2.5 * Math.cos(a), 0);
+        for (let i = 0; i < 20; i++) {
+          const a = (i * Math.PI) / 10;
+          b.rod(rim(a), rim(a + Math.PI / 10), 0.24, red);
+          if (i % 2 === 0) b.rod(vec(0, 16, 0), rim(a), 0.11, iron, 5);
+        }
+        b.rod(rim(Math.PI / 2), vec(7, 1, 0), 0.1, iron);
+        post(6, 0, -1, 3, 3.2, slate, 8, 0.2);
+        break;
+      }
+      case 'lift': {
+        for (const x of [-19, 19]) {
+          post(x, 0, -2, 2, 1.5, slate);
+          post(x, 0, 2, 15, 0.72, iron, 8, 0.54);
+          box(x, 15, 0, 1, 0.55, 6, slate);
+        }
+        const height = (x) => 12.7 + 2.5 * (x / 19) ** 2;
+        for (const z of [-2, 2]) {
+          const cable = (x) => vec(x, height(x), z);
+          for (let i = -5; i < 5; i++) b.rod(cable(i * 3.8), cable((i + 1) * 3.8), 0.077, iron, 6);
+        }
+        const lift = b.mesh();
+        const cabin = new Batch();
+        cabin.rod(vec(0, -2, 0), vec(0, 0, 0), 0.11, iron);
+        cabin.box(0, -3, 0, 3.3, 2.6, 2.2, red);
+        cabin.box(0, -2.7, 0, 3.36, 1.4, 2.24, slate);
+        for (const dx of [-1.6, 0, 1.6]) cabin.box(dx, -2.7, 0, 0.12, 1.45, 2.3, cream);
+        cabin.box(0, -1.74, 0, 3.6, 0.22, 2.5, cream);
+        const car = cabin.mesh(),
+          returnCar = car.clone();
+        lift.add(car, returnCar);
+        let phase = seed + 0.5;
+        lift.userData.animate = (dt) => {
+          phase += dt * 0.18;
+          const x = 16.5 * Math.sin(phase);
+          car.position.set(x, height(x), 2);
+          returnCar.position.set(-x, height(x), -2);
+        };
+        lift.userData.animate(0);
+        return lift;
+      }
+      case 'field': {
+        const crop = [0xe5af42, 0x889c27, 0xcd4532, 0xf1ce70, 0x779340][seed % 5];
+        box(0, -0.49, 0, 22, 1.19, 18, 0x795333);
+        for (let i = -8; i <= 8; i++) {
+          box(0, 0.32, i, 21, 0.5, 0.74, 0x637224);
+          box(0, 0.6, i, 20.95, 0.24 + rng() * 0.22, 0.64, color(crop).multiplyScalar(0.78 + rng() * 0.4));
+        }
+        break;
+      }
       case 'barn':
       case 'cottage':
       case 'church': {
@@ -108,14 +230,25 @@
         post(0, 0, 12.7, 14.3, 1.26, mill ? wood : 0xffcc63);
         post(0, 0, 14.3, 15.9, 1.86, mill ? wood : red, 12, 0.02);
         box(0, 1.3, 2.91, 1.4, 2.56, 0.15, wood);
-        if (mill)
+        if (mill) {
+          const sails = new Batch();
           for (let i = 0; i < 4; i++) {
             const a = i * 1.5708 + 0.56;
-            const blade = (d, l, h, z, c) => box(d * Math.cos(a), 9 + d * Math.sin(a), z, l, h, 0.23, c, 0, a);
+            const blade = (d, l, h, z, c) => sails.box(d * Math.cos(a), d * Math.sin(a), z, l, h, 0.23, c, 0, a);
             blade(3.75, 7.5, 0.29, 3.03, wood);
             blade(5, 4.9, 1.05, 2.86, cream);
             for (let j = 0; j < 6; j++) blade(3 + j * 0.8, 0.09, 1.15, 3.04, oak);
           }
+          const windmill = b.mesh(),
+            rotor = sails.mesh();
+          rotor.position.y = 9;
+          rotor.rotation.z = seed * 0.3;
+          windmill.add(rotor);
+          windmill.userData.animate = (dt) => {
+            rotor.rotation.z -= dt * 0.46;
+          };
+          return windmill;
+        }
         break;
       }
       case 'oak':

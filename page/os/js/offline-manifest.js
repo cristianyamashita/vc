@@ -1285,6 +1285,7 @@
     "game/serra-rail/optics.js",
     "game/serra-rail/railway.js",
     "game/serra-rail/relief.js",
+    "game/serra-rail/scenarios.js",
     "game/serra-rail/scenery.js",
     "game/serra-rail/service-panel.js",
     "game/serra-rail/service.js",
@@ -2074,6 +2075,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "8a3683c39da6"
+  "version": "538ba2123b93"
 };
 })(typeof self !== "undefined" ? self : window);
