@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Serra Rail</title>
+  <link rel="icon" href="../../assets/icons/ico/game-serra-rail.ico" type="image/x-icon">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script defer src="models.js"></script>
+  <script defer src="railway.js"></script>
+  <script defer src="surfaces.js"></script>
+  <script defer src="optics.js"></script>
+  <script defer src="landscape.js"></script>
+  <script defer src="ui.js"></script>
+  <script defer src="cab.js"></script>
+  <script defer src="tunnels.js"></script>
+  <script defer src="network.js"></script>
+  <script defer src="scenery.js"></script>
+  <script defer src="operations.js"></script>
+  <script defer src="crossings.js"></script>
+  <script defer src="editor.js"></script>
+  <script defer src="main.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="../../assets/icons/svg/game-serra-rail.svg" width="18" height="18" alt=""><strong>Serra Rail</strong></div>
+    <button id="scene" class="choice" data-tip="scenes"><i data-icon="mountain"></i><span></span><i data-icon="down"></i></button>
+    <div class="modes">
+      <button id="drive" class="active" data-tip="drive"><i data-icon="train"></i><span data-t="drive"></span></button>
+      <button id="build" data-tip="build"><i data-icon="tools"></i><span data-t="build"></span></button>
+    </div>
+    <div class="tools">
+      <button id="time" class="choice" data-tip="time"><i data-icon="sun"></i><span></span><i data-icon="down"></i></button>
+      <button id="weather" class="choice" data-tip="weather"><i data-icon="clear"></i><span></span><i data-icon="down"></i></button>
+      <button id="sound" data-tip="sound"><i data-icon="mute"></i></button>
+      <button id="full" data-tip="full"><i data-icon="full"></i></button>
+      <button id="help" data-tip="help">?</button>
+      <select id="lang-switcher" data-tip="language"><option value="en">EN</option><option value="pt">PT</option><option value="ja">JA</option></select>
+      <button id="theme-switcher" data-tip="theme"><i data-icon="contrast"></i></button>
+    </div>
+  </header>
+  <main>
+    <canvas id="world" data-tip="view"></canvas>
+    <div id="loading" class="panel" role="status">Serra Rail…</div>
+    <div id="toast" class="panel" role="status" hidden></div>
+    <canvas id="map" class="panel" width="540" height="320" hidden></canvas>
+    <div id="instruments" hidden>
+      <div class="panel" id="timing">
+        <div><small><i data-icon="flag"></i><span data-t="lap"></span> <b id="lapNumber"></b></small><strong id="lapTime"></strong></div>
+        <div><small data-t="lastLap"></small><strong id="lastLap"></strong></div>
+        <div><small data-t="bestLap"></small><strong id="bestLap"></strong></div>
+        <button id="physics" data-tip="physics">
+          <small><span data-t="physics"></span><span id="difficulty"></span><i data-icon="down"></i></small>
+          <strong id="limit"></strong>
+        </button>
+      </div>
+      <div class="panel" id="nextFork" hidden>
+        <div><small data-t="nextFork"></small><strong id="forkInfo"></strong></div>
+        <button id="goLeft" data-tip="leftSide"><i data-icon="goLeft"></i><span data-t="leftSide"></span></button>
+        <button id="goRight" data-tip="rightSide"><i data-icon="goRight"></i><span data-t="rightSide"></span></button>
+      </div>
+    </div>
+    <div id="incident" class="panel" hidden>
+      <i data-icon="stop"></i>
+      <div role="status"><strong data-t="derailed"></strong><small id="reason"></small></div>
+      <button id="rerail" class="active" data-t="rerail"></button>
+    </div>
+    <div id="hud">
+      <div class="strip">
+        <div class="panel">
+          <button id="camera" data-tip="camera"><i data-icon="camera"></i><span></span><i data-icon="up"></i></button>
+          <button id="showMap" data-tip="map"><i data-icon="map"></i></button>
+          <button id="center" data-tip="center"><i data-icon="center"></i></button>
+        </div>
+        <div class="panel" id="traffic">
+          <button id="t0"><b>1</b><span>0 km/h</span></button>
+          <button id="t1"><b>2</b><span>0 km/h</span></button>
+          <button id="switch" data-tip="switch"><i data-icon="fork"></i><span data-t="main"></span></button>
+        </div>
+        <div class="panel playback">
+          <button id="reset" data-tip="reset"><i data-icon="reset"></i></button>
+          <button id="play" class="active"><i data-icon="play"></i><span data-t="play"></span></button>
+          <button id="rate" data-tip="rate"><span>1×</span><i data-icon="up"></i></button>
+        </div>
+      </div>
+      <section class="panel" id="console">
+        <button id="train" data-tip="train">
+          <svg viewBox="0 0 106 48" width="82" id="mini"></svg>
+          <span><strong id="name"></strong><small id="spec"></small></span>
+          <i data-icon="right"></i>
+        </button>
+        <div id="dial">
+          <svg viewBox="0 0 100 86"><g id="ticks"></g><path id="arc" d="M 15 72 A 41 41 0 1 1 85 72" pathLength="100"/></svg>
+          <strong id="speed">0</strong><small>km/h</small>
+        </div>
+        <div class="sliders">
+          <label><span data-t="power"></span><output for="power"></output><input id="power" type="range" min="0" max="100"></label>
+          <label><span data-t="brake"></span><output for="brake"></output><input id="brake" type="range" min="0" max="100"></label>
+        </div>
+        <div class="actions">
+          <button id="direction"><i data-icon="forward"></i><span data-t="forward"></span></button>
+          <button id="horn"><i data-icon="horn"></i><span data-t="horn"></span></button>
+          <button id="bell"><i data-icon="bell"></i><span data-t="bell"></span></button>
+          <button id="lights"><i data-icon="bulb"></i><span data-t="lights"></span></button>
+          <button id="stop"><i data-icon="stop"></i><span data-t="stop"></span></button>
+        </div>
+      </section>
+    </div>
+    <aside class="panel" id="editor" hidden>
+      <div class="row">
+        <strong data-t="editor"></strong>
+        <button id="fold" data-tip="fold" aria-expanded="true"><i data-icon="fold"></i></button>
+      </div>
+      <nav id="brushes"></nav>
+      <div id="editBody">
+        <div id="selection">
+          <div id="shortcuts"></div>
+          <label><span data-t="extent"></span><select id="extent" data-tip="extent"><option value="1">1× · 376 × 244 m</option><option value="1.5">1.5× · 564 × 366 m</option><option value="2">2× · 752 × 488 m</option></select></label>
+          <label><span data-t="density"></span><output for="density"></output><input id="density" type="range" min="0" max="100" step="5"></label>
+        </div>
+        <div id="catalog" hidden>
+          <div id="groups" class="choices"></div>
+          <div id="models"></div>
+        </div>
+        <div id="transform" hidden>
+          <strong id="chosen"></strong>
+          <div class="row"><span data-t="rotation"></span><button id="leftTurn" data-tip="leftTurn"><i data-icon="undo"></i></button><output id="angle"></output><button id="rotate" data-tip="rotate"><i data-icon="redo"></i></button></div>
+          <div class="row"><span data-t="scale"></span><button id="smaller" data-tip="smaller">−</button><output id="scale"></output><button id="bigger" data-tip="bigger">+</button></div>
+        </div>
+        <div id="trackTools" hidden>
+          <div id="trackSettings">
+            <select id="route" data-tip="track"></select>
+            <div class="choices"><button id="redraw" data-t="redraw"></button><button id="newTrack" data-t="newTrack"></button><button id="dropTrack" data-tip="dropTrack"><i data-icon="delete"></i></button></div>
+            <div class="heading" data-t="gradeCrossing"></div>
+            <div id="crossings"></div>
+            <button id="addRoad"><i data-icon="barrier"></i><span data-t="addRoad"></span></button>
+            <div class="heading" data-t="works"></div>
+            <div id="structures"></div>
+            <div class="choices"><select id="structure" data-tip="works"><option value="bridge" data-t="bridge"></option><option value="tunnel" data-t="tunnel"></option></select><button id="addSpan" data-t="addSpan"></button></div>
+            <label><span data-t="spanLength"></span><output for="spanLength"></output><input type="range" id="spanLength" min="30" max="210" step="5" value="75"></label>
+            <div class="heading" data-t="sidings"></div>
+            <div id="sidings"></div>
+            <div class="choices">
+              <select id="junction" data-tip="sidings"><option value="loop" data-t="passing"></option><option value="spur" data-t="spur"></option></select>
+              <select id="side" data-tip="whichSide"><option value="1" data-t="rightSide"></option><option value="-1" data-t="leftSide"></option></select>
+            </div>
+            <label><span data-t="length"></span><output for="length"></output><input type="range" id="length" min="80" max="260" value="155" step="5"></label>
+            <button id="place"><i data-icon="fork"></i><span data-t="place"></span></button>
+            <div class="toggles">
+              <label><input type="checkbox" id="wires"><span data-t="wires"></span></label>
+              <label><input type="checkbox" id="signals"><span data-t="signals"></span></label>
+            </div>
+            <div class="heading" data-t="assign"></div>
+            <div id="assignments"></div>
+          </div>
+          <div id="drawing" hidden>
+            <div class="row"><strong id="drawingTitle"></strong><output id="points"></output></div>
+            <label id="autoLabel"><input type="checkbox" id="autoBridges" checked><span data-t="autoBridges"></span></label>
+            <div class="choices"><button id="cancel" data-t="cancel"></button><button id="finish" class="active" data-t="finish"></button></div>
+          </div>
+        </div>
+        <button id="delete" hidden><i data-icon="delete"></i><span data-t="delete"></span></button>
+        <div id="terrain" hidden>
+          <div id="sculpt" class="grid"></div>
+          <label><span data-t="radius"></span><output for="radius"></output><input type="range" id="radius" min="5" max="46" value="20"></label>
+          <div class="heading" data-t="biome"></div>
+          <div id="biomes" class="grid"></div>
+        </div>
+      </div>
+      <div id="files" class="row">
+        <button id="copy"><i data-icon="copy"></i><span data-t="copy"></span></button>
+        <button id="export" data-tip="export"><i data-icon="download"></i></button>
+        <button id="import" data-tip="import"><i data-icon="upload"></i></button>
+        <button id="restore" data-tip="restore"><i data-icon="reset"></i></button>
+        <button id="dropCopy" data-tip="dropCopy" hidden><i data-icon="delete"></i></button>
+      </div>
+      <small id="saved" data-t="saved"></small>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+    </aside>
+    <button id="unfold" class="panel" data-tip="editor" hidden><i data-icon="tools"></i></button>
+    <div id="zoom" class="panel" hidden>
+      <button id="undo" data-tip="undo"><i data-icon="undo"></i></button>
+      <button id="redo" data-tip="redo"><i data-icon="redo"></i></button>
+      <button id="out" data-tip="smaller">−</button>
+      <button id="fit" data-tip="center"><i data-icon="center"></i></button>
+      <button id="in" data-tip="bigger">+</button>
+      <button id="quickDrive" class="active"><i data-icon="play"></i><span data-t="drive"></span></button>
+    </div>
+    <dialog id="copyDialog">
+      <form id="copyForm">
+        <strong data-t="copy"></strong>
+        <label><span data-t="layoutName"></span><input id="layoutName" type="text" autocomplete="off" maxlength="36" required></label>
+        <div class="choices"><button type="button" id="cancelCopy" data-t="cancel"></button><button type="submit" class="active" data-t="save"></button></div>
+      </form>
+    </dialog>
+    <button id="show" class="panel" data-tip="show" hidden><i data-icon="eye"></i></button>
+  </main>
+  <div id="menu" class="panel" hidden></div>
+  <dialog id="guide">
+    <form method="dialog" class="row"><strong data-t="help"></strong><button data-tip="close">×</button></form>
+    <p id="credit"><span data-t="inspired"></span> <a href="https://www.youtube.com/@matthew_berman" target="_blank" rel="noopener noreferrer"><strong>Matthew Berman</strong></a><span data-t="onYoutube"></span></p>
+    <div id="instructions"></div>
+  </dialog>
+</body>
+</html>

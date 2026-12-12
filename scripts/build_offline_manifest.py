@@ -269,6 +269,8 @@ def seed_globs(buckets: dict[str, set[str]]) -> None:
         # Game sound effects are fetched by name at runtime, so nothing in the
         # source text points at them for the scanner to find.
         "game/**/audio/*.mp3",
+        # Postcard pictures and thumbnails are selected by destination id.
+        "game/postcards/art/*.webp",
         # Same reason: a game that keeps its content as data builds these
         # paths from an index at runtime, so the scanner never sees them.
         "game/**/models/*.glb",

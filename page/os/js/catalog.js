@@ -1581,6 +1581,126 @@ window.OSCatalog = (function () {
     }
   },
   {
+    "id": "game-mercer-st",
+    "href": "game/mercer-st/index.html",
+    "icon": "../assets/icons/svg/game-mercer-st.svg",
+    "kind": "site",
+    "uninstallable": true,
+    "defaultInstalled": false,
+    "channel": "stable",
+    "tag": {
+      "en": "3D",
+      "pt": "3D",
+      "ja": "3D"
+    },
+    "name": {
+      "en": "Mercer St",
+      "pt": "Mercer St",
+      "ja": "Mercer St"
+    },
+    "desc": {
+      "en": "Explore Mercer St in New York and Sumida in Tokyo. Change the weather and find five cats in each neighborhood.",
+      "pt": "Explore Mercer St, em Nova York, e Sumida, em Tóquio. Mude o clima e encontre cinco gatos em cada bairro.",
+      "ja": "ニューヨークのマーサー通りと東京の墨田区を探索。天気を変えたり、それぞれの街で5匹の猫を探したりしよう。"
+    }
+  },
+  {
+    "id": "game-postcards",
+    "href": "game/postcards/index.html",
+    "icon": "../assets/icons/svg/game-postcards.svg",
+    "kind": "site",
+    "uninstallable": true,
+    "defaultInstalled": false,
+    "channel": "stable",
+    "tag": {
+      "en": "Jigsaw",
+      "pt": "Quebra-cabeça",
+      "ja": "ジグソー"
+    },
+    "name": {
+      "en": "Postcard Puzzles",
+      "pt": "Quebra-cabeça de postais",
+      "ja": "絵はがきパズル"
+    },
+    "desc": {
+      "en": "Piece together six illustrated destinations or your own photo. Join groups, turn pieces and save your progress.",
+      "pt": "Monte postais de seis destinos ilustrados ou use uma foto sua. Junte peças em grupos, gire e continue de onde parou.",
+      "ja": "6つの旅先のイラストや自分の写真で遊べるジグソーパズル。ピースを回したり、つないで動かしたり、途中から再開したりできます。"
+    }
+  },
+  {
+    "id": "game-alpine-rush",
+    "href": "game/alpine-rush/index.html",
+    "icon": "../assets/icons/svg/game-alpine-rush.svg",
+    "kind": "site",
+    "uninstallable": true,
+    "defaultInstalled": false,
+    "channel": "stable",
+    "tag": {
+      "en": "Sports",
+      "pt": "Esporte",
+      "ja": "スポーツ"
+    },
+    "name": {
+      "en": "Alpine Rush",
+      "pt": "Alpine Rush",
+      "ja": "Alpine Rush"
+    },
+    "desc": {
+      "en": "Carve down three alpine courses on skis or a snowboard. Chain gates, land flips and beat your best time.",
+      "pt": "Desça três pistas de esqui ou snowboard. Passe pelos portais, acerte as manobras e bata seu recorde.",
+      "ja": "スキーやスノーボードで雪山の3コースを滑走。連続で旗門を通り、空中技を決めて自己ベストに挑もう。"
+    }
+  },
+  {
+    "id": "game-tidebreak",
+    "href": "game/tidebreak/index.html",
+    "icon": "../assets/icons/svg/game-tidebreak.svg",
+    "kind": "site",
+    "uninstallable": true,
+    "defaultInstalled": false,
+    "channel": "stable",
+    "tag": {
+      "en": "Action",
+      "pt": "Ação",
+      "ja": "アクション"
+    },
+    "name": {
+      "en": "Tidebreak",
+      "pt": "Tidebreak",
+      "ja": "Tidebreak"
+    },
+    "desc": {
+      "en": "Dive into a submerged station, deflect drone attacks and face the Nautilus in seven 3D arenas.",
+      "pt": "Mergulhe em uma estação submersa, rebata os ataques dos drones e enfrente o Nautilus em sete arenas 3D.",
+      "ja": "海底基地の7つの3Dアリーナでドローンの攻撃を跳ね返し、ノーチラスに挑もう。"
+    }
+  },
+  {
+    "id": "game-serra-rail",
+    "href": "game/serra-rail/index.html",
+    "icon": "../assets/icons/svg/game-serra-rail.svg",
+    "kind": "site",
+    "uninstallable": true,
+    "defaultInstalled": false,
+    "channel": "stable",
+    "tag": {
+      "en": "Simulation",
+      "pt": "Simulação",
+      "ja": "シミュレーション"
+    },
+    "name": {
+      "en": "Serra Rail",
+      "pt": "Serra Rail",
+      "ja": "Serra Rail"
+    },
+    "desc": {
+      "en": "Drive five trains, including the Shinkansen, and build a 3D railway with bridges and tunnels.",
+      "pt": "Conduza cinco trens, incluindo o Shinkansen, e construa uma ferrovia 3D com pontes e túneis.",
+      "ja": "新幹線を含む5種類の列車を運転し、橋やトンネルのある自分だけの3D鉄道を作ろう。"
+    }
+  },
+  {
     "id": "game-robot-arena",
     "href": "game/robot-arena/index.html",
     "icon": "../assets/icons/svg/game-robot-arena.svg",

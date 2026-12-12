@@ -593,6 +593,12 @@
     // DesktopOSDB fsNodes/fsBlobs are preserved by export and both restore modes.
     // Missile Command 3D: vc.missile-command.v1 (best score, theme, sound, graphics).
     // Included by the full localStorage export and restored without key filtering.
+    // Alpine Rush records, mode, gear, outfit, sound, weather and time of day (vc.alpineRush.v1)
+    // are covered by the full localStorage export and both restore modes.
+    // Tidebreak checkpoints, best score and audio (vc.tidebreak.v1) use the
+    // full localStorage export and both merge and replace restores.
+    // Serra Rail layouts, controls and lap records (vc.serraRail.v1) are included in the
+    // full localStorage export and both merge and replace restores.
     // Minesweeper 3D: minesweeper3d.v1 (mode, difficulty, best times, wins)
     // is included in the automatic localStorage export.
     // Space Invaders 3D: vc.space-invaders-3d.v1 (difficulty, sound, effects,
@@ -618,6 +624,9 @@
     // poses and motion sequences. Full localStorage enumeration includes this
     // key in export and both merge/replace restores; app_lang/app_theme too.
     const KNOWN_IDB_DATABASES = [
+      // Postcard Puzzles keeps the imported image here. The localStorage export
+      // includes vc.postcards.v1 with settings, saved puzzles and completion times.
+      { name: 'PostcardsDB', version: 1, stores: ['photos'] },
       // Code Generator stores Single/Batch drafts and options under explicit keys.
       { name: 'CodeGeneratorDB', version: 1, stores: ['workspace'] },
       // Comic Studio: projects with page formats, named issues, ordered pages and original image blobs.
@@ -791,6 +800,9 @@
         const req = indexedDB.open(name, version);
         req.onupgradeneeded = (e) => {
           const db = e.target.result;
+          if (name === 'PostcardsDB' && !db.objectStoreNames.contains('photos')) {
+            db.createObjectStore('photos', { keyPath: 'id' });
+          }
           // Keep the House Planner's v3 upgrade usable when export opens a
           // pre-existing v2 database before the planner itself has loaded.
           // Backup may be opened before Comic Studio's first launch.
@@ -1101,6 +1113,7 @@
                       StoryStudioDB: { documents: 'key', blobs: 'id', preferences: 'key' },
                       OrbitSculptLabDB: { projects: 'id', session: 'id' },
                       RangeClubDB: { photos: 'id' },
+                      PostcardsDB: { photos: 'id' },
                       TextFillDB: { projects: 'id', directories: 'id', files: 'id' }
                     };
                     let detectedKeyPath = knownInlineKeys[dbName]?.[sn] || null;

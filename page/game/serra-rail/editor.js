@@ -1,0 +1,905 @@
+Serra.editor = (app) => {
+  const { $, t, icon, tip, toast } = RailUI;
+  const { vec, clamp, wrap, palette, spacing } = Serra;
+  const { renderer, overhead, store, invalidate } = app;
+  const canvas = renderer.domElement;
+  const marks = document.createElement('canvas');
+  marks.style.cssText = 'position:absolute;inset:0;pointer-events:none';
+  canvas.after(marks);
+  const ctx = marks.getContext('2d');
+  const undo = [],
+    redo = [];
+  let tab = 'select',
+    group = 'buildings',
+    model = 'house',
+    sculpt = 'raise',
+    folded = false;
+  let route = 0,
+    selected = -1,
+    angle = 0,
+    size = 1,
+    placing = false,
+    draft = null,
+    drag = null,
+    cursor = null;
+  const biome = () => app.layout.biome ?? (app.baseId() === 23 ? 0 : app.baseId());
+  const track = () => app.lines[route];
+  const nodes = (l) => (route ? l.extra[route - 1] : l.nodes);
+  const terrain = ['raise', 'lower', 'flatten', 'water'];
+  const biomes = ['meadow', 'snow', 'desert', 'coast'];
+  function cancel() {
+    drag = cursor = null;
+    selected = -1;
+    placing = false;
+    invalidate();
+  }
+  function reset() {
+    undo.length = redo.length = 0;
+    route = 0;
+    draft = null;
+    cancel();
+  }
+  function open(name) {
+    if (draft) return toast('unfinished');
+    cancel();
+    tab = name;
+    $('editBody').scrollTop = 0;
+    refresh();
+  }
+  function button(parent, key, action, glyph) {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.dataset.tid = key;
+    if (glyph) {
+      const i = document.createElement('i');
+      icon(i, glyph);
+      el.append(i);
+    }
+    const label = document.createElement('span');
+    label.dataset.t = key;
+    label.textContent = t(key);
+    el.append(label);
+    el.onclick = action;
+    parent.append(el);
+    return el;
+  }
+  for (const name of ['select', 'scenery', 'track', 'terrain']) {
+    button($('brushes'), name, () => open(name), name);
+    if (name !== 'select') {
+      const b = button($('shortcuts'), name, () => open(name), name);
+      const arrow = document.createElement('i');
+      icon(arrow, 'right');
+      b.append(arrow);
+    }
+  }
+  for (const key of Object.keys(palette))
+    button($('groups'), key, () => {
+      group = key;
+      model = palette[key][0];
+      refresh();
+    });
+  for (const key of terrain)
+    button(
+      $('sculpt'),
+      key,
+      () => {
+        sculpt = key;
+        refresh();
+      },
+      { raise: 'up', lower: 'down' }[key] || key
+    );
+  biomes.forEach((name, i) => {
+    const b = button($('biomes'), name, () => edit((l) => (l.biome = i)));
+    b.style.setProperty('--sample', '#' + Serra.themes[i].ground.toString(16));
+  });
+  function choice(id, key) {
+    for (const b of $(id).children) {
+      const picked = b.dataset.tid === key;
+      b.classList.toggle('active', picked);
+      b.setAttribute('aria-pressed', picked);
+    }
+  }
+  function paletteView() {
+    choice('groups', group);
+    const key = group + biome();
+    if ($('models').dataset.group !== key) {
+      $('models').replaceChildren();
+      for (const k of palette[group]) {
+        const el = button($('models'), k, () => {
+          model = k;
+          refresh();
+        });
+        const image = new Image();
+        image.alt = '';
+        image.src = Serra.thumbnail(renderer, k, biome());
+        el.prepend(image);
+      }
+      $('models').dataset.group = key;
+    }
+    choice('models', model);
+  }
+  const lineLabel = (i) => t('line') + ' ' + (i + 1);
+  function tracksView() {
+    $('drawing').hidden = !draft;
+    $('trackSettings').hidden = !!draft;
+    if (draft) {
+      $('drawingTitle').textContent = t(draft.fresh ? 'newTrack' : 'redraw');
+      $('points').textContent = draft.path.length + ' ' + t('points');
+      $('finish').disabled = draft.path.length < 4;
+      return;
+    }
+    $('route').replaceChildren(
+      ...app.lines.map(
+        (l, i) =>
+          new Option(lineLabel(i) + ' · ' + Math.round(l.length) + ' m · ' + l.nodes.length + ' ' + t('points'), i)
+      )
+    );
+    $('route').value = route;
+    $('dropTrack').disabled = route < 2;
+    $('newTrack').disabled = app.lines.length >= 6;
+    $('crossings').replaceChildren();
+    app.layout.crossings.forEach((r, i) => {
+      if (r.track !== route) return;
+      const row = document.createElement('div');
+      row.className = 'row';
+      const label = document.createElement('span');
+      label.textContent = t('road') + ' ' + (i + 1) + ' · ' + Math.round(track().length * r.at) + ' m';
+      row.append(label);
+      tip(
+        button(row, '', () => edit((l) => l.crossings.splice(i, 1)), 'delete'),
+        t('delete') + ' ' + t('road')
+      );
+      $('crossings').append(row);
+    });
+    $('addRoad').classList.toggle('active', placing === 'road');
+    $('addRoad').querySelector('span').textContent = t(placing === 'road' ? 'cancel' : 'addRoad');
+    $('structures').replaceChildren();
+    app.layout.structures.forEach((s, i) => {
+      if (s.track !== route) return;
+      const row = document.createElement('div');
+      row.className = 'row';
+      const label = document.createElement('span');
+      label.textContent = i + 1 + ' · ' + t(s.kind) + ' · ' + s.length + ' m';
+      row.append(label);
+      const remove = button(row, '', () => edit((l) => l.structures.splice(i, 1)), 'delete');
+      tip(remove, t('delete') + ' ' + t(s.kind));
+      $('structures').append(row);
+    });
+    $('addSpan').textContent = t(placing === 'span' ? 'cancel' : 'addSpan');
+    $('addSpan').classList.toggle('active', placing === 'span');
+    $('signals').checked = app.layout.signals;
+    $('wires').checked = app.layout.wires;
+    $('sidings').replaceChildren();
+    app.layout.sidings.forEach((s, i) => {
+      if (s.track !== route) return;
+      const row = document.createElement('div');
+      row.className = 'row';
+      const num = document.createElement('b');
+      num.textContent = 'S' + (i + 1);
+      const label = document.createElement('span');
+      label.textContent = t(s.spur ? 'spur' : 'passing') + ' · ' + s.length + ' m';
+      row.append(num, label);
+      const b = button(row, '', () => edit((l) => l.sidings.splice(i, 1)), 'delete');
+      tip(b, t('delete') + ' S' + (i + 1));
+      $('sidings').append(row);
+    });
+    $('place').classList.toggle('active', placing === 'siding');
+    $('place').querySelector('span').textContent = t(placing === 'siding' ? 'pickTrack' : 'place');
+    $('assignments').replaceChildren();
+    Serra.fleet.forEach((tr, i) => {
+      const label = document.createElement('label');
+      label.textContent = tr.name;
+      const select = document.createElement('select');
+      const slot = app.layout.models.indexOf(i);
+      const idle = new Option(t('depot'), -1);
+      idle.disabled = slot >= 0 && app.layout.models.length <= 2;
+      select.add(idle);
+      app.lines.forEach((l, j) => select.add(new Option(lineLabel(j), j)));
+      select.value = slot < 0 ? -1 : app.layout.assign[slot];
+      select.onchange = () =>
+        edit((l) => {
+          const next = Number(select.value);
+          if (next < 0) {
+            l.models.splice(slot, 1);
+            l.assign.splice(slot, 1);
+            return;
+          }
+          const occupant = l.assign.indexOf(next);
+          if (slot < 0) {
+            if (occupant >= 0) l.models[occupant] = i;
+            else {
+              l.models.push(i);
+              l.assign.push(next);
+            }
+          } else {
+            if (occupant >= 0) l.assign[occupant] = l.assign[slot];
+            l.assign[slot] = next;
+          }
+        });
+      label.append(select);
+      $('assignments').append(label);
+    });
+  }
+  function refresh() {
+    $('editor').hidden = !app.building || folded;
+    $('unfold').hidden = !app.building || !folded;
+    if (!app.building) return;
+    route = Math.min(route, app.lines.length - 1);
+    choice('brushes', tab);
+    $('undo').disabled = draft ? !draft.path.length : !undo.length;
+    $('redo').disabled = !!draft || !redo.length;
+    $('dropCopy').hidden = !store.copies[store.id];
+    $('extent').value = app.layout.extent;
+    $('restore').disabled =
+      $('copy').disabled =
+      $('import').disabled =
+      $('export').disabled =
+      $('dropCopy').disabled =
+        !!draft;
+    const item = tab === 'select' ? app.layout.items[selected] : null;
+    $('selection').hidden = tab !== 'select' || !!item;
+    $('transform').hidden = tab !== 'scenery' && !item;
+    $('chosen').hidden = !item;
+    $('chosen').textContent = item ? t(item.kind) : '';
+    $('delete').hidden = selected < 0 || !['select', 'track'].includes(tab);
+    $('delete').disabled = tab === 'track' && track().nodes.length <= 4;
+    $('angle').textContent = (Math.round((wrap(item?.angle ?? angle, Math.PI * 2) * 180) / Math.PI) % 360) + '°';
+    $('scale').textContent = (item?.size ?? size).toFixed(1) + '×';
+    $('catalog').hidden = tab !== 'scenery';
+    $('trackTools').hidden = tab !== 'track';
+    $('terrain').hidden = tab !== 'terrain';
+    canvas.classList.toggle('painting', tab === 'scenery' || tab === 'terrain' || !!draft || placing);
+    if (tab === 'scenery') paletteView();
+    if (tab === 'track') tracksView();
+    if (tab === 'terrain') {
+      choice('sculpt', sculpt);
+      choice('biomes', biomes[biome()]);
+    }
+    invalidate();
+  }
+  function edit(change, keep = -1, importRecords = false) {
+    const copy = structuredClone(app.layout);
+    change(copy);
+    if (!importRecords && copy.records.length) {
+      const course = (l, i) =>
+        JSON.stringify([
+          i ? l.extra[i - 1] : l.nodes,
+          l.sidings.filter((s) => s.track === i),
+          l.structures.filter((s) => s.track === i),
+        ]);
+      copy.records = copy.records.filter((r) => course(copy, r.track) === course(app.layout, r.track));
+    }
+    if (
+      copy.crossings.length > 24 ||
+      copy.items.length > 360 ||
+      copy.strokes.length > 1200 ||
+      copy.sidings.length > 18
+    ) {
+      toast('limit');
+      return false;
+    }
+    if (!app.validLayout(copy)) {
+      toast('invalid');
+      return false;
+    }
+    const trackEdit = ['nodes', 'extra', 'sidings', 'structures'].some(
+      (k) => JSON.stringify(app.layout[k]) !== JSON.stringify(copy[k])
+    );
+    if (trackEdit && Serra.conflicts(Serra.routes(copy))) {
+      toast('crossing');
+      return false;
+    }
+    if (copy.crossings.length) {
+      const lines = Serra.routes(copy);
+      const land = Serra.ground(
+        copy,
+        lines.flatMap((l) => [l, ...l.branches])
+      );
+      if (!Serra.roads.plans(copy, lines, land)) {
+        toast('roadBlocked');
+        return false;
+      }
+    }
+    undo.push(app.layout);
+    if (undo.length > 45) undo.shift();
+    redo.length = 0;
+    selected = keep;
+    app.apply(copy);
+    return true;
+  }
+  function history(from, to) {
+    if (!from.length) return;
+    cancel();
+    to.push(app.layout);
+    app.apply(from.pop());
+  }
+  $('undo').onclick = () => {
+    if (draft) {
+      draft.path.pop();
+      refresh();
+    } else history(undo, redo);
+  };
+  $('redo').onclick = () => history(redo, undo);
+  $('fold').onclick = $('unfold').onclick = () => {
+    folded = !folded;
+    refresh();
+  };
+  $('delete').onclick = () => edit((l) => (tab === 'track' ? nodes(l) : l.items).splice(selected, 1));
+  function transform(turn, scale) {
+    const rotate = (a) => wrap(a + (turn * Math.PI) / 12, Math.PI * 2);
+    const resize = (v) => clamp(v + scale, 0.5, 2);
+    if (tab === 'scenery') {
+      angle = rotate(angle);
+      size = resize(size);
+      refresh();
+    } else if (tab === 'select' && selected >= 0)
+      edit((l) => {
+        const o = l.items[selected];
+        o.angle = rotate(o.angle);
+        o.size = resize(o.size);
+      }, selected);
+  }
+  $('leftTurn').onclick = () => transform(-1, 0);
+  $('rotate').onclick = () => transform(1, 0);
+  $('smaller').onclick = () => transform(0, -0.1);
+  $('bigger').onclick = () => transform(0, 0.1);
+  $('extent').onchange = (e) => {
+    const value = Number(e.target.value);
+    if (!edit((l) => (l.extent = value))) {
+      $('extent').value = app.layout.extent;
+      toast('tooSmall');
+    }
+  };
+  $('addRoad').onclick = () => {
+    placing = placing === 'road' ? false : 'road';
+    selected = -1;
+    if (placing) toast('pickTrack');
+    refresh();
+  };
+  $('addSpan').onclick = () => {
+    placing = placing === 'span' ? false : 'span';
+    selected = -1;
+    if (placing) toast('pickTrack');
+    refresh();
+  };
+  $('density').oninput = (e) => app.fill(e.target);
+  $('density').onchange = (e) => edit((l) => (l.density = Number(e.target.value)));
+  for (const id of ['radius', 'length', 'spanLength']) {
+    const el = $(id);
+    el.oninput = () => {
+      el.style.setProperty('--pct', (100 * (el.value - el.min)) / (el.max - el.min) + '%');
+      el.previousElementSibling.value = el.value + ' m';
+    };
+    el.oninput();
+  }
+  $('route').onchange = (e) => {
+    route = Number(e.target.value);
+    cancel();
+    refresh();
+  };
+  function drawLoop(fresh) {
+    cancel();
+    draft = { fresh, path: [] };
+    refresh();
+  }
+  $('newTrack').onclick = () => drawLoop(true);
+  $('redraw').onclick = () => drawLoop(false);
+  $('cancel').onclick = () => {
+    draft = null;
+    cancel();
+    refresh();
+  };
+  $('finish').onclick = () => {
+    const { fresh, path } = draft;
+    if (
+      edit((l) => {
+        if (fresh) l.extra.push(path);
+        else if (route) l.extra[route - 1] = path;
+        else l.nodes = path;
+        const index = fresh ? l.extra.length : route;
+        if (!fresh) l.crossings = l.crossings.filter((s) => s.track !== index);
+        if (!fresh) l.structures = l.structures.filter((s) => s.track !== index);
+        if ($('autoBridges').checked && Serra.valid(path, l.extent)) Serra.autoBridges(l, index);
+      })
+    ) {
+      if (fresh) route = app.lines.length - 1;
+      draft = null;
+      refresh();
+    }
+  };
+  $('dropTrack').onclick = () => {
+    if (route < 2) return;
+    edit(
+      (l) => {
+        l.extra.splice(route - 1, 1);
+        for (const key of ['crossings', 'records']) {
+          l[key] = l[key].filter((s) => s.track !== route);
+          for (const s of l[key]) if (s.track > route) s.track--;
+        }
+        l.structures = l.structures.filter((s) => s.track !== route);
+        for (const s of l.structures) if (s.track > route) s.track--;
+        l.sidings = l.sidings.filter((s) => s.track !== route);
+        for (const s of l.sidings) if (s.track > route) s.track--;
+        l.assign = l.assign.map((n) => (n > route ? n - 1 : n === route ? -1 : n));
+        const vacant = l.assign.indexOf(-1);
+        if (vacant >= 0) {
+          const free = Array.from({ length: l.extra.length + 1 }, (_, i) => i).find((i) => !l.assign.includes(i));
+          if (free == null) {
+            l.assign.splice(vacant, 1);
+            l.models.splice(vacant, 1);
+          } else l.assign[vacant] = free;
+        }
+      },
+      -1,
+      true
+    );
+  };
+  for (const id of ['wires', 'signals']) $(id).onchange = (e) => edit((l) => (l[id] = e.target.checked));
+  $('place').onclick = () => {
+    placing = placing === 'siding' ? false : 'siding';
+    selected = -1;
+    refresh();
+  };
+  $('restore').onclick = () => {
+    if (confirm(t('confirm')))
+      edit((l) => {
+        const original = Serra.initial(app.baseId());
+        delete l.biome;
+        Object.assign(l, original);
+      });
+  };
+  $('export').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(app.layout, null, 2)], { type: 'application/json' }));
+    a.download = 'serra-rail-' + app.sceneName(store.id) + '.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  $('import').onclick = () => $('file').click();
+  $('file').onchange = async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      if (file.size > 512000) return toast('bad');
+      const l = JSON.parse(await file.text());
+      if (!app.validLayout(l)) return toast('bad');
+      if (confirm(t('confirm')))
+        edit(
+          (copy) => {
+            for (const k of [
+              'nodes',
+              'extra',
+              'sidings',
+              'assign',
+              'models',
+              'structures',
+              'crossings',
+              'records',
+              'extent',
+              'hills',
+              'items',
+              'density',
+              'strokes',
+              'biome',
+              'wires',
+              'signals',
+            ]) {
+              if (k in l) copy[k] = l[k];
+              else delete copy[k];
+            }
+          },
+          -1,
+          true
+        );
+    } catch {
+      toast('bad');
+    }
+  };
+  $('copy').onclick = () => {
+    if (Object.keys(store.copies).length >= 20) return toast('limit');
+    $('layoutName').value = app.sceneName(store.id).slice(0, 31) + ' ' + (Object.keys(store.copies).length + 1);
+    $('copyDialog').showModal();
+    $('layoutName').select();
+  };
+  $('cancelCopy').onclick = () => $('copyDialog').close();
+  $('copyForm').onsubmit = (e) => {
+    e.preventDefault();
+    const name = $('layoutName').value.trim();
+    if (!name) return;
+    let id = 3;
+    while (store.copies[id]) id++;
+    const old = store.id;
+    store.copies[id] = { name, base: app.baseId() };
+    store.lines[id] = structuredClone(app.layout);
+    store.id = id;
+    $('copyDialog').close();
+    if (!app.save()) {
+      delete store.lines[id];
+      delete store.copies[id];
+      store.id = old;
+      return;
+    }
+    app.changeScene(id);
+  };
+  $('dropCopy').onclick = () => {
+    if (!store.copies[store.id] || !confirm(t('confirmCopy'))) return;
+    const base = app.baseId();
+    delete store.copies[store.id];
+    delete store.lines[store.id];
+    app.changeScene(base);
+    app.save();
+  };
+  function key(e) {
+    const k = e.key.toLowerCase();
+    if (e.ctrlKey || e.metaKey) {
+      if (!['y', 'z'].includes(k)) return false;
+      e.preventDefault();
+      $(k === 'y' || e.shiftKey ? 'redo' : 'undo').click();
+      return true;
+    }
+    if (k === 'escape') {
+      if (draft) $('cancel').click();
+      else {
+        cancel();
+        refresh();
+      }
+      return false;
+    }
+    if (k === 'enter' && draft) {
+      $('finish').click();
+      return true;
+    }
+    if (['delete', 'backspace'].includes(k) && selected >= 0) {
+      $('delete').click();
+      return true;
+    }
+    if (k === 'q' || k === 'e') {
+      transform(k === 'e' ? 1 : -1, 0);
+      return true;
+    }
+    return false;
+  }
+  // Convert the tilted orthographic frustum back to map coordinates.
+  // Handles lie on the rail plane. Objects rest on the sculpted terrain.
+  const unit = () => (overhead.right - overhead.left) / canvas.clientWidth;
+  const slope = () => overhead.userData.slope || 0;
+  const origin = () => overhead.position.z - overhead.position.y * slope() - overhead.top * Math.hypot(1, slope());
+  const project = (x, z, y = 0) => ({
+    x: (x - overhead.position.x - overhead.left) / unit(),
+    y: (z - origin() - y * slope()) / unit(),
+  });
+  const ground = (p) => [
+    clamp(p.x * unit() + overhead.position.x + overhead.left, -188 * app.layout.extent, 188 * app.layout.extent),
+    clamp(p.y * unit() + origin(), -122 * app.layout.extent, 122 * app.layout.extent),
+  ];
+  function surface(p) {
+    const [x, z] = ground(p);
+    let depth = z;
+    for (let i = 0; i < 3; i++)
+      depth = clamp(
+        z + slope() * Math.max(-1.4, app.land.height(x, depth)),
+        -122 * app.layout.extent,
+        122 * app.layout.extent
+      );
+    return [x, depth];
+  }
+  const itemSpot = (v) => project(v.x, v.z, app.land.height(v.x, v.z) + Math.min(3, spacing[v.kind] * 0.26) * v.size);
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  function closest(points, p, radius) {
+    let best = -1;
+    points.forEach((v, i) => {
+      const q = Array.isArray(v) ? project(...v, pointHeight(v)) : v.kind ? itemSpot(v) : project(v.x, v.z, v.y);
+      const d = distance(q, p);
+      if (d < radius) {
+        radius = d;
+        best = i;
+      }
+    });
+    return best;
+  }
+  function pointHeight(v) {
+    const [a, b] = v;
+    let min = Infinity,
+      height = 0;
+    for (const q of track().path) {
+      const d = (q.x - a) ** 2 + (q.z - b) ** 2;
+      if (d < min) {
+        height = q.y;
+        min = d;
+      }
+    }
+    return height;
+  }
+  function onLine(p) {
+    const index = closest(track().path, p, Math.max(13, 2 / unit()));
+    if (index < 0) return null;
+    const at = index / (track().path.length - 1);
+    return { at: at === 1 ? 0 : at, point: track().path[index] };
+  }
+  function down(op, e) {
+    drag = op;
+    cursor = op;
+    op.pan = e.button !== 0 || e.shiftKey;
+    if (op.pan) return;
+    const [x, z] = tab === 'track' ? ground(op) : surface(op);
+    if (tab === 'scenery' || tab === 'terrain') {
+      op.samples = [[x, z]];
+      return;
+    }
+    if (draft || placing) return;
+    const trackMode = tab === 'track';
+    selected = closest(trackMode ? track().nodes : app.layout.items, op, trackMode ? 10 : 13);
+    op.move = selected >= 0;
+    if (!op.move && trackMode) op.insert = onLine(op);
+    refresh();
+  }
+  function move(op) {
+    if (op.pan) return false;
+    if (op.samples) {
+      const step = tab === 'terrain' ? Number($('radius').value) * 0.54 : spacing[model] * size;
+      const [x, z] = tab === 'track' ? ground(op) : surface(op);
+      const [a, b] = op.samples.at(-1);
+      const length = Math.hypot(x - a, z - b);
+      for (let d = step; d <= length; d += step)
+        op.samples.push([a + ((x - a) * d) / length, b + ((z - b) * d) / length]);
+      return true;
+    }
+    return op.move || !!draft || placing;
+  }
+  function allowed(x, z, kind) {
+    return (
+      !app.land.onRoad(x, z, Math.min(8, spacing[kind] * 0.4)) &&
+      app.land.clearance(x, z) >= Math.min(8, 2.65 + spacing[kind] * 0.35) &&
+      app.land.lake(x, z) >= 1.05
+    );
+  }
+  function up(op) {
+    drag = cursor = null;
+    if (op.pan) return;
+    const [x, z] = tab === 'track' ? ground(op) : surface(op);
+    if (draft) {
+      if (draft.path.length >= 4 && distance(project(...draft.path[0]), op) < 14) return $('finish').click();
+      if (draft.path.length === 64) return toast('limit');
+      draft.path.push([x, z]);
+      refresh();
+      return;
+    }
+    if (placing) {
+      const hit = onLine(op);
+      if (!hit) return toast('pickTrack');
+      if (placing === 'road') {
+        if (edit((l) => l.crossings.push({ track: route, at: hit.at }))) {
+          placing = false;
+          $('toast').hidden = true;
+          refresh();
+        }
+        return;
+      }
+      if (placing === 'span') {
+        const span = { track: route, at: hit.at, kind: $('structure').value, length: Number($('spanLength').value) };
+        if (edit((l) => l.structures.push(span))) {
+          placing = false;
+          $('toast').hidden = true;
+          refresh();
+        }
+        return;
+      }
+      const config = {
+        track: route,
+        at: hit.at,
+        length: Number($('length').value),
+        side: Number($('side').value),
+        spur: $('junction').value === 'spur',
+        enabled: false,
+      };
+      if (edit((l) => l.sidings.push(config))) {
+        placing = false;
+        refresh();
+      }
+      return;
+    }
+    if (op.move && op.moved) {
+      if (tab === 'track')
+        return edit((l) => {
+          const height = pointHeight(track().nodes[selected]);
+          nodes(l)[selected] = [x, clamp(z + slope() * height, -122 * l.extent, 122 * l.extent)];
+        }, selected);
+      if (!allowed(x, z, app.layout.items[selected].kind)) return toast('blocked');
+      return edit((l) => Object.assign(l.items[selected], { x, z }), selected);
+    }
+    if (op.insert && !op.moved) {
+      // A point can be closer to the next control vertex on an uneven curve.
+      // Associate it with the preceding arc-length sample instead.
+      const indices = track().nodes.map(([a, b]) =>
+        closest(track().path, project(a, b, pointHeight([a, b])), Infinity)
+      );
+      const n = indices.filter((i) => i <= op.insert.at * (track().path.length - 1) + 0.001).length;
+      const p = op.insert.point;
+      return edit((l) => nodes(l).splice(n, 0, [p.x, p.z]), n);
+    }
+    if (!op.samples) return;
+    if (tab === 'terrain') {
+      const radius = Number($('radius').value);
+      edit((l) => {
+        for (const [a, b] of op.samples) l.strokes.push([a, b, radius, sculpt]);
+      });
+    } else {
+      const valid = op.samples.filter(([a, b]) => allowed(a, b, model));
+      if (!valid.length) return toast('blocked');
+      edit((l) => {
+        for (const [x, z] of valid) l.items.push({ x, z, kind: model, size, angle });
+      });
+    }
+  }
+  function hover(p) {
+    if (cursor === p) return;
+    cursor = p;
+    if (tab === 'terrain' || tab === 'scenery' || draft || placing) draw();
+  }
+  function dot(p, r, fill, stroke = '#fff', width = 1.3) {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+  function stroke(path, tint, width) {
+    ctx.beginPath();
+    for (const v of path) ctx.lineTo(v.x, v.y);
+    ctx.strokeStyle = tint;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+  function draw() {
+    marks.hidden = !app.building;
+    if (!app.building) return;
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    if (marks.width !== w * 2 || marks.height !== h * 2) {
+      marks.width = w * 2;
+      marks.height = h * 2;
+      marks.style.width = w + 'px';
+      marks.style.height = h + 'px';
+    }
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const amber = '#ffba42',
+      dark = '#132328',
+      mint = '#64f9d3';
+    if (tab === 'select') {
+      app.layout.items.forEach((o, i) => {
+        const chosen = i === selected;
+        const p = chosen && drag?.move ? drag : itemSpot(o);
+        if (chosen) dot(p, Math.max(10, (spacing[o.kind] * o.size * 0.55) / unit()), '#ffbf432b', amber, 2);
+        else dot(p, 2.6, '#a4ffe7', dark, 1);
+      });
+    }
+    if (tab === 'track') {
+      const line = track();
+      let curve = line.path;
+      if (draft || (drag?.move && drag.moved)) {
+        const path = draft ? draft.path : line.nodes.map((v, i) => (i === selected ? ground(drag) : v));
+        if (path.length > 2)
+          curve = new THREE.CatmullRomCurve3(
+            path.map(([a, b]) => vec(a, 0, b)),
+            true
+          ).getPoints(320);
+        else curve = path.map(([a, b]) => vec(a, 0, b));
+      }
+      const path = curve.map((p) => project(p.x, p.z, p.y));
+      stroke(path, '#131a20bb', 4.5);
+      stroke(path, amber, 2);
+      if (draft && cursor && draft.path.length) {
+        ctx.setLineDash([6, 4]);
+        stroke([project(...draft.path.at(-1)), cursor], mint, 2);
+        ctx.setLineDash([]);
+      }
+      if (!draft)
+        for (const b of line.branches) {
+          const points = b.path.map((p) => project(p.x, p.z, p.y));
+          stroke(points, dark, 3.5);
+          stroke(points, mint, 1.7);
+          const p = points[Math.floor(points.length / 2)];
+          dot(p, 11, dark, mint);
+          ctx.fillStyle = mint;
+          ctx.font = 'bold 10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('S' + (app.layout.sidings.indexOf(b.config) + 1), p.x, p.y + 3.5);
+        }
+      function markSpan(s, number) {
+        const color = s.kind === 'bridge' ? '#7cdaff' : '#efafff';
+        const path = Array.from({ length: 72 }, (_, j) => {
+          const p = line.point(s.at * line.length + (j / 71 - 0.5) * s.length);
+          return project(p.x, p.z, p.y);
+        });
+        stroke(path, dark, 6);
+        stroke(path, color, 3);
+        if (number) {
+          const p = path[36];
+          dot(p, 9, dark, color);
+          ctx.fillStyle = color;
+          ctx.textAlign = 'center';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.fillText(number, p.x, p.y + 4);
+        }
+      }
+      if (!draft && !drag?.move)
+        app.layout.structures.forEach((s, i) => {
+          if (s.track === route) markSpan(s, i + 1);
+        });
+      if (!draft && !drag?.move) {
+        const start = line.point(line.start),
+          pin = project(start.x, start.z, start.y);
+        stroke([pin, { x: pin.x, y: pin.y - 23 }], dark, 3);
+        for (let j = 0; j < 3; j++)
+          for (let k = 0; k < 5; k++) {
+            ctx.fillStyle = (j + k) % 2 ? dark : '#fff';
+            ctx.fillRect(pin.x + k * 3, pin.y - 23 + j * 3, 3, 3);
+          }
+        const roadMark = (road, preview) => {
+          const path = [road.at(road.from), road.at(road.to)].map((p) => project(p.x, p.z, p.y));
+          stroke(path, dark, Math.max(7, 7 / unit()));
+          ctx.setLineDash([4, 3]);
+          stroke(path, preview ? mint : '#f6e3a0', 1.8);
+          ctx.setLineDash([]);
+          for (const z of [road.a, road.b]) {
+            const p = road.at(z);
+            dot(project(p.x, p.z), 4.2, preview ? mint : '#ff655a');
+          }
+        };
+        for (const r of app.land.roads) roadMark(r, false);
+        if (placing === 'road' && cursor) {
+          const hit = onLine(cursor);
+          if (hit) {
+            const r = Serra.roads.plan({ track: route, at: hit.at }, app.lines, app.land, app.layout.items);
+            if (r && !app.land.onRoad(r.origin.x, r.origin.z, 7)) roadMark(r, true);
+            else dot(cursor, 9, '#ff655aaa');
+          }
+        }
+      }
+      if (placing === 'span' && cursor) {
+        const hit = onLine(cursor);
+        if (hit) markSpan({ kind: $('structure').value, at: hit.at, length: Number($('spanLength').value) });
+      }
+      if (placing === 'siding' && cursor) {
+        const hit = onLine(cursor);
+        if (hit) {
+          const branch = Serra.siding(line, {
+            at: hit.at,
+            track: route,
+            length: Number($('length').value),
+            side: Number($('side').value),
+            spur: $('junction').value === 'spur',
+          });
+          stroke(
+            branch.path.map((p) => project(p.x, p.z, p.y)),
+            mint,
+            4
+          );
+        }
+      }
+      if (!placing)
+        (draft?.path ?? line.nodes).forEach((v, i) => {
+          const chosen = i === selected || (draft && i === 0);
+          const p = chosen && drag?.move ? drag : project(...v, draft ? 0 : pointHeight(v));
+          dot(p, chosen ? 9 : 6, chosen ? mint : amber, dark, 1.5);
+          dot(p, 2.5, dark, dark, 0.5);
+        });
+    }
+    if (cursor && (tab === 'scenery' || tab === 'terrain') && !drag?.pan) {
+      const painting = tab === 'terrain';
+      const samples = drag?.samples ?? [surface(cursor)];
+      const radius = painting ? Number($('radius').value) : spacing[model] * size * 0.5;
+      for (const [x, z] of samples) {
+        const p = project(x, z, Math.max(-1.4, app.land.height(x, z)));
+        const ink = painting ? (sculpt === 'water' ? '#75ceff' : amber) : allowed(x, z, model) ? mint : '#ff655a';
+        dot(p, Math.max(4, radius / unit()), ink + '37', ink);
+        if (!painting) stroke([p, { x: p.x + Math.sin(angle) * 12, y: p.y + Math.cos(angle) * 12 }], ink, 2);
+      }
+    }
+  }
+  return { reset, cancel, refresh, key, down, move, up, draw, hover, drawing: () => !!draft };
+};

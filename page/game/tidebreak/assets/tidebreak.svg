@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 721 125" fill="#f6fdff">
+  <title>Tidebreak</title>
+  <defs>
+    <path id="e" d="M0 0H64V19H24V36H58V54H24V72H64V91H0Z"/>
+    <path id="r" fill-rule="evenodd" d="M0 0H57L69 12V46L55 57L72 91H45L31 61H24V91H0ZM24 19V42H40L45 38V23L40 19Z"/>
+    <clipPath id="cut"><path d="M-24 0H724V91H510L425 78L507 96H-24Z"/></clipPath>
+  </defs>
+  <g transform="translate(30 3) skewX(-14)" clip-path="url(#cut)">
+    <path d="M0 0H70V21H47V91H23V21H0ZM76 0H100V91H76Z"/>
+    <path fill-rule="evenodd" d="M109 0H163L180 16V75L163 91H109ZM133 20V71H149L156 64V27L149 20Z"/>
+    <use href="#e" x="188"/>
+    <path fill-rule="evenodd" d="M273 0H330L341 11V36L332 44L343 53V79L331 91H273ZM297 18V36H313L317 32V22L313 18ZM297 54V73H314L319 69V58L314 54Z"/>
+    <use href="#r" x="351"/>
+    <use href="#e" x="429"/>
+    <path fill-rule="evenodd" d="M497 91L523 0H559L585 91H559L555 74H526L522 91ZM531 55H550L541 18Z"/>
+    <path d="M590 0H614V35L640 0H669L636 42L669 91H639L618 57L614 62V91H590Z"/>
+  </g>
+  <path fill="#53ffee" d="M0 105C105 108 206 75 346 96S520 120 689 99C562 129 484 132 338 109S109 120 0 111ZM16 104L4 104 26 21 12 96Z"/>
+  <path fill="#ffd438" d="M701 3H711L688 94H678Z"/>
+</svg>

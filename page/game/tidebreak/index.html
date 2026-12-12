@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#042337" />
+    <title>Tidebreak</title>
+    <link rel="icon" href="../../assets/icons/ico/game-tidebreak.ico" type="image/x-icon" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="preload" as="image" href="assets/dive.webp" />
+    <script defer src="language.js"></script>
+    <script defer src="dive.js"></script>
+    <script defer src="assets/surfaces.js"></script>
+    <script defer src="materials.js"></script>
+    <script defer src="models.js"></script>
+    <script defer src="world.js"></script>
+    <script defer src="main.js"></script>
+  </head>
+  <body>
+    <header>
+      <img width="18" height="18" src="../../assets/icons/svg/game-tidebreak.svg" alt="" />
+      <strong>Tidebreak</strong>
+      <button id="pause" data-label="pause" data-icon="pause" hidden></button>
+      <button id="view" data-label="view" data-icon="view" hidden></button>
+      <div class="spacer"></div>
+      <button id="sound" data-label="mute" data-icon="volume"></button>
+      <button id="full" data-label="full" data-icon="full"></button>
+      <button id="help" data-label="help">?</button>
+      <select id="lang-switcher" data-label="language">
+        <option value="en">EN</option>
+        <option value="pt">PT</option>
+        <option value="ja">JA</option>
+      </select>
+      <button id="theme-switcher" data-label="theme" data-icon="sun"></button>
+    </header>
+    <main>
+      <section id="menu">
+        <div id="motes" aria-hidden="true"></div>
+        <div class="start">
+          <img class="logo" src="assets/tidebreak.svg" alt="Tidebreak" />
+          <div class="choices">
+            <button id="continue" class="primary" hidden>
+              <i data-icon="play"></i><span data-t="continue"></span><b></b>
+            </button>
+            <button id="start" class="primary">
+              <i data-icon="play"></i><span data-t="start"></span><i data-icon="go"></i>
+            </button>
+            <button id="guide"><i data-icon="pad"></i><span data-t="help"></span></button>
+          </div>
+        </div>
+        <div class="record"><i data-icon="cup"></i><span data-t="best"></span><output id="best"></output></div>
+      </section>
+      <section id="mission" hidden>
+        <canvas id="sea" tabindex="0"></canvas>
+        <div id="damage"></div>
+        <div id="target" hidden></div>
+        <div class="status">
+          <div><b id="sector"></b><strong id="location"></strong></div>
+          <div id="goal"></div>
+        </div>
+        <div class="radar">
+          <canvas width="280" height="184" id="radar"></canvas>
+          <div><i data-icon="cup"></i><output id="score"></output></div>
+        </div>
+        <div id="boss" hidden>
+          <strong data-t="nautilus"></strong>
+          <div class="track"><div></div></div>
+        </div>
+        <div id="beacon" hidden><i data-icon="down"></i><span></span></div>
+        <div id="vitals">
+          <div class="portrait"></div>
+          <div class="readouts">
+            <div>
+              <i data-icon="heart" data-label="life"></i>
+              <div class="track"><div id="life"></div></div>
+              <b></b>
+            </div>
+            <div>
+              <i data-icon="shield" data-label="shield"></i>
+              <div class="track"><div id="armor"></div></div>
+              <b></b>
+            </div>
+          </div>
+        </div>
+        <div id="skills">
+          <button id="switch"><kbd>Q</kbd><i></i><span></span></button>
+          <button id="dash"><kbd data-t="space"></kbd><i data-icon="dash"></i><span></span></button>
+          <button id="wave"><kbd>E</kbd><i data-icon="wave"></i><span></span></button>
+        </div>
+        <div id="stick"><div></div></div>
+        <button id="fire" data-icon="aim" data-label="auto"></button>
+      </section>
+      <div id="message" role="status" hidden></div>
+    </main>
+    <dialog id="helpBox">
+      <div class="heading">
+        <i data-icon="pad"></i>
+        <h2 data-t="help"></h2>
+        <button data-close data-label="close" data-icon="close"></button>
+      </div>
+      <p data-t="mission"></p>
+      <dl>
+        <div>
+          <dt data-t="move"></dt>
+          <dd>W A S D &nbsp; / &nbsp; ← ↑ ↓ →</dd>
+        </div>
+        <div>
+          <dt data-t="manual"></dt>
+          <dd data-t="mouse"></dd>
+        </div>
+        <div>
+          <dt data-t="auto"></dt>
+          <dd>F</dd>
+        </div>
+        <div>
+          <dt data-t="switch"></dt>
+          <dd>Q</dd>
+        </div>
+        <div>
+          <dt data-t="dash"></dt>
+          <dd data-t="space"></dd>
+        </div>
+        <div>
+          <dt data-t="wave"></dt>
+          <dd>E</dd>
+        </div>
+        <div>
+          <dt data-t="view"></dt>
+          <dd>V</dd>
+        </div>
+        <div>
+          <dt data-t="pauseSound"></dt>
+          <dd>Esc &nbsp; / &nbsp; M</dd>
+        </div>
+      </dl>
+      <p data-t="tips"></p>
+      <p data-t="touch"></p>
+      <p class="credit">
+        <span data-t="creditBefore"></span><a href="https://www.youtube.com/@matthew_berman" target="_blank" rel="noopener noreferrer">Matthew Berman</a><span data-t="creditAfter"></span>
+      </p>
+      <button class="primary wide" data-close data-t="back"></button>
+    </dialog>
+    <dialog id="panel">
+      <div class="heading">
+        <i></i>
+        <h2></h2>
+      </div>
+      <p></p>
+      <div class="options"></div>
+    </dialog>
+  </body>
+</html>

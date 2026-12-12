@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Postcard Puzzles</title>
+  <link rel="icon" href="../../assets/icons/ico/game-postcards.ico" type="image/x-icon">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script defer src="labels.js"></script>
+  <script defer src="studio.js"></script>
+  <script defer src="puzzle.js"></script>
+  <script defer src="main.js"></script>
+</head>
+<body>
+  <header>
+    <h1><img src="../../assets/icons/svg/game-postcards.svg" width="18" height="18" alt=""><span data-t="name"></span></h1>
+    <div class="home row">
+      <button id="album" data-icon="album" data-tip="album"><span data-t="album"></span></button>
+      <button id="upload" data-icon="upload" data-tip="upload"><span data-t="upload"></span></button>
+      <input id="file" type="file" accept="image/*" hidden>
+    </div>
+    <div class="play row">
+      <button id="back" data-icon="back" data-tip="back"><span data-t="back"></span></button>
+      <div class="progress">
+        <progress id="bar" value="0" max="24"></progress>
+        <strong id="count" role="status"></strong>
+      </div>
+      <button id="pause" data-icon="pause" data-tip="pause"><span id="clock">00:00</span></button>
+    </div>
+    <div class="utilities row">
+      <button id="tilt" data-icon="tilt" data-tip="tilt"><span>3D</span></button>
+      <button class="home" id="recenter" data-icon="fit" data-tip="fit"></button>
+      <button id="sound"></button>
+      <button id="screen" data-icon="expand" data-tip="expand"></button>
+      <button id="help" data-tip="help">?</button>
+      <select id="lang-switcher" data-tip="language">
+        <option value="en">EN</option><option value="pt">PT</option><option value="ja">JA</option>
+      </select>
+      <button id="theme-switcher" data-tip="theme"></button>
+    </div>
+  </header>
+
+  <main>
+    <canvas id="scene" aria-hidden="true" hidden></canvas>
+    <div id="location" class="home row">
+      <i data-icon="pin"></i><h2 id="destination"></h2><span id="country"></span>
+    </div>
+    <div id="surface">
+      <canvas id="table" data-tip="table"></canvas>
+      <button class="home arrow" id="prev" data-tip="prev" data-icon="left"></button>
+      <button class="home arrow" id="next" data-tip="next" data-icon="right"></button>
+    </div>
+    <div id="photos" class="home row" role="group" data-tip="album"></div>
+    <div class="home dock options">
+      <label><i data-icon="piece"></i><span data-t="size"></span>
+        <select id="size" data-tip="size">
+          <option>12</option><option>24</option><option>54</option><option>96</option><option>150</option>
+        </select><i data-icon="down"></i>
+      </label>
+      <label><i data-icon="level"></i><span data-t="level"></span>
+        <select id="level" data-tip="level">
+          <option value="easy" data-t="easy"></option><option value="classic" data-t="classic"></option>
+          <option value="expert" data-t="expert"></option>
+        </select><i data-icon="down"></i>
+      </label>
+      <label><i id="swatch"></i><span data-t="cloth"></span>
+        <select id="cloth" data-tip="cloth">
+          <option value="walnut" data-t="walnut"></option>
+          <option value="jade" data-t="jade"></option><option value="blue" data-t="blue"></option>
+          <option value="wine" data-t="wine"></option><option value="slate" data-t="slate"></option>
+        </select><i data-icon="down"></i>
+      </label>
+      <button id="start" class="primary" data-icon="start" disabled><span></span></button>
+    </div>
+    <div class="play dock tools">
+      <button id="view" data-icon="photo" data-tip="view"><span data-t="view"></span></button>
+      <button id="guide" data-icon="layers" data-tip="guide"><span data-t="guide"></span></button>
+      <button id="edges" data-icon="edges" data-tip="edges"><span data-t="edges"></span></button>
+      <button id="shuffle" data-icon="shuffle" data-tip="shuffle"><span data-t="shuffle"></span></button>
+      <button id="rotate" data-icon="rotate" data-tip="rotate"><span data-t="rotate"></span></button>
+      <button id="hint" data-icon="hint" data-tip="hint"><span data-t="hint"></span></button>
+      <div class="zoom row">
+        <button id="minus" data-icon="minus" data-tip="minus"></button>
+        <button id="fit" data-icon="fit" data-tip="fit"></button>
+        <button id="plus" data-icon="plus" data-tip="plus"></button>
+      </div>
+      <button id="restart" data-icon="restart" data-tip="restart"></button>
+    </div>
+    <output id="toast" hidden></output>
+  </main>
+
+  <dialog id="library">
+    <div class="dialog-top"><h2 data-t="album"></h2><button data-close></button></div>
+    <div id="grid"></div>
+    <div class="row">
+      <button id="import" data-icon="upload"><span data-t="upload"></span></button>
+      <button id="remove" data-icon="trash"><span data-t="remove"></span></button>
+    </div>
+  </dialog>
+  <dialog id="reference">
+    <div class="dialog-top"><h2></h2><button data-close></button></div>
+    <img alt="">
+  </dialog>
+  <dialog id="manual">
+    <div class="dialog-top"><h2 data-t="help"></h2><button data-close></button></div>
+    <h3 data-t="play"></h3><p data-t="drag"></p>
+    <h3 data-t="level"></h3><p data-t="levels"></p>
+    <h3 data-t="tools"></h3><p data-t="assist"></p>
+    <h3 data-t="camera"></h3><p data-t="move"></p>
+    <h3 data-t="saving"></h3><p data-t="storage"></p>
+    <p class="credit"><span data-t="creditBefore"></span><a href="https://www.youtube.com/@matthew_berman" target="_blank" rel="noopener noreferrer">Matthew Berman</a><span data-t="creditAfter"></span></p>
+  </dialog>
+  <dialog id="paused">
+    <div class="dialog-top"><h2 data-t="paused"></h2><button data-close></button></div>
+    <button data-close class="primary" data-icon="start"><span data-t="resume"></span></button>
+  </dialog>
+  <dialog id="confirm">
+    <div class="dialog-top"><h2></h2><button data-close></button></div>
+    <p></p>
+    <div class="row">
+      <button data-close data-t="cancel"></button>
+      <button class="primary" id="yes"></button>
+    </div>
+  </dialog>
+  <dialog id="success">
+    <div class="dialog-top"><h2 data-t="complete"></h2><button data-close></button></div>
+    <div class="print"><img alt=""><strong></strong><i data-icon="stamp"></i></div>
+    <p></p>
+    <div class="row">
+      <button id="again" data-icon="restart"><span data-t="again"></span></button>
+      <button id="another" class="primary" data-icon="right"><span data-t="next"></span></button>
+    </div>
+  </dialog>
+</body>
+</html>

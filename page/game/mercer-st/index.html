@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Mercer St</title>
+    <link rel="icon" href="../../assets/icons/ico/game-mercer-st.ico" type="image/x-icon" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="preload" as="image" href="assets/interiors.webp" crossorigin="anonymous" />
+    <script defer src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+    <script defer src="render.js"></script>
+    <script defer src="block.js"></script>
+    <script defer src="sumida.js"></script>
+    <script defer src="rail.js"></script>
+    <script defer src="cars.js"></script>
+    <script defer src="people.js"></script>
+    <script defer src="life.js"></script>
+    <script defer src="main.js"></script>
+  </head>
+  <body>
+    <header>
+      <img src="../../assets/icons/svg/game-mercer-st.svg" width="18" height="18" alt="" />
+      <h1>
+        <select id="location" data-label="location">
+          <option value="mercer">Mercer St</option>
+          <option value="sumida" data-t="sumida">Sumida</option>
+        </select>
+      </h1>
+      <div class="controls">
+        <button id="hour" data-label="time"><i data-icon="moon"></i><span>21:40</span></button>
+        <button id="weather"></button>
+        <button id="pause"></button>
+      </div>
+      <button id="full" data-label="full"><i data-icon="full"></i></button>
+      <button id="help" data-label="help">?</button>
+      <select id="lang-switcher" data-label="language">
+        <option value="en">EN</option>
+        <option value="pt">PT</option>
+        <option value="ja">JA</option>
+      </select>
+      <button id="theme-switcher" data-label="theme"></button>
+    </header>
+    <main>
+      <canvas id="city" tabindex="0" data-label="city"></canvas>
+      <div id="loading" role="status"></div>
+      <div id="message" role="status" hidden></div>
+      <div class="dock">
+        <button id="cats" class="glass" data-label="cats"><i data-icon="cat"></i><span>0 / 5</span></button>
+        <nav class="glass">
+          <button data-shot="0" aria-pressed="true"><i data-icon="block"></i><span data-t="block"></span></button>
+          <button data-shot="1" aria-pressed="false"><i data-icon="street"></i><span data-t="street"></span></button>
+          <button data-shot="2" aria-pressed="false"><i data-icon="train"></i><span data-t="train"></span></button>
+          <button data-shot="3" aria-pressed="false"><i data-icon="corner"></i><span data-t="corner"></span></button>
+        </nav>
+        <div class="glass zoom">
+          <button id="out" data-label="out"><i data-icon="minus"></i></button>
+          <button id="in" data-label="in"><i data-icon="plus"></i></button>
+          <button id="home" data-label="home"><i data-icon="home"></i></button>
+        </div>
+      </div>
+    </main>
+    <dialog id="guide">
+      <form method="dialog">
+        <h2 data-t="help"></h2>
+        <button data-label="close"><i data-icon="close"></i></button>
+      </form>
+      <p data-t="intro"></p>
+      <dl>
+        <dt data-t="orbit"></dt>
+        <dd data-t="drag"></dd>
+        <dt data-t="pan"></dt>
+        <dd data-t="shift"></dd>
+        <dt data-t="zoom"></dt>
+        <dd data-t="wheel"></dd>
+        <dt data-t="views"></dt>
+        <dd>1 · 2 · 3 · 4</dd>
+        <dt data-t="home"></dt>
+        <dd>R</dd>
+        <dt data-t="time"></dt>
+        <dd>T</dd>
+        <dt data-t="climate"></dt>
+        <dd>W</dd>
+        <dt data-t="pause"></dt>
+        <dd data-t="space"></dd>
+        <dt data-t="full"></dt>
+        <dd>F</dd>
+      </dl>
+      <p data-t="hunt"></p>
+      <p id="credit">
+        <a href="https://www.youtube.com/@matthew_berman" target="_blank" rel="noopener noreferrer">Matthew Berman</a>
+      </p>
+    </dialog>
+  </body>
+</html>
