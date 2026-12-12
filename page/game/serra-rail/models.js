@@ -719,6 +719,41 @@ window.Serra = (() => {
     return g;
   }
 
+  // A sliding drawbar and, between coaches, a folding gangway. The end
+  // frames follow the two bodies, so the joint can also flex sideways.
+  function couplings(cars, id) {
+    const links = cars.map((car, i) => {
+      if (!i) return;
+      const b = new Batch();
+      b.box(0.5, 0.92, 0, 1, 0.19, 0.27, iron);
+      b.box(0.5, 0.94, 0, 0.29, 0.29, 0.39, 0x393d3e);
+      if (id !== 3 && (i > 1 || id === 2 || id === 4)) {
+        b.box(0.5, 2.26, 0, 1, 2.39, 1.56, 0x171c20);
+        for (let j = 1; j < 9; j++) b.box(j * 0.11, 2.26, 0, 0.046, 2.48, 1.67, 0x34383a);
+      }
+      const link = b.mesh(paint);
+      link.matrixAutoUpdate = false;
+      car.add(link);
+      return link;
+    });
+    return (i, prev, next, derailed) => {
+      const link = links[i];
+      link.visible = !derailed;
+      if (derailed) return;
+      const inv = cars[i].quaternion.clone().invert();
+      const start = vec(next.size - 0.18, 0, 0);
+      const span = prev.center
+        .clone()
+        .addScaledVector(prev.dir, 0.18 - prev.size)
+        .sub(next.center)
+        .applyQuaternion(inv)
+        .sub(start);
+      const forward = prev.dir.clone().add(next.dir).applyQuaternion(inv).normalize();
+      const side = forward.clone().cross(up).normalize();
+      link.matrix.makeBasis(span, forward.clone().cross(side).negate(), side).setPosition(start);
+      link.matrixWorldNeedsUpdate = true;
+    };
+  }
   function train(id) {
     const lamps = new Batch();
     const head = [electric, steam, () => bullet(true, lamps), () => freight(-1), () => metro(true)][id]();
@@ -743,7 +778,7 @@ window.Serra = (() => {
     light.position.set(id === 2 ? 8.83 : 7.76, 2.1, 0);
     light.target.position.set(20, 0, 0);
     head.add(light, light.target);
-    return { cars, light, lenses, model: id };
+    return { cars, light, lenses, model: id, connect: couplings(cars, id) };
   }
   return { fleet, Batch, vec, color, matte, paint, alloy, glassLight, sign, train };
 })();

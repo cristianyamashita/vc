@@ -15,6 +15,7 @@ Serra.editor = (app) => {
     sculpt = 'raise',
     folded = false;
   let route = 0,
+    street = 0,
     selected = -1,
     angle = 0,
     size = 1,
@@ -35,7 +36,7 @@ Serra.editor = (app) => {
   }
   function reset() {
     undo.length = redo.length = 0;
-    route = 0;
+    route = street = 0;
     draft = null;
     cancel();
   }
@@ -63,7 +64,7 @@ Serra.editor = (app) => {
     parent.append(el);
     return el;
   }
-  for (const name of ['select', 'scenery', 'track', 'terrain']) {
+  for (const name of ['select', 'scenery', 'track', 'streets', 'terrain']) {
     button($('brushes'), name, () => open(name), name);
     if (name !== 'select') {
       const b = button($('shortcuts'), name, () => open(name), name);
@@ -120,7 +121,6 @@ Serra.editor = (app) => {
   }
   const lineLabel = (i) => t('line') + ' ' + (i + 1);
   function tracksView() {
-    $('drawing').hidden = !draft;
     $('trackSettings').hidden = !!draft;
     if (draft) {
       $('drawingTitle').textContent = t(draft.fresh ? 'newTrack' : 'redraw');
@@ -220,6 +220,101 @@ Serra.editor = (app) => {
       $('assignments').append(label);
     });
   }
+  const streets = () => app.land.network.roads;
+  const currentStreet = () => streets()[street];
+  const roadSpot = (p) => project(p.x, p.z, Math.max(-0.78, app.land.height(p.x, p.z) + 0.16));
+  const handleSpot = ([x, z]) => roadSpot({ x, z });
+  function streetStats(road) {
+    $('streetSummary').hidden = !road;
+    if (!road) return;
+    $('streetLength').value = Math.round(road.length) + ' m';
+    $('streetGates').value = road.groups.length;
+    $('streetAccess').value = road.access.length;
+  }
+  function streetsView() {
+    street = Math.max(0, Math.min(street, streets().length - 1));
+    const road = currentStreet();
+    $('streetSettings').hidden = !!draft;
+    $('streetSelection').hidden = !road;
+    $('newStreet').disabled = app.layout.streets.length >= Serra.streets.maxStreets;
+    if (draft) {
+      $('drawingTitle').textContent = t(draft.title);
+      $('points').textContent = draft.path.length + ' ' + t('points');
+      $('finish').disabled = draft.path.length < 2;
+      // Preview only committed clicks. The cursor may still be moving the
+      // provisional end while we show counts for the last fixed point.
+      const key = JSON.stringify(draft.path);
+      if (draft.previewKey !== key) {
+        draft.previewKey = key;
+        draft.preview = null;
+        if (Serra.streets.valid([draft.path], app.layout.extent)) {
+          const layout = { ...app.layout, streets: app.layout.streets.slice() };
+          const legacy = app.land.roads.slice();
+          if (!draft.fresh) {
+            if (street < layout.streets.length) layout.streets.splice(street, 1);
+            else legacy.splice(street - layout.streets.length, 1);
+          }
+          layout.streets.unshift(draft.path);
+          const net = Serra.streets.network(layout, app.lines, app.land, legacy);
+          draft.preview = net.roads?.[0];
+        }
+      }
+      streetStats(draft.preview);
+      return;
+    }
+    $('streetList').replaceChildren(
+      ...streets().map(
+        (r, i) =>
+          new Option(
+            t('road') + ' ' + (i + 1) + ' · ' + Math.round(r.length) + ' m · ' + r.nodes.length + ' ' + t('points'),
+            i
+          )
+      )
+    );
+    $('streetList').value = street;
+    streetStats(road);
+  }
+  $('streetList').onchange = (e) => {
+    street = Number(e.target.value);
+    cancel();
+    refresh();
+  };
+  function streetDraft(title, path = []) {
+    cancel();
+    draft = { title, path, fresh: title === 'newStreet' };
+    refresh();
+  }
+  $('newStreet').onclick = () => streetDraft('newStreet');
+  $('redrawStreet').onclick = () => streetDraft('redraw');
+  $('extendStreet').onclick = () => {
+    const path = structuredClone(currentStreet().nodes);
+    if (selected === 0) path.reverse();
+    streetDraft('extendStreet', path);
+  };
+  function removeStreet(layout) {
+    if (street < layout.streets.length) layout.streets.splice(street, 1);
+    else layout.crossings.splice(street - layout.streets.length, 1);
+  }
+  $('dropStreet').onclick = () => edit(removeStreet);
+  function saveStreet(path, fresh = false, keep = -1) {
+    if (path.some(([x, z], i) => i && Math.hypot(x - path[i - 1][0], z - path[i - 1][1]) < 2)) {
+      toast('streetSpacing');
+      return false;
+    }
+    const index = fresh ? app.layout.streets.length : Math.min(street, app.layout.streets.length);
+    if (
+      !edit((l) => {
+        if (!fresh) removeStreet(l);
+        l.streets.splice(index, 0, path);
+      }, keep)
+    )
+      return false;
+    street = index;
+    draft = null;
+    $('toast').hidden = true;
+    refresh();
+    return true;
+  }
   function refresh() {
     $('editor').hidden = !app.building || folded;
     $('unfold').hidden = !app.building || !folded;
@@ -241,12 +336,18 @@ Serra.editor = (app) => {
     $('transform').hidden = tab !== 'scenery' && !item;
     $('chosen').hidden = !item;
     $('chosen').textContent = item ? t(item.kind) : '';
-    $('delete').hidden = selected < 0 || !['select', 'track'].includes(tab);
-    $('delete').disabled = tab === 'track' && track().nodes.length <= 4;
+    $('delete').hidden = selected < 0 || !!draft || !['select', 'track', 'streets'].includes(tab);
+    $('delete').disabled =
+      (tab === 'track' && track().nodes.length <= 4) || (tab === 'streets' && currentStreet()?.nodes.length <= 2);
     $('angle').textContent = (Math.round((wrap(item?.angle ?? angle, Math.PI * 2) * 180) / Math.PI) % 360) + '°';
     $('scale').textContent = (item?.size ?? size).toFixed(1) + '×';
     $('catalog').hidden = tab !== 'scenery';
     $('trackTools').hidden = tab !== 'track';
+    $('streetTools').hidden = tab !== 'streets';
+    $('drawing').hidden = !draft;
+    $('autoLabel').hidden = tab === 'streets';
+    $('finish').textContent = t(tab === 'streets' ? 'saveStreet' : 'finish');
+    if (tab === 'streets') streetsView();
     $('terrain').hidden = tab !== 'terrain';
     canvas.classList.toggle('painting', tab === 'scenery' || tab === 'terrain' || !!draft || placing);
     if (tab === 'scenery') paletteView();
@@ -289,14 +390,20 @@ Serra.editor = (app) => {
       toast('crossing');
       return false;
     }
-    if (copy.crossings.length) {
+    if (copy.crossings.length || copy.streets.length) {
       const lines = Serra.routes(copy);
       const land = Serra.ground(
         copy,
         lines.flatMap((l) => [l, ...l.branches])
       );
-      if (!Serra.roads.plans(copy, lines, land)) {
+      const legacy = Serra.roads.plans(copy, lines, land);
+      if (!legacy) {
         toast('roadBlocked');
+        return false;
+      }
+      const { error } = Serra.streets.network(copy, lines, land, legacy);
+      if (error) {
+        toast(error);
         return false;
       }
     }
@@ -324,7 +431,13 @@ Serra.editor = (app) => {
     folded = !folded;
     refresh();
   };
-  $('delete').onclick = () => edit((l) => (tab === 'track' ? nodes(l) : l.items).splice(selected, 1));
+  $('delete').onclick = () => {
+    if (tab === 'streets') {
+      const path = currentStreet().nodes.slice();
+      path.splice(selected, 1);
+      saveStreet(path);
+    } else edit((l) => (tab === 'track' ? nodes(l) : l.items).splice(selected, 1));
+  };
   function transform(turn, scale) {
     const rotate = (a) => wrap(a + (turn * Math.PI) / 12, Math.PI * 2);
     const resize = (v) => clamp(v + scale, 0.5, 2);
@@ -391,6 +504,7 @@ Serra.editor = (app) => {
   };
   $('finish').onclick = () => {
     const { fresh, path } = draft;
+    if (tab === 'streets') return saveStreet(path, fresh);
     if (
       edit((l) => {
         if (fresh) l.extra.push(path);
@@ -475,6 +589,7 @@ Serra.editor = (app) => {
               'models',
               'structures',
               'crossings',
+              'streets',
               'records',
               'extent',
               'hills',
@@ -617,11 +732,65 @@ Serra.editor = (app) => {
     const at = index / (track().path.length - 1);
     return { at: at === 1 ? 0 : at, point: track().path[index] };
   }
+  function streetDown(op) {
+    const nodes = draft?.path ?? currentStreet()?.nodes ?? [];
+    const handle = nodes.findIndex((p) => distance(handleSpot(p), op) < 10);
+    if (handle >= 0) {
+      op.move = true;
+      if (draft) op.handle = handle;
+      else selected = handle;
+    } else if (!draft) {
+      selected = -1;
+      let best = Math.max(10, 4 / unit());
+      for (const [index, road] of streets().entries()) {
+        road.path.forEach((p, i) => {
+          const d = distance(roadSpot(p), op);
+          if (d >= best) return;
+          best = d;
+          op.hit = { index, i };
+        });
+      }
+    }
+    refresh();
+  }
+  function streetUp(op, point) {
+    if (draft) {
+      if (op.move) {
+        if (op.moved) draft.path[op.handle] = point;
+        else if (op.handle === draft.path.length - 1 && draft.path.length >= 2) $('finish').click();
+      } else if (draft.path.length < Serra.streets.maxPoints) draft.path.push(point);
+      else toast('limit');
+      refresh();
+      return;
+    }
+    if (op.move && op.moved) {
+      const path = currentStreet().nodes.slice();
+      path[selected] = point;
+      return saveStreet(path, false, selected);
+    }
+    if (op.hit && !op.moved) {
+      const { index, i } = op.hit;
+      if (street !== index) {
+        street = index;
+        refresh();
+        return;
+      }
+      const road = currentStreet(),
+        path = road.nodes.slice();
+      if (path.length >= Serra.streets.maxPoints) return toast('limit');
+      const insert = road.segments[i],
+        p = road.path[i];
+      path.splice(insert, 0, [p.x, p.z]);
+      return saveStreet(path, false, insert);
+    }
+    if (!op.moved && !op.move && !currentStreet()) streetDraft('newStreet', [point]);
+  }
   function down(op, e) {
     drag = op;
     cursor = op;
     op.pan = e.button !== 0 || e.shiftKey;
     if (op.pan) return;
+    if (tab === 'streets') return streetDown(op);
     const [x, z] = tab === 'track' ? ground(op) : surface(op);
     if (tab === 'scenery' || tab === 'terrain') {
       op.samples = [[x, z]];
@@ -649,7 +818,7 @@ Serra.editor = (app) => {
   }
   function allowed(x, z, kind) {
     return (
-      !app.land.onRoad(x, z, Math.min(8, spacing[kind] * 0.4)) &&
+      !app.land.network.onStreet(x, z, Math.min(8, spacing[kind] * 0.4)) &&
       app.land.clearance(x, z) >= Math.min(8, 2.65 + spacing[kind] * 0.35) &&
       app.land.lake(x, z) >= 1.05
     );
@@ -657,6 +826,7 @@ Serra.editor = (app) => {
   function up(op) {
     drag = cursor = null;
     if (op.pan) return;
+    if (tab === 'streets') return streetUp(op, surface(op));
     const [x, z] = tab === 'track' ? ground(op) : surface(op);
     if (draft) {
       if (draft.path.length >= 4 && distance(project(...draft.path[0]), op) < 14) return $('finish').click();
@@ -753,6 +923,49 @@ Serra.editor = (app) => {
     ctx.lineWidth = width;
     ctx.stroke();
   }
+  function drawStreets() {
+    const dark = '#152834',
+      mint = '#64f9d3',
+      amber = '#ffbf4f';
+    const screen = (path) => path.map(roadSpot);
+    const ribbon = (path, ink) => {
+      const points = screen(path);
+      ctx.lineJoin = 'round';
+      stroke(points, ink, Math.max(7, 8 / unit()) + 2);
+      stroke(points, dark, Math.max(5, 8 / unit()) - 1);
+      ctx.setLineDash([6, 4]);
+      stroke(points, ink, 1.6);
+      ctx.setLineDash([]);
+    };
+    function markers(r, active) {
+      for (const g of r.groups) {
+        for (const d of [g.a, g.b]) dot(roadSpot(r.at(d)), 4.4, dark, '#ff786b', 2.4);
+      }
+      for (const a of r.access) {
+        const path = screen(a.path);
+        stroke(path, dark, 5);
+        stroke(path, active ? mint : '#acc1bb', 2.6);
+        dot(path[0], 3.4, mint, dark);
+      }
+    }
+    for (const [i, r] of streets().entries()) {
+      const active = street === i && !draft;
+      if ((active && drag?.move && drag.moved) || (draft && !draft.fresh && street === i)) continue;
+      ribbon(r.path, active ? amber : '#9cb6c1');
+      markers(r, active);
+    }
+    const nodes = (draft?.path ?? currentStreet()?.nodes ?? []).slice();
+    if (drag?.move && drag.moved) nodes[draft ? drag.handle : selected] = surface(drag);
+    const handles = nodes.map(handleSpot);
+    if (draft && cursor && !drag && nodes.length && distance(handles.at(-1), cursor) > 10) nodes.push(surface(cursor));
+    if (nodes.length >= 2 && (draft || (drag?.move && drag.moved))) ribbon(Serra.streets.curve(nodes).path, mint);
+    if (draft?.preview && !drag?.moved) markers(draft.preview, true);
+    handles.forEach((p, i) => {
+      const end = i === 0 || i === handles.length - 1;
+      dot(p, i === selected ? 9 : end ? 7.5 : 6, i === selected || end ? mint : amber, dark, 1.6);
+      dot(p, 2.5, dark, dark, 0.5);
+    });
+  }
   function draw() {
     marks.hidden = !app.building;
     if (!app.building) return;
@@ -769,6 +982,7 @@ Serra.editor = (app) => {
     const amber = '#ffba42',
       dark = '#132328',
       mint = '#64f9d3';
+    if (tab === 'streets') drawStreets();
     if (tab === 'select') {
       app.layout.items.forEach((o, i) => {
         const chosen = i === selected;

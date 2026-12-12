@@ -19,6 +19,8 @@
   <script defer src="scenery.js"></script>
   <script defer src="operations.js"></script>
   <script defer src="crossings.js"></script>
+  <script defer src="streets.js"></script>
+  <script defer src="traffic.js"></script>
   <script defer src="editor.js"></script>
   <script defer src="main.js"></script>
 </head>
@@ -128,6 +130,20 @@
           <div class="row"><span data-t="rotation"></span><button id="leftTurn" data-tip="leftTurn"><i data-icon="undo"></i></button><output id="angle"></output><button id="rotate" data-tip="rotate"><i data-icon="redo"></i></button></div>
           <div class="row"><span data-t="scale"></span><button id="smaller" data-tip="smaller">−</button><output id="scale"></output><button id="bigger" data-tip="bigger">+</button></div>
         </div>
+        <div id="streetTools" hidden>
+          <div id="streetSettings">
+            <button id="newStreet" class="active"><i data-icon="streets"></i><span data-t="newStreet"></span></button>
+            <div id="streetSelection" hidden>
+              <select id="streetList" data-tip="streets"></select>
+              <div class="choices"><button id="extendStreet" data-t="extendStreet"></button><button id="redrawStreet" data-t="redraw"></button><button id="dropStreet" data-tip="dropStreet"><i data-icon="delete"></i></button></div>
+            </div>
+          </div>
+          <div id="streetSummary" hidden>
+            <div class="row"><span><i data-icon="streets"></i><span data-t="length"></span></span><output id="streetLength"></output></div>
+            <div class="row"><span><i data-icon="barrier"></i><span data-t="gradeCrossing"></span></span><output id="streetGates"></output></div>
+            <div class="row"><span><i data-icon="house"></i><span data-t="entrances"></span></span><output id="streetAccess"></output></div>
+          </div>
+        </div>
         <div id="trackTools" hidden>
           <div id="trackSettings">
             <select id="route" data-tip="track"></select>
@@ -154,11 +170,11 @@
             <div class="heading" data-t="assign"></div>
             <div id="assignments"></div>
           </div>
-          <div id="drawing" hidden>
-            <div class="row"><strong id="drawingTitle"></strong><output id="points"></output></div>
-            <label id="autoLabel"><input type="checkbox" id="autoBridges" checked><span data-t="autoBridges"></span></label>
-            <div class="choices"><button id="cancel" data-t="cancel"></button><button id="finish" class="active" data-t="finish"></button></div>
-          </div>
+        </div>
+        <div id="drawing" hidden>
+          <div class="row"><strong id="drawingTitle"></strong><output id="points"></output></div>
+          <label id="autoLabel"><input type="checkbox" id="autoBridges" checked><span data-t="autoBridges"></span></label>
+          <div class="choices"><button id="cancel" data-t="cancel"></button><button id="finish" class="active" data-t="finish"></button></div>
         </div>
         <button id="delete" hidden><i data-icon="delete"></i><span data-t="delete"></span></button>
         <div id="terrain" hidden>

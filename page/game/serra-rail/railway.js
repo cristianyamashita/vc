@@ -328,7 +328,12 @@
             const bottom = land.height(p.x, p.z) - 0.45;
             const height = p.y - 0.82 - bottom;
             // Piers must leave a clear envelope for both tracks and their wires.
-            if (i % 17 === 0 && height > 0.4 && (p.y < 10 || land.clearance(p.x, p.z, 0) > 5.2)) {
+            if (
+              i % 17 === 0 &&
+              height > 0.4 &&
+              !land.onRoad(p.x, p.z, 1.5) &&
+              (p.y < 10 || land.clearance(p.x, p.z, 0) > 5.2)
+            ) {
               b.box(p.x, bottom + height / 2, p.z, 1.62, height, 3.2, 0x928e81, yaw);
               b.box(p.x, p.y - 0.99, p.z, 2.08, 0.5, 4.42, 0xbab2a3, yaw);
               b.box(p.x, bottom + 0.49, p.z, 2.38, 0.99, 3.94, 0x77766f, yaw);

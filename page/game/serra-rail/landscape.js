@@ -104,7 +104,10 @@
   // Worn footpaths link nearby chalets. Drape each strip over the sampled
   // ground, stopping before the ballast and water even in edited layouts.
   function paths(items, land) {
-    const homes = items.filter((o) => o.kind === 'house' || o.kind === 'station' || o.kind === 'tower');
+    const connected = new Set(land.network.access.map((a) => a.home));
+    const homes = items.filter(
+      (o) => !connected.has(o) && (o.kind === 'house' || o.kind === 'station' || o.kind === 'tower')
+    );
     const strip = new Batch();
     for (const [i, home] of homes.entries()) {
       const door = (o) =>
@@ -251,6 +254,8 @@
         }
       }
     for (const [i, o] of layout.items.entries()) {
+      // Keep planted trees in the save so they return if a road is removed.
+      if (Serra.palette.nature.includes(o.kind) && land.onRoad(o.x, o.z, 0.4)) continue;
       const model = Serra.scenery(o.kind, id, i);
       shade(o.x, o.z, Math.min(10, Serra.spacing[o.kind] * 0.96) * o.size, 0.58);
       model.position.set(o.x, land.height(o.x, o.z), o.z);
@@ -280,6 +285,7 @@
   const shared = new Set([turf, windows, Serra.matte, Serra.paint, ...Serra.foliage, Serra.stones, Serra.trackSteel]);
   function dispose(group) {
     group.traverse((obj) => {
+      if (obj.isInstancedMesh) obj.dispose();
       obj.geometry?.dispose();
       if (obj.material && !shared.has(obj.material)) {
         obj.material.map?.dispose();
