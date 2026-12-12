@@ -325,6 +325,7 @@ const Tokyo = (() => {
     offset,
     border,
     east,
+    bounds,
     inside,
     segmentDistance,
     Grid,

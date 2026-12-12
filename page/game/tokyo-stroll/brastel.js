@@ -1,11 +1,9 @@
 // Yokoami 2-6-2. The garage fronts the lane. Entry coordinates run south
 // along the river with zero at the middle of the 13.2 m street elevation.
-Tokyo.brastel = ({ site, label, PI, light }) => {
+Tokyo.brastel = ({ site, label, PI, light, image }) => {
   const { T, Batch } = Tokyo;
   const { side, solid, tile, bulbs, finish } = site('Brastel', -663, 237);
-  const a = PI - 0.457,
-    front = side(-669.5, 226, a).face(-11, 0);
-  const entry = front.face(11, -6.6, PI / 2);
+  const { a, front, entry, returnWall } = Tokyo.yokoami(side);
   const pearl = 0xddd4cd,
     steel = 0x595858,
     dark = 0x322e2b;
@@ -274,23 +272,10 @@ Tokyo.brastel = ({ site, label, PI, light }) => {
     e.box(x, 1.54, -1.708, 0.202, 0.29, 0.012, x < 2.55 ? 0xe7e8e6 : 0xf8ecba);
     for (let i = 0; i < 6; i++) e.box(x, 1.61 - i * 0.029, -1.7, 0.151, 0.007, 0.006, 0x6a7072);
   }
-  const returnWall = e.face(3.84, -0.819, -1.104);
-  // The map outlines the roof. At walking height allow the player under
-  // the portico, up to the closed doors and the angled poster wall.
-  Tokyo.houses.find((h) => h.model === 'brastel').groundRing = [
-    e.at(-6.6, -22),
-    e.at(-6.6, 0),
-    e.at(0.89, 0),
-    e.at(0.89, -1.71),
-    returnWall.at(-1, 0.06),
-    returnWall.at(1, 0.06),
-    e.at(6.6, 0),
-    e.at(6.6, -22),
-  ];
   returnWall.box(0, 1.432, 0, 2.16, 2.594, 0.092, 0x4d4947);
   const print = new Batch();
   returnWall.rect(print, 0, 1.435, 0.06, 2.027, 2.326, 0xffffff);
-  const poster = new T.TextureLoader().load('./assets/brastel-sim.webp');
+  const poster = image;
   poster.colorSpace = T.SRGBColorSpace;
   poster.anisotropy = 8;
   const ad = print.mesh(new T.MeshLambertMaterial({ map: poster, emissiveMap: poster, emissive: 0x585858 }));
@@ -379,15 +364,11 @@ Tokyo.brastel = ({ site, label, PI, light }) => {
   });
   detail.add(alloy.mesh(mirror));
   // White tile beds, a low trimmed hedge and three topiary bushes.
-  for (const [x1, x2] of [
-    [-6.57, 0.886],
-    [4.24, 6.91],
-  ]) {
+  for (const [x1, x2] of Tokyo.brastelBeds) {
     const w = x2 - x1,
       x = (x1 + x2) / 2;
     e.box(x, 0.322, 0.529, w, 0.372, 1.18, pearl, tile);
     e.box(x, 0.52, 0.53, w - 0.12, 0.041, 1.016, 0x382d1e);
-    e.footprint(x, 0.529, w, 1.18, 0.95);
     for (let u = x1 + 0.24; u < x2; u += 0.383) e.bush(u, 0.82, 0.615, 0.345, 0.496);
   }
   for (const u of [-5.69, -0.24, 5.63]) {
@@ -400,7 +381,6 @@ Tokyo.brastel = ({ site, label, PI, light }) => {
     e.box(u, 1.348, 0.722, 0.145, 0.027, 0.128, steel);
   }
   e.box(0.12, 0.081, 1.644, 13.59, 0.154, 3.29, 0x706f6c);
-  e.footprint(0.12, 1.644, 13.59, 3.29, 0.14);
   for (let j = 0; j < 11; j++) {
     const x = -6.06 + j * 1.244;
     e.box(x, 0.106, 3.28, 1.232, 0.147, 0.184, 0xb1aea6);
@@ -423,10 +403,8 @@ Tokyo.brastel = ({ site, label, PI, light }) => {
         e.beam(wave(k), wave(k + 1), 0.016, c, 5);
       }
   }
-  e.footprint(-0.29, 3.055, 9.52, 0.062, 1.034);
   // Tie the stone curb into the next doorway and back to the underpass.
   e.box(16.885, 0.079, 2.312, 19.94, 0.156, 1.954, 0x777774);
-  e.footprint(16.885, 2.312, 19.94, 1.954, 0.14);
   for (let j = 0; j < 16; j++) e.box(7.55 + j * 1.244, 0.106, 3.28, 1.232, 0.147, 0.184, 0xb1aea6);
   e.box(-2.78, 0.171, 2.837, 1.78, 0.041, 0.718, 0x5f653b);
   // Higher, pruned crown and the paired stakes of the plane tree.

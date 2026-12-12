@@ -20,7 +20,8 @@ Tokyo.intersections = (paint, put) => {
   const zebra = 2.45,
     setback = 2.44;
   const stopLine = (depth) => depth / 2 + zebra + setback;
-  const groups = [];
+  const groups = [],
+    crossings = [];
   for (const [x, z, w, v, angle, cross] of district.junctions) {
     const p = { x: x / 10, z: z / 10 };
     // At Brastel the zebra crosses the side lane only.
@@ -61,7 +62,11 @@ Tokyo.intersections = (paint, put) => {
           paint.box(p.x, 0.025, p.z, 0.414, 0.012, 3.03, cream, -axis);
           bars++;
         }
-        if (!node.signal || bars < 3) continue;
+        if (bars < 3) continue;
+        if (!node.signal) {
+          crossings.push({ center, axis, dir, width });
+          continue;
+        }
         const stop = offset(node, axis, dir * stopLine(depth), dir * width * 0.25);
         if (!floor(stop)) paint.box(stop.x, 0.028, stop.z, width * 0.46, 0.015, 0.29, cream, -axis);
         for (const extra of [0, 1.1, 2.5, -1, -2, 3.7]) {
@@ -117,6 +122,21 @@ Tokyo.intersections = (paint, put) => {
     }
     return true;
   }
+  // A delivery stop must clear both the lights and unsignalled zebras.
+  function canPullOver(p) {
+    if (!canSpawn(p)) return false;
+    for (const { center, axis, width } of crossings) {
+      const dx = p.x - center.x,
+        dz = p.z - center.z;
+      if (Math.abs(dx) > 16 || Math.abs(dz) > 16) continue;
+      if (
+        Math.abs(dx * sin(axis) - dz * cos(axis)) < 3.4 &&
+        Math.abs(dx * cos(axis) + dz * sin(axis)) < Math.min(width / 2, 12) + 1.6
+      )
+        return false;
+    }
+    return true;
+  }
   function stopDistance(car, t, speed, grip) {
     let gap = Infinity;
     for (const node of index.at(car)) {
@@ -146,5 +166,13 @@ Tokyo.intersections = (paint, put) => {
     }
     return gap;
   }
-  return { render, refresh, stopDistance, canSpawn, materials: [...mainSignals, ...crossSignals] };
+  return {
+    render,
+    refresh,
+    stopDistance,
+    canSpawn,
+    canPullOver,
+    crossings,
+    materials: [...mainSignals, ...crossSignals],
+  };
 };

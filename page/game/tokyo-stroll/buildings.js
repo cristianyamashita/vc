@@ -216,8 +216,8 @@ Tokyo.architecture = (lighting) => {
     return mesh;
   }
 
-  // One atlas for the district. Only tenants with a mapped frontage get
-  // a sign. Repeated store names share the same artwork.
+  // Keep the directory and brand palette city-wide, but only rasterize
+  // commercial lettering for the streets currently in memory.
   const colours = {
     dining: ['#922c20', '#483533', '#22344b', '#aa4c29'],
     drinks: ['#76251d', '#203345', '#59362c'],
@@ -269,13 +269,7 @@ Tokyo.architecture = (lighting) => {
     }
     store.sign = company.get(key);
   }
-  const atlas = document.createElement('canvas');
-  const columns = 16,
-    rows = Math.ceil(labels.size / columns);
-  atlas.width = columns * 256;
-  atlas.height = 512 + rows * 52;
-  const ctx = atlas.getContext('2d');
-  function lettering(name, col, ink, x, y, w, h, bands) {
+  function lettering(ctx, name, col, ink, x, y, w, h, bands) {
     ctx.fillStyle = col;
     ctx.fillRect(x, y, w, h);
     if (bands) {
@@ -303,10 +297,30 @@ Tokyo.architecture = (lighting) => {
       );
     } else ctx.fillText(name, x + w / 2, y + h * 0.52, w * 0.91);
   }
-  for (const [id, [name, col, ink, bands]] of labels) {
-    const n = id - 32;
-    lettering(name, col, ink, 256 * (n % columns), 512 + 52 * Math.floor(n / columns), 256, 52, bands);
+  function sheet(ids, fixedHeight, columns, density = 1) {
+    const canvas = document.createElement('canvas');
+    const width = columns * 256;
+    const height = fixedHeight + Math.ceil(ids.length / columns) * 52;
+    canvas.width = width * density;
+    canvas.height = height * density;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(density, density);
+    const slots = new Map();
+    ids.forEach((id, i) => {
+      const [name, col, ink, bands] = labels.get(id);
+      const x = 256 * (i % columns),
+        y = fixedHeight + 52 * Math.floor(i / columns);
+      slots.set(id, [x, y]);
+      lettering(ctx, name, col, ink, x, y, 256, 52, bands);
+    });
+    const map = new T.CanvasTexture(canvas);
+    map.colorSpace = T.SRGBColorSpace;
+    map.anisotropy = 6;
+    const material = new T.MeshLambertMaterial({ map, emissiveMap: map, emissive: 0xaaaaaa, side: T.DoubleSide });
+    return { canvas, width, height, slots, material };
   }
+  const shared = sheet(roadSigns, 512, 16);
+  const ctx = shared.canvas.getContext('2d');
   const fixed = {
     16: ['JR　両国駅　Ryōgoku', '#147646'],
     17: ['両国国技館', '#2b514b'],
@@ -322,7 +336,7 @@ Tokyo.architecture = (lighting) => {
     28: ['P', '#204c91'],
   };
   for (const [id, [name, col]] of Object.entries(fixed))
-    lettering(name, col, '#fff6e5', (id % 8) * 512, Math.floor((id - 16) / 8) * 256, 512, 256);
+    lettering(ctx, name, col, '#fff6e5', (id % 8) * 512, Math.floor((id - 16) / 8) * 256, 512, 256);
   // Two vending machine fronts. Small coloured cans sit behind a lightbox.
   for (const [index, body] of ['#b42a25', '#16458a'].entries()) {
     ctx.save();
@@ -359,16 +373,21 @@ Tokyo.architecture = (lighting) => {
     ctx.fillRect(310, 521, 34, 34);
     ctx.restore();
   }
-  const map = new T.CanvasTexture(atlas);
-  map.colorSpace = T.SRGBColorSpace;
-  map.anisotropy = 6;
-  const signMat = new T.MeshLambertMaterial({ map, emissiveMap: map, emissive: 0xaaaaaa, side: T.DoubleSide });
+  function shopSigns(stores) {
+    if (!stores.length) return;
+    const ids = [...new Set(stores.map((s) => s.sign.id))];
+    const batch = new Batch();
+    // 384 × 78 texels per shop, up from 256 × 52 on the city-wide atlas.
+    // UVs stay in logical pixels so the sign fits the exact same frame.
+    batch.sheet = sheet(ids, 0, Math.min(8, ids.length), 1.5);
+    return batch;
+  }
   function sign(b, id, p, y, angle, w, h) {
     const a = offset(p, angle, 0, -w / 2),
       c = offset(p, angle, 0, w / 2);
     const large = id < 32;
-    const x = large ? (id % 8) * 512 : (id % columns) * 256;
-    const top = large ? Math.floor((id - 16) / 8) * 256 : 512 + Math.floor((id - 32) / columns) * 52;
+    const atlas = b.sheet || shared;
+    const [x, top] = large ? [(id % 8) * 512, Math.floor((id - 16) / 8) * 256] : atlas.slots.get(id);
     const u = (x + 2) / atlas.width,
       v = 1 - (top + 2) / atlas.height;
     const right = u + (large ? 508 : 252) / atlas.width,
@@ -383,7 +402,14 @@ Tokyo.architecture = (lighting) => {
     (b.uv ??= []).push(right, bottom, u, bottom, u, v, right, v);
   }
   function signage(b) {
-    const mesh = b.mesh(signMat);
+    const { material } = b.sheet || shared;
+    const mesh = b.mesh(material);
+    if (b.sheet) {
+      mesh.geometry.addEventListener('dispose', () => {
+        material.map.dispose();
+        material.dispose();
+      });
+    }
     mesh.geometry.setAttribute('uv', new T.Float32BufferAttribute(b.uv, 2));
     mesh.castShadow = false;
     return mesh;
@@ -586,5 +612,5 @@ Tokyo.architecture = (lighting) => {
       for (const s of [-1, 1]) sign(signs, id, spot(u + s * 0.087, 0.7), 3.21, normal + (s * PI) / 2, 1.3, 0.48);
     }
   }
-  return { meshes, detail, sign, signage, storefront, roadSigns };
+  return { meshes, detail, sign, signage, shopSigns, storefront, roadSigns };
 };

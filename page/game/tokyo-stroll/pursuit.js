@@ -75,21 +75,30 @@ Tokyo.pursuit = ({
   }
   function spawn(c) {
     const aim = offset(player, player.angle + [PI, 0, PI / 2][c.index], 38 + c.index * 12);
+    // Choose a reachable approach in the direction of travel. If the
+    // first spot is occupied, try farther along the same block before
+    // sending a patrol around the block on a different one-way street.
     const points = [];
-    for (const path of Tokyo.routes) {
-      if (path.w < 5) continue;
-      for (const road of path.segs) {
-        if (Tokyo.segmentDistance(aim, road.a, road.b) > 85) continue;
-        const s = clamp(
-          (aim.x - road.a.x) * Math.sin(road.angle) - (aim.z - road.a.z) * Math.cos(road.angle),
-          0,
-          road.len,
-        );
-        const p = offset(road.a, road.angle, s);
-        const d = distance(p, player);
-        if (d < 26 || d > 100) continue;
-        const angle = road.angle + (Math.cos(bearing(p, player) - road.angle) < 0 ? PI : 0);
-        points.push({ ...p, angle, cost: distance(p, aim) + 0.42 * d });
+    for (const edge of Tokyo.network.edges) {
+      if (edge.len < 16 || Tokyo.segmentDistance(aim, edge.a, edge.b) > 85) continue;
+      const s = clamp(
+        ((aim.x - edge.a.x) * edge.dx + (aim.z - edge.a.z) * edge.dz) / edge.len,
+        7,
+        edge.len - 7,
+      );
+      for (const shift of [0, 10, -10]) {
+        const u = s + shift;
+        if (u < 7 || u > edge.len - 7) continue;
+        const center = offset(edge.a, edge.angle, u);
+        const d = distance(center, player);
+        if (d < 26 || d > 100 || !Tokyo.signals.canSpawn(center)) continue;
+        const route = nav.from(center);
+        if (!route) continue;
+        const dir = Math.cos(bearing(center, route.points[1]) - edge.angle) > 0 ? 1 : -1;
+        if (edge.one && dir < 0) continue;
+        const p = offset(edge.a, edge.angle, u, Tokyo.trafficLane(edge, dir));
+        const angle = edge.angle + (dir < 0 ? PI : 0);
+        points.push({ ...p, angle, cost: distance(p, aim) + route.length });
       }
     }
     for (const p of points.sort((a, b) => a.cost - b.cost)) {
@@ -210,7 +219,7 @@ Tokyo.pursuit = ({
     const close = d < 17 && sameLevel(c, player);
     if (route || !c.aim) {
       const guide = nav.from(c);
-      c.aim = guide.points.find((p) => distance(c, p) > 7) || guide.end;
+      c.aim = guide ? guide.points.find((p) => distance(c, p) > 7) || guide.end : player;
     }
     const aim = close ? player : c.aim;
     const turn = delta(c.angle, bearing(c, aim));

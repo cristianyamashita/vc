@@ -20,6 +20,8 @@ Tokyo.driving = (uniforms) => {
     c.body.name = cab ? 'Tokyo taxi' : c.type;
     // Body roll must not tip the tyres or the contact shadow off the road.
     for (const child of [...c.g.children]) if (child.isMesh || child.isSprite) c.body.add(child);
+    c.driver.name = 'driver';
+    c.body.add(c.driver);
     c.g.add(c.body);
     const tail = cab ? -2.27 : suv ? -2.368 : -2.413;
     const z = cab ? 0.686 : 0.606;
@@ -62,6 +64,14 @@ Tokyo.driving = (uniforms) => {
     return Tokyo.bridge.level(p, upper) || Math.min(0.125, Tokyo.floor(p));
   }
   function settleWheels(c) {
+    if (c.type === 'scooter') {
+      const rear = surface(offset(c, c.angle, -c.wheelbase / 2), c.upper);
+      const front = surface(offset(c, c.angle, c.wheelbase / 2), c.upper);
+      c.pavement = c.upper ? 0 : (Number(front > 0) + Number(rear > 0)) / 2;
+      c.g.position.set(c.x, (front + rear) / 2 + 0.008, c.z);
+      c.g.rotation.set(0, PI / 2 - c.angle, Math.atan2(front - rear, c.wheelbase), 'YXZ');
+      return;
+    }
     const h = c.heights;
     let pavement = 0;
     for (let i = 0; i < 4; i++) {
@@ -93,6 +103,7 @@ Tokyo.driving = (uniforms) => {
   }
   function animate(c, dt = 0, speed = 0, accel = 0, brake = false, signal = 0) {
     if (c.damage > 0.7) Tokyo.damage.smoke(c, uniforms.clock.value, Math.abs(speed));
+    if (c.type === 'scooter') return Tokyo.rideScooter(c, dt, speed, accel, brake, signal, uniforms.clock.value);
     const steer = dt ? c.steer : 0,
       k = Math.tan(steer) / c.wheelbase;
     if (!dt) c.steer = c.throttle = c.shift = 0;
@@ -129,8 +140,10 @@ Tokyo.driving = (uniforms) => {
     const braking = brake || drive * old < 0;
     const power = Tokyo.damage.power(c);
     const misfire = c.damage > 0.7 && uniforms.clock.value % 3.4 < 0.65;
-    const torque = (c.type === 'sport' ? 6.35 : c.type === 'taxi' ? 4.18 : 4.85) * power;
-    const limit = drive < 0 ? 6.5 * Math.sqrt(power) : (c.type === 'sport' ? 27 : 23) * power;
+    const bike = c.type === 'scooter';
+    const reverse = bike ? 1.45 : 6.5;
+    const torque = (bike ? 5.1 : c.type === 'sport' ? 6.35 : c.type === 'taxi' ? 4.18 : 4.85) * power;
+    const limit = drive < 0 ? reverse * Math.sqrt(power) : (bike ? 16.5 : c.type === 'sport' ? 27 : 23) * power;
     // Stop before selecting reverse. Releasing the accelerator gives a much
     // gentler deceleration than pressing the service brake.
     if (drive * old < 0) c.shift = drive < 0 ? 0.34 : 0.12;
@@ -142,7 +155,7 @@ Tokyo.driving = (uniforms) => {
     } else if (drive && !c.shift && !misfire) {
       const push = drive < 0 ? 3.75 * power : torque;
       p.speed = old + dt * c.throttle * push * (1 - 0.75 * (v / limit) ** 2) * Math.sqrt(traction);
-      p.speed = clamp(p.speed, -6.5, limit);
+      p.speed = clamp(p.speed, -reverse, limit);
     } else p.speed = approach(old, 0, dt * (1.36 + 0.004 * v * v));
     // More rolling resistance as successive wheels climb onto the pavement.
     if (c.pavement && !braking) {
@@ -153,7 +166,7 @@ Tokyo.driving = (uniforms) => {
     if ((braking || !drive) && Math.abs(p.speed) * 3.6 < 0.5) p.speed = 0;
     // Bicycle model, with a lateral acceleration limit at speed. The rear
     // axle follows the heading; the cabin pivots midway between the axles.
-    const maxSteer = Math.min(0.7, Math.atan2(c.wheelbase * 13.6 * traction, v * v));
+    const maxSteer = Math.min(bike ? 0.55 : 0.7, Math.atan2(c.wheelbase * (bike ? 9.1 : 13.6) * traction, v * v));
     // Quicker lock in tight streets, with enough ramp at speed to allow
     // small corrections. Reversing direction should not feel like a delay.
     const steeringRate = Math.min(3.6, 10 * maxSteer);
@@ -181,84 +194,253 @@ Tokyo.driving = (uniforms) => {
   return { install, animate, settleWheels, drive, grip };
 };
 
-// Traffic follows the left lane of the surveyed streets. Find the outgoing
-// lanes only at a route end, including T junctions partway along a polyline.
+// Ambient traffic follows the same directed blocks as the GPS and signs.
+// A road in the survey can span several junctions, including a divided avenue.
+Tokyo.trafficLane = (path, dir) => (path.one ? (path.w >= 7 ? -1.52 : 0) : -dir * path.w * 0.224);
 Tokyo.drivers = (driving, cars, player, sameLevel, random, patrols = []) => {
-  const { PI, clamp, sin, cos, along, offset, distance, bearing, delta, bridge } = Tokyo;
-  const routes = new Map();
-  for (const path of Tokyo.routes) if (path.w >= 5) for (const seg of path.segs) routes.set(seg, path);
-  const lane = (path, dir) => (path.one ? (path.w >= 7 ? -1.52 : 0) : -dir * path.w * 0.224);
+  const { PI, clamp, sin, cos, along, offset, distance, bearing, delta, bridge, network } = Tokyo;
+  const lane = Tokyo.trafficLane;
   const remaining = (c) => (c.dir > 0 ? c.path.length - c.s : c.s);
-  function connection(c) {
-    const end = along(c.path, c.dir > 0 ? c.path.length : 0);
-    const heading = end.angle + (c.dir < 0 ? PI : 0);
-    let best,
-      score = Infinity;
-    for (const road of Tokyo.roads.at(end)) {
-      const path = routes.get(road);
-      if (!path || path === c.path) continue;
-      const u = clamp((end.x - road.a.x) * sin(road.angle) - (end.z - road.a.z) * cos(road.angle), 0, road.len);
-      const entry = offset(road.a, road.angle, u);
-      if (distance(entry, end) > 1.3 || bridge.elevated(entry, road.angle) !== bridge.elevated(end, heading))
-        continue;
-      for (const dir of [1, -1]) {
-        if (dir < 0 && path.one) continue;
-        const turn = delta(heading, road.angle + (dir < 0 ? PI : 0));
-        const next = { path, dir, s: road.start + u, lateral: lane(path, dir) };
-        if (Math.abs(turn) > 1.91 || remaining(next) < 12) continue;
-        const cost = Math.abs(turn) * 0.68 + Math.abs(c.path.w - path.w) * 0.09 + random() * 1.58;
-        if (cost < score) {
-          best = next;
-          score = cost;
-        }
-      }
+  const heading = (c) => c.path.edge.angle + (c.dir < 0 ? PI : 0);
+  const blocks = new Map();
+  function pathFor(edge) {
+    if (!blocks.has(edge)) {
+      const { a, b, angle, len, one, w } = edge;
+      blocks.set(edge, { edge, length: len, one, w, segs: [{ a, b, angle, start: 0, len }] });
     }
-    return best || null;
+    return blocks.get(edge);
+  }
+  function block(edge, dir, s) {
+    if (edge.one && dir < 0) return;
+    const path = pathFor(edge);
+    return { path, dir, s, lateral: lane(path, dir), next: undefined };
+  }
+  // Match the centreline once at spawn. Snapping the vehicle itself near
+  // a corner can select the crossing road or the other carriageway.
+  function start(path, s, dir) {
+    const p = along(path, s);
+    p.upper = bridge.elevated(p, p.angle);
+    const { edge, f } = network.snap(p);
+    const alignment = cos(edge.angle - p.angle) * dir;
+    if (Math.abs(alignment) < 0.9) return;
+    const initial = block(edge, alignment > 0 ? 1 : -1, f * edge.len);
+    if (!initial || !exits(edge, initial.dir > 0 ? edge.b : edge.a).length) return;
+    return initial;
+  }
+  function exits(edge, node) {
+    const incoming = edge.angle + (edge.a === node ? PI : 0);
+    return node.edges.filter((e) => {
+      if (e === edge || (e.one && e.a !== node)) return false;
+      if (bridge.elevated(node, e.angle) !== bridge.elevated(node, edge.angle)) return false;
+      const turn = Math.abs(delta(incoming, e.angle + (e.a === node ? 0 : PI)));
+      // A short connector between two junctions can carry through traffic
+      // but lacks the turning space for a car coming in from the side.
+      return turn <= 1.91 && (turn < 0.55 || Math.min(edge.len, e.len) >= 5);
+    });
+  }
+  function obstructed(c, length) {
+    const p = along(c.path, c.s, c.lateral),
+      a = heading(c);
+    p.upper = bridge.elevated(p, a);
+    for (const other of cars) {
+      if (!other.parked || !other.g.visible || !sameLevel(p, other)) continue;
+      const dx = other.x - p.x,
+        dz = other.z - p.z;
+      const forward = dx * sin(a) - dz * cos(a);
+      if (forward > 0 && forward < length && Math.abs(dx * cos(a) + dz * sin(a)) < 1.95) return true;
+    }
+    return false;
+  }
+  function canStart(c) {
+    if (!c || (c.path.one && c.dir < 0) || Math.min(c.s, c.path.length - c.s) < 8) return false;
+    const edge = c.path.edge;
+    return exits(edge, c.dir > 0 ? edge.b : edge.a).length > 0 && !obstructed(c, remaining(c) + 3);
+  }
+  // Select a clear lane before entering the block. On divided avenues
+  // both lanes run the same way. On two-way roads stay left of centre.
+  function chooseLane(next) {
+    const { path, dir, lateral } = next;
+    if (!obstructed(next, path.length + 3)) return true;
+    if (path.w < (path.one ? 7 : 12)) return false;
+    next.lateral = path.one ? 1.52 : -dir * 1.45;
+    if (!obstructed(next, path.length + 3)) return true;
+    next.lateral = lateral;
+    return false;
+  }
+
+  // Join the offset lanes with a cubic Bézier on the two lane tangents.
+  // Use a shorter lead-in at the inside kerb and sample by arc length
+  // so the wheels travel the same distance as the vehicle.
+  function curve(node, c, next, turn) {
+    const a = heading(c),
+      b = heading(next);
+    const incoming = c.lateral * c.dir,
+      outgoing = next.lateral * next.dir;
+    const lead = turn < -0.55 ? 3.65 : 4;
+    const enter = Math.min(c.path.length * 0.47, lead - outgoing);
+    const leave = Math.min(next.path.length * 0.47, lead - incoming);
+    const p = offset(node, a, -enter, incoming),
+      q = offset(node, b, leave, outgoing);
+    const span = distance(p, q);
+    let u = span / 3,
+      v = u;
+    if (Math.abs(turn) > 0.55) {
+      // Distance to the intersection of the two lane tangents.
+      u = 0.55 * (enter + (incoming * cos(turn) - outgoing) / sin(turn));
+      v = 0.55 * (leave + (outgoing * cos(turn) - incoming) / sin(turn));
+      if (Math.min(u, v) < 0.68) return;
+    }
+    const i = offset(p, a, u),
+      j = offset(q, b, -v);
+    const points = [{ ...p, angle: a, s: 0 }];
+    const steps = Math.abs(turn) < 0.05 && incoming === outgoing ? 1 : 14;
+    let length = 0;
+    for (let n = 1; n <= steps; n++) {
+      const t = n / steps,
+        r = 1 - t;
+      const mix = (k) => r * r * r * p[k] + 3 * t * r * (r * i[k] + t * j[k]) + t * t * t * q[k];
+      const tangent = (k) => r * r * (i[k] - p[k]) + 2 * t * r * (j[k] - i[k]) + t * t * (q[k] - j[k]);
+      const point = { x: mix('x'), z: mix('z'), angle: Math.atan2(tangent('x'), -tangent('z')) };
+      length += distance(points[n - 1], point);
+      points.push({ ...point, s: length });
+    }
+    // Leave the entire mouth of a skew or multi-arm junction clear.
+    let stop = enter + 3.5;
+    for (const edge of node.edges) {
+      if (edge === c.path.edge) continue;
+      const skew = edge.angle + (edge.a === node ? 0 : PI) - a;
+      const mouth = cos(skew) < -0.5 ? (edge.w / 2 + Math.abs(incoming)) / Math.abs(sin(skew)) : edge.w / 2;
+      stop = Math.max(stop, Math.min(13, mouth) + 3.1);
+    }
+    return { node, next, points, enter, leave, length, turn, stop };
+  }
+  function connection(c) {
+    const edge = c.path.edge,
+      node = c.dir > 0 ? edge.b : edge.a;
+    let best = null,
+      score = Infinity;
+    for (const e of exits(edge, node)) {
+      const forward = e.a === node;
+      const next = block(e, forward ? 1 : -1, forward ? 0 : e.len);
+      const turn = delta(heading(c), heading(next));
+      const deadEnd = !exits(e, forward ? e.b : e.a).length;
+      const clear = chooseLane(next);
+      const cost =
+        Math.abs(turn) * 0.68 +
+        Math.abs(edge.w - e.w) * 0.09 +
+        random() * 1.58 +
+        (deadEnd ? 6 : 0) +
+        (clear ? 0 : 12);
+      if (cost >= score) continue;
+      const join = curve(node, c, next, turn);
+      if (!join) continue;
+      best = join;
+      score = cost;
+    }
+    return best;
   }
   function preview(c, d) {
-    if (d > remaining(c) && c.next) {
-      d -= remaining(c);
-      c = c.next;
+    const join = c.next;
+    if (join) {
+      const s = d + join.enter - remaining(c);
+      if (s >= join.length) {
+        c = join.next;
+        d = s - join.length + join.leave;
+      } else if (s > 0) {
+        const points = join.points;
+        let i = 1;
+        while (points[i].s < s) i++;
+        const p = points[i - 1],
+          q = points[i],
+          t = (s - p.s) / (q.s - p.s);
+        return {
+          x: p.x + t * (q.x - p.x),
+          z: p.z + t * (q.z - p.z),
+          angle: p.angle + t * delta(p.angle, q.angle),
+        };
+      }
     }
-    return along(c.path, c.s + d * c.dir, c.lateral);
+    return { ...along(c.path, c.s + d * c.dir, c.lateral), angle: heading(c) };
+  }
+  function conflict(c, join) {
+    for (const other of cars) {
+      if (other === c || other === player.car || other.parked || !other.g.visible) continue;
+      const approach = other.next;
+      if (!approach?.granted || approach.node !== join.node) continue;
+      // A convoy making the same turn and opposing through lanes can
+      // proceed together. Following distance is handled separately.
+      if (other.path === c.path && approach.next.path === join.next.path) continue;
+      if (
+        Math.abs(join.turn) < 0.28 &&
+        Math.abs(approach.turn) < 0.28 &&
+        cos(heading(c) - heading(other)) < -0.96
+      )
+        continue;
+      return true;
+    }
+    return false;
   }
   function advance(c, dt, t) {
+    if (!c.path.edge) {
+      const initial = start(c.path, c.s, c.dir);
+      if (!initial) return;
+      Object.assign(c, initial);
+    }
+    if (c.path.one && c.dir < 0) return;
     const grip = driving.grip(),
       old = c.velocity ?? c.pace * grip;
-    if (remaining(c) < 23 && c.next === undefined) c.next = connection(c);
-    // Aim ahead instead of snapping the car from one lateral offset to
-    // another at a bend. Use a longer preview to slow down before turning.
-    const target = preview(c, 3.55 + old * 0.16);
+    const left = remaining(c);
+    if (left < 32 && c.next === undefined) c.next = connection(c);
+    const join = c.next;
     const ahead = preview(c, 11 + old * 0.46);
     const bend = delta(c.angle, bearing(c, ahead));
-    const curve = 1 / Math.sqrt(1 + Math.abs(bend) * 2.8);
+    const curveSpeed = 1 / Math.sqrt(1 + Math.abs(bend) * 2.8);
     // Brake early on slippery roads. The same remaining gap also caps
     // this step's displacement, including the final centimetres at red.
-    let gap = Tokyo.signals.stopDistance(c, t, old, grip);
-    const reaction = (2.7 * grip) / 3.8;
-    let limit = Math.min(
-      c.pace * curve * Math.sqrt(grip) * Tokyo.damage.power(c),
-      Math.sqrt(reaction * reaction + 5.4 * grip * gap) - reaction,
-    );
+    let stop = Tokyo.signals.stopDistance(c, t, old, grip);
+    let gap = Infinity;
+    let limit = c.pace * curveSpeed * Math.sqrt(grip) * Tokyo.damage.power(c);
+    let queue = Infinity;
+    // Test the intended lane, including the exit of a bend. A straight
+    // ray along the bonnet would see oncoming traffic across the corner.
     const sa = sin(c.angle),
       ca = cos(c.angle);
     function yieldTo(other, speed, walking) {
       const dx = other.x - c.x,
         dz = other.z - c.z;
-      const forward = dx * sa - dz * ca;
+      if (dx * dx + dz * dz > 31 * 31 || !sameLevel(c, other)) return;
       if (
-        forward <= 0 ||
-        forward > 30 ||
-        Math.abs(dx * ca + dz * sa) > (walking ? 1.24 : 1.93) ||
-        !sameLevel(c, other)
+        join?.granted &&
+        !other.parked &&
+        other.next?.node === join.node &&
+        other.path !== c.path &&
+        !other.next.granted &&
+        remaining(other) >= other.next.stop - 0.1
       )
         return;
+      let forward = dx * sa - dz * ca,
+        side = dx * ca + dz * sa;
+      let angle = c.angle;
+      if (join && Math.abs(join.turn) > 0.15 && forward > left - join.enter - 3) {
+        const d = distance(c, other);
+        const p = preview(c, d);
+        angle = p.angle;
+        forward = d + (other.x - p.x) * sin(angle) - (other.z - p.z) * cos(angle);
+        side = (other.x - p.x) * cos(angle) + (other.z - p.z) * sin(angle);
+        if (forward < d - 2) return;
+      }
+      if (forward <= 0 || forward > 30 || Math.abs(side) > (walking ? 1.24 : 1.93)) return;
       const clear = forward - (walking ? 2.85 : 4.94);
       gap = Math.min(gap, clear);
-      const lead = Math.max(0, speed * cos(other.angle - c.angle));
+      const lead = Math.max(0, speed * cos(other.angle - angle));
+      if (lead < 0.6) queue = Math.min(queue, clear);
       const space = Math.max(0, clear - (walking ? 0.55 : 0.92));
       // Braking distance and a time headway keep queues from pulsing.
-      limit = Math.min(limit, Math.sqrt(lead * lead + 5.9 * grip * space), Math.max(0, lead + space - 0.88 * old));
+      limit = Math.min(
+        limit,
+        Math.sqrt(lead * lead + 5.9 * grip * space),
+        Math.max(0, lead + space - 0.88 * old),
+      );
     }
     yieldTo(player, player.speed, !player.car);
     for (const patrol of patrols) {
@@ -270,27 +452,33 @@ Tokyo.drivers = (driving, cars, player, sameLevel, random, patrols = []) => {
       if (other === c || other === player.car || !other.g.visible) continue;
       yieldTo(other, other.parked ? 0 : (other.velocity ?? other.pace), false);
     }
+    // Reserve the junction only while able to cross. A red light or a
+    // blocked exit must not lock out traffic on the other approaches.
+    if (join && join.node.edges.length > 2 && left < join.stop + 14 && left > join.enter) {
+      const exit = left - join.enter + join.length;
+      join.granted = stop >= left && queue >= exit && (join.granted || !conflict(c, join));
+      if (!join.granted && stop >= left) stop = Math.max(0, left - join.stop);
+    }
+    gap = Math.min(gap, stop);
+    const reaction = (2.7 * grip) / 3.8;
+    limit = Math.min(limit, Math.sqrt(reaction * reaction + 5.4 * grip * stop) - reaction);
     const accel = clamp((limit - old) * 3.8, -5.3 * grip, 2.57 * grip);
     let speed = Math.min(Math.max(0, old + accel * dt), Math.max(0, gap) / dt);
     // Leave a little more space before restarting than when stopping, so
     // the cars behind a red light stay still while queued.
     if (speed < 0.07 && limit < (old === 0 ? 0.16 : 0.08)) speed = 0;
     const travel = speed * dt;
-    const err = delta(c.angle, bearing(c, target));
-    const k = clamp((2 * sin(err)) / Math.max(2.9, distance(c, target)), -0.256, 0.256);
-    const yaw = k * travel;
-    const q = offset(c, c.angle + yaw * 0.5, travel);
-    const angle = c.angle + yaw;
+    if (!join && travel > left) return;
+    const q = preview(c, travel);
     if (!bridge.allowed(c, q, 0.94) || Tokyo.blocked(q, 0.85) || Tokyo.floor(q)) return;
     c.s += travel * c.dir;
-    if (remaining(c) < 0) {
-      if (!c.next) return;
-      const overshoot = -remaining(c);
-      Object.assign(c, c.next);
-      c.next = undefined;
-      c.s += overshoot * c.dir;
+    if (join && join.enter - remaining(c) >= join.length) {
+      const overshoot = join.enter - remaining(c) - join.length;
+      Object.assign(c, join.next);
+      c.s += (join.leave + overshoot) * c.dir;
     }
     c.velocity = speed;
+    const k = travel > 0 ? clamp(delta(c.angle, q.angle) / travel, -0.32, 0.32) : 0;
     c.steer = Math.atan(k * c.wheelbase);
     driving.animate(
       c,
@@ -300,7 +488,8 @@ Tokyo.drivers = (driving, cars, player, sameLevel, random, patrols = []) => {
       accel < -0.86 || speed < 0.12,
       Math.abs(bend) > 0.29 ? Math.sign(bend) : 0,
     );
-    return { ...q, angle };
+    return q;
   }
-  return { lane, advance };
+  const traffic = network.edges.filter((edge) => edge.len > 20).map(pathFor);
+  return { lane, traffic, block, canStart, advance };
 };

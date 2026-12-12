@@ -75,14 +75,19 @@ Tokyo.position = (() => {
       wanted: pursuit.wanted,
     };
     // Keep the car within reach after getting out, too.
-    const vehicle = car || cars.find((c) => c.parked && c.g.visible && Tokyo.distance(player, c) < 5.6);
+    const vehicle =
+      car ||
+      cars
+        .filter((c) => c.parked && c.g.visible && Tokyo.distance(player, c) < 5.6)
+        .sort((a, b) => Tokyo.distance(player, a) - Tokyo.distance(player, b))[0];
     if (vehicle) {
       state.vehicle = {
         ...pose(vehicle),
         id: cars.indexOf(vehicle),
+        hasDriver: vehicle.hasDriver,
         dents: vehicle.dents,
       };
-      state.trip = fares.snapshot();
+      state.trip = car ? fares.snapshot() : vehicle.delivery;
     }
     try {
       localStorage.setItem(key, JSON.stringify(state));
@@ -143,6 +148,7 @@ Tokyo.position = (() => {
       Tokyo.distance(state, vehicle) < 5.6
     ) {
       place.vehicle = { ...pose(vehicle), id: vehicle.id, dents: vehicle.dents };
+      if (typeof vehicle.hasDriver === 'boolean') place.vehicle.hasDriver = vehicle.hasDriver;
       place.trip = state.trip;
       place.driving = driving === true;
     }

@@ -667,11 +667,52 @@ try {
   await page.keyboard.down('s');
   await cabLight('reverse lights');
   await page.keyboard.up('s');
-  // Drive across the right kerb, stop on the sidewalk and reverse off it.
+  // Tower View is one-way south. The car faces with traffic, leaving the
+  // near kerb on its left and the no-entry post on the opposite corner.
   await page.evaluate(() => (location.hash = 'towerView'));
   await page.waitForFunction(() => document.querySelector('#location').textContent === 'Tower View-dōri');
+  const walking = await page.textContent('#goal b');
   await key('e');
   await page.waitForSelector('#speed:visible');
+  assert.notEqual(await page.textContent('#goal b'), walking);
+  const directions = await page.evaluate(() => {
+    const { network, offset, distance, navigation } = Tokyo;
+    const { edge } = network.snap({ x: 875, z: 245 });
+    if (!edge.one || edge.b.z <= edge.a.z) throw Error('Expected southbound traffic on Tower View');
+    const first = offset(edge.a, edge.angle, edge.len * 0.2);
+    const last = offset(edge.a, edge.angle, edge.len * 0.8);
+    const nav = navigation();
+    nav.target(last);
+    const straight = nav.from(first).length;
+    nav.target(first);
+    const loop = nav.from(last);
+    if (loop.points[1] !== edge.b || loop.points.at(-2) !== edge.a) throw Error('Reversed a partial block');
+    nav.target(first, false);
+    const back = nav.from(last).length;
+    if (Math.abs(straight - back) > 0.01 || Math.abs(back - distance(first, last)) > 0.01)
+      throw Error('Incorrect walking route or partial block length');
+    const deadEnd = network.edges.find((e) => e.one && e.b.edges.length === 1 && e.len > 20);
+    nav.target(first);
+    if (nav.from(offset(deadEnd.a, deadEnd.angle, 10))) throw Error('Routed backwards out of a dead end');
+    // Sample from every block. Check the first partial segment, intervening
+    // junctions and the final partial segment, including after a missed turn.
+    let checked = 0;
+    for (const e of network.edges) {
+      const route = nav.from(offset(e.a, e.angle, e.len / 2));
+      if (!route) continue;
+      checked++;
+      for (let i = 1; i < route.points.length; i++) {
+        const a = route.points[i - 1],
+          b = route.points[i];
+        if (distance(a, b) < 0.01) continue;
+        const road = a.edge || b.edge || a.edges.find((s) => s.a === b || s.b === b);
+        if (!road || (road.one && (b.x - a.x) * road.dx + (b.z - a.z) * road.dz < 0))
+          throw Error('Illegal GPS segment at ' + a.x + ', ' + a.z);
+      }
+    }
+    return { checked, detour: loop.length - back, signs: !!Mercer.street.parent.getObjectByName('Road signs') };
+  });
+  assert(directions.signs && directions.detour > 50 && directions.checked > 3000);
   const onPavement = (raised) => {
     const pos = Mercer.street.children.find((o) => o.name === 'pedestrian').position;
     const car = Mercer.street.children.find((o) => o.name === 'car' && Tokyo.distance(pos, o.position) < 0.01);
@@ -680,10 +721,10 @@ try {
       (raised ? Tokyo.floor(pos) > 0.1 && car.position.y > 0.075 : !Tokyo.floor(pos) && car.position.y < 0.065)
     );
   };
-  await page.keyboard.down('d');
+  await page.keyboard.down('a');
   await page.keyboard.down('w');
   await page.waitForFunction(onPavement, true, { timeout: 5500 });
-  await page.keyboard.up('d');
+  await page.keyboard.up('a');
   await page.keyboard.up('w');
   await page.keyboard.down('Space');
   await page.waitForFunction(() => document.querySelector('#speed b').textContent === '0');

@@ -37,8 +37,15 @@ Tokyo.streets = (scene, light) => {
         poles: [],
         fixtures: [],
         junctions: [],
+        signposts: [],
       });
-    cells.get(id)[key].push(data);
+    const cell = cells.get(id);
+    cell[key].push(data);
+    // A neighbourhood can finish downloading after the first street pass.
+    if (cell.detail) {
+      release(cell.detail);
+      cell.detail = null;
+    }
     if (key === 'poles' && data.main) light.lamps.pole(data);
   }
   const fixtures = Tokyo.fixtures(put, architecture);
@@ -226,10 +233,15 @@ Tokyo.streets = (scene, light) => {
     const p = { x: 885.3 + (z - 258.2) * 0.07, z };
     put(p, 'trees', { ...p, size: 0.72, planter: true });
   }
-  const marks = new Batch(),
-    cream = 0xf3f1df,
+  const { StreetBatch, paint: marks } = Tokyo.streetBatches(finish.detail);
+  const cream = 0xf3f1df,
     signal = 0xefaf53;
   const signals = (Tokyo.signals = Tokyo.intersections(marks, put));
+  for (const cell of cells.values()) {
+    for (const { foot } of cell.junctions)
+      posts.add(foot, { left: foot.x, right: foot.x, top: foot.z, bottom: foot.z }, 2);
+  }
+  const signposts = Tokyo.signposts(marks, put, posts, signals.crossings);
   for (const road of Tokyo.routes) {
     if (road.w < 5) continue;
     for (const seg of road.segs) {
@@ -244,9 +256,7 @@ Tokyo.streets = (scene, light) => {
       }
     }
   }
-  const stripes = marks.mesh(finish.detail);
-  stripes.castShadow = false;
-  scene.add(stripes);
+  const markings = marks.finish(scene);
   function post(b, bulbs, signs, p) {
     const { x, z, angle, side, previous, main } = p;
     Tokyo.obstacle(p, 0.11);
@@ -322,7 +332,7 @@ Tokyo.streets = (scene, light) => {
   }
   function details(cell) {
     const group = new T.Group(),
-      b = new Batch(),
+      b = new StreetBatch(),
       signs = new Batch(),
       art = new Batch(),
       bulbs = new Batch(),
@@ -371,8 +381,9 @@ Tokyo.streets = (scene, light) => {
       finish.contact(contacts, prop, 0.47, prop.kind.startsWith('bicycle') ? 1.16 : 0.51, 0.67, prop.angle);
     }
     for (const house of cell.houses) architecture.detail(b, signs, house);
+    const shopSigns = architecture.shopSigns(cell.stores);
     for (const shop of cell.stores) {
-      architecture.storefront(b, signs, shop, retail.decorate(b, art, shop));
+      architecture.storefront(b, shopSigns, shop, retail.decorate(b, art, shop));
       windows.windowPane(panes, pools, shop);
     }
     for (const p of cell.trees) {
@@ -420,6 +431,7 @@ Tokyo.streets = (scene, light) => {
       finish.contact(contacts, p, 0.58, 0.57, 0.78);
       if (p.main) windows.pool(pools, offset(p, p.angle, 0, -p.side * 1.3), p.angle, 4.8, 5.6, 0xffde9f, 0.165);
     }
+    signposts(group, b, cell.signposts);
     finish.finish(group, contacts);
     windows.finish(group, panes, pools);
     if (cell.junctions.length) {
@@ -432,9 +444,10 @@ Tokyo.streets = (scene, light) => {
         group.add(mesh);
       });
     }
-    if (b.vertices.length) group.add(b.mesh(finish.detail));
+    b.finish(group);
     if (art.vertices.length) group.add(retail.mesh(art));
     if (signs.vertices.length) group.add(architecture.signage(signs));
+    if (shopSigns) group.add(architecture.signage(shopSigns));
     if (bulbs.vertices.length) group.add(bulbs.mesh(light.light));
     if (foliage.vertices.length) {
       const mesh = foliage.mesh(leafMat),
@@ -448,44 +461,78 @@ Tokyo.streets = (scene, light) => {
     return group;
   }
   Tokyo.landmarks(scene, architecture, light);
-  const facades = Tokyo.facades(scene, light, windows, put);
+  const facades = Tokyo.facades(scene, light, windows, put, architecture);
   // Window meshes and street details have separate draw distances. Keep the
   // last ring of streamed cells cached so reversing does not rebuild them.
   function release(object) {
     scene.remove(object);
-    object.traverse((o) => o.geometry?.dispose());
+    object.traverse((o) => {
+      // Instanced boxes own their transform and tint buffers, but share the cube.
+      if (o.isInstancedMesh) o.dispose();
+      else o.geometry?.dispose();
+    });
   }
+  const shellRadius = 605,
+    detailRadius = 186,
+    stride = 9;
+  const ahead = [];
   let last;
+  function build(cell, kind) {
+    const mesh = kind === 'shell' ? architecture.meshes(cell.houses) : details(cell);
+    cell[kind] = mesh;
+    scene.add(mesh);
+    return mesh;
+  }
   function stream(p) {
-    if (last && distance(last, p) < 9) return;
-    last = { ...p };
-    facades(p);
+    const moved = last ? distance(last, p) : Infinity;
+    if (!facades.regions.dirty && moved < stride) {
+      // Prepare one incoming cell per frame instead of building the entire
+      // next row at the boundary. Leave it invisible until its normal range.
+      if (ahead.length) {
+        const { cell, kind } = ahead.pop();
+        build(cell, kind).visible = false;
+      }
+      return;
+    }
+    ahead.length = 0;
+    const predict = moved >= stride && moved < 2 * stride;
+    const next = predict && offset(p, Tokyo.bearing(last, p), 1.5 * stride);
+    last = { x: p.x, z: p.z };
+    markings(p);
+    facades.main(p);
+    facades.regions.update(p);
     for (const cell of cells.values()) {
       const d = distance(cell, p);
-      if (d < 605 && cell.houses.length && !cell.shell) {
-        cell.shell = architecture.meshes(cell.houses);
-        scene.add(cell.shell);
+      if (cell.houses.length && !cell.shell) {
+        if (d < shellRadius) build(cell, 'shell');
+        else if (next && distance(cell, next) < shellRadius) {
+          ahead.push({ cell, kind: 'shell', gap: d - shellRadius });
+        }
       }
       if (cell.shell) {
-        cell.shell.visible = d < 605;
+        cell.shell.visible = d < shellRadius;
         cell.shell.castShadow = d < 195;
         if (d > 738) {
           release(cell.shell);
           cell.shell = null;
         }
       }
-      if (d < 186 && !cell.detail) {
-        cell.detail = details(cell);
-        scene.add(cell.detail);
+      if (!cell.detail) {
+        if (d < detailRadius) build(cell, 'detail');
+        else if (next && distance(cell, next) < detailRadius) {
+          ahead.push({ cell, kind: 'detail', gap: d - detailRadius });
+        }
       }
       if (cell.detail) {
-        cell.detail.visible = d < 186;
+        cell.detail.visible = d < detailRadius;
         if (d > 264) {
           release(cell.detail);
           cell.detail = null;
         }
       }
     }
+    ahead.sort((a, b) => b.gap - a.gap);
   }
+  stream.prepare = facades.regions.prepare;
   return stream;
 };

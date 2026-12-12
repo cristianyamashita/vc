@@ -19,9 +19,44 @@ const UI = (() => {
       driveTaxi: 'Drive taxi',
       rank: 'Taxi stand',
       taxi: 'Taxi',
+      courier: 'Peko Eats',
+      rideScooter: 'Ride scooter',
+      dismount: 'Get off scooter',
+      collect: 'Pick up order',
+      serve: 'Deliver order',
+      mealTaken: 'Order collected · Head to the customer',
+      mealPaid: 'Order delivered · +{amount}',
+      noOrder: 'Looking for orders…',
+      scooterCondition: 'Scooter condition',
+      scooterRepair: 'Repair scooter',
+      scooterFixed: 'Scooter repaired · −{amount}',
+      scooterReady: 'Your scooter is in perfect condition.',
+      courierHelp:
+        'Choose Peko Eats on the map or walk up to a delivery scooter and press E. Stop in the yellow ring by the restaurant to collect the order. Stop in the green ring by the customer to get paid. The next order appears automatically. Press E to get off and return to the same scooter to resume.',
       fugitive: 'Pursuit',
       patrol: 'Patrol car',
       condition: 'Car condition',
+      workshop: 'Car repairs',
+      repairCost: 'Full repair',
+      available: 'Available cash',
+      debt: 'Current debt',
+      borrow: 'New loan',
+      afterCash: 'Cash after repair',
+      afterDebt: 'Debt after repair',
+      repayment: 'The loan is interest-free. Taxi fares and deliveries automatically pay down your debt.',
+      cancel: 'Cancel',
+      repair: 'Repair car',
+      repairOnCredit: 'Borrow and repair',
+      repaired: 'Car repaired · −{amount}',
+      undamaged: 'Your car is in perfect condition.',
+      repairHelp:
+        'Click your vehicle or its condition bar to see the repair cost. Each missing percentage point costs ¥50. Taxi fares and deliveries repay any loan without interest.',
+      deliver: 'Deliver car',
+      parkCar: 'Stop in the green ring',
+      reward: 'Reward',
+      delivered: 'Car delivered · +{amount}',
+      deliveryHelp:
+        'In a stolen car, follow the green route to the car icon. Stop in the ring to hand over the car and collect the reward shown. The amount is based on the original route. A chase continues on foot after delivery.',
       pickup: 'Pick up rider',
       dropoff: 'Drop off rider',
       boarding: 'Boarding…',
@@ -91,7 +126,7 @@ const UI = (() => {
       look: 'Look around',
       drag: 'Drag · ← →',
       run: 'Run',
-      ride: 'Enter or exit a nearby car',
+      ride: 'Get on or off a nearby vehicle',
       brake: 'Emergency brake',
       space: 'Space',
       reset: 'Return to starting point',
@@ -100,7 +135,9 @@ const UI = (() => {
       trace: 'Route from here',
       navigate: 'Route',
       arrived: 'Arrived',
-      tips: 'The arrow points along the green route. The distance follows streets to the destination, initially the street beside the Skytree. Routes are for the game and allow both directions.',
+      noRoute: 'No route',
+      wrongWay: 'Wrong way',
+      tips: 'The small arrows on the map show one-way streets. Driving directions follow them and update if you miss a turn. On foot you can go either way. The first destination is the street beside the Skytree.',
       directory: 'Shops',
       search: 'Shop or area',
       all: 'All categories',
@@ -153,9 +190,44 @@ const UI = (() => {
       driveTaxi: 'Dirigir táxi',
       rank: 'Ponto de táxi',
       taxi: 'Taxista',
+      courier: 'Peko Eats',
+      rideScooter: 'Pilotar lambreta',
+      dismount: 'Descer da moto',
+      collect: 'Retirar pedido',
+      serve: 'Entregar pedido',
+      mealTaken: 'Pedido retirado · Siga até o cliente',
+      mealPaid: 'Pedido entregue · +{amount}',
+      noOrder: 'Buscando pedidos…',
+      scooterCondition: 'Estado da lambreta',
+      scooterRepair: 'Consertar lambreta',
+      scooterFixed: 'Lambreta consertada · −{amount}',
+      scooterReady: 'Sua lambreta está em perfeito estado.',
+      courierHelp:
+        'Escolha Peko Eats no mapa ou aproxime-se de uma lambreta de entrega e pressione E. Pare no círculo amarelo do restaurante para retirar o pedido e no verde junto ao cliente para receber. O próximo pedido aparece automaticamente. Use E para descer e volte à mesma lambreta para retomar o pedido.',
       fugitive: 'Fuga',
       patrol: 'Viatura',
       condition: 'Estado do carro',
+      workshop: 'Oficina',
+      repairCost: 'Conserto completo',
+      available: 'Saldo disponível',
+      debt: 'Dívida atual',
+      borrow: 'Novo empréstimo',
+      afterCash: 'Saldo após o conserto',
+      afterDebt: 'Dívida após o conserto',
+      repayment: 'O empréstimo é sem juros. As corridas de táxi e as entregas abatem a dívida automaticamente.',
+      cancel: 'Cancelar',
+      repair: 'Consertar carro',
+      repairOnCredit: 'Consertar com empréstimo',
+      repaired: 'Carro consertado · −{amount}',
+      undamaged: 'Seu carro está em perfeito estado.',
+      repairHelp:
+        'Clique no veículo ou na barra de estado para ver o orçamento. Cada ponto percentual de dano custa ¥50. Se faltar dinheiro, você pode pegar a diferença emprestada e pagar sem juros com corridas de táxi ou entregas.',
+      deliver: 'Entregar carro',
+      parkCar: 'Pare no círculo verde',
+      reward: 'Recompensa',
+      delivered: 'Carro entregue · +{amount}',
+      deliveryHelp:
+        'Ao roubar um carro, siga a rota verde até o ícone de carro. Pare no círculo para entregar o veículo e receber a recompensa indicada no painel. O valor depende da rota inicial. Se a polícia estiver atrás de você, a perseguição continua a pé.',
       pickup: 'Buscar cliente',
       dropoff: 'Levar ao destino',
       boarding: 'Embarcando…',
@@ -225,7 +297,7 @@ const UI = (() => {
       look: 'Olhar ao redor',
       drag: 'Arrastar · ← →',
       run: 'Correr',
-      ride: 'Entrar ou sair de um carro próximo',
+      ride: 'Entrar ou sair de um veículo próximo',
       brake: 'Freio de emergência',
       space: 'Espaço',
       reset: 'Voltar ao ponto de partida',
@@ -234,7 +306,9 @@ const UI = (() => {
       trace: 'Traçar rota daqui',
       navigate: 'Traçar rota',
       arrived: 'Chegou',
-      tips: 'A seta indica a direção da linha verde. A distância segue as ruas até o destino, inicialmente a rua ao lado da Skytree. As rotas são do jogo e permitem os dois sentidos.',
+      noRoute: 'Sem rota',
+      wrongWay: 'Contramão',
+      tips: 'As setas pequenas no mapa indicam as ruas de mão única. De carro, o GPS respeita esse sentido e recalcula a rota se você errar uma entrada. A pé, você pode seguir nos dois sentidos. O primeiro destino é a rua ao lado da Skytree.',
       directory: 'Comércios',
       search: 'Loja ou bairro',
       all: 'Todas as categorias',
@@ -287,9 +361,44 @@ const UI = (() => {
       driveTaxi: 'タクシーを運転',
       rank: 'タクシー乗り場',
       taxi: 'タクシー',
+      courier: 'Peko Eats',
+      rideScooter: 'スクーターに乗る',
+      dismount: 'スクーターを降りる',
+      collect: '注文を受け取る',
+      serve: '注文を届ける',
+      mealTaken: '商品を受け取りました。お届け先へ向かってください',
+      mealPaid: '配達完了 · +{amount}',
+      noOrder: '注文を探しています…',
+      scooterCondition: 'スクーターの状態',
+      scooterRepair: 'スクーターを修理',
+      scooterFixed: 'スクーターの修理完了 · −{amount}',
+      scooterReady: 'スクーターに損傷はありません。',
+      courierHelp:
+        '地図の Peko Eats を選ぶか、配達用スクーターに近づき E で乗車します。店の前の黄色い円で停車して商品を受け取り、お客様のそばの緑の円で停車すると報酬を受け取れます。次の注文は自動で届きます。E で降りて同じスクーターに戻ると配達を再開できます。',
       fugitive: '逃走',
       patrol: 'パトカー',
       condition: '車の状態',
+      workshop: '修理工場',
+      repairCost: '全修理費用',
+      available: '所持金',
+      debt: '借入残高',
+      borrow: '今回の借入額',
+      afterCash: '修理後の所持金',
+      afterDebt: '修理後の借入残高',
+      repayment: '借入は無利息です。タクシーの売上や車の引き渡し・配達の報酬から自動で返済します。',
+      cancel: 'キャンセル',
+      repair: '修理する',
+      repairOnCredit: '借りて修理する',
+      repaired: '修理完了 · −{amount}',
+      undamaged: '車に損傷はありません。',
+      repairHelp:
+        '運転中に車か状態メーターを押すと、修理の見積もりを確認できます。修理費は損傷1％につき50円です。不足分は無利息で借りられ、タクシーの売上や車の引き渡し・配達の報酬から自動で返済されます。',
+      deliver: '車を引き渡す',
+      parkCar: '緑の円の中で停車',
+      reward: '報酬',
+      delivered: '車を引き渡しました · +{amount}',
+      deliveryHelp:
+        '車を奪ったら、緑のルートに沿って車のマークへ向かいます。円の中で停車すると車を引き渡し、表示された報酬を受け取れます。金額は最初のルートで決まります。警察に追われている場合は、引き渡し後も徒歩で逃げ続けます。',
       pickup: '乗客を迎えに行く',
       dropoff: '目的地へ送る',
       boarding: '乗車中…',
@@ -368,7 +477,9 @@ const UI = (() => {
       trace: '現在地からのルート',
       navigate: 'ルート',
       arrived: '到着',
-      tips: '矢印は緑色のルートの進行方向を示します。距離は目的地までの道のりです。最初の目的地はスカイツリー前の通りです。ゲームのルートは双方向に通行できます。',
+      noRoute: 'ルートなし',
+      wrongWay: '逆走注意',
+      tips: '地図の小さな矢印は一方通行の向きです。車のナビは一方通行に従い、道を間違えるとルートを再検索します。徒歩ではどちらの方向にも進めます。最初の目的地はスカイツリー前の通りです。',
       directory: 'お店',
       search: '店名・町名で検索',
       all: 'すべてのジャンル',
@@ -407,6 +518,10 @@ const UI = (() => {
   const icons = {
     sound: 'M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14',
     mute: 'M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6',
+    courier:
+      'M7 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0 M23 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0 M4 17l4-6h2l2 6h3l3-6m2 6-4-13h-3M2 4h8v6H2z',
+    collect: 'M5 7h14l1 14H4zM9 10V6a3 3 0 1 1 6 0v4M9 15h6',
+    serve: 'M3 11l9-8 9 8v10h-6v-7H9v7H3z',
     taxi: 'M3 11l2-5h14l2 5v8H3zM9 6V3h6v3M3 11h18M6 15h2m8 0h2M5 19v2m14-2v2',
     fugitive: 'M5 17V11a7 7 0 0 1 14 0v6M3 17h18v4H3zM8 11a4 4 0 0 1 4-4M2 5l1 1m18 0 1-1',
     tools: 'M14 5a6 6 0 0 0-1 7L4 19l2 2 8-8a6 6 0 0 0 7-7l-4 4-3-3 4-4a6 6 0 0 0-4 2',
@@ -428,6 +543,29 @@ const UI = (() => {
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
     icons[key] +
     '"/></svg>';
+  // Both maps and the 3D marker use the same pictograms.
+  function marker(symbol, colour) {
+    const deliveryBadge = document.createElement('canvas');
+    deliveryBadge.width = deliveryBadge.height = 128;
+    const badge = deliveryBadge.getContext('2d');
+    badge.scale(4, 4);
+    badge.fillStyle = colour;
+    badge.beginPath();
+    badge.arc(16, 16, 16, 0, 2 * Math.PI);
+    badge.fill();
+    badge.translate(4, 3.5);
+    badge.strokeStyle = '#102439';
+    badge.lineWidth = 2.5;
+    badge.lineJoin = badge.lineCap = 'round';
+    badge.stroke(new Path2D(icons[symbol]));
+    return deliveryBadge;
+  }
+  const badges = {
+    deliver: marker('car', '#50f3c4'),
+    collect: marker('collect', '#ffcd54'),
+    serve: marker('serve', '#50f3c4'),
+    courier: marker('courier', '#50f3c4'),
+  };
   let lang, theme;
   const t = (key) => words[lang][key];
   function refresh() {
@@ -484,6 +622,63 @@ const UI = (() => {
     $('status').textContent = t(k).replace('{amount}', extra);
     $('status').hidden = false;
     timeout = setTimeout(() => ($('status').hidden = true), 2100);
+  }
+  function workshop({ player, fares }, onRepair) {
+    const dialog = $('repair'),
+      total = $('repair-total');
+    const { yen, damage } = Tokyo;
+    function quote() {
+      const car = player.car;
+      const bike = car.type === 'scooter';
+      for (const [id, key] of [
+        ['.repair-state span', bike ? 'scooterCondition' : 'condition'],
+        ['#repair-ready', bike ? 'scooterReady' : 'undamaged'],
+      ]) {
+        dialog.querySelector(id).textContent = t(key);
+      }
+      const cost = damage.repairCost(car);
+      const health = damage.health(car);
+      const balance = fares.balance;
+      const loan = Math.max(0, cost - Math.max(0, balance));
+      const after = balance - cost;
+      $('repair-health').textContent = cost ? health + '% → 100%' : '100%';
+      $('repair-meter').value = health;
+      $('repair-ready').hidden = !!cost;
+      $('repair-price').hidden = !cost;
+      $('repair-price').querySelector('dd').textContent = yen(cost);
+      $('repair-cash').textContent = fares.amount;
+      $('repair-debt').hidden = balance >= 0;
+      $('repair-debt').querySelector('dd').textContent = yen(Math.max(0, -balance));
+      $('repair-loan').hidden = !loan;
+      $('repair-loan').querySelector('dd').textContent = yen(loan);
+      total.hidden = !cost;
+      total.classList.toggle('owing', after < 0);
+      total.querySelector('dt').textContent = t(after < 0 ? 'afterDebt' : 'afterCash');
+      total.querySelector('dd').textContent = yen(Math.abs(after));
+      $('repair-terms').hidden = after >= 0;
+      $('repair-cancel').textContent = t(cost ? 'cancel' : 'close');
+      $('repair-confirm').hidden = !cost;
+      $('repair-confirm').textContent = t(loan ? 'repairOnCredit' : bike ? 'scooterRepair' : 'repair');
+    }
+    function open() {
+      if (!player.car || dialog.open) return;
+      quote();
+      dialog.showModal();
+    }
+    $('condition').onclick = open;
+    $('repair-cancel').onclick = () => dialog.close();
+    $('repair-confirm').onclick = () => {
+      if (!dialog.open) return;
+      const cost = fares.repair();
+      dialog.close();
+      if (!cost) return;
+      onRepair();
+      toast(player.car.type === 'scooter' ? 'scooterFixed' : 'repaired', yen(cost));
+    };
+    addEventListener('translate', () => {
+      if (dialog.open) quote();
+    });
+    return open;
   }
   async function copyLink(url) {
     try {
@@ -560,5 +755,5 @@ const UI = (() => {
     update();
     return toggle;
   }
-  return { $, t, icon, toast, copyLink, mixer };
+  return { $, t, icon, badges, toast, copyLink, mixer, workshop };
 })();

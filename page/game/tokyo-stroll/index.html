@@ -27,22 +27,23 @@
     <script defer src="landmarks.js"></script>
     <script defer src="windows.js"></script>
     <script defer src="traffic.js"></script>
+    <script defer src="signs.js"></script>
     <script defer src="rail.js"></script>
     <script defer src="fixtures.js"></script>
     <script defer src="bridge.js"></script>
     <script defer src="riverside.js"></script>
-    <script defer src="brastel.js"></script>
-    <script defer src="basudev.js"></script>
-    <script defer src="addresses.js"></script>
-    <script defer src="olinas.js"></script>
+    <script defer src="regions.js"></script>
     <script defer src="museum.js"></script>
     <script defer src="facades.js"></script>
+    <script defer src="street-batches.js"></script>
     <script defer src="streets.js"></script>
     <script defer src="taxi.js"></script>
+    <script defer src="scooter.js"></script>
     <script defer src="damage.js"></script>
     <script defer src="fares.js"></script>
     <script defer src="pursuit.js"></script>
     <script defer src="driving.js"></script>
+    <script defer src="occupants.js"></script>
     <script defer src="life.js"></script>
     <script defer src="ui.js"></script>
     <script defer src="assets/sounds.js"></script>
@@ -106,11 +107,18 @@
       <button id="locator" class="glass" data-tip="map">
         <canvas id="mini" width="464" height="340"></canvas>
         <span><i data-icon="pin"></i><b id="location"></b></span>
+        <span id="wrong-way" hidden><b data-t="wrongWay"></b></span>
       </button>
       <button id="action" class="glass" hidden><kbd>E</kbd><i data-icon="car"></i><span></span></button>
       <div id="dashboard" class="glass" hidden>
         <div><i id="mode-icon"></i><strong id="mode"></strong><b id="score"></b></div>
-        <div id="condition"><i data-icon="tools" data-tip="condition"></i><meter min="0" max="100" id="health" low="30" high="65" optimum="100" data-tip="condition"></meter><span id="percent"></span></div>
+        <button id="condition" type="button" aria-haspopup="dialog" aria-controls="repair" data-tip="workshop">
+          <i data-icon="tools"></i>
+          <meter min="0" max="100" id="health" low="30" high="65" optimum="100" aria-hidden="true"></meter>
+          <span id="percent"></span>
+        </button>
+        <div id="debt" hidden><span data-t="debt"></span><b></b></div>
+        <div id="reward" hidden><span data-t="reward"></span><b></b></div>
         <div id="mission"></div>
       </div>
       <div id="speed" class="glass" hidden><b>0</b> km/h</div>
@@ -122,6 +130,30 @@
         <button data-key="ArrowUp" data-tip="go">▲</button>
       </div>
     </main>
+    <dialog id="repair" aria-labelledby="repair-title">
+      <form method="dialog">
+        <h2 id="repair-title"><i data-icon="tools"></i><span data-t="workshop"></span></h2>
+        <button data-tip="close">×</button>
+      </form>
+      <div class="repair-state">
+        <span id="repair-condition" data-t="condition"></span>
+        <strong id="repair-health"></strong>
+      </div>
+      <meter id="repair-meter" min="0" max="100" low="30" high="65" optimum="100" aria-labelledby="repair-condition"></meter>
+      <p id="repair-ready" data-t="undamaged" hidden></p>
+      <dl>
+        <div id="repair-price"><dt data-t="repairCost"></dt><dd></dd></div>
+        <div><dt data-t="available"></dt><dd id="repair-cash"></dd></div>
+        <div id="repair-debt" hidden><dt data-t="debt"></dt><dd></dd></div>
+        <div id="repair-loan" hidden><dt data-t="borrow"></dt><dd></dd></div>
+        <div id="repair-total"><dt></dt><dd></dd></div>
+      </dl>
+      <p id="repair-terms" data-t="repayment" hidden></p>
+      <div class="repair-actions">
+        <button id="repair-cancel" type="button" autofocus></button>
+        <button id="repair-confirm" type="button"></button>
+      </div>
+    </dialog>
     <dialog id="share-dialog" aria-labelledby="share-title">
       <form method="dialog">
         <h2 id="share-title" data-t="shareView"></h2>
@@ -133,6 +165,7 @@
     <dialog id="atlas">
       <form method="dialog">
         <h2 data-t="mapTitle"></h2>
+        <button id="eats" type="button" data-tip="rideScooter"><i data-icon="courier"></i><span data-t="courier"></span></button>
         <button id="rank" type="button"><i data-icon="taxi"></i><span data-t="rank"></span></button>
         <button data-tip="close">×</button>
       </form>
@@ -217,8 +250,11 @@
       </dl>
       <p data-t="tips"></p>
       <p data-t="fareHelp"></p>
+      <p data-t="courierHelp"></p>
       <p data-t="chaseHelp"></p>
+      <p data-t="deliveryHelp"></p>
       <p data-t="damageHelp"></p>
+      <p data-t="repairHelp"></p>
       <p data-t="shareHelp"></p>
       <p data-t="lookup"></p>
       <p data-t="source"></p>
