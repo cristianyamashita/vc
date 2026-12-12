@@ -1,3 +1,10 @@
+// Positions in metres across the soffit, shared with the local light pool.
+Tokyo.basudevSpots = [
+  [-2.97, 0xc5e6ff],
+  [0.36, 0xd3edff],
+  [3.01, 0xffdbad],
+];
+
 // Only the lamps close enough to light moving people and cars need real
 // lights. The distant pools stay in the street batches. Keep the same light
 // count throughout the day to avoid shader recompilation while scrubbing.

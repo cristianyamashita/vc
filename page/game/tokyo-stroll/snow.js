@@ -35,7 +35,11 @@ Tokyo.snowpack = (lighting) => {
         s.vertexShader.replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
-         snowPoint=vec4((modelMatrix*vec4(position,1.)).xyz, (mat3(modelMatrix)*normal).y);`,
+         #ifdef USE_INSTANCING
+           snowPoint=vec4((modelMatrix*instanceMatrix*vec4(position,1.)).xyz, normalize(mat3(modelMatrix*instanceMatrix)*normal).y);
+         #else
+           snowPoint=vec4((modelMatrix*vec4(position,1.)).xyz, (mat3(modelMatrix)*normal).y);
+         #endif`,
         );
       s.fragmentShader =
         `
@@ -145,7 +149,7 @@ Tokyo.snowpack = (lighting) => {
       if (movement < 0.04) continue;
       if (movement < 5) {
         ctx.beginPath();
-        for (const side of [-0.73, 0.73]) {
+        for (const side of car.type === 'scooter' ? [0] : [-0.73, 0.73]) {
           const a = offset(last, last.angle, 0, side),
             b = offset(car, car.angle, 0, side);
           ctx.moveTo(a.x, a.z);

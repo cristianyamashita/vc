@@ -282,6 +282,18 @@ main {
   padding: 7px 9px;
   font-size: 12px;
 }
+#locator #wrong-way {
+  background: #b71e2d;
+  color: white;
+}
+#wrong-way::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border: 1px solid white;
+  border-radius: 50%;
+  background: linear-gradient(white, white) center / 10px 3px no-repeat;
+}
 #locator b {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -299,6 +311,14 @@ main {
   font-size: 14px;
   letter-spacing: 0.12px;
 }
+@media (min-width: 701px) {
+  #action.riding {
+    left: auto;
+    right: 121px;
+    bottom: 15px;
+    transform: none;
+  }
+}
 #action:disabled {
   opacity: 0.58;
   cursor: default;
@@ -312,16 +332,18 @@ main {
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
-#dashboard[data-mode="taxi"], #rank {
+#dashboard[data-mode='taxi'],
+#rank {
   --mode-color: #ffcc5d;
 }
-#dashboard[data-mode="fugitive"] {
+#dashboard[data-mode='fugitive'] {
   --mode-color: #ff9885;
 }
-[data-theme="light"] #dashboard[data-mode="taxi"], [data-theme="light"] #rank {
+[data-theme='light'] #dashboard[data-mode='taxi'],
+[data-theme='light'] #rank {
   --mode-color: #935800;
 }
-[data-theme="light"] #dashboard[data-mode="fugitive"] {
+[data-theme='light'] #dashboard[data-mode='fugitive'] {
   --mode-color: #b92816;
 }
 #dashboard > div {
@@ -329,25 +351,67 @@ main {
   align-items: center;
   gap: 6px;
 }
-#dashboard > div:first-child, #rank {
+#dashboard > div:first-child,
+#rank {
   color: var(--mode-color);
   font-weight: 650;
   font-size: 13px;
 }
+#eats,
 #rank {
-  margin-left: auto;
   padding: 0 7px;
+}
+#eats {
+  color: var(--accent);
+  font-weight: 650;
+  margin-left: auto;
 }
 #score {
   margin-left: auto;
 }
 #condition {
-  margin-top: 6px;
+  pointer-events: auto;
+  width: 100%;
+  margin-top: 5px;
+  padding: 0 7px;
+  gap: 6px;
+}
+#condition i,
+#repair-title i {
+  color: var(--accent);
+}
+#condition::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-right: 1.5px solid var(--dim);
+  border-top: 1.5px solid var(--dim);
+  transform: rotate(45deg);
+  margin-right: 2px;
 }
 #health {
   height: 13px;
-  width: 60px;
+  width: 36px;
   flex: 1;
+  cursor: pointer;
+}
+#debt,
+#reward {
+  margin-top: 5px;
+  justify-content: space-between;
+}
+#reward b {
+  color: var(--accent);
+}
+#debt {
+  color: #ffb197;
+}
+[data-theme='light'] #debt {
+  color: #a63216;
+}
+#dashboard[data-mode='courier'] #mission {
+  max-width: 180px;
+  overflow-wrap: anywhere;
 }
 #mission:not(:empty) {
   border-top: 1px solid var(--line);
@@ -355,10 +419,10 @@ main {
   margin-top: 5px;
 }
 #goal.pursued {
-  --accent:#ff9885;
+  --accent: #ff9885;
 }
 [data-theme='light'] #goal.pursued {
-  --accent:#b92816;
+  --accent: #b92816;
 }
 kbd,
 nav b {
@@ -404,6 +468,73 @@ dialog {
 dialog::backdrop {
   background: #07121d70;
   backdrop-filter: blur(4px);
+}
+#repair {
+  width: min(358px, 94vw);
+}
+#repair-title,
+.repair-state,
+.repair-actions,
+#repair dl > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.repair-state,
+#repair dl > div {
+  justify-content: space-between;
+}
+#repair-meter {
+  width: 100%;
+  height: 15px;
+}
+#repair dl {
+  grid-template-columns: 1fr;
+  margin: 10px 0 14px;
+}
+#repair dd {
+  color: var(--fg);
+  font-weight: 600;
+}
+#repair-total {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  font-weight: 650;
+}
+#repair-total dd,
+#repair-ready {
+  color: var(--accent);
+}
+#repair-loan dd,
+#repair-total.owing dd {
+  color: #ffc476;
+}
+[data-theme='light'] #repair-loan dd,
+[data-theme='light'] #repair-total.owing dd {
+  color: #994500;
+}
+#repair-terms {
+  font-size: 12px;
+}
+.repair-actions {
+  justify-content: flex-end;
+}
+.repair-actions button {
+  height: auto;
+  min-height: 31px;
+  padding-block: 5px;
+}
+#repair-confirm {
+  color: var(--base);
+  background: var(--accent);
+  padding-inline: 14px;
+}
+@media (max-width: 360px) {
+  .repair-actions button,
+  #repair-confirm {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
 }
 form {
   justify-content: space-between;
@@ -576,7 +707,8 @@ nav b {
   #action {
     font-size: 12px;
   }
-  #rank {
+  #rank,
+  #eats {
     white-space: nowrap;
     font-size: 11px;
     padding: 0 5px;
@@ -590,13 +722,22 @@ nav b {
   }
 }
 @media (max-width: 380px) {
-  #rank i {
+  #atlas h2,
+  #action:has([data-icon='courier']) kbd {
+    display: none;
+  }
+  #eats {
+    margin-left: 0;
+  }
+  #rank i,
+  #eats i {
     display: none;
   }
   header {
     gap: 2px;
   }
-  header > button, #sound {
+  header > button,
+  #sound {
     min-width: 27px;
   }
   .clock {

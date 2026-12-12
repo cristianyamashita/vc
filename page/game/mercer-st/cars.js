@@ -260,14 +260,15 @@ Mercer.traffic = function (deckHeight, independent = false) {
       }
     }
     // Driver is visible through both the side glass and windscreen.
-    b.ball(-0.035, belt + 0.068, driverSide, 0.133, 0.188, 0.187, 0x394961);
-    b.ball(-0.008, belt + 0.271, driverSide, 0.112, 0.137, 0.102, 0xad6e4a);
-    b.ball(-0.034, belt + 0.332, driverSide, 0.117, 0.095, 0.106, 0x261e21);
-    b.ball(0.097, belt + 0.257, driverSide, 0.02, 0.022, 0.019, 0xad6e4a);
+    const driver = independent ? new Batch() : b;
+    driver.ball(-0.035, belt + 0.068, driverSide, 0.133, 0.188, 0.187, 0x394961);
+    driver.ball(-0.008, belt + 0.271, driverSide, 0.112, 0.137, 0.102, 0xad6e4a);
+    driver.ball(-0.034, belt + 0.332, driverSide, 0.117, 0.095, 0.106, 0x261e21);
+    driver.ball(0.097, belt + 0.257, driverSide, 0.02, 0.022, 0.019, 0xad6e4a);
     for (const s of [-1, 1]) {
-      b.ball(0.094, belt + 0.28, driverSide + 0.04 * s, 0.009, 0.012, 0.008, trim);
-      b.ball(0.424, belt + 0.139, driverSide + 0.103 * s, 0.055, 0.036, 0.036, 0xad6e4a);
-      b.bar([0.018, belt + 0.082, driverSide + 0.141 * s], [0.421, belt + 0.139, driverSide + 0.103 * s], 0.041, 0x394961);
+      driver.ball(0.094, belt + 0.28, driverSide + 0.04 * s, 0.009, 0.012, 0.008, trim);
+      driver.ball(0.424, belt + 0.139, driverSide + 0.103 * s, 0.055, 0.036, 0.036, 0xad6e4a);
+      driver.bar([0.018, belt + 0.082, driverSide + 0.141 * s], [0.421, belt + 0.139, driverSide + 0.103 * s], 0.041, 0x394961);
     }
     // Fascias, reflectors, inset projectors and trim.
     b.box(nose + 0.008, 0.546, 0, 0.037, 0.244, 0.824, trim);
@@ -344,7 +345,10 @@ Mercer.traffic = function (deckHeight, independent = false) {
     bottom.shade(0, 0.022, 0, 5.31, 2.22, 0.97);
     bottom.build(g);
     const car = { g, x, dir, wheels, nose, upper };
-    if (independent) return car;
+    if (independent) {
+      car.driver = driver.build(g);
+      return car;
+    }
     cars.push(car);
   }
   if (independent) return (color, plate, type) => vehicle(0, 0, 1, color, plate, type);

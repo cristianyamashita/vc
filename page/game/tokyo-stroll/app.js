@@ -48,7 +48,7 @@
     const stream = Tokyo.streets(scene, lighting);
     const trains = Tokyo.railway(scene, lighting);
     const sound = Tokyo.audio();
-    const life = Tokyo.life(scene, lighting, sound),
+    const life = Tokyo.life(scene, lighting, sound, savePosition),
       p = life.player;
     const map = Tokyo.map(life, travel, stream);
     let first = false,
@@ -83,10 +83,21 @@
     }
     $('hour').oninput = $('weather').onchange = climate;
     climate();
+    let pendingTravel;
     function travel(place) {
       keys.clear();
       drag = null;
+      if ($('repair').open) $('repair').close();
       map.navigate();
+      // Commit a jump synchronously so a key pressed right after a map
+      // click always acts on the destination. Only gate its first draw.
+      const pending = (pendingTravel = stream.prepare(place));
+      if (pending) {
+        loading.hidden = false;
+        pending.then(() => {
+          if (pendingTravel === pending) pendingTravel = null;
+        });
+      }
       if (place.firstPerson !== undefined && place.firstPerson !== first) view();
       if (place.key === 'ryogoku') stationArrival = clock;
       // Travel can move the player, but cannot clear an active pursuit.
@@ -98,7 +109,12 @@
       last = performance.now();
       canvas.focus({ preventScroll: true });
     }
-    const idle = () => $('guide').open || $('atlas').open || $('share-dialog').open || document.hidden;
+    const idle = () =>
+      $('guide').open || $('atlas').open || $('share-dialog').open || $('repair').open || document.hidden;
+    const openWorkshop = UI.workshop(life, () => {
+      savePosition();
+      hud();
+    });
     function release() {
       const before = Number($('hour').value);
       let hours = 5;
@@ -165,6 +181,7 @@
         return;
       }
       if (idle()) return;
+      if (e.target === $('condition') && e.code === 'Space') return;
       if (e.target.matches('select,input') && e.code.startsWith('Arrow')) return;
       if (moves.includes(e.code)) {
         e.preventDefault();
@@ -185,12 +202,22 @@
       drag = null;
     });
     const pointer = new T.Raycaster();
-    function storefront(e) {
+    function pick(e) {
       const box = canvas.getBoundingClientRect();
       pointer.setFromCamera(
         { x: ((e.clientX - box.left) / box.width) * 2 - 1, y: 1 - ((e.clientY - box.top) / box.height) * 2 },
         camera,
       );
+      const car = p.car;
+      if (
+        car?.g.visible &&
+        pointer.intersectObject(car.g).some(({ object }) => {
+          if (!object.isMesh) return false;
+          for (let node = object; node; node = node.parent) if (!node.visible) return false;
+          return true;
+        })
+      )
+        return car;
       return Tokyo.shopAt(pointer);
     }
     canvas.onpointerdown = (e) => {
@@ -200,7 +227,7 @@
       drag = { id: e.pointerId, x: e.clientX, y: e.clientY, travel: 0 };
     };
     canvas.onpointermove = (e) => {
-      if (!drag && e.pointerType === 'mouse') canvas.style.cursor = storefront(e) ? 'pointer' : '';
+      if (!drag && e.pointerType === 'mouse') canvas.style.cursor = pick(e) ? 'pointer' : '';
       if (!drag || drag.id !== e.pointerId) return;
       drag.travel += Math.hypot(e.clientX - drag.x, e.clientY - drag.y);
       p.view += (e.clientX - drag.x) * 0.005;
@@ -211,8 +238,9 @@
     };
     canvas.onpointerup = (e) => {
       if (drag?.id !== e.pointerId || drag.travel > 6 || e.button !== 0 || idle()) return;
-      const store = storefront(e);
-      if (store) map.inspect(store);
+      const item = pick(e);
+      if (item && item === p.car) openWorkshop();
+      else if (item) map.inspect(item);
     };
     canvas.onlostpointercapture = () => (drag = null);
     for (const button of document.querySelectorAll('[data-key]')) {
@@ -225,16 +253,37 @@
     }
     function hud() {
       const action = life.interaction();
+      $('action').classList.toggle('riding', action === 'dismount' && first);
       $('action').hidden = !action;
-      if (action) $('action').querySelector('span').textContent = t(action);
+      if (action) {
+        $('action').querySelector('span').textContent = t(action);
+        const symbol = action === 'rideScooter' || action === 'dismount' ? 'courier' : 'car';
+        const glyph = $('action').querySelector('i');
+        if (glyph.dataset.icon !== symbol) {
+          glyph.dataset.icon = symbol;
+          glyph.innerHTML = icon(symbol);
+        }
+      }
       $('speed').hidden = !p.car;
       $('speed').querySelector('b').textContent = Math.round(Math.abs(p.speed) * 3.6);
       const { fares, pursuit } = life;
       $('action').disabled = fares.busy;
       $('dashboard').hidden = !p.car && !pursuit.wanted;
       $('condition').hidden = !p.car;
+      const delivery = fares.phase === 'deliver';
+      const food = fares.phase === 'collect' || fares.phase === 'serve';
+      $('reward').hidden = !delivery && !food;
+      if (delivery || food) $('reward').querySelector('b').textContent = Tokyo.yen(fares.fare);
+      $('debt').hidden = !p.car || fares.balance >= 0;
+      if (!$('debt').hidden) $('debt').querySelector('b').textContent = Tokyo.yen(-fares.balance);
       if (p.car || pursuit.wanted) {
-        const mode = !pursuit.wanted && p.car?.type === 'taxi' ? 'taxi' : 'fugitive';
+        const mode = pursuit.wanted
+          ? 'fugitive'
+          : p.car?.type === 'scooter'
+            ? 'courier'
+            : p.car?.type === 'taxi'
+              ? 'taxi'
+              : 'fugitive';
         const panel = $('dashboard');
         if (panel.dataset.mode !== mode) {
           panel.dataset.mode = mode;
@@ -244,11 +293,21 @@
         $('score').textContent =
           mode === 'fugitive' ? '★'.repeat(pursuit.wanted) + '☆'.repeat(3 - pursuit.wanted) : fares.amount;
         if (p.car) {
-          const health = Math.round(100 * (1 - p.car.damage));
+          const health = Tokyo.damage.health(p.car);
           $('health').value = health;
           $('percent').textContent = health + '%';
+          $('condition').setAttribute(
+            'aria-label',
+            t('workshop') +
+              ' · ' +
+              t(p.car.type === 'scooter' ? 'scooterCondition' : 'condition') +
+              ' ' +
+              health +
+              '%',
+          );
         }
-        $('mission').textContent = mode === 'fugitive' ? pursuit.hint : fares.hint;
+        $('mission').textContent =
+          mode !== 'fugitive' ? fares.hint : delivery && !pursuit.wanted ? t('parkCar') : pursuit.hint;
       }
       const nearEdge = p.x > Tokyo.east - 4 || Math.max(-p.x, Math.abs(p.z)) > Tokyo.border - 4;
       if (nearEdge && !edge) toast('edge');
@@ -259,6 +318,7 @@
       const dt = clamp((now - last) / 1000, 0.001, 0.1);
       last = now;
       requestAnimationFrame(frame);
+      if (pendingTravel) return;
       const paused = idle();
       sound.pause(paused);
       if (paused) {
@@ -276,6 +336,7 @@
         looking: drag || clock < holdLook,
         look: pressed('KeyF') - pressed('KeyQ'),
       };
+      const phase = life.fares.phase;
       const count = Math.ceil(dt * 60);
       for (let i = 0; i < count && !p.caught; i++) life.step(dt / count, clock, input);
       if (p.caught) release();
@@ -285,14 +346,17 @@
       sound.update(life, lighting.uniforms, train, first, clock);
       life.follow(camera, first);
       lighting.render(clock, life);
-      if (clock - lastMap > 0.07) {
+      if (phase !== life.fares.phase || clock - lastMap > 0.07) {
         hud();
         lastMap = clock;
       }
       loading.hidden = true;
     }
     travel(Tokyo.position.load(life, stream) || map.start);
-    const savePosition = () => Tokyo.position.save(life, first);
+    function savePosition() {
+      if (error) return;
+      Tokyo.position.save(life, first);
+    }
     addEventListener('pagehide', savePosition);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) savePosition();

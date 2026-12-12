@@ -99,7 +99,7 @@ Tokyo.taxis = () => {
     return b.build(new T.Group());
   }
   const wheel = hub();
-  function shell(b) {
+  function shell(b, driver) {
     // Small radii at the beltline catch the sky along the full side of the cab.
     const rows = [];
     function section(x, low = 0.177) {
@@ -305,12 +305,12 @@ Tokyo.taxis = () => {
     }
     // Right-hand-drive cockpit, uniform and steering wheel.
     b.shape(new T.TorusGeometry(0.149, 0.017, 6, 22), 0.545, 1.142, 0.392, 1, 1, 1, seal, 0, '', 0, 1.18);
-    b.ball(0.16, 1.133, 0.39, 0.132, 0.215, 0.195, 0x223048);
-    b.ball(0.174, 1.393, 0.39, 0.101, 0.131, 0.098, 0xb07b59);
-    b.ball(0.142, 1.457, 0.39, 0.111, 0.091, 0.103, 0x1b1c21);
+    driver.ball(0.16, 1.133, 0.39, 0.132, 0.215, 0.195, 0x223048);
+    driver.ball(0.174, 1.393, 0.39, 0.101, 0.131, 0.098, 0xb07b59);
+    driver.ball(0.142, 1.457, 0.39, 0.111, 0.091, 0.103, 0x1b1c21);
     for (const s of [-1, 1]) {
-      b.bar([0.143, 1.209, 0.39 + s * 0.153], [0.512, 1.162, 0.39 + s * 0.13], 0.047, 0x253043);
-      b.ball(0.518, 1.163, 0.39 + s * 0.129, 0.041, 0.037, 0.038, 0xdca988);
+      driver.bar([0.143, 1.209, 0.39 + s * 0.153], [0.512, 1.162, 0.39 + s * 0.13], 0.047, 0x253043);
+      driver.ball(0.518, 1.163, 0.39 + s * 0.129, 0.041, 0.037, 0.038, 0xdca988);
     }
     b.box(0.76, 1.113, -0.362, 0.06, 0.126, 0.394, seal);
     decal(b, 0.793, 1.113, -0.362, 0.372, 0.115, PI / 2, [545, 12, 460, 145]);
@@ -493,7 +493,8 @@ Tokyo.taxis = () => {
   }
   return (id) => {
     const b = new Batch();
-    shell(b);
+    const driver = new Batch();
+    shell(b, driver);
     trim(b, id);
     const g = b.build(street),
       wheels = [];
@@ -513,6 +514,6 @@ Tokyo.taxis = () => {
     shadow.shade(0, 0.02, 0, 5.26, 2.11, 0.94);
     shadow.build(g);
     g.userData.taxi = true;
-    return { g, wheels, nose: 2.21 };
+    return { g, wheels, nose: 2.21, driver: driver.build(g) };
   };
 };

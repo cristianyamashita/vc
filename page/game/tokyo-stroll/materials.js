@@ -355,7 +355,17 @@ Tokyo.streetFinish = (light) => {
     Object.assign(s.uniforms, light.uniforms, { aggregate: { value: light.concrete.map } });
     s.vertexShader =
       'varying vec3 point,faceDir;\n' +
-      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\npoint=position;faceDir=normal;');
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+          point=(instanceMatrix*vec4(position,1.)).xyz;
+          faceDir=normalize(mat3(instanceMatrix)*normal);
+        #else
+          point=position;
+          faceDir=normal;
+        #endif`,
+      );
     s.fragmentShader =
       'varying vec3 point,faceDir;uniform sampler2D aggregate;uniform float snow,rain;\n' +
       s.fragmentShader.replace(

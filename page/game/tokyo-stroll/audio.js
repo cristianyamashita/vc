@@ -218,16 +218,18 @@ Tokyo.audio = () => {
   function drive(p, first, wet, t) {
     const v = Math.abs(p.speed),
       power = Math.abs(car.throttle);
-    const sport = car.type === 'sport',
+    const bike = car.type === 'scooter',
+      sport = car.type === 'sport',
       cab = car.type === 'taxi';
     // Shift with hysteresis. Pull the revs back when a damaged engine cuts out.
     const gears = [0, 6, 11, 17, 23];
     if (gear + 1 < gears.length && v > gears[gear + 1] + 1) gear++;
     if (gear && v < gears[gear] - 1) gear--;
-    const rev =
-      (0.52 + v * [0.185, 0.112, 0.084, 0.068, 0.057][gear] + power * 0.34) * (cab ? 0.86 : sport ? 1.1 : 0.96);
+    const rev = bike
+      ? 1.12 + Math.min(1.1, v * 0.076) + power * 0.48
+      : (0.52 + v * [0.185, 0.112, 0.084, 0.068, 0.057][gear] + power * 0.34) * (cab ? 0.86 : sport ? 1.1 : 0.96);
     const misfire = car.damage > 0.7 && t % 3.4 < 0.65;
-    const volume = (first ? 0.77 : 1) * (misfire ? 0.24 : 1) * (cab ? 0.72 : 1);
+    const volume = (bike ? 0.61 : first ? 0.77 : 1) * (misfire ? 0.24 : 1) * (cab ? 0.72 : 1);
     loop(
       'engine',
       sport ? 'exhaust' : 'engine',
@@ -293,8 +295,8 @@ Tokyo.audio = () => {
     let closest,
       nearest = 18,
       partner;
-    for (const a of [...life.people, ...life.pursuit.patrols.map((c) => c.officer)]) {
-      if (!a.root.visible || a.injured) continue;
+    for (const a of [...life.people, ...life.displaced, ...life.pursuit.patrols.map((c) => c.officer)]) {
+      if (!a.root.visible || a.injured || a.fall) continue;
       const q = a.root.position,
         d = distance(p, q);
       const officer = a.root.name === 'officer';
@@ -334,6 +336,9 @@ Tokyo.audio = () => {
       glide(shot.pan, pan(p, q));
     }
   }
+  function payment() {
+    play('ding', 'vehicles', 0.43, 1, 0, 0.16);
+  }
   function taxi(fares) {
     const next = fares.phase;
     // The same rider should say goodbye even after a reload during the fare.
@@ -347,7 +352,7 @@ Tokyo.audio = () => {
       play('voice' + (passenger + 1), 'voices', 0.7, 1, -0.28);
     } else if (next === 'pickup' && phase === 'alighting') {
       play('door', 'vehicles', 0.56, 1.04, -0.54);
-      play('ding', 'vehicles', 0.43, 1, 0, 0.16);
+      payment();
     }
     phase = next;
   }
@@ -400,14 +405,16 @@ Tokyo.audio = () => {
       snow = uniforms.snow.value;
     frame++;
     if (car !== p.car) {
+      const scooter = (car || p.car)?.type === 'scooter';
       car = p.car;
       gear = 0;
-      play('door', 'vehicles', 0.72, car ? 0.94 : 1.08, 0.34);
-      if (car) play('start', 'vehicles', 0.46, car.type === 'taxi' ? 0.92 : 1, 0, 0.19);
+      if (!scooter) play('door', 'vehicles', 0.72, car ? 0.94 : 1.08, 0.34);
+      if (car) play('start', 'vehicles', 0.46, scooter ? 1.4 : car.type === 'taxi' ? 0.92 : 1, 0, 0.19);
     }
-    glide(filters.ambience.frequency, car && first ? 1800 : 15000, 0.12);
-    glide(filters.vehicles.frequency, car && first ? 3300 : 15000, 0.12);
-    const outside = car ? (first ? 0.37 : 0.66) : 1;
+    const cabin = car && first && car.type !== 'scooter';
+    glide(filters.ambience.frequency, cabin ? 1800 : 15000, 0.12);
+    glide(filters.vehicles.frequency, cabin ? 3300 : 15000, 0.12);
+    const outside = car && car.type !== 'scooter' ? (first ? 0.37 : 0.66) : 1;
     if (pendingHorn && car) honk();
     if (car) drive(p, first, wet, time);
     if (life.fares.phase !== phase) taxi(life.fares);
@@ -420,5 +427,5 @@ Tokyo.audio = () => {
       loops.delete(id);
     }
   }
-  return { update, pause, reset, impact, honk, toggle };
+  return { update, pause, reset, impact, honk, toggle, payment };
 };

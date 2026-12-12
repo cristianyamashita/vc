@@ -406,7 +406,7 @@ Mercer.pedestrians = function (seats, independent = false) {
         }
       }
     }
-    if (independent) return { root, animate };
+    if (independent) return { root, animate, torso, face, limbs };
     people.push(animate);
   }
   function walkBlock(g, start, travel, z, east) {

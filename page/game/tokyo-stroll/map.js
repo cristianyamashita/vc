@@ -189,6 +189,7 @@ Tokyo.map = (life, travel, stream) => {
   const navigation = Tokyo.navigation();
   let destination,
     routed,
+    driving,
     guide,
     arrived = false;
   function navigate(place) {
@@ -198,8 +199,41 @@ Tokyo.map = (life, travel, stream) => {
     arrived = false;
     if ($('atlas').open) $('atlas').close();
   }
+  function directions(ctx, x, z, radius, scale) {
+    if (scale < 1.4) return;
+    ctx.save();
+    ctx.strokeStyle = '#233b56';
+    ctx.lineWidth = Math.max(0.5, 2.2 / scale);
+    ctx.lineJoin = ctx.lineCap = 'round';
+    ctx.beginPath();
+    const size = Math.min(1.9, 4 / scale);
+    for (const { a, b, len, one, angle } of Tokyo.network.edges) {
+      if (
+        !one ||
+        len < 23 ||
+        Math.abs((a.x + b.x) / 2 - x) > radius + len / 2 ||
+        Math.abs((a.z + b.z) / 2 - z) > radius + len / 2
+      )
+        continue;
+      const step = len / Math.ceil(len / 83);
+      for (let s = step / 2; s < len; s += step) {
+        const p = offset(a, angle, s);
+        const tip = offset(p, angle, 2.1 * size);
+        const tail = offset(p, angle, -2.1 * size);
+        const left = offset(p, angle, 0.55 * size, -size);
+        const right = offset(p, angle, 0.55 * size, size);
+        ctx.moveTo(tail.x, tail.z);
+        ctx.lineTo(tip.x, tip.z);
+        ctx.moveTo(left.x, left.z);
+        ctx.lineTo(tip.x, tip.z);
+        ctx.lineTo(right.x, right.z);
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
   function route(ctx, width) {
-    if (arrived || life.pursuit.wanted) return;
+    if (!guide || arrived || (life.pursuit.wanted && !life.fares.target)) return;
     ctx.beginPath();
     path(ctx, guide.points);
     ctx.lineJoin = 'round';
@@ -207,16 +241,69 @@ Tokyo.map = (life, travel, stream) => {
     ctx.strokeStyle = '#102537';
     ctx.lineWidth = width * 1.48;
     ctx.stroke();
-    ctx.strokeStyle = life.fares.target?.key === 'pickup' ? '#ffca49' : '#54edd2';
+    ctx.strokeStyle = ['pickup', 'collect'].includes(life.fares.phase) ? '#ffca49' : '#54edd2';
     ctx.lineWidth = width;
+    ctx.stroke();
+    // Keep the order visible on loops, even when the pin is behind the car.
+    ctx.beginPath();
+    ctx.strokeStyle = '#13384a';
+    ctx.lineWidth = width * 0.28;
+    for (let i = 1; i < guide.points.length; i++) {
+      const a = guide.points[i - 1],
+        b = guide.points[i];
+      const len = distance(a, b),
+        angle = bearing(a, b);
+      if (len < width * 4) continue;
+      const step = len / Math.ceil(len / (width * 16));
+      for (let s = step / 2; s < len; s += step) {
+        const left = offset(a, angle, s - width * 0.35, -width * 0.32);
+        const tip = offset(a, angle, s + width * 0.3);
+        const right = offset(a, angle, s - width * 0.35, width * 0.32);
+        ctx.moveTo(left.x, left.z);
+        ctx.lineTo(tip.x, tip.z);
+        ctx.lineTo(right.x, right.z);
+      }
+    }
     ctx.stroke();
     dot(ctx, guide.end.x, guide.end.z, width * 1.5, '#ffcc63');
   }
+  // Offset the stands on the overview so their pins don't cover landmark buttons.
+  const scooterPins = [];
   function markers(ctx, project, r) {
+    if (ctx === g) scooterPins.length = 0;
+    if (!player.car && !life.pursuit.wanted) {
+      for (const bike of life.scooters) {
+        if (ctx === m && (!bike.g.visible || distance(player, bike) > 63 || distance(player, bike) < 8)) continue;
+        const [u, v] = project(bike);
+        let x = u,
+          y = v;
+        if (ctx === g) {
+          if (u < 0 || v < 0 || u > plan.width || v > plan.height) continue;
+          const overlaps = () =>
+            places.some((p) => Math.hypot(mx((p.point || p).x) - x, my((p.point || p).z) - y) < 59) ||
+            Math.hypot(mx(player.x) - x, my(player.z) - y) < 49;
+          for (let i = 0; i < 8 && overlaps(); i++) {
+            x = u + 68 * Math.cos((PI * i) / 4);
+            y = v + 68 * Math.sin((PI * i) / 4);
+          }
+          if (x !== u || y !== v) {
+            ctx.beginPath();
+            ctx.moveTo(u, v);
+            ctx.lineTo(x, y);
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#102439';
+            ctx.stroke();
+          }
+          scooterPins.push({ x, y, bike });
+        }
+        dot(ctx, x, y, r * 0.84, '#102439');
+        ctx.drawImage(UI.badges.courier, x - r * 0.72, y - r * 0.72, 1.44 * r, 1.44 * r);
+      }
+    }
     const target = life.fares.target;
     if (target) {
-      const [x, y] = project(target);
-      const color = target.key === 'pickup' ? '#ffcd54' : '#50f3c4';
+      const [x, y] = project(target.key === 'deliver' ? target.parking : target);
+      const color = ['pickup', 'collect'].includes(target.key) ? '#ffcd54' : '#50f3c4';
       ctx.save();
       ctx.translate(x, y);
       ctx.fillStyle = '#102439';
@@ -233,6 +320,8 @@ Tokyo.map = (life, travel, stream) => {
         ctx.beginPath();
         ctx.arc(0, -r * 1.04, r * 0.53, Math.PI, Math.PI * 2);
         ctx.fill();
+      } else if (UI.badges[target.key]) {
+        ctx.drawImage(UI.badges[target.key], -r, -2.6 * r, 2 * r, 2 * r);
       } else {
         ctx.fillRect(-0.37 * r, -2.23 * r, 0.14 * r, 1.28 * r);
         ctx.fillRect(-0.27 * r, -2.23 * r, 0.78 * r, 0.65 * r);
@@ -255,6 +344,7 @@ Tokyo.map = (life, travel, stream) => {
     g.save();
     g.translate(mx(0), my(0));
     g.scale(unit, unit);
+    directions(g, focusX, focusZ, mid / unit, unit);
     route(g, 6 / unit);
     g.restore();
     g.textAlign = 'center';
@@ -283,7 +373,17 @@ Tokyo.map = (life, travel, stream) => {
     $('jumpHint').hidden = false;
     zoomLevel = 0;
     unit = plan.width / width;
-    centerMap(initial, 0);
+    if (life.fares.target && (life.fares.phase === 'deliver' || player.car?.type === 'scooter')) {
+      // Fit the whole route, including any detour around a one-way block.
+      const { parking } = life.fares.target;
+      const b = Tokyo.bounds([player, parking, ...(guide?.points || [])]);
+      const span = Math.max(b.right - b.left, b.bottom - b.top);
+      while (zoomLevel < 5 && 2 * span * unit < plan.width * 0.74) {
+        unit *= 2;
+        zoomLevel++;
+      }
+      centerMap(b.x, b.z);
+    } else centerMap(initial, 0);
     directory.mode(false);
     $('atlas').showModal();
   }
@@ -336,6 +436,28 @@ Tokyo.map = (life, travel, stream) => {
     if (!drag || drag.id !== e.pointerId || drag.moved) return;
     const { x, y } = cursor(e);
     if (!$('shops').hidden) return directory.click(x, y, jump);
+    const bike = scooterPins.find((p) => Math.hypot(p.x - x, p.y - y) < 24)?.bike;
+    if (bike) {
+      if ($('trace').checked) return jump(bike);
+      const { angle, upper, dents } = bike;
+      const q = Tokyo.landing(offset(bike, angle, -2.25, 1.05), angle, stream);
+      if (q)
+        travel({
+          x: q.x,
+          z: q.z,
+          angle,
+          upper,
+          lookAt: bike,
+          firstPerson: true,
+          pitch: -0.23,
+          vehicle: {
+            x: bike.x, z: bike.z, angle, upper, dents,
+            hasDriver: bike.hasDriver, id: life.cars.indexOf(bike),
+          },
+          trip: bike.delivery,
+        });
+      return;
+    }
     const index = places.findIndex((p) => Math.hypot(mx((p.point || p).x) - x, my((p.point || p).z) - y) < 30);
     if (index !== -1) return $('places').children[index].click();
     const target = { x: focusX + (x - mid) / unit, z: focusZ + (y - mid) / unit };
@@ -350,6 +472,7 @@ Tokyo.map = (life, travel, stream) => {
   }
   $('map').onclick = $('locator').onclick = $('goal').onclick = open;
   $('rank').onclick = () => travel(linked('taxi'));
+  $('eats').onclick = () => travel(linked('eats'));
   function location() {
     if (distance(player, Tokyo.policeStation) < 32) return t('policeStation');
     const nearby = places.find((p) => distance(player, p) < 48);
@@ -409,15 +532,16 @@ Tokyo.map = (life, travel, stream) => {
     const { x, z, view } = player;
     const job = life.fares.target;
     const request = job || destination || skytree;
-    if (routed !== request) {
+    if (routed !== request || driving !== !!player.car) {
       routed = request;
-      navigation.target(request.parking);
+      driving = !!player.car;
+      navigation.target(request.parking, driving);
       arrived = false;
     }
     guide = navigation.from(player);
     // Along a divided street, the opposite lane may be a long detour by
     // road even though the arrival point is just across the crossing.
-    const closeToGoal = !job && (distance(player, guide.end) < 11 || distance(player, destination || skytree) < 6);
+    const closeToGoal = !job && !!guide && (distance(player, guide.end) < 11 || distance(player, request) < 6);
     if (destination && closeToGoal && !arrived) UI.toast('arrived');
     arrived = closeToGoal;
     const w = mini.width,
@@ -432,10 +556,12 @@ Tokyo.map = (life, travel, stream) => {
     m.drawImage(sheet, -x - extent, -z - extent, width, 2 * extent);
     m.save();
     m.translate(-x, -z);
+    directions(m, x, z, Math.hypot(w, h) / (2 * zoom), zoom);
     route(m, 8 / zoom);
     m.restore();
     for (const car of life.cars)
       if (car !== player.car && car.g.visible) {
+        if (car.type === 'scooter') continue;
         dot(m, car.x - x, car.z - z, 4.1, '#1b2a38');
         dot(m, car.x - x, car.z - z, 3.15, '#ffcd78');
       }
@@ -471,8 +597,22 @@ Tokyo.map = (life, travel, stream) => {
     m.fill();
     m.restore();
     $('location').textContent = location();
+    // Use the car's heading, independent of the player's look direction.
+    // Do not flag parking manoeuvres, sidewalks or the crossing itself.
+    const start = driving && (guide?.points[0] || Tokyo.network.snap(player));
+    const wrongWay =
+      driving &&
+      player.speed > 1.5 &&
+      start.edge.one &&
+      distance(player, start) <= start.edge.w / 2 &&
+      Math.min(start.f, 1 - start.f) * start.edge.len > 4 &&
+      Math.cos(player.angle - start.edge.angle) < -0.8;
+    $('location').parentElement.hidden = wrongWay;
+    $('wrong-way').hidden = !wrongWay;
     const goal = $('goal');
-    const police = life.pursuit.units.sort((a, b) => distance(a, player) - distance(b, player))[0];
+    // During a delivery the police stay marked in red, but the arrow still
+    // leads to the turnoff. Resume tracking the closest unit on foot.
+    const police = !job && life.pursuit.units.sort((a, b) => distance(a, player) - distance(b, player))[0];
     const target = police
       ? t(police.root ? 'officer' : 'patrol')
       : request.store
@@ -480,9 +620,14 @@ Tokyo.map = (life, travel, stream) => {
         : t(request.key);
     goal.classList.toggle('pursued', !!police);
     goal.querySelector('span').textContent = target;
+    goal.querySelector('i').hidden = !police && (!guide || (arrived && driving));
+    if (!guide && !police) {
+      goal.querySelector('b').textContent = t('noRoute');
+      return;
+    }
     const d = police
       ? distance(player, police)
-      : job && distance(player, job.parking) < 30
+      : job && guide.length < 30
         ? distance(player, job.parking)
         : guide.length;
     $('goal').querySelector('b').textContent =
@@ -492,7 +637,11 @@ Tokyo.map = (life, travel, stream) => {
     if (arrived && !police) goal.querySelector('b').textContent = t('arrived');
     const aim =
       police ||
-      (job && d < 22 ? job.parking : arrived ? destination?.lookAt || destination?.point || tower : guide.aim);
+      (job && guide.length < 22
+        ? job.parking
+        : arrived
+          ? destination?.lookAt || destination?.point || tower
+          : guide.aim);
     goal.querySelector('i').style.transform = 'rotate(' + delta(view, bearing(player, aim)) + 'rad)';
   }
   function inspect(store) {
@@ -501,6 +650,17 @@ Tokyo.map = (life, travel, stream) => {
   }
   function linked(id = window.location.hash.slice(1)) {
     if (id.startsWith('view=')) return Tokyo.position.fromLink(id.slice(5), life, stream);
+    if (id === 'eats') {
+      const stand = Tokyo.scooterStands[0];
+      return {
+        ...offset(stand, stand.angle, -2.38, 1.54),
+        key: 'eats',
+        angle: stand.angle,
+        lookAt: stand,
+        pitch: -0.2,
+        firstPerson: true,
+      };
+    }
     if (id === 'taxi') {
       const station = places.find((p) => p.key === 'ryogoku');
       return {

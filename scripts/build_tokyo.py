@@ -92,10 +92,9 @@ def kuramae_crossing(x, z):
 
 
 def guidance(centerlines):
-    """Backlinks to the bridge south of the Skytree, along surface streets.
+    """Pedestrian connectivity and backlinks to the street near Skytree.
 
-    A visual guide for exploration. Like the simulation, this graph allows
-    travel both ways and does not model traffic regulations.
+    The game matches the split edges to the same directed roads as traffic.
     """
     graph = defaultdict(dict)
     boundary = BOUNDS.buffer(-46)
@@ -461,6 +460,19 @@ def update_branches(pois):
     return branches
 
 
+def traffic_paths(path, forward):
+    """Split a continuous strip of asphalt wherever its traffic reverses."""
+    coords = list(path.coords)
+    start = 0
+    direction = (coords[0], coords[1]) in forward
+    for i in range(1, len(coords)):
+        if i < len(coords) - 1 and ((coords[i], coords[i+1]) in forward) == direction:
+            continue
+        points = coords[start:i+1]
+        yield LineString(points if direction else points[::-1]).simplify(0.38)
+        start, direction = i, not direction
+
+
 def main():
     pois, districts, names = {}, {}, {}
     streets, buildings = defaultdict(list), defaultdict(list)
@@ -513,8 +525,15 @@ def main():
     for (kind, one), paths in streets.items():
         # Node the network at the mapped intersections, then join successive
         # segments of the same class for the traffic and walking paths.
-        for path in parts(line_merge(union_all(paths, grid_size=0.1)), 'LineString'):
-            path = path.simplify(0.38)
+        noded = union_all(paths, grid_size=0.1)
+        # line_merge may reverse the geometry of one-way streets. Keep the
+        # original order for vehicles, including reverse OSM ways (oneway=-1).
+        if one and kind in widths:
+            forward = {(b, a) if one == -1 else (a, b)
+                       for piece in parts(noded, 'LineString')
+                       for a, b in zip(piece.coords, piece.coords[1:])}
+        for strip in parts(line_merge(noded), 'LineString'):
+            path = strip.simplify(0.38)
             if path.length < 1:
                 continue
             if kind == 'rail':
@@ -533,7 +552,10 @@ def main():
                     w = 5.6
                 if w >= 5:
                     centerlines.append(path)
-                roads.append([w, int(bool(one)), line(path)])
+                if one:
+                    roads.extend([w, 1, line(part)] for part in traffic_paths(strip, forward) if part.length >= 1)
+                else:
+                    roads.append([w, 0, line(path)])
                 strip = path.buffer(w/2, quad_segs=3)
                 asphalt.append(strip)
                 bridges.append(path.buffer(w/2+2.4, quad_segs=2))

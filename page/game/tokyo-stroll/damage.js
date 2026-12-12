@@ -6,7 +6,7 @@ Tokyo.damage = (() => {
     if (!car.panels) {
       car.panels = [];
       for (const mesh of car.body.children) {
-        if (!mesh.isMesh) continue;
+        if (!mesh.isMesh || (car.type === 'scooter' && mesh.name !== 'fairing')) continue;
         const { position, color } = mesh.geometry.attributes;
         // Textured plates, glass and door marks don't have vertex colours.
         if (!position || mesh.position.lengthSq()) continue;
@@ -14,6 +14,7 @@ Tokyo.damage = (() => {
       }
     }
     const [front, rear, left, right] = car.dents;
+    const scale = car.type === 'scooter' ? 0.39 : 1;
     for (const { mesh, original, paint } of car.panels) {
       const { position, color } = mesh.geometry.attributes;
       for (let i = 0; i < position.count; i++) {
@@ -24,9 +25,13 @@ Tokyo.damage = (() => {
         // Fold the metal towards the axles. The roof and the wheel wells
         // give less than the overhangs and the centres of the doors.
         const h = clamp((1.56 - y) * 1.6, 0, 1) * clamp(y * 7, 0, 1);
-        const end = (x > 0 ? front : rear) * clamp((Math.abs(x) - 1.1) / 1.27, 0, 1) ** 2 * h;
+        const end = (x > 0 ? front : rear) * clamp((Math.abs(x) / scale - 1.1) / 1.27, 0, 1) ** 2 * h * scale;
         const side =
-          (z > 0 ? right : left) * clamp((Math.abs(z) - 0.4) * 2, 0, 1) * clamp(1.6 - Math.abs(x), 0, 1) * h;
+          (z > 0 ? right : left) *
+          clamp((Math.abs(z) / scale - 0.4) * 2, 0, 1) *
+          clamp(1.6 - Math.abs(x), 0, 1) *
+          h *
+          scale;
         const crease = sin(13 * x + 7 * z) * cos(19 * y - 8 * z);
         position.setXYZ(
           i,
@@ -97,13 +102,15 @@ Tokyo.damage = (() => {
       puff.visible = true;
       const u = (t * 0.91 + i / 6) % 1;
       puff.position.set(
-        1.86 - u * Math.min(1.3, 0.22 + speed * 0.06),
-        0.87 + u * 1.57,
-        -0.37 + 0.15 * sin(t * 3 + i),
+        (car.type === 'scooter' ? -0.76 : 1.86) - u * Math.min(1.3, 0.22 + speed * 0.06),
+        (car.type === 'scooter' ? 0.42 : 0.87) + u * 1.57,
+        (car.type === 'scooter' ? 0.22 : -0.37) + 0.15 * sin(t * 3 + i),
       );
       puff.scale.setScalar(0.36 + 1.44 * u);
       puff.material.opacity = (car.damage - 0.55) * sin(Math.PI * u);
     });
   }
-  return { reset, hit, power, smoke };
+  const health = (car) => Math.round(100 * (1 - car.damage));
+  const repairCost = (car) => (100 - health(car)) * 50;
+  return { reset, hit, power, smoke, health, repairCost };
 })();
