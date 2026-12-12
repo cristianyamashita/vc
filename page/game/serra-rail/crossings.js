@@ -101,7 +101,17 @@
     const { at, yaw } = land.onRoad(start.origin.x, start.origin.z) ? frame(route, route.start + 5.3) : start;
     const p = at(route.sign * 2.75),
       other = at(-route.sign * 2.75);
-    if (land.onRoad(p.x, p.z) || land.clearance(p.x, p.z, p.y) < 2.4) p.copy(other);
+    if (
+      land.onRoad(p.x, p.z) ||
+      land.clearance(p.x, p.z, p.y) < 2.4 ||
+      land.stops?.some(
+        (s) =>
+          s.track === index &&
+          s.side === 1 &&
+          Math.abs(Serra.junctions.delta(s.marker - route.start, route.length)) < 10
+      )
+    )
+      p.copy(other);
     const parts = new Batch();
     parts.box(0, -0.13, 0, 0.53, 0.84, 0.53, 0xa8a69c);
     parts.box(0, 2.57, 0, 0.13, 5.14, 0.13, 0x30383c);
@@ -206,7 +216,18 @@
       // Give cars that have passed the stop line time to leave both tracks.
       const seconds = state.clearTime;
       state.warning = state.r.rails.some((h) =>
-        approaching(trains[assign.indexOf(h.track)], lines[h.track], h.d, h.sine, seconds)
+        trains.some((tr, i) => {
+          const track = tr.track ?? assign[i];
+          if (tr.transfer) {
+            const link = tr.transfer.link;
+            if (h.track === link.track && tr.transfer.s < link.length + ops.tail(tr)) {
+              const d = link.start + lines[h.track].sign * tr.transfer.s;
+              if (approaching({ ...tr, distance: d }, lines[h.track], h.d, h.sine, seconds)) return true;
+            }
+            if (tr.transfer.s < link.length - 12) return false;
+          }
+          return h.track === track && approaching(tr, lines[h.track], h.d, h.sine, seconds);
+        })
       );
       if (reset) state.closed = 0;
     }

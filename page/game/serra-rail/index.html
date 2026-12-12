@@ -16,12 +16,17 @@
   <script defer src="cab.js"></script>
   <script defer src="relief.js"></script>
   <script defer src="tunnels.js"></script>
+  <script defer src="junctions.js"></script>
+  <script defer src="fuji.js"></script>
   <script defer src="network.js"></script>
   <script defer src="scenery.js"></script>
   <script defer src="operations.js"></script>
   <script defer src="crossings.js"></script>
   <script defer src="streets.js"></script>
   <script defer src="traffic.js"></script>
+  <script defer src="stations.js"></script>
+  <script defer src="service.js"></script>
+  <script defer src="service-panel.js"></script>
   <script defer src="editor.js"></script>
   <script defer src="main.js"></script>
 </head>
@@ -58,12 +63,19 @@
           <strong id="limit"></strong>
         </button>
       </div>
+      <div class="panel" id="service">
+        <button id="duty" data-tip="driver"><i id="aspect"></i><span><small id="dutyLabel"></small><strong id="nextStation"></strong></span><i data-icon="down"></i></button>
+        <button id="doors" data-tip="doors"><i data-icon="doors"></i><span data-t="doors"></span></button>
+        <button id="pilot" data-tip="pilot"><i data-icon="pilot"></i><span data-t="automatic"></span></button>
+        <button id="transfer" data-tip="connection" hidden><i data-icon="fork"></i><span></span></button>
+      </div>
       <div class="panel" id="nextFork" hidden>
         <div><small data-t="nextFork"></small><strong id="forkInfo"></strong></div>
         <button id="goLeft" data-tip="leftSide"><i data-icon="goLeft"></i><span data-t="leftSide"></span></button>
         <button id="goRight" data-tip="rightSide"><i data-icon="goRight"></i><span data-t="rightSide"></span></button>
       </div>
     </div>
+    <div class="panel" id="runBar" hidden><span id="runClock"></span><span id="runTask"></span><strong id="runPoints"></strong></div>
     <div id="incident" class="panel" hidden>
       <i data-icon="stop"></i>
       <div role="status"><strong data-t="derailed"></strong><small id="reason"></small></div>
@@ -149,6 +161,12 @@
           <div id="trackSettings">
             <select id="route" data-tip="track"></select>
             <div class="choices"><button id="redraw" data-t="redraw"></button><button id="newTrack" data-t="newTrack"></button><button id="dropTrack" data-tip="dropTrack"><i data-icon="delete"></i></button></div>
+            <div class="heading" data-t="platforms"></div>
+            <div id="platformList"></div>
+            <div class="choices"><input id="stopName" type="text" maxlength="20" data-tip="station"><button id="addStation" data-t="addStation"></button></div>
+            <div class="heading" data-t="connections"></div>
+            <div id="connectionList"></div>
+            <div class="choices"><select id="linkTo" data-tip="destination"></select><button id="addLink" data-t="addLink"></button></div>
             <div id="trackRelief"></div>
             <div class="heading" data-t="gradeCrossing"></div>
             <div id="crossings"></div>
@@ -228,6 +246,25 @@
     <button id="show" class="panel" data-tip="show" hidden><i data-icon="eye"></i></button>
   </main>
   <div id="menu" class="panel" hidden></div>
+  <dialog id="dutyDialog">
+    <form method="dialog" class="row"><strong data-t="driver"></strong><button data-tip="close">×</button></form>
+    <div id="dutyHeader" class="row"><strong id="dutyTrain"></strong><span id="dutyLine"></span></div>
+    <div id="readings">
+      <div><small data-t="grade"></small><strong id="dutyGrade"></strong></div>
+      <div><small data-t="mass"></small><strong id="dutyMass"></strong></div>
+      <div><small data-t="grip"></small><strong id="dutyGrip"></strong></div>
+      <div><small data-t="onboard"></small><strong id="dutyRiders"></strong></div>
+    </div>
+    <div class="row" id="dutyType"><label for="serviceType" data-t="assignment"></label>
+      <select id="serviceType"><option value="0" data-t="local"></option><option value="1" data-t="express"></option><option value="2" data-t="precision"></option></select>
+    </div>
+    <div class="row"><b data-t="timetable"></b><span id="highScore"></span></div>
+    <div id="calls"></div>
+    <p id="dutyHint"></p>
+    <button id="mission" class="active"></button>
+    <div class="row"><b data-t="fleetControl"></b><button id="otherPilots" data-t="autoOthers"></button></div>
+    <div id="roster"></div>
+  </dialog>
   <dialog id="guide">
     <form method="dialog" class="row"><strong data-t="help"></strong><button data-tip="close">×</button></form>
     <p id="credit"><span data-t="inspired"></span> <a href="https://www.youtube.com/@matthew_berman" target="_blank" rel="noopener noreferrer"><strong>Matthew Berman</strong></a><span data-t="onYoutube"></span></p>

@@ -58,6 +58,7 @@
     ],
   ];
   function initial(id) {
+    if (id === 24) return Serra.fuji.layout();
     if (id === 23) return Serra.crossingScene();
     const items = [];
     const place = (kind, x, z, angle = 0, size = 1) => items.push({ kind, x, z, angle, size });
@@ -191,7 +192,7 @@
   // Safety railing at the raised verges, and route indicators by the turnouts.
   function lineDetails(main, line, land, metal, signals) {
     const { point, length } = main;
-    const sign = Serra.direction(line);
+    const sign = main.sign;
     const sideAt = (d) => {
       const dir = point(d + 1)
         .sub(point(d - 1))
@@ -247,7 +248,10 @@
       indicators.push([start - sign * 15, side, -sign, index]);
       if (!branch.config.spur) indicators.push([start + sign * (branch.length + 17), side, sign, index]);
     }
-    for (const [d, offset, orientation, index] of indicators) {
+    for (const link of main.links) indicators.push([link.start - 12 * sign, -3.12 * sign, -sign, -1, link.index]);
+    for (const link of main.incoming)
+      indicators.push([link.end - 15 * sign, 3.12 * sign, -sign, -1, undefined, link.index]);
+    for (const [d, offset, orientation, index, departure, arrival] of indicators) {
       const body = new Batch();
       const pos = point(d).addScaledVector(sideAt(d), offset);
       if (
@@ -291,7 +295,7 @@
         Math.PI / 2,
         '#172228'
       );
-      head.userData = { line, index };
+      head.userData = { line, index, d, departure, arrival };
       head.position.copy(pos);
       head.rotation.y = -Math.atan2(dir.z, dir.x) + (orientation < 0 ? Math.PI : 0);
       signals.add(head);

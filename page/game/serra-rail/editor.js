@@ -247,6 +247,37 @@ Serra.editor = (app) => {
     $('route').value = route;
     $('dropTrack').disabled = route < 2;
     $('newTrack').disabled = app.lines.length >= 6;
+    $('platformList').replaceChildren();
+    $('connectionList').replaceChildren();
+    const prev = $('linkTo').value;
+    $('linkTo').replaceChildren(...app.lines.flatMap((r, i) => (i === route ? [] : [new Option(lineLabel(i), i)])));
+    if ([...$('linkTo').options].some((o) => o.value === prev)) $('linkTo').value = prev;
+    $('stopName').placeholder = t('station') + ' ' + (app.layout.stops.length + 1);
+    for (const [key, id, action] of [
+      ['stops', 'addStation', 'platform'],
+      ['links', 'addLink', 'link'],
+    ]) {
+      $(id).textContent = t(placing === action ? 'cancel' : id);
+      $(id).classList.toggle('active', placing === action);
+      const list = key === 'links' ? $('connectionList') : $('platformList');
+      const values = key === 'links' ? app.layout.links : app.land.stops;
+      for (const [j, s] of values.entries()) {
+        if (s.track !== route) continue;
+        const i = key === 'links' ? j : s.index;
+        const row = document.createElement('div'),
+          label = document.createElement('span');
+        row.className = 'row';
+        label.textContent =
+          (key === 'links' ? '→ ' + lineLabel(s.to) : s.name) + ' · ' + Math.round(s.at * track().length) + ' m';
+        row.append(label);
+        if (i >= 0)
+          tip(
+            button(row, '', () => edit((l) => l[key].splice(i, 1)), 'delete'),
+            t('delete') + ' ' + label.textContent
+          );
+        list.append(row);
+      }
+    }
     $('crossings').replaceChildren();
     app.layout.crossings.forEach((r, i) => {
       if (r.track !== route) return;
@@ -485,10 +516,22 @@ Serra.editor = (app) => {
       toast('invalid');
       return false;
     }
-    const trackEdit = ['nodes', 'extra', 'sidings', 'structures', 'strokes', 'hills', 'extent', 'biome'].some(
-      (k) => JSON.stringify(app.layout[k]) !== JSON.stringify(copy[k])
-    );
-    const lines = trackEdit || copy.crossings.length || copy.streets.length ? Serra.routes(copy) : null;
+    const trackEdit = [
+      'nodes',
+      'extra',
+      'sidings',
+      'structures',
+      'strokes',
+      'hills',
+      'extent',
+      'biome',
+      'stops',
+      'links',
+    ].some((k) => JSON.stringify(app.layout[k]) !== JSON.stringify(copy[k]));
+    const lines =
+      trackEdit || copy.crossings.length || copy.streets.length || copy.stops.length || copy.links.length
+        ? Serra.routes(copy)
+        : null;
     if (trackEdit) {
       // A flattened hill must not leave a dormant tunnel behind. Keep the
       // anchor on the actual summit if a brush has moved it.
@@ -517,17 +560,33 @@ Serra.editor = (app) => {
         ({ track: i }) => app.lines[i] && course(copy, lines[i], i) === course(app.layout, app.lines[i], i)
       );
     }
-    if (copy.crossings.length || copy.streets.length) {
+    if (trackEdit && lines.flatMap((r) => r.links).length !== copy.links.length) {
+      toast('linkError');
+      return false;
+    }
+    if (trackEdit && !importRecords) copy.scores = [];
+    if (copy.crossings.length || copy.streets.length || copy.stops.length || copy.links.length) {
       const land = Serra.ground(
         copy,
-        lines.flatMap((l) => [l, ...l.branches])
+        lines.flatMap((l) => [l, ...l.branches, ...l.links])
       );
       const legacy = Serra.roads.plans(copy, lines, land);
       if (!legacy) {
         toast('roadBlocked');
         return false;
       }
-      const { error } = Serra.streets.network(copy, lines, land, legacy);
+      const { error, covers } = Serra.streets.network(copy, lines, land, legacy);
+      if (!error) {
+        land.onRoad = covers;
+        if (lines.some((r) => r.links.some((link) => link.path.some((p) => covers(p.x, p.z, 2))))) {
+          toast('linkError');
+          return false;
+        }
+        if (Serra.stations.plan(copy, lines, land).filter((s) => s.index >= 0).length !== copy.stops.length) {
+          toast('stationError');
+          return false;
+        }
+      }
       if (error) {
         toast(error);
         return false;
@@ -589,6 +648,17 @@ Serra.editor = (app) => {
       toast('tooSmall');
     }
   };
+  for (const [id, action] of [
+    ['addStation', 'platform'],
+    ['addLink', 'link'],
+  ]) {
+    $(id).onclick = () => {
+      placing = placing === action ? false : action;
+      selected = -1;
+      if (placing) toast('pickTrack');
+      refresh();
+    };
+  }
   $('addRoad').onclick = () => {
     placing = placing === 'road' ? false : 'road';
     selected = -1;
@@ -637,6 +707,10 @@ Serra.editor = (app) => {
         else if (route) l.extra[route - 1] = path;
         else l.nodes = path;
         const index = fresh ? l.extra.length : route;
+        if (!fresh) {
+          l.stops = l.stops.filter((s) => s.track !== index);
+          l.links = l.links.filter((s) => s.track !== index && s.to !== index);
+        }
         if (!fresh) l.crossings = l.crossings.filter((s) => s.track !== index);
         if (!fresh) l.structures = l.structures.filter((s) => s.track !== index);
         if ($('autoBridges').checked && Serra.valid(path, l.extent)) Serra.autoBridges(l, index);
@@ -652,7 +726,12 @@ Serra.editor = (app) => {
     edit(
       (l) => {
         l.extra.splice(route - 1, 1);
-        for (const key of ['crossings', 'records']) {
+        l.links = l.links.filter((s) => s.track !== route && s.to !== route);
+        for (const s of l.links) {
+          if (s.track > route) s.track--;
+          if (s.to > route) s.to--;
+        }
+        for (const key of ['crossings', 'records', 'stops']) {
           l[key] = l[key].filter((s) => s.track !== route);
           for (const s of l[key]) if (s.track > route) s.track--;
         }
@@ -685,6 +764,7 @@ Serra.editor = (app) => {
       edit((l) => {
         const original = Serra.initial(app.baseId());
         delete l.biome;
+        delete l.fuji;
         Object.assign(l, original);
       });
   };
@@ -708,6 +788,11 @@ Serra.editor = (app) => {
         edit(
           (copy) => {
             for (const k of [
+              'stops',
+              'links',
+              'pilots',
+              'scores',
+              'fuji',
               'nodes',
               'extra',
               'sidings',
@@ -772,6 +857,7 @@ Serra.editor = (app) => {
     app.save();
   };
   function key(e) {
+    if (e.target === $('stopName')) return true;
     const k = e.key.toLowerCase();
     if (e.ctrlKey || e.metaKey) {
       if (!['y', 'z'].includes(k)) return false;
@@ -964,6 +1050,22 @@ Serra.editor = (app) => {
     if (placing) {
       const hit = onLine(op);
       if (!hit) return toast('pickTrack');
+      if (placing === 'platform' || placing === 'link') {
+        const at = hit.at;
+        const link =
+          placing === 'link'
+            ? Serra.junctions.suggest(app.layout, app.lines, route, at, Number($('linkTo').value))
+            : null;
+        if (placing === 'link' && !link) return toast('linkError');
+        const name = $('stopName').value.trim() || 'P' + (app.layout.stops.length + 1);
+        if (edit((l) => (link ? l.links.push(link) : l.stops.push({ track: route, at, name })))) {
+          if (!link) $('stopName').value = '';
+          placing = false;
+          $('toast').hidden = true;
+          refresh();
+        }
+        return;
+      }
       if (placing === 'road') {
         if (edit((l) => l.crossings.push({ track: route, at: hit.at }))) {
           placing = false;
@@ -1134,6 +1236,47 @@ Serra.editor = (app) => {
     }
     if (tab === 'track') {
       const line = track();
+      const drawLink = (link) => {
+        const points = link.path.map((p) => project(p.x, p.z, p.y));
+        stroke(points, dark, 5);
+        stroke(points, '#c697ff', 3);
+        dot(points.at(-1), 4, '#c697ff', dark);
+      };
+      for (const l of app.lines) for (const link of l.links) drawLink(link);
+      if (!draft)
+        for (const station of app.land.stops.filter((s) => s.track === route)) {
+          const r = app.lines[station.track],
+            p = r.point(station.center);
+          const pin = project(p.x, p.z, 3);
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = dark;
+          const w = ctx.measureText(station.name).width + 12;
+          ctx.fillRect(pin.x - w / 2, pin.y - 22, w, 16);
+          ctx.fillStyle = mint;
+          ctx.fillText(station.name, pin.x, pin.y - 10);
+        }
+      if (cursor && (placing === 'platform' || placing === 'link')) {
+        const hit = onLine(cursor);
+        if (hit) {
+          const suggestion =
+            placing === 'link' &&
+            Serra.junctions.suggest(app.layout, app.lines, route, hit.at, Number($('linkTo').value));
+          if (suggestion) {
+            const path = Serra.junctions.preview(suggestion, app.lines);
+            if (path) drawLink(path);
+          } else if (placing === 'platform') {
+            stroke(
+              Array.from({ length: 63 }, (_, i) => {
+                const q = line.point(hit.at * line.length + i - 31);
+                return project(q.x, q.z, q.y);
+              }),
+              mint,
+              10
+            );
+          }
+        }
+      }
       let curve = line.path;
       if (draft || (drag?.move && drag.moved)) {
         const path = draft ? draft.path : line.nodes.map((v, i) => (i === selected ? ground(drag) : v));

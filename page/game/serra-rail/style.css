@@ -1310,3 +1310,280 @@ dialog::backdrop {
   font-weight: 650;
   height: 30px;
 }
+
+/* Passenger service and dispatch */
+#service {
+  display: flex;
+  gap: 3px;
+  padding: 5px;
+  align-items: center;
+  pointer-events: auto;
+}
+#service button {
+  height: 37px;
+  font-size: 12px;
+  padding: 0 7px;
+  gap: 5px;
+}
+#service button:not(.active):not(#duty) {
+  background: var(--hover);
+}
+#service #duty {
+  text-align: left;
+  padding-left: 5px;
+}
+#duty span {
+  display: grid;
+  min-width: 110px;
+  max-width: 155px;
+}
+#duty strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#duty small,
+#dutyLine,
+#runPoints,
+#highScore,
+#roster .selected,
+#calls .due {
+  color: var(--mint);
+}
+#aspect {
+  display: block;
+  height: 9px;
+  width: 9px;
+  border-radius: 50%;
+  background: #42da83;
+  box-shadow: 0 0 0 3px #6efba626;
+  margin-right: 3px;
+}
+#aspect[data-aspect="1"] {
+  background: var(--warm);
+}
+#aspect[data-aspect="2"] {
+  background: var(--red);
+}
+#doors.available {
+  color: var(--mint);
+  box-shadow: inset 0 0 0 1px var(--mint);
+}
+#traffic button.autonomous b {
+  box-shadow: 0 0 0 2px var(--mint);
+}
+#runBar {
+  position: absolute;
+  top: 67px;
+  right: 14px;
+  display: flex;
+  gap: 9px;
+  font-size: 12px;
+  align-items: center;
+  padding: 7px 10px;
+  border-radius: 9px;
+  max-width: calc(100% - 24px);
+  pointer-events: none;
+}
+#runClock {
+  color: var(--warm);
+  font-weight: 700;
+}
+#runTask {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#runBar > * {
+  white-space: nowrap;
+}
+#dutyDialog {
+  max-height: 94%;
+  width: min(445px, 96%);
+  font-size: 13px;
+}
+#dutyDialog form {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 6px;
+}
+#dutyHeader {
+  margin: 10px 0;
+}
+#dutyType {
+  margin: 8px 0;
+}
+#dutyType label {
+  font-size: 13px;
+  margin: 0;
+}
+#serviceType {
+  max-width: 68%;
+}
+#readings {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: var(--hover);
+  border-radius: 8px;
+  margin: 9px 0;
+  padding: 9px;
+}
+#readings > div {
+  display: grid;
+  text-align: center;
+}
+#readings small,
+#dutyHint,
+#calls small {
+  color: var(--muted);
+  font-size: 12px;
+}
+#calls > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 112px;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--line);
+}
+#calls b,
+#platformList span,
+#connectionList span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#calls small {
+  text-align: right;
+}
+#mission {
+  width: 100%;
+  margin-bottom: 10px;
+}
+#otherPilots {
+  color: var(--mint);
+  background: var(--hover);
+  font-size: 12px;
+}
+#roster .row {
+  margin-top: 4px;
+}
+#roster button {
+  height: 28px;
+  font-size: 12px;
+}
+#stopName {
+  width: 100%;
+  min-width: 0;
+  border-radius: 6px;
+  color: inherit;
+  font: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 0 6px;
+}
+#platformList:empty,
+#connectionList:empty {
+  display: none;
+}
+#platformList .row,
+#connectionList .row {
+  font-size: 12px;
+  min-height: 25px;
+}
+#platformList .row button,
+#connectionList .row button {
+  height: 26px;
+}
+@media (max-width: 1100px) {
+  #pilot span,
+  #doors span {
+    display: none;
+  }
+  #service #duty {
+    min-width: 0;
+  }
+}
+@media (max-width: 930px) {
+  #nextFork span {
+    display: none;
+  }
+  #nextFork button {
+    padding: 0 6px;
+  }
+  #nextFork > div {
+    min-width: 72px;
+  }
+  #timing > div + div {
+    padding-left: 6px;
+  }
+  #duty span {
+    max-width: 118px;
+  }
+}
+@media (max-width: 790px) {
+  #instruments {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  #service {
+    order: 3;
+    margin-left: auto;
+  }
+  #runBar {
+    top: 110px;
+    right: 8px;
+  }
+}
+@media (max-width: 590px) {
+  #nextFork {
+    order: 4;
+  }
+  #service {
+    margin-left: 0;
+    flex: 1;
+    justify-content: space-between;
+  }
+  #service #duty {
+    flex: 1;
+    justify-content: start;
+  }
+  #service #duty span {
+    min-width: 0;
+    max-width: 145px;
+  }
+  #nextFork > div small,
+  #duty > i:last-child {
+    display: none;
+  }
+  #nextFork > div {
+    min-width: 0;
+  }
+  #nextFork button,
+  #service button {
+    padding-inline: 4px;
+  }
+  #nextFork {
+    gap: 1px;
+  }
+  #map {
+    top: 155px;
+  }
+  #instruments:has(#nextFork:not([hidden])) #duty span {
+    max-width: 112px;
+  }
+  #instruments:has(#nextFork:not([hidden])) #nextFork > div {
+    display: none;
+  }
+  #instruments:has(#nextFork:not([hidden])) #transfer i {
+    display: none;
+  }
+}
+@media (max-height: 480px) {
+  #service {
+    position: absolute;
+    left: 5px;
+    top: 5px;
+  }
+  #runBar {
+    top: 56px;
+  }
+}
