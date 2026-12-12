@@ -55,6 +55,7 @@ window.RailUI = (() => {
     select: 'M5 3l14 10-7 1-3 7Z',
     streets: 'M8 3 3 21m13-18 5 18M12 3v3m0 4v4m0 4v3',
     track: 'M9 3 4 21M15 3l5 18M6 6h12M5 12h14M3 18h18',
+    addPoint: 'M12 3a9 9 0 1 0 .01 0M8 12h8m-4-4v8',
     pine: 'M12 2 5 11h3l-5 7h18l-5-7h3ZM12 18v4',
     tower: 'M6 21h12V9L12 2 6 9ZM6 9h12m-6 3v3',
     house: 'M2 11 12 3l10 8m-17-2v12h14V9m-9 12v-7h4v7',
@@ -437,6 +438,19 @@ window.RailUI = (() => {
     redraw: ['Redraw', 'Redesenhar', '描き直す'],
     newTrack: ['New track', 'Nova linha', '線路追加'],
     dropTrack: ['Remove line', 'Excluir linha', '線路を削除'],
+    sidingStart: ['Start position', 'Posição inicial', '分岐位置'],
+    sidingSpan: ['Span on main line', 'Distância na linha', '本線上の距離'],
+    addPoint: ['Add point', 'Adicionar ponto', '点を追加'],
+    dropPoint: ['Remove selected point', 'Remover ponto selecionado', '選択した点を削除'],
+    resetSiding: ['Restore parallel path', 'Restaurar traçado paralelo', '平行な経路に戻す'],
+    sidingPathError: [
+      'Leave space between tracks and make the bends wider.',
+      'Deixe espaço entre os trilhos e faça curvas mais abertas.',
+      '線路の間隔を空け、カーブを緩やかにしてください。',
+    ],
+    editSiding: ['Edit siding', 'Editar desvio', '側線の編集'],
+    done: ['Done', 'Concluir', '完了'],
+    addSiding: ['Add another', 'Adicionar outro', 'もう1本追加'],
     sidings: ['Switches & sidings', 'Desvios e ramais', '分岐器と側線'],
     passing: ['Passing loop', 'Via de desvio', '待避線'],
     spur: ['Spur', 'Ramal', '引き込み線'],
@@ -450,6 +464,7 @@ window.RailUI = (() => {
     signals: ['Track signals', 'Sinais da via', '信号機'],
     assign: ['Train assignments', 'Linhas dos trens', '列車の割り当て'],
     points: ['points', 'pontos', '点'],
+    point: ['point', 'ponto', '点'],
     cancel: ['Cancel', 'Cancelar', 'キャンセル'],
     finish: ['Close loop', 'Fechar circuito', '環状線を確定'],
     flatten: ['Flatten', 'Nivelar', '平らにする'],
@@ -459,10 +474,13 @@ window.RailUI = (() => {
     meadow: ['Meadow', 'Prado', '草原'],
     desert: ['Desert', 'Deserto', '砂漠'],
     coast: ['Coast', 'Litoral', '海岸'],
+    newScene: ['New', 'Novo', '新規'],
+    newSceneTitle: ['New landscape', 'Novo cenário', '新しい風景'],
+    create: ['Create', 'Criar', '作成'],
     copy: ['Save a copy', 'Salvar cópia', 'コピーを保存'],
     saved: ['Autosaved in this browser', 'Salvo automaticamente neste navegador', 'このブラウザーに自動保存'],
-    dropCopy: ['Delete saved copy', 'Excluir cópia salva', 'コピーを削除'],
-    confirmCopy: ['Delete this saved copy?', 'Excluir esta cópia salva?', '保存したコピーを削除しますか？'],
+    dropCopy: ['Delete saved landscape', 'Excluir cenário salvo', '保存した風景を削除'],
+    confirmCopy: ['Delete this saved landscape?', 'Excluir este cenário salvo?', '保存した風景を削除しますか？'],
     layoutName: ['Layout name', 'Nome da maquete', 'レイアウト名'],
     save: ['Save', 'Salvar', '保存'],
     line: ['Line', 'Linha', '路線'],
@@ -490,6 +508,16 @@ window.RailUI = (() => {
       'Drag empty ground to pan with Select. Drag a model to move it. In Scenery, click to place one item or drag a row. Q and E rotate. Drag a terrain brush to sculpt the ground. Undo with Ctrl/Cmd+Z, redo with Shift+Ctrl/Cmd+Z.',
       'Na seleção, arraste o chão para mover a vista ou arraste um objeto para reposicioná-lo. Em Objetos, clique para colocar uma peça ou arraste para formar uma fileira. Q e E giram a peça. Arraste um pincel para moldar o terreno. Ctrl/Cmd+Z desfaz e Shift+Ctrl/Cmd+Z refaz.',
       '選択ツールで地面や物をドラッグして移動します。情景ツールでクリックして配置、ドラッグして連続配置、Q と E で回転します。地形はブラシをドラッグして編集します。Ctrl/Cmd+Z で元に戻し、Shift+Ctrl/Cmd+Z でやり直します。',
+    ],
+    sceneHelp: [
+      'Choose New at the end of the landscape list, then set the name, map size and landscape. The new layout starts with two editable loops. Save a copy duplicates the current layout instead.',
+      'Escolha Novo no fim da lista de cenários e defina o nome, o tamanho do mapa e a paisagem. O novo cenário começa com dois circuitos editáveis. Para duplicar o cenário atual, use Salvar cópia.',
+      '風景一覧の最後で「新規」を選び、名前、マップの大きさ、風景を指定します。編集できる環状線が2本ある状態で始まります。現在の配置を複製するには「コピーを保存」を選びます。',
+    ],
+    sidingHelp: [
+      'In Track, select S and drag the green points to shape an alternate route. Click the highlighted rail to insert a point, or choose Add point and click anywhere on the map. Delete removes the selected point. Drag S to move the siding and the hollow end to move the exit or spur buffer. The distance beside the point count follows the actual path. The slider measures the span along the main line.',
+      'Em Trilhos, selecione S e arraste os pontos verdes para desenhar um caminho alternativo. Clique no trilho destacado para inserir um ponto ou escolha Adicionar ponto e clique no mapa. Delete remove o ponto selecionado. Arraste S para mover o desvio e a ponta vazada para mover a saída ou o fim do ramal. A distância ao lado da contagem de pontos indica o percurso real. A barra ajusta a distância na linha principal.',
+      '線路で S を選び、緑の点をドラッグして別の経路を作ります。側線をクリックするか、「点を追加」を選んで地図上をクリックすると点を挿入できます。Delete で選択した点を削除します。S をドラッグすると側線全体が移動し、白抜きの丸で合流点や引き込み線の終点を移動できます。点数の横は実際の走行距離、スライダーは本線上の距離です。',
     ],
     railsHelp: [
       'Pick a line, drag points or click a rail to insert one. Draw a loop with at least four points. Click the first point to close. Place a siding by clicking a rail. Assign a train to a new line below the signal settings. Track edits restart the trains.',
@@ -539,7 +567,9 @@ window.RailUI = (() => {
       'views',
       'cabHelp',
       'editingHelp',
+      'sceneHelp',
       'railsHelp',
+      'sidingHelp',
       'fleetHelp',
       'structureHelp',
       'extentHelp',
@@ -560,7 +590,9 @@ window.RailUI = (() => {
               'camera',
               'cab',
               'build',
+              'scenes',
               'track',
+              'sidings',
               'train',
               'works',
               'extent',
@@ -616,6 +648,7 @@ window.RailUI = (() => {
       const btn = document.createElement('button');
       btn.textContent = typeof key === 'object' ? key.label : t(key);
       btn.classList.toggle('picked', current === i);
+      if (key.action) btn.classList.add('menuAction');
       btn.onclick = () => {
         close();
         fn(i);

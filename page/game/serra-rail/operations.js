@@ -83,7 +83,8 @@
       // A dead-end siding has no entrance from the buffer end.
       if (tr.direction < 0 && b.config.spur) continue;
       const d = b.along(tr.distance);
-      const distance = wrap(tr.direction > 0 ? -d - nose(tr) : d - b.length - tail(tr), route.length);
+      const span = wrap(tr.direction > 0 ? -d - nose(tr) : d - b.length - tail(tr), route.length);
+      const distance = Math.abs(route.metres(tr.distance, route.sign * tr.direction * span));
       if (!next || distance < next.distance) {
         const side = b.config.side * tr.direction;
         next = { b, distance, side, chosen: b.config.enabled ? side : -side };
@@ -94,9 +95,9 @@
   // Signed curvature of a circle through three samples of the selected rail.
   // Ignore vertical slope so gradients alone cannot trigger a derailment.
   function bend(route, d) {
-    const a = route.travel(d - 8),
+    const a = route.travel(move(route, d, -8)),
       b = route.travel(d),
-      c = route.travel(d + 8);
+      c = route.travel(move(route, d, 8));
     const x = b.x - a.x,
       z = b.z - a.z,
       u = c.x - b.x,
@@ -117,7 +118,10 @@
     const span = Math.max(30, (tr.speed / 3.6) * 2.6);
     let safe = fleet[tr.model].max;
     for (let i = 0; i <= 12; i++)
-      safe = Math.min(safe, limit(tr, bend(route, start + (route.sign * tr.direction * span * i) / 12), physics));
+      safe = Math.min(
+        safe,
+        limit(tr, bend(route, move(route, start, (route.sign * tr.direction * span * i) / 12)), physics)
+      );
     return Math.floor(safe);
   }
   function derail(tr, route, k, cause) {
@@ -155,8 +159,8 @@
     let slope = 0;
     if (route.graded || tr.transfer) {
       for (let i = 0; i < tr.cars.length; i++) {
-        const d = tr.distance - route.sign * offset(tr, i);
-        slope += (route.travel(d + 5).y - route.travel(d - 5).y) / 10;
+        const d = move(route, tr.distance, -route.sign * offset(tr, i));
+        slope += (route.travel(move(route, d, 5)).y - route.travel(move(route, d, -5)).y) / 10;
       }
       slope *= (route.sign * tr.direction) / tr.cars.length;
     }

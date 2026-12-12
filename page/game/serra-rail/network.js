@@ -67,21 +67,96 @@
     l.strokes ??= [];
     return l;
   }
+  // Bisect each bend and lengthen its Bezier handles on sharper turns.
+  // A short loop pulled far out to one side then has a rounded apex.
+  function sidingCurve(points, entry, exit) {
+    const curve = new THREE.CurvePath();
+    const tangents = points.map((p, i) => {
+      if (!i) return entry.multiplyScalar(1 / 3);
+      const incoming = p
+        .clone()
+        .sub(points[i - 1])
+        .normalize();
+      if (i === points.length - 1) return (exit || incoming).multiplyScalar(1 / 3);
+      const outgoing = points[i + 1].clone().sub(p).normalize();
+      const tangent = incoming.add(outgoing);
+      return tangent.normalize().multiplyScalar(2 / (3 * (1 + tangent.dot(outgoing))));
+    });
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1],
+        b = points[i];
+      const span = a.distanceTo(b);
+      const segment = new THREE.CubicBezierCurve3(
+        a,
+        a.clone().addScaledVector(tangents[i - 1], span),
+        b.clone().addScaledVector(tangents[i], -span),
+        b
+      );
+      segment.arcLengthDivisions = 64;
+      curve.add(segment);
+    }
+    return curve;
+  }
+  // Keep the automatic offset until a handle is edited. The first edit
+  // copies the visible handles into the layout as independent map positions.
   function siding(track, config) {
     const sign = track.sign ?? direction(config.track);
     const start = track.length * config.at;
     const length = config.length;
     const ramp = Math.min(57, length * 0.4);
     const width = Math.min(12, ramp * 0.24);
-    function point(d) {
+    function parallelPoint(d) {
       const base = start + sign * d;
       const lateral = width * config.side * sign * smooth(d, 0, ramp) * (config.spur ? 1 : smooth(length - d, 0, ramp));
       return track.point(base).addScaledVector(normal(track, base), lateral);
     }
-    const count = Math.ceil(length * 1.25);
-    const path = Array.from({ length: count + 1 }, (_, i) => point((i * length) / count));
+    const divisions = Math.min(65, Math.ceil(length / 56));
+    const nodes =
+      config.nodes ??
+      Array.from({ length: divisions - 1 }, (_, i) => {
+        const p = parallelPoint(((i + 1) * length) / divisions);
+        return [p.x, p.z];
+      });
+    let path, handles;
+    if (config.nodes || config.tip) {
+      // Short guide points follow the turnout at either join. The open
+      // spline between them can run anywhere, independently of the loop.
+      const flat = (d) => parallelPoint(d).setY(0);
+      const points = nodes.map(([x, z]) => vec(x, 0, z));
+      const end = config.spur && config.tip ? vec(config.tip[0], 0, config.tip[1]) : flat(length);
+      const guide = (span) => Math.max(2, Math.min(28, length * 0.19, span * 0.55));
+      const entry = guide(flat(0).distanceTo(points[0] ?? end));
+      const exit = guide(end.distanceTo(points.at(-1) ?? flat(0)));
+      const controls = [flat(0), flat(entry * 0.5), flat(entry), ...points];
+      if (!config.spur) controls.push(flat(length - exit), flat(length - exit * 0.5));
+      controls.push(end);
+      const curve = sidingCurve(
+        controls,
+        flat(0.3).sub(flat(0)).normalize(),
+        !config.spur &&
+          end
+            .clone()
+            .sub(flat(length - 0.3))
+            .normalize()
+      );
+      const distances = curve.getCurveLengths();
+      const total = distances.at(-1);
+      const count = Math.ceil(total * 1.3);
+      path = curve.getSpacedPoints(count);
+      // A fraction of the travelled path maps to the same fraction of
+      // the bypassed interval for grades, crossings and train positions.
+      path.forEach((p, i) => (p.y = track.point(start + (sign * i * length) / count).y));
+      handles = nodes.map((_, i) => Math.round((distances[i + 2] * count) / total));
+    } else {
+      const count = Math.ceil(length * 1.25);
+      path = Array.from({ length: count + 1 }, (_, i) => parallelPoint((i * length) / count));
+      handles = nodes.map((_, i) => Math.round(((i + 1) * count) / divisions));
+    }
+    const count = path.length - 1;
+    let distance = 0;
     const bridgeAt = (d) => track.bridgeAt(start + sign * d);
     path.forEach((p, i) => {
+      if (i) distance += p.distanceTo(path[i - 1]);
       if (p.y > 0 && track.climbAt(start + (sign * i * length) / count) > bridgeAt((i * length) / count))
         p.fillHeight = p.y;
     });
@@ -92,52 +167,65 @@
       const i = Math.max(0, Math.min(count - 1, Math.floor(n)));
       return path[i].clone().lerp(path[i + 1], n - i);
     }
-    return { path, point: sample, length, along, config, bridgeAt, active: config.enabled };
+    return { path, point: sample, length, distance, nodes, handles, along, config, bridgeAt, active: config.enabled };
   }
   // Signals, lap posts and turnouts use the main loop's coordinates. Travel
   // distances instead follow the selected rails, including grades and sidings.
   function measure(track) {
     const { length, branches, path } = track;
-    const count = path.length - 1,
-      step = length / count;
-    let selected, arc;
+    let selected, positions, arc;
     function rebuild() {
       selected = branches.map((b) => b.active);
       arc = null;
       if (!selected.some(Boolean) && !track.bridges.length && !track.areas.some((a) => a.mode === 'climb')) return;
-      arc = new Float64Array(count + 1);
-      for (let i = 0; i < count; i++) {
-        const mid = (i + 0.5) * step;
+      // Include the actual switch boundaries and every segment of a long
+      // detour. Sampling only on the main loop loses distance at the joins.
+      positions = path.map((_, i) => (i * length) / (path.length - 1));
+      for (const b of branches) {
+        if (!b.active) continue;
+        const start = b.config.at * length;
+        for (let i = 0; i < b.path.length; i++)
+          positions.push(wrap(start + (track.sign * i * b.length) / (b.path.length - 1), length));
+      }
+      positions.sort((a, b) => a - b);
+      positions = positions.filter((p, i) => !i || p - positions[i - 1] > 1e-8);
+      positions[positions.length - 1] = length;
+      arc = new Float64Array(positions.length);
+      for (let i = 1; i < positions.length; i++) {
+        const a = positions[i - 1],
+          z = positions[i],
+          mid = (a + z) / 2;
         const b = branches.find((b) => b.active && b.along(mid) < b.length);
-        let distance = Math.hypot(step, path[i + 1].y - path[i].y);
+        let distance;
         if (b) {
-          // Do not count a jump back to the main line at a dead end.
-          const d = b.along(mid);
-          const a = Math.max(0, d - step / 2),
-            z = Math.min(b.length, d + step / 2);
-          distance = step - (z - a) + b.point(a).distanceTo(b.point(z));
-        }
-        arc[i + 1] = arc[i] + Math.max(0.001, distance);
+          // Stay on the same side of the buffer at a dead end.
+          const d = b.along(mid),
+            half = (z - a) / 2;
+          distance = b.point(d - half).distanceTo(b.point(d + half));
+        } else distance = Math.hypot(z - a, track.point(z).y - track.point(a).y);
+        arc[i] = arc[i - 1] + Math.max(1e-9, distance);
       }
     }
-    // Keep the result unwrapped so crossing the start post is continuous.
-    return (d, metres) => {
-      if (!selected || branches.some((b, i) => b.active !== selected[i])) rebuild();
-      if (!arc) return d + metres;
-      const n = wrap(d, length) / step;
-      const i = Math.min(count - 1, Math.floor(n));
-      const at = THREE.MathUtils.lerp(arc[i], arc[i + 1], n - i) + metres;
-      const laps = Math.floor(at / arc[count]),
-        target = at - laps * arc[count];
+    // Both conversions are unwrapped, including across the timing post.
+    function convert(d, from, to) {
+      const laps = Math.floor(d / from.at(-1)),
+        target = d - laps * from.at(-1);
       let lo = 0,
-        hi = count;
+        hi = from.length - 1;
       while (hi - lo > 1) {
         const mid = (lo + hi) >> 1;
-        if (arc[mid] < target) lo = mid;
+        if (from[mid] < target) lo = mid;
         else hi = mid;
       }
-      return d + laps * length + (lo + (target - arc[lo]) / (arc[hi] - arc[lo]) - n) * step;
-    };
+      const t = (target - from[lo]) / (from[hi] - from[lo]);
+      return laps * to.at(-1) + THREE.MathUtils.lerp(to[lo], to[hi], t);
+    }
+    function measured() {
+      if (!selected || branches.some((b, i) => b.active !== selected[i])) rebuild();
+      return arc;
+    }
+    track.metres = (d, delta) => (measured() ? convert(d + delta, positions, arc) - convert(d, positions, arc) : delta);
+    return (d, metres) => (measured() ? convert(convert(d, positions, arc) + metres, arc, positions) : d + metres);
   }
   function routes(l) {
     const { rawHeight } = Serra.ground(l, []);
@@ -150,6 +238,7 @@
     for (const [i, track] of tracks.entries()) {
       Serra.relief.scan(track, i, rawHeight, track.structures);
       track.index = i;
+      track.extent = l.extent;
       track.sign = Serra.junctions.direction(l, track, i, direction(i));
       track.branches = l.sidings.filter((s) => s.track === i).map((s) => siding(track, s));
 
@@ -223,6 +312,48 @@
     }
     return true;
   }
+  function validSiding(s, extent) {
+    const inside = (p) =>
+      Array.isArray(p) &&
+      p.length === 2 &&
+      p.every(Number.isFinite) &&
+      Math.abs(p[0]) <= 192 * extent &&
+      Math.abs(p[1]) <= 125 * extent;
+    if (s.tip !== undefined && (!s.spur || !inside(s.tip))) return false;
+    if (s.nodes === undefined) return true;
+    if (!Array.isArray(s.nodes) || s.nodes.length > 64 || !s.nodes.every(inside)) return false;
+    let total = 0;
+    for (let i = 1; i < s.nodes.length; i++) {
+      const [x, z] = s.nodes[i],
+        [a, b] = s.nodes[i - 1];
+      const d = Math.hypot(x - a, z - b);
+      if (d < 5) return false;
+      total += d;
+    }
+    return total <= 1950 * extent;
+  }
+  // Allow a gradual separation at the switches, but keep the free path
+  // clear of its own parent, neighbouring sidings and earlier bends.
+  function invalidPath(track, b) {
+    if (!b.config.nodes && !b.config.tip) return false;
+    const extent = track.extent;
+    if (!validSiding(b.config, extent) || b.distance > 1950 * extent) return true;
+    const land = Serra.ground({ hills: [] }, [track, ...track.branches.filter((other) => other !== b)]);
+    const step = b.distance / (b.path.length - 1);
+    const samples = [];
+    for (let i = 0; i < b.path.length; i += 3) {
+      const p = b.path[i];
+      const gap = Math.min(i, b.config.spur ? Infinity : b.path.length - 1 - i) * step;
+      if (Math.abs(p.x) > 201 * extent || Math.abs(p.z) > 132 * extent) return true;
+      if (gap > 12 && land.clearance(p.x, p.z, p.y) < Math.min(5, (gap - 12) * 0.25)) return true;
+      if (i >= 12 && p.distanceTo(b.path[i - 12]) < step * 12 * 0.9) return true;
+      for (let j = samples.length - 6; j >= 0; j--) {
+        if (p.distanceToSquared(samples[j]) < 6 ** 2) return true;
+      }
+      samples.push(p);
+    }
+    return false;
+  }
   // Sample at sub-metre intervals; use a spatial hash for cross-track clearance.
   function conflicts(tracks) {
     const bins = new Map();
@@ -271,6 +402,7 @@
     }
     for (const [i, track] of tracks.entries()) {
       for (const b of track.branches) {
+        if (invalidPath(track, b)) return true;
         if (b.length > track.length - (b.config.spur ? 98 : 45)) return true;
         for (const other of track.branches) {
           if (other === b) continue;
@@ -405,5 +537,15 @@
       l.items.push({ kind, x, z, angle, size: 1 });
     return l;
   }
-  Object.assign(Serra, { autoBridges, crossingScene, routes, valid, upgrade, conflicts, direction, siding });
+  Object.assign(Serra, {
+    autoBridges,
+    crossingScene,
+    routes,
+    valid,
+    validSiding,
+    upgrade,
+    conflicts,
+    direction,
+    siding,
+  });
 })();

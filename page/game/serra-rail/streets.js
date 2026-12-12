@@ -132,9 +132,10 @@
         if (y > 7 && section.bridgeAt?.(local) > 7) return; // Pass below a viaduct.
         const d = section.config ? wrap(section.config.at * line.length + local * line.sign, line.length) : local;
         const at = road.distances[j - 1] + t * Math.hypot(u, v);
-        if (hits.some((h) => h.track === track && Math.abs(h.z - at) < 1)) return;
+        const branch = line.branches.indexOf(section);
+        if (hits.some((h) => h.track === track && h.branch === branch && Math.abs(h.z - at) < 1)) return;
         const sine = Math.abs(det) / (Math.hypot(x, z) * Math.hypot(u, v));
-        hits.push({ track, d, z: at, y, sine, tunnel: line.tunnelAt(d) });
+        hits.push({ track, branch, d, z: at, y, sine, tunnel: line.tunnelAt(d) });
       });
     }
     hits.sort((a, b) => a.z - b.z);
