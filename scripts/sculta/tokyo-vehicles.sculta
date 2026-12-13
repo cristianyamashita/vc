@@ -1,0 +1,60 @@
+# Bodywork for Tokyo Stroll. Millimetres, Z up, X forward.
+# Wheels and optics are turned on Z here and oriented at assembly.
+units("mm")
+
+# Rounded shoulder, recessed bead, rolled alloy lip and ventilated spokes.
+tyre = revolve([(211,-88),(250,-99),(289,-93),(310,-82),(320,-65),(322,-49),(322,49),(320,65),(310,82),(289,93),(269,99),(249,100),(239,97),(211,96),(211,-88)],segs=36) | smooth(angle=45)
+rim = revolve([(183,65),(207,65),(214,88),(222,93),(222,99),(218,104),(205,105),(199,102),(196,89),(187,86),(183,65)],segs=36) | smooth(angle=40)
+spoke = extrude2d([(-10,61),(-12,160),(-17,203),(15,203),(10,161),(9,61)],87,111) | bevel(top_rim,4)
+forkSpoke = extrude2d([(-14,45),(-34,201),(-13,200),(10,66),(15,49)],84,111) | bevel(top_rim,5)
+hub = revolve([(0,64),(72,64),(80,95),(76,109),(47,115),(39,120),(0,120)],segs=24) | smooth(angle=39)
+lug = cyl(7,13,segs=6) | bevel(top_rim,2)
+projector = revolve([(38,-10),(66,-10),(69,-6),(69,4),(62,10),(51,10),(42,4),(38,-10)],segs=20) | smooth(angle=46)
+
+# Face-on grille. Cast frame with an opening and individually spaced blades.
+frame = box(895,352,37) | bevel(vertical,39,segs=4) | cut(box(847,307,50) | bevel(vertical,25,segs=4))
+slat = extrude2d([(-407,-5),(-248,-7),(0,-14),(248,-7),(407,-5),(407,6),(0,-1),(-407,6)],-5,5) | bevel(top_rim,2)
+crest = pipe(54,43,13,segs=24) | scale(1,0.62,1)
+fog = box(165,95,21) | bevel(vertical,36,segs=4) | cut(box(139,69,28) | bevel(vertical,29,segs=4))
+
+# Step-through scooter. Contours run from the rear to the nose on both sides.
+pod = loft([
+ (346,[(-839,-88),(-389,-130),(-238,-103),(-212,0),(-238,103),(-389,130),(-839,88),(-885,0)]),
+ (430,[(-911,-141),(-472,-222),(-201,-184),(-109,0),(-201,184),(-472,222),(-911,141),(-952,0)]),
+ (547,[(-910,-167),(-493,-261),(-167,-207),(-44,0),(-167,207),(-493,261),(-910,167),(-956,0)]),
+ (600,[(-880,-171),(-503,-251),(-145,-189),(-14,0),(-145,189),(-503,251),(-880,171),(-937,0)]),
+ (688,[(-812,-121),(-449,-174),(-105,-121),(-62,0),(-105,121),(-449,174),(-812,121),(-863,0)])
+],segs=24) | smooth(angle=48)
+saddle = loft([
+ (668,[(-776,-158),(-537,-227),(-216,-203),(-56,-135),(-8,0),(-56,135),(-216,203),(-537,227),(-776,158),(-829,0)]),
+ (707,[(-762,-145),(-536,-225),(-215,-191),(-39,-120),(-2,0),(-39,120),(-215,191),(-536,225),(-762,145),(-808,0)]),
+ (763,[(-744,-143),(-527,-217),(-208,-186),(-45,-107),(-14,0),(-45,107),(-208,186),(-527,217),(-744,143),(-795,0)]),
+ (794,[(-695,-109),(-510,-161),(-223,-134),(-82,-68),(-60,0),(-82,68),(-223,134),(-510,161),(-695,109),(-750,0)])
+],segs=24) | smooth(angle=54)
+shield = loft([
+ (207,[(290,-204),(370,-215),(417,-127),(435,0),(417,127),(370,215),(290,204),(287,0)]),
+ (352,[(315,-220),(395,-219),(431,-162),(448,0),(431,162),(395,219),(315,220),(315,0)]),
+ (577,[(340,-242),(462,-254),(566,-198),(624,0),(566,198),(462,254),(340,242),(356,0)]),
+ (748,[(382,-232),(476,-254),(598,-189),(649,0),(598,189),(476,254),(382,232),(393,0)]),
+ (885,[(431,-146),(489,-182),(573,-140),(616,0),(573,140),(489,182),(431,146),(435,0)]),
+ (925,[(448,-85),(479,-113),(550,-89),(583,0),(550,89),(479,113),(448,85),(445,0)])
+],segs=20) | smooth(angle=52)
+deck = box(613,437,68) | bevel(vertical,69,segs=4) | bevel(top_rim,11)
+cowl = box(250,374,188) | bevel(vertical,89,segs=5) | bevel(top_rim,35,segs=3) | bevel(bottom_rim,39,segs=3) | smooth(angle=49)
+fender = pipe(298,274,176,segs=64) | cut(box(700,1000,220,at=(0,-356,0))) | smooth(angle=42)
+caseBody = box(556,592,529) | bevel(vertical,38,segs=4) | bevel(bottom_rim,19,segs=2) | smooth(angle=39)
+caseLid = box(582,620,65) | bevel(vertical,49,segs=4) | bevel(top_rim,23,segs=3) | smooth(angle=43)
+clasp = box(54,21,72) | bevel(vertical,8,segs=2) | bevel(top_rim,5)
+
+# Swept headlamp pods follow the corner of the bonnet.
+lampPod = extrude2d([(-192,-69),(-152,-85),(116,-68),(181,-24),(205,74),(33,67),(-187,52)],-32,19) | bevel(top_rim,12,segs=2)
+runningLight = extrude2d([(-175,22),(35,37),(175,46),(172,57),(29,51),(-175,38)],-3,3)
+apron = box(362,1560,183) | bevel(vertical,137,segs=4) | bevel(bottom_rim,27,segs=2) | smooth(angle=46)
+intake = extrude2d([(-387,-66),(387,-66),(322,49),(-322,49)],-10,10) | bevel(top_rim,8)
+lampPodR = lampPod | scale(-1,1,1)
+runningLightR = runningLight | scale(-1,1,1)
+
+# Fastback. Recessed matrix elements and the lower air dam. The splitter
+# curves around the bumper, with a thin return ahead of the tyres.
+pixel = box(60,29,10) | bevel(vertical,6,segs=2) | bevel(top_rim,2)
+splitter = extrude2d([(-457,-876),(-268,-857),(-153,-795),(-65,-649),(-4,-417),(24,-202),(29,0),(24,202),(-4,417),(-65,649),(-153,795),(-268,857),(-457,876),(-456,650),(-175,440),(-106,0),(-175,-440),(-456,-650)],-18,18) | bevel(top_rim,7) | bevel(bottom_rim,6)

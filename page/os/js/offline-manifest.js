@@ -1338,6 +1338,7 @@
     "game/tokyo-stroll/assets/interiors.webp",
     "game/tokyo-stroll/assets/posters.webp",
     "game/tokyo-stroll/assets/sounds.js",
+    "game/tokyo-stroll/assets/vehicle-parts.js",
     "game/tokyo-stroll/audio.js",
     "game/tokyo-stroll/basudev.js",
     "game/tokyo-stroll/bookmarks.js",
@@ -1380,6 +1381,7 @@
     "game/tokyo-stroll/traffic.js",
     "game/tokyo-stroll/travel.js",
     "game/tokyo-stroll/ui.js",
+    "game/tokyo-stroll/vehicles.js",
     "game/tokyo-stroll/windows.js",
     "game/voxelcraft/app.js",
     "game/voxelcraft/audio/arrow_hit_1.mp3",
@@ -2083,6 +2085,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "340030bdfc14"
+  "version": "ac9785cd835d"
 };
 })(typeof self !== "undefined" ? self : window);

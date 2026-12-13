@@ -33,6 +33,8 @@ Tokyo.scooters = () => {
   fork.position.x = 0.634;
   const ball = new T.SphereGeometry(1, 16, 10);
   const identity = new T.Quaternion();
+  const part = (batch, name, color, x = 0, y = 0, z = 0, scale = vec(1, 1, 1)) =>
+    batch.add(Tokyo.vehiclePart(name), vec(x, y, z), scale, identity, color);
   const oval = (b, x, y, z, w, h, d, c) => b.add(ball, vec(x, y, z), vec(w, h, d), identity, c);
   const rod = (b, a, end, r, c, taper = 1) => b.rod(vec(...a), vec(...end), r, c, 12, taper);
   const paint = new T.MeshPhongMaterial({
@@ -86,17 +88,29 @@ Tokyo.scooters = () => {
 
   const shell = new Batch(),
     handle = new Batch();
-  oval(shell, -0.405, 0.552, 0, 0.567, 0.234, 0.258, ivory);
-  oval(shell, -0.33, 0.727, 0, 0.48, 0.088, 0.228, black);
-  oval(shell, -0.31, 0.752, 0, 0.45, 0.06, 0.222, 0x453833);
-  shell.box(0.176, 0.215, 0, 0.67, 0.085, 0.44, ivory);
-  shell.box(0.176, 0.264, 0, 0.62, 0.026, 0.42, rubber);
-  oval(shell, 0.493, 0.69, 0, 0.098, 0.405, 0.247, ivory);
-  shell.box(0.455, 0.486, 0, 0.149, 0.55, 0.398, ivory, 0, -0.24);
-  shell.box(0.593, 0.76, 0, 0.025, 0.235, 0.097, black);
+  part(shell, 'pod', ivory);
+  part(shell, 'saddle', 0x332c29);
+  part(shell, 'saddle', 0x6b5143, -0.004, 0.008, 0, vec(0.988, 1, 0.985));
+  part(shell, 'deck', ivory, 0.139, 0.219);
+  part(shell, 'deck', rubber, 0.14, 0.257, 0, vec(0.94, 0.26, 0.94));
+  for (let i = -3; i <= 3; i++)
+    shell.box(0.132, 0.269, i * 0.047, 0.385, 0.007, 0.009, steel);
+  part(shell, 'shield', ivory);
+  // Enamel horn cover, vents and matching fender stripe.
+  rod(shell, [0.616, 0.584, 0], [0.648, 0.755, 0], 0.058, 0x176956, 1.2);
+  for (let i = 0; i < 4; i++)
+    shell.box(0.684 + i * 0.005, 0.652 + i * 0.021, 0, 0.012, 0.009, 0.077, chrome);
+  rod(shell, [0.675, 0.756, 0], [0.697, 0.756, 0], 0.022, chrome);
+  rod(shell, [0.695, 0.756, 0], [0.701, 0.756, 0], 0.015, green);
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 3; i++)
-      shell.box(-0.45 + 0.058 * i, 0.567, s * 0.254, 0.026, 0.08, 0.012, steel, 0, -0.28);
+    // Chrome piping follows the step-through leg shield.
+    const edge = [[0.307, 0.249, 0.19], [0.328, 0.549, 0.222], [0.388, 0.751, 0.213], [0.45, 0.895, 0.143]];
+    for (let i = 1; i < edge.length; i++) {
+      const [x, y, z] = edge[i - 1], [u, v, w] = edge[i];
+      rod(shell, [x, y, s * z], [u, v, s * w], 0.009, chrome);
+    }
+    for (let i = 0; i < 4; i++)
+      shell.box(-0.515 + 0.04 * i, 0.554, s * (0.257 - i * 0.004), 0.021, 0.071, 0.012, black, 0, -0.39);
     rod(shell, [-0.63, 0.253, s * 0.085], [-0.28, 0.411, s * 0.093], 0.044, steel);
     rod(shell, [-0.63, 0.26, s * 0.106], [-0.77, 0.595, s * 0.125], 0.022, chrome);
     rod(shell, [-0.78, 0.65, s * 0.125], [-0.68, 0.405, s * 0.109], 0.035, black);
@@ -114,13 +128,16 @@ Tokyo.scooters = () => {
     oval(shell, -0.884, 0.49, s * 0.14, 0.043, 0.026, 0.037, amber);
     lamp(fork, s < 0 ? 'left' : 'right', -0.053, 0.981, s * 0.168, 0.014, 0.04, 0.056, 0xffc328);
   }
-  // Curved front mudguard clears the turning wheel.
-  for (let i = -5; i <= 5; i++) {
-    const a = i * 0.204;
-    handle.box(0.286 * Math.sin(a), 0.246 + 0.286 * Math.cos(a), 0, 0.066, 0.034, 0.174, ivory, 0, -a);
-  }
+  part(handle, 'fender', ivory, 0, 0.246);
+  part(handle, 'fender', 0x117761, 0, 0.246, 0, vec(1.012, 1.012, 0.31));
   rod(shell, [-0.269, 0.275, 0.18], [-0.91, 0.317, 0.185], 0.071, steel);
   rod(shell, [-0.83, 0.312, 0.185], [-0.928, 0.321, 0.185], 0.06, black);
+  rod(shell, [-0.922, 0.321, 0.185], [-0.95, 0.324, 0.185], 0.047, chrome);
+  rod(shell, [-0.95, 0.324, 0.185], [-0.955, 0.325, 0.185], 0.035, rubber);
+  for (const x of [-0.39, -0.802]) {
+    const y = 0.275 - (x + 0.269) * 0.066;
+    rod(shell, [x, y, 0.185], [x - 0.022, y + 0.0015, 0.185], 0.073, chrome);
+  }
   shell.box(-0.905, 0.421, 0, 0.045, 0.23, 0.193, black, 0, 0.22);
   shell.box(-0.94, 0.604, 0, 0.068, 0.102, 0.26, 0x951e24);
   shell.box(-0.69, 0.857, 0, 0.628, 0.04, 0.476, steel);
@@ -134,9 +151,12 @@ Tokyo.scooters = () => {
   const kick = stand.mesh();
   kick.name = 'stand';
   body.add(kick);
-  oval(handle, -0.109, 1.05, 0, 0.143, 0.108, 0.194, ivory);
-  rod(handle, [-0.07, 1.073, 0], [0.039, 1.073, 0], 0.097, chrome);
-  rod(handle, [0.039, 1.073, 0], [0.046, 1.073, 0], 0.082, 0xfff9d9);
+  part(handle, 'cowl', ivory, -0.107, 1.059);
+  part(handle, 'cowl', 0x176956, -0.106, 1.018, 0, vec(1.012, 0.104, 1.014));
+  rod(handle, [-0.07, 1.073, 0], [0.03, 1.073, 0], 0.097, steel);
+  handle.add(Tokyo.vehiclePart('projector'), vec(0.042, 1.073, 0), vec(1.42, 1.42, 1.5),
+    new T.Quaternion().setFromAxisAngle(vec(0, 1, 0), PI / 2), chrome);
+  rod(handle, [0.039, 1.073, 0], [0.046, 1.073, 0], 0.062, 0xfff9d9);
   fork.add(handle.mesh(paint));
   const dash = decal(384, 192, (ctx) => {
     ctx.fillStyle = '#0f1921';
@@ -162,15 +182,17 @@ Tokyo.scooters = () => {
   lamp(needle, 'pointer', -0.032, 0, 0, 0.066, 0.004, 0.002, 0xff7051);
 
   const bag = new Batch();
-  bag.box(-0.69, 1.136, 0, 0.556, 0.529, 0.592, 0x161b20);
-  bag.box(-0.69, 1.413, 0, 0.582, 0.063, 0.62, black);
-  bag.box(-0.69, 1.385, 0, 0.582, 0.015, 0.62, green);
+  part(bag, 'caseBody', 0x182428, -0.69, 1.136);
+  part(bag, 'caseLid', 0x263939, -0.69, 1.413);
+  part(bag, 'caseLid', green, -0.69, 1.381, 0, vec(1.003, 0.25, 1.003));
   for (const s of [-1, 1]) {
     bag.box(-0.692, 0.937, s * 0.298, 0.552, 0.021, 0.012, chrome);
     bag.box(-0.691, 1.32, s * 0.298, 0.552, 0.012, 0.012, green);
     for (const x of [-0.939, -0.439]) {
       bag.box(x, 1.134, s * 0.303, 0.033, 0.505, 0.018, 0x32383e);
-      bag.box(x, 1.265, s * 0.316, 0.048, 0.046, 0.015, rubber);
+      part(bag, 'clasp', steel, x, 1.321, s * 0.315);
+      bag.box(x, 1.326, s * 0.326, 0.036, 0.043, 0.008, black);
+      bag.box(x, 1.339, s * 0.332, 0.026, 0.009, 0.005, chrome);
     }
     bag.box(-0.972, 1.133, s * 0.265, 0.014, 0.51, 0.023, 0x42494d);
   }
