@@ -29,7 +29,7 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
   }
   // The numbered marker belongs on the landmark. Start on its approach
   // with a separate sight line, leaving the car parallel to the kerb.
-  const places = [
+  const landmarks = [
     { ...place('ryogoku', -824, 817.6, -1.48, -1, 0.05), lookAt: { x: -846, z: 802 }, point: { x: -816, z: 799 } },
     { ...place('kokugikan', -894, 682, 0.46, 1, 0.19), lookAt: Tokyo.arena, point: Tokyo.arena },
     {
@@ -53,6 +53,7 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
       ...place('brastel', -675.8, 210, 3.61, 1, 0.593),
       lookAt: { x: -669.9, z: 231 },
       point: { x: -663, z: 237 },
+      quickTravel: false,
     },
     { ...place('olinas', 1149, 351, 3.07, 1, 0.584), lookAt: { x: 1210, z: 295 }, point: { x: 1215, z: 302 } },
     { ...place('castalia', 263.6, 34, -0.069, 1, 0.568), lookAt: { x: 236, z: 34.8 }, point: { x: 229, z: 35 } },
@@ -60,6 +61,7 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
       ...place('basudev', -387.45, 898, -0.07, 1, 0.268),
       lookAt: { x: -383, z: 897.8 },
       point: { x: -381, z: 898 },
+      quickTravel: false,
     },
     // A car stays on the perimeter road when the arrival itself is in the park.
     {
@@ -77,14 +79,16 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
       pitch: 0.31,
     },
   ];
-  const brastel = places.find((p) => p.key === 'brastel');
+  // Only numbered shortcuts appear on the plan. Keep all storefronts and existing links usable.
+  const places = landmarks.filter((p) => p.quickTravel !== false);
+  const brastel = landmarks.find((p) => p.key === 'brastel');
   brastel.parking = offset(brastel, brastel.angle, -3.04, -2.65);
-  for (const p of places) {
+  for (const p of landmarks) {
     const shop = Tokyo.stores.find((s) => s.model === p.key);
     if (shop) shop.arrival = p;
   }
-  const home = places.find((p) => p.key === 'towerView');
-  const skytree = places.find((p) => p.key === 'skytree');
+  const home = landmarks.find((p) => p.key === 'towerView');
+  const skytree = landmarks.find((p) => p.key === 'skytree');
   const extent = district.limit,
     sheet = document.createElement('canvas');
   const scale = 1.5,
@@ -430,10 +434,8 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
     const button = document.createElement('button');
     button.innerHTML = '<b>' + (i + 1) + '</b><span data-t="' + p.key + '">' + t(p.key) + '</span>';
     const address = {
-      brastel: 'Yokoami 2-6-2 · 横網二丁目6-2',
       olinas: 'Taihei 4-1-2 · 太平四丁目1-2',
       castalia: 'Honjo 3-7-11 · 本所三丁目7-11',
-      basudev: 'Midori 1-18-3 · 緑一丁目18-3',
     }[p.key];
     if (address) button.title = address;
     button.onclick = () => {
@@ -534,7 +536,7 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
   $('eats').onclick = () => travel(linked('eats'));
   function location(player) {
     if (distance(player, Tokyo.policeStation) < 32) return t('policeStation');
-    const nearby = places.find((p) => distance(player, p) < 48);
+    const nearby = landmarks.find((p) => distance(player, p) < 48);
     if (nearby) return t(nearby.key);
     if (Tokyo.museum.onDeck(player)) return t('museum');
     if (player.x > 1174 && player.x < 1419 && player.z > 201 && player.z < 337) return t('olinas');
@@ -730,7 +732,7 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
       };
     }
     if (id === 'taxi') {
-      const station = places.find((p) => p.key === 'ryogoku');
+      const station = landmarks.find((p) => p.key === 'ryogoku');
       return {
         ...station,
         ...offset(station.parking, station.angle, 2.48, -3.89),
@@ -740,18 +742,17 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
         firstPerson: true,
       };
     }
-    if (id === 'museum-front') return { ...places.find((p) => p.key === 'museum'), firstPerson: true };
+    if (id === 'museum-front') return { ...landmarks.find((p) => p.key === 'museum'), firstPerson: true };
     if (id === 'basudev-sign')
       return {
-        ...places.find((p) => p.key === 'basudev'),
+        ...landmarks.find((p) => p.key === 'basudev'),
         x: -386.31,
         z: 900.8,
         lookAt: { x: -382.9, z: 898.63 },
         pitch: 0.48,
         firstPerson: true,
       };
-    // Both ground-level reference views belong to marker 8. Start on the
-    // centre stripe with the parked car out of the camera's line of sight.
+    // Start on the centre stripe with the parked car out of the camera's line of sight.
     const point = Tokyo.bridge.point;
     if (id === 'brastel-entry')
       return { ...brastel, ...point(0.71, -38.78), lookAt: point(8.75, -39.43), pitch: 0.085, firstPerson: true };
@@ -764,7 +765,7 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
         firstPerson: true,
         parking: point(-0.67, -77.2),
       };
-    return places.find((p) => p.key === id);
+    return landmarks.find((p) => p.key === id);
   }
   window.addEventListener('hashchange', () => {
     const next = linked();
