@@ -1352,6 +1352,7 @@
     "game/tokyo-stroll/district.js",
     "game/tokyo-stroll/driving.js",
     "game/tokyo-stroll/drone.js",
+    "game/tokyo-stroll/express.js",
     "game/tokyo-stroll/facades.js",
     "game/tokyo-stroll/fares.js",
     "game/tokyo-stroll/fixtures.js",
@@ -2097,6 +2098,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "316ed46403f4"
+  "version": "f88c4cf1fc29"
 };
 })(typeof self !== "undefined" ? self : window);

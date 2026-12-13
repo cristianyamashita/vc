@@ -34,6 +34,14 @@ try {
   assert.equal(await page.textContent('#mode'), 'Taxista');
   assert.equal(await page.textContent('#goal span'), 'Buscar cliente');
   assert(await page.evaluate(() => life.fares.balance === 0 && Tokyo.walkable(life.fares.target)));
+  const passenger = () => page.evaluate(() => {
+    const { player, fares } = life;
+    const actor = player.car.body.getObjectByName('passenger') ||
+      Mercer.street.children.find((root) => root.name === 'passenger');
+    const coat = actor.children[0].children.find((node) => node.geometry?.attributes.color);
+    return [fares.snapshot().appearance, actor.scale.y, ...coat.geometry.attributes.color.array.slice(0, 3)];
+  });
+  const firstPassenger = await passenger();
   // Drive straight to the first client from the Ryogoku taxi rank.
   await page.keyboard.down('w');
   await page.waitForFunction(
@@ -49,6 +57,7 @@ try {
   await phase('boarding');
   await page.keyboard.up('Space');
   await phase('dropoff');
+  assert.deepEqual(await passenger(), firstPassenger);
   const fare = await page.evaluate(() => life.fares.fare);
   assert(fare >= 500);
   await page.reload();
@@ -58,9 +67,14 @@ try {
       () => life.fares.phase === 'dropoff' && life.player.car.body.getObjectByName('passenger') !== undefined,
     ),
   );
+  assert.deepEqual(await passenger(), firstPassenger);
   await park();
   await phase('alighting');
+  assert.deepEqual(await passenger(), firstPassenger);
   await phase('pickup');
+  const nextPassenger = await passenger();
+  assert.notEqual(nextPassenger[1], firstPassenger[1]);
+  assert.notDeepEqual(nextPassenger.slice(2), firstPassenger.slice(2));
   assert.equal(await page.evaluate(() => life.fares.balance), fare + 150);
   await park();
   await phase('dropoff');

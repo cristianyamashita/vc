@@ -62,7 +62,7 @@ Tokyo.landing = function (target, view, prepare) {
 // long after the player has walked, driven or jumped somewhere else.
 Tokyo.position = (() => {
   const key = 'vc.tokyoStroll.position.v1';
-  const pose = ({ x, z, angle, upper }) => ({ x, z, angle, upper: !!upper });
+  const pose = ({ x, z, angle, upper, express }) => ({ x, z, angle, upper: !!upper, express });
   function save({ player, cars, fares, pursuit }, firstPerson) {
     const { view, pitch, car } = player;
     const state = {
@@ -101,16 +101,21 @@ Tokyo.position = (() => {
   function link({ player: p, cars }, firstPerson) {
     const fields = [p.x, p.z, Tokyo.delta(0, p.view), p.pitch, Number(firstPerson), Number(!!p.upper)];
     if (p.car) fields.push(cars.indexOf(p.car), Tokyo.delta(0, p.angle));
+    if (p.express) fields.push(p.express.id, p.express.s, p.express.side, Number(p.express.take));
     const url = new URL(document.querySelector('link[rel="canonical"]').href);
     url.hash = 'view=' + fields.map((n) => Number(n.toFixed(6))).join(',');
     return url.href;
   }
   function fromLink(value, life, stream) {
     const fields = value.split(',');
-    if (![6, 8].includes(fields.length) || !fields.every((s) => /^-?\d{1,4}(\.\d{1,6})?$/.test(s))) return;
+    if (![6, 8, 12].includes(fields.length) || !fields.every((s) => /^-?\d{1,4}(\.\d{1,6})?$/.test(s))) return;
     const [x, z, view, pitch, first, upper, id, angle = view] = fields.map(Number);
     if (![0, 1].includes(first) || ![0, 1].includes(upper) || pitch < -0.91 || pitch > 1.42) return;
     const state = { x, z, view, pitch, angle, upper: !!upper, firstPerson: !!first };
+    if (fields.length === 12) {
+      const [id, s, side, take] = fields.slice(8).map(Number);
+      state.express = { id, s, side, take };
+    }
     if (id !== undefined) {
       if (!Number.isInteger(id) || !life.cars[id]) return;
       state.driving = true;
@@ -132,7 +137,13 @@ Tokyo.position = (() => {
   }
   function restore(state, { cars }, stream) {
     const { view, pitch, firstPerson, driving, vehicle } = state;
-    const valid = (p) => p && [p.x, p.z, p.angle].every(Number.isFinite) && !Tokyo.blocked(p);
+    if (state.express) {
+      const q = Tokyo.express.restore(state.express);
+      if (!q || !driving || !vehicle || !cars[vehicle.id] || Tokyo.distance(state, q) > 0.5) return;
+      state.express = vehicle.express = q.express;
+    }
+    const valid = (p) =>
+      p && [p.x, p.z, p.angle].every(Number.isFinite) && (state.express || !Tokyo.blocked(p));
     if (!valid(state) || !Number.isFinite(view) || !Number.isFinite(pitch)) return;
     stream(state);
     const place = {

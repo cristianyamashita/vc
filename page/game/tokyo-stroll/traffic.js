@@ -80,6 +80,63 @@ Tokyo.intersections = (paint, put) => {
     }
     if (visible) index.add(node, { left: x, right: x, top: z, bottom: z }, 52);
   }
+  // Give the continuous, wider street priority at unsignalled junctions.
+  // Store an approach per incoming direction, shared by signs and drivers.
+  const stops = [],
+    signs = new Grid(32);
+  for (const node of Tokyo.network.nodes) {
+    if (
+      node.edges.length < 3 ||
+      Tokyo.bridge.near(node) ||
+      index.at(node).some((j) => distance(node, j) < Math.max(12, j.w, j.v))
+    )
+      continue;
+    const score = (e) =>
+      e.w +
+      (node.edges.some(
+        (o) => e !== o && cos(o.angle - e.angle) * (o.a === node ? 1 : -1) * (e.a === node ? 1 : -1) < -0.8,
+      )
+        ? 4
+        : 0);
+    const main = node.edges.reduce((a, b) => (score(a) >= score(b) ? a : b));
+    for (const edge of node.edges) {
+      if (Math.abs(sin(main.angle - edge.angle)) < 0.55 || (edge.one && edge.a === node)) continue;
+      const angle = edge.angle + (edge.a === node ? Math.PI : 0);
+      const setback = main.w / 2 + 2;
+      if (edge.len < setback + 4) continue;
+      const center = offset(node, angle, -setback, edge.one ? 0 : -edge.w / 4);
+      if (floor(center) || blocked(center)) continue;
+      const stop = { node, edge, angle, center, setback };
+      signs.add(stop, { left: center.x, right: center.x, top: center.z, bottom: center.z }, 38);
+      stops.push(stop);
+      paint.box(center.x, 0.036, center.z, edge.w * (edge.one ? 0.9 : 0.45), 0.012, 0.32, cream, -angle);
+    }
+  }
+  const stopped = new WeakMap();
+  function mandatory(car, t, speed) {
+    let gap = Infinity;
+    const prior = stopped.get(car);
+    if (prior && (t < prior.time || distance(car, prior.sign.center) > 7)) stopped.delete(car);
+    for (const sign of signs.at(car)) {
+      const { angle, center, edge } = sign;
+      if (cos(car.angle - angle) < 0.88) continue;
+      const dx = center.x - car.x,
+        dz = center.z - car.z;
+      const lateral = Math.abs(dx * cos(angle) + dz * sin(angle));
+      const d = dx * sin(angle) - dz * cos(angle) - car.nose;
+      if (d < -0.6 || d > 32 || lateral > edge.w * (edge.one ? 0.51 : 0.26)) continue;
+      const state = stopped.get(car);
+      if (state?.sign === sign && (state.served || (speed < 0.16 && t - state.time >= 0.85))) {
+        state.served = true;
+        continue;
+      }
+      if (d < 1.2 && speed < 0.16) {
+        if (state?.sign !== sign) stopped.set(car, { sign, time: t });
+      } else if (state?.sign === sign) stopped.delete(car);
+      gap = Math.min(gap, Math.max(0, d - 0.42));
+    }
+    return gap;
+  }
   function render(b, signals, { foot, axis, dir, primary }) {
     Tokyo.obstacle(foot, 0.11);
     const q = offset(foot, axis, 0, -dir * 2.64);
@@ -173,6 +230,8 @@ Tokyo.intersections = (paint, put) => {
     canSpawn,
     canPullOver,
     crossings,
+    stops,
+    mandatory,
     materials: [...mainSignals, ...crossSignals],
   };
 };

@@ -244,7 +244,7 @@ Mercer.pedestrians = function (seats, independent = false) {
         b.bar([0, 0, k], knee, 0.091, pants, 12);
         b.ball(...knee, 0.086, 0.084, 0.085, pants);
         b.bar(knee, [0.426, -0.535, k], 0.072, pants, 12);
-        b.ball(0.485, -0.533, k, 0.139, 0.067, 0.074, ink);
+        b.ball(0.485, -0.533, k, 0.139, 0.067, 0.074, independent ? shoes : ink);
         b.ball(0, 0.414, side * 0.202, 0.079, 0.089, 0.079, coat);
         b.bar([0, 0.424, side * 0.202], elbow, 0.075, coat, 12);
         b.ball(...elbow, 0.074, 0.069, 0.072, coat);
@@ -252,7 +252,7 @@ Mercer.pedestrians = function (seats, independent = false) {
         b.ball(0.329, 0.113, k, 0.073, 0.044, 0.046, skin);
       }
       const torso = b.build(root, 0, 0.093, 0);
-      const face = head(torso, id, skin, hair);
+      const face = head(torso, id, skin, hair, independent && outfit ? accent : undefined);
       face.rotation.y = 0.38 * Math.sin(id * 5.7);
       face.rotation.z = -0.06 - 0.19 * (id % 3);
       return { root };

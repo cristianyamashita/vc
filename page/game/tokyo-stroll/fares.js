@@ -72,7 +72,7 @@ Tokyo.curbStop = (origin, key, serial, nav, onward, accept) => {
 
 Tokyo.yen = (n) => '¥' + n.toLocaleString('ja-JP');
 
-Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended) => {
+Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended, outfits) => {
   const { T, distance, offset, bearing, clamp, floor, PI } = Tokyo;
   const wallet = 'vc.tokyoStroll.fares.v1',
     yen = Tokyo.yen;
@@ -120,13 +120,40 @@ Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended
     credit(-cost);
     return cost;
   }
-  const outfit = [0xffb528, 0x203556, 0xb94136, 0xf7f2e9];
-  const rider = makePerson(17, outfit);
-  const seat = makePerson(17, outfit, true).root;
-  seat.removeFromParent();
-  seat.position.set(-0.93, 0.6, -0.39);
-  rider.root.name = 'passenger';
-  rider.root.visible = false;
+  // The pedestrian builder has seven silhouettes. Cycling them alongside
+  // the 17 outfits gives 119 combinations before a pair repeats.
+  const combinations = 7 * outfits.length;
+  let appearance = Math.floor(Math.random() * combinations);
+  let rider, seat, waiter;
+  function release(root) {
+    if (!root) return;
+    root.removeFromParent();
+    // Each actor owns its geometry. Materials are shared with the crowd.
+    root.traverse((node) => node.geometry?.dispose());
+  }
+  function assignPeople(saved) {
+    const taxi = player.car.type === 'taxi';
+    const id =
+      Number.isInteger(saved) && saved >= 0 && saved < combinations ? saved : (appearance + 1) % combinations;
+    if (rider && appearance === id && !!seat === taxi) return;
+    appearance = id;
+    release(rider?.root);
+    release(seat);
+    if (waiter) {
+      release(waiter.actor.root);
+      waiter.dispose();
+    }
+    const outfit = outfits[id % outfits.length];
+    rider = makePerson(id, outfit);
+    rider.root.name = 'passenger';
+    rider.root.visible = false;
+    seat = waiter = null;
+    if (taxi) {
+      seat = makePerson(id, outfit, true).root;
+      seat.removeFromParent();
+      seat.position.set(-0.93, 0.6, -0.39);
+    } else waiter = Tokyo.waiter(makePerson, id);
+  }
   const marker = new T.Group();
   marker.visible = false;
   Mercer.street.add(marker);
@@ -157,7 +184,6 @@ Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended
     serial = 0,
     deliveries = 0,
     courier,
-    waiter,
     retryFrom,
     fare = 0,
     clean = true,
@@ -168,13 +194,13 @@ Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended
     elapsed = wait = 0;
     if (key === 'collect') waiter.place(stop);
     else if (waiter && key !== 'serve') waiter.actor.root.visible = false;
-    rider.root.visible = key === 'pickup' || key === 'serve';
-    if (rider.root.visible) {
+    if (rider) rider.root.visible = key === 'pickup' || key === 'serve';
+    if (rider?.root.visible) {
       rider.recovery = null;
       rider.animate(0, 2, 0, false);
     }
     if (player.car?.type === 'scooter') player.car.loaded.visible = key === 'serve';
-    seat.removeFromParent();
+    seat?.removeFromParent();
     if (key === 'dropoff') player.car.body.add(seat);
     marker.visible = !!stop;
     if (!stop) {
@@ -192,6 +218,7 @@ Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended
     pin.position.set(point.x, Tokyo.terrain.elevation(point) + 2.8, point.z);
     bay.position.set(stop.parking.x, Tokyo.terrain.elevation(stop.parking) + 0.058, stop.parking.z);
     bay.rotation.set(-PI / 2, PI / 2 - stop.angle, 0, 'YXZ');
+    if (key !== 'pickup' && key !== 'dropoff' && key !== 'serve') return;
     rider.root.position.set(stop.x, Tokyo.terrain.ground(stop) + 0.012, stop.z);
     rider.root.rotation.y = PI / 2 - bearing(stop, stop.parking);
   }
@@ -206,6 +233,7 @@ Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended
     retryFrom = null;
     // Lock both legs and the quoted payout at dispatch.
     fare = 350 + 70 * Math.ceil((job.metres + job.customer.metres) / 100);
+    assignPeople();
     set(job, 'collect');
   }
   function foodStep(dt, t, rain) {
@@ -248,6 +276,7 @@ Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended
       fare = 500 + 90 * Math.ceil(spot.metres / 90);
       clean = true;
     }
+    if (key === 'pickup') assignPeople();
     set(spot, key);
   }
   function begin(saved) {
@@ -257,7 +286,6 @@ Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended
     const count = Number.isSafeInteger(saved?.serial) && saved.serial >= 0 ? saved.serial : 0;
     if (player.car.type === 'scooter') {
       courier ??= Tokyo.peko(count);
-      waiter ??= Tokyo.waiter(makePerson);
       if (
         validStop(saved) &&
         Number.isSafeInteger(saved.fare) &&
@@ -266,6 +294,7 @@ Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended
         (saved.key === 'serve' || (saved.key === 'collect' && validStop(saved.customer))) &&
         courier.valid(saved)
       ) {
+        assignPeople(saved.appearance);
         fare = saved.fare;
         set({ ...saved }, saved.key);
       } else nextOrder();
@@ -281,19 +310,20 @@ Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended
     }
     fare = clamp(saved.fare, 0, 20000);
     if (taxi) {
+      assignPeople(saved.appearance);
       serial = count;
       clean = saved.clean === true;
     } else deliveries = count;
     set({ ...saved }, saved.key);
   }
   function snapshot() {
-    if (phase === 'collect' || phase === 'serve') return { ...target, fare, serial: courier.serial };
+    if (phase === 'collect' || phase === 'serve') return { ...target, appearance, fare, serial: courier.serial };
     if (phase === 'deliver') return { ...target, fare, serial: deliveries };
-    if (target) return { ...target, fare, clean, serial };
+    if (target) return { ...target, appearance, fare, clean, serial };
   }
   function stopped() {
     return (
-      !player.upper &&
+      !player.express && !player.upper &&
       Math.abs(player.speed) < 0.35 &&
       distance(player, target.parking) < 4.6 &&
       distance(player, target) < 5.8

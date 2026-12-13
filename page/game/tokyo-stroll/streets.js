@@ -226,6 +226,8 @@ Tokyo.streets = (scene, light) => {
     for (const { foot } of cell.junctions)
       posts.add(foot, { left: foot.x, right: foot.x, top: foot.z, bottom: foot.z }, 2);
   }
+  // Leave the starting sidewalk clear for the tower viewpoint.
+  posts.add({ x: 880.3, z: 265 }, { left: 880.3, right: 880.3, top: 265, bottom: 265 }, 2);
   const signposts = Tokyo.signposts(marks, put, posts, signals.crossings);
   for (const road of Tokyo.routes) {
     if (road.w < 5) continue;

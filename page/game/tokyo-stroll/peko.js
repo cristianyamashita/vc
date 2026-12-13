@@ -147,17 +147,28 @@ Tokyo.peko = (existingCount = 0) => {
 
 // Reuse the articulated pedestrian so the server walks and recovers from
 // collisions like the rest of the crowd. The bag follows both hands.
-Tokyo.waiter = (makePerson) => {
+Tokyo.waiter = (makePerson, appearance) => {
   const { T, Batch, vec, terrain, distance, offset, bearing, PI, clamp } = Tokyo;
-  const actor = makePerson(11, [0xfff7e6, 0x27303b, 0x972c22, 0x201c19]);
+  // IDs without bags, scarves or backpacks leave both hands free for
+  // the parcel. Offset the hairstyles from the customer on the same job.
+  const uniforms = [
+    [11, 0xfff7e6, 0x174138],
+    [47, 0xdef0fc, 0x293f71],
+    [167, 0x302b39, 0xa73138],
+    [35, 0xffe8bd, 0x733b28],
+    [71, 0xeff6eb, 0x346861],
+    [107, 0x343747, 0xc28739],
+    [59, 0xfff6f4, 0x67305b],
+  ];
+  const [id, shirt, apron] = uniforms[appearance % uniforms.length];
+  const actor = makePerson(id, [shirt, 0x27303b, apron, 0x201c19]);
   const { root, torso, limbs } = actor;
   root.name = 'restaurant waiter';
   root.visible = false;
   const cloth = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
   const uniform = new Batch(),
     parcel = new Batch();
-  const apron = 0x174138,
-    green = 0x14845b,
+  const green = 0x14845b,
     paper = 0xdfac6d;
   uniform.box(0.119, 0.164, 0, 0.085, 0.42, 0.266, apron);
   uniform.box(0.113, -0.04, 0, 0.126, 0.31, 0.399, apron);
@@ -231,5 +242,5 @@ Tokyo.waiter = (makePerson) => {
   function leave(dt, t) {
     if (root.visible && walk(home, dt, t)) root.visible = false;
   }
-  return { actor, place, approach, leave };
+  return { actor, place, approach, leave, dispose: () => cloth.dispose() };
 };

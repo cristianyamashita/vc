@@ -53,6 +53,7 @@
     <script defer src="occupants.js"></script>
     <script defer src="drone.js"></script>
     <script defer src="pilot.js"></script>
+    <script defer src="express.js"></script>
     <script defer src="life.js"></script>
     <script defer src="ui.js"></script>
     <script defer src="assets/sounds.js"></script>
@@ -154,6 +155,8 @@
           <button id="fast" aria-keyshortcuts="2"><kbd>2</kbd><span data-t="fast"></span></button>
         </div>
         <button id="pilot" hidden><i data-icon="map"></i><span></span></button>
+        <button id="hacked" aria-pressed="false" hidden><i data-icon="car"></i>Hacked Bad Boy</button>
+        <button id="ramp" hidden aria-keyshortcuts="X"><kbd>X</kbd><span></span></button>
         <div id="reward" hidden><span data-t="reward"></span><b></b></div>
         <div id="mission"></div>
       </div>
@@ -246,8 +249,10 @@
         <section>
           <div class="tabs">
             <button id="destinations" aria-pressed="true" data-t="travel"></button>
+            <button id="motorways" data-t="express" aria-pressed="false"></button>
             <button id="directory" aria-pressed="false" data-t="directory"></button>
           </div>
+          <nav id="ramps" hidden></nav>
           <div id="travel-panel">
             <form id="save-place" hidden>
               <label for="place-name"><i data-icon="bookmark"></i><span data-t="saveHere"></span></label>
@@ -319,7 +324,7 @@
         <dt data-t="driveMode"></dt>
         <dd>1 · 2</dd>
         <dt data-t="drift"></dt>
-        <dd>Q · E</dd>
+        <dd>Q · E · S + A/D</dd>
         <dt data-t="reverse"></dt>
         <dd>S · ↓</dd>
         <dt data-t="brake"></dt>
@@ -339,6 +344,7 @@
       </dl>
       <p data-t="droneHelp"></p>
       <p data-t="driveHelp"></p>
+      <p data-t="trafficHelp"></p>
       <p data-t="tips"></p>
       <p data-t="savedHelp"></p>
       <p data-t="fareHelp"></p>

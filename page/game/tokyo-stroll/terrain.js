@@ -98,6 +98,7 @@ Tokyo.terrain = (() => {
   // floor() is deliberately a kerb/platform query. Route planning must
   // still recognise asphalt even when it is above or below the datum.
   function ground(p, upper = p.upper, curb = Tokyo.floor(p)) {
+    if (p.express) return p.express.y;
     const deck = upper && bridge.level(p, upper);
     if (deck) return deck;
     if (bridge.near(p) && Math.abs(bridge.along(p)) > 3.39 && Math.abs(bridge.along(p)) < 5.2) curb = 0.159;
