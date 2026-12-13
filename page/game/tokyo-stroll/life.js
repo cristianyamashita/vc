@@ -281,8 +281,8 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
           people.some((c) => c.root.visible && distance(c.root.position, p) < 2.75)
         )
           continue;
-        actor.fatalHit = null;
-        actor.root.rotation.z = 0;
+        actor.recovery = null;
+        actor.animate(0, 2, 0, false);
         actor.root.position.set(p.x, ground(p, bridge.elevated(p, p.angle)) + 0.012, p.z);
       }
       object.visible = true;
@@ -375,8 +375,8 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
       const p = offset(place, place.angle, 9 + i * 7.8, i % 2 ? 0.22 : 0);
       if (!floor(p) || blocked(p, 0.32)) continue;
       const a = people[i];
-      a.fatalHit = null;
-      a.root.rotation.z = 0;
+      a.recovery = null;
+      a.animate(0, 2, 0, false);
       a.root.visible = true;
       const dir = i % 2 ? 1 : -1;
       const path = { length: 55, segs: [{ a: place, angle: place.angle, start: 0 }] };
@@ -541,33 +541,71 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     return true;
   }
   function hitPedestrian(a, t) {
-    const root = a.root,
-      pos = root.position;
-    if (
-      !a.fatalHit &&
-      player.car &&
-      Math.abs(player.speed) > 1.2 &&
-      Math.abs(pos.y - player.car.g.position.y) < 1 &&
-      touches({ ...pos, upper: player.upper }, player.car, 0.22)
-    ) {
-      const direction = player.angle + (player.speed < 0 ? PI : 0);
-      a.fatalHit = { time: t, base: pos.clone(), direction };
-      a.animate(t, 2, 0, false);
+    const { root } = a;
+    const pos = root.position;
+    if (!a.recovery) {
+      if (
+        !player.car ||
+        Math.abs(player.speed) <= 1.2 ||
+        Math.abs(pos.y - player.car.g.position.y) >= 1 ||
+        !touches({ ...pos, upper: player.upper }, player.car, 0.22)
+      )
+        return false;
+      const yaw = root.rotation.y;
+      const towardCar = PI / 2 - player.angle + (player.speed > 0 ? PI : 0);
+      a.recovery = { time: t, yaw, turn: delta(yaw, towardCar) };
       sound?.impact(Math.abs(player.speed), true);
       player.speed *= 0.62;
       fares.bump();
       pursuit.report();
     }
-    if (!a.fatalHit) return false;
-    // Keep the victim down until the crowd streams out of this area.
-    if (a.fatalHit.settled) return true;
-    const { time, base, direction } = a.fatalHit;
-    const age = t - time;
-    const fall = clamp(age / 0.48, 0, 1);
-    const q = offset(base, direction, 1.18 * fall);
-    if (Tokyo.walkable(q, 0.18)) pos.set(q.x, base.y + 0.2 * fall + 0.29 * sin(PI * fall), q.z);
-    root.rotation.set(0, PI / 2 - direction, -1.49 * fall, 'YXZ');
-    if (fall === 1) a.fatalHit.settled = true;
+    return recoverPedestrian(a, t);
+  }
+
+  function recoverPedestrian(a, t) {
+    const { root, torso, face, limbs, recovery } = a;
+    const age = t - recovery.time;
+    // Hold each pose for its full duration, apart from the transitions.
+    const landed = 0.48;
+    const sitStart = landed + 2;
+    const seated = sitStart + 0.5;
+    const riseStart = seated + 8;
+    const standing = riseStart + 0.8;
+    if (age >= standing) {
+      root.rotation.y = recovery.yaw;
+      a.recovery = null;
+      a.animate(t, 2, 0, false);
+      return false;
+    }
+
+    // Keep the feet on the same street level and the path cursor stationary.
+    const fall = Tokyo.smoothstep(age, 0, landed);
+    const sit = Tokyo.smoothstep(age, sitStart, seated);
+    const rise = Tokyo.smoothstep(age, riseStart, standing);
+    const down = fall - rise;
+    const flat = fall - sit;
+    const resting = sit - rise;
+    const prop = sin(PI * sit);
+    const brace = sin(PI * rise);
+    const hips = 0.947 - 0.79 * down - 0.035 * resting;
+    a.animate(t, 2, 0, false);
+    root.rotation.y = recovery.yaw + recovery.turn * down;
+    torso.position.y = hips;
+    torso.rotation.z = (PI / 2) * flat + 0.12 * resting - 0.76 * brace;
+    face.rotation.z = -0.08 * flat - 0.24 * resting + 0.36 * brace;
+    for (const { s, hip, knee, ankle, shoulder, elbow, bag } of limbs) {
+      // Draw the heels in before standing. Each leg has two 43 cm segments.
+      const stride = 0.046 * s * (1 - down) + 0.856 * flat + (0.63 + s * 0.05) * resting * (1 - 0.75 * brace);
+      const bend = Math.acos(clamp(Math.hypot(hips - 0.094, stride) / 0.86, 0, 1));
+      hip.position.y = hips;
+      hip.rotation.z = Math.atan2(stride, hips - 0.094) + bend;
+      knee.rotation.z = -2 * bend;
+      ankle.rotation.z = -hip.rotation.z - knee.rotation.z + 1.35 * flat;
+      // Tuck the arms while sitting up, then plant the hands behind the hips.
+      shoulder.rotation.z = -0.14 + 0.09 * flat - 0.73 * resting - 0.65 * prop + 1.45 * brace;
+      elbow.rotation.z = 0.25 + 0.13 * resting + 1.56 * prop;
+      if (bag) bag.rotation.z = -shoulder.rotation.z - elbow.rotation.z;
+    }
     return true;
   }
   function updateTraffic(dt, t, rain) {

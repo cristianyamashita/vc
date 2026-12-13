@@ -349,7 +349,7 @@ Tokyo.directory = (life, travel, parkingAt, drawPlan, sheet, plan, navigate) => 
   function mode(shops) {
     $('zoom').hidden = shops;
     $('jumpHint').hidden = shops || $('trace').checked;
-    $('directions').hidden = $('places').hidden = shops;
+    $('travel-panel').hidden = shops;
     $('shops').hidden = !shops;
     $('directory').setAttribute('aria-pressed', String(shops));
     $('destinations').setAttribute('aria-pressed', String(!shops));

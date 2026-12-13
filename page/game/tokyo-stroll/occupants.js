@@ -52,7 +52,7 @@ Tokyo.occupants = ({ hero, player, makePerson, canWalk, ground, hitPedestrian, s
       }
       drivers.push(actor);
     }
-    actor.fatalHit = null;
+    actor.recovery = null;
     actor.travel = 0;
     actor.root.visible = true;
     actor.root.rotation.set(0, 0, 0, 'YXZ');

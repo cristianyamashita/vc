@@ -1340,6 +1340,7 @@
     "game/tokyo-stroll/assets/sounds.js",
     "game/tokyo-stroll/audio.js",
     "game/tokyo-stroll/basudev.js",
+    "game/tokyo-stroll/bookmarks.js",
     "game/tokyo-stroll/brastel.js",
     "game/tokyo-stroll/bridge.js",
     "game/tokyo-stroll/buildings.js",
@@ -2082,6 +2083,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "4cd23e574482"
+  "version": "340030bdfc14"
 };
 })(typeof self !== "undefined" ? self : window);

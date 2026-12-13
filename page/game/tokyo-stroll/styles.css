@@ -266,12 +266,32 @@ main {
 #goal svg {
   fill: currentColor;
 }
-#locator {
-  display: block;
+#minimap {
   bottom: 14px;
   left: 14px;
   padding: 0;
   overflow: hidden;
+}
+#minimap button {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+#minimap button:hover {
+  background: var(--hover);
+}
+#locator {
+  display: block;
+  height: auto;
+  padding: 0;
+}
+#minimap #google-maps {
+  border-top: 1px solid var(--line);
+  color: var(--accent);
+  font-size: 12px;
+  padding: 0 5px;
+  gap: 5px;
 }
 #mini {
   display: block;
@@ -694,7 +714,7 @@ nav b {
   #mini {
     width: 124px;
   }
-  #locator {
+  #minimap {
     bottom: 10px;
     left: 9px;
   }
@@ -781,7 +801,7 @@ nav b {
   #touch button:nth-child(3) {
     margin-left: auto;
   }
-  #locator,
+  #minimap,
   #action {
     bottom: 72px;
   }
@@ -860,6 +880,7 @@ nav b {
   user-select: text;
 }
 #query,
+#place-name,
 #share-url {
   padding: 0 8px;
   height: 32px;
@@ -871,6 +892,7 @@ nav b {
   min-width: 0;
 }
 #query::placeholder,
+#place-name::placeholder,
 #count,
 #results small {
   color: var(--dim);
@@ -880,9 +902,80 @@ nav b {
   padding: 0 5px;
 }
 #results,
-#places {
+#travel-list {
   overflow: auto;
   overscroll-behavior: contain;
+}
+#travel-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 8px;
+}
+#save-place {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  margin: 0;
+}
+#save-place label {
+  display: flex;
+  align-items: center;
+  grid-column: 1/-1;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 650;
+}
+#save-place button {
+  font-size: 12px;
+  color: var(--base);
+  background: var(--accent);
+  padding: 0 10px;
+}
+#save-place button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#place-status {
+  font-size: 12px;
+  color: var(--fg);
+}
+#saved-places {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+#saved-places:not(:empty) {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+}
+#saved-places > div {
+  display: flex;
+  gap: 4px;
+}
+#saved-places button {
+  height: 32px;
+}
+#saved-places button:first-child {
+  flex: 1;
+}
+#saved-places button:last-child {
+  padding: 0 7px;
+  color: var(--dim);
+  background: transparent;
+}
+#saved-places span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#save-place svg,
+#saved-places button:first-child svg {
+  flex-shrink: 0;
+  color: #ffcd54;
+}
+[data-theme='light'] :is(#save-place, #saved-places button:first-child) svg {
+  color: #946200;
 }
 #results button {
   width: 100%;
@@ -1000,7 +1093,16 @@ nav b {
 #zoom button:disabled {
   opacity: 0.55;
 }
-#jumpHint {
+#zoom #atlas-google-maps {
+  width: auto;
+  font-size: 12px;
+  gap: 5px;
+}
+@media (max-width: 730px) {
+  #atlas-google-maps span { display: none; }
+}
+#jumpHint,
+#bookmark-tip {
   position: absolute;
   bottom: 2.2%;
   left: 50%;
@@ -1012,6 +1114,15 @@ nav b {
   font-size: 12px;
   background: #132638df;
   border-radius: 7px;
+}
+#bookmark-tip {
+  bottom: auto;
+  max-width: 56%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #ffdc80;
+  font-weight: 650;
+  background: #102439;
 }
 #places {
   gap: 4px;

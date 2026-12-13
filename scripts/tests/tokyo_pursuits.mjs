@@ -58,14 +58,44 @@ try {
     });
     await page.waitForFunction(
       () =>
-        life.people[0].fatalHit &&
+        life.people[0].recovery &&
         life.pursuit.units.length &&
         document.querySelector('#mode').textContent === 'Fuga',
       null,
       { timeout: 5000 },
     );
-    assert.match(await page.textContent('#status'), /Pedestre morto/);
+    assert.match(await page.textContent('#status'), /Pedestre atropelado/);
     assert.equal(await page.textContent('#score'), '★☆☆');
+    await page.evaluate(() => {
+      const { player: p, people, pursuit } = life;
+      const walker = people[0];
+      const { time } = walker.recovery;
+      const { travel, torso, root } = walker;
+      const start = root.position.clone();
+      const angle = p.angle;
+      const path = { length: 20, segs: [{ a: Tokyo.offset(start, angle, -10), angle, start: 0 }] };
+      Object.assign(walker, { path, dir: 1, s: 10, lateral: 0 });
+      // Leave the path clear for the first step after standing.
+      Object.assign(p, Tokyo.offset(start, angle, 6), { speed: 0 });
+      const tick = (age) => life.step(1 / 60, time + age, { drive: 0, turn: 0, look: 0, strafe: 0 });
+      for (const age of [0.5, 2.47, 3, 10.97]) {
+        tick(age);
+        const lying = Math.abs(torso.rotation.z - Math.PI / 2) < 0.02;
+        const sitting = Math.abs(torso.rotation.z) < 0.2 && walker.limbs[0].knee.rotation.z < -1;
+        if (torso.position.y > 0.2 || !(age < 2.48 ? lying : sitting))
+          throw Error('Incorrect recovery pose at ' + age);
+        if (walker.travel !== travel || Tokyo.distance(start, root.position) > 0.01 || pursuit.wanted !== 1)
+          throw Error('Repeated impact or movement during recovery');
+      }
+      tick(11.8);
+      if (
+        walker.recovery ||
+        torso.position.y < 0.85 ||
+        walker.travel <= travel ||
+        Tokyo.distance(start, root.position) > 0.04
+      )
+        throw Error('Pedestrian did not resume walking from the same point');
+    });
     await page.evaluate(() => {
       const { player: p, fares } = life;
       const { parking, angle } = fares.snapshot();
@@ -101,20 +131,34 @@ try {
     }
     await page.evaluate(() => {
       const { player: p, fares, pursuit } = life;
-      const { x, z } = fares.target;
+      const { x, z, parking } = fares.target;
+      const phase = fares.phase;
+      const balance = fares.balance;
+      const reward = fares.fare;
       Object.assign(p, { x, z, speed: 4 });
       Object.assign(p.car, { x, z });
-      p.car.g.position.y = Tokyo.floor(p);
-      fares.step(1 / 60, performance.now() / 1000, 2);
+      p.car.g.position.y = Tokyo.terrain.ground(p);
+      fares.step(1 / 60, 0, 2);
+      fares.step(1 / 60, 1, 2);
       p.speed = 0;
-      if (!pursuit.wanted || fares.snapshot()) throw Error('Customer death did not cancel the job');
+      if (pursuit.wanted !== 1 || fares.target || fares.snapshot()?.key !== phase)
+        throw Error('Customer impact did not suspend the job');
+      pursuit.resume(0);
+      Object.assign(p, parking);
+      for (let i = 0; i < 120; i++) fares.step(1 / 60, 9 + i / 60, 2);
+      if (fares.phase !== phase || fares.balance !== balance)
+        throw Error('Customer served before standing up');
+      for (let i = 0; i < 60; i++) fares.step(1 / 60, 12 + i / 60, 2);
+      if (fares.phase !== (phase === 'serve' ? 'collect' : 'boarding'))
+        throw Error('Customer did not resume the job after recovery');
+      if (fares.balance !== balance + (phase === 'serve' ? reward : 0))
+        throw Error('Incorrect payment after recovery');
     });
-    assert.equal(await page.evaluate(() => life.fares.balance), job.fare);
     assert.deepEqual(errors, []);
     await page.close();
   }
   console.log(
-    'PASS taxi and scooter resistance, pedestrian deaths, pursuit, suspended jobs, reload and escape.',
+    'PASS taxi and scooter resistance, pedestrian recovery, pursuit, suspended jobs, reload and escape.',
   );
 } finally {
   await browser.close();

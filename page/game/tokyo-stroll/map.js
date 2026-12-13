@@ -1,4 +1,4 @@
-Tokyo.map = (life, travel, stream) => {
+Tokyo.map = (life, travel, stream, firstPerson) => {
   const { t, $ } = UI,
     { floor, blocked, distance, offset, bearing, delta, tower, border, PI } = Tokyo;
   const player = life.player;
@@ -135,11 +135,11 @@ Tokyo.map = (life, travel, stream) => {
   c.lineWidth = 2;
   c.setLineDash([8, 7]);
   c.strokeRect(-border, -border, Tokyo.east + border, 2 * border);
-  function arrow(ctx, x, y, r, a) {
+  function arrow(ctx, x, y, r, a, color = '#22e3bf') {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(a);
-    ctx.fillStyle = '#22e3bf';
+    ctx.fillStyle = color;
     ctx.strokeStyle = '#102439';
     ctx.lineWidth = 0.22 * r;
     ctx.beginPath();
@@ -335,6 +335,42 @@ Tokyo.map = (life, travel, stream) => {
       dot(ctx, x, y, r * 0.27, '#fff');
     }
   }
+  const bookmarks = Tokyo.bookmarks(life, firstPerson, travel, navigate, drawPlan);
+  const savedPins = [];
+  const pinAt = (x, y) => savedPins.find((p) => Math.hypot(p.x - x, p.y - y) < 25);
+  const tip = $('bookmark-tip');
+  function drawBookmarks() {
+    tip.hidden = true;
+    savedPins.length = 0;
+    for (const entry of bookmarks.entries) {
+      const u = mx(entry.x),
+        v = my(entry.z);
+      if (u < 0 || v < 0 || u > plan.width || v > plan.height) continue;
+      // Keep nearby views individually selectable, including two levels of a bridge.
+      for (let i = 0; i < 8; i++) {
+        const x = u + 65 * Math.sin(i * PI / 4),
+          y = v - 65 * Math.cos(i * PI / 4);
+        if (x < 24 || y < 24 || x > plan.width - 24 || y > plan.height - 24) continue;
+        if (
+          places.some((p) => Math.hypot(mx((p.point || p).x) - x, my((p.point || p).z) - y) < 55) ||
+          scooterPins.some((p) => Math.hypot(p.x - x, p.y - y) < 51) ||
+          savedPins.some((p) => Math.hypot(p.x - x, p.y - y) < 50)
+        ) continue;
+        savedPins.push({ x, y, entry });
+        g.beginPath();
+        g.moveTo(u, v);
+        g.lineTo(x, y);
+        g.strokeStyle = '#ffcd54';
+        g.lineWidth = 4;
+        g.stroke();
+        dot(g, u, v, 6, '#ffcd54');
+        dot(g, x, y, 24, '#102439');
+        dot(g, x, y, 20, '#ffcd54');
+        arrow(g, x, y, 13, entry.view, '#102439');
+        break;
+      }
+    }
+  }
   function drawPlan() {
     $('zoomOut').disabled = zoomLevel === 0;
     $('zoomIn').disabled = zoomLevel === 5;
@@ -364,6 +400,7 @@ Tokyo.map = (life, travel, stream) => {
     if (!nearPin || life.fares.target || life.pursuit.wanted)
       arrow(g, mx(player.x), my(player.z), 20, player.view);
     markers(g, (p) => [mx(p.x), my(p.z)], 28);
+    drawBookmarks();
     if (life.drone.active) arrow(g, mx(life.drone.x), my(life.drone.z), 22, life.drone.view);
     [...$('places').children].forEach((el, i) => el.classList.toggle('here', i === nearby));
   }
@@ -385,6 +422,7 @@ Tokyo.map = (life, travel, stream) => {
       }
       centerMap(b.x, b.z);
     } else centerMap(initial, 0);
+    bookmarks.open();
     directory.mode(false);
     $('atlas').showModal();
   }
@@ -424,9 +462,22 @@ Tokyo.map = (life, travel, stream) => {
     plan.setPointerCapture(e.pointerId);
     drag = { ...cursor(e), id: e.pointerId, focusX, focusZ };
   };
+  plan.onpointerleave = () => (tip.hidden = true);
   plan.onpointermove = (e) => {
-    if (!drag || drag.id !== e.pointerId || !$('shops').hidden) return;
+    if (!$('shops').hidden) return;
     const { x, y } = cursor(e);
+    if (!drag) {
+      const pin = pinAt(x, y);
+      tip.hidden = !pin;
+      if (pin) {
+        tip.textContent = pin.entry.name;
+        tip.style.left = Tokyo.clamp((100 * pin.x) / plan.width, 29, 71) + '%';
+        tip.style.top = (100 * pin.y) / plan.height + '%';
+        tip.style.transform = pin.y < 150 ? 'translate(-50%, 17px)' : 'translate(-50%, calc(-100% - 17px))';
+      }
+      return;
+    }
+    if (drag.id !== e.pointerId) return;
     if (Math.hypot(x - drag.x, y - drag.y) > 12) drag.moved = true;
     if (!drag.moved) return;
     centerMap(drag.focusX - (x - drag.x) / unit, drag.focusZ - (y - drag.y) / unit);
@@ -437,6 +488,8 @@ Tokyo.map = (life, travel, stream) => {
     if (!drag || drag.id !== e.pointerId || drag.moved) return;
     const { x, y } = cursor(e);
     if (!$('shops').hidden) return directory.click(x, y, jump);
+    const saved = pinAt(x, y);
+    if (saved) return bookmarks.select(saved.entry);
     const bike = scooterPins.find((p) => Math.hypot(p.x - x, p.y - y) < 24)?.bike;
     if (bike) {
       if ($('trace').checked) return jump(bike);
@@ -472,6 +525,11 @@ Tokyo.map = (life, travel, stream) => {
     travel(arrival);
   }
   $('map').onclick = $('locator').onclick = $('goal').onclick = open;
+  $('google-maps').onclick = $('atlas-google-maps').onclick = () => {
+    const { lat, lon } = Tokyo.coordinates(life.drone.active ? life.drone : player);
+    const query = lat.toFixed(7) + '%2C' + lon.toFixed(7);
+    window.open('https://www.google.com/maps/search/?api=1&query=' + query, '_blank', 'noopener,noreferrer');
+  };
   $('rank').onclick = () => travel(linked('taxi'));
   $('eats').onclick = () => travel(linked('eats'));
   function location(player) {
@@ -627,7 +685,7 @@ Tokyo.map = (life, travel, stream) => {
       ? t(police.root ? 'officer' : 'patrol')
       : request.store
         ? directory.label(request.store)
-        : t(request.key);
+        : request.name ?? t(request.key);
     goal.classList.toggle('pursued', !!police);
     goal.querySelector('span').textContent = target;
     goal.querySelector('i').hidden = !police && (!guide || (arrived && driving));

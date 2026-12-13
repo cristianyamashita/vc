@@ -53,6 +53,7 @@
     <script defer src="shops.js"></script>
     <script defer src="navigation.js"></script>
     <script defer src="travel.js"></script>
+    <script defer src="bookmarks.js"></script>
     <script defer src="map.js"></script>
     <script defer src="app.js"></script>
   </head>
@@ -107,11 +108,14 @@
       <canvas id="world" tabindex="0" data-tip="scene"></canvas>
       <div id="loading" role="status">Tokyo Stroll…</div>
       <button id="goal" class="glass" data-tip="map"><i data-icon="arrow"></i><span></span><b></b></button>
-      <button id="locator" class="glass" data-tip="map">
-        <canvas id="mini" width="464" height="340"></canvas>
-        <span><i data-icon="pin"></i><b id="location"></b></span>
-        <span id="wrong-way" hidden><b data-t="wrongWay"></b></span>
-      </button>
+      <div id="minimap" class="glass">
+        <button id="locator" data-tip="map">
+          <canvas id="mini" width="464" height="340"></canvas>
+          <span><i data-icon="pin"></i><b id="location"></b></span>
+          <span id="wrong-way" hidden><b data-t="wrongWay"></b></span>
+        </button>
+        <button id="google-maps" data-tip="googleMaps"><span data-t="mapsName"></span><i data-icon="external"></i></button>
+      </div>
       <div id="flight" class="glass" hidden>
         <i data-icon="drone"></i>
         <span><small data-t="altitude"></small><b id="altitude"></b></span>
@@ -187,18 +191,31 @@
         <div class="map-view">
           <canvas id="plan" width="1080" height="1080" data-tip="mapTitle"></canvas>
           <div id="zoom">
+            <button id="atlas-google-maps" data-tip="googleMaps"><span data-t="mapsName"></span><i data-icon="external"></i></button>
             <button id="zoomOut" data-tip="zoomOut">−</button>
             <button id="zoomIn" data-tip="zoomIn">+</button>
           </div>
           <span id="jumpHint" data-t="jumpHint"></span>
+          <span id="bookmark-tip" hidden></span>
         </div>
         <section>
           <div class="tabs">
             <button id="destinations" aria-pressed="true" data-t="travel"></button>
             <button id="directory" aria-pressed="false" data-t="directory"></button>
           </div>
-          <label id="directions"><input type="checkbox" id="trace" /><strong data-t="trace"></strong></label>
-          <nav id="places"></nav>
+          <div id="travel-panel">
+            <form id="save-place" hidden>
+              <label for="place-name"><i data-icon="bookmark"></i><span data-t="saveHere"></span></label>
+              <input id="place-name" maxlength="60" required autocomplete="off" data-tip="placeName" />
+              <button type="submit" data-t="save" disabled></button>
+            </form>
+            <output id="place-status" role="status" hidden></output>
+            <label id="directions"><input type="checkbox" id="trace" /><strong data-t="trace"></strong></label>
+            <div id="travel-list">
+              <nav id="saved-places" data-tip="savedPlaces"></nav>
+              <nav id="places"></nav>
+            </div>
+          </div>
           <div id="shops" hidden>
             <input type="search" id="query" autocomplete="off" data-tip="search" />
             <select id="category" data-tip="directory">
@@ -272,6 +289,7 @@
       </dl>
       <p data-t="droneHelp"></p>
       <p data-t="tips"></p>
+      <p data-t="savedHelp"></p>
       <p data-t="fareHelp"></p>
       <p data-t="courierHelp"></p>
       <p data-t="chaseHelp"></p>

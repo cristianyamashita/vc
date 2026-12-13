@@ -68,7 +68,7 @@ const UI = (() => {
       paidClean: '+{amount} · Includes ¥150 bonus',
       noFare: 'No nearby rider',
       engine: 'Engine trouble',
-      fatality: 'Pedestrian killed · Police alerted',
+      pedestrianHit: 'Pedestrian hit · Police alerted',
       chased: 'Lose the police',
       watch: 'No pursuit',
       arrest: 'Arrest in',
@@ -78,7 +78,7 @@ const UI = (() => {
       fareHelp:
         'From the map, choose Taxi stand and enter the taxi with E. Stop at the yellow marker to pick up your rider, then stop at the green flag. A trip without crashes earns an extra ¥150. Your earnings stay in this browser.',
       chaseHelp:
-        'Press E to take any car except a taxi. Running over a pedestrian kills them and starts a police chase in any vehicle. Taxi trips and Peko Eats orders pause until you escape. Use E to get out, run with Shift or take another car. Stay clear for 8 seconds to escape. If caught, you leave the police station hours later at night.',
+        'Press E to take any car except a taxi. Hitting a pedestrian in any vehicle starts a police chase. The pedestrian lies down for 2 seconds, sits for 8 seconds, then gets up and keeps walking. Taxi trips and Peko Eats orders pause until you escape. Use E to get out, run with Shift or take another car. Stay clear for 8 seconds to escape. If caught, you leave the police station hours later at night.',
       damageHelp:
         'Crashes dent both cars. Heavy damage reduces power and causes misfires. Leaving a taxi cancels the fare. Fast travel and R do not clear a pursuit.',
       brastel: 'Brastel',
@@ -107,6 +107,8 @@ const UI = (() => {
       stored: 'Drone in backpack',
       droneHelp: 'On foot, press B to launch. Fly with WASD, hold Shift for speed and aim with the mouse or arrow keys. Press C to change view. Home flies back to you. Flight time and range are unlimited within the map.',
       copyLink: 'Copy link',
+      mapsName: 'Google Maps',
+      googleMaps: 'Open current position in Google Maps in a new tab',
       shareView: 'Copy link to current position',
       copied: 'Link copied',
       manualCopy: 'Automatic copying is unavailable. Copy the link below.',
@@ -129,6 +131,15 @@ const UI = (() => {
       close: 'Close',
       mapTitle: 'Sumida · Tokyo',
       travel: 'Fast travel',
+      saveHere: 'Save current location',
+      placeName: 'Location name',
+      save: 'Save',
+      savedPlaces: 'Saved locations',
+      removePlace: 'Remove location',
+      removePrompt: 'Remove “{name}” from the map?',
+      usedName: 'This name is already in use.',
+      placeError: 'Could not update saved locations in this browser.',
+      savedHelp: 'On foot, open the map, name your location and save it. Select the name or its gold marker to return with the same camera view. Enable directions to follow a route instead. Locations are saved in this browser.',
       go: 'Forward',
       back: 'Reverse',
       left: 'Left',
@@ -251,7 +262,7 @@ const UI = (() => {
       paidClean: '+{amount} · Inclui bônus de ¥150',
       noFare: 'Sem clientes por perto',
       engine: 'Falha no motor',
-      fatality: 'Pedestre morto · Polícia a caminho',
+      pedestrianHit: 'Pedestre atropelado · Polícia a caminho',
       chased: 'Fuja da polícia',
       watch: 'Sem perseguição',
       arrest: 'Captura em',
@@ -261,7 +272,7 @@ const UI = (() => {
       fareHelp:
         'No mapa, escolha Ponto de táxi e entre com E. Pare na marca amarela para o cliente embarcar e depois na bandeira verde para desembarcar. Uma corrida sem batidas rende ¥150 extras. O saldo fica salvo neste navegador.',
       chaseHelp:
-        'Use E para roubar qualquer carro que não seja um táxi. Em qualquer veículo, atropelar um pedestre causa a morte dele e inicia uma perseguição policial. Corridas de táxi e entregas do Peko Eats ficam em pausa até você escapar. Saia com E, corra com Shift ou pegue outro carro. Mantenha distância da polícia por 8 segundos para escapar. Se for preso, você sai da delegacia horas depois, à noite.',
+        'Use E para roubar qualquer carro que não seja um táxi. Atropelar um pedestre com qualquer veículo inicia uma perseguição policial. O pedestre fica 2 segundos deitado e 8 segundos sentado, depois se levanta e volta a andar. Corridas de táxi e entregas do Peko Eats ficam em pausa até você escapar. Saia com E, corra com Shift ou pegue outro carro. Mantenha distância da polícia por 8 segundos para escapar. Se for preso, você sai da delegacia horas depois, à noite.',
       damageHelp:
         'Batidas amassam os dois carros. Com muitos danos, o motor perde potência e falha. Sair do táxi cancela a corrida. A perseguição continua mesmo após um salto no mapa ou o uso de R.',
       brastel: 'Brastel',
@@ -290,6 +301,8 @@ const UI = (() => {
       stored: 'Drone guardado na mochila',
       droneHelp: 'A pé, pressione B para lançar o drone. Use WASD para voar, Shift para acelerar e o mouse ou as setas para olhar. C troca a câmera. Home traz o drone de volta. Voe por todo o mapa sem limite de bateria ou de distância.',
       copyLink: 'Copiar link',
+      mapsName: 'Google Maps',
+      googleMaps: 'Abrir a posição atual no Google Maps em uma nova aba',
       shareView: 'Copiar link da posição atual',
       copied: 'Link copiado',
       manualCopy: 'Não foi possível copiar automaticamente. Copie o link abaixo.',
@@ -312,6 +325,15 @@ const UI = (() => {
       close: 'Fechar',
       mapTitle: 'Sumida · Tóquio',
       travel: 'Viagem rápida',
+      saveHere: 'Salvar local atual',
+      placeName: 'Nome do local',
+      save: 'Salvar',
+      savedPlaces: 'Locais salvos',
+      removePlace: 'Remover local',
+      removePrompt: 'Remover “{name}” do mapa?',
+      usedName: 'Já existe um local com esse nome.',
+      placeError: 'Não foi possível atualizar os locais salvos neste navegador.',
+      savedHelp: 'A pé, abra o mapa, dê um nome ao local atual e salve. Selecione o nome ou o marcador dourado para voltar com a mesma vista. Para seguir o caminho, ative a opção de traçar rota. Os locais ficam salvos neste navegador.',
       go: 'Avançar',
       back: 'Recuar',
       left: 'Esquerda',
@@ -434,7 +456,7 @@ const UI = (() => {
       paidClean: '+{amount} · 無事故ボーナス150円込み',
       noFare: '近くに乗客がいません',
       engine: 'エンジン不調',
-      fatality: '歩行者が死亡しました。警察が出動します',
+      pedestrianHit: '歩行者をはねました。警察が出動します',
       chased: '警察を振り切ろう',
       watch: '追跡なし',
       arrest: '逮捕まで',
@@ -444,7 +466,7 @@ const UI = (() => {
       fareHelp:
         '地図で「タクシー乗り場」を選び、E で乗車します。黄色の目印で停車して乗客を乗せ、緑の旗で降ろします。無事故なら150円のボーナスが付きます。売上はこのブラウザに保存されます。',
       chaseHelp:
-        'タクシー以外の車は E で奪います。どの車両でも歩行者をはねると、その人は死亡し、警察に追われます。逃げ切るまでタクシーの乗務と Peko Eats の配達は一時停止します。E で降りて Shift で走るか、別の車に乗り換えましょう。8秒間距離を取れば逃走成功です。逮捕されると数時間後の夜に警察署の前から再開します。',
+        'タクシー以外の車は E で奪います。どの車両でも歩行者をはねると警察に追われます。歩行者は2秒間倒れた後、8秒間座り、立ち上がって歩き出します。逃げ切るまでタクシーの乗務と Peko Eats の配達は一時停止します。E で降りて Shift で走るか、別の車に乗り換えましょう。8秒間距離を取れば逃走成功です。逮捕されると数時間後の夜に警察署の前から再開します。',
       damageHelp:
         '衝突すると両方の車がへこみます。損傷が大きくなるとエンジンの出力が落ち、時々止まります。タクシーを降りると乗務を中止します。地図で移動したり R を押したりしても追跡は続きます。',
       brastel: 'ブラステル',
@@ -473,6 +495,8 @@ const UI = (() => {
       stored: 'ドローンをリュックに収納しました',
       droneHelp: '徒歩で B を押して離陸。WASD で飛行し、Shift で加速、マウスか矢印キーで向きを変えます。C で視点を切り替え、Home で呼び戻せます。マップ内では飛行時間と距離に制限はありません。',
       copyLink: 'リンクをコピー',
+      mapsName: 'Google マップ',
+      googleMaps: '現在地を新しいタブの Google マップで開く',
       shareView: '現在地のリンクをコピー',
       copied: 'リンクをコピーしました',
       manualCopy: '自動でコピーできませんでした。下のリンクをコピーしてください。',
@@ -495,6 +519,15 @@ const UI = (() => {
       close: '閉じる',
       mapTitle: '東京都墨田区',
       travel: '場所を移動',
+      saveHere: '現在地を保存',
+      placeName: '場所の名前',
+      save: '保存',
+      savedPlaces: '保存した場所',
+      removePlace: '場所を削除',
+      removePrompt: '「{name}」を地図から削除しますか？',
+      usedName: 'この名前はすでに使われています。',
+      placeError: 'このブラウザで保存した場所を更新できませんでした。',
+      savedHelp: '徒歩のときに地図を開き、現在地に名前を付けて保存できます。名前か金色のマーカーを選ぶと、同じカメラの向きでその場所に戻れます。ルート案内も利用できます。場所はこのブラウザに保存されます。',
       go: '前進',
       back: '後退',
       left: '左',
@@ -552,6 +585,9 @@ const UI = (() => {
     },
   };
   const icons = {
+    external: 'M14 3h7v7M21 3 10 14M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5',
+    bookmark: 'M5 4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17l-7-5-7 5z',
+    trash: 'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
     drone: 'M8 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0M5 5l14 14M5 19L19 5M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
     home: 'M2 11l10-9 10 9M5 9v12h14V9M10 21v-7h4v7',
     nadir: 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0M12 11v2',
@@ -652,6 +688,7 @@ const UI = (() => {
   if (!document.fullscreenEnabled) $('full').hidden = true;
   for (const d of document.querySelectorAll('dialog')) {
     d.onclick = (e) => {
+      if (e.target !== d) return; // Keyboard activation has no pointer coordinates.
       const r = d.getBoundingClientRect();
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
     };

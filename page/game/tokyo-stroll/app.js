@@ -51,7 +51,6 @@
     const life = Tokyo.life(scene, lighting, sound, savePosition),
       p = life.player,
       drone = life.drone;
-    const map = Tokyo.map(life, travel, stream);
     let first = false,
       drag = null,
       clock = 0,
@@ -60,6 +59,7 @@
       lastMap = -1,
       holdLook = 0,
       edge = false;
+    const map = Tokyo.map(life, travel, stream, () => first);
     const keys = new Set(),
       pressed = (...codes) => Number(codes.some((c) => keys.has(c)));
     function resize() {
@@ -216,7 +216,8 @@
     ];
     addEventListener('keydown', (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
-      if (e.target === $('query')) {
+      if (e.target === $('query') || e.target === $('place-name')) {
+        if (e.isComposing) return;
         if (e.key === 'Escape') {
           e.preventDefault();
           $('atlas').close();
