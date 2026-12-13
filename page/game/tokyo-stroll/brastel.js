@@ -1,6 +1,6 @@
 // Yokoami 2-6-2. The garage fronts the lane. Entry coordinates run south
 // along the river with zero at the middle of the 13.2 m street elevation.
-Tokyo.brastel = ({ site, label, PI, light, image }) => {
+Tokyo.brastel = ({ site, label, PI, light, image, put }) => {
   const { T, Batch } = Tokyo;
   const { side, solid, tile, bulbs, finish } = site('Brastel', -663, 237);
   const { a, front, entry, returnWall } = Tokyo.yokoami(side);
@@ -150,43 +150,70 @@ Tokyo.brastel = ({ site, label, PI, light, image }) => {
   box(-1.1, 1.94, -6.6, 19.8, 3.88, 13.2, pearl, tile);
   box(9.9, 1.94, -3.71, 2.2, 3.88, 7.42, pearl, tile);
   box(9.9, 1.94, -12.08, 2.2, 3.88, 2.24, pearl, tile);
-  box(-1.1, 15.97, -6.6, 19.8, 24.18, 13.2, pearl, tile);
-  box(9.9, 15.97, -5.66, 2.2, 24.18, 11.32, pearl, tile);
-  box(0, 31.03, -6.6, 7.96, 6.13, 13.18, pearl, tile);
-  box(0, 34.17, -6.6, 8.21, 0.19, 13.4, 0xded8d3);
-  box(0.85, 36.35, -3.5, 9.92, 4.23, 7.58, 0x0f42ac);
+  // The lobby is floor 1. Only the central bay continues above floor 8.
+  const pitch = 3.22,
+    lobby = 3.88,
+    half = 4.05;
+  const garden = lobby + 7 * pitch,
+    balcony = garden + pitch,
+    roof = balcony + pitch;
+  const mid = (lobby + garden) / 2;
+  box(-1.1, mid, -6.6, 19.8, garden - lobby, 13.2, pearl, tile);
+  box(9.9, mid, -5.66, 2.2, garden - lobby, 11.32, pearl, tile);
+  box(0, balcony, -6.6, half * 2, 2 * pitch, 13.2, pearl, tile);
+  box(0, roof + 0.09, -6.6, 8.35, 0.18, 13.4, 0xded8d3);
+  // Capped parapet and service hatch behind the illuminated sign.
+  box(0, roof + 0.19, -10.46, 7.93, 0.03, 5.03, 0x8c8a86);
+  box(0, roof + 0.37, -13.14, 8.18, 0.4, 0.16, pearl);
+  for (const s of [-1, 1]) box(s * 4, roof + 0.37, -10.56, 0.16, 0.4, 5.23, pearl);
+  box(-1.8, roof + 0.38, -10.88, 1.88, 0.36, 2.32, steel);
+  box(-1.8, roof + 0.58, -10.88, 2, 0.08, 2.4, 0xbdbcb8);
+  // The four blue panels stand on a steel frame with an open, braced top.
+  const signBase = roof + 0.36,
+    signTop = signBase + 3.98;
+  const sign = front.face(0, -3.85);
+  box(0, signBase + 0.03, -3.85, 7.98, 0.08, 7.38, 0x555962);
   for (let i = 0; i < 4; i++) {
-    const depth = i % 2 ? 4.96 : 3.79,
-      w = i % 2 ? 7.58 : 9.92;
-    const wall = front.face(0.85, -3.5, (i * PI) / 2);
-    wall.sign('brastel', 0, 36.35, depth + 0.012, w, 4.22);
+    const depth = i % 2 ? 4 : 3.7,
+      w = i % 2 ? 7.4 : 8;
+    const wall = sign.face(0, 0, (i * PI) / 2);
+    wall.box(0, signBase + 1.99, depth - 0.045, w, 3.98, 0.09, 0x173971);
+    wall.sign('brastel', 0, signBase + 1.99, depth + 0.006, w, 3.98);
+    wall.box(0, signTop, depth, w + 0.08, 0.09, 0.13, 0xbcbfc0);
+    for (const x of [-w / 2 + 0.08, 0, w / 2 - 0.08])
+      wall.box(x, (roof + signTop) / 2, depth - 0.14, 0.11, signTop - roof, 0.11, steel);
     for (let j = 0; j < 4; j++) {
-      const x = (j - 1.5) * w * 0.239;
-      wall.beam([x, 34.23, depth], [x, 34.25, depth + 0.6], 0.042, dark);
-      wall.beam([x, 34.21, depth + 0.68], [x, 34.48, depth + 0.53], 0.145, 0xe4e6e6, 8);
+      const x = (j - 1.5) * w * 0.238;
+      wall.beam([x, signBase, depth], [x, signBase - 0.06, depth + 0.6], 0.042, dark);
+      wall.beam([x, signBase - 0.09, depth + 0.62], [x, signBase + 0.17, depth + 0.47], 0.123, 0xe4e6e6, 8);
     }
   }
+  for (const s of [-1, 1]) {
+    sign.beam([-4, signTop, s * 3.7], [4, signTop, -s * 3.7], 0.062, 0xbbc0c1);
+    sign.beam([s * 4, signTop, 0], [0, signTop, 3.7], 0.046, 0x949ba2);
+    sign.beam([s * 4, signTop, 0], [0, signTop, -3.7], 0.046, 0x949ba2);
+  }
   for (const wall of [front, front.face(0, -13.2, PI)]) {
-    for (let k = 1; k <= 10; k++) {
-      const y = 3.88 + (k - 0.5) * 3.012;
+    for (let k = 1; k <= 9; k++) {
+      const y = lobby + (k - 0.5) * pitch;
       for (let j = -1; j <= 1; j++) {
-        if (k > 8 && j) continue;
+        if (k > 7 && j) continue;
         windows(wall, j * 7.15, y, 6.05, 4, k);
         wall.box(j * 7.15, y + 1.153, 0.077, 0.176, 0.161, 0.151, 0xe8e4e0);
       }
-      wall.box(0, y - 1.44, 0.008, k > 8 ? 8 : 22, 0.162, 0.033, 0xbbaea8);
+      wall.box(0, y - pitch / 2 + 0.07, 0.008, k > 7 ? 8 : 22, 0.162, 0.033, 0xbbaea8);
     }
   }
   const rear = front.face(-11, -6.6, -PI / 2);
-  for (let k = 1; k <= 8; k++) {
-    const y = 3.88 + (k - 0.5) * 3.012;
+  for (let k = 1; k <= 7; k++) {
+    const y = lobby + (k - 0.5) * pitch;
     for (const wall of [entry, rear]) {
       windows(wall, -2.81, y, 5.53, 4, k);
       windows(wall, 2.11, y, 2.34, 2, k);
-      wall.box(-0.934, y - 1.44, 0.021, 11.31, 0.163, 0.061, 0xbbaea8);
+      wall.box(-0.934, y - pitch / 2 + 0.07, 0.021, 11.31, 0.163, 0.061, 0xbbaea8);
       for (const u of [0.07, 1.12]) wall.box(u, y + 1.126, 0.082, 0.156, 0.153, 0.132, 0xf1ebe8);
     }
-    entry.box(5.62, y, -2.21, 1.84, 3.02, 0.12, 0x403c39);
+    entry.box(5.62, y, -2.21, 1.84, pitch + 0.01, 0.12, 0x403c39);
     if (k > 1) {
       entry.box(5.63, y - 1.36, -0.985, 1.94, 0.25, 2.45, pearl, tile);
       entry.box(5.64, y - 0.76, 0.151, 1.94, 1.11, 0.18, pearl, tile);
@@ -195,14 +222,114 @@ Tokyo.brastel = ({ site, label, PI, light, image }) => {
     entry.box(5.6, y + 1.32, -1.11, 0.62, 0.08, 0.16, 0xddd9ce);
   }
   entry.box(5.645, 4.62, -0.99, 1.911, 1.5, 2.012, pearl, tile);
-  entry.box(6.633, 15.841, -1.872, 0.29, 24.5, 0.66, 0x54443f);
-  for (const h of [28.06, 31.04]) {
-    box(5.14, h, -6.8, 2.32, 0.21, 11.31, pearl, tile);
-    box(5.15, h + 0.51, -1.19, 2.34, 0.99, 0.18, pearl, tile);
-    box(6.24, h + 0.51, -6.88, 0.16, 1, 11.56, pearl, tile);
+  entry.box(6.633, mid, -1.872, 0.29, garden - lobby, 0.66, 0x54443f);
+
+  // Side windows and recessed doors face the two planted terraces.
+  for (const s of [-1, 1]) {
+    const wall = front.face(s * half, -6.6, (s * PI) / 2);
+    for (const h of [garden, balcony]) {
+      const door = h === garden || s === 1;
+      if (door) {
+        wall.window(-3.26 * s, h + 1.19, 0.055, 3.97, 2.18, 3, 0x547482, dark);
+        wall.box(-3.26 * s, h + 0.09, 0.18, 4.15, 0.12, 0.36, 0xb5aea4);
+      } else windows(wall, -3.26 * s, h + pitch / 2, 4.8, 4, 9);
+      windows(wall, 2.89 * s, h + pitch / 2, 5.47, 4, 9);
+      wall.box(0, h + 0.045, 0.01, 13.2, 0.12, 0.05, 0xb6aba5);
+    }
   }
-  box(8.37, 28.17, -6.62, 5.29, 0.33, 13.1, 0xc4bdb7, tile);
-  beam([9.8, 28.19, -1], [9.8, 31.69, -1], 0.034, steel);
+  // Shallow bow on the river side, with a solid apron below the handrail.
+  const rim = [[half, -1.03]];
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12;
+    rim.push([half + 1.14 + 0.41 * Math.sin(t * PI), -1.03 - 4.68 * t]);
+  }
+  rim.push([half, -5.71]);
+  for (let i = 1; i < rim.length; i++) {
+    const [x, z] = rim[i - 1],
+      [u, v] = rim[i];
+    const at = (x, z, y) => front.v3(x, balcony + y, z);
+    solid.quad(at(x, z, -0.09), at(u, v, -0.09), at(u, v, 0.64), at(x, z, 0.64), pearl);
+    for (const y of [0.64, 1.1]) beam([x, balcony + y, z], [u, balcony + y, v], 0.04, steel);
+    beam([x, balcony + 0.57, z], [x, balcony + 1.1, z], 0.024, steel);
+    if (z !== v)
+      for (const y of [-0.09, 0.09])
+        solid.quad(at(half, z, y), at(x, z, y), at(u, v, y), at(half, v, y), 0xaca9a4);
+  }
+
+  // Keep the garden in the building batch and add fine leaves with the nearby street cells.
+  const random = Tokyo.random(262);
+  const crown = new T.IcosahedronGeometry(1, 0);
+  crown.setIndex(Array.from({ length: crown.attributes.position.count }, (_, i) => i));
+  const turn = new T.Quaternion();
+  const trees = [];
+  function shrub(x, z, h, r, colour) {
+    turn.setFromAxisAngle(Tokyo.vec(0, 1, 0), random() * PI);
+    const p = front.at(x, z);
+    put(p, 'shrubs', { ...p, base: garden + h - r, h: 1.5 * r, r, rooftop: true });
+    solid.add(crown, front.v3(x, garden + h, z), Tokyo.vec(r * 0.74, r * 0.7, r * 0.74), turn, colour);
+  }
+  const greens = [0x425c30, 0x607b35, 0x2c5537, 0x789145, 0x4e763d];
+  for (const s of [-1, 1]) {
+    const end = s > 0 ? -11.32 : -13.2;
+    const depth = -end;
+    box(s * 7.52, garden + 0.03, end / 2, 6.94, 0.06, depth, 0x8f908b);
+    // Paving along the office windows, grass beyond, and a low tiled parapet.
+    box(s * 8.04, garden + 0.08, end / 2, 4.97, 0.08, depth - 0.54, 0x658444);
+    for (let j = 0; j < Math.floor(depth); j++)
+      box(s * 4.91, garden + 0.092, -0.51 - j, 1.43, 0.08, 0.965, j % 3 ? 0xb9b6ac : 0xb0ada3);
+    for (const z of [-0.105, end + 0.105]) {
+      box(s * 7.52, garden + 0.33, z, 6.96, 0.66, 0.21, pearl, tile);
+      box(s * 7.52, garden + 0.69, z, 6.99, 0.07, 0.25, steel);
+    }
+    box(s * 10.9, garden + 0.33, end / 2, 0.2, 0.66, depth, pearl, tile);
+    box(s * 10.9, garden + 0.69, end / 2, 0.24, 0.07, depth, steel);
+    for (const z of [-0.78, end + 0.78]) {
+      box(s * 8.06, garden + 0.22, z, 5.18, 0.34, 0.91, 0x968576);
+      box(s * 8.06, garden + 0.4, z, 5.06, 0.05, 0.81, 0x483f30);
+      for (let j = 0; j < 11; j++) shrub(s * (5.8 + 0.45 * j), z, 0.6, 0.33 + 0.18 * random(), greens[j % 5]);
+    }
+    for (let j = 0; j < depth - 3; j++) {
+      const z = -1.57 - j;
+      shrub(s * 10.03, z, 0.48, 0.57 + random() * 0.17, greens[j % 5]);
+      shrub(s * 10.21, z - 0.42, 0.38, 0.43, greens[(j + 2) % 5]);
+    }
+    // Small ornamental trees, staggered so each wing has a different silhouette.
+    for (const z of s > 0 ? [-2.65, -8.74] : [-4.35, -10.1]) {
+      const x = s * 8.98;
+      trees.push({ x, z });
+      beam([x, garden + 0.1, z], [x, garden + 1.92, z], 0.094, 0x634738, 7, 0.62);
+      for (let i = 0; i < 5; i++) {
+        const u = x + 0.56 * Math.cos(1.26 * i),
+          v = z + 0.56 * Math.sin(1.26 * i);
+        beam([x, garden + 0.94, z], [u, garden + 1.58, v], 0.048, 0x624632);
+        shrub(u, v, 1.63 + random() * 0.31, 0.7, greens[i]);
+      }
+      shrub(x, z, 2.24, 0.71, 0x6b893f);
+    }
+    for (let j = 0; j < 7; j++)
+      box(s * (6.36 + 0.21 * (j % 2)), garden + 0.133, -2.3 - j * 1.04, 0.86, 0.048, 0.87, 0xbbb6a7);
+    for (const z of [-5.9, -7.28]) box(s * 8.45, garden + 0.33, z, 0.56, 0.41, 0.12, steel);
+    for (let j = 0; j < 4; j++)
+      box(s * (8.18 + 0.17 * j), garden + 0.56, -6.59, 0.154, 0.072, 1.93, 0x966947);
+  }
+  crown.dispose();
+
+  // A drone can descend over the planted wings and approach the balcony.
+  // Keep the surveyed box as the fallback until this model loads.
+  const origin = front.at(0, 0);
+  const co = Math.cos(a),
+    si = Math.sin(a);
+  Tokyo.houses.find((h) => h.model === 'brastel').roofAt = (p) => {
+    const dx = p.x - origin.x,
+      dz = p.z - origin.z;
+    const x = dx * co - dz * si,
+      z = dx * si + dz * co;
+    if (Math.abs(x) < half + 0.22) return z > -7.87 ? signTop + 0.07 : roof + 0.65;
+    if (x > 0 && x < half + 1.72 && z > -5.9 && z < -0.88) return balcony + 1.14;
+    if (trees.some((t) => (x - t.x) ** 2 + (z - t.z) ** 2 < 2.1)) return garden + 3.05;
+    return garden + 1.18;
+  };
+
   // Facing the river, the left seven bays are stone. Only the rightmost
   // bay opens into the lobby, with an angled advertisement on its return.
   const e = entry;
@@ -266,7 +393,8 @@ Tokyo.brastel = ({ site, label, PI, light, image }) => {
     e.box(x, 1.397, -1.764, 0.056, 2.457, 0.109, 0xc4c0ae, alloy);
     if (x > 1.5 && x < 2.9) e.box(x, 1.28, -1.641, 0.04, 0.421, 0.041, 0xd1c8ac);
   }
-  for (const y of [0.226, 1.055, 2.532]) e.box(2.2, y, -1.733, 2.55, y === 1.055 ? 0.033 : 0.106, 0.06, 0x959492);
+  for (const y of [0.226, 1.055, 2.532])
+    e.box(2.2, y, -1.733, 2.55, y === 1.055 ? 0.033 : 0.106, 0.06, 0x959492);
   e.sign('lobby', 1.52, 0.847, -1.691, 0.917, 0.208);
   for (const x of [2.39, 2.63]) {
     e.box(x, 1.54, -1.708, 0.202, 0.29, 0.012, x < 2.55 ? 0xe7e8e6 : 0xf8ecba);
@@ -293,7 +421,8 @@ Tokyo.brastel = ({ site, label, PI, light, image }) => {
       e.box(x, 4.137 + s * 0.891, 0.146, w, 0.043, 0.078, 0xcecdc9);
     }
     for (let y = 3.339; y < 5.014; y += 0.107) e.box(x, y, 0.127, w, 0.009, 0.018, 0xaaa9a4);
-    for (let u = x - w / 2 + 0.092; u < x + w / 2; u += 0.097) e.box(u, 4.14, 0.125, 0.009, 1.76, 0.018, 0xbab9b6);
+    for (let u = x - w / 2 + 0.092; u < x + w / 2; u += 0.097)
+      e.box(u, 4.14, 0.125, 0.009, 1.76, 0.018, 0xbab9b6);
   }
   // Granular polished granite with darker recesses beneath the canopy.
   const rock = new T.MeshLambertMaterial({ vertexColors: true });

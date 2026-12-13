@@ -1,9 +1,9 @@
 // Fixtures are positioned from POIs. Keep freestanding objects off the
 // carriageway and put the geometry into the same batches as the street.
 Tokyo.fixtures = (put, architecture) => {
-  const { T, vec, offset, nearest, distance, sin, cos, PI, blocked, floor, obstacle } = Tokyo;
+  const { vec, offset, nearest, distance, sin, cos, PI, blocked, floor, obstacle } = Tokyo;
   const locations = new Tokyo.Grid(4);
-  const lots = [];
+  const lots = [], bicycles = [];
   for (const [x, z, kind] of district.furniture) {
     const point = { x: x / 10, z: z / 10 },
       { road, d } = nearest(point);
@@ -35,15 +35,14 @@ Tokyo.fixtures = (put, architecture) => {
       if (!floor(p) || blocked(p, bike ? 1 : 0.36) || locations.at(p).some((q) => distance(q, p) < 2.7)) continue;
       if (bike && (!floor(offset(p, angle, 0.86)) || !floor(offset(p, angle, -0.86)))) continue;
       const item = { ...p, angle, side, kind };
-      put(p, 'fixtures', item);
+      // Bikes move with the player. Their collision follows the vehicle.
+      if (bike) bicycles.push(item);
+      else put(p, 'fixtures', item);
       locations.add(p, { left: p.x, right: p.x, top: p.z, bottom: p.z }, 3);
-      obstacle(p, bike ? 0.45 : 0.21);
+      if (!bike) obstacle(p, 0.21);
       break;
     }
   }
-  const tyre = new T.TorusGeometry(0.298, 0.026, 4, 18);
-  const wheelRotation = new T.Quaternion();
-  const upright = vec(0, 1, 0);
   const white = 0xeee9d9,
     metal = 0x60696b;
   function build(b, signs, p) {
@@ -56,30 +55,6 @@ Tokyo.fixtures = (put, architecture) => {
       const q = at(s, y, u);
       b.box(q.x, y, q.z, w, h, d, c, -angle);
     };
-    if (kind.startsWith('bicycle')) {
-      const paint = kind === 'bicycle_rental' ? 0xb62924 : 0x464e55;
-      wheelRotation.setFromAxisAngle(upright, PI / 2 - angle);
-      for (const s of [-0.535, 0.535]) {
-        b.add(tyre, at(s, 0.46), vec(1, 1, 1), wheelRotation, 0x262627);
-        for (let i = 0; i < 6; i++) {
-          const dx = cos((PI * i) / 6) * 0.28,
-            dy = sin((PI * i) / 6) * 0.28;
-          b.rod(at(s - dx, 0.46 - dy), at(s + dx, 0.46 + dy), 0.0065, metal, 4);
-        }
-      }
-      const frame = (s, y, t, h, c = paint) => b.rod(at(s, y), at(t, h), 0.025, c, 5);
-      frame(-0.535, 0.46, -0.18, 0.96);
-      frame(-0.535, 0.46, -0.055, 0.445);
-      frame(-0.055, 0.445, -0.19, 1.034);
-      frame(-0.055, 0.445, 0.414, 0.85);
-      frame(-0.14, 0.71, 0.409, 0.88);
-      frame(0.535, 0.46, 0.354, 1.233);
-      b.rod(at(0.354, 1.233, -0.216), at(0.354, 1.233, 0.216), 0.022, 0x343737, 6);
-      box(-0.19, 1.048, 0, 0.18, 0.08, 0.29, 0x2a2121);
-      box(0.595, 0.935, 0, 0.29, 0.242, 0.294, metal);
-      for (const h of [0.87, 0.95, 1.03]) box(0.595, h, 0, 0.31, 0.023, 0.31, 0x283132);
-      return;
-    }
     const bus = kind === 'bus_stop',
       metro = kind === 'subway_entrance';
     const height = bus ? 2.37 : 3.14;
@@ -103,5 +78,5 @@ Tokyo.fixtures = (put, architecture) => {
         0.59,
       );
   }
-  return { build, lots };
+  return { build, lots, bicycles };
 };

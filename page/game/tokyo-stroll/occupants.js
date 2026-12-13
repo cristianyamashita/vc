@@ -175,7 +175,7 @@ Tokyo.occupants = ({ hero, player, makePerson, canWalk, ground, hitPedestrian, s
   function board(car, restoring = false) {
     if (car.hasDriver && !restoring) eject(car);
     setDriver(car, false);
-    if (car.type === 'scooter') return;
+    if (Tokyo.twoWheels(car)) return;
     seated.position.set(car.type === 'taxi' ? 0.14 : -0.02, seatHeight[car.type], 0.382);
     car.body.add(seated);
   }
@@ -200,7 +200,7 @@ Tokyo.occupants = ({ hero, player, makePerson, canWalk, ground, hitPedestrian, s
     if (!car) return false;
     const showExit = first && !!cutaway && frameExit(camera, car);
     if (!showExit) cutaway = null;
-    const driver = car.type === 'scooter' ? car.rider : seated;
+    const driver = Tokyo.twoWheels(car) ? car.rider : seated;
     driver.visible = !first || showExit;
     return showExit;
   }

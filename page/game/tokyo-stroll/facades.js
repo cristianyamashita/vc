@@ -40,7 +40,7 @@ Tokyo.facades = (scene, light, windows, put, architecture) => {
       varying float frosted;
       void main(){
         pos=position;face=normal;tint=color;
-        frosted=step(1.5,uv.x);
+        frosted=floor(uv.x*.5);
         panel=uv-vec2(2.*frosted,0.);
         vec4 mvPosition=modelViewMatrix*vec4(position,1.);
         gl_Position=projectionMatrix*mvPosition;
@@ -73,7 +73,11 @@ Tokyo.facades = (scene, light, windows, put, architecture) => {
         vec3 rgb=mix(room,view,(.205+.38*fresnel+rain*.06)*(1.-night*.47));
         // Diffused light passes through the privacy film across the entire
         // shopfront. Upper transoms pick up the cooler ceiling fixtures.
-        if(frosted>.5){
+        if(frosted>1.5){
+          // Clear lobby glass. Keep the continuous reflection across adjacent doors.
+          rgb=mix(tint*.48,view,.105+.38*fresnel+rain*.06);
+          rgb+=night*vec3(.12,.098,.066)*(.53+.47*panel.y);
+        }else if(frosted>.5){
           float glow=.56+.26*panel.y+.09*sin(pos.z*4.5+ray.z*1.3)+.09*cos(pos.z*2.3);
           vec3 backlight=mix(vec3(.43,.372,.287),vec3(.30,.381,.426),step(2.,pos.y));
           rgb=mix(mix(tint*.63,backlight,night)*glow,view,.09+.13*fresnel);
@@ -207,11 +211,22 @@ Tokyo.facades = (scene, light, windows, put, architecture) => {
         }
         function pane(u, y, v, w, h, col = 0x7391a3, frosted = false) {
           const c = new T.Color(col).multiplyScalar(0.86 + rng() * 0.21);
-          // A second UV interval selects the privacy film in the same draw call.
-          rect(panes, u, y, v, w, h, c, frosted ? [2, 0, 3, 1] : undefined);
+          // Separate UV intervals select blinds, privacy film or clear panes in one draw call.
+          const start = frosted === 'clear' ? 4 : frosted ? 2 : 0;
+          rect(panes, u, y, v, w, h, c, [start, 0, start + 1, 1]);
         }
         function sign(id, u, y, v, w, h) {
           rect(signs, u, y, v, w, h, 0xffffff, regions[id]);
+        }
+        // Map one label over a tilted board or a folded fabric strip.
+        function strip(id, columns) {
+          const [l, bottom, r, top] = regions[id];
+          const u = (i) => l + ((r - l) * i) / (columns.length - 1);
+          for (let i = 1; i < columns.length; i++) {
+            const [a, d] = columns[i - 1], [b, c] = columns[i];
+            signs.quad(v3(...a), v3(...b), v3(...c), v3(...d), 0xffffff);
+            (signs.uv ??= []).push(u(i-1), bottom, u(i), bottom, u(i), top, u(i-1), top);
+          }
         }
         function print(top, u, y, v, w, h) {
           rect(
@@ -276,7 +291,7 @@ Tokyo.facades = (scene, light, windows, put, architecture) => {
             h,
           );
         }
-        return { at, face, box, beam, pane, window, print, sign, shop, bush, rail, tree, rect, v3, footprint };
+        return { at, face, box, beam, pane, window, print, sign, strip, shop, bush, rail, tree, rect, v3, footprint };
       }
       function finish(extra, clickable = []) {
         if (extra) {
@@ -334,8 +349,10 @@ Tokyo.facades = (scene, light, windows, put, architecture) => {
   const kit = makeKit({ width: 2048, height: 512 });
   const { site, label } = kit;
   Tokyo.brastelGround(site('Brastel ground', -663, 237).side);
-  Tokyo.bridge.build(kit, light);
-  Tokyo.riverside(kit);
+  const riverFinish = Tokyo.riverFinish(random(315));
+  Tokyo.bridge.build(kit, light, riverFinish);
+  Tokyo.riverside(kit, riverFinish);
+  Tokyo.yasuda.build(kit);
   Tokyo.museum.build(kit);
   // North side of the public building in Yokokawa 4-chome. Keep the
   // entrance and the player's release point in the same local frame.
@@ -380,6 +397,7 @@ Tokyo.facades = (scene, light, windows, put, architecture) => {
     }
     finish();
   }
+  Tokyo.kokugikan.build(kit);
   const regions = Tokyo.regions(makeKit, scene, architecture);
   return { main: kit.show, regions };
 };

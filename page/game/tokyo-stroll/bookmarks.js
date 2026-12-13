@@ -17,9 +17,7 @@ Tokyo.bookmarks = (life, firstPerson, travel, navigate, drawPlan) => {
           typeof p.name === 'string' &&
           p.name.trim() &&
           [p.x, p.z, p.view, p.pitch].every(Number.isFinite) &&
-          p.x >= -Tokyo.border &&
-          p.x <= Tokyo.east &&
-          Math.abs(p.z) <= Tokyo.border &&
+          Tokyo.inBounds(p) &&
           typeof p.upper === 'boolean' &&
           typeof p.firstPerson === 'boolean',
       );

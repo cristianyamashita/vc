@@ -33,9 +33,13 @@
     <script defer src="fixtures.js"></script>
     <script defer src="bridge.js"></script>
     <script defer src="terrain.js"></script>
+    <script defer src="promenade.js"></script>
     <script defer src="riverside.js"></script>
+    <script defer src="yasuda.js"></script>
+    <script defer src="sword-museum.js"></script>
     <script defer src="regions.js"></script>
     <script defer src="museum.js"></script>
+    <script defer src="kokugikan.js"></script>
     <script defer src="facades.js"></script>
     <script defer src="street-batches.js"></script>
     <script defer src="streets.js"></script>
@@ -44,6 +48,7 @@
     <script defer src="taxi.js"></script>
     <script defer src="motorcycles.js"></script>
     <script defer src="scooter.js"></script>
+    <script defer src="bicycle.js"></script>
     <script defer src="garage.js"></script>
     <script defer src="damage.js"></script>
     <script defer src="peko.js"></script>
@@ -160,7 +165,7 @@
         <div id="reward" hidden><span data-t="reward"></span><b></b></div>
         <div id="mission"></div>
       </div>
-      <div id="speed" class="glass" hidden><b>0</b> km/h</div>
+      <div id="speed" class="glass" hidden><b>0</b><span id="speed-unit">km/h</span></div>
       <div id="status" class="glass" role="status" hidden></div>
       <div id="touch">
         <button data-key="ArrowLeft" data-tip="left">◀</button>
@@ -231,6 +236,7 @@
       <form method="dialog">
         <h2 data-t="mapTitle"></h2>
         <button id="eats" type="button" data-tip="rideScooter"><i data-icon="courier"></i><span data-t="courier"></span></button>
+        <button id="cycle" type="button" data-tip="rideBicycle"><i data-icon="bicycle"></i><span data-t="bicycle"></span></button>
         <button id="tesla" type="button"><i data-icon="car"></i>Tesla</button>
         <button id="rank" type="button"><i data-icon="taxi"></i><span data-t="rank"></span></button>
         <button data-tip="close">×</button>
@@ -348,6 +354,7 @@
       <p data-t="tips"></p>
       <p data-t="savedHelp"></p>
       <p data-t="fareHelp"></p>
+      <p data-t="cycleHelp"></p>
       <p data-t="courierHelp"></p>
       <p data-t="garageHelp"></p>
       <p data-t="chaseHelp"></p>

@@ -18,6 +18,12 @@ Tokyo.lamps = (scene, camera, uniforms) => {
   };
   for (const s of Tokyo.stores) {
     if (!s.front) continue;
+    if (s.model === 'kojiro') {
+      // The canopy lights the raised letters separately from the glass.
+      add(offset(s.front, s.normal, 0.48, -1.4), 2.7, 0xffd499, 0.95, 5, s);
+      add(offset(s.front, s.normal, 0.67, 0.25), 2.09, 0xffbd7a, 2.3, 7, s);
+      continue;
+    }
     if (s.model === 'basudev') {
       // Convert the annex's local +Z yaw to a street bearing facing out.
       for (const [u, tint] of Tokyo.basudevSpots)

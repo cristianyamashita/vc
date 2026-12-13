@@ -6,7 +6,7 @@ Tokyo.network = (() => {
   const nodes = [],
     edges = [],
     corners = new Grid(2);
-  const points = district.guide.map(([x, z]) => ({ x: x / 10, z: z / 10 }));
+  const points = district.guide.map(([x, z]) => Tokyo.roadNode({ x: x / 10, z: z / 10 }));
   const vertices = points.map((p) => {
     // Adjacent vector tiles round the same junction slightly differently.
     const existing = corners.at(p).find((n) => distance(p, n) < 1);

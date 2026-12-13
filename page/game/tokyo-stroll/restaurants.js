@@ -4,6 +4,7 @@ Tokyo.restaurants = (() => {
   // Pattern, lettering, fascia, lettering colour, symbol, menu, canopy.
   const brands = [
     [/^Pepper Lunch/i, 'Pepper Lunch', '#11573d', '#fffbea', 'pepper', 'grill', 0xc12f23],
+    [/^焼肉ライク$/, 'YAKINIKU LIKE', '#231f1f', '#fffbee', '焼肉', 'grill', 0xb5221a],
     [/^松屋$/, '松屋', '#ffcf16', '#18386e', 'matsuya', 'rice', 0x234583],
     [/^吉野家/, '吉野家', '#ff8b14', '#171313', 'yoshinoya', 'rice', 0x25221d],
     [/^すき家/, 'すき家', '#be1724', '#fffdf5', 'SUKIYA', 'rice', 0xb01924],

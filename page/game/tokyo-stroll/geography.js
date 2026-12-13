@@ -29,8 +29,13 @@ const Tokyo = (() => {
     for (let j = 0; j < r.length; j += 2) result.push({ x: r[j] / 10, z: r[j + 1] / 10 });
     return result;
   };
-  const border = district.limit - 42,
+  const west = district.west + 42,
+    north = district.north + 42,
+    south = district.south - 42,
     east = district.east - 42;
+  function inBounds(p, margin = 0) {
+    return p.x >= west + margin && p.x <= east - margin && p.z >= north + margin && p.z <= south - margin;
+  }
   function bounds(poly) {
     let left = Infinity,
       right = -Infinity,
@@ -102,6 +107,22 @@ const Tokyo = (() => {
   blocks.forEach((b) => curbs.add(b, b));
   water.forEach((b) => walls.add(b, b, 2));
   const houses = district.buildings.map(([height, coords, surveyed, use, address, model], id) => {
+    // Set the north facade of the unlabelled canal-side block back
+    // behind the westbound Shuto shoulder in Midori.
+    if (coords[0] === 6645 && coords[1] === 11333)
+      coords = [6652, 11418, 6787, 11407, ...coords.slice(4)];
+    // Keep the rooflines of the narrow service blocks clear of the decks.
+    if (coords[0] === 12493 && coords[1] === 11105)
+      coords = [...coords.slice(0, 4), 12598, 11136, 12496, 11144];
+    if (coords[0] === 13790 && coords[1] === 10638)
+      coords = [...coords.slice(0, 4), 13965, 10767, 13796, 10775];
+    if (coords[0] === 14388 && coords[1] === 10695)
+      coords = [...coords.slice(0, 4), 14496, 10787, 14394, 10793];
+    if (coords[0] === -5000 && coords[1] === -1666)
+      coords = [...coords.slice(0, -2), -4972, -1758];
+    // The survey traces the deck. The shops below its south edge are
+    // recessed behind the pier line, facing the station shopping street.
+    if (model === 'station') coords = [...coords.slice(0, 6), -6770, 8192, -8807, 8009, ...coords.slice(10)];
     const shape = area([coords]);
     // The tower and East Tower rise separately from the retail podium.
     if (model === 'solamachi') {
@@ -119,7 +140,7 @@ const Tokyo = (() => {
     const house = { ...shape, id, h: fallback ? floors * 3.12 + 0.55 : height, floors, use, address, model };
     // The museum's survey polygon describes the roof. Its walkable deck,
     // stairways and load-bearing cores supply their own ground geometry.
-    if (model !== 'museum' && model !== 'museumPlaza') walls.add(house, house, 2);
+    if (model !== 'museum' && model !== 'museumPlaza' && !model?.startsWith('sumo')) walls.add(house, house, 2);
     return house;
   });
   const arena = { x: -769, z: 675.5 };
@@ -275,20 +296,24 @@ const Tokyo = (() => {
     return walls
       .at(p)
       .some(
-        (b) => b.id !== shop.building && b.h && contains(b, p) && Tokyo.terrain.staticHeight(p, b.h) > p.y,
+        (b) =>
+          b.id !== shop.building &&
+          b.h &&
+          contains(b, p, p.y < 4 ? b.groundRing || b.ring : b.ring) &&
+          Tokyo.terrain.staticHeight(p, b.roofAt?.(p) ?? b.h) > p.y,
       );
   }
   // The drone can clear a roof or cross water, even where walking is blocked.
   function roof(p) {
     let y = Tokyo.terrain.ground(p, true);
     for (const b of walls.at(p))
-      if (b.h && contains(b, p)) y = Math.max(y, Tokyo.terrain.staticHeight(p, b.h));
+      if (b.h && contains(b, p)) y = Math.max(y, Tokyo.terrain.staticHeight(p, b.roofAt?.(p) ?? b.h));
     const r = distance(p, tower);
     if (r < 33) y = Math.max(y, r < 6 ? 634 : r < 11 ? 501 : r < 23 ? 457 : 350);
     return y;
   }
   function blocked(p, radius = 0.26) {
-    if (p.x < -border || p.x > east || Math.abs(p.z) > border) return true;
+    if (!inBounds(p)) return true;
     for (const b of walls.at(p)) {
       if (p.x < b.left - radius || p.x > b.right + radius || p.z < b.top - radius || p.z > b.bottom + radius)
         continue;
@@ -300,8 +325,17 @@ const Tokyo = (() => {
     }
     return false;
   }
+  // Centre the westbound lane between the surveyed kerbs at Ryogoku.
+  // Keep the navigation nodes and the side-street endpoints coincident.
+  function roadNode(p) {
+    if (p.x >= -879 && p.x <= -654.5) {
+      const z = 807.8 + (p.x + 879) * 0.089;
+      if (Math.abs(p.z - z) < 1.1) return { x: p.x, z };
+    }
+    return p;
+  }
   function path(coords, w = 0, one = 0) {
-    const points = decode(coords),
+    const points = w ? decode(coords).map(roadNode) : decode(coords),
       segs = [];
     let length = 0;
     for (let i = 1; i < points.length; i++) {
@@ -316,7 +350,10 @@ const Tokyo = (() => {
     }
     return { points, segs, length, w, one };
   }
-  const routes = district.roads.map(([w, o, r]) => path(r, w, o));
+  const routes = district.roads.map(([w, o, r]) => {
+    const stationStreet = o && r[0] === -6487 && r[1] === 8407;
+    return path(r, stationStreet ? 5.8 : w, o);
+  });
   const paths = district.walks.map((p) => path(p));
   const rails = district.tracks.map((p) => path(p));
   const highway = district.highway.map((p) => path(p));
@@ -361,8 +398,11 @@ const Tokyo = (() => {
     bearing,
     delta,
     offset,
-    border,
+    west,
+    north,
+    south,
     east,
+    inBounds,
     bounds,
     inside,
     segmentDistance,
@@ -376,6 +416,7 @@ const Tokyo = (() => {
     neighbourhood,
     street,
     routes,
+    roadNode,
     paths,
     path,
     rails,

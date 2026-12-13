@@ -14,6 +14,7 @@ Tokyo.signposts = (paint, put, posts, crossings) => {
           if (
             bridge.near(p) ||
             bridge.riverfront(p) ||
+            Tokyo.doaiSite.driveway(p) ||
             !walkable(p, 0.49) ||
             posts.at(p).some((q) => distance(p, q) < 1.55)
           )

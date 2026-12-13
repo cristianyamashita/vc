@@ -2,12 +2,15 @@
 // axle spacing of each model, including the taxi's smaller wheels.
 // Forward speed (m/s), engine thrust, lateral grip, service brake and sound.
 Tokyo.carTune = {
-  sedan: { speed: 24, thrust: 5, corner: 12.6, brake: 15, pitch: 0.97, bass: 0.07 },
-  sport: { speed: 32, thrust: 7.5, corner: 14.2, brake: 17.5, pitch: 1.18, bass: 0.19 },
-  suv: { speed: 23, thrust: 4.7, corner: 10.9, brake: 14.4, pitch: 0.73, bass: 0.17 },
-  taxi: { speed: 22, thrust: 4.25, corner: 11.8, brake: 14.8, pitch: 0.87, bass: 0.04 },
-  tesla: { speed: 34, thrust: 9.3, corner: 13.8, brake: 18, pitch: 1, bass: 0 },
+  sedan: { speed: 220 / 3.6, thrust: 5, corner: 12.6, brake: 15, pitch: 0.97, bass: 0.07 },
+  sport: { speed: 240 / 3.6, thrust: 7.5, corner: 14.2, brake: 17.5, pitch: 1.18, bass: 0.19 },
+  suv: { speed: 200 / 3.6, thrust: 4.7, corner: 10.9, brake: 14.4, pitch: 0.73, bass: 0.17 },
+  taxi: { speed: 180 / 3.6, thrust: 4.25, corner: 11.8, brake: 14.8, pitch: 0.87, bass: 0.04 },
+  tesla: { speed: 250 / 3.6, thrust: 9.3, corner: 13.8, brake: 18, pitch: 1, bass: 0 },
 };
+// Mode 1 is a governor. Keep the same gearing and drag curve in both modes.
+Tokyo.carLimit = (car, slow) => (slow ? 80 / 3.6 : Tokyo.carTune[car.type].speed);
+Tokyo.twoWheels = (c) => c?.type === 'scooter' || c?.type === 'bicycle';
 Tokyo.driving = (uniforms) => {
   const { T, Batch, clamp, delta, PI, offset, cos } = Tokyo;
   const approach = (a, b, step) => a + clamp(b - a, -step, step);
@@ -84,7 +87,7 @@ Tokyo.driving = (uniforms) => {
       if (c.type !== 'scooter') for (const w of c.wheels) w.position.y = c.radius;
       return;
     }
-    if (c.type === 'scooter') {
+    if (Tokyo.twoWheels(c)) {
       const a = offset(c, c.angle, -c.wheelbase / 2),
         b = offset(c, c.angle, c.wheelbase / 2);
       const backCurb = Tokyo.floor(a),
@@ -127,6 +130,12 @@ Tokyo.driving = (uniforms) => {
     }
   }
   function animate(c, dt = 0, speed = 0, accel = 0, brake = false, signal = 0) {
+    if (c.type === 'bicycle') {
+      c.steer = 0;
+      c.body.rotation.x = -0.065;
+      c.pose(c, false);
+      return;
+    }
     if (c.damage > 0.7) Tokyo.damage.smoke(c, uniforms.clock.value, Math.abs(speed));
     if (c.type === 'scooter')
       return Tokyo.rideScooter(c, dt, speed, accel, brake, signal, uniforms.clock.value);
@@ -250,26 +259,30 @@ Tokyo.driving = (uniforms) => {
     const reverse = bike ? 1.45 : 6.5;
     const tune = bike ? c.spec : Tokyo.carTune[c.type];
     const slow = !bike && p.slow;
-    const torque = (bike ? tune.torque : tune.thrust * (slow ? 0.55 : 1)) * power;
-    const limit = drive < 0 ? reverse * Math.sqrt(power) : (slow ? 12.5 : tune.speed) * power;
+    const torque = (bike ? tune.torque : tune.thrust * (slow ? 0.65 : 1)) * power;
+    const limit = drive < 0 ? reverse * Math.sqrt(power) : (bike ? tune.speed : Tokyo.carLimit(c, slow)) * power;
+    const reducing = old > limit && drive >= 0;
     // Stop before selecting reverse. Releasing the accelerator gives a much
     // gentler deceleration than pressing the service brake.
     if (drive * old < 0) c.shift = drive < 0 ? 0.34 : 0.12;
     else c.shift = Math.max(0, c.shift - dt);
-    c.throttle = approach(c.throttle, braking || c.shift ? 0 : drive, dt * (drive ? 4.6 : 8));
+    c.throttle = approach(c.throttle, braking || reducing || c.shift ? 0 : drive, dt * (drive ? 4.6 : 8));
     if (braking) {
       c.throttle = 0;
       p.speed = approach(old, 0, dt * tune.brake * (brakeDrift ? 0.55 : brake ? 1.16 : 1) * traction);
-    } else if (old > limit && drive >= 0) {
+    } else if (reducing) {
       // Ease down to a lower mode or a damaged engine's new speed limit.
       p.speed = approach(old, limit, dt * 5.4 * traction);
     } else if (drive && !c.shift && !misfire) {
       const push = drive < 0 ? 3.75 * power : torque;
-      p.speed = old + dt * c.throttle * push * (1 - 0.75 * (v / limit) ** 2) * Math.sqrt(traction);
+      const top = slow && drive > 0 ? tune.speed * power : limit;
+      p.speed = old + dt * c.throttle * push * (1 - 0.75 * (v / top) ** 2) * Math.sqrt(traction);
       p.speed = clamp(p.speed, -reverse, limit);
     } else {
       const coast = c.type === 'tesla' ? 2.95 : slow ? 1.82 : 1.36;
-      p.speed = approach(old, 0, dt * (coast + 0.004 * v * v));
+      // Coasting at motorway speeds should remain gentler than braking.
+      const drag = (bike ? 0.004 : 0.0008) * v * v;
+      p.speed = approach(old, 0, dt * (coast + drag));
     }
     // Gravity along the wheelbase. Keep parked vehicles still and do not
     // let a kerb step act as a hill or override the service brake.
@@ -407,6 +420,15 @@ Tokyo.drivers = (driving, cars, player, sameLevel, random, patrols = []) => {
     if (multi && Math.abs(turn) < 0.25 && current.path.one === path.one &&
         current.lateral !== lane(current.path, current.dir)) next.lateral = inner;
     if (!obstructed(next, path.length + 3)) return true;
+    // A single broad lane has space to ease around a taxi at the kerb.
+    // Resume the centre line on the next block.
+    if (path.one && path.w === 5.8) {
+      for (const shift of [1.22, -1.22]) {
+        next.lateral = shift;
+        if (!obstructed(next, path.length + 3)) return true;
+      }
+      return false;
+    }
     if (!multi) return false;
     next.lateral = next.lateral === inner ? lateral : inner;
     if (!obstructed(next, path.length + 3)) return true;

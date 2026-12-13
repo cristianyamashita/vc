@@ -68,6 +68,24 @@ try {
   await page.waitForFunction(
     () => parseInt(document.getElementById('range').textContent) > 1500 && !!Tokyo.brastel,
   );
+  // Both wings should be accessible from above, with the small balcony
+  // between the garden and the upper roof. Sample in the survey's local axes.
+  await page.waitForFunction(() => !!scene.getObjectByName('Brastel'));
+  const levels = await page.evaluate(() => {
+    const { ring } = Tokyo.houses.find((h) => h.model === 'brastel');
+    const level = (s, t) => {
+      const coord = (k) => ring[0][k] + s * (ring[3][k] - ring[0][k]) + t * (ring[1][k] - ring[0][k]);
+      return Tokyo.roof({ x: coord('x'), z: coord('z') });
+    };
+    return {
+      gardens: [level(0.2, 0.42), level(0.8, 0.42)],
+      balcony: level(0.73, 0.24),
+      roof: level(0.5, 0.78),
+      sign: level(0.5, 0.24),
+    };
+  });
+  assert(levels.gardens.every((h) => h > 26 && h < levels.balcony - 2));
+  assert(levels.balcony < levels.roof && levels.roof < levels.sign && levels.sign > 37);
   await page.click('#drone-home');
   await page.waitForFunction(() => f.returning);
   await page.waitForFunction(() => f.docking > 0);

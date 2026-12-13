@@ -1358,7 +1358,9 @@ main > #wallet { top: 14px; right: 14px; }
 @media(max-width: 550px) {
   #atlas h2, #atlas form > button > i, #drive-modes kbd { display: none; }
   #atlas > form { gap: 4px; }
-  #tesla, #rank, #eats { padding: 0 4px; font-size: 11px; }
+  #cycle span { display: none; }
+  #cycle i { display: inline-flex; }
+  #tesla, #rank, #eats, #cycle { padding: 0 4px; font-size: 11px; }
 }
 
 #hacked { pointer-events:auto; width:100%; margin-top:4px; padding:0 5px; font-size:12px; }

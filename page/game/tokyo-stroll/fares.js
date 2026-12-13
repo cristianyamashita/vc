@@ -280,6 +280,7 @@ Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended
     set(spot, key);
   }
   function begin(saved) {
+    if (player.car.type === 'bicycle') return;
     const valid = (p) => p && Number.isFinite(p.x) && Number.isFinite(p.z) && !Tokyo.blocked(p);
     const taxi = player.car.type === 'taxi';
     const validStop = (s) => valid(s) && valid(s.parking) && Number.isFinite(s.angle);

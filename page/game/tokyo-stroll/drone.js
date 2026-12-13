@@ -100,7 +100,7 @@ Tokyo.drone = (scene, player, hero) => {
     velocity.set(0, 0, 0);
   }
   function inside(p) {
-    return p.x >= -Tokyo.border && p.x <= Tokyo.east && Math.abs(p.z) <= Tokyo.border;
+    return Tokyo.inBounds(p);
   }
   function store() {
     if (model) model.visible = false;

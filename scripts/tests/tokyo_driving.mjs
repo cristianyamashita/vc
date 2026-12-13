@@ -28,8 +28,10 @@ try {
   assert.deepEqual(await page.evaluate(() => [life.player.car.type, life.pilot.active]), ['tesla', false]);
   await key('1');
   assert.equal(await page.evaluate(() => life.player.slow), true);
+  assert.equal(await page.textContent('#speed-unit'), '/ 80 km/h');
   await key('2');
   assert.equal(await page.evaluate(() => life.player.slow), false);
+  assert.equal(await page.textContent('#speed-unit'), '/ 250 km/h');
   await page.click('#pilot');
   await page.locator('#plan').click({ position: { x: 276, y: 370 } });
   await page.waitForFunction(() => life.pilot.active && life.pilot.destination.key === 'custom');
@@ -121,13 +123,20 @@ try {
     const rightBrake = brakeSlide(1, 18, true);
     if (brakeSlide(1, 7)[1] || brakeSlide(-1, -4)[1] || brakeSlide(0, 18)[1])
       throw Error('Drift at low speed, in reverse or braking straight');
-    function speed(slow) {
-      const p = reset(car);
-      p.slow = slow;
-      for (let i = 0; i < 600; i++) run(p, { drive: 1 });
-      return p.speed;
+    // Drive the actual five models on a level, unobstructed course.
+    const limits = {};
+    for (const type of Object.keys(Tokyo.carTune)) {
+      const vehicle = life.cars.find((c) => c.type === type);
+      Tokyo.damage.reset(vehicle);
+      const p = reset(vehicle);
+      const accelerate = (slow, seconds) => {
+        p.slow = slow;
+        for (let i = 0; i < seconds * 60; i++) run(p, { drive: 1, steering: 0 });
+        return +(p.speed * 3.6).toFixed(3);
+      };
+      limits[type] = [accelerate(true, 15), accelerate(false, 25), accelerate(true, 12)];
     }
-    return { bikes, leftBrake, rightBrake, left: slide(-1), right: slide(1), slow: speed(true), fast: speed(false) };
+    return { bikes, leftBrake, rightBrake, left: slide(-1), right: slide(1), limits };
   });
   console.table(result.bikes);
   let last = Infinity;
@@ -136,7 +145,13 @@ try {
     assert(b.dry < last && b.dry < b.wet && b.wet < b.snow);
     last = b.dry;
   }
-  assert(result.slow <= 12.5 && result.fast > result.slow * 1.5);
+  assert.deepEqual(result.limits, {
+    taxi: [80, 180, 80],
+    suv: [80, 200, 80],
+    sedan: [80, 220, 80],
+    sport: [80, 240, 80],
+    tesla: [80, 250, 80],
+  });
   for (const [angle, slip, end] of [result.left, result.right, result.leftBrake, result.rightBrake]) {
     assert(angle * slip > 0 && Math.abs(slip) > 0.3 && end === 0);
   }

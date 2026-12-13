@@ -295,6 +295,130 @@ try {
         return car?.children.length;
       });
       assert.equal(train, 10);
+      await page.waitForFunction(
+        () => Tokyo.shopSigns.some((mesh) => mesh.userData.shop === Tokyo.stationStreet.kojiro),
+        null,
+        { timeout: 3500 },
+      );
+      await page.evaluate(() => {
+        const { point, racks } = Tokyo.stationStreet;
+        for (let u = 0; u <= 222; u += 0.25) {
+          for (const v of [3.7, 12.75])
+            if (!Tokyo.walkable(point(u, v), 0.32)) throw Error('Obstructed Ryogoku sidewalk at ' + u + ', ' + v);
+          const lane = point(u, 8.5);
+          if (Tokyo.floor(lane) || !Tokyo.walkable(lane, 1.3)) throw Error('Blocked Sobu frontage road');
+        }
+        const { kojiro } = Tokyo.stationStreet;
+        for (let d = 0.5; d < 2.5; d += 0.15) {
+          if (!Tokyo.walkable(Tokyo.offset(kojiro.front, kojiro.normal, d), 0.32))
+            throw Error('Blocked Kojirō entrance');
+        }
+        for (const rack of racks)
+          for (const d of [-0.86, 0, 0.86]) {
+            const p = Tokyo.offset(rack, rack.angle, d);
+            if (!Tokyo.floor(p) || !Tokyo.walkable(p, 0.22)) throw Error('Invalid station bicycle parking');
+          }
+        for (const name of ['焼肉ライク', 'てんや', 'Pepper Lunch', '松屋']) {
+          const shop = Tokyo.stores.find(s => s.name === name && s.front && Tokyo.distance(s.front, point(90,2)) < 102);
+          if (!shop || !Tokyo.walkable(Tokyo.offset(shop.front, shop.normal, 1.5), 0.35))
+            throw Error('Missing or obstructed entrance ' + name);
+        }
+      });
+    }
+    if (names[i] === 'Kokugikan') {
+      await page.evaluate(() => {
+        const { point } = Tokyo.kokugikan;
+        for (let v = 120; v >= 65; v -= 0.25)
+          if (!Tokyo.walkable(point(0, v))) throw Error('Blocked Kokugikan gate');
+        for (let u = -51; u <= 51; u += 0.25) {
+          const p = point(u, 83);
+          if (!Tokyo.walkable(p) || Tokyo.floor(p) > 0.16) throw Error('Broken inner court');
+          let edge = 85;
+          while (edge < 125 && Tokyo.floor(point(u, edge))) edge += 0.1;
+          for (let d = 3; d <= 6; d += 0.5)
+            if (!Tokyo.walkable(point(u, edge - d))) throw Error('Blocked outer pavement');
+        }
+        for (const u of [-42, 42]) {
+          let previous = 0;
+          for (let v = 83; v >= 60; v -= 0.2) {
+            const p = point(u, v);
+            const y = Tokyo.floor(p);
+            if (!Tokyo.walkable(p) || y < previous || y > previous + 0.18 || Tokyo.museum.onDeck(p))
+              throw Error('Broken Kokugikan steps');
+            previous = y;
+          }
+          if (previous < 6) throw Error('No access to the upper terrace');
+        }
+        for (const [u, v] of [[28, 100.5], [-42, 87.86], [36, 108]])
+          if (Tokyo.walkable(point(u, v))) throw Error('Missing tower or fence collision');
+
+        // West exit: both arms of the canopy are walkable up to the ticket gates.
+        const west = Tokyo.ryogoku.point;
+        for (let u = -19; u < 17; u += 0.25)
+          if (!Tokyo.walkable(west(u, 3.61), 0.33)) throw Error('Blocked Edo Noren pavement');
+        for (let v = -2.8; v < 27; v += 0.25)
+          if (!Tokyo.walkable(west(17, v), 0.33)) throw Error('Blocked station approach');
+        const cab = Tokyo.ryogoku.taxis[1];
+        for (let d = 0; d <= 30; d += 0.25) {
+          const p = Tokyo.offset(cab, cab.angle, d);
+          if (!Tokyo.walkable(p, 1) || Tokyo.floor(p) > 0.15) throw Error('Blocked station taxi lane');
+        }
+        for (const [u, v] of [[14.95, 12.7], [9.2, -4.14], [7.5, 18.1]])
+          if (Tokyo.walkable(west(u, v))) throw Error('Missing station collision');
+        for (const [u, v, height] of [[-9, -3, 13], [0, 3, 4.69], [17, 14, 5.36]])
+          if (Math.abs(Tokyo.roof(west(u, v)) - height) > 0.1) throw Error('Incorrect west exit roof');
+
+        // Dōai hospital. The open forecourt replaces a block in the survey.
+        const hospital = Tokyo.doaiSite.point;
+        for (let v = -10; v <= 26; v += 0.25) {
+          if (!Tokyo.walkable(hospital(42.5, v), 0.48)) throw Error('Blocked hospital walkway');
+          for (const u of [27.72, 32.28]) {
+            const p = hospital(u, v);
+            if (!Tokyo.walkable(p, 1.07) || Tokyo.floor(p) > 0.15) throw Error('Blocked hospital driveway');
+          }
+        }
+        for (let v = -70; v <= 17; v += 0.25) {
+          if (Tokyo.walkable(hospital(-0.78, v))) throw Error('Missing hospital wall');
+          if (!Tokyo.walkable(hospital(-1.63, v), 0.33)) throw Error('Blocked hospital side pavement');
+        }
+        for (const u of [4, 25, 35, 40, 46, 64])
+          if (Tokyo.walkable(hospital(u, 17))) throw Error('Missing hospital fence');
+        for (const [u, v, h] of [
+          [43, -5, 4.6],
+          [20, -20, 22.5],
+          [70, -18, 49.9],
+          [17, -64, 30.4],
+        ])
+          if (Math.abs(Tokyo.roof(hospital(u, v)) - h) > 0.1) throw Error('Incorrect hospital roof');
+
+        // The DoCoMo rooftop is lower than the offset oval tower.
+        const tower = Tokyo.roof({ x: -563.4, z: 559.7 });
+        const deck = Tokyo.roof({ x: -579, z: 543 });
+        const plant = Tokyo.roof({ x: -573.4, z: 522.7 });
+        if (Math.abs(tower - 156.2) > 0.1 || Math.abs(deck - 129.92) > 0.1 || Math.abs(plant - 135.84) > 0.1)
+          throw Error('Incorrect DoCoMo roof levels');
+        const museum = Tokyo.swordMuseum.point;
+        // Both driveways lead under the canopy, which is solid only at roof height.
+        for (const s of [-1, 1]) {
+          for (let x = 16; x >= 0; x -= 0.25) {
+            const p = museum(s * x, 10.5 + Math.max(0, x - 9) * 0.65);
+            if (!Tokyo.walkable(p, 0.33)) throw Error('Blocked Sword Museum approach');
+          }
+        }
+        if (!Tokyo.walkable(museum(0, 7)) || Tokyo.walkable(museum(0, 6)) || Tokyo.walkable(museum(0, 21)))
+          throw Error('Incorrect museum entrance or planter collision');
+        const canopy = Tokyo.roof(museum(0, 10));
+        if (canopy < 5 || canopy > 5.5 || Tokyo.roof(museum(0, -6.5)) < 15)
+          throw Error('Incorrect Sword Museum drone clearance');
+        const garden = Tokyo.yasuda.point;
+        for (let v = -65; v < 70; v += 0.5) {
+          if (!Tokyo.walkable(garden(-58.2, v))) throw Error('Blocked Yasuda pavement');
+          if (v < -20 && !Tokyo.walkable(garden(-56, v))) throw Error('Sword Museum frontage enclosed');
+          if (v >= -19 && v <= 69 && Tokyo.walkable(garden(-56, v))) throw Error('Missing Yasuda wall');
+        }
+        for (const [u, v] of [[-55, 70.5], [55.7, -66.1]])
+          if (!Tokyo.walkable(garden(u, v))) throw Error('Blocked garden entrance');
+      });
     }
     if (i === 10) {
       const museum = await page.evaluate(() => {
@@ -336,12 +460,12 @@ try {
     await key('f');
     await page.waitForSelector('#speed', { state: 'hidden' });
   }
-  // Screen/world transforms include the extension to the east. A river
+  // Screen/world transforms include all four asymmetric bounds. A river
   // click or a building click must put the player on an accessible bank.
   const jump = async (x, z, limit) => {
     await key('m');
     const box = await page.locator('#plan').boundingBox();
-    await page.mouse.click(box.x + ((x + 1170) * box.width) / 2700, box.y + ((z + 1350) * box.height) / 2700);
+    await page.mouse.click(box.x + ((x + 1670) * box.width) / 3200, box.y + ((z + 1350) * box.height) / 3200);
     await page.waitForSelector('#atlas', { state: 'hidden', timeout: 3000 });
     await page.waitForFunction(
       ([x, z, limit]) => {
@@ -353,6 +477,16 @@ try {
     );
   };
   await jump(1425, 818, 1);
+  for (const [x, z] of [[-1530, -80], [320, 1500], [-1520, 1480]]) {
+    await jump(x, z, 18);
+    await checkReload();
+    assert(await page.evaluate(() => {
+      const p = Mercer.street.children.find((o) => o.name === 'pedestrian').position;
+      const gps = Tokyo.navigation();
+      gps.target(Tokyo.arena);
+      return Tokyo.inBounds(p) && gps.from(p)?.length > 500;
+    }));
+  }
   await jump(-849, 390, 85);
   await jump(-3, -422, 14);
   await checkReload();
@@ -468,18 +602,38 @@ try {
     'basudev',
     'brastel',
     'castalia',
+    'doai',
+    'doaiEmergency',
+    'doaiLink',
+    'doaiLobby',
+    'doaiPassage',
+    'doaiPlant',
+    'doaiShop',
+    'doaiTower',
+    'doaiWall',
+    'docomo',
     'hall',
     'kokugikan',
     'memorial',
     'museum',
     'museumPlaza',
     'noren',
+    'norenCanopy',
+    'norenSoba',
     'olinas',
     'olinasCore',
     'olinasNorth',
     'olinasOffice',
+    'sobuClinic',
+    'sobuHotel',
     'solamachi',
     'station',
+    'sumoEntry',
+    'sumoGallery',
+    'sumoGallery',
+    'sumoGate',
+    'sumoLift',
+    'swordMuseum',
   ]);
   assert.equal(coverage.upper, undefined);
   await key('m');
@@ -555,6 +709,12 @@ try {
   assert(await page.isDisabled('#directions-shop'));
   await page.selectOption('#category', 'dining');
   assert(Number(await page.textContent('#count')) > 0);
+  for (const q of ['ラーメン・餃子・定食 小次郎 両国店', 'kojiro ryogoku 3-25-6', '白井ビル']) {
+    await page.fill('#query', q);
+    assert.equal(await page.textContent('#count'), '1');
+    assert.match(await page.textContent('#results small'), /Ryōgoku 3-25-6/);
+    assert(await page.isEnabled('#visit'));
+  }
   await page.fill('#query', '');
   await page.locator('#query').pressSequentially('marugame');
   assert(await page.isVisible('#atlas'));

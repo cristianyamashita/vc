@@ -197,7 +197,7 @@
       canvas.focus();
     };
     function driveMode(slow) {
-      if (!p.car || p.car.type === 'scooter') return;
+      if (!p.car || Tokyo.twoWheels(p.car)) return;
       if (slow) life.pilot.hacked = false;
       p.slow = slow;
       hud();
@@ -206,7 +206,7 @@
     $('slow').onclick = () => driveMode(true);
     $('fast').onclick = () => driveMode(false);
     function ramp() {
-      if (!p.car || life.fares.busy || drone.active) return;
+      if (!p.car || p.car.type === 'bicycle' || life.fares.busy || drone.active) return;
       if (p.express) Tokyo.express.toggle(p);
       else {
         const r = Tokyo.express.gate(p);
@@ -312,7 +312,7 @@
       );
       const car = p.car;
       if (
-        car?.g.visible &&
+        car?.g.visible && car.type !== 'bicycle' &&
         pointer.intersectObject(car.g).some(({ object }) => {
           if (!object.isMesh) return false;
           for (let node = object; node; node = node.parent) if (!node.visible) return false;
@@ -362,11 +362,12 @@
         $('range').textContent = Math.round(Tokyo.distance(drone, p)) + ' m';
         $('nadir').setAttribute('aria-pressed', String(drone.pitch < -1.56));
       }
-      $('action').classList.toggle('riding', action === 'dismount' && first);
+      $('action').classList.toggle('riding', (action === 'dismount' || action === 'parkBicycle') && first);
       $('action').hidden = !action;
       if (action) {
         $('action').querySelector('span').textContent = t(action);
-        const symbol = action === 'rideScooter' || action === 'dismount' ? 'courier' : 'car';
+        const symbol = action === 'rideBicycle' || action === 'parkBicycle' ? 'bicycle'
+          : action === 'rideScooter' || action === 'dismount' ? 'courier' : 'car';
         const glyph = $('action').querySelector('i');
         if (glyph.dataset.icon !== symbol) {
           glyph.dataset.icon = symbol;
@@ -375,10 +376,16 @@
       }
       $('speed').hidden = !p.car;
       $('speed').querySelector('b').textContent = Math.round(Math.abs(p.speed) * 3.6);
+      if (p.car) {
+        $('speed-unit').textContent = Tokyo.twoWheels(p.car)
+          ? 'km/h'
+          : '/ ' + Math.round(Tokyo.carLimit(p.car, p.slow) * 3.6) + ' km/h';
+      }
       const { fares, pursuit } = life;
       $('action').disabled = fares.busy;
       $('dashboard').hidden = !p.car && !pursuit.wanted;
-      $('condition').hidden = !p.car;
+      const cycling = p.car?.type === 'bicycle';
+      $('condition').hidden = !p.car || cycling;
       const delivery = fares.phase === 'deliver';
       const food = fares.phase === 'collect' || fares.phase === 'serve';
       const detour = map.manualRoute || (life.pilot.active && life.pilot.destination !== fares.target);
@@ -396,7 +403,7 @@
       $('garage-open').hidden = p.car?.type !== 'scooter';
       const road = p.express && Tokyo.express.tracks[p.express.id];
       const exit = road && Tokyo.express.exitFor(p.express);
-      const entry = !road && p.car && Tokyo.express.gate(p);
+      const entry = !road && p.car && !cycling && Tokyo.express.gate(p);
       $('ramp').hidden = drone.active || !(entry || (exit && !exit.extra && road !== exit));
       if (!$('ramp').hidden) {
         $('ramp').setAttribute('aria-pressed', String(!!p.express?.take));
@@ -404,7 +411,7 @@
           ? t('enterRamp') + ' ' + Tokyo.express.label(entry.road.name)
           : t(p.express.take ? 'stayRamp' : 'exitRamp') + ' ' + Tokyo.express.label(exit.name);
       }
-      $('drive-modes').hidden = !p.car || p.car.type === 'scooter';
+      $('drive-modes').hidden = !p.car || Tokyo.twoWheels(p.car);
       $('hacked').hidden = $('pilot').hidden = p.car?.type !== 'tesla';
       $('hacked').setAttribute('aria-pressed', String(life.pilot.hacked));
       if (!$('drive-modes').hidden) {
@@ -418,6 +425,7 @@
       if (p.car || pursuit.wanted) {
         const mode = pursuit.wanted
           ? 'fugitive'
+          : cycling ? 'bicycle'
           : p.car?.type === 'scooter'
             ? 'courier'
             : p.car?.type === 'taxi'
@@ -432,7 +440,7 @@
         $('garage-open').querySelector('span').textContent = p.car?.spec?.name || t('garage');
         $('score').hidden = mode !== 'fugitive';
         if (mode === 'fugitive') $('score').textContent = '★'.repeat(pursuit.wanted) + '☆'.repeat(3 - pursuit.wanted);
-        if (p.car) {
+        if (p.car && !cycling) {
           const health = Tokyo.damage.health(p.car);
           $('health').value = health;
           $('percent').textContent = health + '%';
@@ -446,13 +454,13 @@
               '%',
           );
         }
-        let mission = mode !== 'fugitive' ? fares.hint : pursuit.hint;
+        let mission = mode === 'bicycle' ? t('pedal') : mode !== 'fugitive' ? fares.hint : pursuit.hint;
         if (delivery && !pursuit.wanted) mission = t('parkCar');
         if (detour && !pursuit.wanted) mission = t(map.manualRoute ? 'manual' : 'traceAuto');
         $('mission').textContent = road ? Tokyo.express.label((road.road || road).name) : mission;
       }
       const focus = drone.active ? drone : p;
-      const nearEdge = focus.x > Tokyo.east - 4 || Math.max(-focus.x, Math.abs(focus.z)) > Tokyo.border - 4;
+      const nearEdge = !focus.express && !Tokyo.inBounds(focus, 4);
       if (nearEdge && !edge) toast('edge');
       edge = nearEdge;
       map.draw();
@@ -485,8 +493,8 @@
         run: pressed('ShiftLeft', 'ShiftRight'),
         brake: pressed('Space') || (pressed('KeyW', 'ArrowUp') && pressed('KeyS', 'ArrowDown')),
         looking: drag || clock < holdLook,
-        drift: p.car && p.car.type !== 'scooter' ? pressed('KeyE') - pressed('KeyQ') : 0,
-        look: !p.car || p.car.type === 'scooter' ? pressed('KeyE') - pressed('KeyQ') : 0,
+        drift: p.car && !Tokyo.twoWheels(p.car) ? pressed('KeyE') - pressed('KeyQ') : 0,
+        look: !p.car || Tokyo.twoWheels(p.car) ? pressed('KeyE') - pressed('KeyQ') : 0,
       };
       const phase = life.fares.phase;
       const count = Math.ceil(dt * 60);

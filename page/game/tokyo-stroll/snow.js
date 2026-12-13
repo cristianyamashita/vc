@@ -149,7 +149,7 @@ Tokyo.snowpack = (lighting) => {
       if (movement < 0.04) continue;
       if (movement < 5) {
         ctx.beginPath();
-        for (const side of car.type === 'scooter' ? [0] : [-0.73, 0.73]) {
+        for (const side of Tokyo.twoWheels(car) ? [0] : [-0.73, 0.73]) {
           const a = offset(last, last.angle, 0, side),
             b = offset(car, car.angle, 0, side);
           ctx.moveTo(a.x, a.z);

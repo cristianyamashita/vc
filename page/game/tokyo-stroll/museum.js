@@ -90,8 +90,9 @@ Tokyo.museum = (() => {
     });
   }
 
+  const deckRing = outline.map(([u, v]) => point(u, v));
   function plaza(f, skin) {
-    const ring = outline.map(([u, v]) => point(u, v));
+    const ring = deckRing;
     Tokyo.platform(ring, () => deck);
     const verts = outline.map(([u, v]) => f.v3(u, deck, v));
     for (const [a, b, c] of T.ShapeUtils.triangulateShape(
@@ -490,5 +491,5 @@ Tokyo.museum = (() => {
     light.snowpack.cover(material, 'paving ? 1. - indoors : 0.');
     finish(skin.mesh(material));
   }
-  return { point, build, onDeck: (p) => Tokyo.floor(p) > 1 };
+  return { point, build, onDeck: (p) => Tokyo.floor(p) > 1 && Tokyo.inside(p, deckRing) };
 })();

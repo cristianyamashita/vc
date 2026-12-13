@@ -116,7 +116,32 @@ try {
     let t = 0;
     const step = () => life.step(1 / 30, (t += 1 / 30), input);
     for (const track of r.tracks) {
+      // A slip road and its own deck intentionally share the taper.
+      // All other overlaps require clearance for a vehicle and the girders.
+      for (let s = 0; s < track.length; s += 1) {
+        const point = r.sample(track, s);
+        for (const other of r.tracks) {
+          if (other.id >= track.id) break;
+          const at = r.sample(other, r.nearest(other, point));
+          const taper = track.entry ? s >= track.seam - 4 : s <= track.seam + 4;
+          if (other === track.road && taper) continue;
+          if (Tokyo.distance(point, at) < track.half + other.half && Math.abs(point.y - at.y) < 4.9)
+            throw Error('Tracks overlap ' + track.id + '/' + other.id + ' at ' + s);
+        }
+        for (const u of [-1, -0.5, 0, 0.5, 1]) {
+          const roof = Tokyo.roof(r.sample(track, s, u * track.half));
+          if (roof > 5 && roof > point.y - 0.65) throw Error('Obstruction on track ' + track.id + ' at ' + s);
+        }
+      }
       if (!track.ramp) continue;
+      const lane = r.sample(track.road, track.join, r.leftLane);
+      const head = r.sample(track, track.entry ? track.length : 0);
+      const outer = r.sample(track.road, track.split, -track.road.half - track.half);
+      const seam = r.sample(track, track.seam);
+      if (r.leftLane >= 0 || Tokyo.distance(head, lane) > 0.01 || Tokyo.distance(seam, outer) > 0.02 ||
+          Math.cos(head.angle - lane.angle) < 0.99 || Math.cos(seam.angle - outer.angle) < 0.99 ||
+          Math.abs(seam.y - outer.y) > 0.01)
+        throw Error('Disconnected side lane ' + track.id);
       const mouth = r.pose(track, track.entry ? 0 : track.length);
       const { edge } = Tokyo.network.snap(mouth);
       if (edge.one && Math.cos(edge.angle - mouth.angle) < 0) throw Error('Ramp against traffic ' + track.id);
@@ -204,6 +229,22 @@ try {
       const below = express.sample(entry, entry.length * 0.8);
       express.enter(below, below.angle, false);
       if (below.express) throw Error('Captured street below elevated road');
+    }
+    // Take every exit from the passing lane, including the compulsory
+    // exits that are not on the shortest Tesla itineraries above.
+    for (const exit of express.tracks.filter((r) => r.ramp && !r.entry)) {
+      const start = express.pose(exit.road, exit.join - 75, -express.leftLane, !exit.extra);
+      const p = { ...start, speed: 24, car: { type: 'scooter' } };
+      for (let step = 0; step < 600 && p.express; step++) {
+        const q = Tokyo.offset(p, p.angle, 0.8);
+        const angle = express.move(p, q, p.angle, 1 / 30);
+        if (distance(p, q) > 1 || (q.express && Math.abs(q.express.y - p.express.y) > 0.35))
+          throw Error('Jump on exit ' + exit.id);
+        if (q.express?.id === exit.id && p.express.id === exit.road.id && p.express.side > -1.5)
+          throw Error('Exited from passing lane ' + exit.id);
+        Object.assign(p, q, { angle });
+      }
+      if (p.express || distance(p, exit.mouth) > 0.1) throw Error('Missed exit ' + exit.id);
     }
     const canal = express.entries.find((r) => r.name === '向島南');
     const old = Tokyo.position.fromLink('-7,-947,-1.7,0,0,0,2,-1.7', life, () => {});

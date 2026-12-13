@@ -77,8 +77,8 @@ try {
   // Two bookmarks share the same ground coordinates. Pick the lower view
   // via its gold marker and verify that its name is treated as plain text.
   const box = await page.locator('#plan').boundingBox();
-  const x = box.x + (box.width * (lower.x + 1170)) / 2700;
-  const y = box.y + (box.height * (lower.z + 1350)) / 2700;
+  const x = box.x + (box.width * (lower.x + 1670)) / 3200;
+  const y = box.y + (box.height * (lower.z + 1350)) / 3200;
   const offset = (box.width * 65) / 1080;
   for (let i = 0; i < 8; i++) {
     const a = i * Math.PI / 4;
