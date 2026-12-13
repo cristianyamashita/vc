@@ -1375,6 +1375,7 @@
     "game/tokyo-stroll/streets.js",
     "game/tokyo-stroll/styles.css",
     "game/tokyo-stroll/taxi.js",
+    "game/tokyo-stroll/terrain.js",
     "game/tokyo-stroll/traffic.js",
     "game/tokyo-stroll/travel.js",
     "game/tokyo-stroll/ui.js",
@@ -2081,6 +2082,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "57cf637ecb0e"
+  "version": "4cd23e574482"
 };
 })(typeof self !== "undefined" ? self : window);

@@ -13,8 +13,31 @@ Tokyo.streetBatches = (material) => {
     transforms = [];
     tints = [];
     box(x, y, z, w, h, d, tint, yaw = 0, roll = 0) {
+      // Fit long curb and road paint strips to the changing gradient,
+      // retaining instancing and a shared unit cube.
+      const terrain = Tokyo.terrain;
+      const low = y < 0.4 && h < 0.4;
+      if (low && Math.max(w, d) > 3.2 && terrain.near(x, z, Math.max(w, d) / 2)) {
+        const wide = w > d,
+          step = (wide ? w : d) / 4;
+        const dx = step * (wide ? Math.cos(yaw) : Math.sin(yaw));
+        const dz = step * (wide ? -Math.sin(yaw) : Math.cos(yaw));
+        for (const s of [-1, 1])
+          this.box(x + s * dx, y, z + s * dz, wide ? w / 2 : w, h, wide ? d : d / 2, tint, yaw, roll);
+        return;
+      }
+      y += terrain.elevation({ x, z });
       matrix.makeRotationFromEuler(rotation.set(0, yaw, roll));
       matrix.scale(scale.set(w, h, d)).setPosition(x, y, z);
+      if (low && terrain.near(x, z)) {
+        const e = matrix.elements;
+        for (const i of [0, 8]) {
+          const dx = e[i] / 2,
+            dz = e[i + 2] / 2;
+          e[i + 1] +=
+            terrain.elevation({ x: x + dx, z: z + dz }) - terrain.elevation({ x: x - dx, z: z - dz });
+        }
+      }
       matrix.toArray(this.transforms, this.transforms.length);
       colour.set(tint).toArray(this.tints, this.tints.length);
     }
@@ -55,6 +78,7 @@ Tokyo.streetBatches = (material) => {
       for (const batch of tiles.values()) {
         const patch = new T.Group();
         batch.finish(patch, false);
+        Tokyo.terrain.conform(patch);
         const bounds = new T.Box3().setFromObject(patch);
         scene.add(patch);
         patches.push({ bounds, patch });

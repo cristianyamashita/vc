@@ -150,7 +150,12 @@ const Tokyo = (() => {
       building: house.id,
     });
   }
-  const neighbourhoods = district.neighbourhoods.map(([x, z, name, en]) => ({ x: x / 10, z: z / 10, name, en }));
+  const neighbourhoods = district.neighbourhoods.map(([x, z, name, en]) => ({
+    x: x / 10,
+    z: z / 10,
+    name,
+    en,
+  }));
   for (const [i, number, open, close, branch] of district.branches)
     Object.assign(stores[i], { number, open, close, branch, en: stores[i].en || 'My Basket' });
   // Additional branch listings near the station and on Tower View-dori.
@@ -248,12 +253,17 @@ const Tokyo = (() => {
     else curbs.add(shape, shape);
   }
   function obscured(p, shop) {
-    return walls.at(p).some((b) => b.id !== shop.building && b.h > p.y && contains(b, p));
+    return walls
+      .at(p)
+      .some(
+        (b) => b.id !== shop.building && b.h && contains(b, p) && Tokyo.terrain.staticHeight(p, b.h) > p.y,
+      );
   }
   // The drone can clear a roof or cross water, even where walking is blocked.
   function roof(p) {
-    let y = Math.max(floor(p), Tokyo.bridge.level(p, true));
-    for (const b of walls.at(p)) if (b.h > y && contains(b, p)) y = b.h;
+    let y = Tokyo.terrain.ground(p, true);
+    for (const b of walls.at(p))
+      if (b.h && contains(b, p)) y = Math.max(y, Tokyo.terrain.staticHeight(p, b.h));
     const r = distance(p, tower);
     if (r < 33) y = Math.max(y, r < 6 ? 634 : r < 11 ? 501 : r < 23 ? 457 : 350);
     return y;

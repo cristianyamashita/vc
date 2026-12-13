@@ -124,7 +124,7 @@ Tokyo.pursuit = ({
   }
   function report() {
     setLevel(Math.min(3, wanted + 1));
-    UI.toast('injury');
+    UI.toast('fatality');
   }
   function clear() {
     for (const car of patrols) car.g.visible = car.officer.root.visible = false;
@@ -210,7 +210,7 @@ Tokyo.pursuit = ({
       Object.assign(o, q);
       if (o.path.length && distance(o, o.path.at(-1)) < 0.01) o.path.pop();
     }
-    o.root.position.set(o.x, (bridge.level(o) || Tokyo.floor(o)) + 0.01, o.z);
+    o.root.position.set(o.x, Tokyo.terrain.ground(o) + 0.01, o.z);
     o.root.rotation.y = PI / 2 - heading;
     o.animate(t, 2, o.travel, moving);
   }

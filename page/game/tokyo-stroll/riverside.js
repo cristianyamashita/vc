@@ -145,7 +145,7 @@ Tokyo.riverside = ({ site, light, PI }) => {
   for (const s of [-1, 1]) {
     const stairs = base.face(-7.415, 11.6 * s, 0);
     for (let i = 0; i < 23; i++) {
-      const h = 0.172 * (23 - i);
+      const h = ((3.956 - bridge.dip) * (23 - i)) / 23;
       stairs.box(0, h / 2, s * (0.19 + i * 0.294), 2.25, h, 0.305, 0xb5b2a6, concrete);
     }
     stairs.footprint(0, s * 3.49, 2.27, 6.81, 4);
@@ -167,7 +167,10 @@ Tokyo.riverside = ({ site, light, PI }) => {
     const a = point(u0, v0),
       b = point(u1, v1),
       w = distance(a, b);
-    face(a, b).box(w / 2, 0.012, 0, w, 0.014, 0.116, 0xe6a344);
+    const line = face(a, b);
+    const n = Math.ceil(w / 2);
+    for (let i = 0; i < n; i++)
+      line.box((w * (i + 0.5)) / n, 0.016, 0, w / n + 0.004, 0.014, 0.116, 0xe6a344);
   }
   const stone = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true });
   stone.onBeforeCompile = (s) => {
@@ -194,5 +197,5 @@ Tokyo.riverside = ({ site, light, PI }) => {
       );
   };
   light.snowpack.cover(stone, 'vertical * (local.y < .06 ? .55 : 1.)');
-  finish(concrete.mesh(stone));
+  Tokyo.terrain.conform(finish(concrete.mesh(stone)));
 };

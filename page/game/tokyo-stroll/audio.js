@@ -296,7 +296,7 @@ Tokyo.audio = () => {
       nearest = 18,
       partner;
     for (const a of [...life.people, ...life.displaced, ...life.pursuit.patrols.map((c) => c.officer)]) {
-      if (!a.root.visible || a.injured || a.fall) continue;
+      if (!a.root.visible || a.fatalHit || a.fall) continue;
       const q = a.root.position,
         d = distance(p, q);
       const officer = a.root.name === 'officer';
@@ -315,7 +315,7 @@ Tokyo.audio = () => {
     if (now >= chat && closest && !life.pursuit.wanted && !car) {
       partner = life.people.find(
         (a) =>
-          a !== closest && a.root.visible && !a.injured && distance(a.root.position, closest.root.position) < 5,
+          a !== closest && a.root.visible && !a.fatalHit && distance(a.root.position, closest.root.position) < 5,
       );
       exchange = (exchange + 1 + Math.floor(random(0, 7))) % 9;
       const id = 2 * exchange;
@@ -331,7 +331,7 @@ Tokyo.audio = () => {
       const a = shot.speaker;
       if (!a) continue;
       const q = a.root.position;
-      const gain = a.root.visible && !a.injured ? 0.53 * fade(distance(p, q), 22) * outside : 0;
+      const gain = a.root.visible && !a.fatalHit ? 0.53 * fade(distance(p, q), 22) * outside : 0;
       glide(shot.gain, gain);
       glide(shot.pan, pan(p, q));
     }

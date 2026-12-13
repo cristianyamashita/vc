@@ -464,5 +464,5 @@ Tokyo.brastel = ({ site, label, PI, light, image }) => {
       for (let j = 0; j < 37; j++) adjacent.box(x, 0.244 + 0.087 * j, 0.522, 4.36, 0.018, 0.028, 0x676454);
     }
   }
-  finish(detail, [ad, glass]);
+  Tokyo.terrain.conform(finish(detail, [ad, glass]));
 };
