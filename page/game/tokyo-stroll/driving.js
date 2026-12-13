@@ -148,8 +148,8 @@ Tokyo.driving = (uniforms) => {
     const misfire = c.damage > 0.7 && uniforms.clock.value % 3.4 < 0.65;
     const bike = c.type === 'scooter';
     const reverse = bike ? 1.45 : 6.5;
-    const torque = (bike ? 5.1 : c.type === 'sport' ? 6.35 : c.type === 'taxi' ? 4.18 : 4.85) * power;
-    const limit = drive < 0 ? reverse * Math.sqrt(power) : (bike ? 16.5 : c.type === 'sport' ? 27 : 23) * power;
+    const torque = (bike ? c.spec.torque : c.type === 'sport' ? 6.35 : c.type === 'taxi' ? 4.18 : 4.85) * power;
+    const limit = drive < 0 ? reverse * Math.sqrt(power) : (bike ? c.spec.speed : c.type === 'sport' ? 27 : 23) * power;
     // Stop before selecting reverse. Releasing the accelerator gives a much
     // gentler deceleration than pressing the service brake.
     if (drive * old < 0) c.shift = drive < 0 ? 0.34 : 0.12;

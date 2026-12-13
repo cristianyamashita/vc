@@ -149,7 +149,8 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
   // normal vehicle pool when driven off its forecourt.
   const lotCars = [makeCar(5), makeCar(8), makeCar(11), makeCar(2)];
   // Append scooters after all existing ids used by shared links and saves.
-  const scooters = Tokyo.scooterStands.map(Tokyo.scooters());
+  const makeBike = Tokyo.scooters();
+  const scooters = Tokyo.scooterStands.map(() => makeBike());
   const curbside = cars.concat(lotCars, scooters);
   const lot = { x: 884.7, z: 247.2 };
   const bays = [-4.02, 1.34].map((u) => ({ ...offset(lot, -PI / 2 - 0.071, 0, u), angle: -PI / 2 - 0.071 }));
@@ -340,6 +341,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     populate(true);
     scooters.forEach((bike, i) => {
       const stand = Tokyo.scooterStands[i];
+      bike.equip(Tokyo.bikes[0]);
       bike.loaded.visible = false;
       occupants.setDriver(bike, true);
       placeCar(bike, stand, stand.angle);
@@ -351,6 +353,9 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
       const saved = place.vehicle,
         car = curbside[saved.id];
       car.g.visible = car.parked = true;
+      if (car.type === 'scooter' && fares.owns(saved.bike)) {
+        car.equip(Tokyo.bikes.find((spec) => spec.id === saved.bike));
+      }
       if (saved.dents) Tokyo.damage.reset(car, saved.dents);
       if (place.driving) {
         player.car = car;
@@ -414,7 +419,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
       z = p.z - c.z;
     return (
       Math.abs(x * cos(c.angle) + z * sin(c.angle)) < (c.type === 'scooter' ? 0.34 : 0.93) + margin &&
-      Math.abs(x * sin(c.angle) - z * cos(c.angle)) < (c.type === 'scooter' ? 1 : 2.26) + margin
+      Math.abs(x * sin(c.angle) - z * cos(c.angle)) < (c.type === 'scooter' ? c.wheelbase / 2 + c.radius + 0.12 : 2.26) + margin
     );
   }
   function interaction() {
@@ -519,9 +524,10 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     const car = player.car;
     const sign = player.speed < 0 ? -1 : 1;
     const bike = car.type === 'scooter';
-    const nose = offset(q, angle, sign * (bike ? 0.94 : 2.25));
+    const axle = bike ? car.wheelbase / 2 : 1.4;
+    const nose = offset(q, angle, sign * (bike ? axle + car.radius : 2.25));
     const clear = bike
-      ? [-0.65, 0, 0.65].every((s) => {
+      ? [-axle, 0, axle].every((s) => {
           const point = offset(q, angle, s);
           return floor(point) <= 0.15 && Tokyo.walkable(point, 0.36);
         })
@@ -529,16 +535,15 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     if (!bridge.allowed(player, q, bike ? 0.4 : 0.97) || !clear) {
       let point = nose;
       for (const side of [-1, 1]) {
-        const corner = offset(q, angle, sign * (bike ? 0.65 : 1.5), side * (bike ? 0.35 : 0.8));
+        const corner = offset(q, angle, sign * (bike ? axle : 1.5), side * (bike ? 0.35 : 0.8));
         if (!Tokyo.walkable(corner, 0.45)) point = corner;
       }
       crash(point, null, t);
       return false;
     }
-    const half = bike ? 0.62 : 1.4,
-      radius = bike ? 0.36 : 0.8;
-    const front = { ...offset(q, angle, half), upper: q.upper },
-      rear = { ...offset(q, angle, -half), upper: q.upper };
+    const radius = bike ? 0.36 : 0.8;
+    const front = { ...offset(q, angle, axle), upper: q.upper },
+      rear = { ...offset(q, angle, -axle), upper: q.upper };
     for (const other of [...curbside, ...pursuit.patrols]) {
       if (other === car || !active(other)) continue;
       if (touches(front, other, radius) || touches(rear, other, radius)) {
@@ -763,7 +768,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     camera.rotation.set(pitch, -p.view, 0, 'YXZ');
   }
   return {
-    player, drone, reset, step, enterExit, interaction, follow, scooters,
+    player, drone, reset, step, enterExit, interaction, follow, scooters, makeBike,
     cars: curbside, people, displaced: occupants.drivers, fares, pursuit,
   };
 };

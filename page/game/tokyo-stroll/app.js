@@ -90,6 +90,7 @@
       keys.clear();
       drag = null;
       if ($('repair').open) $('repair').close();
+      if ($('garage').open) $('garage').close();
       map.navigate();
       // Commit a jump synchronously so a key pressed right after a map
       // click always acts on the destination. Only gate its first draw.
@@ -114,7 +115,8 @@
       canvas.focus({ preventScroll: true });
     }
     const idle = () =>
-      $('guide').open || $('atlas').open || $('share-dialog').open || $('repair').open || document.hidden;
+      $('guide').open || $('atlas').open || $('share-dialog').open || $('repair').open || $('garage').open || document.hidden;
+    const openGarage = Tokyo.garage(life, hud);
     const openWorkshop = UI.workshop(life, () => {
       savePosition();
       hud();
@@ -236,7 +238,7 @@
         return;
       }
       if (idle()) return;
-      if (e.target === $('condition') && e.code === 'Space') return;
+      if ((e.target === $('condition') || e.target === $('garage-open')) && e.code === 'Space') return;
       if (e.target.matches('select,input') && e.code.startsWith('Arrow')) return;
       if (moves.includes(e.code) || (drone.active && e.code === 'KeyE')) {
         e.preventDefault();
@@ -244,6 +246,7 @@
         return;
       }
       if (e.repeat) return;
+      if (e.code === 'KeyG') openGarage();
       if (e.code === 'KeyV') sound.toggle();
       if (e.code === 'KeyH' && p.car) sound.honk();
       if (e.code === 'KeyB') launchDrone();
@@ -342,8 +345,16 @@
       const food = fares.phase === 'collect' || fares.phase === 'serve';
       $('reward').hidden = !delivery && !food;
       if (delivery || food) $('reward').querySelector('b').textContent = Tokyo.yen(fares.fare);
-      $('debt').hidden = !p.car || fares.balance >= 0;
-      if (!$('debt').hidden) $('debt').querySelector('b').textContent = Tokyo.yen(-fares.balance);
+      const wallet = $('wallet');
+      const parent = $('dashboard').hidden ? canvas.parentElement : $('dashboard');
+      if (wallet.parentElement !== parent) {
+        parent.insertBefore(wallet, parent === $('dashboard') ? $('reward') : $('dashboard'));
+      }
+      $('cash').hidden = fares.balance < 0;
+      $('debt').hidden = fares.balance >= 0;
+      if (fares.balance < 0) $('debt').querySelector('b').textContent = Tokyo.yen(-fares.balance);
+      else $('cash').textContent = fares.amount;
+      $('garage-open').hidden = p.car?.type !== 'scooter';
       if (p.car || pursuit.wanted) {
         const mode = pursuit.wanted
           ? 'fugitive'
@@ -358,8 +369,9 @@
           $('mode-icon').innerHTML = icon(mode);
         }
         $('mode').textContent = t(mode);
-        $('score').textContent =
-          mode === 'fugitive' ? '★'.repeat(pursuit.wanted) + '☆'.repeat(3 - pursuit.wanted) : fares.amount;
+        $('garage-open').querySelector('span').textContent = p.car?.spec?.name || t('garage');
+        $('score').hidden = mode !== 'fugitive';
+        if (mode === 'fugitive') $('score').textContent = '★'.repeat(pursuit.wanted) + '☆'.repeat(3 - pursuit.wanted);
         if (p.car) {
           const health = Tokyo.damage.health(p.car);
           $('health').value = health;
@@ -368,7 +380,7 @@
             'aria-label',
             t('workshop') +
               ' · ' +
-              t(p.car.type === 'scooter' ? 'scooterCondition' : 'condition') +
+              t(UI.vehicleText(p.car, 'Condition', 'condition')) +
               ' ' +
               health +
               '%',

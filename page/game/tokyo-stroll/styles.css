@@ -1210,3 +1210,130 @@ nav b {
   #flight-controls button { height: 43px; min-width: 43px; }
   #flight-controls kbd { display: none; }
 }
+
+/* The wallet follows the dashboard and stays on screen when walking. */
+#wallet, #garage-open, #garage-title, #purchase {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#wallet {
+  justify-content: space-between;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+main > #wallet { top: 14px; right: 14px; }
+#dashboard > #wallet {
+  position: static;
+  padding: 0;
+  margin-top: 6px;
+  background: none;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+#cash, #garage-title i, #garage-open i, #bike-balance { color: var(--accent); }
+#wallet #debt { margin: 0; font-weight: 650; }
+#garage-open {
+  margin-top: 5px;
+  width: 100%;
+  pointer-events: auto;
+  padding: 0 7px;
+}
+#garage-open kbd { margin-left: auto; }
+#garage { width: min(680px, 96vw); }
+.garage-content {
+  display: grid;
+  grid-template-columns: 174px 1fr;
+  gap: 12px;
+}
+#bike-list { display: grid; gap: 6px; }
+#bike-list button {
+  position: relative;
+  display: grid;
+  justify-content: start;
+  text-align: left;
+  gap: 1px;
+  height: auto;
+  padding: 8px 8px 8px 29px;
+  background: transparent;
+}
+#bike-list button::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 12px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--paint);
+  box-shadow: inset 0 0 0 1px #0002;
+}
+#bike-list button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+#bike-list small, .bike-stats span, #purchase span {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--dim);
+}
+#bike-list [aria-pressed="true"] small { color: var(--accent); }
+.bike-details { display: grid; grid-template-rows: 1fr auto; gap: 10px; min-width: 0; }
+.studio {
+  position: relative;
+  border-radius: 10px;
+  background: radial-gradient(ellipse at 50% 82%,#7e979d 0%,#34495a 56%,#1b2c3c 100%);
+}
+[data-theme="light"] .studio { background: radial-gradient(ellipse at 50% 82%,#fcffff,#c0cfd7); }
+.studio span {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  pointer-events: none;
+}
+#bike-view {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+#bike-view:active { cursor: grabbing; }
+.bike-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.bike-stats > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.bike-stats b { margin-left: auto; }
+.bike-stats meter { width: 100%; height: 10px; }
+#purchase {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  gap: 14px;
+  flex-wrap: wrap;
+}
+#purchase b { display: block; font-size: 14px; }
+#garage .owing, #garage .owing b { color: #ffab94; }
+[data-theme="light"] #garage .owing, [data-theme="light"] #garage .owing b { color: #a63216; }
+#bike-confirm {
+  background: var(--accent);
+  color: var(--base);
+  margin-left: auto;
+  padding: 0 14px;
+}
+#bike-confirm:disabled { cursor: default; opacity: .6; }
+#bike-terms { margin: 10px 0 0; font-size: 12px; }
+@media(max-width: 600px) {
+  .garage-content { grid-template-columns: 1fr; }
+  .bike-details { grid-row: 1; grid-template-rows: clamp(135px,27vh,218px) auto; }
+  #bike-list { grid-template-columns: repeat(2,1fr); }
+  #bike-list button { font-size: 12px; padding: 5px 4px 5px 22px; }
+  #bike-list button::before { left: 6px; top: 8px; }
+  #purchase { gap: 8px; justify-content: space-between; }
+  #bike-confirm { width: 100%; }
+  #garage { padding: 10px; }
+  main > #wallet { top: 9px; right: 9px; padding: 7px 9px; }
+  #flight:not([hidden]) ~ #wallet { top: 70px; }
+}

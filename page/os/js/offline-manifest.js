@@ -1355,6 +1355,7 @@
     "game/tokyo-stroll/facades.js",
     "game/tokyo-stroll/fares.js",
     "game/tokyo-stroll/fixtures.js",
+    "game/tokyo-stroll/garage.js",
     "game/tokyo-stroll/geography.js",
     "game/tokyo-stroll/lamps.js",
     "game/tokyo-stroll/landmarks.js",
@@ -1363,6 +1364,7 @@
     "game/tokyo-stroll/light.js",
     "game/tokyo-stroll/map.js",
     "game/tokyo-stroll/materials.js",
+    "game/tokyo-stroll/motorcycles.js",
     "game/tokyo-stroll/museum.js",
     "game/tokyo-stroll/navigation.js",
     "game/tokyo-stroll/occupants.js",
@@ -2094,6 +2096,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "2dfbf8c2fb63"
+  "version": "7cdcc03668dc"
 };
 })(typeof self !== "undefined" ? self : window);
