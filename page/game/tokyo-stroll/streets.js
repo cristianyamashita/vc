@@ -22,7 +22,15 @@ Tokyo.streets = (scene, light) => {
   const tileSize = 84,
     cells = new Map();
   function put(p, key, data) {
-    if (key === 'trees' && Tokyo.express.underRamp(p, 6 * data.size, 4.8)) return;
+    if (key === 'trees') {
+      // Bound all eight leaf clusters before creating geometry, shadows
+      // or a collision trunk. Use the actual tree position, not its cell key.
+      const { size, raise = 0 } = data;
+      const radius = 0.69 * size + Math.hypot(1.25 * size, 0.35);
+      const height = (3.6 + 1.88 + 1.25 * 1.19) * size + raise;
+      const top = height + Math.max(0, Tokyo.terrain.elevation(data));
+      if (Tokyo.express.intersectsDeck(data, radius + 0.4, top)) return;
+    }
     if (key === 'poles' && Tokyo.express.underRamp(p, 8, 4)) return;
     if (key === 'signposts' && Tokyo.express.underRamp(p, 3.5)) return;
     const i = Math.floor(p.x / tileSize),
@@ -442,6 +450,7 @@ Tokyo.streets = (scene, light) => {
     if (foliage.vertices.length) {
       const mesh = foliage.mesh(leafMat),
         uv = [];
+      mesh.name = 'Street foliage';
       for (let i = 0; i < foliage.vertices.length; i += 12) uv.push(0, 0, 1, 0, 1, 1, 0, 1);
       mesh.geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
       const n = mesh.geometry.attributes.normal;

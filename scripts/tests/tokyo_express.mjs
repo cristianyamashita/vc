@@ -11,6 +11,12 @@ try {
   page.on('pageerror', (e) => issues.push(e.message));
   await page.addInitScript(() =>
     document.addEventListener('DOMContentLoaded', () => {
+      const streets = Tokyo.streets;
+      Tokyo.streets = (scene, ...args) => {
+        window.city = scene;
+        window.stream = streets(scene, ...args);
+        return window.stream;
+      };
       const init = Tokyo.life;
       Tokyo.life = (...args) => (window.life = init(...args));
     }),
@@ -216,8 +222,42 @@ try {
       }
     }
   });
+  // Stream the actual street meshes along every lane, including the upper
+  // ends of ramps. Check leaf vertices after terrain deformation.
+  const foliage = await page.evaluate(() => {
+    const { express } = Tokyo;
+    const seen = new Set();
+    let vertices = 0;
+    for (const track of express.tracks) {
+      const steps = Math.ceil(track.length / 160);
+      for (let i = 0; i <= steps; i++) {
+        stream(express.sample(track, (track.length * i) / steps));
+        city.traverseVisible((mesh) => {
+          if (mesh.name !== 'Street foliage' || seen.has(mesh.id)) return;
+          seen.add(mesh.id);
+          const pos = mesh.geometry.attributes.position;
+          for (let j = 0; j < pos.count; j++) {
+            const point = { x: pos.getX(j), z: pos.getZ(j) };
+            if (express.intersectsDeck(point, 0, pos.getY(j))) {
+              throw Error('Leaves through deck at ' + JSON.stringify(point));
+            }
+          }
+          vertices += pos.count;
+        });
+      }
+    }
+    // A tall crown just off the kerb must still be tested. A small tree
+    // beneath the same road is fine when it fits below the girders.
+    for (const road of express.roads) {
+      const edge = express.sample(road, road.length / 2, road.half + 2);
+      if (!express.intersectsDeck(edge, 3, 12)) throw Error('Missed overhanging crown');
+      if (express.intersectsDeck(edge, 3, 4)) throw Error('Lost low tree under viaduct');
+    }
+    return vertices;
+  });
+  assert(foliage > 1000);
   assert.deepEqual(issues, []);
-  console.log('PASS stops, traffic, Tesla modes, map, reload, elevated traffic and ramps.', { stops, routes });
+  console.log('PASS stops, traffic, Tesla modes, map, reload, elevated traffic and ramps.', { stops, routes, foliage });
 } finally {
   await browser.close();
 }
