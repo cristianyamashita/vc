@@ -406,6 +406,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
       } else {
         if (
           !floor(p) ||
+          Tokyo.express.underRamp(p) ||
           !Tokyo.walkable(p, 0.31) ||
           people.some((c) => c.root.visible && distance(c.root.position, p) < 2.75)
         )
@@ -711,14 +712,14 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     const axle = bike ? car.wheelbase / 2 : 1.4;
     const nose = offset(q, angle, sign * (bike ? axle + car.radius : 2.25));
     const clear =
-      car.express ||
+      q.express ||
       (bike
         ? [-axle, 0, axle].every((s) => {
             const point = offset(q, angle, s);
             return floor(point) <= 0.15 && Tokyo.walkable(point, 0.36);
           })
         : freeCar(q, angle, true));
-    if ((!car.express && !bridge.allowed(car, q, bike ? 0.4 : 0.97)) || !clear) {
+    if ((!q.express && !bridge.allowed(car, q, bike ? 0.4 : 0.97)) || !clear) {
       if (!probe) crash(bike ? { point: nose, normal: angle } : wallContact(q, angle, sign, nose), null, t);
       return false;
     }
@@ -927,6 +928,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
       if (
         s < 0.15 ||
         s > a.path.length - 0.15 ||
+        Tokyo.express.underRamp(p) ||
         !Tokyo.walkable(p, 0.21) ||
         curbside.some((c) => active(c) && touches(p, c, 0.2))
       ) {

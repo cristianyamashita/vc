@@ -20,7 +20,7 @@ Tokyo.fixtures = (put, architecture) => {
         d < 7.6 &&
         [-2.15, 0, 2.15, d].every((s) => {
           const q = offset(point, facing, s);
-          return !blocked(q, 1.07) && floor(q);
+          return !Tokyo.express.underRamp(q) && !blocked(q, 1.07) && floor(q);
         })
       ) {
         lots.push({ ...point, angle: facing });
@@ -31,6 +31,7 @@ Tokyo.fixtures = (put, architecture) => {
     const bike = kind.startsWith('bicycle');
     for (const shift of [0, 0.6, 1.2, 2, -0.55, -1.2, 3]) {
       const p = offset(point, angle, 0, shift * side);
+      if (Tokyo.express.underRamp(p, 4)) continue;
       if (!floor(p) || blocked(p, bike ? 1 : 0.36) || locations.at(p).some((q) => distance(q, p) < 2.7)) continue;
       if (bike && (!floor(offset(p, angle, 0.86)) || !floor(offset(p, angle, -0.86)))) continue;
       const item = { ...p, angle, side, kind };

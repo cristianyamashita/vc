@@ -140,6 +140,7 @@ Tokyo.pilot = (p, cars, people, sameLevel, driving, motorists) => {
     const v = Math.max(0, p.speed),
       grip = driving.grip();
     if (p.express) {
+      if (path) start(destination); // Entered a ramp from a surface route.
       const { id, s } = p.express;
       const track = Tokyo.express.tracks[id];
       let limit = (p.slow ? 11 : hacked ? 32 : 23) * Math.sqrt(grip);

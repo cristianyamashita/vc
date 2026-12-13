@@ -40,6 +40,7 @@ Tokyo.express = (() => {
     錦糸町: 'Kinshichō',
     両国: 'Ryōgoku',
     向島: 'Mukōjima',
+    向島南: 'Mukōjima Minami',
     小松川: 'Komatsugawa',
     緑: 'Midori',
     錦糸町東: 'Kinshichō Higashi',
@@ -65,7 +66,8 @@ Tokyo.express = (() => {
   function sample(r, s, side = 0) {
     const p = along(r, s);
     const angle = bearing(along(r, s - 3), along(r, s + 3));
-    const rise = r.ramp ? Tokyo.smoothstep(r.entry ? s : r.length - s, 0, r.length * 0.86) : 1;
+    const uphill = r.entry ? s : r.length - s;
+    const rise = r.profile ? r.profile(uphill) : Tokyo.smoothstep(uphill, 0, r.length * 0.86);
     const y = r.ramp ? lerp(r.base, deckY, rise) : deckY;
     return { ...offset(p, angle, 0, side), angle, y };
   }
@@ -93,6 +95,7 @@ Tokyo.express = (() => {
     if (entry) entries.push(r);
     else if (extra) road.last = r;
     else road.exit = r;
+    return r;
   }
   // Komagata and Kinshicho. Blend the simplified tile ends into the
   // through lanes and the surface streets instead of flat elevated stubs.
@@ -199,12 +202,15 @@ Tokyo.express = (() => {
     false,
     '向島',
     [
-      [18.6, -928.8],
-      [24, -947],
-      [18, -951],
-      [-5, -947],
-      [-60, -936],
-      [-106, -898],
+      [24, -927.1],
+      [29, -948],
+      [20, -953],
+      [7, -952],
+      [-9, -954],
+      [-43, -960],
+      [-80, -935],
+      [-125, -891],
+      [-154, -856],
       [-167, -825],
     ],
     true,
@@ -263,24 +269,71 @@ Tokyo.express = (() => {
     ],
     true,
   );
-  // Foreground traffic must not protrude through the first metres of a
-  // ramp. Leave the surface lanes underneath open once there is headroom.
-  const low = new Tokyo.Grid(12);
+  // Separate inbound lane along the canal at Mukojima. Append it so
+  // existing track numbers in shared links and saved games remain stable.
+  const canal = ramp(
+    south,
+    true,
+    '向島南',
+    [
+      [18.6, -928.8],
+      [22, -943],
+      [16, -946],
+      [-5, -946],
+      [-38, -942],
+      [-62, -930],
+      [-76, -908],
+      [-106, -878],
+      [-146, -825],
+      [-183, -792],
+    ],
+    true,
+  );
+  // The other Mukojima ramp crosses overhead at 175 m. Keep the
+  // approach low until the car and its chase camera have both cleared it.
+  canal.profile = (s) => 0.21 * Tokyo.smoothstep(s, 0, 130) + 0.79 * Tokyo.smoothstep(s, 138, 255);
+  // Index the ramp footprint once. Clearance is relative to the street
+  // below, which itself rises on the approaches to the canal bridges.
+  const ramps = new Tokyo.Grid(12);
   for (const r of tracks) {
     if (!r.ramp) continue;
     for (const seg of r.segs) {
-      const d = r.entry ? seg.start : r.length - seg.start - seg.len;
-      if (d > r.length * 0.32) continue;
-      low.add(seg, Tokyo.bounds([seg.a, seg.b]), 3.4);
+      const p = sample(r, seg.start + seg.len / 2);
+      const clearance = p.y - Tokyo.terrain.ground(p) - 0.65;
+      ramps.add({ r, seg, clearance }, Tokyo.bounds([seg.a, seg.b]), 5);
     }
   }
-  const underRamp = (p) => low.at(p).some((seg) => Tokyo.segmentDistance(p, seg.a, seg.b) < 3.25);
+  function underRamp(p, height = 2.5, radius = 3.25) {
+    return ramps.at(p).some(({ seg, clearance }) =>
+      clearance < height && Tokyo.segmentDistance(p, seg.a, seg.b) < radius
+    );
+  }
+  // Project onto the low, uphill lane. Also catch a driver who saved
+  // inside a ramp on the old street level, without rewinding to its gate.
+  function enter(q, angle, bike) {
+    let best = 2.1, lane;
+    for (const { r, seg, clearance } of ramps.at(q)) {
+      if (!r.entry || clearance > 2 || cos(angle - seg.angle) < 0.65) continue;
+      const d = (q.x - seg.a.x) * sin(seg.angle) - (q.z - seg.a.z) * cos(seg.angle);
+      if (d < 0 && !seg.start) continue;
+      const gap = Tokyo.segmentDistance(q, seg.a, seg.b);
+      if (gap >= best) continue;
+      const s = seg.start + clamp(d, 0, seg.len);
+      const center = sample(r, s);
+      const side = (q.x - center.x) * cos(center.angle) + (q.z - center.z) * sin(center.angle);
+      const limit = r.half - (bike ? 0.52 : 1.1);
+      lane = pose(r, s, clamp(side, -limit, limit));
+      best = gap;
+    }
+    if (lane) Object.assign(q, lane);
+    return lane?.angle ?? angle;
+  }
   const nextExit = (road, s) => (road.exit && s < road.exit.join ? road.exit : road.last);
   function pose(track, s = 0, side = 0, take = false) {
     const { x, z, angle, y } = sample(track, s, side);
     return { x, z, angle, upper: false, express: { id: track.id, s, side, take, y } };
   }
-  function restore(data) {
+  function restore(data, position) {
     if (!Number.isInteger(data?.id)) return;
     const r = tracks[data.id];
     if (
@@ -292,7 +345,12 @@ Tokyo.express = (() => {
       Math.abs(data.side) > r.half
     )
       return;
-    return pose(r, data.s, data.side, !!data.take);
+    const q = pose(r, data.s, data.side, !!data.take);
+    if (!position || distance(position, q) <= 0.5) return q;
+    // The old Mukojima off-ramp was moved to make room for the entrance.
+    // Keep cars on that exit when opening a pre-change save or shared link.
+    if (r !== north.last || distance(position, q) > 30) return;
+    return pose(r, nearest(r, position), data.side, !!data.take);
   }
   function gate(p) {
     return entries.find((r) => distance(p, r.mouth) < 5.5 && cos(p.angle - r.segs[0].angle) > 0.2);
@@ -339,7 +397,12 @@ Tokyo.express = (() => {
     const start = sample(r, e.s);
     const dx = q.x - p.x,
       dz = q.z - p.z;
-    let s = Math.max(0, e.s + dx * sin(start.angle) - dz * cos(start.angle));
+    let s = e.s + dx * sin(start.angle) - dz * cos(start.angle);
+    if (r.entry && s < 0) {
+      q.express = null;
+      return angle;
+    }
+    s = Math.max(0, s);
     let side = e.side + dx * cos(start.angle) + dz * sin(start.angle);
     const from = r.entry ? r.join : e.s;
     let take = e.take;
@@ -448,12 +511,28 @@ Tokyo.express = (() => {
         }
         if (r.ramp && i % 6 === 3) {
           const p = sample(r, a);
-          if (p.y > 4 && Tokyo.floor(p) && !Tokyo.blocked(p))
+          const crosses = ramps.at(p).some(({ r: other, seg }) =>
+            other !== r && Tokyo.segmentDistance(p, seg.a, seg.b) < other.half + 1
+          );
+          if (p.y > 4 && !crosses && Tokyo.floor(p) && !Tokyo.blocked(p))
             batch.box(p.x, p.y / 2 - 0.35, p.z, 0.85, p.y - 0.6, 1, 0x959c98, -p.angle);
         }
       }
       if (r.entry) board(r, 8, r.road.name + ' 入口', 'SHUTO EXPWY  ↑');
       if (r.ramp && !r.entry) {
+        // Face the street with a red no-entry disc on each guard rail.
+        for (const side of [-1, 1]) {
+          const p = sample(r, r.length - 1, side * (r.half - 0.14));
+          batch.box(p.x, p.y + 1.65, p.z, 0.08, 1.55, 0.08, 0xd5d6cd);
+          const at = (d) => {
+            const q = offset(p, p.angle, d);
+            return vec(q.x, p.y + 2.4, q.z);
+          };
+          batch.rod(at(-0.08), at(0.04), 0.45, 0xa5a9aa, 24);
+          batch.rod(at(0.04), at(0.07), 0.43, 0xe32424, 24);
+          const stripe = at(0.08);
+          batch.box(stripe.x, stripe.y, stripe.z, 0.63, 0.16, 0.025, 0xffffff, -p.angle);
+        }
         const lane = sample(r.road, r.join + 24),
           branch = sample(r, 24);
         const right = (branch.x - lane.x) * cos(lane.angle) + (branch.z - lane.z) * sin(lane.angle);
@@ -471,6 +550,7 @@ Tokyo.express = (() => {
     label,
     entries,
     underRamp,
+    enter,
     pose,
     sample,
     nearest,

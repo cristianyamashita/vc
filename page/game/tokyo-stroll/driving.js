@@ -317,7 +317,9 @@ Tokyo.driving = (uniforms) => {
       }
     }
     const q = offset(p, p.angle + yaw * 0.5 - slip, p.speed * dt, yaw * c.wheelbase * 0.5);
-    const angle = p.express ? Tokyo.express.move(p, q, p.angle + yaw, dt) : p.angle + yaw;
+    let angle = p.angle + yaw;
+    if (p.express) angle = Tokyo.express.move(p, q, angle, dt);
+    else if (p.speed > 0 && !p.upper) angle = Tokyo.express.enter(q, angle, bike);
     if (clear(q, angle)) {
       Object.assign(p, q, { angle });
       p.view += yaw * (looking || look ? 1 : 0.72);
