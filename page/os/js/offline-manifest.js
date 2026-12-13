@@ -1364,9 +1364,11 @@
     "game/tokyo-stroll/navigation.js",
     "game/tokyo-stroll/occupants.js",
     "game/tokyo-stroll/olinas.js",
+    "game/tokyo-stroll/peko.js",
     "game/tokyo-stroll/pursuit.js",
     "game/tokyo-stroll/rail.js",
     "game/tokyo-stroll/regions.js",
+    "game/tokyo-stroll/restaurants.js",
     "game/tokyo-stroll/retail.js",
     "game/tokyo-stroll/riverside.js",
     "game/tokyo-stroll/scooter.js",
@@ -2085,6 +2087,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "ac9785cd835d"
+  "version": "3ed444bd9473"
 };
 })(typeof self !== "undefined" ? self : window);

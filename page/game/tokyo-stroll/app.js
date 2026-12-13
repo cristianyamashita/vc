@@ -107,6 +107,8 @@
       sound.reset(life);
       stream(p);
       map.draw();
+      // Refresh the mission and vehicle indicators on the first frame after a jump.
+      lastMap = -1;
       holdLook = 0;
       last = performance.now();
       canvas.focus({ preventScroll: true });

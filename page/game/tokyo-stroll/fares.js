@@ -1,6 +1,6 @@
 // Find a kerb and its matching road space together. Never put a handoff on
 // the deck of the museum, on a bridge or on the far side of a building.
-Tokyo.curbStop = (origin, key, serial, nav, onward) => {
+Tokyo.curbStop = (origin, key, serial, nav, onward, accept) => {
   const { sin, cos, offset, clamp, distance, floor, walkable, bridge } = Tokyo;
   const delivery = key !== 'pickup';
   const heading = origin.angle + (delivery ? [0, 1.1, -1.1, 0.5][serial % 4] : 0);
@@ -43,6 +43,7 @@ Tokyo.curbStop = (origin, key, serial, nav, onward) => {
             continue;
           if (distance(origin, parking) < range * 0.45) continue;
           if (key === 'serve') {
+            if (accept && !accept(parking)) continue;
             // Leave room for a scooter on the customer's side of the road,
             // clear of cross traffic and intersections.
             const { edge, f } = Tokyo.network.snap(parking);
@@ -70,54 +71,6 @@ Tokyo.curbStop = (origin, key, serial, nav, onward) => {
 };
 
 Tokyo.yen = (n) => '¥' + n.toLocaleString('ja-JP');
-
-// Start at the physical shop window. Walk its outward normal to the first
-// open strip of road so the collection point is on this side of the block.
-Tokyo.foodOrder = (player, serial, last, nav) => {
-  const { stores, walkable, floor, offset, bearing, distance, cos, bridge } = Tokyo;
-  const onward = Tokyo.navigation();
-  onward.target(Tokyo.scooterStands[0]);
-  const choices = [];
-  stores.forEach((shop, index) => {
-    if (shop.category !== 'dining' || !shop.front || index === last) return;
-    const d = distance(player, shop.front);
-    if (d < 26) return;
-    const ahead = cos(bearing(player, shop.front) - player.angle);
-    choices.push({ shop, index, score: Math.abs(d - 72) + 54 * (1 - ahead) + (shop.en ? 0 : 13) });
-  });
-  choices.sort((a, b) => a.score - b.score);
-  let best;
-  for (const { shop, index } of choices.slice(0, 48)) {
-    const view = shop.normal;
-    let stop;
-    for (const side of [0, 1, -1, 2, -2]) {
-      let kerb;
-      for (let step = 0.65; step < 15; step += 0.45) {
-        const q = offset(shop.front, view, step, side);
-        if (bridge.near(q) || Tokyo.blocked(q, 0.14)) break;
-        if (floor(q) === 0.125 && walkable(q, 0.38)) kerb = q;
-        if (!kerb || floor(q) || distance(q, kerb) < 1.7 || !walkable(q, 0.55)) continue;
-        const { edge, f } = Tokyo.network.snap(q);
-        if (Math.min(f, 1 - f) * edge.len < 3.5 || !Tokyo.signals.canPullOver(q)) continue;
-        if (distance(q, kerb) > 3.6 || Math.abs(cos(edge.angle - view)) > 0.55) break;
-        const angle = edge.one || cos(edge.angle - player.angle) > 0 ? edge.angle : edge.angle + Math.PI;
-        if (![-0.72, 0.72].every((d) => walkable(offset(q, angle, d), 0.43))) continue;
-        stop = { ...kerb, angle, parking: q, restaurant: index };
-        break;
-      }
-      if (stop) break;
-    }
-    if (!stop) continue;
-    nav.target(stop.parking);
-    const route = nav.from(player);
-    if (!route || route.length < 20 || (best && route.length >= best.metres)) continue;
-    const customer = Tokyo.curbStop({ ...stop.parking, angle: stop.angle }, 'serve', serial, nav, onward);
-    if (!customer) continue;
-    best = { ...stop, metres: route.length, customer };
-    if (route.length < 200) break;
-  }
-  return best;
-};
 
 Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended) => {
   const { T, distance, offset, bearing, clamp, floor, PI } = Tokyo;
@@ -181,7 +134,8 @@ Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended
     phase,
     serial = 0,
     deliveries = 0,
-    orders = 0,
+    courier,
+    waiter,
     retryFrom,
     fare = 0,
     clean = true,
@@ -190,6 +144,8 @@ Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended
   function set(stop, key) {
     target = stop;
     elapsed = wait = 0;
+    if (key === 'collect') waiter.place(stop);
+    else if (waiter && key !== 'serve') waiter.actor.root.visible = false;
     rider.root.visible = key === 'pickup' || key === 'serve';
     if (rider.root.visible) {
       rider.recovery = null;
@@ -210,15 +166,16 @@ Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended
     ring.visible = !badgeFace.visible;
     tip.position.y = badgeFace.visible ? -0.55 : -0.44;
     const point = key === 'deliver' ? stop.parking : stop;
+    pin.visible = true;
     pin.position.set(point.x, Tokyo.terrain.elevation(point) + 2.8, point.z);
     bay.position.set(stop.parking.x, Tokyo.terrain.elevation(stop.parking) + 0.058, stop.parking.z);
     bay.rotation.set(-PI / 2, PI / 2 - stop.angle, 0, 'YXZ');
     rider.root.position.set(stop.x, Tokyo.terrain.ground(stop) + 0.012, stop.z);
     rider.root.rotation.y = PI / 2 - bearing(stop, stop.parking);
   }
-  function nextOrder(last) {
+  function nextOrder() {
     nav ??= Tokyo.navigation();
-    const job = Tokyo.foodOrder(player, orders, last, nav);
+    const job = courier.next(player, nav);
     if (!job) {
       retryFrom = { x: player.x, z: player.z };
       set(null);
@@ -230,9 +187,16 @@ Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended
     set(job, 'collect');
   }
   function foodStep(dt, t, rain) {
-    if (phase === 'serve') rider.animate(t, rain, 0, false);
-    wait = stopped() ? wait + dt : 0;
-    if (wait < 0.6) return;
+    if (phase === 'collect') {
+      wait = stopped() ? wait + dt : 0;
+      pin.visible = wait < 0.25;
+      if (!waiter.approach(player, wait >= 0.25, dt, t)) return;
+    } else {
+      waiter.leave(dt, t);
+      rider.animate(t, rain, 0, false);
+      wait = stopped() ? wait + dt : 0;
+      if (wait < 0.6) return;
+    }
     player.speed = 0;
     if (phase === 'collect') {
       set({ ...target.customer, restaurant: target.restaurant }, 'serve');
@@ -240,8 +204,8 @@ Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended
     } else {
       credit(fare);
       UI.toast('mealPaid', yen(fare));
-      orders++;
-      nextOrder(target.restaurant);
+      courier.complete(target);
+      nextOrder();
     }
     sound?.payment();
     savePosition?.();
@@ -270,16 +234,17 @@ Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended
     const validStop = (s) => valid(s) && valid(s.parking) && Number.isFinite(s.angle);
     const count = Number.isSafeInteger(saved?.serial) && saved.serial >= 0 ? saved.serial : 0;
     if (player.car.type === 'scooter') {
+      courier ??= Tokyo.peko(count);
+      waiter ??= Tokyo.waiter(makePerson);
       if (
         validStop(saved) &&
         Number.isSafeInteger(saved.fare) &&
         saved.fare > 0 &&
         saved.fare <= 20000 &&
-        Tokyo.stores[saved.restaurant]?.category === 'dining' &&
-        (saved.key === 'serve' || (saved.key === 'collect' && validStop(saved.customer)))
+        (saved.key === 'serve' || (saved.key === 'collect' && validStop(saved.customer))) &&
+        courier.valid(saved)
       ) {
         fare = saved.fare;
-        orders = count;
         set({ ...saved }, saved.key);
       } else nextOrder();
       return;
@@ -300,7 +265,7 @@ Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended
     set({ ...saved }, saved.key);
   }
   function snapshot() {
-    if (phase === 'collect' || phase === 'serve') return { ...target, fare, serial: orders };
+    if (phase === 'collect' || phase === 'serve') return { ...target, fare, serial: courier.serial };
     if (phase === 'deliver') return { ...target, fare, serial: deliveries };
     if (target) return { ...target, fare, clean, serial };
   }
@@ -324,9 +289,10 @@ Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended
   function step(dt, t, rain) {
     // The waiting customer is a separate pedestrian, outside the street crowd.
     const recovering = (phase === 'pickup' || phase === 'serve') && hitPedestrian(rider, t);
+    const serverDown = waiter?.actor.root.visible && hitPedestrian(waiter.actor, t);
     // Keep the passenger or food on board and the trip in the save, but
     // give the GPS to the pursuit and never pay while the player is wanted.
-    if (suspended() || recovering) {
+    if (suspended() || recovering || serverDown) {
       marker.visible = false;
       wait = 0;
       return;
@@ -413,7 +379,9 @@ Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended
     get hint() {
       if (player.car?.type === 'scooter') {
         if (!target) return UI.t('noOrder');
+        if (phase === 'collect' && wait) return UI.t('waiter');
         if (distance(player, target.parking) < 10) return UI.t('pullOver');
+        if (target.office) return UI.t('brastel');
         const place = phase === 'collect' ? Tokyo.stores[target.restaurant] : Tokyo.neighbourhood(target);
         return (document.documentElement.lang !== 'ja' && place.en) || place.name;
       }

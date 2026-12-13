@@ -136,6 +136,15 @@ const Tokyo = (() => {
     }
     return store;
   });
+  // Some dining POIs are counters, coffee shops or buildings, not restaurants.
+  for (const i of district.restaurants) {
+    const s = stores[i];
+    s.restaurant =
+      s.category === 'dining' &&
+      !/本社ビル|珈琲|喫茶|カフェ|coffee|caf[eé]|muffin|抹茶専門|甘味処|ドーナツ|苺座|churros|おいもやさん|魔法学園/i.test(
+        s.name,
+      );
+  }
   // The directory position is inside the plot. The glass sits on a different
   // edge from the tower, or even a different building within the same complex.
   for (const [model, name, en, number, x, z, normal, span] of [

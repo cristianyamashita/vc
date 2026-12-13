@@ -235,19 +235,9 @@ Tokyo.architecture = (lighting) => {
     [/ローソン/, 'LAWSON', '#0065ae', '#ffffff', ['#0471bf', '#ffffff', '#0471bf']],
     [/ミニストップ/, 'MINI STOP', '#0945a1', '#fff8cf'],
     [/まいばすけっと/, 'まいばすけっと', '#f4f2e7', '#a01253', ['#6ca339', '#f4f2e7', '#b6005a']],
-    [/^松屋$/, '松屋', '#ffc519', '#164779'],
-    [/^安安$/, '七輪焼肉　安安', '#c32218', '#ffedc2'],
-    [/^丸亀製麺/, '丸亀製麺', '#fff6da', '#251e19'],
-    [/^てんや$/, '天丼てんや', '#103c72', '#f4e69d'],
     [/ドトール/, 'DOUTOR', '#201e1f', '#fff6cc'],
-    [/マクドナルド/, 'McDonald’s', '#b51b1c', '#ffce28'],
     [/スターバックス/, 'STARBUCKS', '#154e40', '#ffffff'],
     [/^Newdays/i, 'NewDays', '#078754', '#ffffec'],
-    [/^サイゼリヤ/, 'Saizeriya', '#fff6da', '#135e35'],
-    [/^Pepper Lunch/i, 'Pepper Lunch', '#e4c433', '#411d1e'],
-    [/^すき家/, 'すき家', '#c6251f', '#fff4df'],
-    [/^吉野家/, '吉野家', '#f48423', '#1a1b1a'],
-    [/^サバイチャイ/, 'サバイチャイ', '#f5d332', '#b72622'],
   ];
   const labels = new Map();
   const roadSigns = district.streetNames.map(([name], i) => {
@@ -263,9 +253,15 @@ Tokyo.architecture = (lighting) => {
       const id = 32 + labels.size;
       const options = colours[category],
         brand = brands.find(([pattern]) => pattern.test(name));
-      const label = brand ? brand.slice(1) : [name, options[id % options.length], '#fff7e9'];
+      const dining =
+        store.restaurant && !store.model && Tokyo.restaurants.style(store, options[id % options.length]);
+      const label = dining
+        ? [dining.name, dining.bg, dining.ink, null, dining]
+        : brand
+          ? brand.slice(1)
+          : [name, options[id % options.length], '#fff7e9'];
       labels.set(id, label);
-      company.set(key, { id, colour: parseInt(label[1].slice(1), 16), bands: label[3] });
+      company.set(key, { id, colour: parseInt(label[1].slice(1), 16), bands: label[3], dining });
     }
     store.sign = company.get(key);
   }
@@ -307,11 +303,12 @@ Tokyo.architecture = (lighting) => {
     ctx.scale(density, density);
     const slots = new Map();
     ids.forEach((id, i) => {
-      const [name, col, ink, bands] = labels.get(id);
+      const [name, col, ink, bands, dining] = labels.get(id);
       const x = 256 * (i % columns),
         y = fixedHeight + 52 * Math.floor(i / columns);
       slots.set(id, [x, y]);
-      lettering(ctx, name, col, ink, x, y, 256, 52, bands);
+      if (dining) Tokyo.restaurants.sign(ctx, x, y, dining);
+      else lettering(ctx, name, col, ink, x, y, 256, 52, bands);
     });
     const map = new T.CanvasTexture(canvas);
     map.colorSpace = T.SRGBColorSpace;
@@ -505,7 +502,7 @@ Tokyo.architecture = (lighting) => {
       front,
       normal,
       span,
-      sign: { id, colour, bands },
+      sign: { id, colour, bands, dining },
       category,
     } = store;
     const spot = (u, v) => offset(front, normal, v, u);
@@ -515,7 +512,7 @@ Tokyo.architecture = (lighting) => {
     };
     const half = span / 2;
     const restaurant = category === 'drinks' || category === 'dining';
-    const trim = restaurant ? 0x48332a : 0x444c50;
+    const trim = dining?.chain ? 0x333337 : dining?.traditional ? 0x593621 : restaurant ? 0x48332a : 0x444c50;
     const cream = 0xffedd0;
     // Framed street-level glazing, door handles, kickplates and fascia.
     box(0, 0.23, 0.08, span, 0.22, 0.18, trim);
@@ -541,8 +538,15 @@ Tokyo.architecture = (lighting) => {
     const awning = restaurant || category === 'coffee' || category === 'grocery';
     if (awning) {
       box(0, 2.48, 0.42, span, 0.095, 0.87, trim);
-      box(0, 2.38, 0.81, span, 0.17, 0.088, colour);
-      if (!bands && (category === 'coffee' || id % 4 === 1)) {
+      box(0, 2.38, 0.81, span, 0.17, 0.088, dining?.canopy ?? colour);
+      if (dining?.chain) {
+        // Deep sloping awning with a bright hem and matching window stripe.
+        const p = spot(0, 0.5);
+        b.box(p.x, 2.53, p.z, 0.74, 0.034, span, dining.canopy, PI / 2 - normal, -0.26);
+        box(0, 2.31, 0.861, span, 0.026, 0.02, cream);
+        box(0, 0.93, 0.178, span, 0.063, 0.032, dining.canopy);
+        box(0, 1, 0.179, span, 0.018, 0.032, cream);
+      } else if (!bands && !dining?.traditional && (category === 'coffee' || id % 4 === 1)) {
         const n = Math.ceil(span / 0.29);
         for (let i = 0; i < n; i++) {
           const u = span * ((i + 0.5) / n - 0.5);
@@ -557,9 +561,18 @@ Tokyo.architecture = (lighting) => {
         box(k * 1.6 + 0.8 - half, 2.416, 0.63, 0.46, 0.024, 0.11, cream);
     }
     if (
-      restaurant &&
-      !/カレー|アジア|インド|マクドナルド|バーガー|サイゼリヤ|ピザ|ガスト|ケバブ|イタリア/.test(store.name)
+      dining
+        ? dining.traditional
+        : restaurant &&
+          !/カレー|アジア|インド|マクドナルド|バーガー|サイゼリヤ|ピザ|ガスト|ケバブ|イタリア/.test(
+            store.name,
+          )
     ) {
+      if (dining && span > 3.5) {
+        for (const s of [-1, 1])
+          for (let i = 0; i < 4; i++)
+            box(s * (half - 0.05 - 0.074 * i), 1.34, 0.193, 0.038, 2.18, 0.05, 0x865233);
+      }
       const n = Math.floor(width / 0.28);
       for (let i = 0; i < n; i++)
         box(door + width * ((i + 0.5) / n - 0.5), 2.07, 0.31, width / n - 0.018, 0.55, 0.042, colour);
@@ -567,7 +580,7 @@ Tokyo.architecture = (lighting) => {
       const p = spot(-half + 0.34, 0.53);
       const section = (y, h, r, c) => b.rod(vec(p.x, y, p.z), vec(p.x, y + h, p.z), r, c, 10);
       section(1.64, 0.74, 0.126, 0x302821);
-      section(1.71, 0.58, 0.202, 0xe8431d);
+      section(1.71, 0.58, 0.202, ['sushi', 'soba'].includes(dining?.meal) ? 0xffedc0 : 0xe8431d);
       for (let i = 0; i < 7; i++) section(1.73 + i * 0.09, 0.012, 0.205, 0x8a221b);
       box(-half + 0.34, 2, 0.74, 0.12, 0.29, 0.024, cream);
     } else if (span > 4.5 && category === 'service') {
@@ -599,11 +612,15 @@ Tokyo.architecture = (lighting) => {
       if (restaurant || category === 'coffee') {
         const left = 0.59 - half;
         Tokyo.obstacle(spot(left, 0.61), 0.32);
-        box(left, 0.68, 0.61, 0.63, 0.96, 0.085, 0x794d38);
-        box(left, 0.74, 0.668, 0.55, 0.76, 0.026, 0x213632);
-        for (let i = 0; i < 6; i++)
-          box(left, 0.95 - 0.081 * i, 0.69, i % 2 ? 0.39 : 0.32, 0.018, 0.014, i % 2 ? 0xffebbd : cream);
-        for (const s of [-1, 1]) box(left + s * 0.275, 0.64, 0.61, 0.042, 1.03, 0.085, trim);
+        if (!dining?.kiosk) {
+          box(left, 0.68, 0.61, 0.63, 0.96, 0.085, 0x794d38);
+          box(left, 0.74, 0.668, 0.55, 0.76, 0.026, 0x213632);
+          if (!dining) {
+            for (let i = 0; i < 6; i++)
+              box(left, 0.95 - 0.081 * i, 0.69, i % 2 ? 0.39 : 0.32, 0.018, 0.014, i % 2 ? 0xffebbd : cream);
+          }
+          for (const s of [-1, 1]) box(left + s * 0.275, 0.64, 0.61, 0.042, 1.03, 0.085, trim);
+        }
       }
     }
     if (!vertical && span > 3.4) {
