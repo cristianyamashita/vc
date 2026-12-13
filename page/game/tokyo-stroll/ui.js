@@ -175,7 +175,7 @@ const UI = (() => {
       visit: 'Go to this street',
       pinOnly: 'Map only',
       source:
-        'Roads and businesses come from OpenStreetMap. Buildings and some sidewalks use data adapted from PLATEAU. Some stores follow their published hours. Listings and hours may change. Façades, sidewalks, traffic and landmarks are approximate. Route 315 crosses over the riverside street at Brastel. The expressway is scenery.',
+        'Roads and businesses come from OpenStreetMap. Buildings and some sidewalks use data adapted from PLATEAU. Some stores follow their published hours. Listings and hours may change. Façades, sidewalks, traffic and landmarks are approximate. The expressway is scenery.',
       lookup:
         'Tap a storefront to see it on the map. Zoom or drag the map and tap anywhere to jump to the nearest free spot. Choose Route to walk or drive there. Search by name or area. Some shops appear only on the map. Interiors are illustrative and cannot be entered.',
       towerView: 'Tower View-dōri',
@@ -369,7 +369,7 @@ const UI = (() => {
       visit: 'Ir até a rua',
       pinOnly: 'Só no mapa',
       source:
-        'Ruas e comércios vêm do OpenStreetMap. Os prédios e parte das calçadas usam dados adaptados do PLATEAU. Algumas vitrines seguem os horários publicados pelas lojas. Lojas e horários podem mudar. Fachadas, calçadas, trânsito e monumentos são aproximações. A 315 passa sobre a rua da Brastel. A via expressa faz parte da paisagem.',
+        'Ruas e comércios vêm do OpenStreetMap. Os prédios e parte das calçadas usam dados adaptados do PLATEAU. Algumas vitrines seguem os horários publicados pelas lojas. Lojas e horários podem mudar. Fachadas, calçadas, trânsito e monumentos são aproximações. A via expressa faz parte da paisagem.',
       lookup:
         'Toque em uma vitrine para ver a loja no mapa. Amplie ou arraste o mapa e toque em qualquer lugar para saltar ao ponto livre mais próximo. Use Traçar rota para ir a pé ou de carro. Busque por nome ou bairro. Algumas lojas aparecem só no mapa. Os interiores são ilustrativos e não permitem entrada.',
       towerView: 'Tower View-dōri',
@@ -563,7 +563,7 @@ const UI = (() => {
       visit: '近くの通りへ移動',
       pinOnly: '地図のみ',
       source:
-        '道路と店舗の情報は OpenStreetMap を使用し、建物と歩道の一部は PLATEAU のデータをもとに作成しています。一部の店舗は公表された営業時間に合わせて消灯します。店舗情報や営業時間は実際と異なる場合があります。外観、歩道、交通、名所は実際と異なる場合があります。ブラステル前では都道315号が上を通ります。首都高速は背景です。',
+        '道路と店舗の情報は OpenStreetMap を使用し、建物と歩道の一部は PLATEAU のデータをもとに作成しています。一部の店舗は公表された営業時間に合わせて消灯します。店舗情報や営業時間は実際と異なる場合があります。外観、歩道、交通、名所は実際と異なる場合があります。首都高速は背景です。',
       lookup:
         '店先をタップすると地図でお店を確認できます。地図を拡大・ドラッグして、好きな地点をタップすると、近くの歩ける場所へ移動します。徒歩や車で向かう場合は「ルート」を使います。店名や町名で検索できます。一部の店舗は地図のみに表示されます。店内はイメージで、入店はできません。',
       towerView: 'タワービュー通り',

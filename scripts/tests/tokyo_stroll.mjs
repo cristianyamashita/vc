@@ -38,7 +38,7 @@ const actors = () =>
 const travel = async (i) => {
   await key('m');
   await page.locator('#places button').nth(i).click();
-  if (i < 11) await page.waitForSelector('#action:visible');
+  if (i < 9) await page.waitForSelector('#action:visible');
 };
 const pose = () =>
   page.evaluate(() => {
@@ -267,18 +267,18 @@ try {
     assert(await fits());
     await key('?');
     assert(await page.locator('#guide').isVisible());
+    assert.doesNotMatch(await page.textContent('#guide'), /brastel|ブラステル/i);
     await key('Escape');
   }
   await page.click('#theme-switcher');
   assert.equal(await page.evaluate(() => localStorage.app_theme), 'light');
   await key('c');
   const names = await page.locator('#places span').allTextContents();
-  assert.equal(names.length, 13);
+  assert.equal(names.length, 11);
+  assert.deepEqual(await page.locator('#places b').allTextContents(), names.map((_, i) => String(i + 1)));
   assert.deepEqual(names.slice(7), [
-    'Brastel',
     'Olinas Kinshichō',
     'Castalia Honjo-Azumabashi',
-    'BasuDev',
     'Parque Kinshi',
     'Museu Edo-Tóquio',
   ]);
@@ -296,7 +296,7 @@ try {
       });
       assert.equal(train, 10);
     }
-    if (i === 12) {
+    if (i === 10) {
       const museum = await page.evaluate(() => {
         const { point } = Tokyo.museum;
         const player = Mercer.street.children.find((o) => o.name === 'pedestrian').position;
@@ -329,7 +329,7 @@ try {
         piers: true,
       });
     }
-    if (i >= 11) continue; // Park and museum parking is on a perimeter road.
+    if (i >= 9) continue; // Park and museum parking is on a perimeter road.
     if (i === 6) assert.equal(await page.textContent('#goal b'), 'Chegou');
     await key('e');
     await page.waitForSelector('#speed:visible');
@@ -757,7 +757,7 @@ try {
   assert.match(await page.textContent('#results .selected small'), /Midori 1-18-3/);
   // A reload after walking away from a jump must not reapply #basudev-sign.
   await key('Escape');
-  await travel(12);
+  await travel(10);
   await page.waitForFunction(() => document.querySelector('#location').textContent === 'Museu Edo-Tóquio');
   const start = await pose();
   await page.keyboard.down('w');
