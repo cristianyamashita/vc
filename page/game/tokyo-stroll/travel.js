@@ -86,6 +86,7 @@ Tokyo.position = (() => {
         id: cars.indexOf(vehicle),
         hasDriver: vehicle.hasDriver,
         dents: vehicle.dents,
+        bike: vehicle.spec?.id,
       };
       state.trip = car ? fares.snapshot() : vehicle.delivery;
     }
@@ -147,7 +148,7 @@ Tokyo.position = (() => {
       cars[vehicle.id] &&
       Tokyo.distance(state, vehicle) < 5.6
     ) {
-      place.vehicle = { ...pose(vehicle), id: vehicle.id, dents: vehicle.dents };
+      place.vehicle = { ...pose(vehicle), id: vehicle.id, dents: vehicle.dents, bike: vehicle.bike };
       if (typeof vehicle.hasDriver === 'boolean') place.vehicle.hasDriver = vehicle.hasDriver;
       place.trip = state.trip;
       place.driving = driving === true;

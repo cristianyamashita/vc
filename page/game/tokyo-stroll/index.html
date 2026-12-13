@@ -42,7 +42,9 @@
     <script defer src="assets/vehicle-parts.js"></script>
     <script defer src="vehicles.js"></script>
     <script defer src="taxi.js"></script>
+    <script defer src="motorcycles.js"></script>
     <script defer src="scooter.js"></script>
+    <script defer src="garage.js"></script>
     <script defer src="damage.js"></script>
     <script defer src="peko.js"></script>
     <script defer src="fares.js"></script>
@@ -132,6 +134,10 @@
         <button data-key="KeyQ" data-tip="descend"><i data-icon="down"></i><kbd>Q</kbd></button>
       </div>
       <button id="action" class="glass" hidden><kbd>E</kbd><i data-icon="car"></i><span></span></button>
+      <div id="wallet" class="glass">
+        <span data-t="balance"></span>
+        <b id="cash"></b><span id="debt" hidden>−<b></b></span>
+      </div>
       <div id="dashboard" class="glass" hidden>
         <div><i id="mode-icon"></i><strong id="mode"></strong><b id="score"></b></div>
         <button id="condition" type="button" aria-haspopup="dialog" aria-controls="repair" data-tip="workshop">
@@ -139,7 +145,9 @@
           <meter min="0" max="100" id="health" low="30" high="65" optimum="100" aria-hidden="true"></meter>
           <span id="percent"></span>
         </button>
-        <div id="debt" hidden><span data-t="debt"></span><b></b></div>
+        <button id="garage-open" data-tip="garage" aria-haspopup="dialog" aria-controls="garage" aria-keyshortcuts="G" hidden>
+          <i data-icon="courier"></i><span data-t="garage"></span><kbd>G</kbd>
+        </button>
         <div id="reward" hidden><span data-t="reward"></span><b></b></div>
         <div id="mission"></div>
       </div>
@@ -152,6 +160,32 @@
         <button data-key="ArrowUp" data-tip="go">▲</button>
       </div>
     </main>
+    <dialog id="garage" aria-labelledby="garage-title">
+      <form method="dialog">
+        <h2 id="garage-title"><i data-icon="courier"></i><span data-t="garage"></span> · Peko Eats</h2>
+        <button data-tip="close">×</button>
+      </form>
+      <div class="garage-content">
+        <div id="bike-list" role="group" data-tip="models"></div>
+        <section class="bike-details">
+          <div class="studio">
+            <canvas id="bike-view" data-tip="spin" tabindex="0"></canvas>
+            <span aria-hidden="true">↔ 360°</span>
+          </div>
+          <div class="bike-stats">
+            <div><span data-t="maxSpeed"></span><b id="bike-speed"></b><meter min="0" max="126"></meter></div>
+            <div><span data-t="strength"></span><b id="bike-strength"></b><meter min="0" max="3"></meter></div>
+          </div>
+        </section>
+      </div>
+      <div id="purchase">
+        <div><span data-t="balance"></span><b id="bike-balance"></b></div>
+        <div id="bike-loan"><span data-t="borrow"></span><b></b></div>
+        <div id="bike-after"><span data-t="afterBuy"></span><b></b></div>
+        <button id="bike-confirm" type="button"></button>
+      </div>
+      <p id="bike-terms" data-t="repayment" hidden></p>
+    </dialog>
     <dialog id="repair" aria-labelledby="repair-title">
       <form method="dialog">
         <h2 id="repair-title"><i data-icon="tools"></i><span data-t="workshop"></span></h2>
@@ -296,6 +330,7 @@
       <p data-t="savedHelp"></p>
       <p data-t="fareHelp"></p>
       <p data-t="courierHelp"></p>
+      <p data-t="garageHelp"></p>
       <p data-t="chaseHelp"></p>
       <p data-t="deliveryHelp"></p>
       <p data-t="damageHelp"></p>

@@ -20,6 +20,21 @@ const UI = (() => {
       rank: 'Taxi stand',
       taxi: 'Taxi',
       courier: 'Peko Eats',
+      garage: 'Garage',
+      models: 'Motorcycles',
+      stock: 'Scooter',
+      included: 'Included',
+      balance: 'Balance',
+      owned: 'Owned',
+      equipped: 'In use',
+      equip: 'Switch bike',
+      buyBike: 'Buy and ride',
+      financeBike: 'Borrow and buy',
+      maxSpeed: 'Top speed',
+      strength: 'Durability',
+      afterBuy: 'After purchase',
+      spin: 'Drag or use arrow keys to rotate',
+      garageHelp: 'On any Peko Eats scooter, open Garage (G) to buy or switch bikes. Purchases are permanent. Your order and vehicle condition carry over. Earnings repay loans automatically.',
       rideScooter: 'Ride scooter',
       dismount: 'Get off scooter',
       collect: 'Pick up order',
@@ -29,9 +44,13 @@ const UI = (() => {
       mealPaid: 'Order delivered · +{amount}',
       noOrder: 'Looking for orders…',
       scooterCondition: 'Scooter condition',
+      bikeCondition: 'Bike condition',
       scooterRepair: 'Repair scooter',
+      bikeRepair: 'Repair bike',
       scooterFixed: 'Scooter repaired · −{amount}',
+      bikeFixed: 'Bike repaired · −{amount}',
       scooterReady: 'Your scooter is in perfect condition.',
+      bikeReady: 'Your bike is in perfect condition.',
       courierHelp:
         'Choose Peko Eats on the map or walk up to a delivery scooter and press E. Stop in the yellow ring by the restaurant and wait for the server to bring your order. Stop in the green ring by the customer to get paid. The next order appears automatically. Press E to get off and return to the same scooter to resume.',
       fugitive: 'Pursuit',
@@ -215,6 +234,21 @@ const UI = (() => {
       rank: 'Ponto de táxi',
       taxi: 'Taxista',
       courier: 'Peko Eats',
+      garage: 'Garagem',
+      models: 'Motos',
+      stock: 'Lambreta',
+      included: 'Incluída',
+      balance: 'Saldo',
+      owned: 'Comprada',
+      equipped: 'Em uso',
+      equip: 'Trocar de moto',
+      buyBike: 'Comprar e usar',
+      financeBike: 'Pegar empréstimo e comprar',
+      maxSpeed: 'Velocidade máxima',
+      strength: 'Resistência',
+      afterBuy: 'Após a compra',
+      spin: 'Arraste ou use as setas para girar',
+      garageHelp: 'Em qualquer lambreta do Peko Eats, abra a Garagem (G) para comprar ou trocar de moto. A compra é permanente. A troca mantém o pedido e os danos. Os ganhos abatem a dívida automaticamente.',
       rideScooter: 'Pilotar lambreta',
       dismount: 'Descer da moto',
       collect: 'Retirar pedido',
@@ -224,9 +258,13 @@ const UI = (() => {
       mealPaid: 'Pedido entregue · +{amount}',
       noOrder: 'Buscando pedidos…',
       scooterCondition: 'Estado da lambreta',
+      bikeCondition: 'Estado da moto',
       scooterRepair: 'Consertar lambreta',
+      bikeRepair: 'Consertar moto',
       scooterFixed: 'Lambreta consertada · −{amount}',
+      bikeFixed: 'Moto consertada · −{amount}',
       scooterReady: 'Sua lambreta está em perfeito estado.',
+      bikeReady: 'Sua moto está em perfeito estado.',
       courierHelp:
         'Escolha Peko Eats no mapa ou aproxime-se de uma lambreta de entrega e pressione E. Pare no círculo amarelo do restaurante e aguarde o garçom trazer o pedido. Pare no círculo verde junto ao cliente para receber. O próximo pedido aparece automaticamente. Use E para descer e volte à mesma lambreta para retomar o pedido.',
       fugitive: 'Fuga',
@@ -410,6 +448,21 @@ const UI = (() => {
       rank: 'タクシー乗り場',
       taxi: 'タクシー',
       courier: 'Peko Eats',
+      garage: 'ガレージ',
+      models: 'バイク一覧',
+      stock: 'スクーター',
+      included: '標準',
+      balance: '残高',
+      owned: '購入済み',
+      equipped: '使用中',
+      equip: '乗り換える',
+      buyBike: '購入して乗る',
+      financeBike: '借りて購入',
+      maxSpeed: '最高速度',
+      strength: '耐久性',
+      afterBuy: '購入後の残高',
+      spin: 'ドラッグまたは矢印キーで回転',
+      garageHelp: 'Peko Eatsのスクーターに乗ってガレージ（G）を開くと、バイクを購入したり乗り換えたりできます。購入したバイクは何度でも使えます。注文とダメージは引き継がれ、報酬は自動的に返済に充てられます。',
       rideScooter: 'スクーターに乗る',
       dismount: 'スクーターを降りる',
       collect: '注文を受け取る',
@@ -419,9 +472,13 @@ const UI = (() => {
       mealPaid: '配達完了 · +{amount}',
       noOrder: '注文を探しています…',
       scooterCondition: 'スクーターの状態',
+      bikeCondition: 'バイクの状態',
       scooterRepair: 'スクーターを修理',
+      bikeRepair: 'バイクを修理',
       scooterFixed: 'スクーターの修理完了 · −{amount}',
+      bikeFixed: 'バイクの修理完了 · −{amount}',
       scooterReady: 'スクーターに損傷はありません。',
+      bikeReady: 'バイクに損傷はありません。',
       courierHelp:
         '地図の Peko Eats を選ぶか、配達用スクーターに近づき E で乗車します。店の前の黄色い円で停車し、店員が商品を運んでくるまでお待ちください。お客様のそばの緑の円で停車すると報酬を受け取れます。次の注文は自動で届きます。E で降りて同じスクーターに戻ると配達を再開できます。',
       fugitive: '逃走',
@@ -704,16 +761,19 @@ const UI = (() => {
     $('status').hidden = false;
     timeout = setTimeout(() => ($('status').hidden = true), 2100);
   }
+  function vehicleText(car, key, fallback) {
+    if (car.type !== 'scooter') return fallback;
+    return (car.spec.id === 'stock' ? 'scooter' : 'bike') + key;
+  }
   function workshop({ player, fares }, onRepair) {
     const dialog = $('repair'),
       total = $('repair-total');
     const { yen, damage } = Tokyo;
     function quote() {
       const car = player.car;
-      const bike = car.type === 'scooter';
       for (const [id, key] of [
-        ['.repair-state span', bike ? 'scooterCondition' : 'condition'],
-        ['#repair-ready', bike ? 'scooterReady' : 'undamaged'],
+        ['.repair-state span', vehicleText(car, 'Condition', 'condition')],
+        ['#repair-ready', vehicleText(car, 'Ready', 'undamaged')],
       ]) {
         dialog.querySelector(id).textContent = t(key);
       }
@@ -739,7 +799,7 @@ const UI = (() => {
       $('repair-terms').hidden = after >= 0;
       $('repair-cancel').textContent = t(cost ? 'cancel' : 'close');
       $('repair-confirm').hidden = !cost;
-      $('repair-confirm').textContent = t(loan ? 'repairOnCredit' : bike ? 'scooterRepair' : 'repair');
+      $('repair-confirm').textContent = t(loan ? 'repairOnCredit' : vehicleText(car, 'Repair', 'repair'));
     }
     function open() {
       if (!player.car || dialog.open) return;
@@ -754,7 +814,7 @@ const UI = (() => {
       dialog.close();
       if (!cost) return;
       onRepair();
-      toast(player.car.type === 'scooter' ? 'scooterFixed' : 'repaired', yen(cost));
+      toast(vehicleText(player.car, 'Fixed', 'repaired'), yen(cost));
     };
     addEventListener('translate', () => {
       if (dialog.open) quote();
@@ -836,5 +896,5 @@ const UI = (() => {
     update();
     return toggle;
   }
-  return { $, t, icon, badges, toast, copyLink, mixer, workshop };
+  return { $, t, icon, badges, toast, copyLink, mixer, workshop, vehicleText };
 })();

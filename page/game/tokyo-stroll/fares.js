@@ -89,6 +89,28 @@ Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended
       localStorage.setItem(wallet, String(balance));
     } catch {}
   }
+  const garageKey = 'vc.tokyoStroll.bikes.v1';
+  const owned = new Set(['stock']);
+  try {
+    const ids = JSON.parse(localStorage.getItem(garageKey));
+    if (Array.isArray(ids)) for (const spec of Tokyo.bikes) if (ids.includes(spec.id)) owned.add(spec.id);
+  } catch {}
+  function changeBike(id) {
+    const bike = player.car;
+    const spec = Tokyo.bikes.find((b) => b.id === id);
+    if (!spec || bike?.type !== 'scooter' || spec === bike.spec) return false;
+    bike.equip(spec);
+    if (!owned.has(id)) {
+      owned.add(id);
+      credit(-spec.price);
+      try {
+        localStorage.setItem(garageKey, JSON.stringify([...owned]));
+      } catch {}
+    }
+    player.speed = Math.min(player.speed, spec.speed);
+    savePosition?.();
+    return true;
+  }
   function repair() {
     const car = player.car;
     if (!car) return;
@@ -346,6 +368,8 @@ Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended
     begin,
     step,
     repair,
+    changeBike,
+    owns: (id) => owned.has(id),
     snapshot,
     payDelivery,
     get canDeliver() {

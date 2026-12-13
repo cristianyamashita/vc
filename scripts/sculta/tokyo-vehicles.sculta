@@ -58,3 +58,54 @@ runningLightR = runningLight | scale(-1,1,1)
 # curves around the bumper, with a thin return ahead of the tyres.
 pixel = box(60,29,10) | bevel(vertical,6,segs=2) | bevel(top_rim,2)
 splitter = extrude2d([(-457,-876),(-268,-857),(-153,-795),(-65,-649),(-4,-417),(24,-202),(29,0),(24,202),(-4,417),(-65,649),(-153,795),(-268,857),(-457,876),(-456,650),(-175,440),(-106,0),(-175,-440),(-456,-650)],-18,18) | bevel(top_rim,7) | bevel(bottom_rim,6)
+
+# Peko Eats motorcycles. Contour ordered from the knee recess to the steering head.
+def profile(a,b,c,d,w,h) = [(a,0),(b,-w),(c,-h),(d,0),(c,h),(b,w)]
+cruiserTank = loft([
+ (714,profile(-58,48,310,424,72,99)),
+ (795,profile(-66,49,323,448,116,181)),
+ (907,profile(17,123,336,446,145,167)),
+ (966,profile(112,171,314,398,86,104)),
+ (980,profile(181,210,295,342,39,48))
+],segs=24) | smooth(angle=56)
+trailTank = loft([
+ (579,profile(13,104,311,421,81,109)),
+ (782,profile(-41,70,363,502,116,184)),
+ (916,profile(5,63,340,443,135,157)),
+ (969,profile(136,194,327,390,95,91))
+],segs=16) | smooth(angle=34)
+raceTank = loft([
+ (695,profile(-36,63,362,463,107,137)),
+ (824,profile(-29,32,345,491,125,193)),
+ (941,profile(11,65,347,434,151,183)),
+ (1014,profile(38,100,302,357,116,148)),
+ (1035,profile(116,156,253,286,56,82))
+],segs=24) | smooth(angle=46)
+# Angular belly pan and swept upper shell, trimmed ahead of the front tyre.
+racePan = loft([
+ (173,profile(-317,-244,243,316,126,131)),
+ (262,profile(-278,-184,312,362,136,202)),
+ (421,profile(-118,-58,327,397,130,209)),
+ (659,profile(45,171,410,503,119,231)),
+ (832,profile(139,290,486,589,164,212))
+],segs=16) | smooth(angle=35)
+noseCone = loft([
+ (723,profile(287,350,578,698,176,164)),
+ (832,profile(208,402,668,870,202,217)),
+ (928,profile(332,454,681,795,205,213)),
+ (1006,profile(446,537,621,701,162,147))
+],segs=20) | smooth(angle=37)
+bikeScreen = loft([
+ (958,profile(534,571,687,747,119,151)),
+ (1072,profile(510,530,578,617,146,123)),
+ (1207,profile(420,443,466,480,127,119))
+],segs=16) | smooth(angle=56)
+tailFin = loft([
+ (555,profile(-506,-438,-99,70,69,92)),
+ (709,profile(-854,-626,-180,112,143,157)),
+ (786,profile(-911,-676,-167,71,171,132)),
+ (837,profile(-847,-650,-413,-319,142,145))
+],segs=18) | smooth(angle=42)
+# Oriented in X/Y by the game, like the car wheels.
+bikeTyre = revolve([(206,-55),(227,-71),(268,-79),(290,-64),(305,-35),(310,0),(305,35),(290,64),(268,79),(227,71),(206,55),(206,-55)],segs=32) | smooth(angle=48)
+blade = extrude2d([(-172,-34),(-91,-54),(62,-21),(168,56),(46,31),(-97,-8)],-7,7) | bevel(top_rim,3)

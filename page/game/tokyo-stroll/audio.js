@@ -226,7 +226,7 @@ Tokyo.audio = () => {
     if (gear + 1 < gears.length && v > gears[gear + 1] + 1) gear++;
     if (gear && v < gears[gear] - 1) gear--;
     const rev = bike
-      ? 1.12 + Math.min(1.1, v * 0.076) + power * 0.48
+      ? (1.12 + Math.min(1.1, v * 0.076) + power * 0.48) * car.spec.pitch
       : (0.52 + v * [0.185, 0.112, 0.084, 0.068, 0.057][gear] + power * 0.34) * (cab ? 0.86 : sport ? 1.1 : 0.96);
     const misfire = car.damage > 0.7 && t % 3.4 < 0.65;
     const volume = (bike ? 0.61 : first ? 0.77 : 1) * (misfire ? 0.24 : 1) * (cab ? 0.72 : 1);

@@ -4,6 +4,8 @@ Tokyo.vehiclePart = (() => {
   const cache = new Map();
   const axial = new Set([
     'tyre',
+    'bikeTyre',
+    'blade',
     'rim',
     'hub',
     'spoke',

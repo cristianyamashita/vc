@@ -157,7 +157,9 @@ Tokyo.scooters = () => {
   handle.add(Tokyo.vehiclePart('projector'), vec(0.042, 1.073, 0), vec(1.42, 1.42, 1.5),
     new T.Quaternion().setFromAxisAngle(vec(0, 1, 0), PI / 2), chrome);
   rod(handle, [0.039, 1.073, 0], [0.046, 1.073, 0], 0.062, 0xfff9d9);
-  fork.add(handle.mesh(paint));
+  const bars = handle.mesh(paint);
+  bars.name = 'handlebars';
+  fork.add(bars);
   const dash = decal(384, 192, (ctx) => {
     ctx.fillStyle = '#0f1921';
     ctx.fillRect(0, 0, 384, 192);
@@ -275,14 +277,45 @@ Tokyo.scooters = () => {
   shadow.position.y = 0.011;
   frame.add(shadow);
 
-  return () => {
+  // Cache only immutable parts. Each stand has its own deformable geometry.
+  const models = new Map([['stock', {
+    shell: fairing.geometry, handle: bars.geometry, wheel: front.geometry,
+    wheelbase: 1.268, radius: 0.246,
+  }]]);
+  function equip(bike, spec) {
+    if (bike.spec === spec) return;
+    if (!models.has(spec.id)) models.set(spec.id, Tokyo.buildMotorcycle(spec, { oval, rod, decal, panel }));
+    const kit = models.get(spec.id);
+    const skin = bike.body.getObjectByName('fairing');
+    skin.geometry.dispose();
+    skin.geometry = kit.shell.clone();
+    bike.fork.getObjectByName('handlebars').geometry = kit.handle;
+    bike.badges?.removeFromParent();
+    bike.badges = kit.badges?.clone();
+    if (bike.badges) bike.body.add(bike.badges);
+    bike.spec = spec;
+    bike.radius = kit.radius;
+    bike.wheelbase = kit.wheelbase;
+    for (const [i, tyre] of bike.wheels.entries()) {
+      tyre.geometry = kit.wheel;
+      tyre.position.set(i ? kit.wheelbase / 2 - fork.position.x : -kit.wheelbase / 2, kit.radius, 0);
+    }
+    // Keep the order, lights, occupant, odometry and damage on the same vehicle.
+    const lastHit = bike.lastHit;
+    bike.panels = null;
+    Tokyo.damage.reset(bike, bike.dents);
+    bike.lastHit = lastHit;
+  }
+  return (parent = Mercer.street) => {
     const g = frame.clone(),
       find = (name) => g.getObjectByName(name);
     // Only this mesh is crumpled by the damage system.
     find('fairing').geometry = fairing.geometry.clone();
-    Mercer.street.add(g);
+    parent.add(g);
     const bike = {
       type: 'scooter',
+      spec: Tokyo.bikes[0],
+      equip(spec) { equip(this, spec); },
       g,
       body: find('scooter'),
       wheels: [find('back tyre'), find('front tyre')],
@@ -325,7 +358,7 @@ Tokyo.rideScooter = (() => {
     bike.stand.visible = !riding;
     bike.stops.visible = brake;
     bike.fork.rotation.y = -bike.steer;
-    bike.needle.rotation.z = -Math.min(1, (Math.abs(speed) * 3.6) / 60) * Math.PI;
+    bike.needle.rotation.z = -Math.min(1, Math.abs(speed) / bike.spec.speed) * Math.PI;
     for (let i = 0; i < 2; i++) {
       bike.indicators[i].visible = turn === 2 * i - 1 && t % 0.72 < 0.38;
       bike.wheels[i].rotation.z -= (speed * dt) / bike.radius;
