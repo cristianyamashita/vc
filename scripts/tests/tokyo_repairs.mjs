@@ -28,7 +28,7 @@ const park = () =>
 try {
   await page.goto(base + '/game/tokyo-stroll/index.html#towerView');
   await ready();
-  await key('e');
+  await key('f');
   await page.waitForSelector('#condition:visible');
   await damage(0.8);
   await page.waitForFunction(() => life.player.car.smoke?.some((s) => s.visible));
@@ -36,7 +36,7 @@ try {
   assert.equal(await page.textContent('#repair-price dd'), '¥4,000');
   assert.equal(await page.textContent('#repair-cash'), '¥3,850');
   assert.equal(await page.textContent('#repair-loan dd'), '¥150');
-  await key('e');
+  await key('f');
   await page.click('#repair-cancel');
   assert.equal(await balance(), 3850);
   assert(await page.evaluate(() => life.player.car.damage === 0.8));
@@ -78,7 +78,7 @@ try {
 
   await key('m');
   await page.click('#rank');
-  await key('e');
+  await key('f');
   await page.waitForFunction(() => life.fares.phase === 'pickup');
   assert.equal(await page.textContent('#debt b'), '¥400');
   await park();

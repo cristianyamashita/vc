@@ -196,6 +196,21 @@
       drone.pitch = drone.pitch < -1.56 ? 0 : -Math.PI / 2;
       canvas.focus();
     };
+    function driveMode(slow) {
+      if (!p.car || p.car.type === 'scooter') return;
+      p.slow = slow;
+      hud();
+      canvas.focus();
+    }
+    $('slow').onclick = () => driveMode(true);
+    $('fast').onclick = () => driveMode(false);
+    $('pilot').onclick = () => {
+      if (life.pilot.active) {
+        life.pilot.cancel('manual');
+        hud();
+        canvas.focus();
+      } else map.open();
+    };
     $('action').onclick = action;
     $('camera').onclick = view;
     $('share').onclick = () => UI.copyLink(Tokyo.position.link(life, first));
@@ -216,7 +231,7 @@
       'ShiftRight',
       'Space',
       'KeyQ',
-      'KeyF',
+      'KeyE',
     ];
     addEventListener('keydown', (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -240,8 +255,9 @@
       if (idle()) return;
       if ((e.target === $('condition') || e.target === $('garage-open')) && e.code === 'Space') return;
       if (e.target.matches('select,input') && e.code.startsWith('Arrow')) return;
-      if (moves.includes(e.code) || (drone.active && e.code === 'KeyE')) {
+      if (moves.includes(e.code)) {
         e.preventDefault();
+        if (life.pilot.active && !['ShiftLeft', 'ShiftRight'].includes(e.code)) life.pilot.cancel('manual');
         keys.add(e.code);
         return;
       }
@@ -254,7 +270,9 @@
         e.preventDefault();
         recall();
       }
-      if (e.code === 'KeyE') action();
+      if (e.code === 'KeyF') action();
+      if (e.code === 'Digit1' || e.code === 'Numpad1') driveMode(true);
+      if (e.code === 'Digit2' || e.code === 'Numpad2') driveMode(false);
       if (e.code === 'KeyC') view();
       if (e.code === 'KeyM') map.open();
       if (e.code === 'KeyR') travel(map.home);
@@ -343,7 +361,8 @@
       $('condition').hidden = !p.car;
       const delivery = fares.phase === 'deliver';
       const food = fares.phase === 'collect' || fares.phase === 'serve';
-      $('reward').hidden = !delivery && !food;
+      const detour = map.manualRoute || (life.pilot.active && life.pilot.destination !== fares.target);
+      $('reward').hidden = detour || (!delivery && !food);
       if (delivery || food) $('reward').querySelector('b').textContent = Tokyo.yen(fares.fare);
       const wallet = $('wallet');
       const parent = $('dashboard').hidden ? canvas.parentElement : $('dashboard');
@@ -355,6 +374,16 @@
       if (fares.balance < 0) $('debt').querySelector('b').textContent = Tokyo.yen(-fares.balance);
       else $('cash').textContent = fares.amount;
       $('garage-open').hidden = p.car?.type !== 'scooter';
+      $('drive-modes').hidden = !p.car || p.car.type === 'scooter';
+      $('pilot').hidden = p.car?.type !== 'tesla';
+      if (!$('drive-modes').hidden) {
+        $('slow').setAttribute('aria-pressed', String(!!p.slow));
+        $('fast').setAttribute('aria-pressed', String(!p.slow));
+        if (!$('pilot').hidden) {
+          $('pilot').setAttribute('aria-pressed', String(life.pilot.active));
+          $('pilot').querySelector('span').textContent = t(life.pilot.active ? 'disablePilot' : 'choosePilot');
+        }
+      }
       if (p.car || pursuit.wanted) {
         const mode = pursuit.wanted
           ? 'fugitive'
@@ -368,7 +397,7 @@
           panel.dataset.mode = mode;
           $('mode-icon').innerHTML = icon(mode);
         }
-        $('mode').textContent = t(mode);
+        $('mode').textContent = p.car?.type === 'tesla' ? 'Tesla' : t(mode);
         $('garage-open').querySelector('span').textContent = p.car?.spec?.name || t('garage');
         $('score').hidden = mode !== 'fugitive';
         if (mode === 'fugitive') $('score').textContent = '★'.repeat(pursuit.wanted) + '☆'.repeat(3 - pursuit.wanted);
@@ -386,8 +415,10 @@
               '%',
           );
         }
-        $('mission').textContent =
-          mode !== 'fugitive' ? fares.hint : delivery && !pursuit.wanted ? t('parkCar') : pursuit.hint;
+        let mission = mode !== 'fugitive' ? fares.hint : pursuit.hint;
+        if (delivery && !pursuit.wanted) mission = t('parkCar');
+        if (detour && !pursuit.wanted) mission = t(map.manualRoute ? 'manual' : 'traceAuto');
+        $('mission').textContent = mission;
       }
       const focus = drone.active ? drone : p;
       const nearEdge = focus.x > Tokyo.east - 4 || Math.max(-focus.x, Math.abs(focus.z)) > Tokyo.border - 4;
@@ -422,7 +453,8 @@
         run: pressed('ShiftLeft', 'ShiftRight'),
         brake: pressed('Space') || (pressed('KeyW', 'ArrowUp') && pressed('KeyS', 'ArrowDown')),
         looking: drag || clock < holdLook,
-        look: pressed('KeyF') - pressed('KeyQ'),
+        drift: p.car && p.car.type !== 'scooter' ? pressed('KeyE') - pressed('KeyQ') : 0,
+        look: !p.car || p.car.type === 'scooter' ? pressed('KeyE') - pressed('KeyQ') : 0,
       };
       const phase = life.fares.phase;
       const count = Math.ceil(dt * 60);

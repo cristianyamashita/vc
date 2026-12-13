@@ -376,6 +376,14 @@ Tokyo.rideScooter = (() => {
     const lean = clamp(Math.atan((speed * speed * Math.tan(bike.steer)) / (9.81 * bike.wheelbase)), -0.48, 0.48);
     const ease = dt ? 1 - Math.exp(-dt * 7.6) : 1;
     bike.body.rotation.x += ((riding ? lean : -0.083) - bike.body.rotation.x) * ease;
-    bike.body.rotation.z += (clamp(accel, -10, 6) * 0.002 - bike.body.rotation.z) * ease;
+    // Load transfer pivots the chassis about the tyre still touching the road.
+    // Fade before stopping and as speed builds. An impact is not a brake input.
+    const launch = clamp((accel - 2.7) / 5.5, 0, 1) * clamp(1 - speed / 11, 0, 1);
+    const stop = brake ? clamp((-accel - 8) / 12, 0, 1) : 0;
+    const lift = (launch * 0.31 - stop * 0.19) * clamp(speed / 2.6, 0, 1) * (1 - Math.abs(lean));
+    const pitch = bike.body.rotation.z;
+    bike.body.rotation.z += (lift - pitch) * (dt ? 1 - Math.exp(-dt * (lift ? 9 : 15)) : 1);
+    const tilt = bike.body.rotation.z;
+    bike.body.position.y = Math.abs(Math.sin(tilt)) * bike.wheelbase / 2 + bike.radius * (1 - Math.cos(tilt));
   };
 })();

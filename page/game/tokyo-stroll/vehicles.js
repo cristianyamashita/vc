@@ -94,7 +94,7 @@ Tokyo.roadWheel = (cab) => {
 
 // Sweep the last section of the fenders around the nose. The hood, lamp
 // housings and air curtains all use the same curved bumper as their datum.
-Tokyo.fastback = (b, seam, nose, color) => {
+Tokyo.fastback = (b, seam, nose, color, electric = false) => {
   const { PI, chrome, glow, paint } = Mercer;
   const start = seam[0][0], reach = nose - start, width = -seam[4][2];
   const dark = 0x101820, carbon = 0x222932, silver = 0xb7cbda;
@@ -118,25 +118,32 @@ Tokyo.fastback = (b, seam, nose, color) => {
     }, tint, finish, '', s > 0);
   }
   for (const s of [-1, 1]) {
-    band(s, 0.004, dark, 0, [
-      [0, 0.257, 0.511], [0.14, 0.257, 0.511], [0.28, 0.257, 0.51], [0.413, 0.259, 0.5],
-      [0.469, 0.261, 0.481], [0.526, 0.263, 0.367], [0.558, 0.277, 0.294],
-    ]);
-    for (let i = 0; i < 5; i++) {
-      const y = 0.283 + i * 0.045;
-      band(s, 0.01, 0x38434b, 0, [0, 0.14, 0.28, 0.4, 0.532 - 0.023 * i].map((z) => [z, y, y + 0.008]));
-    }
-    band(s, 0.008, dark, 0, [
-      [0.54, 0.485, 0.502], [0.61, 0.359, 0.509], [0.66, 0.287, 0.517],
-      [0.71, 0.279, 0.524], [0.76, 0.281, 0.534], [0.795, 0.302, 0.53], [0.819, 0.486, 0.516],
-    ]);
-    for (let i = 0; i < 3; i++) {
-      const y = 0.336 + i * 0.055;
-      band(s, 0.015, carbon, paint, [[0.651 - i * 0.028, y, y + 0.014], [0.714, y + 0.008, y + 0.021], [0.786, y + 0.017, y + 0.026]]);
+    if (electric) {
+      // Minimal lower intake, uninterrupted bodywork and a slim T badge.
+      band(s, 0.004, dark, 0, [[0, 0.26, 0.365], [0.48, 0.26, 0.359], [0.66, 0.274, 0.306]]);
+      b.bar([nose, 0.711, 0], [nose, 0.697, 0.079 * s], 0.011, dark);
+      b.bar([nose + 0.005, 0.689, 0.042 * s], [nose + 0.005, 0.673, 0], 0.012, dark);
+    } else {
+      band(s, 0.004, dark, 0, [
+        [0, 0.257, 0.511], [0.14, 0.257, 0.511], [0.28, 0.257, 0.51], [0.413, 0.259, 0.5],
+        [0.469, 0.261, 0.481], [0.526, 0.263, 0.367], [0.558, 0.277, 0.294],
+      ]);
+      for (let i = 0; i < 5; i++) {
+        const y = 0.283 + i * 0.045;
+        band(s, 0.01, 0x38434b, 0, [0, 0.14, 0.28, 0.4, 0.532 - 0.023 * i].map((z) => [z, y, y + 0.008]));
+      }
+      band(s, 0.008, dark, 0, [
+        [0.54, 0.485, 0.502], [0.61, 0.359, 0.509], [0.66, 0.287, 0.517],
+        [0.71, 0.279, 0.524], [0.76, 0.281, 0.534], [0.795, 0.302, 0.53], [0.819, 0.486, 0.516],
+      ]);
+      for (let i = 0; i < 3; i++) {
+        const y = 0.336 + i * 0.055;
+        band(s, 0.015, carbon, paint, [[0.651 - i * 0.028, y, y + 0.014], [0.714, y + 0.008, y + 0.021], [0.786, y + 0.017, y + 0.026]]);
+      }
     }
     // A raised outer corner, a continuous white blade and three LED elements.
     band(s, 0.008, 0x0c1925, paint, [
-      [0, 0.608, 0.629], [0.15, 0.608, 0.63], [0.293, 0.604, 0.634],
+      ...(electric ? [[0.31, 0.61, 0.62]] : [[0, 0.608, 0.629], [0.15, 0.608, 0.63], [0.293, 0.604, 0.634]]),
       [0.352, 0.58, 0.638], [0.433, 0.568, 0.646], [0.53, 0.573, 0.657],
       [0.625, 0.58, 0.67], [0.702, 0.591, 0.682], [0.76, 0.61, 0.695],
       [0.81, 0.637, 0.71], [0.85, 0.668, 0.723], [0.874, 0.71, 0.73], [0.884, 0.733, 0.736],
@@ -153,7 +160,8 @@ Tokyo.fastback = (b, seam, nose, color) => {
       b.shape(Tokyo.vehiclePart('pixel'), front(z) + 0.022, y, z * s, 0.78, 0.68, 0.6, 0xe6f4ff, glow, '', 0, PI / 2 + s * yaw);
     }
   }
-  b.shape(Tokyo.vehiclePart('crest'), nose + 0.016, 0.619, 0, 0.92, 0.84, 0.91, silver, chrome, '', 0, PI / 2);
+  if (electric) b.bar([nose + 0.006, 0.69, 0], [nose + 0.006, 0.601, 0], 0.013, dark);
+  else b.shape(Tokyo.vehiclePart('crest'), nose + 0.016, 0.619, 0, 0.92, 0.84, 0.91, silver, chrome, '', 0, PI / 2);
 };
 
 // Shared front hard points keep the plates, turn signals and headlight halos aligned.
@@ -199,7 +207,7 @@ Tokyo.roadFront = (b, nose, type, color) => {
 Tokyo.roadFleet = (make, plate) => {
   const templates = new Map();
   return (color, id, type) => {
-    if (type === 'sport') return make(color, id, type);
+    if (type === 'sport' || type === 'tesla') return make(color, id, type);
     let model = templates.get(type);
     let registration;
     if (!model) {

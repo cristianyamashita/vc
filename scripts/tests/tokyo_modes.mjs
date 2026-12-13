@@ -29,7 +29,7 @@ try {
   await key('m');
   await page.click('#rank');
   await page.waitForFunction(() => document.querySelector('#action span').textContent === 'Dirigir táxi');
-  await key('e');
+  await key('f');
   await phase('pickup');
   assert.equal(await page.textContent('#mode'), 'Taxista');
   assert.equal(await page.textContent('#goal span'), 'Buscar cliente');
@@ -82,7 +82,7 @@ try {
   assert.equal(await page.locator('#steal').count(), 0);
   await key('g');
   assert(await page.evaluate(() => !life.player.car));
-  await key('e');
+  await key('f');
   assert.equal(await page.textContent('#mode'), 'Fuga');
   assert.equal(await page.textContent('#score'), '☆☆☆');
   const handling = await page.evaluate(() => {
@@ -177,10 +177,10 @@ try {
   await released();
   assert.equal(await page.inputValue('#hour'), '1230');
   await key('r');
-  await key('e');
+  await key('f');
   await hit();
   await page.waitForFunction(() => life.pursuit.wanted === 1);
-  await key('e');
+  await key('f');
   assert(await page.isHidden('#condition'));
   assert.equal(await page.textContent('#score'), '★☆☆');
   // Move off the abandoned car's save radius. Being wanted belongs to
@@ -204,17 +204,17 @@ try {
   assert.equal(await page.inputValue('#hour'), '200');
   // Leave the first car mid-chase and switch to a second one.
   await key('r');
-  await key('e');
+  await key('f');
   await hit();
   await page.waitForFunction(() => life.pursuit.wanted === 1);
-  await key('e');
+  await key('f');
   await page.waitForFunction(() => life.pursuit.patrols[0].officer.root.visible);
   await page.evaluate(() => {
     const { player: p, cars } = life;
     Object.assign(cars[1], Tokyo.offset(p, p.angle, 0, -1.5), { angle: p.angle, upper: false, parked: true });
     cars[1].g.visible = true;
   });
-  await key('e');
+  await key('f');
   assert(await page.evaluate(() => life.player.car === life.cars[1] && life.pursuit.wanted === 1));
   await page.waitForFunction(() => !life.pursuit.patrols[0].officer.root.visible);
   assert(await page.evaluate(() => life.pursuit.patrols[0].g.visible && life.pursuit.wanted === 1));
@@ -232,7 +232,7 @@ try {
   await page.evaluate(() => life.pursuit.report());
   await key('m');
   await page.click('#rank');
-  await key('e');
+  await key('f');
   assert(
     await page.evaluate(() => life.player.car?.type === 'taxi' && life.pursuit.wanted === 1 && !life.fares.target),
   );

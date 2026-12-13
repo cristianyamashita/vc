@@ -122,7 +122,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     ['sedan', 0x538e89],
     ['sedan', 0x293039],
     ['taxi'],
-    ['sedan', 0xc1c5c9],
+    ['tesla', 0xf5f6f8],
     ['suv', 0x35404d],
   ];
   function makeCar(i, patrol = false) {
@@ -218,6 +218,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
   const isWorkVehicle = (c) => c.type === 'taxi' || c.type === 'scooter';
   const workPaused = () => pursuit.wanted > 0 && !!player.car && isWorkVehicle(player.car);
   const fares = Tokyo.fares(player, makePerson, sound, savePosition, hitPedestrian, workPaused);
+  const pilot = Tokyo.pilot(player, curbside, people, sameLevel, driving);
   const drivers = Tokyo.drivers(driving, curbside, player, sameLevel, rand, pursuit.patrols);
   const footpaths = Tokyo.paths.filter((r) => r.length > 23);
   let localCars = [],
@@ -319,6 +320,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     }
   }
   function reset(place) {
+    pilot.cancel();
     fares.end();
     occupants.reset();
     pursuit.resume(place.wanted);
@@ -375,7 +377,8 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
   }
   function seedBlock(place) {
     const rank = ['ryogoku', 'skytree', 'olinas', 'taxi'].includes(place.key);
-    const car = rank ? cars.find((c) => c.type === 'taxi') : cars[0];
+    const car = place.key === 'tesla' ? cars.find((c) => c.type === 'tesla')
+      : rank ? cars.find((c) => c.type === 'taxi') : cars[0];
     car.g.visible = true;
     car.parked = true;
     occupants.setDriver(car, true);
@@ -442,6 +445,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     const car = player.car;
     const { x, z, angle } = fares.target;
     if (!fares.payDelivery()) return false;
+    pilot.cancel();
     occupants.leave();
     // Return the model to the traffic pool. It must no longer be available
     // for entry or block the pedestrian at the handoff.
@@ -472,6 +476,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
         for (const s of [0, -1, 1, -3.1, 3.1]) {
           const q = offset(car, car.angle, s, side);
           if (!canWalk(car, q)) continue;
+          pilot.cancel();
           occupants.leave();
           car.g.visible = true;
           driving.animate(car);
@@ -678,7 +683,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
       player.speed = 0;
     } else if (car) {
       const controls = fares.busy ? { ...input, drive: 0, turn: 0, brake: true } : input;
-      driving.drive(player, dt, controls, (q, angle) => clearDrive(q, angle, t));
+      driving.drive(player, dt, pilot.controls(controls, dt, t), (q, angle) => clearDrive(q, angle, t));
       placeCar(car, player, player.angle, true);
     } else {
       player.view += turn * dt * 2.13;
@@ -711,19 +716,20 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
       if (pursuit.step(dt, t)) player.caught = true;
       else if (!pursuit.wanted && car && isWorkVehicle(car) && !fares.target) fares.begin();
     }
-    if (!player.caught && fares.step(dt, t, rain)) handOver();
+    const detour = pilot.active && pilot.destination !== fares.target;
+    if (!player.caught && fares.step(dt, t, rain, detour)) handOver();
     headlights.intensity = car ? lighting.uniforms.night.value * 246 + lighting.uniforms.rain.value * 52 : 0;
     if (car) {
       const bike = car.type === 'scooter';
       const head = offset(car, car.angle, bike ? 0.73 : 2.43),
         aim = offset(car, car.angle, 15.8);
-      headlights.position.set(head.x, car.g.position.y + (bike ? 1.07 : 0.66 + car.g.rotation.z * 2.43), head.z);
+      headlights.position.set(head.x, car.g.position.y + (bike ? 1.07 + car.body.position.y + 0.73 * car.body.rotation.z : 0.66 + car.g.rotation.z * 2.43), head.z);
       headlights.target.position.set(aim.x, car.g.position.y + car.g.rotation.z * 15.8, aim.z);
     }
   }
   // Just outside the windscreen, slightly to the right of centre. Match
   // each bonnet's height without changing the pedestrian or chase camera.
-  const eyeHeight = { sport: 1.33, sedan: 1.38, suv: 1.47, taxi: 1.48 };
+  const eyeHeight = { tesla: 1.33, sport: 1.33, sedan: 1.38, suv: 1.47, taxi: 1.48 };
   function follow(camera, first, clock) {
     if (drone.active) {
       bodyVisible(true);
@@ -743,7 +749,8 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
         car.g.visible = Math.abs(look) < PI / 2;
         if (bike) {
           car.g.localToWorld(camera.position.set(-0.156, 1.508, 1.03 * sin(car.body.rotation.x)));
-          pitch -= 0.113;
+          camera.position.y += car.body.position.y;
+          pitch += car.body.rotation.z * 0.4 - 0.113;
         } else car.body.localToWorld(camera.position.set(0.86, eyeHeight[car.type], 0.2));
         pitch += cos(look) * (car.g.rotation.z + car.body.rotation.z * 0.6 - 0.046);
       } else camera.position.set(p.x, ground(p) + 1.64 + 0.025 * sin(p.walk * 5.3), p.z);
@@ -769,6 +776,6 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
   }
   return {
     player, drone, reset, step, enterExit, interaction, follow, scooters, makeBike,
-    cars: curbside, people, displaced: occupants.drivers, fares, pursuit,
+    cars: curbside, people, pilot, displaced: occupants.drivers, fares, pursuit,
   };
 };

@@ -28,7 +28,7 @@ try {
   await page.goto(base + '/game/tokyo-stroll/index.html#eats');
   await ready();
   assert.equal(await page.innerText('#cash'), '¥14,000');
-  await key('e');
+  await key('f');
   await page.waitForSelector('#garage-open:visible');
   const first = await job();
   await key('g');
@@ -75,7 +75,7 @@ try {
   await page.waitForFunction(() => life.fares.phase === 'collect');
   const net = first.fare - 83000;
   assert.deepEqual(await ride(), ['stock', net]);
-  await key('e');
+  await key('f');
   await page.waitForSelector('main > #wallet');
   assert(await page.isVisible('#debt'));
   await page.evaluate(() => {
@@ -83,7 +83,7 @@ try {
     life.reset({ ...Tokyo.offset(Tokyo.scooterStands[2], b.angle, 0, 1), angle: b.angle });
   });
   await page.waitForFunction(() => life.interaction() === 'rideScooter');
-  await key('e');
+  await key('f');
   assert(await page.evaluate(() => life.player.car === life.scooters[2]));
   await choose('ninja');
   assert.equal(await page.innerText('#bike-confirm'), 'Trocar de moto');

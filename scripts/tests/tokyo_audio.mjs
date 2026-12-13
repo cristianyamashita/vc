@@ -10,6 +10,12 @@ const issues = [];
 page.on('pageerror', (e) => issues.push(e.message));
 await page.addInitScript(() => {
   window.clips = [];
+  window.motors = [];
+  const begin = OscillatorNode.prototype.start;
+  OscillatorNode.prototype.start = function (...args) {
+    if (window.life?.player.car?.type === 'tesla') motors.push(this);
+    return begin.apply(this, args);
+  };
   const connect = AudioNode.prototype.connect;
   AudioNode.prototype.connect = function (target, ...args) {
     if (target === this.context.destination) {
@@ -52,7 +58,7 @@ try {
   await audible();
   await page.waitForFunction(() => clips.some((c) => c?.startsWith('voice')));
   await key('r');
-  await key('e');
+  await key('f');
   await hear('door');
   await hear('start');
   await hear('exhaust');
@@ -72,7 +78,7 @@ try {
   });
   await hear('crash');
   await hear('siren');
-  await key('e');
+  await key('f');
   await hear('voice25');
   await page.selectOption('#weather', 'heavy');
   await hear('rain');
@@ -98,9 +104,19 @@ try {
   assert.equal(await page.textContent('#mute span'), 'Ativar som');
   await page.click('#mute');
   await audible();
+  await key('m');
+  await page.click('#tesla');
+  await ready();
+  await page.evaluate(() => clips.length = 0);
+  await key('f');
+  await page.waitForFunction(() => motors.length === 3 && motors[0].frequency.value < 80);
+  await page.keyboard.down('w');
+  await page.waitForFunction(() => motors[0].frequency.value > 130);
+  await page.keyboard.up('w');
+  assert.equal(await page.evaluate(() => clips.includes('start')), false);
   await page.goto(new URL('../../page/game/tokyo-stroll/index.html#taxi', import.meta.url).href);
   await ready();
-  await key('e');
+  await key('f');
   await hear('engine');
   await audible();
   await page.evaluate(() => {

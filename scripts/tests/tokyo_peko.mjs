@@ -17,7 +17,7 @@ try {
   const base = process.env.VC_URL || 'http://127.0.0.1:8777';
   await page.goto(base + '/game/tokyo-stroll/index.html#eats');
   await page.waitForFunction(() => window.life && life.interaction() === 'rideScooter');
-  await page.keyboard.press('e');
+  await page.keyboard.press('f');
   await page.waitForFunction(() => life.fares.phase === 'collect');
   const result = await page.evaluate(() => {
     const { player, fares } = life,

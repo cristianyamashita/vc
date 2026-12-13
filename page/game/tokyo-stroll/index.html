@@ -52,6 +52,7 @@
     <script defer src="driving.js"></script>
     <script defer src="occupants.js"></script>
     <script defer src="drone.js"></script>
+    <script defer src="pilot.js"></script>
     <script defer src="life.js"></script>
     <script defer src="ui.js"></script>
     <script defer src="assets/sounds.js"></script>
@@ -133,7 +134,7 @@
         <button id="nadir" data-tip="nadir" aria-pressed="false"><i data-icon="nadir"></i></button>
         <button data-key="KeyQ" data-tip="descend"><i data-icon="down"></i><kbd>Q</kbd></button>
       </div>
-      <button id="action" class="glass" hidden><kbd>E</kbd><i data-icon="car"></i><span></span></button>
+      <button id="action" class="glass" hidden><kbd>F</kbd><i data-icon="car"></i><span></span></button>
       <div id="wallet" class="glass">
         <span data-t="balance"></span>
         <b id="cash"></b><span id="debt" hidden>−<b></b></span>
@@ -148,6 +149,11 @@
         <button id="garage-open" data-tip="garage" aria-haspopup="dialog" aria-controls="garage" aria-keyshortcuts="G" hidden>
           <i data-icon="courier"></i><span data-t="garage"></span><kbd>G</kbd>
         </button>
+        <div id="drive-modes" hidden>
+          <button id="slow" aria-keyshortcuts="1"><kbd>1</kbd><span data-t="slow"></span></button>
+          <button id="fast" aria-keyshortcuts="2"><kbd>2</kbd><span data-t="fast"></span></button>
+        </div>
+        <button id="pilot" hidden><i data-icon="map"></i><span></span></button>
         <div id="reward" hidden><span data-t="reward"></span><b></b></div>
         <div id="mission"></div>
       </div>
@@ -222,6 +228,7 @@
       <form method="dialog">
         <h2 data-t="mapTitle"></h2>
         <button id="eats" type="button" data-tip="rideScooter"><i data-icon="courier"></i><span data-t="courier"></span></button>
+        <button id="tesla" type="button"><i data-icon="car"></i>Tesla</button>
         <button id="rank" type="button"><i data-icon="taxi"></i><span data-t="rank"></span></button>
         <button data-tip="close">×</button>
       </form>
@@ -249,6 +256,7 @@
             </form>
             <output id="place-status" role="status" hidden></output>
             <label id="directions"><input type="checkbox" id="trace" /><strong data-t="trace"></strong></label>
+            <button id="auto-job" type="button" data-t="autoJob" hidden></button>
             <div id="travel-list">
               <nav id="saved-places" data-tip="savedPlaces"></nav>
               <nav id="places"></nav>
@@ -307,7 +315,11 @@
         <dt data-t="homeDrone"></dt>
         <dd>Home · H</dd>
         <dt data-t="ride"></dt>
-        <dd>E</dd>
+        <dd>F</dd>
+        <dt data-t="driveMode"></dt>
+        <dd>1 · 2</dd>
+        <dt data-t="drift"></dt>
+        <dd>Q · E</dd>
         <dt data-t="reverse"></dt>
         <dd>S · ↓</dd>
         <dt data-t="brake"></dt>
@@ -326,6 +338,7 @@
         <dd>?</dd>
       </dl>
       <p data-t="droneHelp"></p>
+      <p data-t="driveHelp"></p>
       <p data-t="tips"></p>
       <p data-t="savedHelp"></p>
       <p data-t="fareHelp"></p>

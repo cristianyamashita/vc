@@ -81,7 +81,8 @@ Mercer.traffic = function (deckHeight, independent = false, kit = {}) {
     const b = new Batch(),
       taxi = type === 'taxi',
       suv = type === 'suv',
-      sport = type === 'sport';
+      electric = type === 'tesla',
+      sport = type === 'sport' || electric;
     const fastback = sport && kit.fastback;
     const roof = suv ? 1.694 : sport ? 1.373 : 1.478,
       belt = suv ? 1.046 : sport ? 0.91 : 0.96;
@@ -181,7 +182,7 @@ Mercer.traffic = function (deckHeight, independent = false, kit = {}) {
       [u, h + 0.004, w + 0.003],
       [u, h - 0.021, w + 0.007],
     ]);
-    coachwork(b, roofSections, color, paint);
+    coachwork(b, roofSections, electric ? 0x162537 : color, paint);
     const cockpit = 0x222028,
       upholstery = suv ? 0x855344 : taxi ? 0x32333b : 0x594b42;
     b.box((start + foot) / 2, belt + 0.012, 0, foot - start, 0.037, 1.644, cockpit);
@@ -283,7 +284,7 @@ Mercer.traffic = function (deckHeight, independent = false, kit = {}) {
       driver.bar([0.018, belt + 0.082, driverSide + 0.141 * s], [0.421, belt + 0.139, driverSide + 0.103 * s], 0.041, 0x394961);
     }
     // Fascias, reflectors, inset projectors and trim.
-    if (fastback) fastback(b, sections[sections.length - 1], nose, color);
+    if (fastback) fastback(b, sections[sections.length - 1], nose, color, electric);
     else if (kit.front) kit.front(b, nose, type, color);
     else {
       b.box(nose + 0.008, 0.546, 0, 0.037, 0.244, 0.824, trim);
@@ -336,6 +337,10 @@ Mercer.traffic = function (deckHeight, independent = false, kit = {}) {
           0xff2720,
           glow,
         );
+      }
+      if (electric) {
+        b.box(tail - 0.068, 0.692, s * 0.227, 0.022, 0.025, 0.457, 0xca2020, glow);
+        continue;
       }
       b.cylinder(tail, 0.26, 0.578 * s, 0.049, 0.13, silver, chrome, 1, 14, 0, PI / 2);
       b.cylinder(tail - 0.069, 0.26, 0.578 * s, 0.037, 0.012, rubber, 0, 1, 12, 0, PI / 2);

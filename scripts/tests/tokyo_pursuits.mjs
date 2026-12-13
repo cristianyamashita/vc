@@ -28,7 +28,7 @@ try {
       });
     await page.goto(base + '/game/tokyo-stroll/index.html#' + place);
     await ready();
-    await page.keyboard.press('e');
+    await page.keyboard.press('f');
     await phase(pickup);
     await page.evaluate(() => {
       const car = life.player.car;

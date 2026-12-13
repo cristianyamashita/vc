@@ -31,7 +31,7 @@ try {
   assert.equal(await page.textContent('#eats span'), 'Peko Eats');
   await page.click('#eats');
   await page.waitForFunction(() => life.interaction() === 'rideScooter');
-  await key('e');
+  await key('f');
   await phase('collect');
   await page.waitForFunction(() => document.querySelector('#mode').textContent === 'Peko Eats');
   const job = await trip();
@@ -83,11 +83,11 @@ try {
   assert.equal(await balance(), 0);
   assert(await page.evaluate(() => life.player.car.loaded.visible));
   await page.waitForFunction(() => document.querySelector('#goal span').textContent === 'Entregar pedido');
-  await key('e');
+  await key('f');
   await page.waitForFunction(() => !life.player.car && !life.fares.target);
   await page.reload();
   await ready();
-  await key('e');
+  await key('f');
   await phase('serve');
   assert.deepEqual(await trip(), loaded);
   await page.reload();

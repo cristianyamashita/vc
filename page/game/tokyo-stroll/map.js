@@ -192,11 +192,24 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
   };
   const navigation = Tokyo.navigation();
   let destination,
+    manualJob,
     routed,
     driving,
     guide,
     arrived = false;
   function navigate(place) {
+    if (place && player.car?.type === 'tesla') {
+      if ($('atlas').open) $('atlas').close();
+      if (!life.pilot.start(place)) return;
+      guide = life.pilot.guide();
+      arrived = false;
+      manualJob = destination = null;
+      player.store = null;
+      routed = null;
+      return;
+    }
+    // A GPS pin overrides a stolen car's handoff only for this trip.
+    manualJob = place && life.fares.phase === 'deliver' ? life.fares.target : null;
     destination = place;
     player.store = place?.store;
     routed = null;
@@ -304,9 +317,9 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
         ctx.drawImage(UI.badges.courier, x - r * 0.72, y - r * 0.72, 1.44 * r, 1.44 * r);
       }
     }
-    const target = life.fares.target;
+    const target = life.pilot.destination || (manualJob ? destination : life.fares.target);
     if (target) {
-      const [x, y] = project(target.key === 'deliver' ? target.parking : target);
+      const [x, y] = project(life.pilot.active ? guide.end : manualJob || target.key === 'deliver' ? target.parking : target);
       const color = ['pickup', 'collect'].includes(target.key) ? '#ffcd54' : '#50f3c4';
       ctx.save();
       ctx.translate(x, y);
@@ -411,11 +424,14 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
   const directory = Tokyo.directory(life, travel, parkingAt, drawPlan, sheet, plan, navigate);
   function open() {
     if ($('atlas').open) return;
-    $('trace').checked = false;
-    $('jumpHint').hidden = false;
+    const tesla = player.car?.type === 'tesla';
+    $('trace').checked = tesla;
+    $('directions').querySelector('strong').textContent = t(tesla ? 'traceAuto' : 'trace');
+    $('auto-job').hidden = life.fares.phase !== 'deliver';
+    $('jumpHint').hidden = tesla;
     zoomLevel = 0;
     unit = plan.width / width;
-    if (life.fares.target && (life.fares.phase === 'deliver' || player.car?.type === 'scooter')) {
+    if (!tesla && !manualJob && life.fares.target && (life.fares.phase === 'deliver' || player.car?.type === 'scooter')) {
       // Fit the whole route, including any detour around a one-way block.
       const { parking } = life.fares.target;
       const b = Tokyo.bounds([player, parking, ...(guide?.points || [])]);
@@ -490,6 +506,10 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
     if (!drag || drag.id !== e.pointerId || drag.moved) return;
     const { x, y } = cursor(e);
     if (!$('shops').hidden) return directory.click(x, y, jump);
+    if (!life.pilot.active && $('trace').checked && life.fares.phase === 'deliver' && !manualJob) {
+      const goal = life.fares.target.parking;
+      if (Math.hypot(mx(goal.x) - x, my(goal.z) - y) < 15) return $('auto-job').click();
+    }
     const saved = pinAt(x, y);
     if (saved) return bookmarks.select(saved.entry);
     const bike = scooterPins.find((p) => Math.hypot(p.x - x, p.y - y) < 24)?.bike;
@@ -521,6 +541,8 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
   };
   function jump(target) {
     if (Math.abs(target.z) > extent) return;
+    if (player.car?.type === 'tesla' && $('trace').checked && $('shops').hidden)
+      return navigate({ ...target, key: 'custom', parking: target });
     const arrival = Tokyo.landing(target, player.view, $('trace').checked && $('shops').hidden ? null : stream);
     if (!arrival) return UI.toast('edge');
     if ($('trace').checked && $('shops').hidden) return navigate(arrival);
@@ -532,6 +554,8 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
     const query = lat.toFixed(7) + '%2C' + lon.toFixed(7);
     window.open('https://www.google.com/maps/search/?api=1&query=' + query, '_blank', 'noopener,noreferrer');
   };
+  $('tesla').onclick = () => travel(linked('tesla'));
+  $('auto-job').onclick = () => navigate(player.car?.type === 'tesla' ? life.fares.target : null);
   $('rank').onclick = () => travel(linked('taxi'));
   $('eats').onclick = () => travel(linked('eats'));
   function location(player) {
@@ -593,15 +617,19 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
     const flying = life.drone.active;
     const focus = flying ? life.drone : player;
     const { x, z, view } = focus;
-    const job = life.fares.target;
-    const request = job || destination || skytree;
+    if (manualJob && manualJob !== life.fares.target) {
+      manualJob = destination = null;
+      player.store = null;
+    }
+    const job = manualJob ? null : life.fares.target;
+    const request = life.pilot.destination || job || destination || skytree;
     if (routed !== request || driving !== !!player.car) {
       routed = request;
       driving = !!player.car;
       navigation.target(request.parking, driving);
       arrived = false;
     }
-    guide = navigation.from(player);
+    guide = life.pilot.guide() || navigation.from(player);
     // Along a divided street, the opposite lane may be a long detour by
     // road even though the arrival point is just across the crossing.
     const closeToGoal = !job && !!guide && (distance(player, guide.end) < 11 || distance(player, request) < 6);
@@ -669,7 +697,8 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
     if (flying) return;
     // Use the car's heading, independent of the player's look direction.
     // Do not flag parking manoeuvres, sidewalks or the crossing itself.
-    const start = driving && (guide?.points[0] || Tokyo.network.snap(player));
+    const first = guide?.points[0];
+    const start = driving && (first?.edge ? first : Tokyo.network.snap(player));
     const wrongWay =
       driving &&
       player.speed > 1.5 &&
@@ -682,7 +711,7 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
     const goal = $('goal');
     // During a delivery the police stay marked in red, but the arrow still
     // leads to the turnoff. Resume tracking the closest unit on foot.
-    const police = !job && life.pursuit.units.sort((a, b) => distance(a, player) - distance(b, player))[0];
+    const police = !life.fares.target && life.pursuit.units.sort((a, b) => distance(a, player) - distance(b, player))[0];
     const target = police
       ? t(police.root ? 'officer' : 'patrol')
       : request.store
@@ -697,7 +726,7 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
     }
     const d = police
       ? distance(player, police)
-      : job && guide.length < 30
+      : !life.pilot.active && job && guide.length < 30
         ? distance(player, job.parking)
         : guide.length;
     $('goal').querySelector('b').textContent =
@@ -707,7 +736,7 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
     if (arrived && !police) goal.querySelector('b').textContent = t('arrived');
     const aim =
       police ||
-      (job && guide.length < 22
+      (!life.pilot.active && job && guide.length < 22
         ? job.parking
         : arrived
           ? destination?.lookAt || destination?.point || tower
@@ -731,12 +760,12 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
         firstPerson: true,
       };
     }
-    if (id === 'taxi') {
+    if (id === 'taxi' || id === 'tesla') {
       const station = landmarks.find((p) => p.key === 'ryogoku');
       return {
         ...station,
-        ...offset(station.parking, station.angle, 2.48, -3.89),
-        key: 'taxi',
+        ...offset(station.parking, station.angle, id === 'tesla' ? 3.78 : 2.48, -3.89),
+        key: id,
         lookAt: offset(station.parking, station.angle, 0.34),
         pitch: -0.18,
         firstPerson: true,
@@ -778,6 +807,9 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
     policeStation: Tokyo.policeStation,
     navigate,
     inspect,
+    get manualRoute() {
+      return !!manualJob && manualJob === life.fares.target;
+    },
     get start() {
       return linked() || home;
     },

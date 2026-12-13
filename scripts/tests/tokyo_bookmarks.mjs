@@ -109,7 +109,7 @@ try {
   assert.deepEqual(await labels(), ['Minha ponte']);
   await page.click('#rank');
   await ready();
-  await page.keyboard.press('e');
+  await page.keyboard.press('f');
   await page.waitForFunction(() => !!life.player.car);
   await page.click('#map');
   assert(await page.isHidden('#save-place'));
