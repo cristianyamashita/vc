@@ -22,6 +22,7 @@ Tokyo.streets = (scene, light) => {
   const tileSize = 84,
     cells = new Map();
   function put(p, key, data) {
+    if ((key === 'trees' || key === 'poles' || key === 'signposts') && Tokyo.promenade.near(p)) return;
     if (key === 'trees') {
       // Bound all eight leaf clusters before creating geometry, shadows
       // or a collision trunk. Use the actual tree position, not its cell key.
@@ -60,9 +61,10 @@ Tokyo.streets = (scene, light) => {
     if (key === 'poles' && data.main) light.lamps.pole(data);
   }
   const fixtures = Tokyo.fixtures(put, architecture);
-  Tokyo.lots = fixtures.lots;
+  Tokyo.lots = [...Tokyo.ryogoku.parking, ...Tokyo.doaiSite.parking, ...fixtures.lots];
+  Tokyo.bicycleStands = fixtures.bicycles;
   for (const h of Tokyo.houses)
-    if (!h.model || ['station', 'noren', 'solamachi'].includes(h.model)) put(h, 'houses', h);
+    if (!h.model || ['station', 'solamachi'].includes(h.model)) put(h, 'houses', h);
   for (const s of Tokyo.stores) if (s.front && !s.model) put(s.front, 'stores', s);
   function ground(areas, y, material, curbs = false) {
     if (curbs) {
@@ -170,8 +172,10 @@ Tokyo.streets = (scene, light) => {
         if (p.x > 1160 && p.x < 1212 && p.z > 336 && p.z < 365) continue;
         if (p.x > 781 && p.x < 814 && p.z < -701 && p.z > -749) continue;
         if (p.x > -515 && p.x < -436 && Math.abs(p.z - 423 + (p.x + 442) * 0.073) < 7) continue;
-        if (rng() < 0.57 && Tokyo.inside(p, ring) && !blocked(p) && floor(p))
-          put(p, 'trees', { ...p, size: 1.16 + rng() * 0.66 });
+        if (rng() < 0.57 && Tokyo.inside(p, ring) && !blocked(p) && floor(p)) {
+          const size = 1.16 + rng() * 0.66;
+          if (!Tokyo.kokugikan.onTerrace(p)) put(p, 'trees', { ...p, size });
+        }
       }
   }
 
@@ -187,6 +191,7 @@ Tokyo.streets = (scene, light) => {
         const p = along(path, s, side * (path.w / 2 + 0.36));
         // Keep bridges, canal railings and landmark approaches clear.
         if (
+          Tokyo.doaiSite.driveway(p) ||
           Tokyo.bridge.near(p) ||
           Tokyo.bridge.riverfront(p) ||
           (p.x > 1144 && p.x < 1172 && p.z > 335 && p.z < 362) ||
@@ -376,7 +381,7 @@ Tokyo.streets = (scene, light) => {
     }
     for (const prop of cell.fixtures) {
       fixtures.build(b, signs, prop);
-      finish.contact(contacts, prop, 0.47, prop.kind.startsWith('bicycle') ? 1.16 : 0.51, 0.67, prop.angle);
+      finish.contact(contacts, prop, 0.47, 0.51, 0.67, prop.angle);
     }
     for (const house of cell.houses) architecture.detail(b, signs, house);
     const shopSigns = architecture.shopSigns(cell.stores);
@@ -409,9 +414,10 @@ Tokyo.streets = (scene, light) => {
       }
       tree(b, foliage, p, p.size, rand);
     }
-    for (const { x, z, h, base, r } of cell.shrubs) {
+    for (const { x, z, h, base, r, rooftop } of cell.shrubs) {
       // Overlap the leaf clusters, keeping the centre dark and the tips bright.
-      for (let j = 0; j < 24; j++) {
+      const clusters = rooftop ? 10 : 24;
+      for (let j = 0; j < clusters; j++) {
         const a = j * 2.4,
           dx = sin(a),
           dz = cos(a);
@@ -422,7 +428,7 @@ Tokyo.streets = (scene, light) => {
           vec(x + dx * r * 0.43 + dz * u * width, y + v * height, z + dz * r * 0.43 - dx * u * width);
         foliage.quad(at(-1, -1), at(1, -1), at(1, 1), at(-1, 1), j % 2 ? 0xd4ed91 : 0x88ad81);
       }
-      finish.contact(contacts, { x, z }, r * 1.38, r * 1.38, 0.41);
+      if (!rooftop) finish.contact(contacts, { x, z }, r * 1.38, r * 1.38, 0.41);
     }
     for (const p of cell.poles) {
       post(b, bulbs, signs, p);

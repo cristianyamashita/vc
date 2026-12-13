@@ -149,7 +149,7 @@ Tokyo.pilot = (p, cars, people, sameLevel, driving, motorists) => {
         if (!track.entry) limit = Math.min(limit, Math.sqrt(8 * grip * (track.length - s) + 10));
       }
       for (const c of motorists) {
-        if (!c.g.visible || c.express.id !== id || c.express.s <= s || c.express.side < 0) continue;
+        if (!c.g.visible || c.express.id !== id || c.express.s <= s || c.express.side > 0) continue;
         const gap = c.express.s - s;
         limit = Math.min(
           limit,
@@ -207,7 +207,7 @@ Tokyo.pilot = (p, cars, people, sameLevel, driving, motorists) => {
     for (const c of cars) {
       if (c === p.car || !c.g.visible) continue;
       const cross = Math.abs(sin(c.angle - p.angle));
-      obstacle(c, c.type === 'scooter' ? 1.4 : 1.94 + 1.65 * cross, c.type === 'scooter' ? 3.8 : 5.4);
+      obstacle(c, Tokyo.twoWheels(c) ? 1.4 : 1.94 + 1.65 * cross, Tokyo.twoWheels(c) ? 3.8 : 5.4);
     }
     for (const a of people) if (a.root.visible) obstacle(a.root.position, 1.48, 3.2);
     speed = Math.min(speed, Math.sqrt((hacked ? 14 : 8) * grip * Math.max(0, gap)));

@@ -112,7 +112,7 @@ try {
       page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name.split('/').at(-1)));
     assert(
       !(await requested()).some((n) =>
-        ['basudev.js', 'basudev.webp', 'brastel.js', 'brastel-sim.webp', 'addresses.js'].includes(n),
+        ['basudev.js', 'basudev.webp', 'brastel.js', 'brastel-sim.webp', 'addresses.js', 'docomo.js', 'ryogoku.js', 'sobu.js', 'kojiro.js', 'doai.js'].includes(n),
       ),
     );
     assert(await page.evaluate(() => !!probe.scene.getObjectByName('Olinas')));
@@ -142,17 +142,23 @@ try {
     for (let pass = 0; pass < 2; pass++) {
       await visit(page, 'basudev', 'BasuDev');
       await page.waitForFunction(() => Tokyo.shopSigns.some((o) => o.material.map?.image?.naturalWidth === 1536));
+      await page.waitForFunction(() => probe.scene.getObjectByName('NTT DoCoMo Sumida')?.visible);
       assert(await page.evaluate(() => !probe.scene.getObjectByName('Olinas')));
       counts.push(await page.evaluate(() => [Tokyo.shopSigns.length, probe.bytes()]));
       await visit(page, 'brastel', 'Brastel');
+      await page.waitForFunction(() => probe.scene.getObjectByName('Doai Memorial Hospital')?.visible);
       assert(await page.evaluate(() => !probe.scene.getObjectByName('BasuDev')));
       await visit(page, 'castalia', 'Castalia');
       await visit(page, 'olinas', 'Olinas');
+      assert(await page.evaluate(() => !probe.scene.getObjectByName('NTT DoCoMo Sumida')));
+      assert(await page.evaluate(() => !probe.scene.getObjectByName('Doai Memorial Hospital')));
     }
     assert.equal(counts[0][0], counts[1][0]);
     assert(Math.abs(counts[0][1] - counts[1][1]) < 1024 * 1024);
+    await visit(page, 'ryogoku', 'Ryogoku West');
+    await page.waitForFunction(() => probe.scene.getObjectByName('Ryogoku South')?.visible);
     const resources = await requested();
-    for (const file of ['basudev.js', 'brastel.js', 'olinas.js', 'addresses.js'])
+    for (const file of ['basudev.js', 'brastel.js', 'olinas.js', 'addresses.js', 'docomo.js', 'ryogoku.js', 'sobu.js', 'kojiro.js', 'doai.js'])
       assert.equal(resources.filter((n) => n === file).length, 1);
     assert(!resources.some((n) => n.startsWith('local-')));
     await page.close();

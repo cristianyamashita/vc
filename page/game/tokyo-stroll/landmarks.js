@@ -1,5 +1,5 @@
 Tokyo.landmarks = (scene, architecture, lighting) => {
-  const { Batch, vec, sin, cos, PI, tower, arena, along, offset, floor, blocked } = Tokyo;
+  const { Batch, vec, sin, cos, PI, tower, along, offset, floor, blocked } = Tokyo;
   // The triangular lower truss blends into a round shaft below the decks.
   const truss = new Batch(),
     neon = new Batch();
@@ -50,56 +50,6 @@ Tokyo.landmarks = (scene, architecture, lighting) => {
   }
   const city = new Batch(),
     signs = new Batch();
-  // Ryogoku Kokugikan. Four hipped planes, two sets of eaves and a lantern.
-  const { x, z } = arena;
-  city.box(x, 9, z, 96, 18, 90, 0xd2c8b3);
-  city.box(x, 10, z, 97, 5.5, 91, 0x4c5f6a);
-  for (let k = -10; k <= 10; k++) {
-    city.box(x - 48.6, 9, z + k * 4.25, 0.82, 18, 0.84, 0xe4dac4);
-    city.box(x + k * 4.54, 9, z + 45.55, 0.83, 18, 0.8, 0xe4dac4);
-  }
-  const roof = (y, h, r, s) => {
-    const corners = (i, y, r) => vec(x + (i % 4 < 2 ? 1 : -1) * r, y, z + ((i + 1) % 4 < 2 ? 1 : -1) * r);
-    for (let i = 0; i < 4; i++) {
-      const a = corners(i, y, r),
-        b = corners(i + 1, y, r),
-        c = corners(i + 1, y + h, s),
-        d = corners(i, y + h, s);
-      city.quad(a, b, c, d, 0x448574);
-      city.rod(a, d, 0.54, 0x29594d);
-      city.rod(a, b, 0.69, 0x2c574f);
-      for (let k = 1; k < 35; k++)
-        city.rod(a.clone().lerp(b, k / 35), d.clone().lerp(c, k / 35), 0.107, 0x6aa08c, 4);
-    }
-  };
-  roof(17, 15, 54, 22);
-  city.box(x, 33, z, 42, 3, 42, 0x445953);
-  roof(34, 5, 24, 9);
-  architecture.sign(signs, 17, { x: x - 49.15, z }, 12, -PI / 2, 17, 3.2);
-  city.box(x - 48.8, 4.2, z, 1.18, 8, 46, 0x383b38);
-  city.box(x - 52, 8.1, z, 8, 0.46, 49, 0x244e43);
-  for (let i = -5; i <= 5; i++) city.box(x - 54.7, 4, z + i * 4.57, 0.62, 8, 0.62, 0xc0b8a2);
-  // Align the entrance, roof and columns with the surveyed arena.
-  for (const batch of [city, signs])
-    for (let i = 0; i < batch.vertices.length; i += 3) {
-      const u = batch.vertices[i] - x,
-        v = batch.vertices[i + 2] - z;
-      batch.vertices[i] = x + u * cos(0.236) - v * sin(0.236);
-      batch.vertices[i + 2] = z + u * sin(0.236) + v * cos(0.236);
-    }
-  const gate = facade(-857, 699, -PI / 2 + 0.236);
-  gate.box(0, 5, 0, 24, 0.6, 4, 0x264138);
-  gate.box(0, 5.37, 0, 25, 0.27, 4.42, 0x448574);
-  gate.sign(17, 0, 5.54, 2.22, 10, 1.64);
-  for (let i = -3; i <= 3; i++) gate.box(i * 3.82, 2.48, 0, 0.52, 4.95, 0.52, 0xa5957d);
-  for (let k = 0; k < 12; k++) {
-    const u = (k < 6 ? -1 : 1) * (13 + 2.1 * (k % 6));
-    const fabric = [0x1c4362, 0xb63532, 0x006756, 0xefb34b][k % 4];
-    gate.box(u, 4.53, 4, 0.074, 9, 0.074, 0x876d53);
-    gate.box(u + 0.64, 5.49, 4, 1.21, 6.5, 0.04, fabric);
-    for (let j = 0; j < 2; j++) gate.box(u + 0.64, 8.46 - j * 0.21, 4, 1.21, 0.078, 0.056, ivory);
-    for (let j = 0; j < 3; j++) gate.box(u + 0.64, 6.96 - j * 1.23, 4.024, 0.65, 0.7, 0.02, ivory);
-  }
   // Local coordinates along the street front and into the building. The
   // origins, rotations and spans follow edges in the PLATEAU roof outlines.
   function facade(x, z, angle) {
@@ -111,41 +61,20 @@ Tokyo.landmarks = (scene, architecture, lighting) => {
     const sign = (id, u, y, v, w, h) => architecture.sign(signs, id, at(u, v), y, angle, w, h);
     return { box, sign, at };
   }
-  // JR Ryogoku south side. The restaurant row is tucked under the tracks.
+  // JR Ryogoku platform. The street-facing arcade loads with sobu.js.
   const south = facade(-880.5, 799.1, PI + 0.0896);
-  south.box(-102, 4.31, 0.52, 204, 1.09, 1.6, 0xa09e93);
-  south.box(-102, 5.89, 0.16, 204, 1.23, 1.24, 0x707771);
-  south.box(-102, 6.47, 0.16, 204, 0.185, 1.32, 0xbfbfb5);
   south.box(-102, 7.63, -6.61, 204, 0.39, 8.21, 0x969e9b);
   south.box(-102, 11.97, -6.61, 204, 0.28, 11.25, 0x565c5c);
   for (let i = 1; i < 203; i += 8.3) {
     south.box(-i, 5.76, 0.88, 0.17, 1.28, 0.13, 0x414d53);
     south.box(-i, 9.7, -6.68, 0.21, 4.4, 0.23, 0x43534e);
     south.box(-i, 11.66, -6.68, 0.23, 0.28, 10.9, ivory);
-    if (i % 4 < 2) south.sign(16, -i, 10.07, -5.98, 4.3, 0.9);
+    if (i % 4 < 2) {
+      south.box(-i, 10.07, -6.08, 4.33, 0.93, 0.14, 0x24443b);
+      south.sign(16, -i, 10.07, -5.98, 4.3, 0.9);
+      architecture.sign(signs, 16, south.at(-i, -6.18), 10.07, 0.0896, 4.3, 0.9);
+    }
   }
-  for (const u of [-23, -64, -91, -164]) {
-    south.box(u, 4.72, 1.4, 8.4, 1.33, 0.36, 0x3e4743);
-    south.sign(16, u, 4.72, 1.59, 8.3, 1.29);
-  }
-  // West entrance and the former station building housing Edo NOREN.
-  const west = facade(-867.4, 765.1, -PI / 2 + 0.09);
-  const limestone = 0xe5d9c5;
-  west.box(0, 8.3, 0.18, 40, 9.95, 0.62, limestone);
-  for (const y of [4.15, 11.55, 12.89]) west.box(0, y, 0.55, 40.5, 0.33, 0.64, 0xb9a991);
-  for (let k = -5; k <= 5; k++) {
-    const u = k * 3.44;
-    west.box(u, 7.1, 0.52, 2.27, 4.2, 0.22, glass);
-    const p = west.at(u, 0.52);
-    const v = west.at(u, 0.63);
-    city.rod(vec(p.x, 9.1, p.z), vec(v.x, 9.1, v.z), 1.13, glass, 22);
-    for (const s of [-1, 0, 1]) west.box(u + s * 0.62, 7.56, 0.68, 0.072, 4.97, 0.08, 0x362f2a);
-    west.box(u, 9, 0.69, 2.26, 0.13, 0.08, 0x352e2c);
-  }
-  west.box(0, 4.03, 1.35, 40.3, 0.25, 3.1, 0x443d36);
-  west.sign(19, 0, 4.12, 2.92, 10.8, 1.45);
-  west.sign(16, -20.8, 4.52, 9.58, 7.1, 1.3);
-
   // Tokyo Memorial Hall, facing east down the central path in Yokoamicho.
   const stone = 0xb9ab97,
     copper = 0x336058;
@@ -247,6 +176,7 @@ Tokyo.landmarks = (scene, architecture, lighting) => {
   }
   // The Solamachi retail podium follows the canal and steps up towards
   // the aquarium on the west and the 31-storey East Tower in Oshiage.
+  const limestone = 0xe5d9c5;
   const mall = facade(792, -744, PI - 0.112);
   mall.box(0, 23, -32, 51, 6, 64, limestone);
   mall.box(90, 32, -47, 58, 24, 62, 0xc1c6c4);
@@ -282,7 +212,7 @@ Tokyo.landmarks = (scene, architecture, lighting) => {
   for (const route of [...Tokyo.rails, ...Tokyo.express.roads]) {
     const express = Tokyo.express.roads.includes(route);
     const y = express ? 11 : 6.1,
-      w = express ? 8.2 : 3.9;
+      w = express ? route.half * 2 : 3.9;
     for (const { a, b, angle, len } of route.segs) {
       const center = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
       const riverside = express && Tokyo.segmentDistance({ x: -675, z: 220 }, a, b) < 125;
@@ -335,7 +265,7 @@ Tokyo.landmarks = (scene, architecture, lighting) => {
     for (let i = 12; i < route.length; i += 28) {
       const p = along(route, i);
       if (express && (Tokyo.bridge.riverfront(p) || Tokyo.express.underRamp(p, 11, 3.6))) continue;
-      if (!floor(p) || blocked(p)) continue;
+      if (!floor(p) || blocked(p) || Tokyo.promenade.near(p)) continue;
       deck.box(p.x, y / 2, p.z, 1.18, y, 1.45, 0x999793, -p.angle);
     }
   }

@@ -82,6 +82,48 @@ try {
       heights.push(top);
       if (test(a, angle, false) >= top || test(b, angle, false) >= top) throw Error('No crown');
     }
+    // Walk every seam and check the actual mesh under the player's feet.
+    const walks = scene.getObjectsByProperty('name', 'Sumida promenade');
+    if (!walks.length || walks.length !== Tokyo.promenade.runs.length) throw Error('Missing promenade');
+    for (const [index, run] of Tokyo.promenade.runs.entries()) {
+      let prev = run[0].center;
+      for (let i = 1; i < run.length; i++) {
+        for (let j = 1; j <= 12; j++) {
+          const p = Tokyo.promenade.mix(run[i - 1].center, run[i].center, j / 12);
+          if (!Tokyo.walkable(p, 0.4) || !bridge.allowed(prev, p) || p.upper || Tokyo.express.underRamp(p))
+            throw Error('Blocked promenade ' + JSON.stringify(p));
+          const y = terrain.ground(p);
+          if (Math.abs(y - terrain.ground(prev)) > 0.07)
+            throw Error('Step on promenade ' + JSON.stringify(p));
+          if (j === 6) {
+            ray.ray.origin.set(p.x, y + 0.5, p.z);
+            const hit = ray.intersectObject(walks[index], true)[0];
+            if (!hit || Math.abs(y - hit.point.y) > 0.05)
+              throw Error('Misaligned walk ' + JSON.stringify({ p, y, hit: hit?.point.y }));
+          }
+          prev = p;
+        }
+      }
+    }
+    for (const s of [-1, 1]) {
+      let prev = bridge.point(-10.25, s * 25);
+      for (let i = -160; i <= 160; i++) {
+        const p = bridge.point(-10.25, s * (9 + Math.abs(i) / 10));
+        if (
+          !bridge.allowed(prev, p) ||
+          !Tokyo.walkable(p) ||
+          Math.abs(terrain.ground(prev) - terrain.ground(p)) > 0.1
+        )
+          throw Error('Blocked bridge stairs ' + JSON.stringify(p));
+        if (i === 0 && !p.upper) throw Error('Stairs failed to reach deck');
+        prev = p;
+      }
+      if (prev.upper) throw Error('Stairs failed to return to walk');
+    }
+    for (const upper of [false, true]) {
+      const from = { ...bridge.point(-3.8, 0), upper };
+      if (bridge.allowed(from, bridge.point(-3.46, 0)) !== upper) throw Error('Guardrail on wrong level');
+    }
     const coast = (angle) => {
       const car = wheels[0],
         p = { ...bridge.point(44, -2), angle, upper: true, speed: 8, car, view: angle };

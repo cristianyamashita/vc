@@ -1,8 +1,8 @@
 // Fit a free jump to the actual available ground. Stream the destination
 // before testing furniture, since trees and posts are made on demand.
 Tokyo.landing = function (target, view, prepare) {
-  const { offset, clamp, walkable, border, east, distance, bearing, cos, sin } = Tokyo;
-  const center = { x: clamp(target.x, -border + 1, east - 1), z: clamp(target.z, 1 - border, border - 1) };
+  const { offset, clamp, walkable, west, north, south, east, distance, bearing, cos, sin } = Tokyo;
+  const center = { x: clamp(target.x, west + 1, east - 1), z: clamp(target.z, north + 1, south - 1) };
   prepare?.(center);
   let p;
   for (let d = 0; !p && d <= 210; d += d < 12 ? 0.55 : 1.7) {
@@ -139,7 +139,7 @@ Tokyo.position = (() => {
     const { view, pitch, firstPerson, driving, vehicle } = state;
     if (state.express) {
       const q = Tokyo.express.restore(state.express, state);
-      if (!q || !driving || !vehicle || !cars[vehicle.id]) return;
+      if (!q || !driving || !vehicle || !cars[vehicle.id] || cars[vehicle.id].type === 'bicycle') return;
       if (Tokyo.distance(state, q) > 0.5) {
         Object.assign(state, q);
         Object.assign(vehicle, q);
@@ -167,7 +167,7 @@ Tokyo.position = (() => {
       if (typeof vehicle.hasDriver === 'boolean') place.vehicle.hasDriver = vehicle.hasDriver;
       place.trip = state.trip;
       place.driving = driving === true;
-      if (place.driving && !place.express && !place.upper) {
+      if (place.driving && !place.express && !place.upper && cars[vehicle.id].type !== 'bicycle') {
         // Older versions saved cars on the street surface inside the ramp.
         Tokyo.express.enter(place, place.angle, cars[vehicle.id].type === 'scooter');
         if (place.express) Object.assign(place.vehicle, pose(place));

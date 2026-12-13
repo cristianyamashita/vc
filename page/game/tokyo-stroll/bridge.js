@@ -38,12 +38,32 @@ Tokyo.bridge = (() => {
   function level(p, upper = p.upper) {
     return near(p) && upper ? height(along(p)) + (Math.abs(across(p)) > 8.46 ? 0.125 : 0) : 0;
   }
+  const stairX = -10.25,
+    stairTop = 11.8,
+    stairRun = 9.6;
+  // Extend each landing onto the deck so rounding at the top riser
+  // cannot put the walker back at street level for a frame.
+  for (const sign of [-1, 1]) {
+    const landing = (x, d) => point(stairX + x, sign * (stairTop + d));
+    Tokyo.platform(
+      [landing(-1.35, -0.38), landing(1.35, -0.38), landing(1.35, stairRun), landing(-1.35, stairRun)],
+      (p) => {
+        const t = clamp((Math.abs(across(p)) - stairTop) / stairRun, 0, 1);
+        return Tokyo.lerp(westRise + 0.125, 0.07, t) - Tokyo.terrain.elevation(p);
+      },
+    );
+  }
   function allowed(from, to, r = 0.28) {
     const inside = near(to);
     if (!inside && !near(from)) return true;
     const u = along(to);
     // The west abutment meets raised ground, not the zero datum.
     const joinsBank = u < -160 || u > 75;
+    // Openings in the deck balustrade lead only to the two stair flights.
+    if (r < 0.36 && Math.abs(u - stairX) < 1.24 - r && Math.abs(across(to)) > 10.8) {
+      to.upper = inside;
+      return true;
+    }
     if (from.upper) {
       if (!joinsBank && Math.abs(across(to)) > 11.48 - r) return false;
       if (!inside && !joinsBank) return false;
@@ -55,6 +75,8 @@ Tokyo.bridge = (() => {
       to.upper = true;
       return true;
     }
+    // Only the lower level has a guardrail along the western sidewalk.
+    if (Math.abs(u + 3.46) < r + 0.05) return false;
     return Math.abs(u) <= 5.93 - r;
   }
   // Ease the chase camera down as either the player or the camera
@@ -68,7 +90,8 @@ Tokyo.bridge = (() => {
     return Tokyo.lerp(Math.min(y, cap), y, Tokyo.smoothstep(distance, 12, 22));
   }
   const arch = (x) => 3.205 - 1.19 * (x / 6) ** 2;
-  function build({ site, label }, light) {
+  function build({ site, label }, light, riverFinish) {
+    const { panel, mesh } = riverFinish();
     const { side, solid, bulbs, finish } = site(
       'Kuramaebashi',
       x,
@@ -112,7 +135,7 @@ Tokyo.bridge = (() => {
     };
     const sections = [-162];
     for (let u = -158; u < -11; u += 4) sections.push(u);
-    sections.push(-11, 11);
+    sections.push(-11.6, -11, -8.9, 11);
     for (let u = 15; u < 77; u += 4) sections.push(u);
     sections.push(77);
     for (let i = 1; i < sections.length; i++) {
@@ -130,6 +153,7 @@ Tokyo.bridge = (() => {
       beam(u, 0, w, 0.029, 0.23, 0.02, 0xf7b341);
       for (const s of [-1, 1]) {
         beam(u, s * 10.01, w, 0.24, 3.05, 0.014, 0xbcb7ad);
+        if (Math.abs(u - stairX) < 1.35) continue;
         beam(u, s * 11.43, w, 0.28, 0.27, 0.22, 0xd6d2c5);
         for (const h of [0.55, 1.22]) beam(u, s * 11.41, w, 0.078, 0.104, h, 0x687b79);
         beam(u, s * 8.14, w, 0.019, 0.119, 0.025, 0xfffcec);
@@ -137,7 +161,8 @@ Tokyo.bridge = (() => {
     }
     for (const s of [-1, 1]) {
       for (let a = -161.8; a < 77; a += 1.36)
-        deck.box(a, dip + height(a) + 0.72, s * 11.41, 0.069, 1.03, 0.074, 0x657779);
+        if (Math.abs(a - stairX) > 1.35)
+          deck.box(a, dip + height(a) + 0.72, s * 11.41, 0.069, 1.03, 0.074, 0x657779);
       for (let a = -159; a < 75; a += 6) beam(a, 4.24 * s, 3, 0.02, 0.136, 0.031, 0xf5f4db);
     }
     // Girders and cutwaters under the raised river span.
@@ -155,6 +180,9 @@ Tokyo.bridge = (() => {
       deck.box(s * 7.21, 1.72, 0, 2.48, 3.51, 22.93, grey);
       deck.box(s * 7.21, 3.09, 0, 2.87, 0.52, 22.91, grey);
       for (let j = -10; j <= 10; j += 2) deck.box(s * 6.02, 1.51, j, 0.17, 3.21, 0.14, 0x777672);
+      // Cast concrete panels line the underpass behind the expansion joints.
+      const wall = (v, y) => deck.v3(s * 5.95, y, v);
+      panel(wall(-11.46, 0), wall(11.46, 0), wall(11.46, 2.13), wall(-11.46, 2.13), 0, 11.46, 170, 506);
       const portal = deck.face(0, s * 11.53, s < 0 ? PI : 0);
       // Curved soffit above the two pavements. Follow the arch with the
       // hazard band, reversing its diagonal at the crown.
@@ -187,8 +215,59 @@ Tokyo.bridge = (() => {
         portal.box(edge * 5.94, 2.79, 0.024, 0.36, 0.27, 0.23, 0x464943);
         portal.box(edge * 5.94, 2.79, 0.154, 0.27, 0.2, 0.04, 0xffba34, bulbs);
       }
-      deck.box(s * 4.26, 0.079, 0, 1.74, 0.159, 23.66, 0xb6b3ad);
-      for (let i = -8; i < 9; i += 8) deck.box(s * 3.48, 3.153, i, 0.22, 0.11, 1.56, 0xffe9c2, bulbs);
+      if (s > 0) deck.box(4.26, 0.079, 0, 1.74, 0.159, 23.66, 0xb6b3ad);
+      for (let i = -8; i < 9; i += 8) {
+        deck.box(s * 3.48, arch(3.48) - 0.065, i, 0.35, 0.1, 1.62, 0x42413f);
+        deck.box(s * 3.48, arch(3.48) - 0.13, i, 0.22, 0.045, 1.42, 0xffe9c2, bulbs);
+      }
+      // Stone returns close off the bank on each side of the arch.
+      deck.box(9.6, 2.15, s * 11.44, 2.82, 4.41, 0.64, 0xaaa69f);
+      deck.box(-12.02, 2.15, s * 11.44, 12.3, 4.41, 0.64, 0xaaa69f);
+      const face = (x, y) => deck.v3(x, y, s * 11.77);
+      panel(face(-18.17, 0), face(-5.87, 0), face(-5.87, 4.35), face(-18.17, 4.35), 0, 8);
+      deck.box(-12.02, 4.24, s * 11.8, 12.3, 0.18, 0.17, 0xbcbab2);
+      deck.footprint(-14.9, s * 12.04, 6.6, 0.45, 3.85);
+      deck.footprint(-7.37, s * 12.04, 2.72, 0.45, 3.85);
+      const flight = deck.face(stairX, 0);
+      const top = dip + westRise + 0.125,
+        low = dip + 0.07;
+      flight.box(0, top - 0.12, s * (stairTop - 0.18), 2.7, 0.24, 0.37, 0xbcb7ad);
+      const stair = (d) => Tokyo.lerp(top, low, d / stairRun);
+      for (let i = 0; i < 24; i++) {
+        const h = stair(0.4 * i);
+        flight.box(0, h / 2, s * (stairTop + 0.4 * i + 0.2), 2.7, h, 0.409, 0x989791);
+        flight.box(0, h - 0.025, s * (stairTop + 0.4 * i + 0.4), 2.65, 0.05, 0.036, 0xc7c3bd);
+      }
+      for (const x of [-1.37, 1.37]) {
+        const start = stairTop + stairRun;
+        flight.footprint(x, s * (start - stairRun / 2), 0.25, stairRun, 4.2);
+        for (const d of [-0.12, 0.12]) {
+          const u = x + d;
+          // Split each sloping cheek into courses with level mortar lines.
+          const endAt = (d, h) => flight.v3(u, h, s * (stairTop + d));
+          for (let j = 0; j < 6; j++) {
+            const a = (j * stairRun) / 6,
+              b = ((j + 1) * stairRun) / 6;
+            panel(
+              endAt(a, 0),
+              endAt(b, 0),
+              endAt(b, stair(b) + 0.34),
+              endAt(a, stair(a) + 0.34),
+              0,
+              1,
+              506 - (stair(a) + 0.34) * 104,
+              506,
+              506 - (stair(b) + 0.34) * 104,
+            );
+          }
+        }
+        flight.beam([x, top + 0.34, s * stairTop], [x, low + 0.34, s * start], 0.16, 0xc5c2ba, 4);
+        flight.beam([x, top + 1, s * stairTop], [x, low + 1, s * start], 0.049, 0x555452);
+        for (let j = 0; j <= 24; j++) {
+          const d = j * 0.4;
+          flight.box(x, stair(d) + 0.67, s * (stairTop + d), 0.052, 0.69, 0.068, 0x625d55);
+        }
+      }
     }
     // Retaining walls follow the deck edges without protruding through the asphalt.
     for (const v of [-11.4, 11.4]) {
@@ -206,7 +285,7 @@ Tokyo.bridge = (() => {
       }
     }
     // The portal, lights, sidewalks and signs share the lower street datum.
-    finish(asphalt).position.y = -dip;
+    finish(asphalt).add(mesh()).position.y = -dip;
   }
   return { dip, westRise, ceiling, near, level, elevated, allowed, along, across, point, riverfront, build };
 })();

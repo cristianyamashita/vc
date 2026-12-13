@@ -6,7 +6,8 @@ Tokyo.cityMaterials = (uniforms, reflection, mirrorVP) => {
   const size = 2048;
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d', { alpha: false });
-  const scale = size / (district.east * 2);
+  const span = 2 * Math.max(-district.west, district.east, -district.north, district.south);
+  const scale = size / span;
   ctx.setTransform(scale, 0, 0, scale, size / 2, size / 2);
   for (const h of houses) {
     ctx.fillStyle = 'rgb(' + Math.min(255, Math.round(h.h * 2)) + ',255,' + ((h.id * 73) % 256) + ')';
@@ -19,7 +20,7 @@ Tokyo.cityMaterials = (uniforms, reflection, mirrorVP) => {
   uniforms.blocks = { value: heightMap };
   const city = `
     uniform sampler2D blocks;
-    vec2 blockUV(vec2 pos){return .5+pos/${(district.east * 2).toFixed(1)};}
+    vec2 blockUV(vec2 pos){return .5+pos/${span.toFixed(1)};}
     vec3 skyline(vec3 origin,vec3 r,vec3 sky,float dark){
       vec3 hit=vec3(0.);
       vec3 q=origin;
@@ -135,7 +136,7 @@ Tokyo.cityMaterials = (uniforms, reflection, mirrorVP) => {
             diffuseColor.rgb*=1.-.42*joint*closeUp;
           `
           }
-          vec2 parcel=.5+ground/${(district.east * 2).toFixed(1)};
+          vec2 parcel=.5+ground/${span.toFixed(1)};
           // Mip levels approximate the area of sky blocked by nearby walls.
           float shelter=texture2D(blocks,parcel,1.).g;
           float canyon=texture2D(blocks,parcel,3.).g;

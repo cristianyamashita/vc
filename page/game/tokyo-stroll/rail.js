@@ -61,16 +61,16 @@ Tokyo.railway = (scene, lighting) => {
   // Join OSM track pieces across vector-tile seams. Toward Kinshicho
   // stay on the through tracks instead of following yard sidings.
   const sections = Tokyo.rails
-    .filter((r) => r.points[0].z > 630)
+    .filter((r) => r.points[0].z > 550)
     .map((r) => {
       const points = r.points.slice();
       if (points[0].x > points.at(-1).x) points.reverse();
       return points;
     });
   function service(dir) {
-    const west = sections.filter((r) => r[0].x < -1169).sort((a, b) => a[0].z - b[0].z);
+    const west = sections.filter((r) => r[0].x <= district.west + 1).sort((a, b) => a[0].z - b[0].z);
     const points = west[dir > 0 ? 0 : 1].slice();
-    while (points.at(-1).x < 1169) {
+    while (points.at(-1).x < district.east - 1) {
       const end = points.at(-1);
       const candidates = sections.filter((r) => distance(r[0], end) < 0.65 && r.at(-1).x > end.x);
       if (!candidates.length) break;
@@ -92,13 +92,14 @@ Tokyo.railway = (scene, lighting) => {
     group.name = 'Sōbu';
     for (let i = 0; i < 10; i++) group.add((i === 0 || i === 9 ? head : body).clone());
     scene.add(group);
+    // Include acceleration, the station stop and the last car clearing each edge.
+    const speed = 18, ramp = 18, dwell = 10;
+    const duration = (distance) => Math.ceil((distance + 108) / speed + ramp / 2);
+    const start = -duration(dir > 0 ? station : length - station);
+    const period = duration(station) + duration(length - station) + dwell;
     return (t, p) => {
-      // Wrap only when the entire train has cleared the map.
-      const start = dir > 0 ? -42 : -138;
-      const seconds = ((t - start + (dir < 0 ? -6 : 49)) % 180) + start;
-      const tt = seconds < 0 ? seconds : Math.max(0, seconds - 10);
-      const speed = 18,
-        ramp = 18;
+      const seconds = ((t - start + (dir < 0 ? -6 : 49)) % period) + start;
+      const tt = seconds < 0 ? seconds : Math.max(0, seconds - dwell);
       const d = Math.abs(tt) < ramp ? 0.5 * tt * tt : speed * (Math.abs(tt) - ramp * 0.5);
       const center = station + dir * Math.sign(tt) * d;
       group.visible = p.z > 215 && center > -108 && center < length + 108;

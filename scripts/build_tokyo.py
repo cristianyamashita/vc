@@ -20,14 +20,14 @@ from shapely.geometry.polygon import orient
 
 CACHE = Path('_local/sumida')
 OUT = Path('page/game/tokyo-stroll/district.js')
-LIMIT = 1170
-EAST = 1530  # Keep the full Olinas site and Kinshi Park inside the playable area.
+WEST, NORTH = -1670, -1170
+SOUTH, EAST = 1670, 1530  # Keep the full Olinas site and Kinshi Park inside the playable area.
 LAT, LON = 35.703, 139.802
 N = 2**14
 X = (LON + 180) / 360 * N
 Y = (1 - math.asinh(math.tan(math.radians(LAT))) / math.pi) * N / 2
 SIZE = 40075016 * math.cos(math.radians(LAT)) / N
-BOUNDS = box(-LIMIT, -LIMIT, EAST, LIMIT)
+BOUNDS = box(WEST, NORTH, EAST, SOUTH)
 
 
 def parts(g, kind):
@@ -43,8 +43,8 @@ def parts(g, kind):
 def tiles():
     CACHE.mkdir(parents=True, exist_ok=True)
     url = None
-    for x in range(math.floor(X-LIMIT/SIZE), math.ceil(X+EAST/SIZE)):
-        for y in range(math.floor(Y-LIMIT/SIZE), math.ceil(Y+LIMIT/SIZE)):
+    for x in range(math.floor(X+WEST/SIZE), math.ceil(X+EAST/SIZE)):
+        for y in range(math.floor(Y+NORTH/SIZE), math.ceil(Y+SOUTH/SIZE)):
             filename = CACHE / f'{x}-{y}.pbf'
             if not filename.exists():
                 if url is None:
@@ -136,13 +136,24 @@ ARCHIVE = ('https://assets.cms.plateau.reearth.io/assets/a6/8b550a-071a-4e70-929
            '13107_sumida-ku_pref_2025_citygml_1_op.zip')
 # These entries get dedicated models instead of generic windows.
 MODELS = {
-    'e313a5bf': 'museumPlaza',
+    'e313a5bf': 'museumPlaza', '0ff299e1': 'swordMuseum', '223cda97': 'docomo',
+    'cebb9c87': 'sumoGate', 'e6d711ca': 'sumoEntry', 'ef9a817e': 'sumoLift',
+    'b823cd12': 'sumoGallery', '8202cc05': 'sumoGallery',
     '44627c28': 'kokugikan', 'bd9051ca': 'museum', '8e5d0701': 'memorial',
     'cd4ade1f': 'hall', '8c866aa2': 'asahi', '58ab8c46': 'solamachi',
     'b4bb67fa': 'brastel', '3f3e152d': 'castalia', '39c102e1': 'basudev',
     '736c73f0': 'olinas', 'ca2dbf67': 'olinasOffice', 'cea4e12c': 'olinasNorth',
     '83c6da20': 'olinasCore',
     'fba2bb73': 'noren', '52e263c2': 'station',
+    'a7596d14': 'norenCanopy', '7a301435': 'norenSoba',
+    '4d40f65e': 'doaiWall',
+    'b2c94b11': 'doai',
+    'a9f2d1c9': 'doaiPlant',
+    'f8f9952a': 'doaiShop',
+    '039b417b': 'doaiLobby',
+    '0de8ed16': 'doaiTower',
+    'efbd30d7': 'doaiEmergency',
+    'a584c0f4': 'doaiLink', '0eac0124': 'doaiPassage',
 }
 
 
@@ -188,7 +199,7 @@ def survey(codes):
             south = (int(mesh[:2]) + int(mesh[4])/8 + int(mesh[6])/80) * 2/3
             west = 100 + int(mesh[2:4]) + int(mesh[5])/8 + int(mesh[7])/80
             if not box(west, south, west+1/80, south+1/120).intersects(
-                box(LON-LIMIT/90000, LAT-LIMIT/111000, LON+EAST/90000, LAT+LIMIT/111000)):
+                box(LON+WEST/90000, LAT-SOUTH/111000, LON+EAST/90000, LAT-NORTH/111000)):
                 continue
             with archive.open(name) as src:
                 for _, el in ET.iterparse(src):
@@ -352,7 +363,7 @@ def commerce(pois, houses, roads):
     streets = STRtree(lines)
     occupied = defaultdict(list)
     shops = []
-    for (x, z, name), (group, en, level) in sorted(pois.items()):
+    for (x, z, name), (group, en, level) in pois.items():
         pt = Point(x/10, z/10)
         shop = [x, z, group, name, en]
         shops.append(shop)
@@ -363,7 +374,7 @@ def commerce(pois, houses, roads):
             poly = polys[k]
             gap = poly.distance(pt)
             height, ring, _, _, _, *model = houses[k]
-            if height < 2.65 or model and model[0] not in ('station', 'noren'):
+            if height < 2.65 or model and model[0] not in ('station', 'noren', 'norenCanopy'):
                 continue
             xy = list(zip(ring[::2], ring[1::2]))
             for j, ((ax, az), (bx, bz)) in enumerate(zip(xy, xy[1:]+xy[:1])):
@@ -505,7 +516,7 @@ def main():
             # Solamachi café closed in December 2022, still in the source tile.
             if name == "ムーミンカフェ" and abs(x-8090) < 50 and abs(z+7547) < 50:
                 continue
-            if group and (46-LIMIT)*10 < x < (EAST-46)*10 and abs(z) < (LIMIT-46)*10:
+            if group and (WEST+46)*10 < x < (EAST-46)*10 and (NORTH+46)*10 < z < (SOUTH-46)*10:
                 pois[x,z,name] = (group, en if en != name else '', p.get('level',0))
                 if group == 'dining':
                     food_types[x,z,name] = p.get('subclass')
@@ -585,16 +596,22 @@ def main():
     # Main mall pin. Individual indoor tenants do not get street windows.
     pois[12600, 2530, 'オリナス錦糸町'] = ('shop', 'Olinas Kinshicho', 1)
     branches = update_branches(pois)
-    details = [[i, *branches[key]] for i, key in enumerate(sorted(pois)) if key in branches]
+    # Saved Peko orders refer to stores by index. Keep the original map's
+    # sorted slots first and append the new districts in the same order.
+    def listing(pin):
+        x, z, _ = pin
+        return (x <= -11240 or z >= 11240, pin)
+    pois = {pin: pois[pin] for pin in sorted(pois, key=listing)}
+    details = [[i, *branches[key]] for i, key in enumerate(pois) if key in branches]
     shops = commerce(pois, houses, roads)
     # Keep delicatessens and food halls searchable, without dispatching a courier there.
-    restaurants = [i for i, key in enumerate(sorted(pois)) if food_types.get(key) in ('restaurant', 'fast_food')]
-    data = dict(limit=LIMIT, east=EAST, roads=roads, walks=walks, tracks=tracks, highway=highway, buildings=houses,
+    restaurants = [i for i, key in enumerate(pois) if food_types.get(key) in ('restaurant', 'fast_food')]
+    data = dict(west=WEST, north=NORTH, south=SOUTH, east=EAST, roads=roads, walks=walks, tracks=tracks, highway=highway, buildings=houses,
                 blocks=polygons(blocks), water=polygons(rivers), parks=polygons(green),
                 guide=guidance(centerlines), stores=shops, restaurants=restaurants,
                 branches=details, neighbourhoods=list(districts.values()),
                 streetNames=sorted(names.items()), sidewalks=polygons(sidewalks),
-                junctions=intersection_points(roads), furniture=sorted(furniture))
+                junctions=intersection_points(roads), furniture=sorted(furniture, key=lambda p: (p[0] < -11700 or p[1] > 11700, p)))
     print({k:len(v) for k, v in data.items() if isinstance(v, list)})
     print('Address codes', sum(h[4] >= 0 for h in houses))
     with OUT.with_suffix('.tmp').open('w', encoding='utf8') as f:

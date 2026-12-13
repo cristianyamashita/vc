@@ -32,6 +32,296 @@ Tokyo.brastelGround = (side) => {
   e.footprint(16.885, 2.312, 19.94, 1.954, 0.14);
 };
 
+// JR Ryogoku west exit. Keep pedestrian and vehicle clearances independent
+// of the regional meshes. The L-shaped survey outline is a roof, not a shop.
+Tokyo.ryogoku = (() => {
+  const { houses, sin, cos, PI, footprint, obstacle, stores, distance } = Tokyo;
+  const hall = houses.find((h) => h.model === 'noren');
+  const canopy = houses.find((h) => h.model === 'norenCanopy');
+  const [, a, b] = hall.ring;
+  const x = (a.x + b.x) / 2,
+    z = (a.z + b.z) / 2;
+  const yaw = Math.atan2(b.z - a.z, a.x - b.x);
+  const co = cos(yaw),
+    si = sin(yaw);
+  const point = (u, v) => ({ x: x + co * u + si * v, z: z - si * u + co * v });
+  const rect = (u, v, w, d) => [
+    point(u - w / 2, v - d / 2),
+    point(u + w / 2, v - d / 2),
+    point(u + w / 2, v + d / 2),
+    point(u - w / 2, v + d / 2),
+  ];
+  canopy.groundRing = [];
+  canopy.roofAt = (p) => ((p.x - x) * si + (p.z - z) * co > 5.56 ? 5.36 : 4.69);
+  hall.groundRing = [
+    hall.ring[0],
+    a,
+    point(19.7, 0),
+    point(19.7, -5.2),
+    point(7.8, -5.2),
+    point(7.8, 0),
+    ...hall.ring.slice(2),
+  ];
+  hall.roofAt = (p) => {
+    const u = (p.x - x) * co - (p.z - z) * si,
+      v = (p.x - x) * si + (p.z - z) * co;
+    if (u < -16.9 && v >= -12.15) return 11.51;
+    if (u >= -16.9 && u < -1.5 && v >= -13.45) return 13;
+    if (u >= -1.5 && v >= -18.3) return 10.75;
+    if (u >= -16.9 && u < -1.5 && v >= -38.7) return 10.75;
+    return u < -16.9 ? 6.76 : 6.18;
+  };
+  const gates = Array.from({ length: 6 }, (_, i) => 9.2 + i * 1.67);
+  for (const u of gates) footprint(rect(u, -4.14, 0.42, 1.69), 1.21);
+  const columns = [6.5, 12.7, 18.9, 25.1];
+  for (const v of columns) footprint(rect(14.95, v, 0.54, 0.58), 4.5);
+  footprint(rect(20.88, 13.8, 0.7, 27.6), 6.3);
+  footprint(rect(19.72, 5.85, 1.65, 6.5), 2.1);
+  const posts = [-20, -18.35, -16.7, -15.05, -13.4, -11.75];
+  for (const u of posts) obstacle(point(u, 5.81), 0.1);
+  footprint(rect(-18.6, 0.65, 2.65, 0.75), 0.58);
+  const rails = [12.6, 15.35, 18.1, 20.85, 23.6, 26.35];
+  for (const v of rails) footprint(rect(7.5, v, 0.075, 2.53), 0.74);
+  // Paved apron across the three narrow OSM service lanes.
+  Tokyo.platform(rect(-5.9, 27.25, 38.6, 42.1), () => 0.145);
+  const parking = [-18.7, -13.3, -7.9, 3.4].map((u) => ({ ...point(u, 14.6), angle: PI - yaw }));
+  // Align the rank with the opening beside the pole at the street exit.
+  const taxis = [16.25, 22.5].map((v) => ({ ...point(11.6, v), angle: PI - yaw }));
+  for (const [store, u, span, model] of [
+    [stores.find((s) => s.building === canopy.id && s.name.includes('NOREN')), -6.5, 7.5, 'noren'],
+    [
+      stores.find((s) => s.name === 'セブン-イレブン' && distance(s, { x: -862, z: 770 }) < 1),
+      3.7,
+      6.8,
+      'norenSeven',
+    ],
+  ])
+    if (store)
+      Object.assign(store, {
+        front: point(u, 0.06),
+        building: hall.id,
+        address: hall.address,
+        span,
+        normal: PI - yaw,
+        model,
+      });
+  return { x, z, yaw, point, columns, posts, rails, parking, taxis, gates };
+})();
+
+// The south face of the Sobu viaduct. u runs east from the station's
+// west end, v runs south across the one-way street.
+Tokyo.stationStreet = (() => {
+  const { houses, stores, cos, sin, PI, obstacle, floor, walkable } = Tokyo;
+  const origin = { x: -880.5, z: 799.1 };
+  const yaw = -Math.atan2(3.6, 40);
+  const point = (u, v) => ({
+    x: origin.x + cos(yaw) * u + sin(yaw) * v,
+    z: origin.z - sin(yaw) * u + cos(yaw) * v,
+  });
+  const station = houses.find((h) => h.model === 'station');
+  const hotel = houses[stores.find((s) => s.name === '両国ビューホテル').building];
+  const clinic = houses.find((h) => Tokyo.inside(point(17, 23), h.ring));
+  hotel.model = 'sobuHotel';
+  clinic.model = 'sobuClinic';
+
+  // Split the wide Tenya frontage into two actual entrances and fit the
+  // other shops between piers, keeping POI search and hit testing in sync.
+  const bays = [0.5, 5, 10.65, 16.15, 24.6, 34.95, 44.8, 54, 63.5, 73, 78.78, 85.7, 94.6, 103.6,
+    112.46, 121.1, 130, 139, 148, 157, 165, 171.9, 176.83, 181.5, 187.7, 194.1, 203.95];
+  const row = stores.filter((s) => s.building === station.id);
+  const like = stores.find((s) => s.name === '焼肉ライク' && Tokyo.distance(s, point(82, 2)) < 6);
+  Object.assign(like, { building: station.id, address: station.address, normal: PI - yaw });
+  row.push(like);
+  const occupied = new Set();
+  for (const s of row) {
+    const p = s.front || s;
+    const u = (p.x-origin.x)*cos(yaw) - (p.z-origin.z)*sin(yaw);
+    const j = s.name === 'てんや' ? 10 : bays.findIndex((x) => x > u);
+    if (j <= 0) continue;
+    const start = bays[j-1], end = bays[j];
+    s.front = point((start + end)/2, 1.84);
+    s.span = end - start - 0.86;
+    occupied.add(start);
+  }
+  // The Shirai building has three ground-floor tenants. Include the empty
+  // bay to the west of the old pin without moving the adjacent counters.
+  const kojiro = stores.find((s) => s.name === '小次郎' && Tokyo.distance(s, point(193, 15)) < 5);
+  Object.assign(kojiro, {
+    model: 'kojiro',
+    en: 'Kojirō Ryōgoku',
+    branch: 'ラーメン・餃子・定食 小次郎 両国店 白井ビル Shirai',
+    number: '25-6',
+    front: Tokyo.offset(kojiro.front, kojiro.normal, 0, -0.75),
+    span: 4.8,
+  });
+  // Street-facing local X runs opposite to the mapped edge.
+  for (const [u, v, radius] of [[-1.33, 0.74, 0.24], [1.42, 0.55, 0.39], [0.78, 0.35, 0.23]])
+    obstacle(Tokyo.offset(kojiro.front, kojiro.normal, v, -u), radius);
+
+  const posts = [];
+  for (const north of [true, false]) {
+    for (let i = 0; i < 60; i++) {
+      // Keep the streetlight clear of the lettering from across the road.
+      const u = !north && i === 51 ? 190.15 : -13 + i * 4;
+      if (north && [3, 139, 195].includes(u)) continue;
+      if (!north && (Math.abs(u-84)<5 || Math.abs(u-146)<4 || Math.abs(u-2)<3)) continue;
+      const v = north ? 5.02 : 11.93 - 0.001 * u;
+      const p = point(u, v);
+      if (!floor(p) || !walkable(p, 0.5)) continue;
+      obstacle(p, 0.09);
+      posts.push({ u, v, north, lamp: i % 6 === (north ? 0 : 3) });
+    }
+  }
+  for (const u of bays) obstacle(point(u, 2.04), 0.41);
+  const racks = [-18.3,-16.95,-15.6,-14.25,-12.9].map(u=>({...point(u,1.24), angle: PI-yaw}));
+  for (const [u,v] of [[17,15.26],[20,15.26],[174,15.25]]) racks.push({...point(u,v),angle: -PI/2-yaw});
+  return { origin, point, yaw, posts, racks, bays, occupied, hotel, clinic, kojiro, center: point(94,8), range: 395 };
+})();
+
+// The oval tower and the service roof have different drone clearances.
+// Keep these available even during a regional load or a return flight.
+Tokyo.docomoSite = (() => {
+  const house = Tokyo.houses.find((h) => h.model === 'docomo');
+  const [a, b] = house.ring.slice(4, 6);
+  const yaw = Math.atan2(b.z - a.z, a.x - b.x);
+  const x = (a.x + b.x) / 2,
+    z = (a.z + b.z) / 2;
+  const co = Math.cos(yaw),
+    si = Math.sin(yaw);
+  // Fit the skewed oval to the PLATEAU top outline in the west facade frame.
+  const oval = (c, s) => [12 + 13.98 * c, -25.46 - 2.68 * c + 9.1 * s];
+  const deck = 129.92;
+  const plant = [
+    [-15.36, -10.33, 133.04],
+    [-10.33, -7.25, 134.25],
+    [-7.25, -4.27, 135.84],
+  ];
+  const segments = 64;
+  // The original footprint simplifies the back arc to a handful of chords.
+  // Use the same rim as the mesh so a drone cannot clip through that edge.
+  Tokyo.footprint(
+    Array.from({ length: segments }, (_, i) => {
+      const a = (i * 2 * Math.PI) / segments;
+      const [u, v] = oval(Math.cos(a), Math.sin(a));
+      return { x: x + u * co + v * si, z: z - u * si + v * co };
+    }),
+    house.h,
+  );
+  house.roofAt = (p) => {
+    const u = (p.x - x) * co - (p.z - z) * si;
+    const v = (p.x - x) * si + (p.z - z) * co;
+    if (u >= -22.8 && u <= -19.55) for (const [start, end, h] of plant) if (v >= start && v < end) return h;
+    if (u > 23.25 && v < -8.68) return 127.77;
+    return deck;
+  };
+  return { x, z, yaw, oval, segments, deck, plant, height: house.h, range: 715 };
+})();
+
+// Dōai Kinen Byōin. The survey still includes the old block in the south
+// forecourt. Keep the current footprints for navigation even outside draw range.
+Tokyo.doaiSite = (() => {
+  const { houses, footprint, PI } = Tokyo;
+  const campus = {};
+  for (const h of houses) if (h.model?.startsWith('doai')) campus[h.model] = h;
+  const { doai: main, doaiTower: tower, doaiWall: wall, doaiShop: shop, doaiEmergency: rear } = campus;
+  const [origin] = main.ring;
+  const [a, b] = tower.ring;
+  const yaw = Math.atan2(a.z - b.z, b.x - a.x);
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw);
+  const point = (u, v) => ({ x: origin.x + c * u + s * v, z: origin.z - s * u + c * v });
+  const rect = (u, v, w, d) => [
+    point(u - w / 2, v - d / 2),
+    point(u + w / 2, v - d / 2),
+    point(u + w / 2, v + d / 2),
+    point(u - w / 2, v + d / 2),
+  ];
+  // These replacement outlines are contained in their original spatial index cells.
+  function trim(h, ring, height, floors) {
+    Object.assign(h, Tokyo.bounds(ring), { ring, h: height, floors });
+  }
+  trim(main, main.ring.slice(5, 13), 22.5, 5);
+  const wallX = -0.78;
+  trim(wall, rect(wallX, 8.5, 0.32, 16.9), 2.16, 1);
+  trim(shop, rect(75.45, 4.55, 13.1, 20.1), 10.8, 2);
+  const local = (p) => {
+    const dx = p.x - origin.x,
+      dz = p.z - origin.z;
+    return [dx * c - dz * s, dx * s + dz * c];
+  };
+  main.roofAt = (p) => {
+    const [u, v] = local(p);
+    if (v > -11.2 && u >= 35.8 && u <= 50.2) return 4.6;
+    if (u >= 39 && u <= 43.8 && v >= -15) return 31.8;
+    if (u >= 26.7 && u <= 39 && v >= -18) return 26.33;
+    if (u >= 1.4 && u <= 10.9 && v >= -30.1 && v <= -23.1) return 26;
+    if (Math.hypot(u - 28, v + 28) < 2.48) return 26.6;
+    return 22.5;
+  };
+  campus.doaiLink.roofAt = (p) => (local(p)[0] < 46.52 ? 16.78 : 5.2);
+  shop.roofAt = (p) => {
+    const [u, v] = local(p);
+    return u >= 71.77 && u <= 79.93 && v >= -5.3 && v <= 0.86 ? 15.75 : 10.8;
+  };
+  rear.roofAt = (p) => {
+    const [u, v] = local(p);
+    return u >= 4 && u <= 53.2 && v >= -67.7 && v <= -55.5 ? 30.4 : 27.9;
+  };
+  const canopy = rect(43, -6.71, 14.4, 8.98);
+  main.groundRing = main.ring;
+  main.ring = [...main.groundRing, canopy[1], canopy[2], canopy[3], canopy[0]];
+  Object.assign(main, Tokyo.bounds(main.ring));
+  const fence = [
+    [wallX, 25.5],
+    [34.5, 40.5],
+    [44.5, 68.9],
+  ];
+  const boundaries = [
+    [point(wallX, -71), point(wallX, 17)],
+    ...fence.map(([l, r]) => [point(l, 17), point(r, 17)]),
+  ];
+  footprint(rect(wallX, -35.5, 0.32, 71.2), 2.16);
+  for (const [l, r] of fence) footprint(rect((l + r) / 2, 17, r - l, 0.27), 1.52);
+  const piers = [36.4, 49.6];
+  for (const u of piers) footprint(rect(u, -2.86, 0.42, 0.5), 4.6);
+  const beds = [
+    [12, 15.55, 25.6, 2.48],
+    [37.5, 14.3, 5.4, 4.98],
+    [56.65, 14.77, 23.55, 3.9],
+    [1.2, -1.7, 2.4, 30],
+  ];
+  for (const [u, v, w, d] of beds) footprint(rect(u, v, w, d), 0.69);
+  footprint(rect(30, 14.56, 0.72, 5), 1.5);
+  const parking = [
+    [6, 11.3],
+    [16.8, 11.3],
+    [11.4, -1.6],
+    [22.2, -1.6],
+  ].map(([u, v]) => ({
+    ...point(u, v),
+    angle: (v < 0 ? PI : 0) - yaw,
+  }));
+  function driveway(p) {
+    if (Math.abs(p.x - origin.x) > 100 || Math.abs(p.z - origin.z) > 80) return false;
+    const [u, v] = local(p);
+    return u > 24 && u < 46 && v > 16 && v < 25;
+  }
+  return {
+    wallX,
+    origin,
+    center: point(40, -25),
+    range: 515,
+    yaw,
+    point,
+    parking,
+    boundaries,
+    fence,
+    piers,
+    beds,
+    driveway,
+  };
+})();
+
 // A zone is a visual layer. Road connectivity, shop locations, building
 // outlines and the walkable deck of the museum are always available.
 Tokyo.regions = (makeKit, scene, architecture) => {
@@ -58,6 +348,48 @@ Tokyo.regions = (makeKit, scene, architecture) => {
       script: './basudev.js',
       local: './assets/local-midori.js',
       texture: './assets/basudev.webp',
+    },
+    {
+      model: 'doai',
+      ...Tokyo.doaiSite.center,
+      range: Tokyo.doaiSite.range,
+      width: 1024,
+      height: 512,
+      script: './doai.js',
+    },
+    {
+      model: 'docomo',
+      x: Tokyo.docomoSite.x,
+      z: Tokyo.docomoSite.z,
+      range: Tokyo.docomoSite.range,
+      width: 512,
+      height: 128,
+      script: './docomo.js',
+    },
+    {
+      model: 'kojiro',
+      ...Tokyo.stationStreet.kojiro.front,
+      range: 240,
+      width: 1024,
+      height: 512,
+      script: './kojiro.js',
+    },
+    {
+      model: 'sobu',
+      ...Tokyo.stationStreet.center,
+      range: Tokyo.stationStreet.range,
+      width: 2048,
+      height: 1024,
+      script: './sobu.js',
+    },
+    {
+      model: 'noren',
+      x: Tokyo.ryogoku.x,
+      z: Tokyo.ryogoku.z,
+      range: 465,
+      width: 2048,
+      height: 1024,
+      script: './ryogoku.js',
     },
     // The park (radius 434 m) is entirely inside the shopping centre's range.
     { model: 'olinas', x: 1230, z: 300, range: 700, width: 2048, height: 1024, script: './olinas.js' },

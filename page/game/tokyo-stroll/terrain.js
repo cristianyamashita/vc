@@ -101,7 +101,10 @@ Tokyo.terrain = (() => {
     if (p.express) return p.express.y;
     const deck = upper && bridge.level(p, upper);
     if (deck) return deck;
-    if (bridge.near(p) && Math.abs(bridge.along(p)) > 3.39 && Math.abs(bridge.along(p)) < 5.2) curb = 0.159;
+    if (bridge.near(p)) {
+      const u = bridge.along(p);
+      if ((u < -3.39 && u > -5.93) || (u > 3.39 && u < 5.2)) curb = 0.159;
+    }
     return elevation(p) + curb;
   }
 
@@ -228,11 +231,12 @@ Tokyo.terrain = (() => {
   function asphalt(material) {
     // Cut water out of the surface instead of raising the flat river along
     // with the bridge. Put islands inside water polygons back in separately.
+    const { west, north, east, south } = district;
     const ring = [
-      { x: -1220, z: -1400 },
-      { x: 1580, z: -1400 },
-      { x: 1580, z: 1400 },
-      { x: -1220, z: 1400 },
+      { x: west - 50, z: north - 50 },
+      { x: east + 50, z: north - 50 },
+      { x: east + 50, z: south + 50 },
+      { x: west - 50, z: south + 50 },
     ];
     const land = [{ ring, holes: Tokyo.water.map((w) => w.ring) }];
     for (const w of Tokyo.water) for (const ring of w.holes) land.push({ ring, holes: [] });

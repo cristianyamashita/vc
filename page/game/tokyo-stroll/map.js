@@ -1,6 +1,6 @@
 Tokyo.map = (life, travel, stream, firstPerson) => {
   const { t, $ } = UI,
-    { floor, blocked, distance, offset, bearing, delta, tower, border, PI } = Tokyo;
+    { floor, blocked, distance, offset, bearing, delta, tower, PI } = Tokyo;
   const player = life.player;
   // Snap each starting point to a stretch where a car and a pedestrian can
   // both fit. Bearings are independent of vector tile line direction.
@@ -31,7 +31,7 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
   // with a separate sight line, leaving the car parallel to the kerb.
   const landmarks = [
     { ...place('ryogoku', -824, 817.6, -1.48, -1, 0.05), lookAt: { x: -846, z: 802 }, point: { x: -816, z: 799 } },
-    { ...place('kokugikan', -894, 682, 0.46, 1, 0.19), lookAt: Tokyo.arena, point: Tokyo.arena },
+    { ...place('kokugikan', -898, 645, 0.236, -1, 0.13), lookAt: Tokyo.arena, point: Tokyo.arena },
     {
       ...place('yokoami', -441.8, 422, -0.069, -1, 0.12),
       lookAt: { x: -542, z: 430 },
@@ -89,17 +89,18 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
   }
   const home = landmarks.find((p) => p.key === 'towerView');
   const skytree = landmarks.find((p) => p.key === 'skytree');
-  const extent = district.limit,
+  const { west, north, south, east } = district,
     sheet = document.createElement('canvas');
   const scale = 1.5,
-    width = district.east + extent;
+    width = east - west,
+    height = south - north;
   sheet.width = width * scale;
-  sheet.height = extent * 2 * scale;
+  sheet.height = height * scale;
   const c = sheet.getContext('2d');
   c.scale(scale, scale);
-  c.translate(extent, extent);
+  c.translate(-west, -north);
   c.fillStyle = '#314459';
-  c.fillRect(-extent, -extent, width, extent * 2);
+  c.fillRect(west, north, width, height);
   function path(ctx, points) {
     ctx.moveTo(points[0].x, points[0].z);
     for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].z);
@@ -142,10 +143,21 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
     path(c, section);
     c.stroke();
   }
+  c.strokeStyle = '#182727';
+  for (const fence of Tokyo.kokugikan.fences) {
+    c.beginPath();
+    path(c, fence.map(([u, v]) => Tokyo.kokugikan.point(u, v)));
+    c.stroke();
+  }
+  for (const run of [...Tokyo.yasuda.walls, ...Tokyo.doaiSite.boundaries]) {
+    c.beginPath();
+    path(c, run);
+    c.stroke();
+  }
   c.strokeStyle = '#ffbb76';
   c.lineWidth = 2;
   c.setLineDash([8, 7]);
-  c.strokeRect(-border, -border, Tokyo.east + border, 2 * border);
+  c.strokeRect(Tokyo.west, Tokyo.north, Tokyo.east - Tokyo.west, Tokyo.south - Tokyo.north);
   function arrow(ctx, x, y, r, a, color = '#22e3bf') {
     ctx.save();
     ctx.translate(x, y);
@@ -174,14 +186,15 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
   const plan = $('plan'),
     g = plan.getContext('2d');
   const mid = plan.width / 2,
-    initial = (district.east - extent) / 2;
+    centerX = (east + west) / 2,
+    centerZ = (north + south) / 2;
   let unit, focusX, focusZ, zoomLevel;
   const mx = (x) => mid + (x - focusX) * unit,
     my = (z) => mid + (z - focusZ) * unit;
   function centerMap(x, z) {
     const r = mid / unit;
-    focusX = Tokyo.clamp(x, r - extent, district.east - r);
-    focusZ = r >= extent ? 0 : Tokyo.clamp(z, r - extent, extent - r);
+    focusX = Tokyo.clamp(x, west + r, east - r);
+    focusZ = r >= height / 2 ? centerZ : Tokyo.clamp(z, north + r, south - r);
   }
   function changeZoom(step, x = mid, y = mid) {
     const next = Tokyo.clamp(zoomLevel + step, 0, 5);
@@ -296,6 +309,14 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
   function markers(ctx, project, r) {
     if (ctx === g) scooterPins.length = 0;
     if (!player.car && !life.pursuit.wanted) {
+      if (ctx === m) {
+        for (const bike of life.bicycles) {
+          if (!bike.g.visible || distance(player, bike) > 63 || distance(player, bike) < 6) continue;
+          const [x, y] = project(bike);
+          dot(m, x, y, r * 0.77, '#102439');
+          m.drawImage(UI.badges.bicycle, x - r * 0.67, y - r * 0.67, r * 1.34, r * 1.34);
+        }
+      }
       for (const bike of life.scooters) {
         if (ctx === m && (!bike.g.visible || distance(player, bike) > 63 || distance(player, bike) < 8)) continue;
         const [u, v] = project(bike);
@@ -412,7 +433,7 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
     $('zoomIn').disabled = zoomLevel === 5;
     g.fillStyle = '#1b2c40';
     g.fillRect(0, 0, plan.width, plan.height);
-    g.drawImage(sheet, mx(-extent), my(-extent), width * unit, 2 * extent * unit);
+    g.drawImage(sheet, mx(west), my(north), width * unit, height * unit);
     g.save();
     g.translate(mx(0), my(0));
     g.scale(unit, unit);
@@ -453,7 +474,7 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
   }
   const directory = Tokyo.directory(life, travel, parkingAt, drawPlan, sheet, plan, navigate);
   function startRamp(r) {
-    const car = player.car;
+    const car = player.car?.type === 'bicycle' ? null : player.car;
     if (life.fares.busy) return;
     const q = Tokyo.express.pose(r);
     const saved = car ? { id: life.cars.indexOf(car), dents: car.dents, bike: car.spec?.id } : { id: 0 };
@@ -478,7 +499,7 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
     list.replaceChildren();
     zoomLevel = 0;
     unit = plan.width / width;
-    centerMap(initial, 0);
+    centerMap(centerX, centerZ);
     Tokyo.express.entries.forEach((r, i) => {
       const button = document.createElement('button');
       const line = document.createElement('span');
@@ -516,7 +537,7 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
         zoomLevel++;
       }
       centerMap(b.x, b.z);
-    } else centerMap(initial, 0);
+    } else centerMap(centerX, centerZ);
     bookmarks.open();
     directory.mode(false);
     $('atlas').showModal();
@@ -623,7 +644,7 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
     jump(target);
   };
   function jump(target) {
-    if (Math.abs(target.z) > extent) return;
+    if (target.z < north || target.z > south) return;
     if (player.car?.type === 'tesla' && $('trace').checked && $('shops').hidden)
       return navigate({ ...target, key: 'custom', parking: target });
     const arrival = Tokyo.landing(target, player.view, $('trace').checked && $('shops').hidden ? null : stream);
@@ -641,6 +662,32 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
   $('auto-job').onclick = () => navigate(player.car?.type === 'tesla' ? life.fares.target : null);
   $('rank').onclick = () => travel(linked('taxi'));
   $('eats').onclick = () => travel(linked('eats'));
+  $('cycle').onclick = () => {
+    const nearby = [...life.bicycles].sort((a, b) => distance(player, a) - distance(player, b));
+    for (const bike of nearby) {
+      const { x, z, upper } = bike;
+      stream(bike);
+      // Prefer a clear stretch of pavement over a bike facing a wall.
+      const angle = [bike.angle, bike.angle + PI].find((a) => {
+        for (let s = -0.55; s < 14; s += 0.45) {
+          const point = offset(bike, a, s);
+          if (!Tokyo.walkable(point, 0.4) || floor(point) > 0.15 || Tokyo.express.underRamp(point)) return false;
+        }
+        return true;
+      });
+      if (angle === undefined) continue;
+      const approaches = [-1.12, 1.12, -0.85, 0.85].map((side) => offset(bike, angle, -0.65, side));
+      approaches.sort((a, b) => floor(b) - floor(a));
+      for (const q of approaches) {
+        if (!Tokyo.walkable(q, 0.38)) continue;
+        return travel({
+          ...q, angle, upper, lookAt: bike, pitch: -0.16, firstPerson: false,
+          vehicle: { x, z, angle, upper, hasDriver: false, id: life.cars.indexOf(bike) },
+        });
+      }
+    }
+    UI.toast('noRoute');
+  };
   function location(player) {
     if (distance(player, Tokyo.policeStation) < 32) return t('policeStation');
     const nearby = landmarks.find((p) => distance(player, p) < 48);
@@ -730,7 +777,7 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
     m.rotate(-view);
     const zoom = flying ? 160 / (80 + focus.y) : player.car ? 1.52 : 2.46;
     m.scale(zoom, zoom);
-    m.drawImage(sheet, -x - extent, -z - extent, width, 2 * extent);
+    m.drawImage(sheet, west - x, north - z, width, height);
     m.save();
     m.translate(-x, -z);
     if (!flying) {
@@ -740,7 +787,7 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
     m.restore();
     for (const car of player.express ? life.motorists : life.cars)
       if (car !== player.car && car.g.visible) {
-        if (car.type === 'scooter') continue;
+        if (Tokyo.twoWheels(car)) continue;
         dot(m, car.x - x, car.z - z, 4.1, '#1b2a38');
         dot(m, car.x - x, car.z - z, 3.15, '#ffcd78');
       }

@@ -101,10 +101,12 @@ try {
       }
       if (cars.some((c) => c.velocity < 1)) throw Error('Queue did not restart');
     }
-    // Pass the parked taxi near Ryogoku on the other lane of the same carriageway.
+    // One westbound lane at Ryogoku, with room to pass a taxi stopped at the kerb.
     grip = 1;
     cars.length = 0;
     const station = network.snap({ x: -824, z: 814 }).edge;
+    if (!station.one || station.dx >= 0 || Tokyo.trafficLane(station, 1) !== 0)
+      throw Error('Incorrect lane at Ryogoku');
     const upstream = station.a.edges.find((e) => e.b === station.a && e.w === station.w);
     const cab = offset(station.a, station.angle, 25, -1.52);
     cars.push({ ...cab, g: { visible: true }, parked: true, angle: station.angle });

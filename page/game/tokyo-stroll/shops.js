@@ -213,8 +213,8 @@ Tokyo.directory = (life, travel, parkingAt, drawPlan, sheet, plan, navigate) => 
     ctx.translate(center, center);
     ctx.scale(zoom, zoom);
     ctx.translate(-pos.x, -pos.z);
-    const extent = district.limit;
-    ctx.drawImage(sheet, -extent, -extent, extent + district.east, extent * 2);
+    const { west, north, east, south } = district;
+    ctx.drawImage(sheet, west, north, east - west, south - north);
     if (pos.front) {
       const ring = Tokyo.houses[pos.building].ring;
       ctx.beginPath();

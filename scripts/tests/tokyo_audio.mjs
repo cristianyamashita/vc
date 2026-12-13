@@ -30,6 +30,8 @@ await page.addInitScript(() => {
       ([, [at, length]]) => offset >= at / 24000 - 0.005 && offset <= (at + length) / 24000 + 0.005,
     );
     clips.push(match?.[0]);
+    if (this.loop && match?.[0] === 'exhaust' && window.life?.player.car?.type === 'sport')
+      window.exhaust = this.playbackRate;
     return start.call(this, when, offset, ...args);
   };
   window.peak = () => {
@@ -39,6 +41,18 @@ await page.addInitScript(() => {
     return Math.max(...samples.map(Math.abs));
   };
   document.addEventListener('DOMContentLoaded', () => {
+    // Feed known wheel speeds to the real mixer without moving the car into traffic.
+    const audio = Tokyo.audio;
+    Tokyo.audio = () => {
+      const sound = audio();
+      const update = sound.update;
+      sound.update = (world, ...args) => {
+        if (window.kmh == null) return update(world, ...args);
+        const player = { ...world.player, speed: kmh / 3.6 };
+        update({ ...world, player, cars: [] }, ...args);
+      };
+      return sound;
+    };
     const create = Tokyo.life;
     Tokyo.life = (...args) => (window.life = create(...args));
   });
@@ -62,6 +76,16 @@ try {
   await hear('door');
   await hear('start');
   await hear('exhaust');
+  await key('2');
+  const speed = (value) => page.evaluate((v) => (window.kmh = v), value);
+  await speed(40);
+  await page.waitForFunction(() => exhaust.value > 2.7);
+  await speed(46);
+  await page.waitForFunction(() => exhaust.value < 2.4);
+  await speed(240);
+  await page.waitForFunction(() => exhaust.value > 3 && exhaust.value < 3.4);
+  await speed(null);
+  await page.waitForFunction(() => exhaust.value < 1);
   await key('h');
   await hear('horn');
   await page.keyboard.down('w');
@@ -114,6 +138,10 @@ try {
   await page.waitForFunction(() => motors[0].frequency.value > 130);
   await page.keyboard.up('w');
   assert.equal(await page.evaluate(() => clips.includes('start')), false);
+  await speed(80);
+  await page.waitForFunction(() => motors[0].frequency.value > 250);
+  await speed(250);
+  await page.waitForFunction(() => motors[0].frequency.value > 500 && motors[0].frequency.value < 550);
   await page.goto(new URL('../../page/game/tokyo-stroll/index.html#taxi', import.meta.url).href);
   await ready();
   await key('f');
