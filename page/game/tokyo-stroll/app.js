@@ -198,12 +198,31 @@
     };
     function driveMode(slow) {
       if (!p.car || p.car.type === 'scooter') return;
+      if (slow) life.pilot.hacked = false;
       p.slow = slow;
       hud();
       canvas.focus();
     }
     $('slow').onclick = () => driveMode(true);
     $('fast').onclick = () => driveMode(false);
+    function ramp() {
+      if (!p.car || life.fares.busy || drone.active) return;
+      if (p.express) Tokyo.express.toggle(p);
+      else {
+        const r = Tokyo.express.gate(p);
+        if (!r) return;
+        life.pilot.cancel();
+        Object.assign(p, Tokyo.express.pose(r), { view: r.segs[0].angle });
+      }
+      hud();
+      canvas.focus();
+    }
+    $('ramp').onclick = ramp;
+    $('hacked').onclick = () => {
+      life.pilot.hacked = !life.pilot.hacked;
+      hud();
+      canvas.focus();
+    };
     $('pilot').onclick = () => {
       if (life.pilot.active) {
         life.pilot.cancel('manual');
@@ -271,6 +290,7 @@
         recall();
       }
       if (e.code === 'KeyF') action();
+      if (e.code === 'KeyX') ramp();
       if (e.code === 'Digit1' || e.code === 'Numpad1') driveMode(true);
       if (e.code === 'Digit2' || e.code === 'Numpad2') driveMode(false);
       if (e.code === 'KeyC') view();
@@ -374,8 +394,19 @@
       if (fares.balance < 0) $('debt').querySelector('b').textContent = Tokyo.yen(-fares.balance);
       else $('cash').textContent = fares.amount;
       $('garage-open').hidden = p.car?.type !== 'scooter';
+      const road = p.express && Tokyo.express.tracks[p.express.id];
+      const exit = road && Tokyo.express.exitFor(p.express);
+      const entry = !road && p.car && Tokyo.express.gate(p);
+      $('ramp').hidden = drone.active || !(entry || (exit && !exit.extra && road !== exit));
+      if (!$('ramp').hidden) {
+        $('ramp').setAttribute('aria-pressed', String(!!p.express?.take));
+        $('ramp').querySelector('span').textContent = entry
+          ? t('enterRamp') + ' ' + Tokyo.express.label(entry.road.name)
+          : t(p.express.take ? 'stayRamp' : 'exitRamp') + ' ' + Tokyo.express.label(exit.name);
+      }
       $('drive-modes').hidden = !p.car || p.car.type === 'scooter';
-      $('pilot').hidden = p.car?.type !== 'tesla';
+      $('hacked').hidden = $('pilot').hidden = p.car?.type !== 'tesla';
+      $('hacked').setAttribute('aria-pressed', String(life.pilot.hacked));
       if (!$('drive-modes').hidden) {
         $('slow').setAttribute('aria-pressed', String(!!p.slow));
         $('fast').setAttribute('aria-pressed', String(!p.slow));
@@ -418,7 +449,7 @@
         let mission = mode !== 'fugitive' ? fares.hint : pursuit.hint;
         if (delivery && !pursuit.wanted) mission = t('parkCar');
         if (detour && !pursuit.wanted) mission = t(map.manualRoute ? 'manual' : 'traceAuto');
-        $('mission').textContent = mission;
+        $('mission').textContent = road ? Tokyo.express.label((road.road || road).name) : mission;
       }
       const focus = drone.active ? drone : p;
       const nearEdge = focus.x > Tokyo.east - 4 || Math.max(-focus.x, Math.abs(focus.z)) > Tokyo.border - 4;
@@ -448,6 +479,7 @@
       const side = pressed('KeyD') - pressed('KeyA');
       const input = {
         drive: pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown'),
+        brakeTurn: pressed('KeyS', 'ArrowDown'),
         turn: clamp(pressed('ArrowRight') - pressed('ArrowLeft') + (p.car ? side : 0), -1, 1),
         strafe: p.car ? 0 : side,
         run: pressed('ShiftLeft', 'ShiftRight'),

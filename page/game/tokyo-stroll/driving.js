@@ -44,7 +44,7 @@ Tokyo.driving = (uniforms) => {
     }
     stop.box(
       cab ? -2.08 : suv ? -2.081 : -1.801,
-      cab ? 1.657 : suv ? 1.161 : (c.type === 'sport' || c.type === 'tesla') ? 1.026 : 1.075,
+      cab ? 1.657 : suv ? 1.161 : c.type === 'sport' || c.type === 'tesla' ? 1.026 : 1.075,
       0,
       0.035,
       0.031,
@@ -58,7 +58,8 @@ Tokyo.driving = (uniforms) => {
       reverse.box(tail, cab ? 0.826 : 0.566, z * s, 0.021, 0.043, 0.111, 0xffffff);
       const blink = new Batch();
       blink.box(tail, cab ? 0.77 : 0.666, (z + 0.072) * s, 0.032, 0.05, 0.092, 0xffffff);
-      if (c.type === 'sport' || c.type === 'tesla') blink.box(c.nose - 0.114, 0.633, 0.731 * s, 0.012, 0.023, 0.083, 0xffffff, -s * 0.49);
+      if (c.type === 'sport' || c.type === 'tesla')
+        blink.box(c.nose - 0.114, 0.633, 0.731 * s, 0.012, 0.023, 0.083, 0xffffff, -s * 0.49);
       else blink.box(c.nose + 0.047, cab ? 0.677 : 0.636, 0.77 * s, 0.039, 0.051, 0.067, 0xffffff);
       c.indicators.push(lamp(blink, amber, s < 0 ? 'left indicator' : 'right indicator'));
     }
@@ -73,6 +74,16 @@ Tokyo.driving = (uniforms) => {
     return Tokyo.terrain.ground(p, upper, Math.min(0.125, curb));
   }
   function settleWheels(c) {
+    if (c.express) {
+      const { id, s, y } = c.express;
+      const r = Tokyo.express.tracks[id];
+      const slope = (Tokyo.express.sample(r, s + 1).y - Tokyo.express.sample(r, s - 1).y) / 2;
+      c.pavement = 0;
+      c.g.position.set(c.x, y + 0.016, c.z);
+      c.g.rotation.set(0, PI / 2 - c.angle, Math.atan(slope), 'YXZ');
+      if (c.type !== 'scooter') for (const w of c.wheels) w.position.y = c.radius;
+      return;
+    }
     if (c.type === 'scooter') {
       const a = offset(c, c.angle, -c.wheelbase / 2),
         b = offset(c, c.angle, c.wheelbase / 2);
@@ -117,10 +128,15 @@ Tokyo.driving = (uniforms) => {
   }
   function animate(c, dt = 0, speed = 0, accel = 0, brake = false, signal = 0) {
     if (c.damage > 0.7) Tokyo.damage.smoke(c, uniforms.clock.value, Math.abs(speed));
-    if (c.type === 'scooter') return Tokyo.rideScooter(c, dt, speed, accel, brake, signal, uniforms.clock.value);
+    if (c.type === 'scooter')
+      return Tokyo.rideScooter(c, dt, speed, accel, brake, signal, uniforms.clock.value);
     const steer = dt ? c.steer : 0,
       k = Math.tan(steer) / c.wheelbase;
-    if (!dt) c.steer = c.throttle = c.shift = c.slip = 0;
+    if (!dt) {
+      c.steer = c.throttle = c.shift = c.slip = 0;
+      c.impact = null;
+      c.brakeSlide = false;
+    }
     for (const wheel of c.wheels) {
       // The inside wheel traces a shorter arc and turns more sharply.
       const z = wheel.position.z,
@@ -130,7 +146,8 @@ Tokyo.driving = (uniforms) => {
       wheel.rotation.z -= (side * speed * dt * (1 - z * k)) / (c.radius * cos(angle));
     }
     const settle = dt ? 1 - Math.exp(-dt * 10) : 1;
-    const roll = -clamp(k * speed * speed + c.slip * 9, -9, 9) *
+    const roll =
+      -clamp(k * speed * speed + c.slip * 9, -9, 9) *
       (c.type === 'suv' ? 0.007 : c.type === 'sport' || c.type === 'tesla' ? 0.003 : 0.0052);
     const pitch = clamp(accel, -10, 7) * 0.0034;
     c.body.rotation.x += (roll - c.body.rotation.x) * settle;
@@ -147,15 +164,89 @@ Tokyo.driving = (uniforms) => {
       halo.visible = halo.material.opacity > 0.02;
     }
   }
-  function drive(p, dt, { drive, turn, brake, look, looking, drift = 0, steering }, clear) {
+  // A contact impulse changes both linear velocity and yaw. The normal
+  // faces away from the obstacle. A central hit has no moment arm.
+  function impact(c, speed, point, normal, incoming, otherSpeed) {
+    if (c.type === 'scooter') return;
+    const heading = c.angle - (c.slip || 0);
+    const closing = otherSpeed * cos(incoming - normal) - speed * cos(heading - normal);
+    if (closing < 2) return;
+    const nx = Math.sin(normal),
+      nz = -cos(normal);
+    const arm = (point.x - c.x) * nz - (point.z - c.z) * nx;
+    const inertia = c.type === 'suv' || c.type === 'taxi' ? 2.4 : 2.05;
+    const impulse = (1.23 * closing) / (1 + (arm * arm) / inertia);
+    const spin = clamp((arm * impulse) / inertia, -5.6, 5.6);
+    if (Math.abs(spin) < 0.55) return;
+    // Keep part of the momentum along the surface and rebound away from it.
+    const tangent = speed * Math.sin(heading - normal) * 0.56;
+    const rebound = Math.min(5, impulse * 0.26);
+    c.impact = {
+      x: nx * rebound - nz * tangent,
+      z: nz * rebound + nx * tangent,
+      spin,
+      nx,
+      nz,
+    };
+  }
+
+  function slideAfterImpact(p, c, dt, clear) {
+    const hit = c.impact;
+    const yaw = hit.spin * dt;
+    const angle = p.angle + yaw;
+    // A rotating corner can still be touching the object. Try separating
+    // along the normal before giving up the turn. Probes never deal damage.
+    let moved = false;
+    for (const push of [0, Math.abs(yaw) * 1.65]) {
+      const q = { x: p.x + hit.x * dt + hit.nx * push, z: p.z + hit.z * dt + hit.nz * push };
+      if (p.express) Tokyo.express.move(p, q, angle, dt);
+      if (!clear(q, angle, true)) continue;
+      Object.assign(p, q, { angle });
+      moved = true;
+      break;
+    }
+    const gripNow = grip();
+    const v = Math.hypot(hit.x, hit.z);
+    const drag = Math.max(0, 1 - (9 * gripNow * dt) / Math.max(v, 0.001));
+    hit.x *= drag;
+    hit.z *= drag;
+    hit.spin = approach(hit.spin, 0, dt * 5.3 * gripNow);
+    c.steer = c.throttle = 0;
+    c.slip = hit.spin * 0.12;
+    const speed = moved ? v * drag : 0;
+    if (!moved || (!hit.spin && speed < 0.1)) {
+      c.impact = null;
+      c.slip = 0;
+    }
+    animate(c, dt, speed, -9 * gripNow, true);
+    return speed;
+  }
+
+  function drive(
+    p,
+    dt,
+    { drive, turn, brake, brakeTurn = drive < 0, look, looking, drift = 0, steering },
+    clear,
+  ) {
     const c = p.car,
       traction = grip(),
       old = p.speed,
       v = Math.abs(old);
+    if (c.impact) {
+      const start = p.angle;
+      p.speed = slideAfterImpact(p, c, dt, clear);
+      p.view += delta(start, p.angle);
+      return;
+    }
     const braking = brake || drive * old < 0;
     const power = Tokyo.damage.power(c);
     const misfire = c.damage > 0.7 && uniforms.clock.value % 3.4 < 0.65;
     const bike = c.type === 'scooter';
+    // Enter at 36 km/h, then let the slide unwind as the car slows.
+    // Keep Q/E available independently of the brake.
+    const brakeDrift = !bike && brakeTurn && turn && old >= (c.brakeSlide ? 5 : 10);
+    c.brakeSlide = !!brakeDrift;
+    if (brakeDrift && !drift) drift = Math.sign(turn);
     const reverse = bike ? 1.45 : 6.5;
     const tune = bike ? c.spec : Tokyo.carTune[c.type];
     const slow = !bike && p.slow;
@@ -168,7 +259,7 @@ Tokyo.driving = (uniforms) => {
     c.throttle = approach(c.throttle, braking || c.shift ? 0 : drive, dt * (drive ? 4.6 : 8));
     if (braking) {
       c.throttle = 0;
-      p.speed = approach(old, 0, dt * tune.brake * (brake ? 1.16 : 1) * traction);
+      p.speed = approach(old, 0, dt * tune.brake * (brakeDrift ? 0.55 : brake ? 1.16 : 1) * traction);
     } else if (old > limit && drive >= 0) {
       // Ease down to a lower mode or a damaged engine's new speed limit.
       p.speed = approach(old, limit, dt * 5.4 * traction);
@@ -218,7 +309,7 @@ Tokyo.driving = (uniforms) => {
     c.steer = approach(c.steer, desired, dt * (desired * c.steer < 0 || !desired ? 4.5 : steeringRate));
     let yaw = (p.speed * dt * Math.tan(c.steer)) / c.wheelbase;
     yaw += dt * slip * slide * 1.27;
-    if (steering == null && !turn && !slip && !c.steer && !c.pavement && v > 2) {
+    if (!p.express && steering == null && !turn && !slip && !c.steer && !c.pavement && v > 2) {
       const road = Tokyo.nearest(p, p.upper).road;
       if (road) {
         const error = delta(p.angle, road.angle + (cos(road.angle - p.angle) < 0 ? PI : 0));
@@ -226,7 +317,7 @@ Tokyo.driving = (uniforms) => {
       }
     }
     const q = offset(p, p.angle + yaw * 0.5 - slip, p.speed * dt, yaw * c.wheelbase * 0.5);
-    const angle = p.angle + yaw;
+    const angle = p.express ? Tokyo.express.move(p, q, p.angle + yaw, dt) : p.angle + yaw;
     if (clear(q, angle)) {
       Object.assign(p, q, { angle });
       p.view += yaw * (looking || look ? 1 : 0.72);
@@ -237,7 +328,7 @@ Tokyo.driving = (uniforms) => {
     if (p.speed && !looking && !look) p.view += delta(p.view, p.angle) * (1 - Math.exp(-dt * 6.2));
     animate(c, dt, p.speed, (p.speed - old) / dt, braking, turn);
   }
-  return { install, animate, settleWheels, drive, grip };
+  return { install, animate, settleWheels, drive, grip, impact, slideAfterImpact };
 };
 
 // Ambient traffic follows the same directed blocks as the GPS and signs.
@@ -450,7 +541,7 @@ Tokyo.drivers = (driving, cars, player, sameLevel, random, patrols = []) => {
     const curveSpeed = 1 / Math.sqrt(1 + Math.abs(bend) * 2.8);
     // Brake early on slippery roads. The same remaining gap also caps
     // this step's displacement, including the final centimetres at red.
-    let stop = Tokyo.signals.stopDistance(c, t, old, grip);
+    let stop = Math.min(Tokyo.signals.stopDistance(c, t, old, grip), Tokyo.signals.mandatory(c, t, old));
     let gap = Infinity;
     let limit = c.pace * curveSpeed * Math.sqrt(grip) * Tokyo.damage.power(c);
     let queue = Infinity;

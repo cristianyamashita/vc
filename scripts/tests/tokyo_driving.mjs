@@ -108,13 +108,26 @@ try {
       for (let i = 0; i < 30; i++) run(p, { drive: 1 });
       return [p.angle, slip, car.slip];
     }
+    function brakeSlide(turn, speed, throttle = false) {
+      const p = reset(car, speed);
+      for (let i = 0; i < 16; i++)
+        run(p, { drive: throttle ? 0 : -1, brake: throttle, brakeTurn: true, turn });
+      const slip = car.slip;
+      const angle = p.angle;
+      for (let i = 0; i < 35; i++) run(p, { drive: 0 });
+      return [angle, slip, car.slip];
+    }
+    const leftBrake = brakeSlide(-1, 18);
+    const rightBrake = brakeSlide(1, 18, true);
+    if (brakeSlide(1, 7)[1] || brakeSlide(-1, -4)[1] || brakeSlide(0, 18)[1])
+      throw Error('Drift at low speed, in reverse or braking straight');
     function speed(slow) {
       const p = reset(car);
       p.slow = slow;
       for (let i = 0; i < 600; i++) run(p, { drive: 1 });
       return p.speed;
     }
-    return { bikes, left: slide(-1), right: slide(1), slow: speed(true), fast: speed(false) };
+    return { bikes, leftBrake, rightBrake, left: slide(-1), right: slide(1), slow: speed(true), fast: speed(false) };
   });
   console.table(result.bikes);
   let last = Infinity;
@@ -124,10 +137,37 @@ try {
     last = b.dry;
   }
   assert(result.slow <= 12.5 && result.fast > result.slow * 1.5);
-  for (const [angle, slip, end] of [result.left, result.right]) {
+  for (const [angle, slip, end] of [result.left, result.right, result.leftBrake, result.rightBrake]) {
     assert(angle * slip > 0 && Math.abs(slip) > 0.3 && end === 0);
   }
   assert(result.left[0] < 0 && result.right[0] > 0);
+  assert(result.leftBrake[0] < 0 && result.rightBrake[0] > 0);
+
+  // Exercise the real contact solver on the same street, changing only
+  // the overlap at the bumper. A side hit must rotate both cars.
+  await key('r');
+  await ready();
+  await key('f');
+  const hits = await page.evaluate(() => {
+    const { player: p, cars } = life;
+    const car = p.car,
+      other = cars[1];
+    const start = { x: p.x, z: p.z, angle: p.angle, view: p.view };
+    return [0, 1, -1].map((side) => {
+      Object.assign(p, start, { speed: 21 });
+      Object.assign(car, start, { steer: 0, slip: 0, throttle: 0 });
+      Tokyo.damage.reset(car);
+      Tokyo.damage.reset(other);
+      Object.assign(other, Tokyo.offset(p, p.angle, 5, side), { angle: p.angle, velocity: 0, parked: true });
+      other.g.visible = true;
+      for (let i = 0; i < 140; i++) life.step(1 / 60, 20 + i / 60, { drive: 0, turn: 0, look: 0, strafe: 0 });
+      if (!car.damage || !other.damage || car.impact || other.impact || p.speed)
+        throw Error('Cars must take damage and settle after impact');
+      return [Tokyo.delta(start.angle, p.angle), Tokyo.delta(start.angle, other.angle)];
+    });
+  });
+  for (const angle of hits[0]) assert(Math.abs(angle) < 0.05);
+  for (let i = 0; i < 2; i++) assert(hits[1][i] > 0.6 && hits[2][i] < -0.6);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

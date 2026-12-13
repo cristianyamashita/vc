@@ -1360,3 +1360,14 @@ main > #wallet { top: 14px; right: 14px; }
   #atlas > form { gap: 4px; }
   #tesla, #rank, #eats { padding: 0 4px; font-size: 11px; }
 }
+
+#hacked { pointer-events:auto; width:100%; margin-top:4px; padding:0 5px; font-size:12px; }
+#hacked[aria-pressed="true"] { color:white; background:#b9263b; border-color:#ff8990; }
+
+#ramp {pointer-events:auto; width:100%; color:var(--accent); font-size:12px; padding:0 4px; margin-top:4px;}
+#ramp[aria-pressed=true] {background:#006b49;color:white}
+#atlas .tabs button {font-size:11px; padding-inline:3px;}
+#ramps {overflow:auto;display:flex;flex-direction:column;gap:5px}
+#ramps button {display:grid; justify-items:start; height:auto; min-height:46px; padding:5px 9px;gap:2px}
+#ramps small {font-size:11px;color:var(--dim)}
+#ramps span {color:var(--accent)}

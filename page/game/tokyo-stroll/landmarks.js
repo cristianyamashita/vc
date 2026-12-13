@@ -278,8 +278,9 @@ Tokyo.landmarks = (scene, architecture, lighting) => {
   scene.add(cityMesh, signMesh);
   // Raised railways and the expressway along the river.
   const deck = new Batch();
-  for (const route of [...Tokyo.rails, ...Tokyo.highway]) {
-    const express = Tokyo.highway.includes(route);
+  Tokyo.express.build(scene, lighting);
+  for (const route of [...Tokyo.rails, ...Tokyo.express.roads]) {
+    const express = Tokyo.express.roads.includes(route);
     const y = express ? 11 : 6.1,
       w = express ? 8.2 : 3.9;
     for (const { a, b, angle, len } of route.segs) {
@@ -314,7 +315,7 @@ Tokyo.landmarks = (scene, architecture, lighting) => {
           }
         }
       }
-      for (const s of [-1, 1]) {
+      if (!express) for (const s of [-1, 1]) {
         const edge = offset(center, angle, 0, s * (w / 2 - 0.14));
         deck.box(edge.x, y + 0.88, edge.z, 0.22, 0.91, len + 0.18, 0xb2bab3, -angle);
       }

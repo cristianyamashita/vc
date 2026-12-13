@@ -1,11 +1,12 @@
 // The Tesla uses the same directed streets, traffic lanes and signals as the
 // other cars. Route by incoming edge so the first turn never needs a U-turn.
-Tokyo.pilot = (p, cars, people, sameLevel, driving) => {
+Tokyo.pilot = (p, cars, people, sameLevel, driving, motorists) => {
   const { distance, bearing, offset, cos, sin, delta, clamp, network, bridge, PI } = Tokyo;
   let path,
     destination,
     index,
     idle,
+    hacked = false,
     active = false;
   function route(goal) {
     const start = network.snap(p),
@@ -96,6 +97,14 @@ Tokyo.pilot = (p, cars, people, sameLevel, driving) => {
   function start(place) {
     if (p.car?.type !== 'tesla' || !place?.parking) return false;
     destination = place;
+    if (p.express) {
+      const exit = Tokyo.express.exitFor(p.express);
+      if (!exit.extra)
+        p.express.take = distance(place.parking, exit.mouth) < distance(place.parking, exit.road.last.mouth);
+      path = null;
+      active = true;
+      return true;
+    }
     path = route(place.parking);
     if (!path) {
       cancel();
@@ -112,6 +121,8 @@ Tokyo.pilot = (p, cars, people, sameLevel, driving) => {
   }
   function guide() {
     if (!active) return;
+    if (p.express) return Tokyo.express.itinerary(p.express);
+    if (!path) return;
     const points = [p, ...path.slice(index)];
     return {
       points,
@@ -128,6 +139,27 @@ Tokyo.pilot = (p, cars, people, sameLevel, driving) => {
     }
     const v = Math.max(0, p.speed),
       grip = driving.grip();
+    if (p.express) {
+      const { id, s } = p.express;
+      const track = Tokyo.express.tracks[id];
+      let limit = (p.slow ? 11 : hacked ? 32 : 23) * Math.sqrt(grip);
+      if (track.ramp) {
+        limit = Math.min(limit, track.entry ? 18 : 13);
+        if (!track.entry) limit = Math.min(limit, Math.sqrt(8 * grip * (track.length - s) + 10));
+      }
+      for (const c of motorists) {
+        if (!c.g.visible || c.express.id !== id || c.express.s <= s || c.express.side < 0) continue;
+        const gap = c.express.s - s;
+        limit = Math.min(
+          limit,
+          Math.max(0, c.velocity + (gap - 15) * 0.52),
+          Math.sqrt(18 * Math.max(0, gap - 6) + c.velocity ** 2),
+        );
+      }
+      return { ...input, steering: 0, drive: v < limit - 0.2 ? 1 : 0, brake: v > limit + 0.5 };
+    }
+    // Replan on the surface network at the actual exit.
+    if (!path && !start(destination)) return { ...input, drive: 0, brake: true };
     while (index < path.length - 1 && remaining(path[index]) < 0.9) index++;
     const q = path[index];
     const remainingTrip = q.left + distance(p, q);
@@ -148,23 +180,25 @@ Tokyo.pilot = (p, cars, people, sameLevel, driving) => {
     }
     const error = delta(p.angle, bearing(rear, aim));
     const steering = Math.atan2(2 * p.car.wheelbase * sin(error), Math.max(1, distance(rear, aim)));
-    let speed = (p.slow ? 8 : 13.5) * Math.sqrt(grip);
+    let speed = (hacked ? 29 : p.slow ? 8 : 13.5) * Math.sqrt(grip);
     let ahead = Math.max(0, remaining(q));
-    for (let i = index; i < path.length - 1 && ahead < 36; i++) {
+    for (let i = index; i < path.length - 1 && ahead < 90; i++) {
       const turn = Math.abs(delta(path[i].angle, path[i + 1].angle));
       if (turn > 0.29) speed = Math.min(speed, Math.sqrt((18 / turn + 9 * Math.max(0, ahead - 6)) * grip));
       ahead += path[i + 1].len;
     }
     speed = Math.min(speed, Math.sqrt((7 * grip) / Math.max(0.01, Math.abs((2 * sin(error)) / look))));
     if (Math.abs(error) > 0.38) speed = Math.min(speed, 4.3 * Math.sqrt(grip));
-    let gap = Math.min(remainingTrip - 0.9, Tokyo.signals.stopDistance(p.car, t, v, grip));
+    let gap = remainingTrip - 0.9;
+    if (!hacked)
+      gap = Math.min(gap, Tokyo.signals.stopDistance(p.car, t, v, grip), Tokyo.signals.mandatory(p.car, t, v));
     function obstacle(o, width, margin) {
       if (!sameLevel(p, o)) return;
       const x = o.x - p.x,
         z = o.z - p.z;
       const d = x * sin(p.angle) - z * cos(p.angle);
       const side = Math.abs(x * cos(p.angle) + z * sin(p.angle));
-      if (d < 0 || d > 32 || side > width) return;
+      if (d < 0 || d > (hacked ? 90 : 32) || side > width) return;
       // A car alongside must be able to yield to us at a merge.
       if (d < 1.5 && side > 2.15 && cos(o.angle - p.angle) > 0.75) return;
       gap = Math.min(gap, d - margin);
@@ -175,7 +209,7 @@ Tokyo.pilot = (p, cars, people, sameLevel, driving) => {
       obstacle(c, c.type === 'scooter' ? 1.4 : 1.94 + 1.65 * cross, c.type === 'scooter' ? 3.8 : 5.4);
     }
     for (const a of people) if (a.root.visible) obstacle(a.root.position, 1.48, 3.2);
-    speed = Math.min(speed, Math.sqrt(8 * grip * Math.max(0, gap)));
+    speed = Math.min(speed, Math.sqrt((hacked ? 14 : 8) * grip * Math.max(0, gap)));
     idle = v < 0.15 ? idle + dt : 0;
     if (idle > 34 || Math.abs(error) > 1.65 || distance(p, q) - remaining(q) > 9) {
       cancel('takeOver');
@@ -188,6 +222,13 @@ Tokyo.pilot = (p, cars, people, sameLevel, driving) => {
     cancel,
     controls,
     guide,
+    get hacked() {
+      return hacked;
+    },
+    set hacked(value) {
+      hacked = !!value;
+      if (hacked) p.slow = false;
+    },
     get destination() {
       return destination;
     },

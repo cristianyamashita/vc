@@ -23,8 +23,12 @@ try {
     const { player, fares } = life,
       { distance, stores } = Tokyo;
     const office = stores.find((s) => s.model === 'brastel');
-    const waiter = Mercer.street.getObjectByName('restaurant waiter');
-    const bag = waiter.getObjectByName('takeaway');
+    const customers = new Set(), servers = new Set();
+    const actors = (name) => Mercer.street.children.filter((root) => root.name === name);
+    const look = (actor) => {
+      const shirt = actor.children[0].children.find((node) => node.geometry?.attributes.color);
+      return [actor.scale.y, ...shirt.geometry.attributes.color.array.slice(0, 3)].join('/');
+    };
     const nav = Tokyo.navigation(),
       jobs = [],
       paired = [];
@@ -58,6 +62,10 @@ try {
         if (shop.model !== 'basudev') assert(job.restaurant !== last.restaurant, 'repeat restaurant');
         assert(distance(end.parking, last.customer.parking) >= 9, 'repeat handoff');
       }
+      const staff = actors('restaurant waiter');
+      assert(staff.length === 1, 'stale waiter');
+      const waiter = staff[0], bag = waiter.getObjectByName('takeaway');
+      servers.add(look(waiter));
       assert(waiter.visible && bag.visible && distance(waiter.position, job) < 0.1, 'missing waiter');
       arrive(job);
       const balance = fares.balance;
@@ -71,6 +79,12 @@ try {
       }
       advance(95);
       assert(fares.phase === 'serve' && !bag.visible && player.car.loaded.visible, 'missing handoff');
+      const clients = actors('passenger');
+      assert(clients.length === 1 && clients[0].visible, 'missing or duplicate customer');
+      assert(clients[0].scale.y !== waiter.scale.y, 'identical customer and waiter');
+      customers.add(look(clients[0]));
+      assert(customers.size === n && servers.size === Math.min(7, n), 'repeated appearance');
+      assert(fares.snapshot().appearance === job.appearance, 'appearance changed during order');
       assert(fares.balance === balance, 'early payment');
       arrive(end);
       advance(22);

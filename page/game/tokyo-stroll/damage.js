@@ -7,11 +7,14 @@ Tokyo.damage = (() => {
       car.panels = [];
       for (const mesh of car.body.children) {
         if (!mesh.isMesh || (car.type === 'scooter' && mesh.name !== 'fairing')) continue;
+        // Shared traffic geometry stays immutable until the first impact.
+        if (car.sharedPanels) mesh.geometry = mesh.geometry.clone();
         const { position, color } = mesh.geometry.attributes;
         // Textured plates, glass and door marks don't have vertex colours.
         if (!position || mesh.position.lengthSq()) continue;
         car.panels.push({ mesh, original: position.array.slice(), paint: color?.array.slice() });
       }
+      car.sharedPanels = false;
     }
     const [front, rear, left, right] = car.dents;
     const scale = car.type === 'scooter' ? 0.39 : 1;

@@ -6,7 +6,8 @@ Tokyo.signposts = (paint, put, posts, crossings) => {
     white = 0xf3f2e5;
   function place(kind, origin, heading, width, setback, limit) {
     for (let s = setback; s < limit; s += 1.3) {
-      for (const side of [-1, 1]) {
+      const inbound = kind === 'crossing' || kind === 'stop';
+      for (const side of inbound ? [1, -1] : [-1, 1]) {
         for (let u = width / 2 + 0.22; u < width / 2 + 3.1; u += 0.35) {
           const p = offset(origin, heading, s, u * side);
           if (floor(p) !== 0.125) continue;
@@ -19,11 +20,11 @@ Tokyo.signposts = (paint, put, posts, crossings) => {
             break;
           // Direction of the approaching viewer. At either end the driver
           // reading an entry restriction is looking into the block.
-          const angle = kind === 'crossing' ? heading + PI : heading;
+          const angle = inbound ? heading + PI : heading;
           const item = { ...p, kind, angle, narrow: width < 7 };
           posts.add(item, { left: p.x, right: p.x, top: p.z, bottom: p.z }, 2);
           put(item, 'signposts', item);
-          return;
+          return true;
         }
       }
     }
@@ -58,6 +59,12 @@ Tokyo.signposts = (paint, put, posts, crossings) => {
       if (start && edge.w < 7 && edge.len >= 25) arrow(edge);
     }
   }
+  for (const { node, edge, angle, setback, center } of Tokyo.signals.stops) {
+    if (place('stop', node, angle + PI, edge.w, setback, Math.min(edge.len - 1, setback + 6))) continue;
+    // A narrow lane may have no pavement for a post. Paint the approach.
+    const p = offset(center, angle, -2);
+    put(p, 'signposts', { ...p, angle, kind: 'stopPaint' });
+  }
   for (const { center, axis, dir, width } of crossings)
     place('crossing', center, axis + (dir < 0 ? PI : 0), width, 2.25, 6.6);
   for (const { a, len, w, angle } of network.edges) {
@@ -67,7 +74,8 @@ Tokyo.signposts = (paint, put, posts, crossings) => {
   // Shared reflective faces, drawn at high resolution for close-up views.
   // Japanese road signs 303, 326-A/B, 407-A and 316.
   const atlas = document.createElement('canvas');
-  atlas.width = 1280;
+  const columns = 7;
+  atlas.width = columns * 256;
   atlas.height = 256;
   const ctx = atlas.getContext('2d');
   const blue = '#0953b7',
@@ -117,6 +125,17 @@ Tokyo.signposts = (paint, put, posts, crossings) => {
   ctx.fillStyle = '#132033';
   ctx.textAlign = 'center';
   ctx.fillText('自転車を除く', 128, 58, 223);
+  ctx.setTransform(1, 0, 0, 1, 1280, 0);
+  path('M1 12 H255 L128 247Z', ink);
+  path('M12 19 H244 L128 233Z', red);
+  ctx.font = '900 48px sans-serif';
+  ctx.fillStyle = ink;
+  ctx.fillText('止まれ', 128, 85, 150);
+  ctx.font = 'bold 32px sans-serif';
+  ctx.fillText('STOP', 128, 124, 96);
+  ctx.translate(256, 0);
+  ctx.font = 'bold 81px sans-serif';
+  [...'止まれ'].forEach((letter, i) => ctx.fillText(letter, 128, 73 + i * 84));
   const texture = new T.CanvasTexture(atlas);
   texture.colorSpace = T.SRGBColorSpace;
   texture.anisotropy = 4;
@@ -136,16 +155,31 @@ Tokyo.signposts = (paint, put, posts, crossings) => {
         const q = offset(p, angle, -z, x);
         return vec(q.x, y, q.z);
       };
+      if (kind === 'stopPaint') {
+        const u = 6.008 / columns,
+          v = 6.992 / columns;
+        faces.quad(
+          at(-0.94, 0.034, 1.36),
+          at(0.94, 0.034, 1.36),
+          at(0.94, 0.034, -1.36),
+          at(-0.94, 0.034, -1.36),
+          white,
+        );
+        uv.push(u, 0.008, v, 0.008, v, 0.992, u, 0.992);
+        continue;
+      }
       // The same post has a steel back and a single readable front.
       function plate(id, y, w, h) {
-        const u = (id + 0.008) / 5,
-          v = (id + 0.992) / 5;
+        const u = (id + 0.008) / columns,
+          v = (id + 0.992) / columns;
         const l = -w / 2,
           r = w / 2,
           lo = y - h / 2,
           hi = y + h / 2;
         if (id === 0 || id === 3) b.rod(at(0, y, 0.055), at(0, y, 0.091), r, metal, 24);
-        else if (id === 2) {
+        else if (id === 5) {
+          b.quad(at(l, hi, 0.074), at(r, hi, 0.074), at(0, lo, 0.074), at(0, lo, 0.074), metal);
+        } else if (id === 2) {
           b.quad(at(l, lo, 0.074), at(r, lo, 0.074), at(r, y + 0.08, 0.074), at(l, y + 0.08, 0.074), metal);
           b.quad(at(l, y + 0.08, 0.074), at(r, y + 0.08, 0.074), at(0, hi, 0.074), at(0, hi, 0.074), metal);
         } else {
@@ -160,9 +194,10 @@ Tokyo.signposts = (paint, put, posts, crossings) => {
         uv.push(u, 0.008, v, 0.008, v, 0.992, u, 0.992);
       }
       Tokyo.obstacle(p, 0.052);
-      const lateral = kind === 'entry' && p.narrow;
+      const lateral = kind === 'entry' || kind === 'exit';
       b.rod(at(0, 0.1, 0), at(0, lateral ? 3.75 : 3.05, 0), 0.051, 0xe8e6db, 8, 0.88);
       b.rod(at(0, 0.125, 0), at(0, 0.32, 0), 0.085, 0x666e72, 8, 0.81);
+      if (kind === 'stop') plate(5, 2.76, 1, 0.94);
       if (kind === 'exit') plate(0, 2.85, 0.81, 0.81);
       if (kind === 'entry') plate(1, 2.85, 0.52, 0.94);
       if (kind === 'crossing') plate(2, 2.85, 0.76, 0.76);
@@ -172,12 +207,13 @@ Tokyo.signposts = (paint, put, posts, crossings) => {
         // Two views of the same arrow for drivers on the cross street.
         // Its tip is always farther into the one-way street, on both faces.
         b.box(p.x, 3.68, p.z, 0.111, 0.46, 0.94, metal, -angle);
-        const u = 1.008 / 5,
-          v = 1.992 / 5;
+        const u = 1.008 / columns,
+          v = 1.992 / columns;
         for (const side of [-0.061, 0.061]) {
           const d = Math.sign(side) * 0.47;
           faces.quad(at(side, 3.45, d), at(side, 3.45, -d), at(side, 3.91, -d), at(side, 3.91, d), white);
-          if (side > 0) uv.push(v, 0.008, v, 0.992, u, 0.992, u, 0.008);
+          // At the forbidden end the viewer looks against the legal flow.
+          if (side > 0 !== (kind === 'exit')) uv.push(v, 0.008, v, 0.992, u, 0.992, u, 0.008);
           else uv.push(u, 0.992, u, 0.008, v, 0.008, v, 0.992);
         }
       }

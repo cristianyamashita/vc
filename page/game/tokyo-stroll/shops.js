@@ -347,6 +347,8 @@ Tokyo.directory = (life, travel, parkingAt, drawPlan, sheet, plan, navigate) => 
   };
   query.oninput = category.onchange = filter;
   function mode(shops) {
+    $('motorways').setAttribute('aria-pressed', 'false');
+    $('ramps').hidden = true;
     $('zoom').hidden = shops;
     $('jumpHint').hidden = shops || $('trace').checked;
     $('travel-panel').hidden = shops;
