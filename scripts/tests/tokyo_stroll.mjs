@@ -103,11 +103,12 @@ try {
   await page.waitForFunction(
     () => {
       const scene = Mercer.street.parent;
-      const ground = scene.children.filter((m) => m.material?.normalMap);
+      // Each ground material is now shared by independently culled terrain patches.
+      const ground = scene.children.filter((g) => g.userData.terrain && g.children[0]?.material?.normalMap);
       const sun = scene.children.find((m) => m.isDirectionalLight);
       return (
         ground.length >= 3 &&
-        ground.every((m) => m.material.normalMap.image?.complete && m.receiveShadow) &&
+        ground.every((g) => g.children.every((m) => m.material.normalMap.image?.complete && m.receiveShadow)) &&
         sun.shadow.map &&
         sun.intensity > 1
       );
@@ -382,17 +383,19 @@ try {
       [2.011, -168, 89],
     ]) {
       let last = Tokyo.offset(origin, heading, begin, -1.79),
-        peak = 0;
+        peak = -Infinity,
+        low = Infinity;
       for (let i = begin + 0.25; i <= end; i += 0.25) {
         const p = Tokyo.offset(origin, heading, i, -1.79);
         if (!Tokyo.bridge.allowed(last, p, 0.91) || Tokyo.blocked(p, 0.91) || Tokyo.floor(p))
           throw Error('Blocked lane at ' + JSON.stringify(p));
-        const h = Tokyo.bridge.level(p);
-        if (Math.abs(h - Tokyo.bridge.level(last)) > 0.04) throw Error('Height discontinuity');
+        const h = Tokyo.terrain.ground(p);
+        low = Math.min(low, h);
+        if (Math.abs(h - Tokyo.terrain.ground(last)) > 0.04) throw Error('Height discontinuity');
         peak = Math.max(h, peak);
         last = p;
       }
-      heights.push(peak);
+      heights.push([low, peak]);
     }
     const turns = district.guide.filter(([x, z]) => Math.hypot(x / 10 - origin.x, z / 10 - origin.z) < 12);
     return [
@@ -401,7 +404,10 @@ try {
       !district.junctions.some(([x, z]) => Math.hypot(x / 10 - origin.x, z / 10 - origin.z) < 12),
     ];
   });
-  assert.deepEqual(crossing, [[0, 4.32], true, true]);
+  const [[underpass, overpass], separated, noJunction] = crossing;
+  assert(separated && noJunction);
+  assert(Math.abs(underpass[0] + 0.6) < 0.01 && underpass[1] > -0.3);
+  assert(overpass[0] === 0 && Math.abs(overpass[1] - 4.96) < 0.01);
   const riverbank = await page.evaluate(() => {
     const { point } = Tokyo.bridge;
     const separated = Tokyo.riverWalls.every(([a, b]) => {

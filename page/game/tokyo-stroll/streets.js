@@ -54,39 +54,24 @@ Tokyo.streets = (scene, light) => {
     if (!h.model || ['station', 'noren', 'solamachi'].includes(h.model)) put(h, 'houses', h);
   for (const s of Tokyo.stores) if (s.front && !s.model) put(s.front, 'stores', s);
   function ground(areas, y, material, curbs = false) {
-    const b = new Batch(),
-      uv = [];
-    for (const { ring, holes } of areas) {
-      const contour = (r) => r.map((p) => new T.Vector2(p.x, p.z));
-      const triangles = T.ShapeUtils.triangulateShape(contour(ring), holes.map(contour));
-      const base = b.vertices.length / 3;
-      for (const r of [ring, ...holes]) {
-        for (let j = r.length - 1, i = 0; i < r.length; j = i++) {
-          const a = r[j],
-            c = r[i];
-          b.vertices.push(c.x, y, c.z);
-          uv.push(c.x / 3.6, c.z / 3.6);
-          if (curbs) {
-            const len = distance(a, c);
+    if (curbs) {
+      for (const { ring, holes } of areas)
+        for (const r of [ring, ...holes]) {
+          for (let j = r.length - 1, i = 0; i < r.length; j = i++) {
+            const a = r[j],
+              c = r[i],
+              len = distance(a, c);
             if (len > 0.06) put(a, 'edges', { a, c, len, angle: Tokyo.bearing(a, c) });
           }
         }
-      }
-      for (const [a, c, d] of triangles) b.indices.push(base + a, base + d, base + c);
     }
-    const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.Float32BufferAttribute(b.vertices, 3));
-    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-    g.setIndex(b.indices);
-    g.computeVertexNormals();
-    const mesh = new T.Mesh(g, material);
-    mesh.receiveShadow = true;
-    scene.add(mesh);
+    scene.add(Tokyo.terrain.surface(areas, y, material, material === light.water ? 'water' : 'land'));
   }
   ground(Tokyo.blocks, 0.125, light.concrete, true);
   ground(Tokyo.sidewalks, 0.138, light.pavement);
   ground(Tokyo.parks, 0.146, light.grass);
   ground(Tokyo.water, 0.045, light.water);
+  Tokyo.terrain.banks(scene, light);
 
   // A collection of small leaf clusters, with gaps between them for sunlight.
   const leaves = document.createElement('canvas');
@@ -480,6 +465,7 @@ Tokyo.streets = (scene, light) => {
   function build(cell, kind) {
     const mesh = kind === 'shell' ? architecture.meshes(cell.houses) : details(cell);
     cell[kind] = mesh;
+    Tokyo.terrain.conform(mesh);
     scene.add(mesh);
     return mesh;
   }

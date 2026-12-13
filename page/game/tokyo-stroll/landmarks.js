@@ -232,7 +232,8 @@ Tokyo.landmarks = (scene, architecture, lighting) => {
   const bridge = facade(-215.2, -747.9, 2.184);
   for (const side of [-1, 1]) {
     const u = side * 11.3;
-    for (const y of [0.23, 0.53, 1.23]) bridge.box(u, y, -73, 0.19, 0.17, 146, 0xc93524);
+    for (const y of [0.23, 0.53, 1.23])
+      for (let i = 0; i < 146; i += 2) bridge.box(u, y, -i - 1, 0.19, 0.17, 2.01, 0xc93524);
     for (let i = 0; i <= 146; i++) {
       const p = bridge.at(u, -i);
       if (i % 2 === 0) Tokyo.obstacle(p, 0.22);
@@ -259,7 +260,8 @@ Tokyo.landmarks = (scene, architecture, lighting) => {
   mall.box(0, 6, 1, 50, 0.35, 3.5, glass);
   for (let k = -5; k <= 5; k++) mall.box(k * 4.9, 7.5, 1, 0.55, 15, 1.1, 0xccbcaa);
   const canal = facade(808, -709.6, -0.111);
-  for (const y of [0.45, 0.83, 1.25]) canal.box(0, y, 4.71, 260, 0.087, 0.11, 0x4e5255);
+  for (const y of [0.45, 0.83, 1.25])
+    for (let i = -129; i < 130; i += 2) canal.box(i, y, 4.71, 2.01, 0.087, 0.11, 0x4e5255);
   for (let i = -129; i <= 129; i += 3) canal.box(i, 0.7, 4.71, 0.13, 1.3, 0.14, 0x4a4c49);
   // The small parking lot across from 7-Eleven in Taihei.
   const lot = facade(884.7, 247.2, -PI / 2 - 0.071);
@@ -269,7 +271,11 @@ Tokyo.landmarks = (scene, architecture, lighting) => {
   lot.box(-7.6, 1.71, 2.52, 0.1, 3.42, 0.1, 0x545659);
   lot.box(-7.6, 3.17, 2.52, 0.82, 0.82, 0.12, 0x485769);
   lot.sign(28, -7.6, 3.17, 2.59, 0.8, 0.8);
-  scene.add(city.mesh(lighting.snowpack.groundDetails), architecture.signage(signs));
+  const cityMesh = city.mesh(lighting.snowpack.groundDetails),
+    signMesh = architecture.signage(signs);
+  Tokyo.terrain.conform(cityMesh);
+  Tokyo.terrain.conform(signMesh);
+  scene.add(cityMesh, signMesh);
   // Raised railways and the expressway along the river.
   const deck = new Batch();
   for (const route of [...Tokyo.rails, ...Tokyo.highway]) {

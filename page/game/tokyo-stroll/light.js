@@ -107,10 +107,8 @@ Tokyo.lighting = (gpu, scene, camera) => {
     mirrorVP = new T.Matrix4();
   const surfaces = Tokyo.cityMaterials(uniforms, reflection, mirrorVP);
   const { concrete, pavement, asphalt } = surfaces;
-  const road = new T.Mesh(new T.PlaneGeometry(2800, 2800), asphalt);
-  road.position.x = (district.east - district.limit) / 2;
-  road.rotation.x = -PI / 2;
-  road.receiveShadow = true;
+  const road = Tokyo.terrain.asphalt(asphalt);
+  road.name = 'Streets';
   scene.add(road);
   const grass = new T.MeshLambertMaterial({ color: 0x80aa51, map: Serra.turf.map, side: T.DoubleSide });
   const snowpack = Tokyo.snowpack(uniforms);
@@ -252,6 +250,7 @@ Tokyo.lighting = (gpu, scene, camera) => {
     const clouds = uniforms.overcast.value;
     scene.fog.near = lerp(52, 14, clouds) + altitude;
     scene.fog.far = lerp(432, 145, clouds) + altitude + smoothstep(altitude, 8, 110) * lerp(920, 230, clouds);
+    Tokyo.terrain.update(camera.position, scene.fog.far);
     sunlight(altitude);
     lamps.update();
     const shadow = gpu.shadowMap;

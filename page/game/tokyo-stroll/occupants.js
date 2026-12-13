@@ -1,6 +1,6 @@
 // The seat, the walking driver and the player have independent lifetimes.
 // Parking alone says nothing about who is still in a vehicle.
-Tokyo.occupants = ({ hero, player, makePerson, canWalk, ground, injury, sound }) => {
+Tokyo.occupants = ({ hero, player, makePerson, canWalk, ground, hitPedestrian, sound }) => {
   const { PI, clamp, lerp, smoothstep, offset, bearing, distance, delta, sin, floor, blocked } = Tokyo;
   const drivers = [];
   let cutaway;
@@ -52,7 +52,7 @@ Tokyo.occupants = ({ hero, player, makePerson, canWalk, ground, injury, sound })
       }
       drivers.push(actor);
     }
-    actor.injured = null;
+    actor.fatalHit = null;
     actor.travel = 0;
     actor.root.visible = true;
     actor.root.rotation.set(0, 0, 0, 'YXZ');
@@ -154,7 +154,7 @@ Tokyo.occupants = ({ hero, player, makePerson, canWalk, ground, injury, sound })
         if (before < 0.53 && before + dt >= 0.53) sound?.impact(4, true);
         continue;
       }
-      if (injury(a, t)) continue;
+      if (hitPedestrian(a, t)) continue;
       // Walk clear of the vehicle, preferring the pavement at the kerb.
       const p = { x: root.position.x, z: root.position.z, upper: a.upper };
       const onKerb = floor(p) > 0;

@@ -119,7 +119,7 @@ Tokyo.foodOrder = (player, serial, last, nav) => {
   return best;
 };
 
-Tokyo.fares = (player, makePerson, sound, savePosition) => {
+Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended) => {
   const { T, distance, offset, bearing, clamp, floor, PI } = Tokyo;
   const wallet = 'vc.tokyoStroll.fares.v1',
     yen = Tokyo.yen;
@@ -191,6 +191,10 @@ Tokyo.fares = (player, makePerson, sound, savePosition) => {
     target = stop;
     elapsed = wait = 0;
     rider.root.visible = key === 'pickup' || key === 'serve';
+    if (rider.root.visible) {
+      rider.fatalHit = null;
+      rider.root.rotation.z = 0;
+    }
     if (player.car?.type === 'scooter') player.car.loaded.visible = key === 'serve';
     seat.removeFromParent();
     if (key === 'dropoff') player.car.body.add(seat);
@@ -206,10 +210,10 @@ Tokyo.fares = (player, makePerson, sound, savePosition) => {
     ring.visible = !badgeFace.visible;
     tip.position.y = badgeFace.visible ? -0.55 : -0.44;
     const point = key === 'deliver' ? stop.parking : stop;
-    pin.position.set(point.x, 2.8, point.z);
-    bay.position.set(stop.parking.x, 0.058, stop.parking.z);
+    pin.position.set(point.x, Tokyo.terrain.elevation(point) + 2.8, point.z);
+    bay.position.set(stop.parking.x, Tokyo.terrain.elevation(stop.parking) + 0.058, stop.parking.z);
     bay.rotation.set(-PI / 2, PI / 2 - stop.angle, 0, 'YXZ');
-    rider.root.position.set(stop.x, floor(stop) + 0.012, stop.z);
+    rider.root.position.set(stop.x, Tokyo.terrain.ground(stop) + 0.012, stop.z);
     rider.root.rotation.y = PI / 2 - bearing(stop, stop.parking);
   }
   function nextOrder(last) {
@@ -318,12 +322,30 @@ Tokyo.fares = (player, makePerson, sound, savePosition) => {
     return true;
   }
   function step(dt, t, rain) {
+    // The waiting customer is a separate pedestrian, outside the street crowd.
+    if (rider.root.visible && (phase === 'pickup' || phase === 'serve' || rider.fatalHit)) {
+      if (hitPedestrian(rider, t)) {
+        if (target) {
+          set(null);
+          rider.root.visible = true;
+        }
+        return;
+      }
+    }
+    // Keep the passenger or food on board and the trip in the save, but
+    // give the GPS to the pursuit and never pay while the player is wanted.
+    if (suspended()) {
+      marker.visible = false;
+      wait = 0;
+      return;
+    }
     if (!target) {
       if (retryFrom && distance(player, retryFrom) > 25) nextOrder();
       return;
     }
+    marker.visible = phase !== 'boarding' && phase !== 'alighting';
     pin.rotation.y = -player.view;
-    pin.position.y = 2.81 + 0.09 * Math.sin(3.8 * t);
+    pin.position.y = Tokyo.terrain.elevation(pin.position) + 2.81 + 0.09 * Math.sin(3.8 * t);
     if (phase === 'collect' || phase === 'serve') return foodStep(dt, t, rain);
     if (phase === 'pickup' || phase === 'dropoff' || phase === 'deliver') {
       wait = stopped() ? wait + dt : 0;
@@ -348,7 +370,7 @@ Tokyo.fares = (player, makePerson, sound, savePosition) => {
     const p = rider.root.position;
     p.x = target.x + (door.x - target.x) * walk;
     p.z = target.z + (door.z - target.z) * walk;
-    p.y = floor(p) + 0.012 - 0.52 * clamp((a - 0.76) * 4.2, 0, 1);
+    p.y = Tokyo.terrain.ground(p) + 0.012 - 0.52 * clamp((a - 0.76) * 4.2, 0, 1);
     rider.root.rotation.y = PI / 2 - bearing(target, door) + (entering ? 0 : PI);
     rider.animate(t, 2, elapsed * 1.9, true);
     if (f < 1) return;
@@ -379,10 +401,10 @@ Tokyo.fares = (player, makePerson, sound, savePosition) => {
       clean = false;
     },
     get target() {
-      return target;
+      return suspended() ? null : target;
     },
     get phase() {
-      return phase;
+      return suspended() ? null : phase;
     },
     get busy() {
       return phase === 'boarding' || phase === 'alighting';

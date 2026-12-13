@@ -71,7 +71,7 @@ Tokyo.damage = (() => {
     const x = dx * sin(car.angle) - dz * cos(car.angle);
     const z = dx * cos(car.angle) + dz * sin(car.angle);
     const zone = Math.abs(x) > 1.35 * Math.abs(z) ? (x > 0 ? 0 : 1) : z < 0 ? 2 : 3;
-    const loss = clamp((speed - 1) * 0.014, 0.018, 0.31);
+    const loss = clamp((speed - 1) * 0.014, 0.018, 0.31) / 2;
     car.dents[zone] = Math.min(1, car.dents[zone] + loss);
     car.g.userData.damage = car.damage = Math.min(1, car.damage + loss);
     reshape(car);

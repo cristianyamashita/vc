@@ -80,7 +80,7 @@ Tokyo.drone = (scene, player, hero) => {
     model ??= quadcopter();
     controller.visible = true;
     const view = player.view;
-    const base = Tokyo.bridge.level(player) || Tokyo.floor(player);
+    const base = Tokyo.terrain.ground(player);
     // Shorten takeoff if the player is facing a wall.
     let start = player;
     for (let i = 1; i <= 14; i++) {
@@ -114,7 +114,7 @@ Tokyo.drone = (scene, player, hero) => {
     const f = flight,
       range = distance(f, player),
       heading = Tokyo.bearing(f, player);
-    const endY = (Tokyo.bridge.level(player) || Tokyo.floor(player)) + 2.26;
+    const endY = (Tokyo.terrain.ground(player)) + 2.26;
     let cruise = Math.max(f.y, endY + 1);
     // Sample the direct corridor once. Climb clear of the skyline before
     // crossing it, then descend at the pilot. Duration stays short even across town.

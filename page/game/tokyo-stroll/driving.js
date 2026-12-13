@@ -60,14 +60,18 @@ Tokyo.driving = (uniforms) => {
   // A tyre starts rolling up a kerb before its centre reaches the edge.
   // Sample a small contact patch, keeping the bridge and the street below
   // on separate levels. Steps and elevated plazas are not drivable.
-  function surface(p, upper) {
-    return Tokyo.bridge.level(p, upper) || Math.min(0.125, Tokyo.floor(p));
+  function surface(p, upper, curb = Tokyo.floor(p)) {
+    return Tokyo.terrain.ground(p, upper, Math.min(0.125, curb));
   }
   function settleWheels(c) {
     if (c.type === 'scooter') {
-      const rear = surface(offset(c, c.angle, -c.wheelbase / 2), c.upper);
-      const front = surface(offset(c, c.angle, c.wheelbase / 2), c.upper);
-      c.pavement = c.upper ? 0 : (Number(front > 0) + Number(rear > 0)) / 2;
+      const a = offset(c, c.angle, -c.wheelbase / 2),
+        b = offset(c, c.angle, c.wheelbase / 2);
+      const backCurb = Tokyo.floor(a),
+        frontCurb = Tokyo.floor(b);
+      const rear = surface(a, c.upper, backCurb),
+        front = surface(b, c.upper, frontCurb);
+      c.pavement = c.upper ? 0 : (Number(backCurb > 0) + Number(frontCurb > 0)) / 2;
       c.g.position.set(c.x, (front + rear) / 2 + 0.008, c.z);
       c.g.rotation.set(0, PI / 2 - c.angle, Math.atan2(front - rear, c.wheelbase), 'YXZ');
       return;
@@ -77,7 +81,8 @@ Tokyo.driving = (uniforms) => {
     for (let i = 0; i < 4; i++) {
       const { x, z } = c.wheels[i].position;
       const p = offset(c, c.angle, x, z);
-      const level = surface(p, c.upper);
+      const curb = Tokyo.floor(p);
+      const level = surface(p, c.upper, curb);
       let height = level;
       if (c.parked) {
         for (const side of [-0.16, 0.16]) {
@@ -85,7 +90,7 @@ Tokyo.driving = (uniforms) => {
           height += (surface(offset(p, c.angle, 0, side), c.upper) - level) * 0.12;
         }
       }
-      if (!c.upper && level > 0) pavement++;
+      if (!c.upper && curb) pavement++;
       h[i] = height;
     }
     c.pavement = pavement / 4;
@@ -157,6 +162,12 @@ Tokyo.driving = (uniforms) => {
       p.speed = old + dt * c.throttle * push * (1 - 0.75 * (v / limit) ** 2) * Math.sqrt(traction);
       p.speed = clamp(p.speed, -reverse, limit);
     } else p.speed = approach(old, 0, dt * (1.36 + 0.004 * v * v));
+    // Gravity along the wheelbase. Keep parked vehicles still and do not
+    // let a kerb step act as a hill or override the service brake.
+    if (!braking && v > 0.15 && !c.pavement) {
+      const downhill = -9.81 * Math.sin(c.g.rotation.z);
+      p.speed = clamp(p.speed + dt * downhill, -reverse, Math.max(v, limit));
+    }
     // More rolling resistance as successive wheels climb onto the pavement.
     if (c.pavement && !braking) {
       p.speed = approach(p.speed, 0, dt * c.pavement * Math.min(7, 0.42 + 0.082 * v * v));

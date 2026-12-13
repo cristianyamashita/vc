@@ -68,7 +68,7 @@ const UI = (() => {
       paidClean: '+{amount} · Includes ¥150 bonus',
       noFare: 'No nearby rider',
       engine: 'Engine trouble',
-      injury: 'Pedestrian injured · Police alerted',
+      fatality: 'Pedestrian killed · Police alerted',
       chased: 'Lose the police',
       watch: 'No pursuit',
       arrest: 'Arrest in',
@@ -78,7 +78,7 @@ const UI = (() => {
       fareHelp:
         'From the map, choose Taxi stand and enter the taxi with E. Stop at the yellow marker to pick up your rider, then stop at the green flag. A trip without crashes earns an extra ¥150. Your earnings stay in this browser.',
       chaseHelp:
-        'Press E to take any car except a taxi. Hitting a pedestrian starts a police chase. Use E to get out, run with Shift or take another car. Stay clear for 8 seconds to escape. If caught, you leave the police station hours later at night.',
+        'Press E to take any car except a taxi. Running over a pedestrian kills them and starts a police chase in any vehicle. Taxi trips and Peko Eats orders pause until you escape. Use E to get out, run with Shift or take another car. Stay clear for 8 seconds to escape. If caught, you leave the police station hours later at night.',
       damageHelp:
         'Crashes dent both cars. Heavy damage reduces power and causes misfires. Leaving a taxi cancels the fare. Fast travel and R do not clear a pursuit.',
       brastel: 'Brastel',
@@ -251,7 +251,7 @@ const UI = (() => {
       paidClean: '+{amount} · Inclui bônus de ¥150',
       noFare: 'Sem clientes por perto',
       engine: 'Falha no motor',
-      injury: 'Pedestre ferido · Polícia a caminho',
+      fatality: 'Pedestre morto · Polícia a caminho',
       chased: 'Fuja da polícia',
       watch: 'Sem perseguição',
       arrest: 'Captura em',
@@ -261,7 +261,7 @@ const UI = (() => {
       fareHelp:
         'No mapa, escolha Ponto de táxi e entre com E. Pare na marca amarela para o cliente embarcar e depois na bandeira verde para desembarcar. Uma corrida sem batidas rende ¥150 extras. O saldo fica salvo neste navegador.',
       chaseHelp:
-        'Use E para roubar qualquer carro que não seja um táxi. Atropelar alguém inicia a perseguição. Saia com E, corra com Shift ou pegue outro carro. Mantenha distância da polícia por 8 segundos para escapar. Se for preso, você sai da delegacia horas depois, à noite.',
+        'Use E para roubar qualquer carro que não seja um táxi. Em qualquer veículo, atropelar um pedestre causa a morte dele e inicia uma perseguição policial. Corridas de táxi e entregas do Peko Eats ficam em pausa até você escapar. Saia com E, corra com Shift ou pegue outro carro. Mantenha distância da polícia por 8 segundos para escapar. Se for preso, você sai da delegacia horas depois, à noite.',
       damageHelp:
         'Batidas amassam os dois carros. Com muitos danos, o motor perde potência e falha. Sair do táxi cancela a corrida. A perseguição continua mesmo após um salto no mapa ou o uso de R.',
       brastel: 'Brastel',
@@ -434,7 +434,7 @@ const UI = (() => {
       paidClean: '+{amount} · 無事故ボーナス150円込み',
       noFare: '近くに乗客がいません',
       engine: 'エンジン不調',
-      injury: '歩行者が負傷しました。警察が出動します',
+      fatality: '歩行者が死亡しました。警察が出動します',
       chased: '警察を振り切ろう',
       watch: '追跡なし',
       arrest: '逮捕まで',
@@ -444,7 +444,7 @@ const UI = (() => {
       fareHelp:
         '地図で「タクシー乗り場」を選び、E で乗車します。黄色の目印で停車して乗客を乗せ、緑の旗で降ろします。無事故なら150円のボーナスが付きます。売上はこのブラウザに保存されます。',
       chaseHelp:
-        'タクシー以外の車は E で奪います。歩行者をはねると警察に追われます。E で降りて Shift で走るか、別の車に乗り換えましょう。8秒間距離を取れば逃走成功です。逮捕されると数時間後の夜に警察署の前から再開します。',
+        'タクシー以外の車は E で奪います。どの車両でも歩行者をはねると、その人は死亡し、警察に追われます。逃げ切るまでタクシーの乗務と Peko Eats の配達は一時停止します。E で降りて Shift で走るか、別の車に乗り換えましょう。8秒間距離を取れば逃走成功です。逮捕されると数時間後の夜に警察署の前から再開します。',
       damageHelp:
         '衝突すると両方の車がへこみます。損傷が大きくなるとエンジンの出力が落ち、時々止まります。タクシーを降りると乗務を中止します。地図で移動したり R を押したりしても追跡は続きます。',
       brastel: 'ブラステル',

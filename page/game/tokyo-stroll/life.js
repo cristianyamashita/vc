@@ -1,7 +1,7 @@
 Tokyo.life = (scene, lighting, sound, savePosition) => {
   const bridge = Tokyo.bridge;
-  const ground = (p) => bridge.level(p) || floor(p);
-  const sameLevel = (p, q) => !bridge.near(p) || Math.abs(bridge.level(p) - bridge.level(q)) < 2;
+  const { ground } = Tokyo.terrain;
+  const sameLevel = (p, q) => !bridge.near(p) || Math.abs(ground(p) - ground(q)) < 2;
   const { T, PI, along, offset, bearing, random, clamp, distance, blocked, floor, delta, cos, sin } = Tokyo;
   const rand = random(931);
   // Use Mercer St's articulated pedestrians, body panels and wheels. Convert
@@ -193,8 +193,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
   const player = { x: 0, z: 0, angle: 0, view: 0, pitch: 0, speed: 0, car: null, walk: 0 };
   const drone = Tokyo.drone(scene, player, hero);
   const focus = () => drone.active && !drone.returning ? drone : player;
-  const occupants = Tokyo.occupants({ hero, player, makePerson, canWalk, ground, injury, sound });
-  const fares = Tokyo.fares(player, makePerson, sound, savePosition);
+  const occupants = Tokyo.occupants({ hero, player, makePerson, canWalk, ground, hitPedestrian, sound });
   const pursuit = Tokyo.pursuit({
     player,
     makeCar,
@@ -207,6 +206,9 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     touches,
     canWalk,
   });
+  const isWorkVehicle = (c) => c.type === 'taxi' || c.type === 'scooter';
+  const workPaused = () => pursuit.wanted > 0 && !!player.car && isWorkVehicle(player.car);
+  const fares = Tokyo.fares(player, makePerson, sound, savePosition, hitPedestrian, workPaused);
   const drivers = Tokyo.drivers(driving, curbside, player, sameLevel, rand, pursuit.patrols);
   const footpaths = Tokyo.paths.filter((r) => r.length > 23);
   let localCars = [],
@@ -279,9 +281,9 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
           people.some((c) => c.root.visible && distance(c.root.position, p) < 2.75)
         )
           continue;
-        actor.injured = null;
+        actor.fatalHit = null;
         actor.root.rotation.z = 0;
-        actor.root.position.set(p.x, (bridge.level(p, bridge.elevated(p, p.angle)) || floor(p)) + 0.012, p.z);
+        actor.root.position.set(p.x, ground(p, bridge.elevated(p, p.angle)) + 0.012, p.z);
       }
       object.visible = true;
       Object.assign(actor, {
@@ -347,7 +349,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
         occupants.board(car, true);
       } else occupants.setDriver(car, saved.hasDriver ?? !place.trip);
       placeCar(car, place.driving ? player : saved, saved.angle);
-      if (player.car && (!isWorkVehicle(car) || !pursuit.wanted)) fares.begin(place.trip);
+      if (player.car && (place.trip || !workPaused())) fares.begin(place.trip);
       else if (car.type !== 'taxi') car.delivery = place.trip;
     }
     parkNearby();
@@ -373,7 +375,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
       const p = offset(place, place.angle, 9 + i * 7.8, i % 2 ? 0.22 : 0);
       if (!floor(p) || blocked(p, 0.32)) continue;
       const a = people[i];
-      a.injured = null;
+      a.fatalHit = null;
       a.root.rotation.z = 0;
       a.root.visible = true;
       const dir = i % 2 ? 1 : -1;
@@ -398,7 +400,6 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
       .filter((c) => active(c) && sameLevel(player, c))
       .sort((a, b) => distance(player, a) - distance(player, b))[0];
   }
-  const isWorkVehicle = (c) => c.type === 'taxi' || c.type === 'scooter';
   function touches(p, c, margin = 0.25) {
     if (!sameLevel(p, c)) return false;
     const x = p.x - c.x,
@@ -461,8 +462,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
           occupants.leave();
           car.g.visible = true;
           driving.animate(car);
-          if (fares.phase === 'deliver' || (car.type === 'scooter' && fares.target))
-            car.delivery = fares.snapshot();
+          if (fares.phase === 'deliver' || car.type === 'scooter') car.delivery = fares.snapshot();
           fares.end();
           Object.assign(player, q, {
             speed: 0,
@@ -490,7 +490,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
       speed: 0,
       pitch: 0,
     });
-    if (!isWorkVehicle(c) || !pursuit.wanted) fares.begin(c.delivery);
+    if (c.delivery || !workPaused()) fares.begin(c.delivery);
     return true;
   }
   function crash(point, other, t) {
@@ -540,35 +540,34 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     }
     return true;
   }
-  function injury(a, t) {
+  function hitPedestrian(a, t) {
     const root = a.root,
       pos = root.position;
     if (
-      !a.injured &&
+      !a.fatalHit &&
       player.car &&
-      (!isWorkVehicle(player.car) || pursuit.wanted) &&
       Math.abs(player.speed) > 1.2 &&
       Math.abs(pos.y - player.car.g.position.y) < 1 &&
       touches({ ...pos, upper: player.upper }, player.car, 0.22)
     ) {
       const direction = player.angle + (player.speed < 0 ? PI : 0);
-      a.injured = { time: t, base: pos.clone(), direction };
+      a.fatalHit = { time: t, base: pos.clone(), direction };
       a.animate(t, 2, 0, false);
       sound?.impact(Math.abs(player.speed), true);
       player.speed *= 0.62;
+      fares.bump();
       pursuit.report();
     }
-    if (!a.injured) return false;
-    const { time, base, direction } = a.injured;
+    if (!a.fatalHit) return false;
+    // Keep the victim down until the crowd streams out of this area.
+    if (a.fatalHit.settled) return true;
+    const { time, base, direction } = a.fatalHit;
     const age = t - time;
     const fall = clamp(age / 0.48, 0, 1);
     const q = offset(base, direction, 1.18 * fall);
     if (Tokyo.walkable(q, 0.18)) pos.set(q.x, base.y + 0.2 * fall + 0.29 * sin(PI * fall), q.z);
     root.rotation.set(0, PI / 2 - direction, -1.49 * fall, 'YXZ');
-    if (age > 10) {
-      if (a.role) root.visible = false;
-      else spawn(a, false, false);
-    }
+    if (fall === 1) a.fatalHit.settled = true;
     return true;
   }
   function updateTraffic(dt, t, rain) {
@@ -597,7 +596,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
         spawn(a, false, false);
         return;
       }
-      if (injury(a, t)) return;
+      if (hitPedestrian(a, t)) return;
       const s = a.s + dt * a.dir * a.pace;
       const p = along(a.path, s, a.lateral);
       p.upper = bridge.elevated(p, p.angle);
@@ -659,7 +658,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     occupants.step(dt, t, input);
     if (pursuit.wanted) {
       if (pursuit.step(dt, t)) player.caught = true;
-      else if (!pursuit.wanted && car && isWorkVehicle(car)) fares.begin(car.delivery);
+      else if (!pursuit.wanted && car && isWorkVehicle(car) && !fares.target) fares.begin();
     }
     if (!player.caught && fares.step(dt, t, rain)) handOver();
     headlights.intensity = car ? lighting.uniforms.night.value * 246 + lighting.uniforms.rain.value * 52 : 0;
@@ -709,9 +708,8 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
         }
       }
       const eye = offset(p, p.view, -d);
-      const below = !p.upper && (bridge.near(p) || bridge.near(eye));
       const y = targetY + Math.tan(tilt) * d;
-      camera.position.set(eye.x, below ? Math.min(y, 2.76) : y, eye.z);
+      camera.position.set(eye.x, bridge.ceiling(p, eye, y), eye.z);
       pitch -= car ? 0.146 : 0.065;
       bodyVisible(d >= (p.store ? 3.2 : 1.22) && pitch <= 0.36);
       if (car) car.g.visible = d >= (bike ? 1.38 : 2.85);

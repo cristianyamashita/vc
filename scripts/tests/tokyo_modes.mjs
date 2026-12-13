@@ -121,7 +121,7 @@ try {
     const first = p.car.damage;
     collide(2);
     const second = p.car.damage;
-    collide(3);
+    for (let t = 3; t <= 6; t++) collide(t);
     const changed = (c) =>
       c.panels.some(({ mesh, original }) =>
         mesh.geometry.attributes.position.array.some((v, i) => Math.abs(original[i] - v) > 0.1),
@@ -137,9 +137,9 @@ try {
   });
   assert(
     result.first > 0 &&
-      result.first < 0.32 &&
+      result.first <= 0.155 &&
       result.second > result.first &&
-      result.second < 0.7 &&
+      result.second <= 0.31 &&
       result.both &&
       result.rear > 0 &&
       result.front > 0 &&
@@ -162,7 +162,7 @@ try {
     });
   await hit();
   await page.waitForFunction(
-    () => life.pursuit.wanted && life.people[1].injured && life.pursuit.patrols[0].g.visible,
+    () => life.pursuit.wanted && life.people[1].fatalHit && life.pursuit.patrols[0].g.visible,
   );
   const released = async () => {
     await page.waitForFunction(

@@ -313,6 +313,7 @@ Tokyo.facades = (scene, light, windows, put, architecture) => {
         windows.finish(group, shops, pools);
         scene.add(group);
         locations.push({ x, z, group, range });
+        return group;
       }
       return { side, solid, tile, bulbs, finish, rng };
     }
