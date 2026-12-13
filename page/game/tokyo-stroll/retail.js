@@ -23,6 +23,7 @@ Tokyo.retail = () => {
       c.fillText(ch, u + pitch / 2, v + pitch / 2 + 2, pitch - 4);
     }
   }
+  const menu = Tokyo.menuCards(c);
   const atlas = new T.CanvasTexture(sheet);
   atlas.colorSpace = T.SRGBColorSpace;
   atlas.anisotropy = 6;
@@ -67,7 +68,7 @@ Tokyo.retail = () => {
       span,
       category,
       name,
-      sign: { id, colour, bands },
+      sign: { id, colour, bands, dining },
     } = store;
     const spot = (u, v) => offset(front, normal, v, u);
     const box = (u, y, v, w, h, d, col) => {
@@ -96,7 +97,24 @@ Tokyo.retail = () => {
                       : category === 'shop' && id % 4 === 1
                         ? [9]
                         : [];
-    if (span > 3.5) {
+    if (dining) {
+      const card = menu[dining.meal];
+      const u = edge - Math.min(0.69, span * 0.23);
+      box(u, 1.53, 0.182, 0.565, 0.84, 0.024, 0xfff4dc);
+      draw(art, card, spot(u, 0.202), normal, 1.53, 0.532, 0.802);
+      if (span > 4 && Tokyo.nearest(front).d > 1.85) {
+        const left = 0.59 - edge;
+        if (dining.kiosk) {
+          // Painted steel ticket machine with a touch panel and payment slot.
+          box(left, 1.01, 0.456, 0.65, 1.69, 0.39, 0x343438);
+          box(left, 1.75, 0.66, 0.64, 0.16, 0.037, colour);
+          box(left, 1.21, 0.66, 0.567, 0.865, 0.04, 0x141c1e);
+          draw(art, card, spot(left, 0.686), normal, 1.22, 0.51, 0.764);
+          box(left, 0.68, 0.682, 0.326, 0.066, 0.05, 0xaeb6b8);
+          box(left, 0.69, 0.712, 0.257, 0.026, 0.016, 0x141a1b);
+        } else draw(art, card, spot(left, 0.716), normal, 0.74, 0.52, 0.76);
+      }
+    } else if (span > 3.5) {
       const n = Math.min(posters.length, span > 5 ? 2 : 1);
       for (let i = 0; i < n; i++) {
         const u = edge - 0.41 - i * 0.53;
@@ -106,7 +124,7 @@ Tokyo.retail = () => {
     }
     // Scout for lettering that fits upright. Latin names and striped brand
     // panels retain their horizontal faces on a lower rectangular blade.
-    if (bands || span < 3.62 || !vertical.test(name) || id % 3 === 0) return false;
+    if (dining?.chain || bands || span < 3.62 || !vertical.test(name) || id % 3 === 0) return false;
     const w = 0.55,
       h = Math.max(1.38, 0.35 * name.length + 0.27),
       u = edge - 0.235;

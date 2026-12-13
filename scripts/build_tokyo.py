@@ -475,6 +475,7 @@ def traffic_paths(path, forward):
 
 def main():
     pois, districts, names = {}, {}, {}
+    food_types = {}
     streets, buildings = defaultdict(list), defaultdict(list)
     furniture = set()
     parks, water = [], []
@@ -506,6 +507,8 @@ def main():
                 continue
             if group and (46-LIMIT)*10 < x < (EAST-46)*10 and abs(z) < (LIMIT-46)*10:
                 pois[x,z,name] = (group, en if en != name else '', p.get('level',0))
+                if group == 'dining':
+                    food_types[x,z,name] = p.get('subclass')
         elif layer == 'building':
             h = p['render_height']
             # The tower and the sumo arena have their own meshes.
@@ -584,9 +587,12 @@ def main():
     branches = update_branches(pois)
     details = [[i, *branches[key]] for i, key in enumerate(sorted(pois)) if key in branches]
     shops = commerce(pois, houses, roads)
+    # Keep delicatessens and food halls searchable, without dispatching a courier there.
+    restaurants = [i for i, key in enumerate(sorted(pois)) if food_types.get(key) in ('restaurant', 'fast_food')]
     data = dict(limit=LIMIT, east=EAST, roads=roads, walks=walks, tracks=tracks, highway=highway, buildings=houses,
                 blocks=polygons(blocks), water=polygons(rivers), parks=polygons(green),
-                guide=guidance(centerlines), stores=shops, branches=details, neighbourhoods=list(districts.values()),
+                guide=guidance(centerlines), stores=shops, restaurants=restaurants,
+                branches=details, neighbourhoods=list(districts.values()),
                 streetNames=sorted(names.items()), sidewalks=polygons(sidewalks),
                 junctions=intersection_points(roads), furniture=sorted(furniture))
     print({k:len(v) for k, v in data.items() if isinstance(v, list)})
@@ -603,7 +609,9 @@ def main():
         f.write('// Decimetres east and south of 35.703 N, 139.802 E. Widths and heights in metres.\n')
         f.write('const district = {\n')
         for k, v in data.items():
-            if isinstance(v, list):
+            if k == 'restaurants':
+                f.write(f'  {k}: '+json.dumps(v, separators=(',', ':'))+',\n')
+            elif isinstance(v, list):
                 f.write(f'  {k}: [\n')
                 for row in v:
                     f.write('    '+json.dumps(row, ensure_ascii=False, separators=(',', ':'))+',\n')
