@@ -250,6 +250,14 @@ const Tokyo = (() => {
   function obscured(p, shop) {
     return walls.at(p).some((b) => b.id !== shop.building && b.h > p.y && contains(b, p));
   }
+  // The drone can clear a roof or cross water, even where walking is blocked.
+  function roof(p) {
+    let y = Math.max(floor(p), Tokyo.bridge.level(p, true));
+    for (const b of walls.at(p)) if (b.h > y && contains(b, p)) y = b.h;
+    const r = distance(p, tower);
+    if (r < 33) y = Math.max(y, r < 6 ? 634 : r < 11 ? 501 : r < 23 ? 457 : 350);
+    return y;
+  }
   function blocked(p, radius = 0.26) {
     if (p.x < -border || p.x > east || Math.abs(p.z) > border) return true;
     for (const b of walls.at(p)) {
@@ -347,6 +355,7 @@ const Tokyo = (() => {
     floor,
     platform,
     footprint,
+    roof,
     obscured,
     blocked,
     nearest,

@@ -483,8 +483,45 @@ Tokyo.streets = (scene, light) => {
     scene.add(mesh);
     return mesh;
   }
+  // One inexpensive draw call for the distant skyline above street level.
+  // Pack the outer cells only, so no proxy can intersect a detailed building.
+  let skyline;
+  function horizon(airborne) {
+    if (!airborne) {
+      if (skyline) skyline.visible = false;
+      return;
+    }
+    if (!skyline) {
+      skyline = new T.InstancedMesh(
+        new T.BoxGeometry(),
+        new T.MeshLambertMaterial({ color: 0xaba9a4 }),
+        Tokyo.houses.length,
+      );
+      const transform = new T.Matrix4();
+      for (const cell of cells.values()) {
+        if (!cell.houses.length) continue;
+        cell.distant = new Float32Array(cell.houses.length * 16);
+        cell.houses.forEach(({ x, z, h, left, right, top, bottom }, i) => {
+          transform.makeScale((right - left) * 0.84, h, (bottom - top) * 0.84);
+          transform.setPosition(x, h / 2, z).toArray(cell.distant, i * 16);
+        });
+      }
+      skyline.frustumCulled = false;
+      scene.add(skyline);
+    }
+    let index = 0;
+    for (const cell of cells.values()) {
+      if (!cell.distant || cell.shell?.visible) continue;
+      skyline.instanceMatrix.array.set(cell.distant, index);
+      index += cell.distant.length;
+    }
+    skyline.count = index / 16;
+    skyline.instanceMatrix.needsUpdate = true;
+    skyline.visible = true;
+  }
   function stream(p) {
-    const moved = last ? distance(last, p) : Infinity;
+    const airborne = p.active && p.y > 16;
+    const moved = last && airborne === last.airborne ? distance(last, p) : Infinity;
     if (!facades.regions.dirty && moved < stride) {
       // Prepare one incoming cell per frame instead of building the entire
       // next row at the boundary. Leave it invisible until its normal range.
@@ -497,7 +534,7 @@ Tokyo.streets = (scene, light) => {
     ahead.length = 0;
     const predict = moved >= stride && moved < 2 * stride;
     const next = predict && offset(p, Tokyo.bearing(last, p), 1.5 * stride);
-    last = { x: p.x, z: p.z };
+    last = { x: p.x, z: p.z, airborne };
     markings(p);
     facades.main(p);
     facades.regions.update(p);
@@ -531,6 +568,7 @@ Tokyo.streets = (scene, light) => {
         }
       }
     }
+    horizon(airborne);
     ahead.sort((a, b) => b.gap - a.gap);
   }
   stream.prepare = facades.regions.prepare;

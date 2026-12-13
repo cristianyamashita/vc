@@ -49,7 +49,8 @@
     const trains = Tokyo.railway(scene, lighting);
     const sound = Tokyo.audio();
     const life = Tokyo.life(scene, lighting, sound, savePosition),
-      p = life.player;
+      p = life.player,
+      drone = life.drone;
     const map = Tokyo.map(life, travel, stream);
     let first = false,
       drag = null,
@@ -85,6 +86,7 @@
     climate();
     let pendingTravel;
     function travel(place) {
+      if (drone.active) endFlight();
       keys.clear();
       drag = null;
       if ($('repair').open) $('repair').close();
@@ -128,18 +130,68 @@
       hud();
     }
     function action() {
+      if (drone.active) return;
       if (!life.enterExit() && p.car) toast(life.fares.busy ? life.fares.phase : 'noExit');
       hud();
       canvas.focus();
     }
-    function view() {
-      first = !first;
-      if (!first || p.car) p.pitch = 0;
+    function cameraLabel() {
+      const onboard = drone.active ? drone.first : first;
       const el = $('camera').querySelector('span');
-      el.dataset.t = first ? 'first' : 'third';
+      el.dataset.t = onboard ? 'first' : 'third';
       el.textContent = t(el.dataset.t);
-      $('camera').setAttribute('aria-pressed', String(first));
+      $('camera').setAttribute('aria-pressed', String(onboard));
     }
+    function view() {
+      if (drone.active) drone.first = !drone.first;
+      else {
+        first = !first;
+        if (!first || p.car) p.pitch = 0;
+      }
+      cameraLabel();
+    }
+    function flightControls() {
+      keys.clear();
+      drag = null;
+      holdLook = 0;
+      canvas.style.cursor = '';
+      for (const id of ['drone', 'share', 'goal']) $(id).hidden = drone.active;
+      $('flight').hidden = !drone.active;
+      $('flight-controls').hidden = !drone.active || drone.returning;
+      $('drone-home').disabled = drone.returning;
+      $('drone-home').querySelector('span').textContent = drone.returning ? t('returning') : 'Home';
+      for (const [i, button] of [...$('touch').children].entries()) {
+        button.dataset.key = drone.active
+          ? ['KeyA', 'KeyD', 'KeyS', 'KeyW'][i]
+          : ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'][i];
+      }
+      cameraLabel();
+      canvas.focus({ preventScroll: true });
+    }
+    function endFlight() {
+      if (drone.active) drone.store();
+      flightControls();
+      hud();
+    }
+    function launchDrone() {
+      if (idle() || drone.active || pendingTravel) return;
+      if (p.car) return toast('droneFoot');
+      $('status').hidden = true;
+      drone.launch();
+      flightControls();
+      hud();
+    }
+    function recall() {
+      if (!drone.active || drone.returning) return;
+      drone.home();
+      flightControls();
+    }
+    $('drone').onclick = launchDrone;
+    $('drone-home').onclick = recall;
+    $('nadir').onclick = () => {
+      drone.pitch = drone.pitch < -1.56 ? 0 : -Math.PI / 2;
+      canvas.focus();
+    };
     $('action').onclick = action;
     $('camera').onclick = view;
     $('share').onclick = () => UI.copyLink(Tokyo.position.link(life, first));
@@ -183,7 +235,7 @@
       if (idle()) return;
       if (e.target === $('condition') && e.code === 'Space') return;
       if (e.target.matches('select,input') && e.code.startsWith('Arrow')) return;
-      if (moves.includes(e.code)) {
+      if (moves.includes(e.code) || (drone.active && e.code === 'KeyE')) {
         e.preventDefault();
         keys.add(e.code);
         return;
@@ -191,6 +243,11 @@
       if (e.repeat) return;
       if (e.code === 'KeyV') sound.toggle();
       if (e.code === 'KeyH' && p.car) sound.honk();
+      if (e.code === 'KeyB') launchDrone();
+      if (drone.active && ['Home', 'KeyH'].includes(e.code)) {
+        e.preventDefault();
+        recall();
+      }
       if (e.code === 'KeyE') action();
       if (e.code === 'KeyC') view();
       if (e.code === 'KeyM') map.open();
@@ -203,6 +260,7 @@
     });
     const pointer = new T.Raycaster();
     function pick(e) {
+      if (drone.active) return;
       const box = canvas.getBoundingClientRect();
       pointer.setFromCamera(
         { x: ((e.clientX - box.left) / box.width) * 2 - 1, y: 1 - ((e.clientY - box.top) / box.height) * 2 },
@@ -230,8 +288,10 @@
       if (!drag && e.pointerType === 'mouse') canvas.style.cursor = pick(e) ? 'pointer' : '';
       if (!drag || drag.id !== e.pointerId) return;
       drag.travel += Math.hypot(e.clientX - drag.x, e.clientY - drag.y);
-      p.view += (e.clientX - drag.x) * 0.005;
-      p.pitch = clamp(p.pitch + (drag.y - e.clientY) * 0.004, -0.91, 1.42);
+      if (drone.returning) return;
+      const aim = drone.active ? drone : p;
+      aim.view += (e.clientX - drag.x) * 0.005;
+      aim.pitch = clamp(aim.pitch + (drag.y - e.clientY) * 0.004, drone.active ? -Math.PI / 2 : -0.91, 1.42);
       drag.x = e.clientX;
       drag.y = e.clientY;
       holdLook = clock + 1.6;
@@ -252,7 +312,12 @@
       button.onlostpointercapture = () => keys.delete(button.dataset.key);
     }
     function hud() {
-      const action = life.interaction();
+      const action = !drone.active && life.interaction();
+      if (drone.active) {
+        $('altitude').textContent = drone.y.toFixed(1) + ' m';
+        $('range').textContent = Math.round(Tokyo.distance(drone, p)) + ' m';
+        $('nadir').setAttribute('aria-pressed', String(drone.pitch < -1.56));
+      }
       $('action').classList.toggle('riding', action === 'dismount' && first);
       $('action').hidden = !action;
       if (action) {
@@ -309,7 +374,8 @@
         $('mission').textContent =
           mode !== 'fugitive' ? fares.hint : delivery && !pursuit.wanted ? t('parkCar') : pursuit.hint;
       }
-      const nearEdge = p.x > Tokyo.east - 4 || Math.max(-p.x, Math.abs(p.z)) > Tokyo.border - 4;
+      const focus = drone.active ? drone : p;
+      const nearEdge = focus.x > Tokyo.east - 4 || Math.max(-focus.x, Math.abs(focus.z)) > Tokyo.border - 4;
       if (nearEdge && !edge) toast('edge');
       edge = nearEdge;
       map.draw();
@@ -326,6 +392,13 @@
         return;
       }
       clock += dt;
+      if (drone.active) {
+        drone.step(dt, pressed);
+        if (!drone.active) {
+          endFlight();
+          toast('stored');
+        }
+      }
       const side = pressed('KeyD') - pressed('KeyA');
       const input = {
         drive: pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown'),
@@ -340,11 +413,12 @@
       const count = Math.ceil(dt * 60);
       for (let i = 0; i < count && !p.caught; i++) life.step(dt / count, clock, input);
       if (p.caught) release();
-      stream(p);
+      const focus = drone.active ? drone : p;
+      stream(focus);
       Tokyo.signals.refresh(clock);
-      const train = trains(clock - stationArrival, p);
+      const train = trains(clock - stationArrival, focus);
       sound.update(life, lighting.uniforms, train, first, clock);
-      life.follow(camera, first);
+      life.follow(camera, first, clock);
       lighting.render(clock, life);
       if (phase !== life.fares.phase || clock - lastMap > 0.07) {
         hud();

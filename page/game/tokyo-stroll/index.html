@@ -44,6 +44,7 @@
     <script defer src="pursuit.js"></script>
     <script defer src="driving.js"></script>
     <script defer src="occupants.js"></script>
+    <script defer src="drone.js"></script>
     <script defer src="life.js"></script>
     <script defer src="ui.js"></script>
     <script defer src="assets/sounds.js"></script>
@@ -63,6 +64,7 @@
       </h1>
       <button id="map" data-tip="map"><i data-icon="map"></i><span data-t="map"></span></button>
       <button id="camera" data-tip="camera" aria-pressed="false"><i data-icon="camera"></i><span data-t="third"></span></button>
+      <button id="drone" data-tip="launchDrone" aria-keyshortcuts="B"><i data-icon="drone"></i><span data-t="drone"></span></button>
       <button id="share" data-tip="shareView" disabled><i data-icon="link"></i><span data-t="copyLink"></span></button>
       <div class="right"></div>
       <label class="clock"
@@ -109,6 +111,17 @@
         <span><i data-icon="pin"></i><b id="location"></b></span>
         <span id="wrong-way" hidden><b data-t="wrongWay"></b></span>
       </button>
+      <div id="flight" class="glass" hidden>
+        <i data-icon="drone"></i>
+        <span><small data-t="altitude"></small><b id="altitude"></b></span>
+        <span><small data-t="range"></small><b id="range"></b></span>
+        <button id="drone-home" data-tip="homeDrone" aria-keyshortcuts="Home H"><i data-icon="home"></i><span>Home</span></button>
+      </div>
+      <div id="flight-controls" class="glass" hidden>
+        <button data-key="KeyE" data-tip="ascend"><i data-icon="up"></i><kbd>E</kbd></button>
+        <button id="nadir" data-tip="nadir" aria-pressed="false"><i data-icon="nadir"></i></button>
+        <button data-key="KeyQ" data-tip="descend"><i data-icon="down"></i><kbd>Q</kbd></button>
+      </div>
       <button id="action" class="glass" hidden><kbd>E</kbd><i data-icon="car"></i><span></span></button>
       <div id="dashboard" class="glass" hidden>
         <div><i id="mode-icon"></i><strong id="mode"></strong><b id="score"></b></div>
@@ -229,6 +242,14 @@
         <dd data-t="drag"></dd>
         <dt data-t="run"></dt>
         <dd>Shift</dd>
+        <dt data-t="launchDrone"></dt>
+        <dd>B</dd>
+        <dt data-t="ascend"></dt>
+        <dd>E · <span data-t="space"></span></dd>
+        <dt data-t="descend"></dt>
+        <dd>Q</dd>
+        <dt data-t="homeDrone"></dt>
+        <dd>Home · H</dd>
         <dt data-t="ride"></dt>
         <dd>E</dd>
         <dt data-t="reverse"></dt>
@@ -248,6 +269,7 @@
         <dt data-t="help"></dt>
         <dd>?</dd>
       </dl>
+      <p data-t="droneHelp"></p>
       <p data-t="tips"></p>
       <p data-t="fareHelp"></p>
       <p data-t="courierHelp"></p>

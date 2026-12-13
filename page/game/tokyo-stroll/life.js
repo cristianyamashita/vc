@@ -191,6 +191,8 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
   const headlights = new T.SpotLight(0xffedc4, 135, 37, 0.47, 0.52, 1.4);
   scene.add(headlights, headlights.target);
   const player = { x: 0, z: 0, angle: 0, view: 0, pitch: 0, speed: 0, car: null, walk: 0 };
+  const drone = Tokyo.drone(scene, player, hero);
+  const focus = () => drone.active && !drone.returning ? drone : player;
   const occupants = Tokyo.occupants({ hero, player, makePerson, canWalk, ground, injury, sound });
   const fares = Tokyo.fares(player, makePerson, sound, savePosition);
   const pursuit = Tokyo.pursuit({
@@ -211,15 +213,16 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     localWalks = [],
     center = null;
   function nearby(list, radius) {
+    const observer = focus();
     return list
       .flatMap((path) =>
         path.segs.flatMap((seg) => {
           const t = clamp(
-            (player.x - seg.a.x) * sin(seg.angle) - (player.z - seg.a.z) * cos(seg.angle),
+            (observer.x - seg.a.x) * sin(seg.angle) - (observer.z - seg.a.z) * cos(seg.angle),
             0,
             seg.len,
           );
-          const d = distance(player, offset(seg.a, seg.angle, t));
+          const d = distance(observer, offset(seg.a, seg.angle, t));
           return d < radius ? [{ path, dist: t + seg.start, d }] : [];
         }),
       )
@@ -253,7 +256,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
         : clamp(item.dist + (rand() - 0.5) * range * 2, 2, path.length - 2);
       const lateral = vehicle ? drivers.lane(path, dir) : dir * rand() * 0.32;
       const p = along(path, s, lateral),
-        d = distance(player, p);
+        d = distance(focus(), p);
       if (d < (initial ? 7 : 44) || d > (vehicle ? 122 : 89)) continue;
       if (vehicle) {
         if (
@@ -296,7 +299,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     }
   }
   function populate(initial) {
-    center = { x: player.x, z: player.z };
+    center = { x: focus().x, z: focus().z };
     localCars = nearby(drivers.traffic, 96);
     localWalks = nearby(footpaths, 73);
     if (initial) {
@@ -569,14 +572,15 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     return true;
   }
   function updateTraffic(dt, t, rain) {
-    if (distance(player, center) > 27) {
+    const observer = focus();
+    if (distance(observer, center) > 27) {
       populate(false);
       parkNearby();
     }
     for (const c of lotCars) if (active(c) && c !== player.car) driving.animate(c);
     cars.forEach((c) => {
       if (c === player.car) return;
-      if (!active(c) || distance(c, player) > 146) {
+      if (!active(c) || distance(c, c.parked ? player : observer) > 146) {
         if (!c.parked || distance(c, player) > 146) spawn(c, true, false);
         return;
       }
@@ -589,7 +593,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
       else spawn(c, true, false);
     });
     people.forEach((a) => {
-      if (!a.root.visible || distance(player, a.root.position) > 106) {
+      if (!a.root.visible || distance(observer, a.root.position) > 106) {
         spawn(a, false, false);
         return;
       }
@@ -616,9 +620,13 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
   function step(dt, t, input) {
     const { drive, turn, strafe, run, looking, look } = input;
     const car = player.car;
-    player.view += look * dt * 1.9;
-    if (!looking && (drive || strafe) && Math.abs(player.pitch) > 0.21) player.pitch *= Math.exp(-dt * 4);
-    if (car) {
+    if (!drone.active) {
+      player.view += look * dt * 1.9;
+      if (!looking && (drive || strafe) && Math.abs(player.pitch) > 0.21) player.pitch *= Math.exp(-dt * 4);
+    }
+    if (drone.active) {
+      player.speed = 0;
+    } else if (car) {
       const controls = fares.busy ? { ...input, drive: 0, turn: 0, brake: true } : input;
       driving.drive(player, dt, controls, (q, angle) => clearDrive(q, angle, t));
       placeCar(car, player, player.angle, true);
@@ -640,6 +648,13 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     hero.root.position.set(player.x, ground(player) + 0.01, player.z);
     hero.root.rotation.y = PI / 2 - player.angle;
     hero.animate(t, rain, player.walk, player.speed > 0.05);
+    if (drone.active) {
+      for (const { shoulder, elbow } of hero.limbs) {
+        shoulder.rotation.z = 0.52;
+        elbow.rotation.z = 1.42;
+      }
+      hero.face.rotation.z = -0.26;
+    }
     updateTraffic(dt, t, rain);
     occupants.step(dt, t, input);
     if (pursuit.wanted) {
@@ -659,9 +674,15 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
   // Just outside the windscreen, slightly to the right of centre. Match
   // each bonnet's height without changing the pedestrian or chase camera.
   const eyeHeight = { sport: 1.33, sedan: 1.38, suv: 1.47, taxi: 1.48 };
-  function follow(camera, first) {
+  function follow(camera, first, clock) {
+    if (drone.active) {
+      bodyVisible(true);
+      drone.follow(camera, clock);
+      if (!drone.docking) return;
+      first = false;
+    }
     const p = player;
-    let pitch = p.pitch;
+    let pitch = drone.docking ? 0 : p.pitch;
     const car = p.car;
     const bike = car?.type === 'scooter';
     if (occupants.follow(camera, first)) return;
@@ -698,7 +719,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     camera.rotation.set(pitch, -p.view, 0, 'YXZ');
   }
   return {
-    player, reset, step, enterExit, interaction, follow, scooters,
+    player, drone, reset, step, enterExit, interaction, follow, scooters,
     cars: curbside, people, displaced: occupants.drivers, fares, pursuit,
   };
 };

@@ -602,7 +602,7 @@ nav b {
   height: 19px;
   font-size: 11px;
 }
-@media (max-width: 1070px) {
+@media (max-width: 1150px) {
   #camera span {
     display: none;
   }
@@ -610,22 +610,26 @@ nav b {
     padding: 0;
   }
 }
+@media (max-width: 1080px) {
+  #share span { display: none; }
+  #share { padding: 0; }
+}
 @media (max-width: 950px) {
   header {
     padding: 6px 8px;
     gap: 5px;
   }
-  #map span,
-  #share span {
+  #map span, #drone span {
     display: none;
   }
-  #map,
-  #share {
+  #map, #drone {
     padding: 0;
   }
 }
+@media (max-width: 825px) {
+  h1 span { display: none; }
+}
 @media (max-width: 770px) {
-  h1 span,
   #full {
     display: none;
   }
@@ -1031,4 +1035,67 @@ nav b {
   #jumpHint {
     bottom: 0.5%;
   }
+}
+
+#flight, #flight-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#flight {
+  top: 14px;
+  left: 14px;
+  padding: 7px 8px 7px 12px;
+}
+#flight > i, #flight-controls button[aria-pressed='true'] {
+  color: var(--accent);
+}
+#flight > i svg {
+  width: 21px;
+  height: 21px;
+}
+#flight > span {
+  display: grid;
+  line-height: 1.25;
+  min-width: 56px;
+}
+#flight small {
+  color: var(--dim);
+  font-size: 11px;
+}
+#drone-home {
+  background: var(--accent);
+  color: var(--base);
+  gap: 5px;
+}
+#flight-controls {
+  right: 14px;
+  bottom: 14px;
+  padding: 5px;
+  gap: 4px;
+}
+#flight-controls button {
+  touch-action: none;
+  padding: 0 8px;
+  gap: 5px;
+}
+@media (max-width: 425px) {
+  header { gap: 2px; }
+  header > button, #sound { min-width: 27px; }
+  .clock { padding: 0 2px; }
+}
+@media (max-width: 357px) {
+  header { padding: 5px 2px; gap: 1px; }
+  header > button, #sound { min-width: 24px; }
+  #lang-switcher { width: 38px; }
+}
+@media (max-width: 570px) {
+  #flight { top: 9px; left: 9px; gap: 9px; }
+  #flight-controls { right: 9px; bottom: 10px; }
+  #flight-controls kbd { display: none; }
+}
+@media (pointer: coarse) {
+  #flight-controls { bottom: 72px; }
+  #flight-controls button { height: 43px; min-width: 43px; }
+  #flight-controls kbd { display: none; }
 }

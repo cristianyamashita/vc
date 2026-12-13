@@ -194,6 +194,7 @@ Tokyo.lens = (renderer, scene, camera, skyMap, lighting) => {
       haze.setSize(Math.ceil(w / 12), Math.ceil(h / 12));
       uniforms.pixel.value.set(1 / w, 1 / h);
     }
+    uniforms.clip.value.set(camera.near, camera.far);
     const m = camera.projectionMatrix.elements;
     uniforms.ray.value.set(1 / m[0], 1 / m[5]);
     renderer.setRenderTarget(frame);

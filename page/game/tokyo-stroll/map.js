@@ -364,6 +364,7 @@ Tokyo.map = (life, travel, stream) => {
     if (!nearPin || life.fares.target || life.pursuit.wanted)
       arrow(g, mx(player.x), my(player.z), 20, player.view);
     markers(g, (p) => [mx(p.x), my(p.z)], 28);
+    if (life.drone.active) arrow(g, mx(life.drone.x), my(life.drone.z), 22, life.drone.view);
     [...$('places').children].forEach((el, i) => el.classList.toggle('here', i === nearby));
   }
   const directory = Tokyo.directory(life, travel, parkingAt, drawPlan, sheet, plan, navigate);
@@ -473,7 +474,7 @@ Tokyo.map = (life, travel, stream) => {
   $('map').onclick = $('locator').onclick = $('goal').onclick = open;
   $('rank').onclick = () => travel(linked('taxi'));
   $('eats').onclick = () => travel(linked('eats'));
-  function location() {
+  function location(player) {
     if (distance(player, Tokyo.policeStation) < 32) return t('policeStation');
     const nearby = places.find((p) => distance(player, p) < 48);
     if (nearby) return t(nearby.key);
@@ -529,7 +530,9 @@ Tokyo.map = (life, travel, stream) => {
     ctx.textBaseline = 'alphabetic';
   }
   function draw() {
-    const { x, z, view } = player;
+    const flying = life.drone.active;
+    const focus = flying ? life.drone : player;
+    const { x, z, view } = focus;
     const job = life.fares.target;
     const request = job || destination || skytree;
     if (routed !== request || driving !== !!player.car) {
@@ -551,13 +554,15 @@ Tokyo.map = (life, travel, stream) => {
     m.save();
     m.translate(w / 2, h / 2);
     m.rotate(-view);
-    const zoom = player.car ? 1.52 : 2.46;
+    const zoom = flying ? 160 / (80 + focus.y) : player.car ? 1.52 : 2.46;
     m.scale(zoom, zoom);
     m.drawImage(sheet, -x - extent, -z - extent, width, 2 * extent);
     m.save();
     m.translate(-x, -z);
-    directions(m, x, z, Math.hypot(w, h) / (2 * zoom), zoom);
-    route(m, 8 / zoom);
+    if (!flying) {
+      directions(m, x, z, Math.hypot(w, h) / (2 * zoom), zoom);
+      route(m, 8 / zoom);
+    }
     m.restore();
     for (const car of life.cars)
       if (car !== player.car && car.g.visible) {
@@ -567,20 +572,24 @@ Tokyo.map = (life, travel, stream) => {
       }
     dot(m, tower.x - x, tower.z - z, 7, '#f7bc62');
     m.restore();
-    if (!job && !life.pursuit.wanted) shops(m, w, h, zoom);
+    if (!flying && !job && !life.pursuit.wanted) shops(m, w, h, zoom);
     arrow(m, w / 2, h / 2, 22, 0);
-    markers(
-      m,
-      (p) => {
-        const dx = (p.x - x) * zoom,
-          dz = (p.z - z) * zoom;
-        const u = dx * Math.cos(view) + dz * Math.sin(view),
-          v = dz * Math.cos(view) - dx * Math.sin(view);
-        const k = Math.max(1, Math.abs(u) / (w / 2 - 25), Math.abs(v) / (h / 2 - 60));
-        return [w / 2 + u / k, h / 2 + v / k];
-      },
-      21,
-    );
+    const project = (p) => {
+      const dx = (p.x - x) * zoom,
+        dz = (p.z - z) * zoom;
+      const u = dx * Math.cos(view) + dz * Math.sin(view),
+        v = dz * Math.cos(view) - dx * Math.sin(view);
+      const k = Math.max(1, Math.abs(u) / (w / 2 - 25), Math.abs(v) / (h / 2 - 60));
+      return [w / 2 + u / k, h / 2 + v / k];
+    };
+    if (flying && distance(focus, player) * zoom > 26) {
+      const [u, v] = project(player);
+      dot(m, u, v, 16, '#172733');
+      m.fillStyle = '#ffdc80';
+      m.textAlign = 'center';
+      m.font = 'bold 20px sans-serif';
+      m.fillText('H', u, v + 7);
+    } else if (!flying) markers(m, project, 21);
     m.save();
     m.translate(w - 34, 34);
     dot(m, 0, 0, 23, '#0b192adc');
@@ -596,7 +605,8 @@ Tokyo.map = (life, travel, stream) => {
     m.lineTo(5, -10);
     m.fill();
     m.restore();
-    $('location').textContent = location();
+    $('location').textContent = location(focus);
+    if (flying) return;
     // Use the car's heading, independent of the player's look direction.
     // Do not flag parking manoeuvres, sidewalks or the crossing itself.
     const start = driving && (guide?.points[0] || Tokyo.network.snap(player));
