@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Typing Speed</title>
+  <link rel="icon" href="../../assets/icons/ico/utils-typing-speed.ico" type="image/x-icon">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="i18n.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1><img src="../../assets/icons/svg/utils-typing-speed.svg" alt=""><span data-text="title"></span></h1>
+    <div class="modes" role="group" data-label="mode">
+      <button data-mode="line">
+        <svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></svg>
+        <span data-text="line"></span>
+      </button>
+      <button data-mode="recent">
+        <svg viewBox="0 0 24 24"><path d="M3 4v5h5M3 9a9 9 0 1 1 .7 8M12 7v5l3 2"/></svg>
+        <span data-text="recent"></span>
+      </button>
+      <button data-mode="total">
+        <svg viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>
+        <span data-text="total"></span>
+      </button>
+    </div>
+    <div class="tools">
+      <button id="help" data-label="help">?</button>
+      <select id="lang-switcher" data-label="language">
+        <option value="en">EN</option>
+        <option value="pt">PT</option>
+        <option value="ja">JA</option>
+      </select>
+      <button id="theme-switcher" data-label="theme">
+        <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+        <svg class="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <dl class="metrics">
+      <div class="speed">
+        <dt>
+          <svg class="dial" viewBox="0 0 80 68" aria-hidden="true">
+            <path class="track" d="M12.3 58a32 32 0 1 1 55.4 0"/>
+            <path id="arc" pathLength="600" stroke-dasharray="0 600" d="M12.3 58a32 32 0 1 1 55.4 0"/>
+            <path class="ticks" pathLength="120" d="M19.2 54a24 24 0 1 1 41.6 0"/>
+            <path id="needle" d="M37 42l3-20 3 20Z"/>
+            <circle cx="40" cy="42" r="4.5"/>
+          </svg>
+          <span data-text="minute"></span>
+        </dt>
+        <dd id="per-minute">0</dd>
+      </div>
+      <div>
+        <dt>
+          <svg viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>
+          <span data-text="second"></span>
+        </dt>
+        <dd id="per-second">0.00</dd>
+      </div>
+      <div>
+        <dt>
+          <svg viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="2"/><path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8"/></svg>
+          <span data-text="count"></span>
+        </dt>
+        <dd id="count">0</dd>
+      </div>
+      <div>
+        <dt>
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v4m6 2 2-2m-8 8 3-4"/></svg>
+          <span data-text="duration"></span>
+        </dt>
+        <dd id="duration">00:00.0</dd>
+      </div>
+    </dl>
+
+    <section class="editor" id="editor" data-mode="line">
+      <div class="toolbar">
+        <label for="text" data-text="text"></label>
+        <span id="current-line"></span>
+        <label id="window-size" hidden>
+          <span data-text="last"></span>
+          <input type="number" id="limit" min="2" step="1" inputmode="numeric" value="10" data-label="limit">
+          <span data-text="inputs"></span>
+        </label>
+        <label class="wrap">
+          <input type="checkbox" id="wrap" role="switch" checked>
+          <span data-text="wrap"></span>
+        </label>
+        <button id="clear" data-label="clear">
+          <svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
+          <span data-text="clear"></span>
+        </button>
+      </div>
+      <div class="columns stats">
+        <span data-text="count"></span>
+        <span data-text="shortMinute"></span>
+        <span data-text="shortSecond"></span>
+      </div>
+      <div class="surface">
+        <div id="rows"></div>
+        <textarea id="text" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="soft"></textarea>
+      </div>
+    </section>
+  </main>
+
+  <template id="line-template">
+    <div class="row">
+      <span class="number"></span>
+      <div class="measure" aria-hidden="true"></div>
+      <div class="stats"><span></span><span></span><span></span></div>
+    </div>
+  </template>
+
+  <dialog aria-labelledby="help-title">
+    <form method="dialog">
+      <h2 id="help-title" data-text="help"></h2>
+      <button data-label="close" autofocus>
+        <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
+      </button>
+    </form>
+    <p data-text="countHelp"></p>
+    <p data-text="rateHelp"></p>
+    <dl>
+      <dt data-text="line"></dt><dd data-text="lineHelp"></dd>
+      <dt data-text="recent"></dt><dd data-text="recentHelp"></dd>
+      <dt data-text="total"></dt><dd data-text="totalHelp"></dd>
+    </dl>
+    <p data-text="saveHelp"></p>
+  </dialog>
+</body>
+</html>

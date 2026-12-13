@@ -739,6 +739,7 @@
     "assets/icons/ico/utils-time_tools.ico",
     "assets/icons/ico/utils-timer.ico",
     "assets/icons/ico/utils-todo.ico",
+    "assets/icons/ico/utils-typing-speed.ico",
     "assets/icons/ico/utils-vector_editor.ico",
     "assets/icons/ico/utils-video_trimmer.ico",
     "assets/icons/ico/utils-wheel_picker.ico",
@@ -946,6 +947,7 @@
     "assets/icons/png/utils-time_tools.png",
     "assets/icons/png/utils-timer.png",
     "assets/icons/png/utils-todo.png",
+    "assets/icons/png/utils-typing-speed.png",
     "assets/icons/png/utils-vector_editor.png",
     "assets/icons/png/utils-video_trimmer.png",
     "assets/icons/png/utils-wheel_picker.png",
@@ -1153,6 +1155,7 @@
     "assets/icons/svg/utils-time_tools.svg",
     "assets/icons/svg/utils-timer.svg",
     "assets/icons/svg/utils-todo.svg",
+    "assets/icons/svg/utils-typing-speed.svg",
     "assets/icons/svg/utils-vector_editor.svg",
     "assets/icons/svg/utils-video_trimmer.svg",
     "assets/icons/svg/utils-wheel_picker.svg",
@@ -1677,6 +1680,9 @@
     "utils/smart-note/js/i18n.js",
     "utils/smart-note/js/markdown.js",
     "utils/smart-note/styles.css",
+    "utils/typing-speed/app.js",
+    "utils/typing-speed/i18n.js",
+    "utils/typing-speed/styles.css",
     "utils/wordpad.js"
   ],
   "pages": [
@@ -1871,6 +1877,7 @@
     "utils/time_tools.html",
     "utils/timer.html",
     "utils/todo.html",
+    "utils/typing-speed/index.html",
     "utils/vector_editor.html",
     "utils/video_trimmer.html",
     "utils/wheel_picker.html",
@@ -2087,6 +2094,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "3ed444bd9473"
+  "version": "2dfbf8c2fb63"
 };
 })(typeof self !== "undefined" ? self : window);

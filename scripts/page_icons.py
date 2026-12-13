@@ -657,6 +657,14 @@ ICONS: dict[str, list[Shape]] = {
         r(10, 6, 14, 20, rad=1, fill=None, stroke=WHITE, sw=1.8),
         pl([(14, 16), (17, 20), (22, 12)], sw=2),
     ],
+    "utils-typing-speed": [
+        # Keyboard with a pulse above the keys.
+        pl([(5, 9), (10, 9), (13, 4), (17, 12), (20, 7), (22, 9), (27, 9)], sw=2.3),
+        r(3, 14, 26, 13, rad=2.5),
+        *[r(x, 16.5, 2.6, 2.6, DARK, .5) for x in (6, 10.4, 14.8, 19.2, 23.6)],
+        r(6, 21.5, 2.6, 2.6, DARK, .5), r(10.4, 21.5, 11.4, 2.6, DARK, .5),
+        r(23.6, 21.5, 2.6, 2.6, DARK, .5),
+    ],
     "utils-mouse_tester": [
         r(9, 4, 14, 24, rad=7),
         l(16, 5, 16, 16, stroke=DARK, sw=1.5),

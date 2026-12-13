@@ -1268,6 +1268,30 @@ window.OSCatalog = (function () {
     }
   },
   {
+    "id": "utils-typing-speed",
+    "href": "utils/typing-speed/index.html",
+    "icon": "../assets/icons/svg/utils-typing-speed.svg",
+    "kind": "site",
+    "uninstallable": true,
+    "defaultInstalled": false,
+    "channel": "stable",
+    "tag": {
+      "en": "Text",
+      "pt": "Texto",
+      "ja": "テキスト"
+    },
+    "name": {
+      "en": "Typing Speed",
+      "pt": "Ritmo de digitação",
+      "ja": "タイピング速度"
+    },
+    "desc": {
+      "en": "Measure keystrokes per minute and per second for each line, the last few keystrokes or the whole session. Each paste counts once.",
+      "pt": "Meça as digitações por minuto e por segundo em cada linha, nas últimas digitações ou na sessão inteira. Cada colagem conta uma vez.",
+      "ja": "行ごと、直近の指定回数、または入力全体について、1分あたりと1秒あたりの入力回数を測定します。貼り付けは1回として数えます。"
+    }
+  },
+  {
     "id": "utils-mouse_tester",
     "href": "utils/mouse_tester.html",
     "icon": "../assets/icons/svg/utils-mouse_tester.svg",
