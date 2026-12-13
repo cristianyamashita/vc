@@ -162,7 +162,7 @@ try {
     });
   await hit();
   await page.waitForFunction(
-    () => life.pursuit.wanted && life.people[1].fatalHit && life.pursuit.patrols[0].g.visible,
+    () => life.pursuit.wanted && life.people[1].recovery && life.pursuit.patrols[0].g.visible,
   );
   const released = async () => {
     await page.waitForFunction(

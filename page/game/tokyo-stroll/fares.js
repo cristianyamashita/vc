@@ -192,8 +192,8 @@ Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended
     elapsed = wait = 0;
     rider.root.visible = key === 'pickup' || key === 'serve';
     if (rider.root.visible) {
-      rider.fatalHit = null;
-      rider.root.rotation.z = 0;
+      rider.recovery = null;
+      rider.animate(0, 2, 0, false);
     }
     if (player.car?.type === 'scooter') player.car.loaded.visible = key === 'serve';
     seat.removeFromParent();
@@ -323,18 +323,10 @@ Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended
   }
   function step(dt, t, rain) {
     // The waiting customer is a separate pedestrian, outside the street crowd.
-    if (rider.root.visible && (phase === 'pickup' || phase === 'serve' || rider.fatalHit)) {
-      if (hitPedestrian(rider, t)) {
-        if (target) {
-          set(null);
-          rider.root.visible = true;
-        }
-        return;
-      }
-    }
+    const recovering = (phase === 'pickup' || phase === 'serve') && hitPedestrian(rider, t);
     // Keep the passenger or food on board and the trip in the save, but
     // give the GPS to the pursuit and never pay while the player is wanted.
-    if (suspended()) {
+    if (suspended() || recovering) {
       marker.visible = false;
       wait = 0;
       return;

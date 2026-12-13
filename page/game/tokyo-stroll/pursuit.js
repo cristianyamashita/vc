@@ -124,7 +124,7 @@ Tokyo.pursuit = ({
   }
   function report() {
     setLevel(Math.min(3, wanted + 1));
-    UI.toast('fatality');
+    UI.toast('pedestrianHit');
   }
   function clear() {
     for (const car of patrols) car.g.visible = car.officer.root.visible = false;

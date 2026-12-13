@@ -5,6 +5,16 @@ const Tokyo = (() => {
   const { clamp, lerp, smoothstep } = T.MathUtils;
   const { sin, cos, PI, hypot } = Math;
   const tower = { x: 787.5, z: -784.4 };
+  // Inverse of the locally scaled Web Mercator projection in scripts/build_tokyo.py.
+  function coordinates({ x, z }) {
+    const origin = 35.703 * PI / 180;
+    const scale = 40075016 * cos(origin) / (2 * PI);
+    const north = Math.asinh(Math.tan(origin)) - z / scale;
+    return {
+      lat: Math.atan(Math.sinh(north)) * 180 / PI,
+      lon: 139.802 + x / scale * 180 / PI,
+    };
+  }
   const distance = (a, b) => hypot(b.x - a.x, b.z - a.z);
   const bearing = (a, b) => Math.atan2(b.x - a.x, a.z - b.z);
   const delta = (a, b) => Math.atan2(sin(b - a), cos(b - a));
@@ -336,6 +346,7 @@ const Tokyo = (() => {
     PI,
     hypot,
     tower,
+    coordinates,
     arena,
     distance,
     bearing,
