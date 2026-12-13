@@ -295,13 +295,27 @@ Tokyo.express = (() => {
   // Index the ramp footprint once. Clearance is relative to the street
   // below, which itself rises on the approaches to the canal bridges.
   const ramps = new Tokyo.Grid(12);
+  const decks = new Tokyo.Grid(12);
   for (const r of tracks) {
-    if (!r.ramp) continue;
     for (const seg of r.segs) {
-      const p = sample(r, seg.start + seg.len / 2);
-      const clearance = p.y - Tokyo.terrain.ground(p) - 0.65;
-      ramps.add({ r, seg, clearance }, Tokyo.bounds([seg.a, seg.b]), 5);
+      const bounds = Tokyo.bounds([seg.a, seg.b]);
+      let underside = deckY - 1.08;
+      if (r.ramp) {
+        const p = sample(r, seg.start + seg.len / 2);
+        const clearance = p.y - Tokyo.terrain.ground(p) - 0.65;
+        ramps.add({ r, seg, clearance }, bounds, 5);
+        // A crown may reach the downhill end of this sloping section.
+        underside = sample(r, r.entry ? seg.start : seg.start + seg.len).y - 0.65;
+      }
+      // Include the widest crowns beyond both guard rails in the lookup.
+      decks.add({ seg, half: r.half, underside }, bounds, r.half + 5);
     }
+  }
+  function intersectsDeck(p, radius, top) {
+    return decks.at(p).some(
+      ({ seg, half, underside }) =>
+        top >= underside && Tokyo.segmentDistance(p, seg.a, seg.b) <= half + radius,
+    );
   }
   function underRamp(p, height = 2.5, radius = 3.25) {
     return ramps.at(p).some(({ seg, clearance }) =>
@@ -550,6 +564,7 @@ Tokyo.express = (() => {
     label,
     entries,
     underRamp,
+    intersectsDeck,
     enter,
     pose,
     sample,
