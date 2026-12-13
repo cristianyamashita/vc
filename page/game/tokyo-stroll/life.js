@@ -34,6 +34,9 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
   const shade = new T.MeshBasicMaterial({ map: Mercer.maps.shade.color, transparent: true, depthWrite: false });
   const keys = ['shade', 'tint'];
   const mats = new Map(keys.map((key, i) => [Mercer.material(key), [shade, tinted][i]]));
+  // Mercer batches use 8-bit sRGB paint. Convert the 256 possible channel values
+  // once instead of running the transfer curve on every vertex of the fleet.
+  const linear = Float32Array.from({ length: 256 }, (_, i) => new T.Color(i * 0x010101).r);
   function convert(group, material) {
     for (const [k, { color }] of Object.entries(Mercer.maps)) {
       if (!k.startsWith('plate') && k !== 'cab') continue;
@@ -67,14 +70,14 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
         return;
       }
       if (!g.attributes.color) {
-        const a = g.attributes.paint,
-          rgb = [],
-          c = new T.Color();
+        const a = g.attributes.paint;
+        const rgb = new Float32Array(a.count * 3);
         for (let j = 0; j < a.count; j++) {
-          c.setRGB(a.getX(j), a.getY(j), a.getZ(j)).convertSRGBToLinear();
-          rgb.push(c.r, c.g, c.b);
+          rgb[j * 3] = linear[Math.round(a.getX(j) * 255)];
+          rgb[j * 3 + 1] = linear[Math.round(a.getY(j) * 255)];
+          rgb[j * 3 + 2] = linear[Math.round(a.getZ(j) * 255)];
         }
-        g.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
+        g.setAttribute('color', new T.BufferAttribute(rgb, 3));
         g.deleteAttribute('paint');
       }
       o.material = material;
@@ -82,7 +85,12 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     });
   }
   const person = Mercer.pedestrians([], true),
-    vehicle = Mercer.traffic(0, true),
+    vehicle = Mercer.traffic(0, true, {
+      wheel: Tokyo.roadWheel(false),
+      front: Tokyo.roadFront,
+      fastback: Tokyo.fastback,
+      fleet: Tokyo.roadFleet,
+    }),
     taxi = Tokyo.taxis();
   function makePerson(id, outfit, seated = false) {
     const actor = person(id, outfit, seated);

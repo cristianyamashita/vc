@@ -50,7 +50,8 @@ Tokyo.driving = (uniforms) => {
       reverse.box(tail, cab ? 0.826 : 0.566, z * s, 0.021, 0.043, 0.111, 0xffffff);
       const blink = new Batch();
       blink.box(tail, cab ? 0.77 : 0.666, (z + 0.072) * s, 0.032, 0.05, 0.092, 0xffffff);
-      blink.box(c.nose + 0.047, cab ? 0.677 : 0.636, 0.77 * s, 0.039, 0.051, 0.067, 0xffffff);
+      if (c.type === 'sport') blink.box(c.nose - 0.114, 0.633, 0.731 * s, 0.012, 0.023, 0.083, 0xffffff, -s * 0.49);
+      else blink.box(c.nose + 0.047, cab ? 0.677 : 0.636, 0.77 * s, 0.039, 0.051, 0.067, 0xffffff);
       c.indicators.push(lamp(blink, amber, s < 0 ? 'left indicator' : 'right indicator'));
     }
     c.stops = lamp(stop, red, 'brake lights');

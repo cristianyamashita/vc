@@ -66,39 +66,7 @@ Tokyo.taxis = () => {
   const axles = [-1.355, 1.345],
     radius = 0.322,
     arch = 0.367;
-  function hub() {
-    const b = new Batch();
-    const circle = (z, r, d, c, m = 0) => b.cylinder(0, 0, z, r, d, c, m, 1, 36, PI / 2);
-    circle(0, 0.309, 0.175, 0x101116);
-    for (const s of [-1, 1]) b.shape(new T.TorusGeometry(0.29, 0.032, 7, 36), 0, 0, s * 0.065, 1, 1, 1, 0x18191b);
-    for (let i = -2; i <= 2; i++) circle(i * 0.028, radius, 0.023, 0x202126);
-    circle(0.095, 0.251, 0.012, 0x17181d);
-    circle(0.104, 0.216, 0.012, nickel, chrome);
-    circle(0.111, 0.193, 0.008, 0x232731);
-    circle(0.116, 0.103, 0.017, nickel, chrome);
-    for (let i = 0; i < 18; i++) {
-      const a = (2 * PI * i) / 18;
-      b.box(
-        0.148 * Math.sin(a),
-        0.148 * Math.cos(a),
-        0.119,
-        0.025,
-        0.103,
-        0.019,
-        pearl,
-        chrome,
-        '',
-        null,
-        0,
-        0,
-        -a,
-      );
-      if (i % 3 === 0) b.ball(0.071 * Math.sin(a), 0.071 * Math.cos(a), 0.127, 0.012, 0.012, 0.008, steel);
-    }
-    circle(0.13, 0.048, 0.011, pearl, chrome);
-    return b.build(new T.Group());
-  }
-  const wheel = hub();
+  const wheel = Tokyo.roadWheel(true);
   function shell(b, driver) {
     // Small radii at the beltline catch the sky along the full side of the cab.
     const rows = [];
@@ -331,11 +299,14 @@ Tokyo.taxis = () => {
     // Slatted grille, square projector housings and wraparound rear clusters.
     b.box(2.212, 0.593, 0, 0.047, 0.331, 0.883, seal);
     b.box(2.217, 0.317, 0, 0.035, 0.121, 1.206, seal);
-    for (let i = 0; i < 7; i++) b.box(2.24, 0.485 + 0.037 * i, 0, 0.015, 0.012, 0.822, steel, chrome);
-    for (const y of [0.43, 0.752]) b.box(2.242, y, 0, 0.024, 0.027, 0.847, nickel, chrome);
-    b.ball(2.261, 0.698, 0, 0.022, 0.036, 0.059, pearl, chrome);
+    const trimPart = (name, x, y, z, tint) =>
+      b.shape(Tokyo.vehiclePart(name), x, y, z, 1, 1, 1, tint, chrome, '', 0, PI / 2);
+    trimPart('frame', 2.227, 0.59, 0, nickel);
+    for (let i = 0; i < 7; i++) trimPart('slat', 2.244, 0.477 + i * 0.04, 0, i === 6 ? pearl : nickel);
+    b.ball(2.253, 0.677, 0, 0.016, 0.048, 0.072, seal);
+    trimPart('crest', 2.27, 0.677, 0, pearl);
+    b.box(2.271, 0.677, 0, 0.009, 0.014, 0.092, nickel, chrome);
     for (const s of [-1, 1]) {
-      b.box(2.238, 0.59, 0.428 * s, 0.024, 0.332, 0.025, nickel, chrome);
       // The chrome bezel follows the corner into a dark reflector surround.
       b.ball(2.12, 0.678, 0.638 * s, 0.137, 0.128, 0.201, steel, chrome);
       b.box(2.205, 0.683, 0.595 * s, 0.04, 0.174, 0.328, seal);
@@ -408,12 +379,12 @@ Tokyo.taxis = () => {
         seal,
       );
       for (const z of [0.538, 0.674]) {
-        b.cylinder(2.249, 0.69, z * s, 0.069, 0.016, nickel, chrome, 1, 16, 0, PI / 2);
-        b.cylinder(2.262, 0.69, z * s, 0.048, 0.021, 0xfff6df, glow, 1, 16, 0, PI / 2);
+        trimPart('projector', 2.256, 0.69, z * s, pearl);
+        b.cylinder(2.252, 0.69, z * s, 0.043, 0.018, 0xfff6df, glow, 1, 20, 0, PI / 2);
       }
       b.box(2.238, 0.593, 0.606 * s, 0.017, 0.017, 0.36, pearl, chrome);
-      b.box(2.223, 0.318, 0.659 * s, 0.035, 0.109, 0.158, nickel, chrome);
-      b.box(2.246, 0.324, 0.659 * s, 0.018, 0.069, 0.106, 0xfff2d1, glow);
+      trimPart('fog', 2.241, 0.324, 0.659 * s, pearl);
+      b.box(2.241, 0.324, 0.659 * s, 0.013, 0.048, 0.107, 0xfff2d1, glow);
       b.ball(-2.153, 0.878, s * 0.721, 0.112, 0.19, 0.113, 0x861422, paint);
       b.ball(-2.084, 0.862, s * 0.791, 0.14, 0.147, 0.048, 0x9e0818, paint);
       b.tube(

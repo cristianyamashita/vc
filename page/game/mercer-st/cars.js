@@ -1,6 +1,6 @@
 // A car faces local +X. The wheel openings are part of the body mesh.
 // Glass is separate from the painted roof so the interior remains visible.
-Mercer.traffic = function (deckHeight, independent = false) {
+Mercer.traffic = function (deckHeight, independent = false, kit = {}) {
   const { T, Batch, paint, chrome, glow, PI, halo, street, uniforms, canvasMap, label } = Mercer;
   const { tokyo } = Mercer,
     driverSide = tokyo ? 0.382 : -0.382;
@@ -14,12 +14,12 @@ Mercer.traffic = function (deckHeight, independent = false) {
     arch = 0.395;
   const cars = [];
   // Cross-sections are listed counterclockwise as seen from the nose.
-  function coachwork(b, sections, color, mode, key = '', cap = true) {
+  function coachwork(b, sections, color, mode, key = '', cap = true, openFront = false) {
     const last = sections.length - 1,
       edges = sections[0].length;
     b.surface(edges, last, (_, __, i, j) => sections[j][i % edges], color, mode, key);
     if (!cap) return;
-    for (const j of [0, last]) {
+    for (const j of openFront ? [0] : [0, last]) {
       const ring = sections[j];
       const center = [ring[0][0], (ring[0][1] + ring[Math.floor(edges / 2)][1]) * 0.5, 0];
       b.surface(edges, 1, (_, __, i, k) => (k ? center : ring[i % edges]), color, mode, key, j === 0);
@@ -75,13 +75,14 @@ Mercer.traffic = function (deckHeight, independent = false) {
     rim(0.192, 0.027, 0.014, trim);
     return b.build(new T.Group());
   }
-  const masterWheel = wheel();
+  const masterWheel = kit.wheel || wheel();
   const taxiSign = label('taxi', 'TAXI', '#fff1c1', '#201b17', 'bold 96px Arial', 304);
   function vehicle(x, z, dir, color, id, type = 'sedan', upper = false) {
     const b = new Batch(),
       taxi = type === 'taxi',
       suv = type === 'suv',
       sport = type === 'sport';
+    const fastback = sport && kit.fastback;
     const roof = suv ? 1.694 : sport ? 1.373 : 1.478,
       belt = suv ? 1.046 : sport ? 0.91 : 0.96;
     const nose = suv ? 2.265 : 2.315,
@@ -131,8 +132,9 @@ Mercer.traffic = function (deckHeight, independent = false) {
         b.cylinder(axle, radius, s * 0.784, 0.38, 0.11, rubber, 0, 1, 32, PI / 2);
       }
     }
-    for (const u of [1.89, 1.98, nose - 0.24, nose - 0.154, nose - 0.072, nose - 0.021, nose]) section(u);
-    coachwork(b, sections, color, paint);
+    section(1.89);
+    if (!fastback) for (const u of [1.98, nose - 0.24, nose - 0.154, nose - 0.072, nose - 0.021, nose]) section(u);
+    coachwork(b, sections, color, paint, '', true, !!fastback);
     b.box(0, 0.258, 0, 4.23, 0.11, 1.47, rubber);
     // Curved windshields, narrow pillars and a floating rim of brightwork.
     const rear = suv ? -1.753 : sport ? -1.11 : -1.023;
@@ -149,9 +151,11 @@ Mercer.traffic = function (deckHeight, independent = false) {
       [-0.53, roof - 0.015, 0.699],
       [roofEnd, roof - 0.036, 0.718],
       [topFront, roof - 0.087, 0.721],
-      [0.751, belt + 0.226, 0.771],
-      [foot, belt + 0.033, 0.812],
     ];
+    // One continuous rake from the roof header to the cowl. The other
+    // models retain the taller, two-slope cabin of the original car.
+    if (!fastback) profile.push([0.751, belt + 0.226, 0.771]);
+    profile.push([foot, belt + 0.033, 0.812]);
     const cabin = profile.map(([u, h, w]) => [
       [u, belt - 0.039, -0.845],
       [u, belt + 0.004, -0.845],
@@ -183,8 +187,9 @@ Mercer.traffic = function (deckHeight, independent = false) {
     b.box((start + foot) / 2, belt + 0.012, 0, foot - start, 0.037, 1.644, cockpit);
     b.box(0.76, belt + 0.025, 0, 0.48, 0.079, 1.51, cockpit);
     b.box(start + 0.22, belt + 0.03, 0, 0.42, 0.046, 1.46, cockpit);
-    b.box(0.47, roof - 0.105, 0, 0.04, 0.075, 0.266, trim);
-    b.bar([0.44, roof - 0.1, 0], [0.341, roof - 0.01, 0], 0.012, trim);
+    const mirror = fastback ? 0.246 : 0.47;
+    b.box(mirror, roof - 0.105, 0, 0.04, 0.075, 0.266, trim);
+    b.bar([mirror - 0.03, roof - 0.1, 0], [mirror - 0.129, roof - 0.01, 0], 0.012, trim);
     b.shape(new T.TorusGeometry(0.144, 0.018, 6, 20), 0.444, belt + 0.109, driverSide, 1, 1, 1, trim, 0, '', 0, 1.18);
     for (const s of [-1, 1]) {
       for (const back of [-1.053, -0.291]) {
@@ -194,9 +199,16 @@ Mercer.traffic = function (deckHeight, independent = false) {
       const arc = profile.map(([u, h, w]) => [u, h - 0.007, s * (w + 0.007)]);
       b.tube(arc, 0.025, trim);
       b.tube(arc.slice(0, 3), suv ? 0.063 : 0.058, color, paint);
-      b.tube(arc.slice(6), 0.04, color, paint);
-      b.tube(arc.slice(2, 7), 0.022, silver, chrome);
-      b.bar([-0.46, belt, s * 0.844], [-0.54, roof - 0.016, s * 0.705], 0.047, trim);
+      if (fastback) {
+        b.bar(arc[6], arc[7], 0.034, color, paint, 12);
+        const seal = ([x, y, z]) => [x, y - 0.004, z - s * 0.035];
+        b.bar(seal(arc[6]), seal(arc[7]), 0.016, trim);
+        b.tube(arc.slice(2, 7), 0.028, color, paint);
+      } else {
+        b.tube(arc.slice(6), 0.04, color, paint);
+        b.tube(arc.slice(2, 7), 0.022, silver, chrome);
+      }
+      b.bar([-0.46, belt, s * 0.844], [-0.54, roof - (fastback ? 0.04 : 0.016), s * 0.705], 0.047, trim);
       b.bar([start, belt + 0.01, 0.85 * s], [foot, belt + 0.01, 0.85 * s], 0.021, trim);
       b.bar([start, belt + 0.02, 0.863 * s], [foot, belt + 0.02, 0.863 * s], 0.009, silver, chrome);
       if (suv) {
@@ -271,38 +283,46 @@ Mercer.traffic = function (deckHeight, independent = false) {
       driver.bar([0.018, belt + 0.082, driverSide + 0.141 * s], [0.421, belt + 0.139, driverSide + 0.103 * s], 0.041, 0x394961);
     }
     // Fascias, reflectors, inset projectors and trim.
-    b.box(nose + 0.008, 0.546, 0, 0.037, 0.244, 0.824, trim);
-    b.box(nose + 0.022, 0.318, 0, 0.036, 0.097, 1.163, rubber);
-    for (let j = 0; j < 7; j++) b.box(nose + 0.034, 0.451 + j * 0.032, 0, 0.019, 0.012, 0.797, satin, chrome);
-    b.ball(nose + 0.053, 0.64, 0, 0.021, 0.037, 0.063, silver, chrome);
-    b.box(nose + 0.036, 0.402, 0, 0.032, 0.025, 1.45, silver, chrome);
+    if (fastback) fastback(b, sections[sections.length - 1], nose, color);
+    else if (kit.front) kit.front(b, nose, type, color);
+    else {
+      b.box(nose + 0.008, 0.546, 0, 0.037, 0.244, 0.824, trim);
+      b.box(nose + 0.022, 0.318, 0, 0.036, 0.097, 1.163, rubber);
+      for (let j = 0; j < 7; j++) b.box(nose + 0.034, 0.451 + j * 0.032, 0, 0.019, 0.012, 0.797, satin, chrome);
+      b.ball(nose + 0.053, 0.64, 0, 0.021, 0.037, 0.063, silver, chrome);
+      b.box(nose + 0.036, 0.402, 0, 0.032, 0.025, 1.45, silver, chrome);
+    }
     b.box(tail - 0.015, 0.347, 0, 0.035, 0.083, 1.444, trim);
     b.box(tail - 0.034, 0.411, 0, 0.026, 0.022, 1.489, silver, chrome);
     b.box(tail - 0.022, 0.671, 0, 0.027, 0.025, 0.929, silver, chrome);
     b.ball(tail - 0.029, 0.75, 0, 0.021, 0.034, 0.067, silver, chrome);
+    const plateKey = plate(id);
+    const plateX = nose + (fastback ? 0.022 : 0.042);
     for (const s of [-1, 1]) {
-      b.box(s === 1 ? nose + 0.042 : tail - 0.035, s === 1 ? 0.433 : 0.561, 0, 0.022, 0.156, 0.335, trim);
+      b.box(s === 1 ? plateX : tail - 0.035, s === 1 ? 0.433 : 0.561, 0, 0.022, 0.156, 0.335, trim);
       b.face(
-        s === 1 ? nose + 0.057 : tail - 0.05,
+        s === 1 ? plateX + 0.015 : tail - 0.05,
         s === 1 ? 0.433 : 0.561,
         0,
         0.313,
         0.135,
-        plate(id),
+        plateKey,
         0xc8bdba,
         glow,
         0,
         (s * PI) / 2,
       );
-      b.ball(nose - 0.038, 0.638, 0.625 * s, 0.095, 0.127, 0.224, satin, chrome);
-      b.ball(nose - 0.017, 0.641, 0.625 * s, 0.087, 0.105, 0.213, 0x28212a);
-      for (const dz of [0.532, 0.68]) {
-        b.cylinder(nose + 0.056, 0.641, dz * s, 0.069, 0.04, silver, chrome, 1, 16, 0, PI / 2);
-        b.cylinder(nose + 0.08, 0.641, dz * s, 0.047, 0.017, 0xfff7e0, glow, 1, 16, 0, PI / 2);
+      if (!kit.front && !fastback) {
+        b.ball(nose - 0.038, 0.638, 0.625 * s, 0.095, 0.127, 0.224, satin, chrome);
+        b.ball(nose - 0.017, 0.641, 0.625 * s, 0.087, 0.105, 0.213, 0x28212a);
+        for (const dz of [0.532, 0.68]) {
+          b.cylinder(nose + 0.056, 0.641, dz * s, 0.069, 0.04, silver, chrome, 1, 16, 0, PI / 2);
+          b.cylinder(nose + 0.08, 0.641, dz * s, 0.047, 0.017, 0xfff7e0, glow, 1, 16, 0, PI / 2);
+        }
+        b.ball(nose - 0.018, 0.633, 0.822 * s, 0.043, 0.037, 0.034, 0xff9b38, glow);
+        b.box(nose + 0.033, 0.34, s * 0.661, 0.021, 0.081, 0.164, trim);
+        b.box(nose + 0.045, 0.351, s * 0.661, 0.013, 0.028, 0.091, 0xfff0d6, glow);
       }
-      b.ball(nose - 0.018, 0.633, 0.822 * s, 0.043, 0.037, 0.034, 0xff9b38, glow);
-      b.box(nose + 0.033, 0.34, s * 0.661, 0.021, 0.081, 0.164, trim);
-      b.box(nose + 0.045, 0.351, s * 0.661, 0.013, 0.028, 0.091, 0xfff0d6, glow);
       b.ball(tail + 0.029, 0.663, s * 0.621, 0.093, 0.122, 0.235, 0x711a24, paint);
       for (const y of [0.626, 0.692]) {
         b.tube(
@@ -337,7 +357,8 @@ Mercer.traffic = function (deckHeight, independent = false) {
         g.add(w);
         wheels.push(w);
       }
-      halo(g, nose + 0.11, 0.638, s * 0.611, 0.89, 0xffedc1, 0.52);
+      if (fastback) halo(g, nose - 0.02, 0.641, s * 0.599, 0.57, 0xe3f7ff, 0.45);
+      else halo(g, nose + 0.11, 0.638, s * 0.611, 0.89, 0xffedc1, 0.52);
       halo(g, tail - 0.09, 0.674, s * 0.596, 0.8, 0xff170a, 0.52);
     }
     const bottom = new Batch();
@@ -347,11 +368,15 @@ Mercer.traffic = function (deckHeight, independent = false) {
     const car = { g, x, dir, wheels, nose, upper };
     if (independent) {
       car.driver = driver.build(g);
+      car.plate = Mercer.material(plateKey);
       return car;
     }
     cars.push(car);
   }
-  if (independent) return (color, plate, type) => vehicle(0, 0, 1, color, plate, type);
+  if (independent) {
+    const make = (color, id, type) => vehicle(0, 0, 1, color, id, type);
+    return kit.fleet ? kit.fleet(make, plate) : make;
+  }
   if (tokyo) {
     vehicle(-16, 4.55, 1, 0xecefe9, 'な 31-25', 'suv');
     vehicle(-1.26, 4.55, 1, 0x265994, 'わ 82-07');
