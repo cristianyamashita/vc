@@ -15,7 +15,7 @@ try {
     });
   });
   const ready = () => page.waitForSelector('#loading[hidden]', { state: 'attached', timeout: 20000 });
-  const action = () => page.keyboard.press('e');
+  const action = () => page.keyboard.press('f');
   async function empty(id) {
     assert(
       await page.evaluate((id) => {

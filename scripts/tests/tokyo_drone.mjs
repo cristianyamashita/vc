@@ -77,11 +77,11 @@ try {
   await key('b');
   await key('Home');
   await land();
-  await key('e');
+  await key('f');
   await page.waitForFunction(() => !!life.player.car);
   await key('b');
   assert.equal(await page.evaluate(() => f.active), false);
-  await key('e');
+  await key('f');
   const parked = await pilot();
   await key('b');
   await fly('Space', () => f.y > 5);

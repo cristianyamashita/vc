@@ -1370,6 +1370,7 @@
     "game/tokyo-stroll/occupants.js",
     "game/tokyo-stroll/olinas.js",
     "game/tokyo-stroll/peko.js",
+    "game/tokyo-stroll/pilot.js",
     "game/tokyo-stroll/pursuit.js",
     "game/tokyo-stroll/rail.js",
     "game/tokyo-stroll/regions.js",
@@ -2096,6 +2097,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "7cdcc03668dc"
+  "version": "316ed46403f4"
 };
 })(typeof self !== "undefined" ? self : window);

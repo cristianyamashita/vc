@@ -25,7 +25,7 @@ const delivery = () =>
 try {
   await page.goto(base + '/game/tokyo-stroll/index.html#towerView');
   await ready();
-  await key('e');
+  await key('f');
   await delivery();
   const job = await trip();
   assert.equal(job.key, 'deliver');
@@ -60,14 +60,26 @@ try {
     }),
   );
 
+  // A detour in an ordinary stolen car uses GPS only and keeps the offer.
+  await key('m');
+  await page.check('#trace');
+  await page.click('#places button:nth-child(7)');
+  await page.waitForFunction(() => document.querySelector('#goal span').textContent === 'Tokyo Skytree');
+  assert(await page.isHidden('#pilot'));
+  assert.deepEqual(await trip(), job);
+  await key('m');
+  await page.click('#auto-job');
+  await delivery();
+  assert.deepEqual(await trip(), job);
+
   // Getting out, saving on foot, and switching back to the car must neither
   // pay the player nor generate a different quote.
-  await key('e');
+  await key('f');
   assert(await page.isHidden('#reward'));
   assert.equal(await balance(), -1000);
   await page.reload();
   await ready();
-  await key('e');
+  await key('f');
   await delivery();
   assert.deepEqual(await trip(), job);
   await page.reload();
@@ -116,9 +128,9 @@ try {
   assert.equal(await balance(), job.fare - 1000);
 
   // The delivery GPS remains active during a pursuit. Handing the car over
-  // with E as soon as it stops does not clear the wanted level.
+  // with F as soon as it stops does not clear the wanted level.
   await key('r');
-  await key('e');
+  await key('f');
   await delivery();
   const next = await trip();
   await page.evaluate(() => life.pursuit.report());

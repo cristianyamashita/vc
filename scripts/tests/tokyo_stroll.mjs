@@ -150,7 +150,7 @@ try {
       ),
     );
   }
-  await key('e');
+  await key('f');
   await page.waitForSelector('#speed:visible');
   await page.keyboard.down('w');
   await page.waitForFunction(() => Number(document.querySelector('#speed b').textContent) > 12);
@@ -174,7 +174,7 @@ try {
     return [0, 1, 2].map((c) => data.filter((_, i) => i % 4 === c).sort()[480]);
   });
   assert(bonnet[0] > Math.max(bonnet[1], bonnet[2]) + 20, 'Red bonnet visible after reload');
-  await key('e');
+  await key('f');
   await page.waitForSelector('#speed', { state: 'hidden' });
   for (const weather of ['rain', 'heavy', 'snowing', 'clear']) {
     await page.selectOption('#weather', weather);
@@ -331,9 +331,9 @@ try {
     }
     if (i >= 9) continue; // Park and museum parking is on a perimeter road.
     if (i === 6) assert.equal(await page.textContent('#goal b'), 'Chegou');
-    await key('e');
+    await key('f');
     await page.waitForSelector('#speed:visible');
-    await key('e');
+    await key('f');
     await page.waitForSelector('#speed', { state: 'hidden' });
   }
   // Screen/world transforms include the extension to the east. A river
@@ -498,9 +498,9 @@ try {
     const p = Mercer.street.children.find((o) => o.name === 'pedestrian').position;
     return Math.hypot(p.x + 841, p.z - 806) < 17 && !Tokyo.blocked(p) && Tokyo.floor(p) > 0;
   });
-  await key('e');
+  await key('f');
   await page.waitForSelector('#speed:visible');
-  await key('e');
+  await key('f');
   await page.waitForSelector('#speed', { state: 'hidden' });
   // Sample the whole suggested route, including both sides of every crossing.
   const metres = await page.evaluate(() => {
@@ -646,7 +646,7 @@ try {
   assert(
     (await page.evaluate(() => Mercer.street.children.filter((o) => o.userData.taxi && o.visible).length)) >= 2,
   );
-  await key('e');
+  await key('f');
   await page.waitForSelector('#speed:visible');
   const cabLight = (name) =>
     page.waitForFunction(
@@ -678,7 +678,7 @@ try {
   await page.evaluate(() => (location.hash = 'towerView'));
   await page.waitForFunction(() => document.querySelector('#location').textContent === 'Tower View-dōri');
   const walking = await page.textContent('#goal b');
-  await key('e');
+  await key('f');
   await page.waitForSelector('#speed:visible');
   assert.notEqual(await page.textContent('#goal b'), walking);
   const directions = await page.evaluate(() => {
@@ -794,7 +794,7 @@ try {
   // view in the same tab after changing both location and camera mode.
   await key('r');
   await page.waitForSelector('#action:visible');
-  await key('e');
+  await key('f');
   await page.waitForSelector('#speed:visible');
   await key('c');
   await page.mouse.move(450, 310);

@@ -308,13 +308,13 @@ Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended
     UI.toast('delivered', yen(fare) + ' · ' + label + ' ' + yen(Math.abs(balance)));
     return true;
   }
-  function step(dt, t, rain) {
+  function step(dt, t, rain, detour = false) {
     // The waiting customer is a separate pedestrian, outside the street crowd.
     const recovering = (phase === 'pickup' || phase === 'serve') && hitPedestrian(rider, t);
     const serverDown = waiter?.actor.root.visible && hitPedestrian(waiter.actor, t);
     // Keep the passenger or food on board and the trip in the save, but
     // give the GPS to the pursuit and never pay while the player is wanted.
-    if (suspended() || recovering || serverDown) {
+    if (detour || suspended() || recovering || serverDown) {
       marker.visible = false;
       wait = 0;
       return;

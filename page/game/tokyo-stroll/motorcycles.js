@@ -1,12 +1,13 @@
 // Gameplay values. Speed in m/s and strength relative to the basic scooter.
 Tokyo.bikes = [
-  { id: 'stock', price: 0, speed: 16.5, torque: 5.1, strength: 1, pitch: 1, color: 0xf6f2e6 },
+  { id: 'stock', price: 0, speed: 16.5, torque: 5.1, brake: 17, strength: 1, pitch: 1, color: 0xf6f2e6 },
   {
     id: 'xtx',
     name: 'Yamaha XTX',
     price: 12000,
     speed: 21,
     torque: 6.4,
+    brake: 19,
     strength: 1.4,
     pitch: 0.86,
     color: 0x1557e5,
@@ -17,6 +18,7 @@ Tokyo.bikes = [
     price: 22000,
     speed: 25,
     torque: 7.3,
+    brake: 21,
     strength: 1.8,
     pitch: 0.53,
     color: 0xf16a16,
@@ -27,6 +29,7 @@ Tokyo.bikes = [
     price: 35000,
     speed: 30,
     torque: 8.8,
+    brake: 24,
     strength: 2.3,
     pitch: 1.12,
     color: 0x71d416,
@@ -37,6 +40,7 @@ Tokyo.bikes = [
     price: 50000,
     speed: 35,
     torque: 10,
+    brake: 27,
     strength: 3,
     pitch: 0.94,
     color: 0xee2026,

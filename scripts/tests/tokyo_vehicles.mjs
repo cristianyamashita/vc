@@ -63,7 +63,7 @@ async function measure(base) {
       return { readyMs, frameMs, lifeMs, bytes, meshes };
     });
     assert.deepEqual(errors, []);
-    assert.deepEqual(Object.keys(result.meshes).sort(), ['scooter', 'sedan', 'sport', 'suv', 'taxi']);
+    assert.deepEqual(Object.keys(result.meshes).sort(), ['scooter', 'sedan', 'sport', 'suv', 'taxi', 'tesla']);
     return result;
   } finally {
     await page.close();
