@@ -23,7 +23,7 @@ const UI = (() => {
       enterRamp: 'Enter',
       exitRamp: 'Exit',
       stayRamp: 'Skip',
-      trafficHelp: 'Stop at the red triangles. In the map, Expressways takes your current vehicle or a sports car to a ramp. Press X at a green entrance or to select the next exit. At the map edge you exit automatically. On a Tesla, Hacked Bad Boy skips lights and stop signs and uses fast mode.',
+      trafficHelp: 'Stop at the red triangles. In the map, Expressways takes your current vehicle or a sports car to a ramp. Drive up a ramp to enter automatically. Press X at the green entrance to align your vehicle or on the expressway to select the next exit. At the map edge you exit automatically. On a Tesla, Hacked Bad Boy skips lights and stop signs and uses fast mode.',
       slow: 'Slow',
       fast: 'Fast',
       driveMode: 'Slow / fast',
@@ -213,7 +213,7 @@ const UI = (() => {
       visit: 'Go to this street',
       pinOnly: 'Map only',
       source:
-        'Roads and businesses come from OpenStreetMap. Buildings and some sidewalks use data adapted from PLATEAU. Some stores follow their published hours. Listings and hours may change. Façades, sidewalks, traffic and landmarks are approximate. The expressway is scenery.',
+        'Roads and businesses come from OpenStreetMap. Buildings and some sidewalks use data adapted from PLATEAU. Some stores follow their published hours. Listings and hours may change. Façades, sidewalks, traffic and landmarks are approximate.',
       lookup:
         'Tap a storefront to see it on the map. Zoom or drag the map and tap anywhere to jump to the nearest free spot. Choose Route to walk or drive there. Search by name or area. Some shops appear only on the map. Interiors are illustrative and cannot be entered.',
       towerView: 'Tower View-dōri',
@@ -255,7 +255,7 @@ const UI = (() => {
       enterRamp: 'Entrar',
       exitRamp: 'Saída',
       stayRamp: 'Pular saída',
-      trafficHelp: 'Pare nos triângulos vermelhos. No mapa, Expressas leva seu veículo ou um esportivo até uma rampa. Use X na entrada verde ou para escolher a próxima saída. No limite do mapa, a saída é automática. No Tesla, Hacked Bad Boy ativa o modo rápido e ignora os semáforos e as placas de parada.',
+      trafficHelp: 'Pare nos triângulos vermelhos. No mapa, Expressas leva seu veículo ou um esportivo até uma rampa. Suba a rampa para entrar automaticamente. Use X na entrada verde para alinhar o veículo ou na expressa para escolher a próxima saída. No limite do mapa, a saída é automática. No Tesla, Hacked Bad Boy ativa o modo rápido e ignora os semáforos e as placas de parada.',
       slow: 'Lento',
       fast: 'Rápido',
       driveMode: 'Lento / rápido',
@@ -445,7 +445,7 @@ const UI = (() => {
       visit: 'Ir até a rua',
       pinOnly: 'Só no mapa',
       source:
-        'Ruas e comércios vêm do OpenStreetMap. Os prédios e parte das calçadas usam dados adaptados do PLATEAU. Algumas vitrines seguem os horários publicados pelas lojas. Lojas e horários podem mudar. Fachadas, calçadas, trânsito e monumentos são aproximações. A via expressa faz parte da paisagem.',
+        'Ruas e comércios vêm do OpenStreetMap. Os prédios e parte das calçadas usam dados adaptados do PLATEAU. Algumas vitrines seguem os horários publicados pelas lojas. Lojas e horários podem mudar. Fachadas, calçadas, trânsito e monumentos são aproximações.',
       lookup:
         'Toque em uma vitrine para ver a loja no mapa. Amplie ou arraste o mapa e toque em qualquer lugar para saltar ao ponto livre mais próximo. Use Traçar rota para ir a pé ou de carro. Busque por nome ou bairro. Algumas lojas aparecem só no mapa. Os interiores são ilustrativos e não permitem entrada.',
       towerView: 'Tower View-dōri',
@@ -487,7 +487,7 @@ const UI = (() => {
       enterRamp: '入口',
       exitRamp: '出口',
       stayRamp: '通過',
-      trafficHelp: '赤い三角の標識で一時停止します。地図の「高速道路」で今の車かスポーツカーでランプへ移動します。緑の入口でXを押すと進入し、走行中はXで次の出口を選べます。マップの端では自動で降ります。TeslaのHacked Bad Boyでは信号と一時停止を無視し、高速モードで走ります。',
+      trafficHelp: '赤い三角の標識で一時停止します。地図の「高速道路」で今の車かスポーツカーでランプへ移動します。ランプを上ると自動で高速道路に入ります。緑の入口でXを押すと車の向きが揃い、高速道路ではXで次の出口を選べます。マップの端では自動で降ります。TeslaのHacked Bad Boyでは信号と一時停止を無視し、高速モードで走ります。',
       slow: '低速',
       fast: '高速',
       driveMode: '低速 / 高速',
@@ -677,7 +677,7 @@ const UI = (() => {
       visit: '近くの通りへ移動',
       pinOnly: '地図のみ',
       source:
-        '道路と店舗の情報は OpenStreetMap を使用し、建物と歩道の一部は PLATEAU のデータをもとに作成しています。一部の店舗は公表された営業時間に合わせて消灯します。店舗情報や営業時間は実際と異なる場合があります。外観、歩道、交通、名所は実際と異なる場合があります。首都高速は背景です。',
+        '道路と店舗の情報は OpenStreetMap を使用し、建物と歩道の一部は PLATEAU のデータをもとに作成しています。一部の店舗は公表された営業時間に合わせて消灯します。店舗情報や営業時間は実際と異なる場合があります。外観、歩道、交通、名所は実際と異なる場合があります。',
       lookup:
         '店先をタップすると地図でお店を確認できます。地図を拡大・ドラッグして、好きな地点をタップすると、近くの歩ける場所へ移動します。徒歩や車で向かう場合は「ルート」を使います。店名や町名で検索できます。一部の店舗は地図のみに表示されます。店内はイメージで、入店はできません。',
       towerView: 'タワービュー通り',

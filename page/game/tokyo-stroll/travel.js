@@ -138,8 +138,12 @@ Tokyo.position = (() => {
   function restore(state, { cars }, stream) {
     const { view, pitch, firstPerson, driving, vehicle } = state;
     if (state.express) {
-      const q = Tokyo.express.restore(state.express);
-      if (!q || !driving || !vehicle || !cars[vehicle.id] || Tokyo.distance(state, q) > 0.5) return;
+      const q = Tokyo.express.restore(state.express, state);
+      if (!q || !driving || !vehicle || !cars[vehicle.id]) return;
+      if (Tokyo.distance(state, q) > 0.5) {
+        Object.assign(state, q);
+        Object.assign(vehicle, q);
+      }
       state.express = vehicle.express = q.express;
     }
     const valid = (p) =>
@@ -163,6 +167,11 @@ Tokyo.position = (() => {
       if (typeof vehicle.hasDriver === 'boolean') place.vehicle.hasDriver = vehicle.hasDriver;
       place.trip = state.trip;
       place.driving = driving === true;
+      if (place.driving && !place.express && !place.upper) {
+        // Older versions saved cars on the street surface inside the ramp.
+        Tokyo.express.enter(place, place.angle, cars[vehicle.id].type === 'scooter');
+        if (place.express) Object.assign(place.vehicle, pose(place));
+      }
     }
     if (!place.driving && !Tokyo.walkable(place)) {
       const nearby = Tokyo.landing(place, view);

@@ -87,7 +87,7 @@ try {
   });
   await key('m');
   await page.click('#motorways');
-  assert.equal(await page.locator('#ramps button').count(), 7);
+  assert.equal(await page.locator('#ramps button').count(), 8);
   await page.locator('#ramps button').nth(3).click();
   await ready();
   await page.waitForFunction(() => life.player.express && life.player.car.type === 'tesla');
@@ -162,6 +162,59 @@ try {
       results.push([entry.id, exit.id]);
     }
     return results;
+  });
+  // Start on the street with a normal car. No ramp flag, map, X or pilot.
+  await page.evaluate(() => {
+    const { express, distance } = Tokyo;
+    function driveIn(entry, start, id) {
+      const { x, z, angle } = start;
+      life.reset({ x, z, angle, driving: true, vehicle: { x, z, angle, id } });
+      const p = life.player;
+      if (p.express) throw Error('Expected surface start');
+      const controls = { drive: 1, turn: 0, look: 0, strafe: 0 };
+      for (let i = 1; i <= 1800; i++) {
+        life.step(1 / 30, i / 30, controls);
+        const e = p.express;
+        if (!e) {
+          if (i > 90) throw Error('Missed ramp ' + entry.id);
+          continue;
+        }
+        if (e.id === entry.road.id && p.car.g.position.y > 11 && !p.car.damage) return;
+        if (e.id !== entry.id || distance(p, start) > 5 && i === 1) throw Error('Incorrect ramp transition');
+        const deck = express.sample(entry, e.s, e.side);
+        if (Math.abs(p.car.g.position.y - deck.y) > 0.05) throw Error('Car below ramp ' + entry.id);
+        if (life.people.some((a) => a.root.visible && express.underRamp(a.root.position)))
+          throw Error('Pedestrian in ramp');
+      }
+      throw Error('Could not merge from ramp ' + entry.id);
+    }
+    for (const entry of express.entries) {
+      driveIn(entry, express.sample(entry, -3, 0.35), 2);
+      const q = express.sample(entry, 1);
+      express.enter(q, q.angle + Math.PI, false);
+      if (q.express) throw Error('Captured opposing driver');
+      express.enter(q, q.angle + Math.PI / 2, false);
+      if (q.express) throw Error('Captured crossing driver');
+      const below = express.sample(entry, entry.length * 0.8);
+      express.enter(below, below.angle, false);
+      if (below.express) throw Error('Captured street below elevated road');
+    }
+    const canal = express.entries.find((r) => r.name === '向島南');
+    const old = Tokyo.position.fromLink('-7,-947,-1.7,0,0,0,2,-1.7', life, () => {});
+    if (old?.express?.id !== canal.id || old.vehicle.express.s < 35) throw Error('Lost submerged car');
+    const exit = Tokyo.position.fromLink('18.6,-928.8,-2.8,0,0,0,2,-2.8,13,261,0,0', life, () => {});
+    if (exit?.express?.id !== 13 || distance(exit, express.tracks[13].mouth) > 3) throw Error('Lost old exit');
+    driveIn(canal, { x: -7, z: -947, angle: -1.7 }, 2);
+    driveIn(canal, express.sample(canal, -3), life.cars.indexOf(life.scooters[0]));
+    for (let s = 0; s < canal.length; s++) {
+      const p = express.sample(canal, s);
+      for (const r of express.tracks) {
+        if (r === canal || r === canal.road) continue;
+        const other = express.sample(r, express.nearest(r, p));
+        if (distance(p, other) < r.half + 1 && Math.abs(other.y - p.y) < 4)
+          throw Error('Insufficient ramp clearance at ' + s);
+      }
+    }
   });
   assert.deepEqual(issues, []);
   console.log('PASS stops, traffic, Tesla modes, map, reload, elevated traffic and ramps.', { stops, routes });

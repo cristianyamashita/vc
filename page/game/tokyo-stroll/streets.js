@@ -22,6 +22,9 @@ Tokyo.streets = (scene, light) => {
   const tileSize = 84,
     cells = new Map();
   function put(p, key, data) {
+    if (key === 'trees' && Tokyo.express.underRamp(p, 6 * data.size, 4.8)) return;
+    if (key === 'poles' && Tokyo.express.underRamp(p, 8, 4)) return;
+    if (key === 'signposts' && Tokyo.express.underRamp(p, 3.5)) return;
     const i = Math.floor(p.x / tileSize),
       j = Math.floor(p.z / tileSize),
       id = i * 1000 + j;
