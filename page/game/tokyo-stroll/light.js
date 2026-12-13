@@ -197,8 +197,6 @@ Tokyo.lighting = (gpu, scene, camera) => {
       .copy(tint(0x398adb, 0x4a569d, 0x081531))
       .lerp(color(snow ? 0xc8d9e0 : 0x667588).lerp(color(0x0b182b), night), overcast);
     scene.fog.color.copy(uniforms.horizon.value);
-    scene.fog.near = lerp(52, 14, overcast);
-    scene.fog.far = lerp(432, 145, overcast);
     tower.emissive.set(0x318fd1).multiplyScalar(0.19 * night);
     tower.color.set(0xffffff).lerp(scene.fog.color, 0.55 * overcast);
     beacon.color.set(0xc0d6da).lerp(color(0x47ccff), night);
@@ -212,7 +210,7 @@ Tokyo.lighting = (gpu, scene, camera) => {
     vertical = vec();
   // Round the projection in light space, not in world coordinates. This
   // keeps each texel on the same patch of road as the player moves.
-  function sunlight() {
+  function sunlight(altitude) {
     const direction = uniforms.sunlight.value,
       aim = sun.target.position;
     horizontal.set(direction.z, 0, -direction.x).normalize();
@@ -221,7 +219,7 @@ Tokyo.lighting = (gpu, scene, camera) => {
     // From the elevated plaza, keep both the projecting roof and the
     // ground underneath in the shadow map. Reuse the same render target.
     const plaza = Tokyo.museum.onDeck(camera.position);
-    const width = plaza ? 188 : 88;
+    const width = Math.max(plaza ? 188 : 88, Math.min(320, Math.ceil(altitude / 24) * 48));
     if (span !== width) {
       span = width;
       const r = width / 2;
@@ -241,7 +239,20 @@ Tokyo.lighting = (gpu, scene, camera) => {
     if (uniforms.snow.value) snowpack.advance(t - uniforms.clock.value, life);
     uniforms.clock.value = t;
     sky.position.copy(camera.position);
-    sunlight();
+    const altitude = life.drone.active ? Math.max(0, camera.position.y - 8) : 0;
+    // Keep the ground in view even when the drone climbs above the original sky dome.
+    const far = 4100 + Math.floor(altitude / 1000) * 1000;
+    const near = altitude > 120 ? 0.48 : 0.095;
+    if (camera.far !== far || camera.near !== near) {
+      camera.far = far;
+      camera.near = near;
+      camera.updateProjectionMatrix();
+      sky.scale.setScalar((far - 700) / 3400);
+    }
+    const clouds = uniforms.overcast.value;
+    scene.fog.near = lerp(52, 14, clouds) + altitude;
+    scene.fog.far = lerp(432, 145, clouds) + altitude + smoothstep(altitude, 8, 110) * lerp(920, 230, clouds);
+    sunlight(altitude);
     lamps.update();
     const shadow = gpu.shadowMap;
     let bank = Infinity;

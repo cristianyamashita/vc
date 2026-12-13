@@ -256,7 +256,7 @@ Tokyo.audio = () => {
     for (const { c, d } of nearby.slice(0, 4)) {
       const v = c.velocity,
         az = bearing(c, p);
-      const closing = v * Math.cos(az - c.angle) - p.speed * Math.cos(az - p.angle);
+      const closing = v * Math.cos(az - c.angle) - p.speed * Math.cos(az - (p.angle ?? p.view));
       const amount = outside * fade(d, 38) * (c.type === 'taxi' ? 0.78 : 1);
       const rate = (1 + closing / 240) * (0.53 + 0.71 * Math.min(v / 8, 1));
       const side = pan(p, c);
@@ -391,6 +391,25 @@ Tokyo.audio = () => {
       platform = now + 50;
     }
   }
+  // Slightly detuned rotors share the vehicle mixer and loop cleanup.
+  function rotorSound(drone, time) {
+    for (const side of [-1, 1]) {
+      const id = 'rotor' + side;
+      if (!loops.has(id)) {
+        const node = ctx.createOscillator(), volume = ctx.createGain();
+        node.type = 'triangle';
+        volume.gain.value = 0;
+        node.connect(volume).connect(buses.vehicles);
+        node.start();
+        loops.set(id, { node, gain: volume.gain });
+      }
+      const rotor = loops.get(id);
+      rotor.frame = frame;
+      const power = drone.returning ? 1 : Math.min(1, drone.speed / 20);
+      glide(rotor.node.frequency, 143 + side * 3 + power * 44 + Math.sin(time * 4 + side) * 2);
+      glide(rotor.gain, 0.023 + 0.01 * power);
+    }
+  }
   function update(life, uniforms, train, first, time) {
     if (muted) {
       car = life.player.car;
@@ -418,9 +437,17 @@ Tokyo.audio = () => {
     if (pendingHorn && car) honk();
     if (car) drive(p, first, wet, time);
     if (life.fares.phase !== phase) taxi(life.fares);
-    traffic(life, p, outside);
-    walkers(life, p, wet, snow, outside, now);
-    surroundings(p, train, outside, wet, snow, uniforms.night.value, now);
+    const drone = life.drone;
+    if (drone.active) {
+      rotorSound(drone, time);
+      const ground = fade(drone.y, 80);
+      if (ground) traffic(life, drone, ground);
+      surroundings(drone, train, 0.3 + 0.7 * ground, wet, snow, uniforms.night.value, now);
+    } else {
+      traffic(life, p, outside);
+      walkers(life, p, wet, snow, outside, now);
+      surroundings(p, train, outside, wet, snow, uniforms.night.value, now);
+    }
     for (const [id, s] of loops) {
       if (s.frame === frame) continue;
       stop(s);
