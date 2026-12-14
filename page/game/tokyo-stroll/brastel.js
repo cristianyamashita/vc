@@ -1,6 +1,6 @@
 // Yokoami 2-6-2. The garage fronts the lane. Entry coordinates run south
 // along the river with zero at the middle of the 13.2 m street elevation.
-Tokyo.brastel = ({ site, label, PI, light, image, put }) => {
+Tokyo.brastel = ({ site, label, PI, light, put }) => {
   const { T, Batch } = Tokyo;
   const { side, solid, tile, bulbs, finish } = site('Brastel', -663, 237);
   const { a, front, entry, returnWall } = Tokyo.yokoami(side);
@@ -12,118 +12,10 @@ Tokyo.brastel = ({ site, label, PI, light, image, put }) => {
     alloy = new Batch(),
     granite = new Batch();
 
-  // Draw the same slanted, wide lettering on the rooftop panels, the doors
-  // and the individually raised metal letters. Coordinates in the sign plane.
-  function outlines() {
-    const shape = (x, y) => new T.Shape().moveTo(x, y);
-    const b = shape(0, 0)
-      .lineTo(6, 0)
-      .lineTo(6, 2)
-      .bezierCurveTo(13, -3, 28, -1, 28, 10)
-      .bezierCurveTo(28, 20, 13, 23, 6, 17)
-      .lineTo(6, 28)
-      .lineTo(0, 28);
-    b.holes.push(new T.Path().absellipse(13.8, 9.9, 7.8, 5.16, 0, 2 * PI, true));
-    const r = shape(29, 0)
-      .lineTo(35, 0)
-      .lineTo(35, 10)
-      .quadraticCurveTo(35, 15, 45.5, 14.3)
-      .lineTo(45.5, 19.7)
-      .quadraticCurveTo(29, 20, 29, 10);
-    const a = shape(47, 14)
-      .bezierCurveTo(48, 22, 71, 22, 71, 13)
-      .lineTo(71, 0)
-      .lineTo(64.8, 0)
-      .lineTo(64.8, 1.5)
-      .bezierCurveTo(60, -1.8, 44, -1.6, 44, 5.9)
-      .bezierCurveTo(44, 12.7, 54, 11.6, 64.6, 12.4)
-      .bezierCurveTo(64.7, 16.8, 54, 16.6, 53, 14);
-    a.holes.push(
-      new T.Path()
-        .moveTo(64.8, 8.9)
-        .bezierCurveTo(60, 8.1, 50, 9.3, 50, 6)
-        .bezierCurveTo(50, 2.8, 64.8, 3.2, 64.8, 8.9),
-    );
-    const s = shape(72, 6.3)
-      .lineTo(78, 6.3)
-      .bezierCurveTo(79, 3, 91, 3.6, 91, 6)
-      .bezierCurveTo(91, 9.6, 73, 5.2, 73, 13.6)
-      .bezierCurveTo(73, 22.2, 96, 22, 96.5, 13.6)
-      .lineTo(90.2, 13.6)
-      .bezierCurveTo(89, 16.5, 79, 16.1, 79, 13.9)
-      .bezierCurveTo(79, 10.8, 97, 14.5, 97, 6.3)
-      .bezierCurveTo(97, -2.6, 72, -2.6, 72, 6.3);
-    const t = shape(99, 26)
-      .lineTo(105, 26)
-      .lineTo(105, 19.5)
-      .lineTo(112.5, 19.5)
-      .lineTo(112.5, 14.7)
-      .lineTo(105, 14.7)
-      .lineTo(105, 9)
-      .quadraticCurveTo(105, 4, 113, 5)
-      .lineTo(113, 0)
-      .quadraticCurveTo(99, -1.5, 99, 8);
-    const e = shape(140.2, 8.4)
-      .lineTo(119.5, 8.4)
-      .bezierCurveTo(120, 3.2, 130, 3.2, 133.4, 6.2)
-      .lineTo(139.7, 6.2)
-      .bezierCurveTo(137, -3.3, 113, -2.4, 113, 10)
-      .bezierCurveTo(113, 22.5, 141, 24, 140.2, 8.4);
-    e.holes.push(
-      new T.Path().moveTo(119.6, 12).lineTo(133.4, 12).bezierCurveTo(132.2, 16.7, 121, 16.7, 119.6, 12),
-    );
-    return [b, r, a, s, t, e, shape(142, 0).lineTo(148.5, 0).lineTo(148.5, 28).lineTo(142, 28)];
-  }
-  const letters = outlines();
-  function wordmark(c, x, y, w, h, colour) {
-    c.save();
-    c.translate(x, y);
-    c.scale(w / 156, -h / 28);
-    c.transform(1, 0, 0.28, 1, 0, 0);
-    c.fillStyle = colour;
-    for (const shape of letters) {
-      c.beginPath();
-      for (const path of [shape, ...shape.holes]) {
-        path.getPoints(16).forEach(({ x, y }, i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
-        c.closePath();
-      }
-      c.fill('evenodd');
-    }
-    c.restore();
-  }
-  label('brastel', 1000, 232, '#0c46e2', (c) => {
-    c.shadowOffsetY = 6;
-    c.shadowBlur = 6;
-    c.shadowColor = '#001977';
-    wordmark(c, 48, 162, 906, 95, 'white');
-  });
   label('yokoami', 64, 322, '#0a408d', (_, t) =>
     [...'横網二丁目6'].forEach((s, i) => t(s, 32, 33 + 51 * i, 'bold 40px sans-serif', 'white')),
   );
-  label('lobby', 368, 86, '#c3c8c9', (c) => wordmark(c, 21, 73, 326, 61, '#294680'));
-  label('calls', 492, 58, null, (_, t) =>
-    t('International Call Service', 246, 29, 'bold 35px Arial', '#a9a8a2', 468),
-  );
   label('address', 108, 69, '#155894', (_, t) => t('6-2', 54, 37, 'bold 51px Arial', '#f4efe1'));
-  const extrusion = new T.ExtrudeGeometry(letters, {
-    depth: 2.3,
-    curveSegments: 9,
-    bevelEnabled: true,
-    bevelThickness: 0.28,
-    bevelSize: 0.21,
-    bevelSegments: 1,
-  });
-  const points = extrusion.getAttribute('position');
-  for (let i = 0; i < points.count; i++) {
-    const x = points.getX(i),
-      y = points.getY(i),
-      z = points.getZ(i);
-    const p = entry.v3(-3.94 + 0.0176 * (x + 0.28 * y), 1.917 + y * 0.0195, 0.156 + z * 0.023);
-    alloy.indices.push(alloy.vertices.length / 3);
-    alloy.vertices.push(p.x, p.y, p.z);
-    alloy.colors.push(0.74, 0.75, 0.79);
-  }
-  extrusion.dispose();
 
   // Granite spandrels and seams, bronze window reveals, blinds and red
   // triangular emergency access decals on the outer panes.
@@ -151,48 +43,19 @@ Tokyo.brastel = ({ site, label, PI, light, image, put }) => {
   box(9.9, 1.94, -3.71, 2.2, 3.88, 7.42, pearl, tile);
   box(9.9, 1.94, -12.08, 2.2, 3.88, 2.24, pearl, tile);
   // The lobby is floor 1. Only the central bay continues above floor 8.
-  const pitch = 3.22,
-    lobby = 3.88,
-    half = 4.05;
-  const garden = lobby + 7 * pitch,
-    balcony = garden + pitch,
-    roof = balcony + pitch;
+  const { pitch, lobby, garden, balcony, roof } = Tokyo.brastelLevels;
+  const half = 4.05;
   const mid = (lobby + garden) / 2;
   box(-1.1, mid, -6.6, 19.8, garden - lobby, 13.2, pearl, tile);
   box(9.9, mid, -5.66, 2.2, garden - lobby, 11.32, pearl, tile);
   box(0, balcony, -6.6, half * 2, 2 * pitch, 13.2, pearl, tile);
   box(0, roof + 0.09, -6.6, 8.35, 0.18, 13.4, 0xded8d3);
-  // Capped parapet and service hatch behind the illuminated sign.
-  box(0, roof + 0.19, -10.46, 7.93, 0.03, 5.03, 0x8c8a86);
-  box(0, roof + 0.37, -13.14, 8.18, 0.4, 0.16, pearl);
-  for (const s of [-1, 1]) box(s * 4, roof + 0.37, -10.56, 0.16, 0.4, 5.23, pearl);
+  // Continuous parapet around the upper roof and its service hatch.
+  box(0, roof + 0.19, -6.6, 7.93, 0.03, 13, 0x8c8a86);
+  for (const z of [-13.14, -0.06]) box(0, roof + 0.37, z, 8.18, 0.4, 0.16, pearl);
+  for (const s of [-1, 1]) box(s * 4, roof + 0.37, -6.6, 0.16, 0.4, 13, pearl);
   box(-1.8, roof + 0.38, -10.88, 1.88, 0.36, 2.32, steel);
   box(-1.8, roof + 0.58, -10.88, 2, 0.08, 2.4, 0xbdbcb8);
-  // The four blue panels stand on a steel frame with an open, braced top.
-  const signBase = roof + 0.36,
-    signTop = signBase + 3.98;
-  const sign = front.face(0, -3.85);
-  box(0, signBase + 0.03, -3.85, 7.98, 0.08, 7.38, 0x555962);
-  for (let i = 0; i < 4; i++) {
-    const depth = i % 2 ? 4 : 3.7,
-      w = i % 2 ? 7.4 : 8;
-    const wall = sign.face(0, 0, (i * PI) / 2);
-    wall.box(0, signBase + 1.99, depth - 0.045, w, 3.98, 0.09, 0x173971);
-    wall.sign('brastel', 0, signBase + 1.99, depth + 0.006, w, 3.98);
-    wall.box(0, signTop, depth, w + 0.08, 0.09, 0.13, 0xbcbfc0);
-    for (const x of [-w / 2 + 0.08, 0, w / 2 - 0.08])
-      wall.box(x, (roof + signTop) / 2, depth - 0.14, 0.11, signTop - roof, 0.11, steel);
-    for (let j = 0; j < 4; j++) {
-      const x = (j - 1.5) * w * 0.238;
-      wall.beam([x, signBase, depth], [x, signBase - 0.06, depth + 0.6], 0.042, dark);
-      wall.beam([x, signBase - 0.09, depth + 0.62], [x, signBase + 0.17, depth + 0.47], 0.123, 0xe4e6e6, 8);
-    }
-  }
-  for (const s of [-1, 1]) {
-    sign.beam([-4, signTop, s * 3.7], [4, signTop, -s * 3.7], 0.062, 0xbbc0c1);
-    sign.beam([s * 4, signTop, 0], [0, signTop, 3.7], 0.046, 0x949ba2);
-    sign.beam([s * 4, signTop, 0], [0, signTop, -3.7], 0.046, 0x949ba2);
-  }
   for (const wall of [front, front.face(0, -13.2, PI)]) {
     for (let k = 1; k <= 9; k++) {
       const y = lobby + (k - 0.5) * pitch;
@@ -315,23 +178,23 @@ Tokyo.brastel = ({ site, label, PI, light, image, put }) => {
   crown.dispose();
 
   // A drone can descend over the planted wings and approach the balcony.
-  // Keep the surveyed box as the fallback until this model loads.
   const origin = front.at(0, 0);
   const co = Math.cos(a),
     si = Math.sin(a);
-  Tokyo.houses.find((h) => h.model === 'brastel').roofAt = (p) => {
+  const house = Tokyo.houses.find((h) => h.model === 'brastel');
+  house.roofAt = (p) => {
     const dx = p.x - origin.x,
       dz = p.z - origin.z;
     const x = dx * co - dz * si,
       z = dx * si + dz * co;
-    if (Math.abs(x) < half + 0.22) return z > -7.87 ? signTop + 0.07 : roof + 0.65;
+    if (Math.abs(x) < half + 0.22) return house.h;
     if (x > 0 && x < half + 1.72 && z > -5.9 && z < -0.88) return balcony + 1.14;
     if (trees.some((t) => (x - t.x) ** 2 + (z - t.z) ** 2 < 2.1)) return garden + 3.05;
     return garden + 1.18;
   };
 
   // Facing the river, the left seven bays are stone. Only the rightmost
-  // bay opens into the lobby, with an angled advertisement on its return.
+  // bay opens into the lobby.
   const e = entry;
   for (const [x1, x2, n] of [
     [-6.6, 0.84, 8],
@@ -368,7 +231,6 @@ Tokyo.brastel = ({ site, label, PI, light, image, put }) => {
   e.box(-0.825, 2.99, 0.526, 10.43, 0.419, 0.993, 0xe6e5de, alloy);
   for (const h of [2.774, 3.207]) e.box(-0.825, h, 1.015, 10.45, 0.025, 0.053, 0xbbbbbb);
   for (let j = 0; j < 5; j++) e.box(-5.02 + j * 2.12, 2.99, 1.024, 0.012, 0.41, 0.008, 0x757370);
-  e.sign('calls', -2.55, 1.741, 0.147, 2.34, 0.217);
   e.sign('address', 0.552, 1.676, 0.144, 0.191, 0.119);
   e.sign('yokoami', -6.416, 1.53, 0.133, 0.137, 0.849);
   e.box(2.54, 2.876, -1.096, 3.7, 0.32, 2.23, 0x67635c);
@@ -395,21 +257,9 @@ Tokyo.brastel = ({ site, label, PI, light, image, put }) => {
   }
   for (const y of [0.226, 1.055, 2.532])
     e.box(2.2, y, -1.733, 2.55, y === 1.055 ? 0.033 : 0.106, 0.06, 0x959492);
-  e.sign('lobby', 1.52, 0.847, -1.691, 0.917, 0.208);
-  for (const x of [2.39, 2.63]) {
-    e.box(x, 1.54, -1.708, 0.202, 0.29, 0.012, x < 2.55 ? 0xe7e8e6 : 0xf8ecba);
-    for (let i = 0; i < 6; i++) e.box(x, 1.61 - i * 0.029, -1.7, 0.151, 0.007, 0.006, 0x6a7072);
-  }
   returnWall.box(0, 1.432, 0, 2.16, 2.594, 0.092, 0x4d4947);
-  const print = new Batch();
-  returnWall.rect(print, 0, 1.435, 0.06, 2.027, 2.326, 0xffffff);
-  const poster = image;
-  poster.colorSpace = T.SRGBColorSpace;
-  poster.anisotropy = 8;
-  const ad = print.mesh(new T.MeshLambertMaterial({ map: poster, emissiveMap: poster, emissive: 0x585858 }));
-  ad.geometry.setAttribute('uv', new T.Float32BufferAttribute(print.uv, 2));
-  ad.castShadow = false;
-  detail.add(ad);
+  for (let i = 0; i < 3; i++)
+    returnWall.box(0, 0.57 + i * 0.865, 0.06, 2.14, 0.846, 0.038, 0x797974, granite);
   e.box(5.67, 4.14, 0.043, 1.786, 1.912, 0.084, 0x222429);
   for (const [x, w] of [
     [5.137, 0.591],
@@ -449,7 +299,6 @@ Tokyo.brastel = ({ site, label, PI, light, image, put }) => {
   };
   detail.add(granite.mesh(rock));
   // Warped specular reflection of the river skyline and the expressway soffit.
-  // The band and bevelled letters share one draw call and follow the camera.
   const mirror = new T.ShaderMaterial({
     fog: true,
     vertexColors: true,
@@ -593,5 +442,5 @@ Tokyo.brastel = ({ site, label, PI, light, image, put }) => {
       for (let j = 0; j < 37; j++) adjacent.box(x, 0.244 + 0.087 * j, 0.522, 4.36, 0.018, 0.028, 0x676454);
     }
   }
-  Tokyo.terrain.conform(finish(detail, [ad, glass]));
+  Tokyo.terrain.conform(finish(detail, [glass]));
 };

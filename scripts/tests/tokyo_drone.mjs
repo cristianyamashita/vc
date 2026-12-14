@@ -81,11 +81,12 @@ try {
       gardens: [level(0.2, 0.42), level(0.8, 0.42)],
       balcony: level(0.73, 0.24),
       roof: level(0.5, 0.78),
-      sign: level(0.5, 0.24),
+      frontRoof: level(0.5, 0.24),
     };
   });
   assert(levels.gardens.every((h) => h > 26 && h < levels.balcony - 2));
-  assert(levels.balcony < levels.roof && levels.roof < levels.sign && levels.sign > 37);
+  assert(levels.balcony < levels.roof && levels.roof < 35);
+  assert(Math.abs(levels.frontRoof - levels.roof) < 0.1);
   await page.click('#drone-home');
   await page.waitForFunction(() => f.returning);
   await page.waitForFunction(() => f.docking > 0);
