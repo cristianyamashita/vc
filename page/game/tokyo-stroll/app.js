@@ -205,6 +205,10 @@
     }
     $('slow').onclick = () => driveMode(true);
     $('fast').onclick = () => driveMode(false);
+    $('horn').onclick = () => {
+      if (p.car && !idle()) sound.honk();
+      canvas.focus({ preventScroll: true });
+    };
     function ramp() {
       if (!p.car || p.car.type === 'bicycle' || life.fares.busy || drone.active) return;
       if (p.express) Tokyo.express.toggle(p);
@@ -272,7 +276,7 @@
         return;
       }
       if (idle()) return;
-      if ((e.target === $('condition') || e.target === $('garage-open')) && e.code === 'Space') return;
+      if (e.code === 'Space' && e.target.matches('#condition, #garage-open, #horn')) return;
       if (e.target.matches('select,input') && e.code.startsWith('Arrow')) return;
       if (moves.includes(e.code)) {
         e.preventDefault();

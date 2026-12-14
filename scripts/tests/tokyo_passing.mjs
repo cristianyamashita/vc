@@ -15,6 +15,13 @@ async function check(model) {
       // Let the test clock advance the city, so rendering and map clicks
       // cannot put traffic in a different phase before the drive.
       Tokyo.life = (...args) => {
+        window.honks = 0;
+        const sound = args[2];
+        const honk = sound.honk;
+        sound.honk = () => {
+          window.honks++;
+          honk();
+        };
         window.life = start(...args);
         window.step = life.step;
         life.step = () => {};
@@ -93,8 +100,6 @@ async function check(model) {
           });
         }
         if (narrow) traffic.velocity = 0;
-        const horns = [];
-        let now = 0;
         const pilot = Tokyo.pilot(
           p,
           highway ? [] : [traffic],
@@ -102,7 +107,6 @@ async function check(model) {
           () => true,
           driving,
           highway ? [traffic] : [],
-          undefined, [], undefined, () => horns.push(now),
         );
         pilot.hacked = true;
         if (!pilot.start({ key: 'custom', parking: { x: 0, z: -650 } })) throw Error('No route');
@@ -112,8 +116,7 @@ async function check(model) {
           curb = false,
           returned = false;
         for (let i = 0; i < 900 && pilot.active; i++) {
-          now = i * dt;
-          const cmd = pilot.controls({ turn: 0, drive: 0, look: 0 }, dt, now);
+          const cmd = pilot.controls({ turn: 0, drive: 0, look: 0 }, dt, i * dt);
           driving.drive(p, dt, cmd, () => true);
           if (crossing) {
             const person = walkers[0].root.position;
@@ -132,7 +135,7 @@ async function check(model) {
           peak = Math.max(peak, p.speed);
           if (mode !== 'clear' && returned) break;
         }
-        results[mode] = { horns, peak, min, passed, returned, curb, speed: p.speed, x: p.x, z: p.z };
+        results[mode] = { peak, min, passed, returned, curb, speed: p.speed, x: p.x, z: p.z };
       }
       // A wide two-way block, then its mirror-image right and left corners.
       // Run the real tyre model, recording the slip and heading at the exit.
@@ -150,9 +153,9 @@ async function check(model) {
         Tokyo.walkable = () => true;
         Object.assign(car, { steer: 0, throttle: 0, slip: 0, shift: 0, pavement: 0 });
         const walkers = occupied ? [{ root: { visible: true, position: { x: -3, z: -55 } } }] : [];
-        let horns = 0, slip = 0;
+        let slip = 0;
         const pilot = Tokyo.pilot(p, [], walkers, () => true, driving, [], undefined, [],
-          at => !back || Math.abs(at.x) < 9, () => horns++);
+          at => !back || Math.abs(at.x) < 9);
         pilot.hacked = hacked;
         const started = pilot.start({ key: 'custom', parking: goal });
         for (let i = 0; i < 1500 && pilot.active; i++) {
@@ -160,7 +163,7 @@ async function check(model) {
           driving.drive(p, dt, cmd, () => true);
           slip = Math.max(slip, Math.abs(car.slip));
         }
-        return { started, horns, slip, angle: p.angle, distance: Tokyo.distance(p, goal) };
+        return { started, slip, angle: p.angle, distance: Tokyo.distance(p, goal) };
       }
       results.turns = [Math.PI, Math.PI / 2, -Math.PI / 2].map(angle => manoeuvre(angle, true));
       results.normal = manoeuvre(Math.PI / 2, false);
@@ -229,19 +232,13 @@ async function check(model) {
   for (const r of results.detours) assert(r.opposite && r.gap < 2, JSON.stringify(r));
   assert(results.detours[2].reversed);
   for (const r of results.wait) assert(r.active && !r.reversed && r.x === 0 && r.z === 2.5, JSON.stringify(r));
-  assert.equal(results.clear.horns.length, 0);
-  for (const mode of ['pass', 'sidewalk', 'express', 'blocked']) {
-    const { horns } = results[mode];
-    assert(horns.length > 0, 'Missing horn during ' + mode);
-    assert(horns.every((t, i) => !i || t - horns[i - 1] >= 2.75), 'Horn repeated too quickly');
-  }
   for (const [i, turn] of results.turns.entries()) {
     const angle = [Math.PI, Math.PI / 2, -Math.PI / 2][i];
-    assert(turn.started && turn.slip > 0.24 && turn.horns === 1, JSON.stringify(turn));
+    assert(turn.started && turn.slip > 0.24, JSON.stringify(turn));
     assert(Math.abs(turn.angle - angle) < 0.1 && turn.distance < 2, JSON.stringify(turn));
   }
-  assert(results.normal.started && !results.normal.slip && !results.normal.horns);
-  assert(!results.occupied.started && !results.occupied.slip && !results.occupied.horns);
+  assert(results.normal.started && !results.normal.slip);
+  assert(!results.occupied.started && !results.occupied.slip);
   assert(results.clear.peak > (model === 'cybertruck' ? 54 : 60));
   for (const mode of ['pass', 'sidewalk', 'express']) {
     const r = results[mode];
@@ -253,6 +250,9 @@ async function check(model) {
   await page.click('#hacked');
   await page.click('#pilot');
   await page.click('#auto-job');
+  assert.equal(await page.evaluate(() => window.honks), 0);
+  await page.click('#horn');
+  assert.equal(await page.evaluate(() => window.honks), 1);
   const trip = await page.evaluate(() => {
     const { player, pilot, fares, pursuit } = life;
     if (!pilot.active || !pilot.hacked || pilot.destination !== fares.target) throw Error('Missing route');
@@ -268,10 +268,11 @@ async function check(model) {
     }
     return { peak, damage: car.damage, delivered: !player.car && fares.balance === start + fare };
   });
+  assert.equal(await page.evaluate(() => window.honks), 1, 'Autopilot honked without input');
   assert(trip.delivered && trip.damage === 0 && trip.peak > 14, JSON.stringify(trip));
   assert.deepEqual(errors, []);
   console.log(
-    'PASS ' + model + ' detours, reversing, horn, sliding turns, overtaking, pedestrian stop, express lane changes and city delivery.',
+    'PASS ' + model + ' detours, reversing, manual horn, sliding turns, overtaking, pedestrian stop, express lane changes and city delivery.',
     trip,
   );
   await page.close();
