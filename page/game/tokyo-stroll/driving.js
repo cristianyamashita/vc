@@ -246,6 +246,7 @@ Tokyo.driving = (uniforms) => {
     dt,
     { drive, turn, brake, brakeTurn = drive < 0, look, looking, drift = 0, steering, lane },
     clear,
+    preview = false,
   ) {
     const c = p.car,
       traction = grip(),
@@ -351,7 +352,7 @@ Tokyo.driving = (uniforms) => {
     }
     // Keep a shared view steady while stopped. Recenter once the car moves.
     if (p.speed && !looking && !look) p.view += delta(p.view, p.angle) * (1 - Math.exp(-dt * 6.2));
-    animate(c, dt, p.speed, (p.speed - old) / dt, braking, turn);
+    if (!preview) animate(c, dt, p.speed, (p.speed - old) / dt, braking, turn);
   }
   return { install, animate, settleWheels, drive, grip, impact, slideAfterImpact };
 };
