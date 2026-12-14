@@ -112,7 +112,7 @@ try {
       page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name.split('/').at(-1)));
     assert(
       !(await requested()).some((n) =>
-        ['basudev.js', 'basudev.webp', 'brastel.js', 'brastel-sim.webp', 'addresses.js', 'docomo.js', 'ryogoku.js', 'sobu.js', 'kojiro.js', 'doai.js'].includes(n),
+        ['basudev.js', 'basudev.webp', 'brastel.js', 'addresses.js', 'docomo.js', 'ryogoku.js', 'sobu.js', 'kojiro.js', 'doai.js'].includes(n),
       ),
     );
     assert(await page.evaluate(() => !!probe.scene.getObjectByName('Olinas')));
@@ -161,15 +161,14 @@ try {
     for (const file of ['basudev.js', 'brastel.js', 'olinas.js', 'addresses.js', 'docomo.js', 'ryogoku.js', 'sobu.js', 'kojiro.js', 'doai.js'])
       assert.equal(resources.filter((n) => n === file).length, 1);
     assert(!resources.some((n) => n.startsWith('local-')));
+    assert(!resources.includes('brastel-sim.webp'));
     await page.close();
     const file = await open(local);
     assert(await file.evaluate(() => !Tokyo.fileTextures['./assets/basudev.webp']));
     await visit(file, 'basudev', 'BasuDev');
     assert(await file.evaluate(() => Tokyo.fileTextures['./assets/basudev.webp'].startsWith('data:image/webp')));
     await visit(file, 'brastel', 'Brastel');
-    assert(
-      await file.evaluate(() => Tokyo.fileTextures['./assets/brastel-sim.webp'].startsWith('data:image/webp')),
-    );
+    assert(await file.evaluate(() => !Tokyo.fileTextures['./assets/brastel-sim.webp']));
     assert.deepEqual(issues, []);
     console.log('PASS neighbourhood scripts, textures, repeat visits, geometry cleanup and file: launch.');
   }

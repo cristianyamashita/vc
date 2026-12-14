@@ -570,6 +570,7 @@ try {
   await page.click('#directory');
   for (const [name, address] of [
     ['Brastel', 'Yokoami 2-6-2'],
+    ['ブラステル', 'Yokoami 2-6-2'],
     ['Olinas', 'Taihei 4-1-2'],
     ['BasuDev', 'Midori 1-18-3'],
   ]) {
@@ -720,11 +721,10 @@ try {
   assert(await page.isVisible('#atlas'));
   await key('Escape');
   await page.waitForSelector('#atlas', { state: 'hidden' });
-  // The blue rooftop, mall logo and red restaurant fascia are separate
+  // The mall logo and red restaurant fascia are separate
   // from their ground floor shop windows. Clicking them opens the same POI.
   await page.setViewportSize({ width: 960, height: 640 });
   for (const [id, x, y, address] of [
-    ['brastel', 372, 134, 'Yokoami 2-6-2'],
     ['olinas', 573, 438, 'Taihei 4-1-2'],
     ['basudev', 376, 133, 'Midori 1-18-3'],
   ]) {
@@ -764,6 +764,13 @@ try {
     );
     assert.equal(await page.textContent('#location'), 'Brastel');
     assert.equal(await page.textContent('#camera span'), '1ª pessoa');
+    if (id === 'brastel-entry') {
+      // The unbranded glass entrance still opens the business listing.
+      await page.mouse.click(594, 389);
+      await page.waitForSelector('#atlas:visible', { timeout: 3500 });
+      assert((await page.textContent('#results .selected small')).includes('Yokoami 2-6-2'));
+      await key('Escape');
+    }
   }
   // Tilt down to sample the road beneath the camera, out of passing traffic.
   // Sample away from the player's shadow. Use the median to ignore flakes.

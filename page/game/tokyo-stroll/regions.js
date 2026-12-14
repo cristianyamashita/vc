@@ -1,3 +1,10 @@
+// The survey height includes the former rooftop sign. Use the same roof
+// for the distant building and the detailed model.
+Tokyo.brastelLevels = (() => {
+  const lobby = 3.88, pitch = 3.22;
+  const garden = lobby + 7 * pitch, balcony = garden + pitch;
+  return { lobby, pitch, garden, balcony, roof: balcony + pitch };
+})();
 // Keep the portico, planting beds and railing solid even before the
 // decorative model arrives. The same coordinate frame builds the facade.
 Tokyo.brastelBeds = [
@@ -15,8 +22,10 @@ Tokyo.yokoami = (side) => {
 Tokyo.brastelGround = (side) => {
   const { entry: e, returnWall } = Tokyo.yokoami(side);
   // The map outlines the roof. At walking height allow the player under
-  // the portico, up to the closed doors and the angled poster wall.
-  Tokyo.houses.find((h) => h.model === 'brastel').groundRing = [
+  // the portico, up to the closed doors and the angled wall.
+  const house = Tokyo.houses.find((h) => h.model === 'brastel');
+  house.h = Tokyo.brastelLevels.roof + 0.65;
+  house.groundRing = [
     e.at(-6.6, -22),
     e.at(-6.6, 0),
     e.at(0.89, 0),
@@ -331,11 +340,9 @@ Tokyo.regions = (makeKit, scene, architecture) => {
       x: -663,
       z: 237,
       range: 470,
-      width: 2048,
+      width: 256,
       height: 512,
       script: './brastel.js',
-      local: './assets/local-yokoami.js',
-      texture: './assets/brastel-sim.webp',
     },
     { model: 'castalia', x: 230, z: 35, range: 470, width: 1024, height: 256, script: './addresses.js' },
     {
