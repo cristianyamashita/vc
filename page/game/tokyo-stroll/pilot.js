@@ -1,5 +1,5 @@
 // The Tesla uses the same directed streets, traffic lanes and signals as the
-// other cars. Route by incoming edge so the first turn never needs a U-turn.
+// other cars. Only plan a sliding U-turn after checking the whole manoeuvre.
 Tokyo.pilot = (
   p,
   cars,
@@ -10,6 +10,7 @@ Tokyo.pilot = (
   pedestrians = () => people,
   patrols = [],
   safePose,
+  honk,
 ) => {
   const { distance, bearing, offset, cos, sin, delta, clamp, network, bridge, PI } = Tokyo;
   let path,
@@ -25,10 +26,17 @@ Tokyo.pilot = (
     clearAhead = 0,
     lane,
     escape,
-    lastReverse;
+    lastReverse,
+    slide,
+    hornDelay = 0;
+  function warn() {
+    if (hornDelay > 0) return;
+    honk?.();
+    hornDelay = 2.8;
+  }
   function resetPass() {
     shift = scanIn = clearAhead = 0;
-    lane = escape = lastReverse = undefined;
+    lane = escape = lastReverse = slide = undefined;
   }
   function passingLine(q, v, grip, dt, turnIn) {
     const brake = 13 * grip;
@@ -129,6 +137,7 @@ Tokyo.pilot = (
         }
         if (!candidate && free === reach && !curb) break;
       }
+      if ((target && !shift) || clearAhead < Math.max(7, v * 1.3)) warn();
       shift = target;
     }
     return Math.sqrt(2 * brake * Math.max(0, clearAhead - v * 0.1));
@@ -207,8 +216,10 @@ Tokyo.pilot = (
       (exiting
         ? lane !== left
         : other.limit > current.limit + 3 || (lane !== left && slow.limit >= fast.limit - 0.5))
-    )
+    ) {
+      if (!exiting && other.limit > current.limit + 3) warn();
       lane = -lane;
+    }
     let limit = lane === left ? slow.limit : fast.limit;
     // Until the rear clears the old lane, respect traffic in both.
     if (Math.abs(side - lane) > 1.4) limit = Math.min(limit, slow.limit, fast.limit);
@@ -216,8 +227,54 @@ Tokyo.pilot = (
     return Math.min(limit, Math.sqrt(13 ** 2 + 2 * brake * Math.max(0, remaining - 7)));
   }
 
-  function route(goal) {
-    const start = network.snap(p),
+  // Feed the existing tyre model the same steering and drift inputs in
+  // rehearsal and in play. Release early so the rear settles on the exit.
+  function slideInput(pose, manoeuvre) {
+    const { target, sign, runUp } = manoeuvre;
+    const left = (target - pose.angle) * sign;
+    if (left <= 0.16) return;
+    // A tighter radius keeps the U-turn inside the opposing lane.
+    const speed = runUp ? 6.65 : 7.6;
+    const launch = runUp && pose.speed < speed - 0.6 && left > PI - 0.05;
+    return {
+      drive: pose.speed < speed ? 1 : 0,
+      brake: pose.speed > speed + 1,
+      steering: launch ? 0 : sign * 0.7,
+      turn: launch ? 0 : sign,
+      drift: launch || left < 0.36 ? 0 : sign,
+    };
+  }
+  function steerSlide(input, dt) {
+    const cmd = slideInput(p, slide);
+    if (cmd && slide.time < 3.75 && (!slide.time || p.speed > 0)) {
+      if (!slide.time) warn();
+      slide.time += dt;
+      return { ...input, ...cmd };
+    }
+    slide = undefined;
+    scanIn = 0;
+    if (cmd) {
+      cancel('takeOver');
+      return { ...input, drive: 0, brake: true };
+    }
+  }
+  function trySlide(angle, runUp = false) {
+    if (!safePose || p.upper || p.car.pavement || p.car.impact || p.car.damage > 0.7 ||
+        driving.grip() < 0.9 || p.speed < 0 || p.speed > 11) return;
+    const trial = { ...p, car: { ...p.car } };
+    const move = { target: p.angle + angle, sign: Math.sign(angle), runUp, time: 0 };
+    const walkers = pedestrians();
+    const clear = (at, yaw) => !at.express && !Tokyo.floor(at) && safePose(at, yaw, walkers) &&
+      !walkers.some((a) => distance(at, a.root.position) < 4);
+    for (let i = 0; i < 90; i++) {
+      const cmd = slideInput(trial, move);
+      if (!cmd) return { move, exit: trial };
+      driving.drive(trial, 1 / 24, cmd, clear, true);
+      if (trial.speed <= 0) return;
+    }
+  }
+  function route(goal, origin = p) {
+    const start = network.snap(origin),
       end = network.snap(goal);
     const queue = new Set(),
       costs = [new Map(), new Map()];
@@ -227,7 +284,7 @@ Tokyo.pilot = (
       const angle = edge.angle + (dir < 0 ? PI : 0);
       const a = dir > 0 ? edge.a : edge.b,
         b = dir > 0 ? edge.b : edge.a;
-      const turn = Math.abs(delta(previous?.angle ?? p.angle, angle));
+      const turn = Math.abs(delta(previous?.angle ?? origin.angle, angle));
       if (turn > (previous ? 1.98 : 1.64)) return;
       if (previous && bridge.elevated(a, angle) !== bridge.elevated(a, previous.angle)) return;
       // Prefer through roads over tight turns into single-lane alleys.
@@ -266,7 +323,7 @@ Tokyo.pilot = (
     const legs = [];
     for (let link = finish; link; link = link.previous) legs.push(link);
     legs.reverse();
-    const points = [{ x: p.x, z: p.z }];
+    const points = [{ x: origin.x, z: origin.z }];
     // Intersect adjacent lane offsets rather than steering toward the
     // centre of every intersection. The driver looks through the corner.
     for (let i = 0; i < legs.length; i++) {
@@ -299,7 +356,7 @@ Tokyo.pilot = (
   }
   function cancel(message) {
     if (active && message) UI.toast(message);
-    path = destination = null;
+    slide = path = destination = null;
     active = false;
   }
   function start(place) {
@@ -315,6 +372,22 @@ Tokyo.pilot = (
       return true;
     }
     path = route(place.parking);
+    // Only reverse direction on a two-way surface street, with a clear
+    // approach and an onward route shorter than going around the block.
+    if (hacked && cos(bearing(p, place.parking) - p.angle) < -0.75 && distance(p, place.parking) > 18) {
+      const start = network.snap(p);
+      if (!start.edge.one && start.edge.w >= 12 && Math.abs(sin(start.edge.angle - p.angle)) < 0.2) {
+        const side = (start.x - p.x) * cos(p.angle) + (start.z - p.z) * sin(p.angle);
+        const turn = trySlide(side < 0 ? -PI : PI, true);
+        if (turn && network.snap(turn.exit).edge === start.edge) {
+          const back = route(place.parking, turn.exit);
+          if (back && (!path || back[0].left + 15 < path[0].left)) {
+            path = back;
+            slide = turn.move;
+          }
+        }
+      }
+    }
     if (!path) {
       cancel();
       UI.toast('noRoute');
@@ -382,6 +455,11 @@ Tokyo.pilot = (
       cancel('manual');
       return input;
     }
+    hornDelay = Math.max(0, hornDelay - dt);
+    if (slide && hacked && !p.express) {
+      const cmd = steerSlide(input, dt);
+      if (cmd) return cmd;
+    }
     const v = Math.max(0, p.speed),
       grip = driving.grip();
     if (p.express) {
@@ -442,6 +520,22 @@ Tokyo.pilot = (
         passingLine(q, v, grip, dt, turnIn),
         Math.sqrt(22 * grip * Math.max(0, remainingTrip - 1)),
       );
+      const next = path[index + 1];
+      if (rescan && j === index && next && !shift && !escape && v >= 4 && turnIn > 4 && turnIn < 6.2 &&
+          clearAhead > turnIn && next.len > 10 && Math.abs(delta(p.angle, q.angle)) < 0.2) {
+        const bend = delta(p.angle, next.angle);
+        if (Math.abs(bend) > 1.08 && Math.abs(bend) < 2) {
+          const plan = trySlide(bend);
+          if (plan) {
+            const lateral = (plan.exit.x - q.x) * cos(next.angle) + (plan.exit.z - q.z) * sin(next.angle);
+            if (Math.abs(lateral) < 2.1) {
+              slide = plan.move;
+              index++;
+              return steerSlide(input, dt);
+            }
+          }
+        }
+      }
       if (j < path.length - 1) speed = Math.min(speed, Math.sqrt(grip * (20 + 24 * Math.max(0, turnIn - 6))));
       // Finish the merge before steering around a corner. In a bend the
       // next GPS segment can be behind the front axle for a few frames.
@@ -498,6 +592,8 @@ Tokyo.pilot = (
       return hacked;
     },
     set hacked(value) {
+      if (!value && slide && active) cancel('takeOver');
+      hornDelay = 0;
       resetPass();
       hacked = !!value;
       if (hacked) p.slow = false;
