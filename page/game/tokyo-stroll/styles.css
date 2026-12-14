@@ -1348,6 +1348,9 @@ main > #wallet { top: 14px; right: 14px; }
   font-size: 12px;
 }
 #drive-modes button { flex: 1; }
+#drive-modes #horn { flex: 0 0 32px; padding: 0; color: var(--accent); touch-action: manipulation; }
+#horn svg { width: 20px; height: 20px; }
+#drive-modes #horn:active { background: var(--accent); color: var(--base); }
 #drive-modes kbd { background: none; padding: 0; color: inherit; }
 #drive-modes button[aria-pressed="true"], #pilot[aria-pressed="true"] {
   background: var(--accent);

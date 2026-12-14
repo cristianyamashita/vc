@@ -31,6 +31,7 @@ await page.addInitScript(() => {
       ([, [at, length]]) => offset >= at / 24000 - 0.005 && offset <= (at + length) / 24000 + 0.005,
     );
     clips.push(match?.[0]);
+    if (match?.[0] === 'horn') window.hornTime = this.context.currentTime;
     if (this.loop && match?.[0] === 'exhaust' && window.life?.player.car?.type === 'sport')
       window.exhaust = this.playbackRate;
     return start.call(this, when, offset, ...args);
@@ -94,6 +95,10 @@ try {
   await page.waitForFunction(() => exhaust.value > 3 && exhaust.value < 3.4);
   await speed(null);
   await page.waitForFunction(() => exhaust.value < 1);
+  await page.click('#horn');
+  await hear('horn');
+  await page.waitForFunction(() => meter.context.currentTime > window.hornTime + 0.36);
+  await page.evaluate(() => { clips.length = 0; });
   await key('h');
   await hear('horn');
   await page.keyboard.down('w');

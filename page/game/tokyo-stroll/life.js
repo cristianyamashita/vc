@@ -289,7 +289,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
   const pedestrians = () => [
     ...people, ...occupants.drivers, ...fares.pedestrians, ...pursuit.patrols.map((c) => c.officer),
   ].filter((a) => a?.root.visible);
-  const pilot = Tokyo.pilot(player, curbside, people, sameLevel, driving, motorists, pedestrians, pursuit.patrols, safePose, sound?.honk);
+  const pilot = Tokyo.pilot(player, curbside, people, sameLevel, driving, motorists, pedestrians, pursuit.patrols, safePose);
   const drivers = Tokyo.drivers(driving, curbside, player, sameLevel, rand, pursuit.patrols);
   const footpaths = Tokyo.paths.filter((r) => r.length > 23);
   let localCars = [],

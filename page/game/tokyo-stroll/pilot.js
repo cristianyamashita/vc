@@ -10,7 +10,6 @@ Tokyo.pilot = (
   pedestrians = () => people,
   patrols = [],
   safePose,
-  honk,
 ) => {
   const { distance, bearing, offset, cos, sin, delta, clamp, network, bridge, PI } = Tokyo;
   let path,
@@ -28,13 +27,7 @@ Tokyo.pilot = (
     escape,
     anchor,
     retry = 0,
-    slide,
-    hornDelay = 0;
-  function warn() {
-    if (hornDelay > 0) return;
-    honk?.();
-    hornDelay = 2.8;
-  }
+    slide;
   function resetPass() {
     shift = scanIn = clearAhead = 0;
     lane = escape = slide = undefined;
@@ -140,7 +133,6 @@ Tokyo.pilot = (
         }
         if (!candidate && free === reach && !curb) break;
       }
-      if ((target && !shift) || clearAhead < Math.max(7, v * 1.3)) warn();
       shift = target;
     }
     return Math.sqrt(2 * brake * Math.max(0, clearAhead - v * 0.1));
@@ -291,7 +283,6 @@ Tokyo.pilot = (
         ? lane !== left
         : other.limit > current.limit + 3 || (lane !== left && slow.limit >= fast.limit - 0.5))
     ) {
-      if (!exiting && other.limit > current.limit + 3) warn();
       lane = -lane;
     }
     let limit = lane === left ? slow.limit : fast.limit;
@@ -321,7 +312,6 @@ Tokyo.pilot = (
   function steerSlide(input, dt) {
     const cmd = slideInput(p, slide);
     if (cmd && slide.time < 3.75 && (!slide.time || p.speed > 0)) {
-      if (!slide.time) warn();
       slide.time += dt;
       return { ...input, ...cmd };
     }
@@ -537,7 +527,6 @@ Tokyo.pilot = (
       cancel('manual');
       return input;
     }
-    hornDelay = Math.max(0, hornDelay - dt);
     if (slide && hacked && !p.express) {
       const cmd = steerSlide(input, dt);
       if (cmd) return cmd;
@@ -649,7 +638,6 @@ Tokyo.pilot = (
       retry = 1;
       escape = recover(aim);
       if (escape) {
-        if (hacked) warn();
         return manoeuvreControls(input, dt, stop);
       }
     }
@@ -672,7 +660,6 @@ Tokyo.pilot = (
     },
     set hacked(value) {
       if (!value && slide && active) cancel('takeOver');
-      hornDelay = 0;
       resetPass();
       hacked = !!value;
       if (hacked) p.slow = false;
