@@ -1023,9 +1023,8 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
       const controls = fares.busy ? { ...input, drive: 0, turn: 0, brake: true } : input;
       const command = pilot.controls(controls, dt, t);
       car.auto = pilot.active;
-      const passing = pilot.active && pilot.hacked;
       driving.drive(player, dt, command, (q, angle, probe) =>
-        passing && !probe ? safeMove(q, angle) : clearDrive(q, angle, t, probe),
+        pilot.active && !probe ? safeMove(q, angle) : clearDrive(q, angle, t, probe),
       );
       placeCar(car, player, player.angle, true);
     } else {

@@ -165,6 +165,60 @@ async function check(model) {
       results.turns = [Math.PI, Math.PI / 2, -Math.PI / 2].map(angle => manoeuvre(angle, true));
       results.normal = manoeuvre(Math.PI / 2, false);
       results.occupied = manoeuvre(Math.PI, true, true);
+      // At a blocked junction the initial GPS turn has no clearance.
+      // The opposite branch leads back to the same destination via a loop.
+      function junction(sign, hacked, obstacle) {
+        const node = (x, z) => ({ x: sign * x, z, edges: [] });
+        function link(a, b) {
+          const road = { a, b, angle: Tokyo.bearing(a, b), len: Tokyo.distance(a, b), one: true, w: 5 };
+          a.edges.push(road);
+          b.edges.push(road);
+          return road;
+        }
+        const cross = node(0, 0), left = node(-30, 0), right = node(30, 0);
+        const far = node(30, -30), back = node(-30, -30);
+        const approach = link(node(0, 40), cross);
+        link(cross, left);
+        link(cross, right);
+        link(right, far);
+        link(far, back);
+        link(back, left);
+        const finish = link(left, node(-60, 0));
+        const goal = { x: -50 * sign, z: 0 };
+        const p = { x: 0, z: obstacle === 'late' ? 0.5 : 2.5, speed: 0, angle: 0, view: 0, car };
+        Tokyo.network = { snap: q => q === goal ? { ...goal, edge: finish, f: 2 / 3 } :
+          { x: 0, z: q.z, edge: approach, f: 1 - q.z / 40 } };
+        Object.assign(car, { steer: 0, throttle: 0, slip: 0, shift: 0, pavement: 0 });
+        const clear = at => {
+          if (obstacle === 'boxed') return false;
+          if (at.z > -3 && at.z < 3 && at.x * sign < 0 && at.x * sign > -8) return false;
+          return obstacle !== 'reverse' || at.z > 2.49 || at.z < 0 || Math.abs(at.x) > 0.35;
+        };
+        const pilot = Tokyo.pilot(p, [], [], () => true, driving, [], undefined, [], clear);
+        pilot.hacked = hacked;
+        const destination = { key: 'custom', parking: goal };
+        if (!pilot.start(destination) || pilot.guide().points.find(q => Math.abs(q.x) > 1).x * sign >= 0) throw Error('Initial turn');
+        let opposite = false, reversed = false;
+        const signals = Tokyo.signals;
+        try {
+          Tokyo.signals = { ...signals, stopDistance: () => obstacle === 'red' ? 0 : Infinity, mandatory: () => Infinity };
+          for (let i = 0; i < 2400 && pilot.active; i++) {
+            const cmd = pilot.controls({ drive: 0, turn: 0, look: 0 }, dt, i * dt);
+            driving.drive(p, dt, cmd, clear);
+            if (pilot.active && pilot.destination !== destination) throw Error('Destination lost');
+            opposite ||= p.x * sign > 10;
+            reversed ||= p.speed < -0.2;
+            if (i === 480 && (obstacle === 'red' || obstacle === 'boxed')) break;
+          }
+          return { opposite, reversed, x: p.x, z: p.z, active: pilot.active, gap: Tokyo.distance(p, goal) };
+        } finally {
+          Tokyo.signals = signals;
+        }
+      }
+      results.detours = [
+        junction(1, true), junction(-1, false), junction(1, true, 'reverse'), junction(1, false, 'late'),
+      ];
+      results.wait = [junction(1, false, 'red'), junction(1, true, 'boxed')];
     } finally {
       Object.assign(Tokyo, { network, floor, walkable });
       Object.assign(car, { steer: 0, slip: 0, throttle: 0, pavement: 0, auto: false });
@@ -172,6 +226,9 @@ async function check(model) {
     return results;
   });
 
+  for (const r of results.detours) assert(r.opposite && r.gap < 2, JSON.stringify(r));
+  assert(results.detours[2].reversed);
+  for (const r of results.wait) assert(r.active && !r.reversed && r.x === 0 && r.z === 2.5, JSON.stringify(r));
   assert.equal(results.clear.horns.length, 0);
   for (const mode of ['pass', 'sidewalk', 'express', 'blocked']) {
     const { horns } = results[mode];
@@ -214,7 +271,7 @@ async function check(model) {
   assert(trip.delivered && trip.damage === 0 && trip.peak > 14, JSON.stringify(trip));
   assert.deepEqual(errors, []);
   console.log(
-    'PASS ' + model + ' horn, sliding turns, overtaking, pedestrian stop, express lane changes and city delivery.',
+    'PASS ' + model + ' detours, reversing, horn, sliding turns, overtaking, pedestrian stop, express lane changes and city delivery.',
     trip,
   );
   await page.close();
