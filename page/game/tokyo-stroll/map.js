@@ -218,7 +218,7 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
     guide,
     arrived = false;
   function navigate(place) {
-    if (place && player.car?.type === 'tesla') {
+    if (place && Tokyo.isTesla(player.car)) {
       if ($('atlas').open) $('atlas').close();
       if (!life.pilot.start(place)) return;
       guide = life.pilot.guide();
@@ -487,7 +487,7 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
       vehicle: { ...q, ...saved },
       trip: car ? life.fares.snapshot() : null,
     });
-    if (car?.type === 'tesla') life.pilot.hacked = hacked;
+    if (Tokyo.isTesla(car)) life.pilot.hacked = hacked;
   }
   $('motorways').onclick = () => {
     directory.mode(false);
@@ -520,7 +520,7 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
   };
   function open() {
     if ($('atlas').open) return;
-    const tesla = player.car?.type === 'tesla';
+    const tesla = Tokyo.isTesla(player.car);
     $('trace').checked = tesla;
     $('directions').querySelector('strong').textContent = t(tesla ? 'traceAuto' : 'trace');
     $('auto-job').hidden = life.fares.phase !== 'deliver';
@@ -645,7 +645,7 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
   };
   function jump(target) {
     if (target.z < north || target.z > south) return;
-    if (player.car?.type === 'tesla' && $('trace').checked && $('shops').hidden)
+    if (Tokyo.isTesla(player.car) && $('trace').checked && $('shops').hidden)
       return navigate({ ...target, key: 'custom', parking: target });
     const arrival = Tokyo.landing(target, player.view, $('trace').checked && $('shops').hidden ? null : stream);
     if (!arrival) return UI.toast('edge');
@@ -658,8 +658,8 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
     const query = lat.toFixed(7) + '%2C' + lon.toFixed(7);
     window.open('https://www.google.com/maps/search/?api=1&query=' + query, '_blank', 'noopener,noreferrer');
   };
-  $('tesla').onclick = () => travel(linked('tesla'));
-  $('auto-job').onclick = () => navigate(player.car?.type === 'tesla' ? life.fares.target : null);
+  for (const id of ['tesla', 'cybertruck']) $(id).onclick = () => travel(linked(id));
+  $('auto-job').onclick = () => navigate(Tokyo.isTesla(player.car) ? life.fares.target : null);
   $('rank').onclick = () => travel(linked('taxi'));
   $('eats').onclick = () => travel(linked('eats'));
   $('cycle').onclick = () => {
@@ -899,11 +899,11 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
         firstPerson: true,
       };
     }
-    if (id === 'taxi' || id === 'tesla') {
+    if (id === 'taxi' || id === 'tesla' || id === 'cybertruck') {
       const station = landmarks.find((p) => p.key === 'ryogoku');
       return {
         ...station,
-        ...offset(station.parking, station.angle, id === 'tesla' ? 3.78 : 2.48, -3.89),
+        ...offset(station.parking, station.angle, id === 'taxi' ? 2.48 : 3.78, -3.89),
         key: id,
         lookAt: offset(station.parking, station.angle, 0.34),
         pitch: -0.18,

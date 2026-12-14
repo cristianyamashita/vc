@@ -412,7 +412,7 @@
           : t(p.express.take ? 'stayRamp' : 'exitRamp') + ' ' + Tokyo.express.label(exit.name);
       }
       $('drive-modes').hidden = !p.car || Tokyo.twoWheels(p.car);
-      $('hacked').hidden = $('pilot').hidden = p.car?.type !== 'tesla';
+      $('hacked').hidden = $('pilot').hidden = !Tokyo.isTesla(p.car);
       $('hacked').setAttribute('aria-pressed', String(life.pilot.hacked));
       if (!$('drive-modes').hidden) {
         $('slow').setAttribute('aria-pressed', String(!!p.slow));
@@ -436,7 +436,7 @@
           panel.dataset.mode = mode;
           $('mode-icon').innerHTML = icon(mode);
         }
-        $('mode').textContent = p.car?.type === 'tesla' ? 'Tesla' : t(mode);
+        $('mode').textContent = Tokyo.carTune[p.car?.type]?.name || t(mode);
         $('garage-open').querySelector('span').textContent = p.car?.spec?.name || t('garage');
         $('score').hidden = mode !== 'fugitive';
         if (mode === 'fugitive') $('score').textContent = '★'.repeat(pursuit.wanted) + '☆'.repeat(3 - pursuit.wanted);

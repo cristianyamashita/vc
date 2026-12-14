@@ -6,10 +6,12 @@ Tokyo.carTune = {
   sport: { speed: 240 / 3.6, thrust: 7.5, corner: 14.2, brake: 17.5, pitch: 1.18, bass: 0.19 },
   suv: { speed: 200 / 3.6, thrust: 4.7, corner: 10.9, brake: 14.4, pitch: 0.73, bass: 0.17 },
   taxi: { speed: 180 / 3.6, thrust: 4.25, corner: 11.8, brake: 14.8, pitch: 0.87, bass: 0.04 },
-  tesla: { speed: 250 / 3.6, thrust: 9.3, corner: 13.8, brake: 18, pitch: 1, bass: 0 },
+  cybertruck: { name: 'Cybertruck', speed: 210 / 3.6, thrust: 8.1, corner: 11.7, brake: 16, pitch: 1, bass: 0 },
+  tesla: { name: 'Tesla', speed: 250 / 3.6, thrust: 9.3, corner: 13.8, brake: 18, pitch: 1, bass: 0 },
 };
 // Mode 1 is a governor. Keep the same gearing and drag curve in both modes.
 Tokyo.carLimit = (car, slow) => (slow ? 80 / 3.6 : Tokyo.carTune[car.type].speed);
+Tokyo.isTesla = (c) => c?.type === 'tesla' || c?.type === 'cybertruck';
 Tokyo.twoWheels = (c) => c?.type === 'scooter' || c?.type === 'bicycle';
 Tokyo.driving = (uniforms) => {
   const { T, Batch, clamp, delta, PI, offset, cos } = Tokyo;
@@ -45,7 +47,9 @@ Tokyo.driving = (uniforms) => {
       c.body.add(m);
       return m;
     }
-    stop.box(
+    const truck = c.type === 'cybertruck';
+    if (truck) stop.box(-2.8, 1.152, 0, 0.022, 0.046, 1.57, 0xffffff);
+    else stop.box(
       cab ? -2.08 : suv ? -2.081 : -1.801,
       cab ? 1.657 : suv ? 1.161 : c.type === 'sport' || c.type === 'tesla' ? 1.026 : 1.075,
       0,
@@ -56,14 +60,20 @@ Tokyo.driving = (uniforms) => {
     );
     c.indicators = [];
     for (const s of [-1, 1]) {
-      for (const y of cab ? [0.907, 0.951] : [0.626, 0.692])
-        stop.box(tail, y, z * s, 0.024, 0.034, cab ? 0.166 : 0.289, 0xffffff);
-      reverse.box(tail, cab ? 0.826 : 0.566, z * s, 0.021, 0.043, 0.111, 0xffffff);
       const blink = new Batch();
-      blink.box(tail, cab ? 0.77 : 0.666, (z + 0.072) * s, 0.032, 0.05, 0.092, 0xffffff);
-      if (c.type === 'sport' || c.type === 'tesla')
-        blink.box(c.nose - 0.114, 0.633, 0.731 * s, 0.012, 0.023, 0.083, 0xffffff, -s * 0.49);
-      else blink.box(c.nose + 0.047, cab ? 0.677 : 0.636, 0.77 * s, 0.039, 0.051, 0.067, 0xffffff);
+      if (truck) {
+        reverse.box(-2.801, 0.538, 0.72 * s, 0.022, 0.041, 0.17, 0xffffff);
+        blink.box(-2.8, 1.152, 0.878 * s, 0.025, 0.049, 0.158, 0xffffff);
+        blink.box(2.8, 0.977, 0.859 * s, 0.025, 0.042, 0.18, 0xffffff);
+      } else {
+        for (const y of cab ? [0.907, 0.951] : [0.626, 0.692])
+          stop.box(tail, y, z * s, 0.024, 0.034, cab ? 0.166 : 0.289, 0xffffff);
+        reverse.box(tail, cab ? 0.826 : 0.566, z * s, 0.021, 0.043, 0.111, 0xffffff);
+        blink.box(tail, cab ? 0.77 : 0.666, (z + 0.072) * s, 0.032, 0.05, 0.092, 0xffffff);
+        if (c.type === 'sport' || c.type === 'tesla')
+          blink.box(c.nose - 0.114, 0.633, 0.731 * s, 0.012, 0.023, 0.083, 0xffffff, -s * 0.49);
+        else blink.box(c.nose + 0.047, cab ? 0.677 : 0.636, 0.77 * s, 0.039, 0.051, 0.067, 0xffffff);
+      }
       c.indicators.push(lamp(blink, amber, s < 0 ? 'left indicator' : 'right indicator'));
     }
     c.stops = lamp(stop, red, 'brake lights');
@@ -234,7 +244,7 @@ Tokyo.driving = (uniforms) => {
   function drive(
     p,
     dt,
-    { drive, turn, brake, brakeTurn = drive < 0, look, looking, drift = 0, steering },
+    { drive, turn, brake, brakeTurn = drive < 0, look, looking, drift = 0, steering, lane },
     clear,
   ) {
     const c = p.car,
@@ -279,7 +289,7 @@ Tokyo.driving = (uniforms) => {
       p.speed = old + dt * c.throttle * push * (1 - 0.75 * (v / top) ** 2) * Math.sqrt(traction);
       p.speed = clamp(p.speed, -reverse, limit);
     } else {
-      const coast = c.type === 'tesla' ? 2.95 : slow ? 1.82 : 1.36;
+      const coast = Tokyo.isTesla(c) ? 2.95 : slow ? 1.82 : 1.36;
       // Coasting at motorway speeds should remain gentler than braking.
       const drag = (bike ? 0.004 : 0.0008) * v * v;
       p.speed = approach(old, 0, dt * (coast + drag));
@@ -331,7 +341,7 @@ Tokyo.driving = (uniforms) => {
     }
     const q = offset(p, p.angle + yaw * 0.5 - slip, p.speed * dt, yaw * c.wheelbase * 0.5);
     let angle = p.angle + yaw;
-    if (p.express) angle = Tokyo.express.move(p, q, angle, dt);
+    if (p.express) angle = Tokyo.express.move(p, q, angle, dt, lane);
     else if (p.speed > 0 && !p.upper) angle = Tokyo.express.enter(q, angle, bike);
     if (clear(q, angle)) {
       Object.assign(p, q, { angle });
@@ -588,6 +598,9 @@ Tokyo.drivers = (driving, cars, player, sameLevel, random, patrols = []) => {
         return;
       let forward = dx * sa - dz * ca,
         side = dx * ca + dz * sa;
+      const vehicle = other === player ? player.car : other;
+      const extraLength = (c.halfLength ?? 2.26) + (vehicle?.halfLength ?? 2.26) - 4.52;
+      const extraWidth = (c.halfWidth ?? 0.93) + (vehicle?.halfWidth ?? 0.93) - 1.86;
       // When merging behind the player the curve preview can already be
       // past the player's bumper. Check the nearer sweep before looking ahead.
       if (other === player && player.car && forward > -2 && forward < 8 && Math.abs(side) < 5) {
@@ -595,8 +608,8 @@ Tokyo.drivers = (driving, cars, player, sameLevel, random, patrols = []) => {
         const skew = player.angle - near.angle;
         const lateral = (player.x - near.x) * cos(near.angle) + (player.z - near.z) * sin(near.angle);
         const clearance = Math.abs(lateral) - 1.4 * Math.abs(sin(skew));
-        if (clearance < 1.95 && cos(skew) > 0.35) {
-          const space = Math.max(0, forward - 5);
+        if (clearance < 1.95 + extraWidth && cos(skew) > 0.35) {
+          const space = Math.max(0, forward - 5 - extraLength);
           limit = Math.min(limit, Math.sqrt(6 * grip * space));
           gap = Math.min(gap, space);
         }
@@ -610,8 +623,8 @@ Tokyo.drivers = (driving, cars, player, sameLevel, random, patrols = []) => {
         side = (other.x - p.x) * cos(angle) + (other.z - p.z) * sin(angle);
         if (forward < d - 2) return;
       }
-      if (forward <= 0 || forward > 30 || Math.abs(side) > (walking ? 1.24 : 1.93)) return;
-      const clear = forward - (walking ? 2.85 : 4.94);
+      if (forward <= 0 || forward > 30 || Math.abs(side) > (walking ? 1.24 : 1.93) + extraWidth) return;
+      const clear = forward - (walking ? 2.85 : 4.94) - extraLength;
       gap = Math.min(gap, clear);
       const lead = Math.max(0, speed * cos(other.angle - angle));
       if (lead < 0.6) queue = Math.min(queue, clear);

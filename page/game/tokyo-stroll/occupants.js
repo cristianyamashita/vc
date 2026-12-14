@@ -14,7 +14,7 @@ Tokyo.occupants = ({ hero, player, makePerson, canWalk, ground, hitPedestrian, s
   const seated = hero.torso.clone();
   seated.name = 'player at wheel';
   seated.scale.setScalar(0.87);
-  const seatHeight = { tesla: 0.56, sport: 0.56, sedan: 0.61, suv: 0.7, taxi: 0.77 };
+  const seatHeight = { tesla: 0.56, cybertruck: 0.83, sport: 0.56, sedan: 0.61, suv: 0.7, taxi: 0.77 };
 
   function setDriver(car, occupied) {
     car.hasDriver = occupied;

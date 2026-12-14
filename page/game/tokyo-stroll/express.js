@@ -330,7 +330,7 @@ Tokyo.express = (() => {
   }
   // The player steers between lanes. Follow the changing tangent through
   // curves and constrain lateral travel to the inside of the guard rails.
-  function move(p, q, angle, dt) {
+  function move(p, q, angle, dt, lane) {
     const e = p.express;
     if (!p.speed && !p.car.impact) {
       q.express = e;
@@ -372,11 +372,19 @@ Tokyo.express = (() => {
       }
     }
     const end = !r.entry && r.ramp && s >= r.length;
-    const auto = p.car.type === 'tesla' && p.car.auto;
+    const auto = Tokyo.isTesla(p.car) && p.car.auto;
     const margin = r.half - (p.car.type === 'scooter' ? 0.52 : 1.1);
     if (r.ramp) side *= Math.exp(-dt * 3);
-    else if (auto) side = lerp(side, leftLane, 1 - Math.exp(-dt * 3));
+    else if (auto && lane == null) side = lerp(side, leftLane, 1 - Math.exp(-dt * 3));
     let yaw = clamp(delta(start.angle, angle), -0.45, 0.45) * Math.exp(-dt * (r.ramp ? 6 : 3));
+    if (auto && lane != null && !r.ramp) {
+      // Steer into the passing lane. The heading carries through to the
+      // next tyre step, so the car cannot slide sideways at a standstill.
+      const target = clamp(Math.atan2(2.6 * (lane - side), Math.max(1, p.speed)), -0.26, 0.26);
+      const rate = dt * Math.min(0.8, 10 / Math.max(1, p.speed));
+      const heading = delta(start.angle, angle);
+      yaw = heading + clamp(target - heading, -rate, rate);
+    }
     if (Math.abs(side) > margin) {
       side = clamp(side, -margin, margin);
       yaw = 0;

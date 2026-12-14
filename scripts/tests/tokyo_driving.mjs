@@ -123,7 +123,7 @@ try {
     const rightBrake = brakeSlide(1, 18, true);
     if (brakeSlide(1, 7)[1] || brakeSlide(-1, -4)[1] || brakeSlide(0, 18)[1])
       throw Error('Drift at low speed, in reverse or braking straight');
-    // Drive the actual five models on a level, unobstructed course.
+    // Drive the actual car models on a level, unobstructed course.
     const limits = {};
     for (const type of Object.keys(Tokyo.carTune)) {
       const vehicle = life.cars.find((c) => c.type === type);
@@ -151,6 +151,7 @@ try {
     sedan: [80, 220, 80],
     sport: [80, 240, 80],
     tesla: [80, 250, 80],
+    cybertruck: [80, 210, 80],
   });
   for (const [angle, slip, end] of [result.left, result.right, result.leftBrake, result.rightBrake]) {
     assert(angle * slip > 0 && Math.abs(slip) > 0.3 && end === 0);
