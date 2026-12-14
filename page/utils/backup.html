@@ -632,7 +632,10 @@
     // It contains joint settings, robot colors, scene lighting/background,
     // poses and motion sequences. Full localStorage enumeration includes this
     // key in export and both merge/replace restores; app_lang/app_theme too.
+    // vc.hydratationCity.prefs.v1 is covered by localStorage. Identity has its own encrypted transfer.
+    const PRIVATE_CITY_DB = 'HydratationCityIdentityDB';
     const KNOWN_IDB_DATABASES = [
+      { name: 'HydratationCityDB', version: 1, stores: ['saves'] },
       // Postcard Puzzles keeps the imported image here. The localStorage export
       // includes vc.postcards.v1 with settings, saved puzzles and completion times.
       { name: 'PostcardsDB', version: 1, stores: ['photos'] },
@@ -794,7 +797,7 @@
         if (indexedDB.databases) {
           const browserDbs = await indexedDB.databases();
           for (const db of browserDbs) {
-            if (!map.has(db.name)) {
+            if (db.name !== PRIVATE_CITY_DB && !map.has(db.name)) {
               map.set(db.name, { name: db.name, version: db.version, stores: null });
             }
           }
@@ -809,6 +812,7 @@
         const req = indexedDB.open(name, version);
         req.onupgradeneeded = (e) => {
           const db = e.target.result;
+          if (name === 'HydratationCityDB' && !db.objectStoreNames.contains('saves')) db.createObjectStore('saves', { keyPath: 'id' });
           if (name === 'PostcardsDB' && !db.objectStoreNames.contains('photos')) {
             db.createObjectStore('photos', { keyPath: 'id' });
           }
@@ -1075,7 +1079,7 @@
         showProgress(25);
 
         // --- IndexedDB ---
-        const dbNames = Object.keys(data.indexedDB);
+        const dbNames = Object.keys(data.indexedDB).filter(name => name !== PRIVATE_CITY_DB);
         const dbTotal = dbNames.length;
         let dbDone = 0;
 
@@ -1110,6 +1114,7 @@
                     const storeRecords = dbData.stores[sn] || [];
                     const firstRecord = storeRecords[0];
                     const knownInlineKeys = {
+                      HydratationCityDB: { saves: 'id' },
                       VC3DModelsDB: { models: 'id' },
                       EnvironmentPlannerDB: { projects: 'id', assets: 'id' },
                       HousePlannerDB: { projects: 'id', props: 'id', thumbs: 'id', textures: 'id', versions: 'id', houses: 'id' },

@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict';
+import {
+  world,
+  join,
+  vehicle,
+  move,
+  command,
+  restoreCrowd,
+  step,
+} from '../../../page/game/hydratation-city/core.js';
+import { roadsideHits, clearStep } from '../../../page/game/hydratation-city/contacts.js';
+import { blockProps, landmarks, roadPosts } from '../../../page/game/hydratation-city/roadside.js';
+import { PI, home } from '../../../page/game/hydratation-city/world.js';
+
+function drive(x, z, speed, a = PI / 2, offset = 0) {
+  const w = world(),
+    p = join(w, 'p', 'Ana');
+  w.people = [];
+  const d = Math.sign(speed) * 3.2;
+  const c = vehicle(
+    'test',
+    'sport',
+    x - d * Math.cos(a) - offset * Math.sin(a),
+    z - d * Math.sin(a) + offset * Math.cos(a),
+    a,
+  );
+  w.cars = [c];
+  Object.assign(c, { driver: p.id, v: speed, fast: true });
+  for (let i = 0; i < 36 && c.v; i++) step(w);
+  assert.equal(c.v, 0, 'failed to stop near ' + [x, z]);
+  assert.ok(!roadsideHits(w, c).length);
+  assert.equal(p.z, c.z);
+  return { c, w, p };
+}
+const pole = landmarks.find((o) => o.kind === 'avenue' && o.x === -256 && o.z > 0);
+for (const [x, z] of [
+  [pole.x, pole.z],
+  [-270, 11.16],
+  [-221, 8.55],
+  [-320, -50],
+  [-208.64, 31],
+]) {
+  const { w, p, c } = drive(x, z, 3);
+  assert.equal(c.damage, 0);
+  assert.equal(c.dents, undefined);
+  const contact = c.z;
+  for (let i = 0; i < 50; i++) move(w, p, { go: 1 });
+  assert.equal(c.damage, 0);
+  assert.deepEqual(w.broken, {});
+  assert.ok(Math.abs(contact - c.z) < 0.003);
+  for (let i = 0; i < 20; i++) move(w, p, { go: -1 });
+  assert(c.z < contact - 1);
+}
+const { w, c, p } = drive(pole.x, pole.z, 24, PI / 2, 0.62);
+assert.ok(c.damage > 0.09 && c.damage < 0.1 && c.dents.front.offset < -0.5);
+assert.ok(w.broken[pole.id]);
+const saved = JSON.parse(JSON.stringify(w));
+restoreCrowd(saved);
+assert.deepEqual(saved.broken, w.broken);
+assert.deepEqual(saved.cars[0].dents, c.dents);
+for (let i = 0; i < 40; i++) move(saved, saved.players.p, { go: 1 });
+assert(saved.cars[0].z > pole.z + 2);
+p.cash = 100;
+assert.equal(command(w, p, 'repair'), 'ok');
+assert.equal(c.damage, 0);
+assert.equal(c.dents, undefined);
+assert.ok(w.broken[pole.id]);
+const tree = drive(-270, 11.16, 94);
+assert.ok(tree.c.damage === 0.95 / 3 && tree.c.dents.front);
+assert.deepEqual(tree.w.broken, {});
+assert(tree.c.z < 9);
+const rear = drive(-270, 11.16, -9);
+assert(rear.c.dents.rear && !rear.c.dents.front);
+assert(rear.c.z > 13);
+for (const [x, z, a, kind] of [
+  [-221, 8.55, PI / 2, 'rail'],
+  [-208.55, 21, 0, 'rail'],
+  [-320, -50, PI / 2, 'timber'],
+  [-256, 8.6, PI / 2, 'avenue'],
+  [-208.64, 31, PI / 2, 'lamp'],
+  [-210.1, -8.63, -PI / 2, 'signal'],
+  [4, 12.4, PI / 2, 'riverfront'],
+]) {
+  const { w, p, c } = drive(x, z, 29, a);
+  assert(c.dents.front);
+  const ids = Object.keys(w.broken);
+  assert(ids.length && ids.every((id) => id.startsWith(kind + ':')), kind + ' ' + ids);
+  if (kind === 'rail' || kind === 'timber') {
+    assert.equal(ids.length, 2);
+    for (let i = 0; i < 39; i++) move(w, p, { go: 1 });
+    assert((c.x - x) * Math.cos(a) + (c.z - z) * Math.sin(a) > 2);
+  }
+}
+const h = home(0),
+  gate = drive(h.x, h.z - 18, 22);
+gate.w.cars = [];
+assert(clearStep(gate.w, gate.p, h.x, h.z - 18, []));
+assert(!clearStep(gate.w, gate.p, h.x + 6, h.z - 18, []));
+const lamp = roadPosts.find((o) => o.kind === 'highway');
+const deck = vehicle('deck', 'car', lamp.x, lamp.z);
+assert(!roadsideHits(w, deck).includes(lamp));
+deck.floor = lamp.floor;
+assert(roadsideHits(w, deck).includes(lamp));
+deck.x = pole.x;
+deck.z = pole.z;
+assert.equal(roadsideHits(world(), deck).length, 0);
+const shoulder = drive(3900.95, 253.13, 94);
+assert.ok(Object.keys(shoulder.w.broken).some((id) => id.startsWith('marker:')));
+const old = world();
+delete old.broken;
+old.cars = [vehicle('old', 'car', pole.x, pole.z)];
+restoreCrowd(old);
+assert.equal(roadsideHits(old, old.cars[0]).length, 0);
+const streamed = blockProps(-3, 0).find((o) => o.garden);
+const parked = vehicle('garden', 'car', streamed.x, streamed.z);
+assert(roadsideHits(old, parked).includes(streamed));
+console.log(
+  'PASS light and heavy crashes, reversing, urban and garden trees, signals, streetlights, fence openings, bridge, separate decks, saves and repair',
+);

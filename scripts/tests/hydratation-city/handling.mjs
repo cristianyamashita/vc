@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict';
+import { world, join, vehicle, move, restoreCrowd } from '../../../page/game/hydratation-city/core.js';
+import {
+  inner,
+  outer,
+  point,
+  nearby,
+  hasBarrier,
+  accesses,
+} from '../../../page/game/hydratation-city/world.js';
+import { contactMask, pavement } from '../../../page/game/hydratation-city/handling.js';
+import { halfLength, halfWidth } from '../../../page/game/hydratation-city/contacts.js';
+
+const w = world(),
+  p = join(w, 'driver', 'Test');
+w.people = [];
+function start(x, z, a, v) {
+  const c = vehicle('park3', 'sport', x, z, a);
+  w.cars = [c];
+  return Object.assign(c, { v, fast: true, driver: p.id });
+}
+function run(n, input = {}) {
+  for (let i = 0; i < n; i++) move(w, p, input);
+}
+assert.equal(pavement(-135, 12), false);
+assert.equal(pavement(-135, 15), true);
+for (const a of accesses) assert.equal(pavement(a.x, 9), false);
+for (const sign of [1, -1]) {
+  const c = start(-264, sign === 1 ? 3 : 13, (sign * Math.PI) / 2, 7);
+  const masks = new Set();
+  let bounce = 0;
+  for (let i = 0; i < 45; i++) {
+    run(1, { go: i % 5 === 0 ? 1 : 0 });
+    masks.add(contactMask(c));
+    bounce = Math.max(bounce, c.heave * sign);
+  }
+  assert.deepEqual([...masks], sign === 1 ? [0, 10, 15] : [15, 5, 0]);
+  assert(c.v > 0 && !c.damage && bounce > 0.015 && bounce < 0.1);
+  run(60, { brake: true });
+  assert(Math.abs(c.heave) < 0.001);
+}
+console.log('PASS curb ascent, descent, independent axle contact, suspension settling, bay and ramp entries');
+for (const sign of [-1, 1]) {
+  const c = start(-3200, 0, 0, 20);
+  run(15, { go: 1, lift: sign });
+  assert(c.slip * sign > 0.45 && c.a * sign > 0.35 && c.z * sign < 0);
+  run(16, { turn: -sign });
+  assert.equal(c.slip, 0);
+  for (const brake of [{ brake: true }, { go: -1 }]) {
+    const u = start(-3200, 0, 0, 20);
+    run(33, { turn: sign, ...brake });
+    run(10);
+    assert(Math.abs(Math.PI - u.a * sign) < 0.32);
+    assert(u.v > 0 && !u.damage);
+  }
+}
+const slow = start(-3200, 0, 0, 3);
+run(5, { lift: 1 });
+assert.equal(slow.slip, 0);
+console.log(
+  'PASS controlled drift, countersteering, left and right handbrake turns with S and Space, low-speed grip',
+);
+
+let cases = 0;
+for (const path of [inner, outer]) {
+  for (let s = 0; s < path.len; s += 53) {
+    const q = point(path, s);
+    for (const side of [-1, 1])
+      for (const sign of [-1, 1]) {
+        // Leave a full approach clear of the legal exits.
+        if ([-24, 0, 24].some((k) => !hasBarrier(path, side, point(path, s + k)))) continue;
+        const c = start(q.x, q.z, q.a + (sign === 1 ? 0 : Math.PI) + sign * side * 0.67, 36);
+        Object.assign(c, { floor: path.id, y: q.y });
+        let best = Infinity;
+        for (let i = 0; i < 75; i++) {
+          run(1, { go: 1 });
+          const r = nearby(c.x, c.z).find((h) => h.p === path);
+          const label = path.id + ' s=' + s + ' side=' + side + ' sign=' + sign + ' tick=' + i;
+          assert(r && c.floor === path.id && c.v > 0, label);
+          const angle = point(path, r.s).a - c.a;
+          const radius = halfWidth(c) * Math.abs(Math.cos(angle)) + halfLength(c) * Math.abs(Math.sin(angle));
+          assert(r.d + radius <= path.width * 0.5, label + ' corner outside guardrail');
+          if (c.impact) best = Math.min(best, r.d);
+        }
+        assert(best < 0.55 && c.dents?.front && c.damage > 0, path.id + ' failed recovery at ' + s);
+        cases++;
+      }
+  }
+}
+console.log(
+  'PASS',
+  cases,
+  'impacts on both sides and directions, projected body, damage and return to centre',
+);
+const q = point(inner, 296);
+const saved = start(q.x + 10.97 * Math.sin(q.a), q.z - 10.97 * Math.cos(q.a), q.a, 0);
+Object.assign(saved, { floor: inner.id, y: q.y });
+restoreCrowd(w);
+assert.equal(saved.floor, inner.id);
+assert(nearby(saved.x, saved.z).find((h) => h.p === inner).d < 0.1);
+assert.equal(p.x, saved.x);
+assert.equal(p.z, saved.z);
+assert(!saved.damage && !saved.v);
+console.log('PASS save recovery from the top of a guardrail by the curve sign');

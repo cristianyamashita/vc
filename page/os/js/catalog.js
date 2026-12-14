@@ -1605,6 +1605,30 @@ window.OSCatalog = (function () {
     }
   },
   {
+    "id": "game-hydratation-city",
+    "href": "game/hydratation-city/index.html",
+    "icon": "../assets/icons/svg/game-hydratation-city.svg",
+    "kind": "site",
+    "uninstallable": true,
+    "defaultInstalled": false,
+    "channel": "stable",
+    "tag": {
+      "en": "3D",
+      "pt": "3D",
+      "ja": "3D"
+    },
+    "name": {
+      "en": "Hydratation City",
+      "pt": "Hydratation City",
+      "ja": "Hydratation City"
+    },
+    "desc": {
+      "en": "Explore the waterfront, deliver food and drive across the hills in an open-world 3D city. 18+.",
+      "pt": "Explore a orla, entregue refeições e dirija pelas colinas de uma cidade 3D de mundo aberto. 18+.",
+      "ja": "水辺を歩き、料理を届け、丘をドライブできる3Dオープンワールド。18歳以上。"
+    }
+  },
+  {
     "id": "game-tokyo-stroll",
     "href": "game/tokyo-stroll/index.html",
     "icon": "../assets/icons/svg/game-tokyo-stroll.svg",

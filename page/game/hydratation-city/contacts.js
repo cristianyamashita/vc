@@ -1,0 +1,284 @@
+import { visitProps } from './roadside.js';
+import { houseStep } from './house-plan.js';
+import { clamp, floor, solid, PI, hitsBase, houseAt } from './world.js';
+
+// Metres, measured from the centre of each model. The same footprint is
+// used when walking up to a parked car and when the car moves past someone.
+export const radius = 0.34;
+export const fallTicks = 72;
+const dentSpeed = 6,
+  fenceSpeed = 8,
+  poleSpeed = 12; // m/s
+export const halfLength = (c) =>
+  c.type === 'bike' ? 0.94 : c.type === 'moto' ? 1.05 : c.type === 'cybertruck' ? 2.82 : 2.39;
+export const halfWidth = (c) =>
+  c.type === 'bike' ? 0.31 : c.type === 'moto' ? 0.4 : c.type === 'cybertruck' ? 1.07 : 1.01;
+
+// Project both vehicles onto the two axes of each footprint. Positive
+// overlap on all four axes is required, even when driving in opposite lanes.
+function overlap(c, o, x, z, y, heading) {
+  const dx = o.x - x,
+    dz = o.z - z;
+  // Include the longest diagonal across two pickups.
+  if (Math.abs(o.y - y) >= 2 || Math.abs(dx) > 6.1 || Math.abs(dz) > 6.1) return 0;
+  const C = Math.cos(heading),
+    S = Math.sin(heading),
+    U = Math.cos(o.a),
+    V = Math.sin(o.a);
+  const cos = Math.abs(C * U + S * V),
+    sin = Math.abs(C * V - S * U);
+  const l = halfLength(c),
+    b = halfWidth(c),
+    L = halfLength(o),
+    B = halfWidth(o);
+  return Math.min(
+    l + L * cos + B * sin - Math.abs(dx * C + dz * S),
+    b + B * cos + L * sin - Math.abs(dz * C - dx * S),
+    L + l * cos + b * sin - Math.abs(dx * U + dz * V),
+    B + b * cos + l * sin - Math.abs(dz * U - dx * V),
+  );
+}
+
+export function vehiclesTouch(c, o, x = c.x, z = c.z, y = c.y) {
+  return overlap(c, o, x, z, y, c.a) > 1e-8;
+}
+
+// Older saves can have overlapping bumpers. Allow movement out of an
+// existing overlap, but never let a driver push farther through the other car.
+export function vehicleBlocks(c, o, x, z, y, previousHeading) {
+  const depth = overlap(c, o, x, z, y, c.a);
+  return depth > 1e-8 && depth >= overlap(c, o, c.x, c.z, c.y, previousHeading);
+}
+
+export function blockedGround(c, x = c.x, z = c.z) {
+  if (c.type !== 'moto') return solid(x, z, c.type === 'bike' ? 0.48 : 1, true) || vehicleHitsBase(c, x, z);
+  const r = halfWidth(c),
+    reach = halfLength(c) - r;
+  const dx = reach * Math.cos(c.a),
+    dz = reach * Math.sin(c.a);
+  return solid(x, z, r, true) || solid(x + dx, z + dz, r, true) || solid(x - dx, z - dz, r, true);
+}
+
+// Resolve the nose and tail as well as the centre. Leave the upper
+// road free even where it shares X/Z coordinates with a support.
+export function vehicleHitsBase(c, x = c.x, z = c.z) {
+  const r = halfWidth(c),
+    reach = halfLength(c) - r;
+  const dx = reach * Math.cos(c.a),
+    dz = reach * Math.sin(c.a);
+  return hitsBase(x, z, r) || hitsBase(x + dx, z + dz, r) || hitsBase(x - dx, z - dz, r);
+}
+
+export function walkers(w) {
+  const seated = new Set();
+  for (const c of w.cars) {
+    if (c.driver) seated.add(c.driver);
+    if (c.passenger) seated.add(c.passenger);
+  }
+  return [...w.people, ...Object.values(w.players).filter((p) => p.online && !seated.has(p.id))];
+}
+
+// Each occupied disc is tested separately, so someone lying down still
+// blocks the lane and can be walked around while getting up.
+function occupied(person, test) {
+  if (test(person.x, person.z)) return true;
+  if (!person.fall) return false;
+  const dx = 0.49 * Math.cos(person.fall.a),
+    dz = 0.49 * Math.sin(person.fall.a);
+  return (
+    test(person.x + dx, person.z + dz) ||
+    test(person.x + 2 * dx, person.z + 2 * dz) ||
+    test(person.x + 3 * dx, person.z + 3 * dz)
+  );
+}
+
+export function touchesCar(c, x, y, z) {
+  const dx = x - c.x,
+    dz = z - c.z;
+  if (Math.abs(y - c.y) > 1.55 || Math.abs(dx) > 3.4 || Math.abs(dz) > 3.4) return false;
+  const cos = Math.cos(c.a),
+    sin = Math.sin(c.a);
+  const along = Math.max(0, Math.abs(dx * cos + dz * sin) - halfLength(c));
+  const across = Math.max(0, Math.abs(dz * cos - dx * sin) - halfWidth(c));
+  return along * along + across * across < radius * radius;
+}
+
+export function contact(c, people) {
+  return people.find((p) => occupied(p, (x, z) => touchesCar(c, x, p.y, z)));
+}
+
+export function clearStep(w, p, x, z, people) {
+  const house = w.houseInteriors && houseAt(x, z, radius);
+  const f = house ? houseStep(house, p, x, z, radius) : floor(p, x, z, false);
+  if (
+    !f ||
+    (!house && solid(x, z, radius)) ||
+    (!w.doors && Math.abs(z + 18) <= 0.36 && Math.abs(x + 128) <= 2)
+  )
+    return;
+  if (
+    visitProps(
+      x,
+      z,
+      (o) =>
+        o.kind === 'timber' &&
+        !w.broken?.[o.id] &&
+        Math.abs(x - o.x) < o.dx + radius &&
+        Math.abs(z - o.z) < o.r + radius,
+    )
+  )
+    return;
+  if (w.cars.some((c) => touchesCar(c, x, f.y, z))) return;
+  for (const other of people) {
+    if (p === other || Math.abs(other.y - f.y) > 1.55) continue;
+    if (occupied(other, (u, v) => (x - u) ** 2 + (z - v) ** 2 < (2 * radius) ** 2)) return;
+  }
+  return f;
+}
+
+export function walk(w, p, dx, dz, people) {
+  const attempt = (x, z) => {
+    const f = clearStep(w, p, x, z, people);
+    if (!f) return false;
+    p.x = x;
+    p.z = z;
+    p.y = f.y;
+    p.floor = f.id;
+    return true;
+  };
+  // Slide along the unblocked axis when approaching a wall or another person diagonally.
+  return (
+    attempt(p.x + dx, p.z + dz) ||
+    (Math.abs(dx) > 1e-6 && Math.abs(dz) > 1e-6 && (attempt(p.x + dx, p.z) || attempt(p.x, p.z + dz)))
+  );
+}
+
+export function knockDown(w, c, p, people) {
+  if (p.fall || Math.abs(c.v) < 1.6) return;
+  const forward = c.a + (c.v < 0 ? PI : 0);
+  let a = forward;
+  for (const turn of [0, PI / 4, -PI / 4, PI / 2, -PI / 2]) {
+    const angle = forward + turn;
+    if (
+      [0.49, 0.98, 1.47].every((d) =>
+        clearStep(w, p, p.x + d * Math.cos(angle), p.z + d * Math.sin(angle), people),
+      )
+    ) {
+      a = angle;
+      break;
+    }
+  }
+  p.fall = { tick: w.tick, a };
+  p.v = 0;
+  if (p.drone) p.drone = null;
+}
+
+// Aim to stop short of the pedestrian with comfortable braking. Brake
+// harder if the remaining stopping distance is short, but never erase
+// the car's momentum simply because a walker stepped into the lane.
+export function yieldingSpeed(c, people, desired, dt, rain) {
+  const dx = Math.cos(c.a),
+    dz = Math.sin(c.a);
+  let gap = Infinity;
+  for (const p of people) {
+    if (Math.abs(c.y - p.y) > 1.55) continue;
+    occupied(p, (x, z) => {
+      const forward = (x - c.x) * dx + (z - c.z) * dz;
+      if (forward > 0 && Math.abs((x - c.x) * dz - (z - c.z) * dx) < halfWidth(c) + radius + 0.13)
+        gap = Math.min(gap, forward - halfLength(c) - radius);
+      return false;
+    });
+  }
+  if (!Number.isFinite(gap)) return desired;
+  const grip = 1 - 0.27 * rain;
+  const target = Math.sqrt(2 * 4.7 * grip * Math.max(0, gap - 0.95));
+  return clamp(Math.max(c.v - 8.4 * grip * dt, target), 0, desired);
+}
+
+// Test the oriented body against round trunks and shafts, or against
+// each panel on all four separating axes. The substeps in move() are
+// shorter than the narrowest vehicle even at expressway speeds.
+export function roadsideHits(w, c, x = c.x, z = c.z, floor = c.floor) {
+  const C = Math.cos(c.a),
+    S = Math.sin(c.a),
+    u = Math.abs(C),
+    v = Math.abs(S);
+  const l = halfLength(c),
+    b = halfWidth(c);
+  const hits = [];
+  visitProps(x, z, (o) => {
+    if ((o.floor || 'G') !== (floor === 'R' ? 'G' : floor) || w.broken?.[o.id]) return;
+    const X = o.x - x,
+      Z = o.z - z;
+    const along = X * C + Z * S,
+      side = Z * C - X * S;
+    if (o.dx || o.dz) {
+      const width = o.dx + o.r,
+        depth = o.dz + o.r;
+      if (
+        Math.abs(X) > l * u + b * v + width ||
+        Math.abs(Z) > l * v + b * u + depth ||
+        Math.abs(along) > l + width * u + depth * v ||
+        Math.abs(side) > b + width * v + depth * u
+      )
+        return;
+    } else if (Math.max(0, Math.abs(along) - l) ** 2 + Math.max(0, Math.abs(side) - b) ** 2 > o.r ** 2)
+      return;
+    hits.push(o);
+  });
+  return hits;
+}
+
+export function strike(w, c, hits) {
+  const speed = Math.abs(c.v),
+    end = c.v < 0 ? -1 : 1;
+  c.v = 0;
+  c.braking = true;
+  // Holding the accelerator against a post must not accumulate damage.
+  if (speed < 1) return;
+  const angle = c.a + (end < 0 ? PI : 0);
+  const two = c.type === 'bike' || c.type === 'moto';
+  c.impact = { tick: w.tick, speed, metal: hits.some((o) => o.kind !== 'tree' && o.kind !== 'timber') };
+  if (speed < dentSpeed) return;
+  let offset = 0,
+    force = 0;
+  for (const o of hits) {
+    const fence = o.dx || o.dz;
+    // Only the component normal to a panel pushes it over.
+    const normal = fence ? Math.abs(o.dx ? Math.sin(angle) : Math.cos(angle)) : 1;
+    const strength = speed * normal;
+    if (!two && !o.rigid && o.kind !== 'tree' && strength >= (fence ? fenceSpeed : poleSpeed)) {
+      const a = o.dx ? (Math.sign(Math.sin(angle)) * PI) / 2 : o.dz ? (Math.cos(angle) > 0 ? 0 : PI) : angle;
+      (w.broken ??= {})[o.id] = { tick: w.tick, a };
+    }
+    const load = speed * (fence ? 0.36 + 0.48 * normal : o.kind === 'tree' ? 1.3 : 1);
+    if (load > force) {
+      force = load;
+      const X = c.x + end * halfLength(c) * Math.cos(c.a),
+        Z = c.z + end * halfLength(c) * Math.sin(c.a);
+      const dx = o.x - X,
+        dz = o.z - Z;
+      offset = clamp(
+        (dz - clamp(dz, -(o.dz || 0), o.dz || 0)) * Math.cos(c.a) -
+          (dx - clamp(dx, -(o.dx || 0), o.dx || 0)) * Math.sin(c.a),
+        -0.88,
+        0.88,
+      );
+    }
+  }
+  dent(c, force, end, offset);
+}
+
+export const impactDamage = (c, amount) => (c.type === 'bike' || c.type === 'moto' ? amount : amount / 3);
+
+export function dent(c, force, end, offset) {
+  const damage = impactDamage(c, clamp((force - 4) / 67, 0, 0.95));
+  c.damage = clamp(c.damage + damage, 0, 1);
+  if (c.type !== 'bike' && c.type !== 'moto' && damage > 0) {
+    const key = end > 0 ? 'front' : 'rear';
+    const dents = (c.dents ??= {});
+    const old = dents[key];
+    const depth = clamp((old?.depth || 0) + damage * 1.65, 0, 1);
+    dents[key] = { depth, offset: old && old.depth > damage * 1.65 ? old.offset : offset };
+  }
+}
