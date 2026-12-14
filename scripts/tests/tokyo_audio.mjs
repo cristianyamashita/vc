@@ -13,11 +13,12 @@ await page.addInitScript(() => {
   window.motors = [];
   const begin = OscillatorNode.prototype.start;
   OscillatorNode.prototype.start = function (...args) {
-    if (window.life?.player.car?.type === 'tesla') motors.push(this);
+    if (Tokyo.isTesla(window.life?.player.car)) motors.push(this);
     return begin.apply(this, args);
   };
   const connect = AudioNode.prototype.connect;
   AudioNode.prototype.connect = function (target, ...args) {
+    if (this instanceof OscillatorNode && target instanceof GainNode) this.level = target.gain;
     if (target === this.context.destination) {
       window.meter = this.context.createAnalyser();
       connect.call(this, meter);
@@ -46,9 +47,16 @@ await page.addInitScript(() => {
     Tokyo.audio = () => {
       const sound = audio();
       const update = sound.update;
+      let testCar;
       sound.update = (world, ...args) => {
         if (window.kmh == null) return update(world, ...args);
         const player = { ...world.player, speed: kmh / 3.6 };
+        if (window.load != null && player.car?.type === 'tesla') {
+          testCar ??= { ...player.car, stops: {} };
+          testCar.throttle = Math.max(load, 0);
+          testCar.stops.visible = load < 0;
+          player.car = testCar;
+        }
         update({ ...world, player, cars: [] }, ...args);
       };
       return sound;
@@ -131,17 +139,47 @@ try {
   await key('m');
   await page.click('#tesla');
   await ready();
+  await speed(0);
   await page.evaluate(() => clips.length = 0);
   await key('f');
   await page.waitForFunction(() => motors.length === 3 && motors[0].frequency.value < 80);
+  assert(await page.evaluate(() => motors.every(m => m.level.value === 0)));
+  await speed(null);
   await page.keyboard.down('w');
   await page.waitForFunction(() => motors[0].frequency.value > 130);
   await page.keyboard.up('w');
   assert.equal(await page.evaluate(() => clips.includes('start')), false);
+  // Rebuild the isolated mix, so nearby petrol cars cannot affect the checks.
+  await speed(0);
+  await page.waitForFunction(() => motors.every(m => m.level.value < 0.0001));
+  await page.evaluate(() => {
+    clips.length = 0;
+    window.load = 1;
+  });
   await speed(80);
   await page.waitForFunction(() => motors[0].frequency.value > 250);
+  await page.waitForFunction(() => motors[1].level.value > 2 * motors[0].level.value);
+  assert(await page.evaluate(() => motors[1].frequency.value > 500));
+  await page.evaluate(() => window.load = -1);
+  await page.waitForFunction(() => motors[2].level.value > motors[0].level.value * 2);
+  await page.evaluate(() => window.load = 1);
   await speed(250);
   await page.waitForFunction(() => motors[0].frequency.value > 500 && motors[0].frequency.value < 550);
+  assert(await page.evaluate(() => clips.includes('road') &&
+    !clips.some(name => ['start', 'engine', 'exhaust'].includes(name))));
+  await key('m');
+  await page.click('#cybertruck');
+  await ready();
+  await page.evaluate(() => {
+    clips.length = motors.length = 0;
+    window.load = null;
+    window.kmh = 0;
+  });
+  await key('f');
+  await page.waitForFunction(() => life.player.car?.type === 'cybertruck' && motors.length === 3);
+  await speed(80);
+  await page.waitForFunction(() => motors[1].frequency.value > 500 && motors[1].level.value > 0.005);
+  assert(await page.evaluate(() => !clips.some(name => ['start', 'engine', 'exhaust'].includes(name))));
   await page.goto(new URL('../../page/game/tokyo-stroll/index.html#taxi', import.meta.url).href);
   await ready();
   await key('f');
@@ -163,7 +201,7 @@ try {
   );
   assert.deepEqual(issues, []);
   console.log(
-    'PASS audio output, footsteps, voices, vehicles, police, weather, pause, volume, reload and local taxi.',
+    'PASS audio output, footsteps, voices, vehicles, Tesla traction and regeneration, police, weather, pause, volume, reload and local taxi.',
   );
 } finally {
   await browser.close();

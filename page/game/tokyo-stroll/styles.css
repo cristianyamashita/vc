@@ -1342,7 +1342,7 @@ main > #wallet { top: 14px; right: 14px; }
   margin-top: 5px;
   pointer-events: auto;
 }
-#drive-modes button, #pilot, #auto-job, #tesla {
+#drive-modes button, #pilot, #auto-job, #tesla, #cybertruck {
   padding: 0 6px;
   gap: 5px;
   font-size: 12px;
@@ -1354,13 +1354,16 @@ main > #wallet { top: 14px; right: 14px; }
   color: var(--base);
 }
 #pilot { width: 100%; }
-#auto-job, #tesla, #pilot[aria-pressed="false"] { color: var(--accent); }
+#auto-job, #tesla, #cybertruck, #pilot[aria-pressed="false"] { color: var(--accent); }
 @media(max-width: 550px) {
-  #atlas h2, #atlas form > button > i, #drive-modes kbd { display: none; }
+  #drive-modes kbd { display: none; }
+}
+@media (max-width: 730px) {
+  #atlas h2, #atlas form > button > i { display: none; }
   #atlas > form { gap: 4px; }
-  #cycle span { display: none; }
-  #cycle i { display: inline-flex; }
-  #tesla, #rank, #eats, #cycle { padding: 0 4px; font-size: 11px; }
+  #cycle span, #eats span, #rank span { display: none; }
+  #atlas form > :is(#cycle, #eats, #rank) > i { display: inline-flex; }
+  #tesla, #cybertruck, #rank, #eats, #cycle { padding: 0 4px; font-size: 11px; }
 }
 
 #hacked { pointer-events:auto; width:100%; margin-top:4px; padding:0 5px; font-size:12px; }

@@ -227,26 +227,35 @@ Tokyo.audio = () => {
     play('horn', 'vehicles', 0.46, car?.type === 'suv' ? 0.91 : 1, 0, 0, 0.27);
   }
 
-  // The electric motor follows wheel speed without gear changes or a starter.
-  function electric(v, power, braking, volume) {
-    // Keep the low-speed whine, tapering the pitch rise at motorway speeds.
-    const frequency = 72 + (v * 10.5) / (1 + 0.009 * v);
-    for (const harmonic of [1, 2, 4]) {
-      const id = 'motor' + harmonic;
-      if (!loops.has(id)) {
-        const node = ctx.createOscillator(), volumeNode = ctx.createGain();
-        node.type = 'sine';
-        volumeNode.gain.value = 0;
-        node.connect(volumeNode).connect(buses.vehicles);
-        node.start();
-        loops.set(id, { node, gain: volumeNode.gain });
-      }
-      const tone = loops.get(id);
-      tone.frame = frame;
-      glide(tone.node.frequency, frequency * harmonic, 0.074);
-      const load = 0.017 + 0.044 * power + (braking ? 0.021 : 0);
-      glide(tone.gain, volume * load * Math.min(1, v / 2) / harmonic);
+  // Wheel speed is in m/s. Keep a continuous pitch across both speed modes.
+  const motorHz = (v) => 72 + (v * 10.5) / (1 + 0.009 * v);
+  function motorTone(id, hz, level, side = 0) {
+    let tone = loops.get(id);
+    if (!tone) {
+      const node = ctx.createOscillator(), volume = ctx.createGain(), stereo = ctx.createStereoPanner();
+      node.type = 'sine';
+      node.frequency.value = hz;
+      volume.gain.value = 0;
+      stereo.pan.value = side;
+      node.connect(volume).connect(stereo).connect(buses.vehicles);
+      node.start();
+      tone = { node, gain: volume.gain, pan: stereo.pan };
+      loops.set(id, tone);
     }
+    tone.frame = frame;
+    glide(tone.node.frequency, hz, 0.065);
+    glide(tone.gain, level);
+    glide(tone.pan, side);
+  }
+  function electric(v, power, braking, volume) {
+    const hz = motorHz(v);
+    const moving = volume * Math.min(1, v / 2);
+    // Put traction above the tyre noise. On lift-off, the motor fades
+    // into a lighter inverter tone that sweeps down with regeneration.
+    const regen = (braking ? 1 : 0.55 * (1 - power)) * Math.min(1, v / 6);
+    motorTone('rotor', hz, moving * (0.006 + 0.012 * power));
+    motorTone('traction', 2 * hz, moving * (0.012 + 0.046 * power + 0.009 * regen));
+    motorTone('inverter', 410 + 2.7 * hz, moving * (0.007 * power + 0.019 * regen));
   }
   // Road speed at redline in each gear, relative to this car's top speed.
   // The sound bank was recorded at 1800 rpm. Shift earlier in city mode
@@ -264,14 +273,15 @@ Tokyo.audio = () => {
     const v = Math.abs(p.speed),
       power = Math.abs(car.throttle);
     const bike = car.type === 'scooter',
+      ev = Tokyo.isTesla(car),
       sport = car.type === 'sport',
       cab = car.type === 'taxi';
     const tune = Tokyo.carTune[car.type];
     // Tyre and wind noise follow ground speed even as engine revs drop.
     const road = bike ? v : v / (1 + 0.012 * v);
-    const misfire = car.damage > 0.7 && t % 3.4 < 0.65;
+    const misfire = !ev && car.damage > 0.7 && t % 3.4 < 0.65;
     const volume = (bike ? 0.61 : first ? 0.77 : 1) * (misfire ? 0.24 : 1) * (cab ? 0.72 : 1);
-    if (car.type === 'tesla') electric(v, power, car.stops.visible, volume);
+    if (ev) electric(v, power, car.stops.visible, volume);
     else {
       const rev = bike
         ? (1.12 + Math.min(1.1, v * 0.076) + power * 0.48) * car.spec.pitch
@@ -289,10 +299,11 @@ Tokyo.audio = () => {
       );
     }
     const rolling = bike ? Math.min(v * 0.012, 0.24) : road * 0.009;
-    loop('tyres', 'road', 'vehicles', rolling * (1 + wet * 0.7), 0.56 + road * 0.039);
+    const tyreRate = ev ? 0.92 + road * 0.014 : 0.56 + road * 0.039;
+    loop('tyres', 'road', 'vehicles', rolling * (1 + wet * 0.7) * (ev ? 0.56 : 1), tyreRate);
     const slip = (Math.abs(Math.tan(car.steer)) * v * v) / car.wheelbase;
     const brake = car.stops.visible ? clamp((v - 2.2) / 7, 0, 1) : 0;
-    const skid = Math.max(brake, Math.min(1, Math.abs(car.slip || 0) * 2), clamp((slip - 10) / 7, 0, 0.55));
+    const skid = Math.max(ev ? brake * 0.18 : brake, Math.min(1, Math.abs(car.slip || 0) * 2), clamp((slip - 10) / 7, 0, 0.55));
     loop('brake', 'skid', 'vehicles', skid * 0.31 * (1 - 0.4 * wet), 0.72 + road * 0.024, 0, 0.025);
   }
   function traffic(life, p, outside) {
@@ -310,9 +321,14 @@ Tokyo.audio = () => {
       const amount = outside * fade(d, 38) * (c.type === 'taxi' ? 0.78 : 1);
       const rate = (1 + closing / 240) * (0.53 + 0.71 * Math.min(v / 8, 1));
       const side = pan(p, c);
-      if (c.type !== 'tesla')
+      if (Tokyo.isTesla(c)) {
+        if (v > 0) motorTone(c, 2 * motorHz(v) * (1 + closing / 240), amount * Math.min(0.034, v * 0.009), side);
+      } else {
+        // Keep a nearby petrol engine from sounding like the player's motor.
+        const engine = amount * (0.082 + Math.min(0.18, v * 0.022)) * (Tokyo.isTesla(car) ? 0.4 : 1);
         loop(c, c.type === 'sport' ? 'exhaust' : 'engine', 'vehicles',
-          amount * (0.082 + Math.min(0.18, v * 0.022)), rate * (Tokyo.carTune[c.type]?.pitch ?? 1), side);
+          engine, rate * (Tokyo.carTune[c.type]?.pitch ?? 1), side);
+      }
       loop(c.g, 'road', 'vehicles', amount * Math.min(0.18, v * 0.019), rate, side);
     }
     const unit = life.pursuit.patrols.find((c) => c.g.visible);
@@ -480,7 +496,7 @@ Tokyo.audio = () => {
       car = p.car;
       gear = 0;
       if (!openAir) play('door', 'vehicles', 0.72, car ? 0.94 : 1.08, 0.34);
-      if (car && car.type !== 'tesla' && car.type !== 'bicycle')
+      if (car && !Tokyo.isTesla(car) && car.type !== 'bicycle')
         play('start', 'vehicles', 0.46, openAir ? 1.4 * car.spec.pitch : Tokyo.carTune[car.type].pitch, 0, 0.19);
     }
     const cabin = car && first && !Tokyo.twoWheels(car);

@@ -48,7 +48,7 @@ async function measure(base) {
           const g = node.geometry;
           parts++;
           triangles += (g.index?.count ?? g.attributes.position.count) / 3;
-          if (node.parent === c.body && (c.type !== 'scooter' || node.name === 'fairing')) {
+          if (c.type !== 'bicycle' && node.parent === c.body && (c.type !== 'scooter' || node.name === 'fairing')) {
             if (bodies.has(g)) throw Error('Shared deformable panel on ' + c.type);
             bodies.add(g);
           }
@@ -63,7 +63,7 @@ async function measure(base) {
       return { readyMs, frameMs, lifeMs, bytes, meshes };
     });
     assert.deepEqual(errors, []);
-    assert.deepEqual(Object.keys(result.meshes).sort(), ['scooter', 'sedan', 'sport', 'suv', 'taxi', 'tesla']);
+    assert.deepEqual(Object.keys(result.meshes).sort(), ['bicycle', 'cybertruck', 'scooter', 'sedan', 'sport', 'suv', 'taxi', 'tesla']);
     return result;
   } finally {
     await page.close();

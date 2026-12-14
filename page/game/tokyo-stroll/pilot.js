@@ -1,6 +1,16 @@
 // The Tesla uses the same directed streets, traffic lanes and signals as the
 // other cars. Route by incoming edge so the first turn never needs a U-turn.
-Tokyo.pilot = (p, cars, people, sameLevel, driving, motorists) => {
+Tokyo.pilot = (
+  p,
+  cars,
+  people,
+  sameLevel,
+  driving,
+  motorists,
+  pedestrians = () => people,
+  patrols = [],
+  safePose,
+) => {
   const { distance, bearing, offset, cos, sin, delta, clamp, network, bridge, PI } = Tokyo;
   let path,
     destination,
@@ -8,6 +18,204 @@ Tokyo.pilot = (p, cars, people, sameLevel, driving, motorists) => {
     idle,
     hacked = false,
     active = false;
+  // Sample alternative lines in metres from the GPS lane. Keep the GPS
+  // route intact so the next turn and the delivery point stay the same.
+  let shift = 0,
+    scanIn = 0,
+    clearAhead = 0,
+    lane,
+    escape,
+    lastReverse;
+  function resetPass() {
+    shift = scanIn = clearAhead = 0;
+    lane = escape = lastReverse = undefined;
+  }
+  function passingLine(q, v, grip, dt, turnIn) {
+    const brake = 13 * grip;
+    const nose = p.car.halfLength ?? 2.35;
+    const extraWidth = (p.car.halfWidth ?? 0.93) - 0.93;
+    scanIn -= dt;
+    clearAhead -= v * dt;
+    if (scanIn <= 0) {
+      scanIn = 0.08;
+      const reach = Math.min(turnIn, Math.max(40, (v * v) / (2 * brake) + v * 1.35 + 12));
+      const side = (p.x - q.x) * cos(q.angle) + (p.z - q.z) * sin(q.angle);
+      const objects = [];
+      function watch(pos, angle, speed, width, length) {
+        if (distance(p, pos) > reach + 46 || !sameLevel(p, pos)) return;
+        objects.push({ pos, angle, vx: speed * sin(angle), vz: -speed * cos(angle), width, length });
+      }
+      for (const c of [...cars, ...patrols]) {
+        if (c === p.car || !c.g.visible) continue;
+        const bike = Tokyo.twoWheels(c);
+        watch(c, c.angle, c.parked ? 0 : c.velocity || 0, bike ? 0.4 : c.halfWidth ?? 0.98, bike ? 1.25 : c.halfLength ?? 2.35);
+      }
+      for (const a of pedestrians()) {
+        if (!a.root.visible) continue;
+        const angle = PI / 2 - (a.root.rotation?.y || 0);
+        watch(a.root.position, angle, a.recovery ? 0 : a.pace || 0, 0.63, 0.63);
+      }
+
+      // Predict crossing traffic at the time the Tesla would get there.
+      // Restrict extrapolation because vehicles can turn or stop at junctions.
+      const samples = [];
+      let j = index,
+        end = remaining(q);
+      for (let d = 0.8; d < reach; d += 1.15) {
+        while (d > end && j + 1 < path.length) end += path[++j].len;
+        const angle = path[j].angle;
+        const center = offset(path[j], angle, d - end);
+        const time = Math.min(2.5, (2 * d) / (v + Math.sqrt(v * v + 15 * grip * d)));
+        const nearby = [];
+        for (const o of objects) {
+          const x = o.pos.x + o.vx * time - center.x,
+            z = o.pos.z + o.vz * time - center.z;
+          const cross = Math.abs(sin(o.angle - angle)),
+            dot = Math.abs(cos(o.angle - angle));
+          const forward = x * sin(angle) - z * cos(angle);
+          if (Math.abs(forward) > nose + 0.4 + dot * o.length + cross * o.width) continue;
+          // Let the rear of a completed pass pull away from a stopped queue.
+          const margin = forward < -2 && v < 4 ? 0.88 : 1.16;
+          nearby.push({
+            lateral: x * cos(angle) + z * sin(angle),
+            width: margin + extraWidth + dot * o.width + cross * o.length,
+          });
+        }
+        samples.push({ center, angle, d, nearby });
+      }
+
+      let best = -Infinity,
+        target = 0;
+      for (const candidate of [0, 2.85, -2.85, 1.55, -1.55, 4.15, -4.15]) {
+        const change = candidate - side;
+        const span = Math.max(6, (v + 2) * Math.sqrt((0.51 * Math.abs(change)) / grip));
+        let free = reach,
+          curb = 0,
+          prev = p;
+        for (const { center, angle, d, nearby } of samples) {
+          const t = Math.min(1, d / span);
+          const u = side + change * t * t * (3 - 2 * t) + sin(p.angle - q.angle) * d * (1 - t) ** 2;
+          const point = offset(center, angle, 0, u);
+          const height = Tokyo.floor(point);
+          // The traffic envelope already includes both bumpers. For a wall
+          // or kerb, measure clearance from the nose instead of the centre.
+          if (nearby.some((o) => Math.abs(u - o.lateral) < o.width)) {
+            free = Math.max(0, d - 0.95);
+            break;
+          }
+          if (
+            height > 0.15 ||
+            !Tokyo.walkable(point, (v < 4 ? 0.9 : 0.98) + extraWidth) ||
+            !bridge.allowed(prev, point, 0.97 + extraWidth)
+          ) {
+            free = Math.max(0, d - nose - 0.15);
+            break;
+          }
+          if (height > 0) curb++;
+          prev = point;
+        }
+        // Prefer a clear through lane, keep a pass while alongside, and
+        // return before a corner. A low, empty sidewalk is a valid detour.
+        const cost =
+          Math.abs(candidate) * 1.25 +
+          Math.min(4, curb * 0.23) +
+          (candidate === shift ? 0 : 1.7) +
+          (turnIn < span + 9 ? Math.abs(candidate) * 3 : 0);
+        const score = free - Math.min(cost, free * 0.45);
+        if (score > best) {
+          best = score;
+          target = candidate;
+          clearAhead = free === reach ? Infinity : free;
+        }
+        if (!candidate && free === reach && !curb) break;
+      }
+      shift = target;
+    }
+    return Math.sqrt(2 * brake * Math.max(0, clearAhead - v * 0.1));
+  }
+
+  // The broad lane envelope can overlap a queue in a tight corner.
+  // At walking pace try short steering arcs against the actual car body.
+  // Only commit to an arc with room to move forward and stop again.
+  function squeeze(aim, reverse) {
+    const walkers = pedestrians();
+    if (walkers.some((a) => distance(p, a.root.position) < 8)) return;
+    let origin = p;
+    if (reverse) {
+      // When boxed in at a turn, only back up if the whole retreat and
+      // an onward turn fit. Do not rock back and forth in a blocked lane.
+      for (let i = 1; i <= 5; i++) {
+        const at = offset(p, p.angle, -0.36 * i);
+        if (!safePose(at, p.angle, walkers)) return;
+      }
+      origin = offset(p, p.angle, -1.55);
+    }
+    let best = 0,
+      steer;
+    for (const angle of [0, 0.32, -0.32, 0.62, -0.62]) {
+      const curvature = Math.tan(angle) / p.car.wheelbase;
+      let at = origin,
+        yaw = p.angle;
+      for (let i = 1; i <= 12; i++) {
+        const change = 0.36 * curvature;
+        at = offset(at, yaw + change / 2, 0.36, (change * p.car.wheelbase) / 2);
+        yaw += change;
+        if (!safePose(at, yaw, walkers)) break;
+        if (i < 5) continue;
+        const gain = distance(p, aim) - distance(at, aim) - 0.65 * Math.abs(delta(yaw, bearing(at, aim)));
+        if (gain > best) {
+          best = gain;
+          steer = angle;
+        }
+      }
+    }
+    return steer;
+  }
+
+  function expressPass(track, v, grip) {
+    const { s, side, take } = p.express;
+    const left = Tokyo.express.leftLane;
+    const exit = take && track.exit && s < track.exit.join ? track.exit : track.last;
+    const remaining = exit.join - s;
+    const top = Tokyo.carLimit(p.car, false) * Math.sqrt(grip);
+    const brake = 14 * grip;
+    function check(target) {
+      let limit = top,
+        open = true;
+      for (const c of motorists) {
+        if (!c.g.visible || c.express.id !== track.id || Math.abs(c.express.side - target) > 1.95) continue;
+        const gap = c.express.s - s;
+        const closing = v - c.velocity;
+        if (gap < 8 + Math.max(0, closing) * 1.15 && gap > -8 + Math.min(0, closing) * 1.5) open = false;
+        if (gap > 0)
+          limit = Math.min(
+            limit,
+            Math.sqrt(c.velocity ** 2 + 2 * brake * Math.max(0, gap - 7)),
+            Math.max(0, c.velocity + (gap - 7) * 1.2),
+          );
+      }
+      return { limit, open };
+    }
+    const slow = check(left),
+      fast = check(-left);
+    lane ??= side > 0 ? -left : left;
+    const exiting = remaining < Math.max(95, v * 2.5);
+    const current = lane === left ? slow : fast;
+    const other = lane === left ? fast : slow;
+    if (
+      other.open &&
+      (exiting
+        ? lane !== left
+        : other.limit > current.limit + 3 || (lane !== left && slow.limit >= fast.limit - 0.5))
+    )
+      lane = -lane;
+    let limit = lane === left ? slow.limit : fast.limit;
+    // Until the rear clears the old lane, respect traffic in both.
+    if (Math.abs(side - lane) > 1.4) limit = Math.min(limit, slow.limit, fast.limit);
+    if (exiting && lane !== left) limit = Math.min(limit, slow.limit, Math.max(0, remaining - 63));
+    return Math.min(limit, Math.sqrt(13 ** 2 + 2 * brake * Math.max(0, remaining - 7)));
+  }
+
   function route(goal) {
     const start = network.snap(p),
       end = network.snap(goal);
@@ -95,7 +303,8 @@ Tokyo.pilot = (p, cars, people, sameLevel, driving, motorists) => {
     active = false;
   }
   function start(place) {
-    if (p.car?.type !== 'tesla' || !place?.parking) return false;
+    if (!Tokyo.isTesla(p.car) || !place?.parking) return false;
+    resetPass();
     destination = place;
     if (p.express) {
       const exit = Tokyo.express.exitFor(p.express);
@@ -131,9 +340,45 @@ Tokyo.pilot = (p, cars, people, sameLevel, driving, motorists) => {
       aim: points.find((v) => distance(v, p) > 10) || path.at(-1),
     };
   }
+  function normalSpeed(error, look, remainingTrip, q, v, grip, t) {
+    let speed = (p.slow ? 8 : 13.5) * Math.sqrt(grip);
+    let ahead = Math.max(0, remaining(q));
+    for (let i = index; i < path.length - 1 && ahead < 90; i++) {
+      const turn = Math.abs(delta(path[i].angle, path[i + 1].angle));
+      if (turn > 0.29) speed = Math.min(speed, Math.sqrt((18 / turn + 9 * Math.max(0, ahead - 6)) * grip));
+      ahead += path[i + 1].len;
+    }
+    speed = Math.min(speed, Math.sqrt((7 * grip) / Math.max(0.01, Math.abs((2 * sin(error)) / look))));
+    if (Math.abs(error) > 0.38) speed = Math.min(speed, 4.3 * Math.sqrt(grip));
+    let gap = Math.min(
+      remainingTrip - 0.9,
+      Tokyo.signals.stopDistance(p.car, t, v, grip),
+      Tokyo.signals.mandatory(p.car, t, v),
+    );
+    function obstacle(o, width, margin) {
+      if (!sameLevel(p, o)) return;
+      const x = o.x - p.x,
+        z = o.z - p.z;
+      const d = x * sin(p.angle) - z * cos(p.angle);
+      const side = Math.abs(x * cos(p.angle) + z * sin(p.angle));
+      const extraWidth = (p.car.halfWidth ?? 0.93) + (o.halfWidth ?? 0.93) - 1.86;
+      const extraLength = (p.car.halfLength ?? 2.26) + (o.halfLength ?? 2.26) - 4.52;
+      if (d < 0 || d > 32 || side > width + extraWidth) return;
+      // A car alongside must be able to yield to us at a merge.
+      if (d < 1.5 && side > 2.15 && cos(o.angle - p.angle) > 0.75) return;
+      gap = Math.min(gap, d - margin - extraLength);
+    }
+    for (const c of cars) {
+      if (c === p.car || !c.g.visible) continue;
+      const cross = Math.abs(sin(c.angle - p.angle));
+      obstacle(c, Tokyo.twoWheels(c) ? 1.4 : 1.94 + 1.65 * cross, Tokyo.twoWheels(c) ? 3.8 : 5.4);
+    }
+    for (const a of people) if (a.root.visible) obstacle(a.root.position, 1.48, 3.2);
+    return gap < 0.16 ? 0 : Math.min(speed, Math.sqrt(8 * grip * gap));
+  }
   function controls(input, dt, t) {
     if (!active) return input;
-    if (p.car?.type !== 'tesla' || input.drive || input.turn || input.drift || input.brake) {
+    if (!Tokyo.isTesla(p.car) || input.drive || input.turn || input.drift || input.brake) {
       cancel('manual');
       return input;
     }
@@ -143,7 +388,12 @@ Tokyo.pilot = (p, cars, people, sameLevel, driving, motorists) => {
       if (path) start(destination); // Entered a ramp from a surface route.
       const { id, s } = p.express;
       const track = Tokyo.express.tracks[id];
-      let limit = (p.slow ? 11 : hacked ? 32 : 23) * Math.sqrt(grip);
+      if (hacked && !track.ramp) {
+        const limit = expressPass(track, v, grip);
+        return { ...input, lane, steering: 0, drive: v < limit - 0.2 ? 1 : 0, brake: v > limit + 0.5 };
+      }
+      lane = undefined;
+      let limit = (p.slow ? 11 : 23) * Math.sqrt(grip);
       if (track.ramp) {
         limit = Math.min(limit, track.entry ? 18 : 13);
         if (!track.entry) limit = Math.min(limit, Math.sqrt(8 * grip * (track.length - s) + 10));
@@ -179,44 +429,65 @@ Tokyo.pilot = (p, cars, people, sameLevel, driving, motorists) => {
       aim = offset(path[j - 1], next.angle, Math.min(budget, next.len));
       budget -= next.len;
     }
+    const rescan = scanIn <= dt;
+    let speed;
+    if (hacked) {
+      // Reserve enough road to brake into the first bend or the final stop.
+      let turnIn = Math.max(0, remaining(q));
+      let j = index;
+      while (j < path.length - 1 && turnIn < 270 && Math.abs(delta(path[j].angle, path[j + 1].angle)) <= 0.29)
+        turnIn += path[++j].len;
+      speed = Math.min(
+        Tokyo.carLimit(p.car, false) * Math.sqrt(grip),
+        passingLine(q, v, grip, dt, turnIn),
+        Math.sqrt(22 * grip * Math.max(0, remainingTrip - 1)),
+      );
+      if (j < path.length - 1) speed = Math.min(speed, Math.sqrt(grip * (20 + 24 * Math.max(0, turnIn - 6))));
+      // Finish the merge before steering around a corner. In a bend the
+      // next GPS segment can be behind the front axle for a few frames.
+      const aligned = Math.abs(delta(p.angle, q.angle)) < 0.48;
+      if (aligned && turnIn > look)
+        aim = offset(aim, q.angle, 0, shift * Tokyo.smoothstep(turnIn, look, look + 7));
+      if (!aligned) speed = Math.min(speed, 4.25 * Math.sqrt(grip));
+    }
     const error = delta(p.angle, bearing(rear, aim));
-    const steering = Math.atan2(2 * p.car.wheelbase * sin(error), Math.max(1, distance(rear, aim)));
-    let speed = (hacked ? 29 : p.slow ? 8 : 13.5) * Math.sqrt(grip);
-    let ahead = Math.max(0, remaining(q));
-    for (let i = index; i < path.length - 1 && ahead < 90; i++) {
-      const turn = Math.abs(delta(path[i].angle, path[i + 1].angle));
-      if (turn > 0.29) speed = Math.min(speed, Math.sqrt((18 / turn + 9 * Math.max(0, ahead - 6)) * grip));
-      ahead += path[i + 1].len;
-    }
-    speed = Math.min(speed, Math.sqrt((7 * grip) / Math.max(0.01, Math.abs((2 * sin(error)) / look))));
-    if (Math.abs(error) > 0.38) speed = Math.min(speed, 4.3 * Math.sqrt(grip));
-    let gap = remainingTrip - 0.9;
-    if (!hacked)
-      gap = Math.min(gap, Tokyo.signals.stopDistance(p.car, t, v, grip), Tokyo.signals.mandatory(p.car, t, v));
-    function obstacle(o, width, margin) {
-      if (!sameLevel(p, o)) return;
-      const x = o.x - p.x,
-        z = o.z - p.z;
-      const d = x * sin(p.angle) - z * cos(p.angle);
-      const side = Math.abs(x * cos(p.angle) + z * sin(p.angle));
-      if (d < 0 || d > (hacked ? 90 : 32) || side > width) return;
-      // A car alongside must be able to yield to us at a merge.
-      if (d < 1.5 && side > 2.15 && cos(o.angle - p.angle) > 0.75) return;
-      gap = Math.min(gap, d - margin);
-    }
-    for (const c of cars) {
-      if (c === p.car || !c.g.visible) continue;
-      const cross = Math.abs(sin(c.angle - p.angle));
-      obstacle(c, Tokyo.twoWheels(c) ? 1.4 : 1.94 + 1.65 * cross, Tokyo.twoWheels(c) ? 3.8 : 5.4);
-    }
-    for (const a of people) if (a.root.visible) obstacle(a.root.position, 1.48, 3.2);
-    speed = Math.min(speed, Math.sqrt((hacked ? 14 : 8) * grip * Math.max(0, gap)));
+    const curve = (2 * sin(error)) / Math.max(1, distance(rear, aim));
+    const steering = Math.atan(p.car.wheelbase * curve);
+    if (hacked) speed = Math.min(speed, Math.sqrt((10 * grip) / Math.max(0.001, Math.abs(curve))));
+    else speed = normalSpeed(error, look, remainingTrip, q, v, grip, t);
     idle = v < 0.15 ? idle + dt : 0;
+    if (hacked && safePose && !escape && idle > 0.5 && remainingTrip > 5 && rescan) {
+      let angle = squeeze(aim, false);
+      if (angle != null) escape = { angle, travel: 1.15, time: 1.25 };
+      else if (
+        idle > 1.5 &&
+        (remaining(q) < 6 || Math.abs(error) > 0.6) &&
+        (!lastReverse || distance(p, lastReverse) > 8)
+      ) {
+        angle = squeeze(aim, true);
+        if (angle != null) {
+          lastReverse = { x: p.x, z: p.z };
+          escape = { angle, travel: 1.55, time: 2, reverse: true };
+        }
+      }
+    }
+    if (escape) {
+      escape.travel -= Math.abs(p.speed) * dt;
+      escape.time -= dt;
+      const { reverse, angle } = escape;
+      if (escape.travel > 0 && escape.time > 0) {
+        const drive = Math.abs(p.speed) < 1.9 ? (reverse ? -1 : 1) : 0;
+        return { ...input, drive, steering: reverse ? 0 : angle, brake: false };
+      }
+      escape = reverse && escape.travel <= 0 ? { angle, travel: 2.4, time: 2 } : undefined;
+      scanIn = 0;
+      return stop;
+    }
     if (idle > 34 || Math.abs(error) > 1.65 || distance(p, q) - remaining(q) > 9) {
       cancel('takeOver');
       return stop;
     }
-    return { ...input, steering, drive: v < speed - 0.14 ? 1 : 0, brake: v > speed + 0.23 || gap < 0.16 };
+    return { ...input, steering, drive: v < speed - 0.14 ? 1 : 0, brake: v > speed + 0.23 || speed < 0.15 };
   }
   return {
     start,
@@ -227,6 +498,7 @@ Tokyo.pilot = (p, cars, people, sameLevel, driving, motorists) => {
       return hacked;
     },
     set hacked(value) {
+      resetPass();
       hacked = !!value;
       if (hacked) p.slow = false;
     },

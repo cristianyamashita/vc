@@ -403,6 +403,9 @@ Tokyo.fares = (player, makePerson, sound, savePosition, hitPedestrian, suspended
     owns: (id) => owned.has(id),
     snapshot,
     payDelivery,
+    get pedestrians() {
+      return [rider, waiter?.actor];
+    },
     get canDeliver() {
       return phase === 'deliver' && stopped();
     },

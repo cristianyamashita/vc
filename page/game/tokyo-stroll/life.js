@@ -127,6 +127,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     ['taxi'],
     ['tesla', 0xf5f6f8],
     ['suv', 0x35404d],
+    ['cybertruck', 0xb9bdc0],
   ];
   function makeCar(i, patrol = false) {
     const [type, color] = fleet[i];
@@ -207,8 +208,11 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
   const rankCabs = [makeCar(4), makeCar(6)];
   const parkedCars = lotCars.concat(rankCabs);
   // Extra station bikes follow the original taxi IDs in shared links.
-  const curbside = cars.concat(lotCars, scooters, streams, bicycles);
+  const originalFleetSize = 12;
+  const curbside = cars.slice(0, originalFleetSize).concat(lotCars, scooters, streams, bicycles);
   curbside.splice(curbside.length - Tokyo.stationStreet.racks.length, 0, ...rankCabs);
+  // New models must follow all the existing saved car, taxi and bike IDs.
+  curbside.push(...cars.slice(originalFleetSize));
   cars.push(...streams);
   const lot = { x: 884.7, z: 247.2 };
   const bays = [-4.02, 1.34].map((u) => ({ ...offset(lot, -PI / 2 - 0.071, 0, u), angle: -PI / 2 - 0.071 }));
@@ -282,7 +286,10 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
   const workPaused = () => pursuit.wanted > 0 && !!player.car && isWorkVehicle(player.car);
   const fares = Tokyo.fares(player, makePerson, sound, savePosition, hitPedestrian, workPaused, outfits);
   const motorists = [];
-  const pilot = Tokyo.pilot(player, curbside, people, sameLevel, driving, motorists);
+  const pedestrians = () => [
+    ...people, ...occupants.drivers, ...fares.pedestrians, ...pursuit.patrols.map((c) => c.officer),
+  ].filter((a) => a?.root.visible);
+  const pilot = Tokyo.pilot(player, curbside, people, sameLevel, driving, motorists, pedestrians, pursuit.patrols, safePose);
   const drivers = Tokyo.drivers(driving, curbside, player, sameLevel, rand, pursuit.patrols);
   const footpaths = Tokyo.paths.filter((r) => r.length > 23);
   let localCars = [],
@@ -304,14 +311,17 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
       )
       .sort((a, b) => a.d - b.d);
   }
-  function freeCar(p, angle, drivingOnCurb = false) {
+  const roadSamples = [-1.38, 0, 1.38], curbSamples = [-1.5, -0.5, 0.5, 1.5];
+  const truckSamples = [-1.8, -0.6, 0.6, 1.8];
+  function freeCar(p, angle, drivingOnCurb = false, car) {
     // Keep traffic on the road. A player may cross a low kerb, but poles,
     // trees, buildings, water and the elevated museum deck still block cars.
-    const samples = drivingOnCurb ? [-1.5, -0.5, 0.5, 1.5] : [-1.38, 0, 1.38];
+    const radius = car?.halfWidth ?? 0.88;
+    const samples = car?.type === 'cybertruck' ? truckSamples : drivingOnCurb ? curbSamples : roadSamples;
     return samples.every((s) => {
       const q = offset(p, angle, s);
-      if (drivingOnCurb) return floor(q) <= 0.15 && Tokyo.walkable(q, 0.88);
-      return !blocked(q, 0.88) && !floor(q);
+      if (drivingOnCurb) return floor(q) <= 0.15 && Tokyo.walkable(q, radius);
+      return !blocked(q, radius) && !floor(q);
     });
   }
   const active = (c) => c.g.visible || c === player.car;
@@ -402,7 +412,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
           Tokyo.express.underRamp(p) ||
           !Tokyo.signals.canSpawn(p) ||
           !drivers.canStart({ path, dir, s, lateral }) ||
-          !freeCar(p, p.angle) ||
+          !freeCar(p, p.angle, false, actor) ||
           curbside.some((c) => active(c) && distance(p, c) < 10) ||
           pursuit.patrols.some((c) => c.g.visible && distance(p, c) < 10)
         )
@@ -514,8 +524,8 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
   function seedBlock(place) {
     const rank = ['ryogoku', 'skytree', 'olinas', 'taxi'].includes(place.key);
     const car =
-      place.key === 'tesla'
-        ? cars.find((c) => c.type === 'tesla')
+      place.key === 'tesla' || place.key === 'cybertruck'
+        ? cars.find((c) => c.type === place.key)
         : rank
           ? cars.find((c) => c.type === 'taxi')
           : cars[0];
@@ -561,9 +571,9 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     const x = p.x - c.x,
       z = p.z - c.z;
     return (
-      Math.abs(x * cos(c.angle) + z * sin(c.angle)) < (Tokyo.twoWheels(c) ? 0.34 : 0.93) + margin &&
+      Math.abs(x * cos(c.angle) + z * sin(c.angle)) < (Tokyo.twoWheels(c) ? 0.34 : c.halfWidth ?? 0.93) + margin &&
       Math.abs(x * sin(c.angle) - z * cos(c.angle)) <
-        (Tokyo.twoWheels(c) ? c.wheelbase / 2 + c.radius + 0.12 : 2.26) + margin
+        (Tokyo.twoWheels(c) ? c.wheelbase / 2 + c.radius + 0.12 : c.halfLength ?? 2.26) + margin
     );
   }
   function interaction() {
@@ -667,8 +677,8 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     const forward = dx * sin(other.angle) - dz * cos(other.angle);
     const side = dx * cos(other.angle) + dz * sin(other.angle);
     const bike = Tokyo.twoWheels(other);
-    const half = bike ? 0.34 : 0.93;
-    const end = bike ? other.wheelbase / 2 + other.radius + 0.12 : 2.26;
+    const half = bike ? 0.34 : other.halfWidth ?? 0.93;
+    const end = bike ? other.wheelbase / 2 + other.radius + 0.12 : other.halfLength ?? 2.26;
     const middle = (x, limit) => (Math.max(-limit, x - radius) + Math.min(limit, x + radius)) / 2;
     if (Math.abs(forward) - end >= Math.abs(side) - half) {
       return {
@@ -685,9 +695,11 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
   // Sample the same collision field as freeCar, only on contact. The
   // gradient distinguishes a glancing wall strike from a head-on stop.
   function wallContact(q, angle, sign, nose) {
-    const solid = (p) => floor(p) > 0.15 || !Tokyo.walkable(p, 0.88);
-    for (const s of [1.5, 0.5, -0.5, -1.5]) {
-      const center = offset(q, angle, sign * s);
+    const radius = player.car.halfWidth ?? 0.88;
+    const solid = (p) => floor(p) > 0.15 || !Tokyo.walkable(p, radius);
+    const samples = player.car.type === 'cybertruck' ? truckSamples : curbSamples;
+    for (const s of samples) {
+      const center = offset(q, angle, -sign * s);
       if (!solid(center)) continue;
       let x = 0,
         z = 0;
@@ -700,7 +712,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
       }
       if (Math.hypot(x, z) < 0.1) continue;
       const normal = Math.atan2(x, -z);
-      return { point: offset(center, normal, -0.88), normal };
+      return { point: offset(center, normal, -radius), normal };
     }
     return { point: nose, normal: angle + (sign > 0 ? PI : 0) };
   }
@@ -730,8 +742,8 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
   function clearDrive(q, angle, t, probe = false, car = player.car) {
     const sign = player.speed < 0 ? -1 : 1;
     const bike = Tokyo.twoWheels(car);
-    const axle = bike ? car.wheelbase / 2 : 1.4;
-    const nose = offset(q, angle, sign * (bike ? axle + car.radius : 2.25));
+    const axle = bike || car.halfLength ? car.wheelbase / 2 : 1.4;
+    const nose = offset(q, angle, sign * (bike ? axle + car.radius : car.halfLength ?? 2.25));
     const clear =
       q.express ||
       (bike
@@ -739,12 +751,12 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
             const point = offset(q, angle, s);
             return floor(point) <= 0.15 && Tokyo.walkable(point, 0.36);
           })
-        : freeCar(q, angle, true));
-    if ((!q.express && !bridge.allowed(car, q, bike ? 0.4 : 0.97)) || !clear) {
+        : freeCar(q, angle, true, car));
+    if ((!q.express && !bridge.allowed(car, q, bike ? 0.4 : car.halfWidth ?? 0.97)) || !clear) {
       if (!probe) crash(bike ? { point: nose, normal: angle } : wallContact(q, angle, sign, nose), null, t);
       return false;
     }
-    const radius = bike ? 0.36 : 0.8;
+    const radius = bike ? 0.36 : car.halfWidth ?? 0.8;
     const front = { ...offset(q, angle, axle), upper: q.upper },
       rear = { ...offset(q, angle, -axle), upper: q.upper };
     front.express = rear.express = q.express;
@@ -758,6 +770,32 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
         crash(vehicleContact(hit, other, radius), other, t);
         return false;
       }
+    }
+    return true;
+  }
+  function safePose(at, yaw, walkers) {
+    if (!clearDrive(at, yaw, 0, true)) return false;
+    if (!walkers.length) return true;
+    const y = ground(at);
+    const { type, halfLength, halfWidth } = player.car;
+    const body = { ...at, angle: yaw, type, halfLength, halfWidth };
+    return !walkers.some(({ root: { position } }) =>
+      Math.abs(position.y - y) < 1.25 && touches(position, body, 0.45),
+    );
+  }
+  // Validate the swept move before committing it, including traffic that
+  // spawned or changed direction since the last passing decision.
+  function safeMove(q, angle) {
+    const count = Math.max(1, Math.ceil(distance(player, q) / 0.55));
+    const walkers = q.express ? [] : pedestrians();
+    for (let i = 1; i <= count; i++) {
+      const f = i / count;
+      const at = i === count ? q : {
+        x: Tokyo.lerp(player.x, q.x, f), z: Tokyo.lerp(player.z, q.z, f),
+        upper: player.upper, express: player.express,
+      };
+      const yaw = player.angle + delta(player.angle, angle) * f;
+      if (!safePose(at, yaw, walkers)) return false;
     }
     return true;
   }
@@ -985,7 +1023,10 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
       const controls = fares.busy ? { ...input, drive: 0, turn: 0, brake: true } : input;
       const command = pilot.controls(controls, dt, t);
       car.auto = pilot.active;
-      driving.drive(player, dt, command, (q, angle, probe) => clearDrive(q, angle, t, probe));
+      const passing = pilot.active && pilot.hacked;
+      driving.drive(player, dt, command, (q, angle, probe) =>
+        passing && !probe ? safeMove(q, angle) : clearDrive(q, angle, t, probe),
+      );
       placeCar(car, player, player.angle, true);
     } else {
       player.view += turn * dt * 2.13;
@@ -1029,12 +1070,13 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     headlights.intensity = car ? lighting.uniforms.night.value * 246 + lighting.uniforms.rain.value * 52 : 0;
     if (car) {
       const bike = Tokyo.twoWheels(car);
-      const head = offset(car, car.angle, bike ? 0.73 : 2.43),
+      const reach = bike ? 0.73 : car.type === 'cybertruck' ? 2.87 : 2.43;
+      const height = bike ? 1.07 + car.body.position.y : car.type === 'cybertruck' ? 0.98 : 0.66;
+      const head = offset(car, car.angle, reach),
         aim = offset(car, car.angle, 15.8);
       headlights.position.set(
         head.x,
-        car.g.position.y +
-          (bike ? 1.07 + car.body.position.y + 0.73 * car.body.rotation.z : 0.66 + car.g.rotation.z * 2.43),
+        car.g.position.y + height + reach * (bike ? car.body.rotation.z : car.g.rotation.z),
         head.z,
       );
       headlights.target.position.set(aim.x, car.g.position.y + car.g.rotation.z * 15.8, aim.z);
@@ -1042,7 +1084,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
   }
   // Just outside the windscreen, slightly to the right of centre. Match
   // each bonnet's height without changing the pedestrian or chase camera.
-  const eyeHeight = { tesla: 1.33, sport: 1.33, sedan: 1.38, suv: 1.47, taxi: 1.48 };
+  const eyeHeight = { tesla: 1.33, cybertruck: 1.655, sport: 1.33, sedan: 1.38, suv: 1.47, taxi: 1.48 };
   function follow(camera, first, clock) {
     if (drone.active) {
       bodyVisible(true);
@@ -1067,7 +1109,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
           car.g.localToWorld(camera.position.set(-0.156, 1.508, 1.03 * sin(car.body.rotation.x)));
           camera.position.y += car.body.position.y;
           pitch += car.body.rotation.z * 0.4 - 0.113;
-        } else car.body.localToWorld(camera.position.set(0.86, eyeHeight[car.type], 0.2));
+        } else car.body.localToWorld(camera.position.set(car.type === 'cybertruck' ? 1.43 : 0.86, eyeHeight[car.type], 0.2));
         pitch += cos(look) * (car.g.rotation.z + car.body.rotation.z * 0.6 - 0.046);
       } else camera.position.set(p.x, ground(p) + 1.64 + 0.025 * sin(p.walk * 5.3), p.z);
     } else {
