@@ -1,0 +1,147 @@
+import * as T from 'three';
+import { TAU, clamp, smooth } from './world.js';
+
+// One continuous sky for the main camera, damp streets, river and vehicles.
+export function atmosphere() {
+  return new T.ShaderMaterial({
+    side: T.BackSide,
+    depthWrite: false,
+    depthTest: false,
+    uniforms: {
+      sun: { value: new T.Vector3() },
+      day: { value: 1 },
+      dusk: { value: 0 },
+      drift: { value: 0 },
+      time: { value: 0 },
+      cloud: { value: 0 },
+    },
+    vertexShader:
+      'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `
+      varying vec3 dir;
+      uniform vec3 sun;
+      uniform float day,dusk,drift,cloud;
+      float hash(vec2 p){vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+      float noise(vec2 p){
+        vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+        return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+      }
+      float clouds(vec2 p){
+        mat2 spin=mat2(1.58,1.25,-1.25,1.58);
+        float n=.51*noise(p);
+        p=spin*p;n+=.25*noise(p);
+        p=spin*p;n+=.14*noise(p);
+        p=spin*p;n+=.07*noise(p);
+        return n+.03*noise(spin*p);
+      }
+      void main(){
+        vec3 d=normalize(dir);float y=max(.0,d.y),f=max(0.,dot(d,sun));
+        vec3 horizon=mix(vec3(1.2,1.23,1.29),vec3(1.82,.65,.16),dusk*(.34+.66*f));
+        vec3 zenith=mix(vec3(.025,.195,.585),vec3(.044,.122,.28),dusk);
+        vec3 col=mix(horizon,zenith,1.-exp(-4.5*y));
+        vec3 night=mix(vec3(.036,.059,.142),vec3(.002,.006,.024),1.-exp(-6.*y));
+        col=mix(night,col,day);
+        vec3 rays=mix(vec3(1.,.87,.63),vec3(1.,.46,.12),dusk);
+        col+=rays*day*(pow(f,6.)*.34+pow(f,95.)*.68+pow(f,800.)*2.+smoothstep(.99981,.99994,f)*13.);
+        vec2 p=(d.xz/(y+.062))*vec2(1.34,2.32)+drift*vec2(.006,.002);
+        float n=clouds(p);
+        float density=smoothstep(.52-cloud*.31,.705-cloud*.29,n)*smoothstep(.016,.15,y);
+        vec3 vapor=mix(vec3(.013,.025,.063),mix(vec3(1.68,1.63,1.59),vec3(.50,.58,.75),smoothstep(.48,.79,n)),day);
+        vapor=mix(vapor,rays*1.8,day*dusk*(.18+.65*f));
+        col=mix(col,vapor,density*.95);
+        col=mix(col,mix(vec3(.019,.032,.063),vec3(.48,.60,.76),day),cloud*.78);
+        gl_FragColor=vec4(col,1.);
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
+const tint = new T.Color(),
+  sunsetHaze = new T.Color(0xffb484);
+export function lightCycle(scene, sky, sun, ambient, q, w, t, settings, res) {
+  const h = TAU * (w.hour / 24 - 0.25),
+    elevation = Math.sin(h);
+  const day = smooth((elevation + 0.215) / 0.49);
+  const dusk = 1 - smooth((Math.abs(elevation) - 0.045) / 0.55);
+  const direct = smooth((elevation + 0.016) / 0.24) * (1 - 0.94 * w.cloud);
+  const m = sky.uniforms;
+  m.sun.value.set(Math.cos(h), elevation * 1.28, 0.3).normalize();
+  m.day.value = day;
+  m.dusk.value = dusk;
+  m.cloud.value = w.cloud;
+  m.time.value = t;
+  m.drift.value = settings.sky ? t : 0;
+  sun.target.position.set(q.x, q.y, q.z);
+  sun.position.copy(sun.target.position).addScaledVector(m.sun.value, 157);
+  sun.color.set(0xffefd6).lerp(tint.set(0xffa261), clamp(dusk + 0.36 * (1 - elevation), 0, 1));
+  sun.intensity = 4.1 * direct;
+  ambient.color.set(0x8faeea).lerp(tint.set(0xc3dcff), day);
+  ambient.groundColor.set(0x665376).lerp(tint.set(0xae8a78), day);
+  ambient.intensity = 0.35 + day * (0.71 + 0.56 * w.cloud);
+  scene.environmentIntensity = settings.reflections ? 0.115 + day * 0.52 : 0;
+  scene.fog.color
+    .set(0x263969)
+    .lerp(tint.set(0xc3d6ea).lerp(sunsetHaze, dusk * 0.84), day)
+    .lerp(tint.set(0x9ab0c6).multiplyScalar(0.09 + 0.91 * day), w.cloud * 0.75);
+  scene.fog.density = (0.00165 + 0.00051 * dusk) / res + w.fog * 0.007 + w.rain * 0.00145;
+  return day;
+}
+
+// Street lamps are instanced with the rest of their block. Select a small
+// fixed pool of nearby light sources, fading the last slot before reuse.
+export function localLights(scene) {
+  const sources = new Map();
+  const slots = Array.from({ length: 5 }, () => {
+    const light = new T.PointLight(0xffda9d, 0, 16, 2);
+    scene.add(light);
+    return light;
+  });
+  function register(x, y, z, id) {
+    sources.set(x + ',' + z + ',' + y, { x, y: y - 0.21, z, id, d: 0 });
+  }
+  // Reuse the street light slots inside, including in daylight under a roof.
+  const homeLights = [
+    [-4.85, 2.43, 2.46],
+    [-4.7, 2.18, -3.47],
+    [5.6, 2.6, -4],
+    [3.55, 2.6, 2.6],
+    [0, 5.93, -4.9],
+    [-3.8, 6, 0.9],
+    [3.7, 6, 0.9],
+  ];
+  function update(q, day, res, settings, broken, house) {
+    if (house) {
+      const sources = homeLights.map(([x, y, z]) => ({ x: house.x + x, y: house.y + y, z: house.z + z }));
+      const distance = (s) => Math.hypot(q.x - s.x, q.z - s.z, 2 * (q.y + 2.4 - s.y));
+      sources.sort((a, b) => distance(a) - distance(b));
+      for (const [i, light] of slots.entries()) {
+        const s = sources[i];
+        light.visible = i < (settings.quality === 'low' ? 2 : 5);
+        light.position.set(s.x, s.y, s.z);
+        light.intensity = 30 * (1 - smooth((distance(s) - 6) / 6));
+      }
+      return;
+    }
+    const count = res < 0.8 || settings.quality === 'low' ? 0 : settings.quality === 'balanced' ? 2 : 5;
+    const power = 1 - smooth((day - 0.12) / 0.8);
+    const near = [];
+    if (power > 0 && count) {
+      for (const s of sources.values()) {
+        if (broken?.[s.id]) continue;
+        if (Math.abs(s.x - q.x) > 43 || Math.abs(s.z - q.z) > 43) continue;
+        s.d = Math.hypot(s.x - q.x, s.z - q.z, s.y - q.y - 4);
+        if (s.d < 43) near.push(s);
+      }
+      near.sort((a, b) => a.d - b.d);
+    }
+    const edge = near[count]?.d ?? 43;
+    for (let i = 0; i < slots.length; i++) {
+      const light = slots[i],
+        s = near[i];
+      light.visible = i < count;
+      light.intensity = s && i < count ? power * 88 * smooth((edge - s.d) / 7) : 0;
+      if (s && i < count) light.position.set(s.x, s.y, s.z);
+    }
+  }
+  return { register, update };
+}

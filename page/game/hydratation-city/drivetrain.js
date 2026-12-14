@@ -1,0 +1,47 @@
+// Road speeds in km/h. Use the same body variant in the renderer, the
+// local simulation and a headless room, including for existing saves.
+export const sedanColors = { white: 0xf8f9fc, red: 0xc31121, black: 0x10131a };
+export const isTesla = (c) => c?.type === 'tesla' || c?.type === 'model3' || c?.type === 'cybertruck';
+const speeds = {
+  model3: { slow: 80, fast: 230 },
+  tesla: { slow: 80, fast: 250 },
+  cybertruck: { slow: 80, fast: 210 },
+  suv: { slow: 70, fast: 180 },
+  taxi: { slow: 75, fast: 190 },
+  car: { slow: 80, fast: 210 },
+  sport: { slow: 80, fast: 250 },
+};
+
+export function vehicleHash(id) {
+  let hash = 0;
+  for (const ch of id || '') hash = (31 * hash + ch.charCodeAt(0)) >>> 0;
+  return hash;
+}
+
+export function bodyType(car) {
+  if (car.sedan) return 'car';
+  if (car.police) return 'car';
+  return car.type === 'car' && car.id && vehicleHash(car.id) % 3 === 0 ? 'suv' : car.type;
+}
+
+export function gearLimits(car) {
+  return speeds[bodyType(car)];
+}
+
+export function selectedGear(car) {
+  return car.v < -0.05 ? 'R' : car.fast ? 2 : 1;
+}
+
+export function gearText(gear) {
+  return gear === 'R' ? 'R' : 'D' + gear;
+}
+
+export function instruments(car) {
+  const sport = car.type === 'sport' || car.type === 'tesla';
+  const speed = Math.abs(car.v) * 3.6;
+  const gear = selectedGear(car);
+  const gears = gearLimits(car);
+  const limit = gear === 'R' ? 40 : gear === 2 ? gears.fast : gears.slow;
+  const rpm = Math.max(sport ? 950 : 800, (sport ? 7900 : 6500) * Math.min(1, speed / limit));
+  return { speed, rpm, gear };
+}

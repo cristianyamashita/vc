@@ -1,0 +1,324 @@
+// Shared by the renderer and the headless simulation. Coordinates in metres,
+// independent of draw distance, quality and the order blocks are visited.
+import {
+  bank,
+  bridgeEdge,
+  inner,
+  outer,
+  regional,
+  point,
+  drop,
+  buyer,
+  office,
+  accesses,
+  buildings,
+  height,
+  hills,
+  junctions,
+  nearby,
+  PI,
+  random,
+  street,
+} from './world.js';
+
+function prop(kind, x, z, r, extra) {
+  return {
+    kind,
+    x,
+    z,
+    y: height(x, z),
+    r,
+    id: kind + ':' + Math.round(x * 100) + ':' + Math.round(z * 100),
+    ...extra,
+  };
+}
+function trunk(x, z, k, flower = false, extra) {
+  return prop('tree', x, z, 0.214 * k, { k, flower, ...extra });
+}
+function panel(kind, x, z, east, length) {
+  return prop(kind, x, z, kind === 'timber' ? 0.09 : 0.055, {
+    dx: east ? length / 2 : 0,
+    dz: east ? 0 : length / 2,
+  });
+}
+export function yard(x, z) {
+  return [
+    trunk(x - 5, z - 14.1, 0.88, (Math.abs(x) + Math.abs(z)) % 3 === 0),
+    trunk(x + 7, z - 14, 1.1, (Math.abs(x) + Math.abs(z)) % 3 === 2),
+    ...[-7, -5, -3, -1, 1, 3, 5, 7].map((i) => panel('timber', x + i, z - 18, true, 2)),
+  ];
+}
+
+export const landmarks = [];
+const rng = random(758);
+for (let x = -550; x < 540; x += 14)
+  for (const s of [-1, 1]) {
+    if (Math.abs(x) < 86 || street(x) < 18 || (x > -188 && x < -80) || hills(x, 0)) continue;
+    if (x % 28 === -18 || x % 28 === 10)
+      landmarks.push(trunk(x, 11.16 * s, 1.1 + rng() * 0.38, false, { pit: true }));
+    else landmarks.push(prop('avenue', x, 8.6 * s, 0.08));
+  }
+for (const x of [-165, -139, -113, -59, -21, 21, 59])
+  for (const s of [-1, 1]) {
+    const z = Math.abs(x) < 80 ? 11.81 : s > 0 ? 14.84 : 8.62;
+    landmarks.push(prop('quay', x, s * z, 0.08));
+  }
+for (let i = 0; i < 1100; i++) {
+  const x = -1750 - rng() * 2770,
+    z = rng() * 7800 - 3900;
+  if (Math.abs(z) > 34 && !nearby(x, z).length)
+    landmarks.push(trunk(x, z, 1 + rng() * 1.55, false, { distant: true }));
+}
+for (let z = -390; z < 380; z += 14)
+  if (street(z) > 17)
+    for (const s of [-1, 1]) landmarks.push(trunk(s * (85 + rng() * 4), z, 0.92 + rng() * 0.45, z % 5 === 0));
+for (const x of [-146, -110, -174, -90]) landmarks.push(trunk(x, -23, 1.1));
+for (let x = -288; x < -218; x += 12) landmarks.push(trunk(x, -25, 1.3));
+landmarks.push(trunk(-298, -25, 1.07, true), prop('parking', -177, 14.8, 0.065));
+for (const { x, z, group } of junctions)
+  for (const east of [true, false])
+    for (const s of [-1, 1]) {
+      landmarks.push(
+        prop('signal', x + s * (east ? 10.1 : -8.63), z + s * (east ? 8.63 : 10.1), 0.16, { east, s, group }),
+      );
+    }
+for (const s of [-1, 1]) {
+  for (let z = -500; z <= 500; z += 200)
+    for (let t = -80; t < 85; t += 10) {
+      const Z = z + t;
+      if (z === -100 && t > 45 && s < 0) continue;
+      if (t % 20 === 0)
+        landmarks.push(
+          trunk(bank(Z, s) + s * (10 + rng() * 3), Z, 0.98 + rng() * 0.56, (t + 60) % 60 === 0, {
+            park: true,
+          }),
+        );
+      if (Math.abs(Z) > 190) continue;
+      landmarks.push(prop('bollard', bank(Z, s) + s, Z, 0.09));
+      if (t % 30 === 0) landmarks.push(prop('parkLamp', bank(Z, s) + 6.4 * s, Z, 0.08));
+    }
+  for (let z = -1600; z <= 1600; z += 200) {
+    for (let x = bridgeEdge(z, -1) + 2; x < bridgeEdge(z, 1); x += 4)
+      landmarks.push(panel(z ? 'bridge' : 'riverfront', x, z + s * 12.4, true, 4));
+  }
+}
+
+// The shop entrance and the driveway must stay accessible even with trees
+// enabled. Use the same setback as the paving leading up to the lobby.
+export function approach({ x, z, w, d }) {
+  const alongX = street(x) - w / 2 < street(z) - d / 2;
+  const centre = alongX ? x : z,
+    offset = Math.round(centre / 200) * 200 - centre;
+  const sign = offset > 0 ? 1 : -1,
+    half = (alongX ? w : d) / 2;
+  const gap = Math.abs(offset) - half - 15;
+  const length = gap > 0 && gap < 25 ? gap : Math.min(3.2, Math.max(0.5, gap));
+  const X = x + (alongX ? sign * half : 0),
+    Z = z + (alongX ? 0 : sign * half);
+  return {
+    frontX: X,
+    frontZ: Z,
+    alongX,
+    sign,
+    length,
+    x: X + (alongX ? (sign * length) / 2 : 0),
+    z: Z + (alongX ? 0 : (sign * length) / 2),
+    w: alongX ? length : 4.95,
+    d: alongX ? 4.95 : length,
+  };
+}
+const lots = [...buildings];
+for (const b of buildings) {
+  if (b.style === 'house') {
+    const { x, z } = b;
+    lots.push({ x: x + 13, z: z + 5, w: 7.2, d: 21 }, { x: x + 4, z: z + 12, w: 2.4, d: 10 });
+  } else if (Math.abs(b.z) > 85 || Math.abs(b.x) >= 565) lots.push(approach(b));
+}
+function plant(list, i, j) {
+  const near = lots.filter(
+    (b) => Math.abs(b.x - i * 100 - 50) < b.w / 2 + 54 && Math.abs(b.z - j * 100 - 50) < b.d / 2 + 54,
+  );
+  const r = random(Math.imul(i, 142339) ^ Math.imul(j, 94291) ^ 82355);
+  for (let k = 0; k < 16; k++) {
+    const x = i * 100 + r() * 100,
+      z = j * 100 + r() * 100;
+    if (
+      Math.abs(x) < 105 ||
+      street(x) < 19 ||
+      street(z) < 19 ||
+      (Math.abs(z) < 70 && x > -550 && x < 540) ||
+      near.some((b) => Math.abs(x - b.x) < b.w / 2 + 3.4 && Math.abs(z - b.z) < b.d / 2 + 3.4) ||
+      nearby(x, z).length
+    )
+      continue;
+    const flower = r() < 0.13;
+    if (k % 3 !== 1) list.push(trunk(x, z, 0.79 + r() * 0.61, flower, { garden: true }));
+    if (k % 3 !== 0) list.push({ kind: 'bush', x, z, flower });
+  }
+}
+
+const cells = new Map();
+export function blockProps(i, j) {
+  const key = i * 1000 + j;
+  if (cells.has(key)) return cells.get(key);
+  const list = [];
+  cells.set(key, list);
+  plant(list, i, j);
+  const x = Math.round((i + 0.5) / 2) * 200,
+    z = Math.round((j + 0.5) / 2) * 200;
+  const sx = i * 100 >= x ? 1 : -1,
+    sz = j * 100 >= z ? 1 : -1;
+  if (!x) {
+    if (Math.abs(z) < 1600) list.push(prop('crossing', bank(z, sx) + sx * 1.63, z + sz * 11.17, 0.08));
+    return list;
+  }
+  const r = random(1831 + i * 1027 + j * 5963);
+  for (const east of [true, false]) {
+    const dir = east ? sx : sz,
+      side = east ? sz : sx;
+    if ((east ? x : z) * dir === 1600) continue;
+    const main = east && z === 0 && Math.abs(x + dir * 50) < 600;
+    const at = (u, v) => (east ? [x + dir * u, z + side * v] : [x + side * v, z + dir * u]);
+    const approaching = east ? side === -dir : side === dir;
+    const parkingSide = main && side > 0 && x === -200 && dir === 1;
+    if (approaching) {
+      list.push(
+        prop('pedestrian', ...at(16.7, 8.58), 0.065, {
+          main,
+          yaw: east ? (dir * PI) / 2 : dir === 1 ? 0 : PI,
+        }),
+      );
+      const [X] = at(16.7, 8.58);
+      if (X < 176 || X > 462) list.push(prop('lid', ...at(32, 2.87), 0));
+    }
+    if (!parkingSide) for (const u of [18, 20, 22, 24]) list.push(panel('rail', ...at(u, 8.55), east, 2));
+    for (const u of [19, 47, 77]) {
+      const [X, Z] = at(u, 7.84);
+      if ((X > 176 && X < 462) || (parkingSide && u === 19)) continue;
+      list.push(prop('grating', X, Z, 0, { east, bay: main && side > 0 }));
+    }
+    const arterial = (east ? z : x) % 600 === 0;
+    const slot = Math.abs(x / 200 + (3 * z) / 200 + dir + (east ? 0 : 2));
+    if (!approaching && !parkingSide && (arterial || slot % 3 === 0)) {
+      const [X, Z] = at(39, 8.92);
+      if (
+        Math.abs(X) > 90 &&
+        !(east && z === 0 && ((X > 270 && X < 382) || accesses.some((a) => Math.abs(a.x - X) < 12)))
+      )
+        list.push(
+          prop('limit', X, Z, 0.095, { yaw: east ? (-dir * PI) / 2 : dir > 0 ? PI : 0, slot, arterial }),
+        );
+    }
+    if (main) continue;
+    for (const u of [31, 71]) {
+      const [X, Z] = at(u, 8.64);
+      if (east && z === 0 && accesses.some((a) => Math.abs(X - a.x) < 9)) continue;
+      const [ax, az] = at(u, 7.84),
+        [lx, lz] = at(u, 7.11);
+      list.push(prop('lamp', X, Z, 0.12, { east, ax, az, lx, lz }));
+    }
+    for (const u of [24, 51, 87]) {
+      const [X, Z] = at(u, 11.2);
+      if ((X > 175 && X < 465) || (!east && Math.abs(Z) < 25) || Math.abs(X) < 85) continue;
+      list.push(trunk(X, Z, 0.79 + r() * 0.28, r() < 0.08, { pit: true }));
+    }
+  }
+  return list;
+}
+
+// Only poles on the current road can stop a car. The regional loop
+// shares the ground, including at its connections to the city.
+export const roadPosts = [];
+export const destinations = [drop, { x: buyer.x + 7, z: 12 }, office].map((pt) =>
+  prop('destination', pt.x, pt.z + Math.sign(pt.z) * 4, 0.11),
+);
+export const approaches = [];
+for (const { x, ring, ramps } of accesses) {
+  for (const side of [-1, 1])
+    for (const advance of [true, false]) {
+      const X = x + (advance ? 100 : -10) * side;
+      approaches.push(prop('direction', X, -side * 9.17, 0.12, { ring, side, advance }));
+    }
+  for (const ramp of ramps) {
+    const p = point(ramp, 30),
+      sign = Math.sign(p.z),
+      end = ramp.pts.at(-1);
+    roadPosts.push(prop('exit', end.x + sign * 10.94, sign * 370, 0.14, { floor: ring, y: end.y, sign }));
+    for (const s of [-1, 1])
+      roadPosts.push(prop('arch', p.x + s * 6.53, p.z, 0.125, { floor: ramp.id, y: p.y, rigid: true }));
+  }
+}
+export const markings = [];
+for (const path of [inner, outer, regional]) {
+  const rural = path === regional;
+  const interval = rural ? 18 : 12;
+  const count = Math.round(path.len / interval);
+  for (let i = 0; i < count; i++) {
+    const s = (i * path.len) / count;
+    const p = point(path, s),
+      ahead = point(path, s + 10),
+      behind = point(path, s - 10);
+    const turn = Math.sin(ahead.a - behind.a);
+    const a = Math.atan2(ahead.z - behind.z, ahead.x - behind.x);
+    const at = (d) => [p.x - Math.sin(a) * d, p.z + Math.cos(a) * d];
+    const gap =
+      !rural &&
+      ((Math.abs(p.z) > 228 && Math.abs(p.z) < 394 && Math.abs(p.x) > 540) ||
+        (Math.abs(p.x) > 205 && Math.abs(p.x) < 332 && Math.abs(p.z) > 455));
+    for (const side of [-1, 1]) {
+      const [x, z] = at(side * (rural ? 7.4 : 5.35));
+
+      markings.push({ x, z, a, s, p, path, rural });
+      if (gap) continue;
+      const [X, Z] = at(side * (path.width / 2 - 0.08));
+      const y = p.y;
+      const board = i % 2 === 0 && turn * side < -(rural ? 0.018 : 0.078);
+      if (rural && i % 2) continue;
+      roadPosts.push(
+        prop('marker', X, Z, rural ? 0.09 : board ? 0.06 : 0, {
+          a,
+          y,
+          turn,
+          board,
+          rural,
+          floor: rural ? 'G' : path.id,
+        }),
+      );
+    }
+    if (!rural && !gap && i % 5 === 0) {
+      const side = i % 2 ? 1 : -1;
+      const [ax, az] = at(side * 9.93),
+        [lx, lz] = at(side * 9.25);
+      roadPosts.push(prop('highway', ...at(side * 11), 0.09, { a, y: p.y, ax, az, lx, lz, floor: path.id }));
+    }
+  }
+}
+
+// Static and streamed objects share the same broad phase. A vehicle's
+// half diagonal plus the longest panel fits in a five metre margin.
+const fixed = new Map();
+for (const o of [
+  ...roadPosts,
+  ...approaches,
+  ...destinations,
+  ...landmarks,
+  ...buildings.filter((b) => b.style === 'house').flatMap((b) => yard(b.x, b.z)),
+]) {
+  const key = Math.floor(o.x / 100) * 1000 + Math.floor(o.z / 100);
+  if (!fixed.has(key)) fixed.set(key, []);
+  fixed.get(key).push(o);
+}
+export function visitProps(x, z, visit) {
+  for (let i = Math.floor((x - 5) / 100); i <= Math.floor((x + 5) / 100); i++)
+    for (let j = Math.floor((z - 5) / 100); j <= Math.floor((z + 5) / 100); j++) {
+      const check = (list) => {
+        for (const o of list)
+          if (o.r && Math.abs(o.x - x) < 5 && Math.abs(o.z - z) < 5 && visit(o)) return true;
+        return false;
+      };
+      const permanent = fixed.get(i * 1000 + j);
+      if (permanent && check(permanent)) return true;
+      if (i >= -17 && i < 17 && j >= -17 && j < 17 && check(blockProps(i, j))) return true;
+    }
+  return false;
+}

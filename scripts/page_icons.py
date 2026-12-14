@@ -983,6 +983,12 @@ ICONS: dict[str, list[Shape]] = {
         c(16, 12, 5, fill=None, stroke=WHITE, sw=2),
         r(6, 22, 4, 3, rad=1),
     ],
+    "game-hydratation-city": [
+        r(4, 9, 5, 10, DARK, rad=1), r(23, 6, 5, 13, DARK, rad=1),
+        r(10, 4, 5, 15, rad=.6), r(17, 10, 5, 9, rad=.6),
+        pl([(4, 23), (10, 21), (16, 23), (22, 21), (28, 23)], sw=2),
+        pl([(6, 27), (11, 25.5), (16, 27), (21, 25.5), (26, 27)], sw=1.6),
+    ],
     "game-tokyo-stroll": [
         r(3, 17, 6, 10, DARK, rad=1), r(23, 14, 6, 13, DARK, rad=1),
         r(7, 21, 5, 6, rad=.7), r(20, 19, 5, 8, rad=.7),

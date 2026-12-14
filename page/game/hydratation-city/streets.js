@@ -1,0 +1,219 @@
+import * as T from 'three';
+import { mix, height, accesses, medians, streets, PI, random, bayOffset, stopLine } from './world.js';
+
+// All three surfaces share the same height samples on the hill. In particular,
+// the cross street must slope across its width instead of cutting into the hill.
+function roadY(x, z) {
+  const left = Math.floor(x / 4) * 4;
+  return mix(height(left, z), height(left + 4, z), (x - left) / 4);
+}
+
+export function cityStreets(scene, asphalt, pavement, canvas) {
+  const paint = new T.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.86,
+    map: canvas(256, 256, (c) => {
+      c.fillStyle = '#f7f6f1';
+      c.fillRect(0, 0, 256, 256);
+      const rng = random(507);
+      for (let i = 0; i < 19000; i++) {
+        c.fillStyle = i % 5 ? '#615d541c' : '#554b3c33';
+        c.fillRect(rng() * 256, rng() * 256, 1, 1);
+      }
+    }),
+  });
+  paint.map.wrapS = paint.map.wrapT = T.RepeatWrapping;
+  const batches = new Map(),
+    colors = new Map();
+  const white = 0xfff9e7,
+    amber = 0xffb631,
+    edge = 0xc4bcab,
+    pavingY = 0.038;
+  // One indexed mesh per surface per district. UVs stay continuous through
+  // junctions, including on the curved curb stones.
+  function panel(mat, color, a, b, c, d) {
+    const key = [mat.id, Math.floor(a[0] / 600), Math.floor(a[1] / 600)].join('/');
+    if (!batches.has(key)) batches.set(key, { mat, p: [], uv: [], rgb: [], index: [] });
+    const { p, uv, rgb, index } = batches.get(key);
+    const n = p.length / 3;
+    const repeat = mat === asphalt ? 15 : mat === pavement ? 6.4 : 2.8;
+    if (!colors.has(color)) colors.set(color, new T.Color(color));
+    const tint = colors.get(color);
+    for (const [x, z, h] of [a, b, c, d]) {
+      p.push(x, roadY(x, z) + h, z);
+      uv.push(x / repeat, z / repeat);
+      if (mat === paint) rgb.push(tint.r, tint.g, tint.b);
+    }
+    const flip = (b[0] - a[0]) * (c[1] - a[1]) > (c[0] - a[0]) * (b[1] - a[1]);
+    if (flip) index.push(n, n + 2, n + 1, n, n + 3, n + 2);
+    else index.push(n, n + 1, n + 2, n, n + 2, n + 3);
+  }
+  const rect = (mat, color, x, z, X, Z, h) => panel(mat, color, [x, z, h], [X, z, h], [X, Z, h], [x, Z, h]);
+  // A curb profile from the gutter to the top of the concrete lip.
+  function border(a, b) {
+    for (const [u, y, v, h, color] of [
+      [-0.28, -0.022, 0, -0.022, 0x797672],
+      [0, -0.024, 0, 0.041, 0x78746a],
+      [0, 0.041, 0.22, 0.041, edge],
+    ])
+      panel(paint, color, a(u, y), b(u, y), b(v, h), a(v, h));
+  }
+  const nodes = new Set();
+  for (const [a, b] of streets) {
+    if (Math.abs(a.x) > 1600 || Math.abs(b.x) > 1600) continue;
+    nodes.add(a);
+    nodes.add(b);
+    const east = a.z === b.z,
+      axis = east ? a.z : a.x;
+    const start = east ? a.x : a.z,
+      end = east ? b.x : b.z;
+    const bed = medians.find((m) => m.east === east && m.axis === axis && m.lo >= start && m.hi <= end);
+    const pos = (u, v, h) => (east ? [u, axis + v, h] : [axis + v, u, h]);
+    const quad = (mat, color, u, v, U, V, h) =>
+      panel(mat, color, pos(u, v, h), pos(U, v, h), pos(U, V, h), pos(u, V, h));
+    const mark = (u, v, U, V, color = white, h = 0.002) => quad(paint, color, u, v, U, V, h);
+    const central = east && axis === 0 && start >= -600 && end <= 600;
+    const bay = central && start === -200;
+    const junction = east && axis === 0 && accesses.find((a) => a.x > start && a.x < end);
+    const cuts = new Set([start + 10, start + 15, end - 15, end - 10]);
+    if (junction) for (const edge of [-6, 6]) cuts.add(junction.x + edge);
+    // Follow both axes of the terrain. Only tessellate the sloped blocks.
+    const sample = (u) => (east ? height(u, axis) : height(axis, u));
+    for (let u = start + 20; u <= end - 20; u += 8) {
+      if (sample(u - 8) !== sample(u) || sample(u + 8) !== sample(u)) cuts.add(u);
+    }
+    if (east && start < 460 && end > 180)
+      for (let x = Math.max(start + 12, 180); x <= Math.min(end - 12, 460); x += 4) cuts.add(x);
+    if (east && start === -200) for (const x of [-81, 81]) cuts.add(x);
+    if (bay) for (const x of [-184, -176, -87]) cuts.add(x);
+    if (bed) for (const u of [bed.lo - 10, bed.hi + 10]) cuts.add(u);
+    const steps = [...cuts].sort((x, y) => x - y);
+    for (let i = 1; i < steps.length; i++) {
+      const l = steps[i - 1],
+        r = steps[i],
+        m = (l + r) / 2;
+      if (east) quad(asphalt, 0, l, -8, r, 8, -0.032);
+      else for (let v = -8; v < 8; v += 4) quad(asphalt, 0, l, v, r, v + 4, -0.032);
+      if (junction && Math.abs(m - junction.x) < 7) continue;
+      if (!bed || m < bed.lo - 10 || m > bed.hi + 10) mark(l, -0.077, r, 0.077, amber);
+      for (const s of [-1, 1]) {
+        // Shops extend to the back of the pavement. Keep the narrower
+        // walkway on the bridges and leave the parking aisle open.
+        const bridge = east && Math.abs(m) < 81;
+        const outside = bridge
+          ? 12.55
+          : central
+            ? s < 0 && m < -200
+              ? 21.8
+              : 20
+            : !east && (m - start < 15 || end - m < 15)
+              ? 10
+              : 15;
+        const inset = (u) => (bay && s > 0 ? bayOffset(u) : 0);
+        const A = (offset, h) => pos(l, s * (8 + inset(l) + offset), h);
+        const B = (offset, h) => pos(r, s * (8 + inset(r) + offset), h);
+        if (inset(m)) {
+          panel(asphalt, 0, pos(l, 8, -0.032), pos(r, 8, -0.032), B(0, -0.032), A(0, -0.032));
+        } else mark(l, s * 7.44, r, s * 7.57);
+        border(A, B);
+        panel(
+          pavement,
+          0,
+          A(0.22, pavingY),
+          B(0.22, pavingY),
+          pos(r, s * outside, pavingY),
+          pos(l, s * outside, pavingY),
+        );
+        panel(
+          paint,
+          0x908980,
+          pos(l, s * outside, pavingY),
+          pos(r, s * outside, pavingY),
+          pos(r, s * outside, -0.35),
+          pos(l, s * outside, -0.35),
+        );
+        for (const [offset, width, color, h] of [
+          [1.45, 0.32, 0xf7ba32, 0.047],
+          [1.45, 0.036, 0xd69825, 0.05],
+        ])
+          panel(
+            paint,
+            color,
+            A(offset - width / 2, h),
+            B(offset - width / 2, h),
+            B(offset + width / 2, h),
+            A(offset + width / 2, h),
+          );
+      }
+    }
+    for (let u = start + 22; u < end - 18; u += 12) {
+      if (junction && Math.abs(u + 1.85 - junction.x) < 9) continue;
+      const lane = bed && u > bed.lo - 10 && u < bed.hi + 10 ? 4.8 : 4;
+      for (const s of [-1, 1]) mark(u, s * (lane - 0.065), u + 3.7, s * (lane + 0.065));
+    }
+    for (const sign of [-1, 1]) {
+      const u = sign > 0 ? start : end;
+      const lane = (east ? -1 : 1) * sign;
+      if (central || (!east && Math.abs(u) < 300)) {
+        // Elongated lane arrow, legible at windshield height.
+        const v = lane * 5.93;
+        const point = (distance, offset) => pos(u + sign * distance, v + offset, 0.007);
+        panel(paint, white, point(24, -0.12), point(24, 0.12), point(20, 0.12), point(20, -0.12));
+        panel(paint, white, point(20, -0.69), point(20, 0.69), point(18, 0.035), point(18, -0.035));
+      }
+      // Leave clearance for the yellow taper on divided approaches.
+      const divided = bed && (sign > 0 ? bed.lo - start : end - bed.hi) === 20;
+      for (let k = -7; k <= 7; k++) {
+        if (divided && Math.abs(k) <= 1) continue;
+        mark(u + sign * 10.4, k - 0.255, u + sign * 13.8, k + 0.255);
+      }
+      mark(u + sign * stopLine, (divided ? 1.45 : 0.2) * lane, u + sign * (stopLine + 0.38), 7.4 * lane);
+      for (const s of [-1, 1]) mark(u + sign * 11.32, 8.28 * s, u + sign * 12.88, 9.65 * s, 0xffbe30, 0.054);
+    }
+    if (bay) {
+      for (let i = 0; i <= 12; i++) {
+        const x = -173.5 + i * 7;
+        mark(x - 0.055, 10.45, x + 0.055, 13.6);
+        if (i < 12) {
+          mark(x, 13.47, x + 7, 13.6);
+          mark(x, 10.45, x + 1.3, 10.57);
+          mark(x + 5.7, 10.45, x + 7, 10.57);
+          mark(x, 7.44, x + 3.5, 7.57);
+        }
+      }
+    }
+  }
+  for (const { x, z } of nodes) {
+    for (let i = -10; i < 10; i += 4) rect(asphalt, 0, x + i, z - 10, x + i + 4, z + 10, -0.032);
+    for (const sx of [-1, 1])
+      for (const sz of [-1, 1]) {
+        const X = x + 10 * sx,
+          Z = z + 10 * sz;
+        const corner = (i) => (offset, h) => [
+          X - sx * (2 - offset) * Math.cos((i * PI) / 12),
+          Z - sz * (2 - offset) * Math.sin((i * PI) / 12),
+          h,
+        ];
+        for (let i = 0; i < 6; i++) {
+          const A = corner(i),
+            B = corner(i + 1);
+          border(A, B);
+          panel(pavement, 0, A(0.22, pavingY), B(0.22, pavingY), [X, Z, pavingY], [X, Z, pavingY]);
+          panel(paint, 0xf7ba32, A(1.29, 0.047), B(1.29, 0.047), B(1.61, 0.047), A(1.61, 0.047));
+        }
+      }
+  }
+  for (const { mat, p, uv, rgb, index } of batches.values()) {
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(p, 3));
+    geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    if (rgb.length) geo.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
+    geo.setIndex(index);
+    geo.computeVertexNormals();
+    mat.side = T.DoubleSide;
+    const mesh = new T.Mesh(geo, mat);
+    if (mat !== paint) mesh.layers.enable(1);
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+  }
+}

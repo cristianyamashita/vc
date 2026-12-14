@@ -8,10 +8,18 @@ already fixed.
 """
 
 import sys
+from pathlib import Path
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 
 
 class NoCacheHandler(SimpleHTTPRequestHandler):
+    def send_head(self):
+        path = Path(self.translate_path(self.path)).resolve()
+        if path.parent.name.lower() == "hydratation-city" and path.name.lower() == "prompt.md":
+            self.send_error(404)
+            return None
+        return super().send_head()
+
     def end_headers(self):
         self.send_header("Cache-Control", "no-store, must-revalidate")
         self.send_header("Pragma", "no-cache")
