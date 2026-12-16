@@ -123,6 +123,13 @@ const Tokyo = (() => {
     // The survey traces the deck. The shops below its south edge are
     // recessed behind the pier line, facing the station shopping street.
     if (model === 'station') coords = [...coords.slice(0, 6), -6770, 8192, -8807, 8009, ...coords.slice(10)];
+    // The west concourse spans both shops and the public passage. Keep
+    // the overhead deck for drones, with separate walls at walking height.
+    if (coords[0] === -9015 && coords[1] === 7876) {
+      model = 'norenPassage';
+      height = 6.62;
+      coords = [-9053, 7823, -8854, 7841, -8792, 7847, -8807, 8009, -8868, 8004, -8980, 7994, -9065, 7954];
+    }
     const shape = area([coords]);
     // The tower and East Tower rise separately from the retail podium.
     if (model === 'solamachi') {

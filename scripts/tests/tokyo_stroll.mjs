@@ -274,13 +274,14 @@ try {
   assert.equal(await page.evaluate(() => localStorage.app_theme), 'light');
   await key('c');
   const names = await page.locator('#places span').allTextContents();
-  assert.equal(names.length, 11);
+  assert.equal(names.length, 12);
   assert.deepEqual(await page.locator('#places b').allTextContents(), names.map((_, i) => String(i + 1)));
   assert.deepEqual(names.slice(7), [
     'Olinas Kinshichō',
     'Castalia Honjo-Azumabashi',
     'Parque Kinshi',
     'Museu Edo-Tóquio',
+    'Sensō-ji, Asakusa',
   ]);
   for (let i = 0; i < names.length; i++) {
     await travel(i);
@@ -308,6 +309,38 @@ try {
           const lane = point(u, 8.5);
           if (Tokyo.floor(lane) || !Tokyo.walkable(lane, 1.3)) throw Error('Blocked Sobu frontage road');
         }
+        // Cross under both tracks from the shopping street, then turn
+        // beside Beck's to reach the ticket gates on the west side.
+        for (const u of [-14.75, -8.83]) {
+          for (let v = 0.6; v >= -18; v -= 0.2) {
+            if (!Tokyo.walkable(point(u, v), 0.38) || !Tokyo.floor(point(u, v)))
+              throw Error('Blocked west concourse at ' + u + ', ' + v);
+          }
+          if (Tokyo.roof(point(u, -7)) < 5.5) throw Error('Missing concourse roof');
+        }
+        for (let u = -28.1; u < 7; u += 0.2)
+          if (!Tokyo.walkable(point(u, -18.02), 0.33)) throw Error('Blocked taxi-side pavement');
+        for (const [u, v] of [[-25, -6], [-11.9, -0.86], [-11.9, -3], [-11.9, -7.1], [-11.9, -11], [-5, -6]])
+          if (Tokyo.walkable(point(u, v))) throw Error('Missing concourse collision');
+        for (const [model, angle] of [['newDays', Math.PI / 2], ['becks', -Math.PI / 2], ['irorian', 0]]) {
+          const s = Tokyo.stores.find((t) => t.model === model);
+          if (!s || Math.abs(s.normal + Tokyo.stationStreet.yaw - angle) > 0.01 ||
+              !Tokyo.walkable(Tokyo.offset(s.front, s.normal, 1.2), 0.33))
+            throw Error('Misplaced west exit shop ' + model);
+        }
+        // The three café windows select the same shop, while the
+        // closed shutters on the avenue have no storefront hit target.
+        for (const [u, v, angle, model] of [
+          [-9, -6, Math.PI / 2, 'becks'], [-3, 4, 0, 'becks'], [-3, -17, Math.PI, 'becks'],
+          [-15, -6, -Math.PI / 2, 'newDays'], [-22, -19, Math.PI, 'irorian'],
+          [-28, -8.5, Math.PI / 2, undefined],
+        ]) {
+          const p = point(u, v), a = angle - Tokyo.stationStreet.yaw;
+          const ray = new Tokyo.T.Raycaster(
+            new Tokyo.T.Vector3(p.x, 1.6, p.z), new Tokyo.T.Vector3(Math.sin(a), 0, -Math.cos(a)),
+          );
+          if (Tokyo.shopAt(ray)?.model !== model) throw Error('Incorrect station shop at ' + u + ', ' + v);
+        }
         const { kojiro } = Tokyo.stationStreet;
         for (let d = 0.5; d < 2.5; d += 0.15) {
           if (!Tokyo.walkable(Tokyo.offset(kojiro.front, kojiro.normal, d), 0.32))
@@ -323,6 +356,30 @@ try {
           if (!shop || !Tokyo.walkable(Tokyo.offset(shop.front, shop.normal, 1.5), 0.35))
             throw Error('Missing or obstructed entrance ' + name);
         }
+      });
+    }
+    if (names[i] === 'Sensō-ji, Asakusa') {
+      await page.waitForFunction(() => Mercer.street.parent.getObjectByName('Kaminarimon')?.visible);
+      await page.evaluate(() => {
+        const { point, blocks } = Tokyo.asakusa;
+        for (let v = 16; v >= -385; v -= 0.2) {
+          // Pass to the right of the censer, then climb both flights.
+          const p = point(v < -350 && v > -366 ? 2 : 0, v);
+          if (!Tokyo.walkable(p, 0.38)) throw Error('Obstructed Sensō-ji approach at ' + v);
+        }
+        for (const [u, v] of [[4.4, 0], [-10.2, -313], [0, -358.5], [0, -401]])
+          if (Tokyo.walkable(point(u, v))) throw Error('Missing temple collision');
+        for (const [v, y] of [[-372, 0.56], [-374, 0.96], [-378.6, 2], [-384, 3.04]])
+          if (Math.abs(Tokyo.floor(point(0, v)) - y) > 0.01) throw Error('Broken temple stairs');
+        for (const { s, bays } of blocks)
+          for (const { shop, v } of bays) {
+            if (!shop) continue;
+            const p = point(0, v), a = s * Math.PI / 2 - Tokyo.asakusa.yaw;
+            const ray = new Tokyo.T.Raycaster(
+              new Tokyo.T.Vector3(p.x, 1.6, p.z), new Tokyo.T.Vector3(Math.sin(a), 0, -Math.cos(a)),
+            );
+            if (Tokyo.shopAt(ray) !== shop) throw Error('Wrong Nakamise counter at ' + v);
+          }
       });
     }
     if (names[i] === 'Kokugikan') {
@@ -465,7 +522,7 @@ try {
   const jump = async (x, z, limit) => {
     await key('m');
     const box = await page.locator('#plan').boundingBox();
-    await page.mouse.click(box.x + ((x + 1670) * box.width) / 3200, box.y + ((z + 1350) * box.height) / 3200);
+    await page.mouse.click(box.x + ((x + 1670) * box.width) / 3200, box.y + ((z + 1465) * box.height) / 3200);
     await page.waitForSelector('#atlas', { state: 'hidden', timeout: 3000 });
     await page.waitForFunction(
       ([x, z, limit]) => {
@@ -620,11 +677,21 @@ try {
     'museumPlaza',
     'noren',
     'norenCanopy',
+    'norenPassage',
     'norenSoba',
     'olinas',
     'olinasCore',
     'olinasNorth',
     'olinasOffice',
+    'sensojiCloister',
+    ...Array(4).fill('sensojiCourt'),
+    'sensojiGate',
+    'sensojiGate',
+    'sensojiHall',
+    'sensojiLodge',
+    'sensojiLodge',
+    ...Array(13).fill('sensojiMarket'),
+    'sensojiPagoda',
     'sobuClinic',
     'sobuHotel',
     'solamachi',

@@ -1,5 +1,5 @@
 (() => {
-  const { $, t, icon, toast } = UI;
+  const { $, t, icon, toast, progress } = UI;
   const canvas = $('world');
   const loading = $('loading');
   let error = false;
@@ -7,23 +7,15 @@
     console.error(e);
     error = true;
     loading.hidden = false;
-    loading.textContent = t('error');
+    progress(null, 'error');
   }
-  const label = () => {
-    loading.textContent = t(error ? 'error' : 'loading');
-  };
-  addEventListener('translate', label);
-  label();
+  // Yield a paint before each synchronous part of scene construction.
+  function stage(value, key) {
+    progress(value, key);
+    return new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+  }
   function launch() {
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        try {
-          start();
-        } catch (e) {
-          fail(e);
-        }
-      }),
-    );
+    start().catch(fail);
   }
   // WebGL cannot sample sibling file: images. Only local launches need
   // the self-contained texture bundle, before any loaders start.
@@ -37,7 +29,8 @@
     bundle.onerror = fail;
     document.head.append(bundle);
   } else launch();
-  function start() {
+  async function start() {
+    await stage(25, 'loadScene');
     const { T, clamp } = Tokyo;
     const gpu = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     gpu.shadowMap.enabled = true;
@@ -45,7 +38,9 @@
     const scene = new T.Scene(),
       camera = new T.PerspectiveCamera(64, 1, 0.095, 4100);
     const lighting = Tokyo.lighting(gpu, scene, camera);
+    await stage(35, 'loading');
     const stream = Tokyo.streets(scene, lighting);
+    await stage(55, 'loadTraffic');
     const trains = Tokyo.railway(scene, lighting);
     const sound = Tokyo.audio();
     const life = Tokyo.life(scene, lighting, sound, savePosition),
@@ -59,6 +54,7 @@
       lastMap = -1,
       holdLook = 0,
       edge = false;
+    await stage(70, 'loadMap');
     const map = Tokyo.map(life, travel, stream, () => first);
     const keys = new Set(),
       pressed = (...codes) => Number(codes.some((c) => keys.has(c)));
@@ -87,7 +83,8 @@
     const initialHour = new URLSearchParams(location.search).get('hour');
     if (/^([01]?\d|2[0-3])$/.test(initialHour)) $('hour').value = Number(initialHour) * 60;
     climate();
-    let pendingTravel;
+    let pendingTravel,
+      starting = true;
     function travel(place) {
       if (drone.active) endFlight();
       keys.clear();
@@ -99,6 +96,7 @@
       // click always acts on the destination. Only gate its first draw.
       const pending = (pendingTravel = stream.prepare(place));
       if (pending) {
+        if (!starting) progress(null, 'loading');
         loading.hidden = false;
         pending.then(() => {
           if (pendingTravel === pending) pendingTravel = null;
@@ -498,6 +496,7 @@
       map.draw();
     }
     function frame(now) {
+      if (error) return;
       const dt = clamp((now - last) / 1000, 0.001, 0.1);
       last = now;
       requestAnimationFrame(frame);
@@ -544,9 +543,15 @@
         hud();
         lastMap = clock;
       }
-      loading.hidden = true;
+      if (starting) {
+        starting = false;
+        progress(100);
+      } else if (!loading.hidden) loading.hidden = true;
     }
+    await stage(80, 'loadArea');
     travel(Tokyo.position.load(life, stream) || map.start);
+    if (pendingTravel) await pendingTravel;
+    await stage(92, 'loadFrame');
     function savePosition() {
       if (error) return;
       Tokyo.position.save(life, first);
@@ -555,6 +560,7 @@
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) savePosition();
     });
-    frame(performance.now());
+    // Start inside a frame so 100% paints before the overlay disappears.
+    frame(await new Promise(requestAnimationFrame));
   }
 })();

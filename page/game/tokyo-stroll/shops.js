@@ -2,6 +2,10 @@
 // middle of a building, or on a different floor from the street.
 Tokyo.arrival = function (shop, parkingAt) {
   const { offset, distance, routes, clamp, sin, cos, floor, walkable, blocked, PI } = Tokyo;
+  if (shop.model === 'nakamise') {
+    const start = offset(shop.front, shop.normal, 4);
+    return { ...Tokyo.landing(start, shop.normal + PI), key: 'store', lookAt: shop.front, store: shop };
+  }
   if (shop.arrival) return { ...shop.arrival, store: shop };
   const target = shop.front || shop;
   let arrival,
@@ -67,6 +71,12 @@ Tokyo.arrival = function (shop, parkingAt) {
   return arrival;
 };
 
+// One directory listing and arrival per shop, even when its windows
+// wrap around a corner. Index the faces once, outside the pointer loop.
+Tokyo.shopFronts = Tokyo.stores.filter((s) => s.front);
+for (const store of Tokyo.stores)
+  for (const face of store.extraFronts || []) Tokyo.shopFronts.push({ ...face, model: store.model, store });
+
 // Hit the actual width of the window or sign in the street. Test intervening
 // buildings only for a hit, so hovering never raycasts the whole city.
 Tokyo.shopAt = (pointer) => {
@@ -76,8 +86,7 @@ Tokyo.shopAt = (pointer) => {
   const hit = pointer.intersectObjects(Tokyo.shopSigns, false)[0];
   let nearest = hit && hit.distance < 125 ? hit.distance : Infinity,
     shop = Number.isFinite(nearest) ? hit.object.userData.shop : undefined;
-  for (const s of Tokyo.stores) {
-    if (!s.front) continue;
+  for (const s of Tokyo.shopFronts) {
     const reach = Math.min(nearest, s.model ? 125 : 55);
     const x = origin.x - s.front.x,
       z = origin.z - s.front.z;
@@ -93,7 +102,7 @@ Tokyo.shopAt = (pointer) => {
     const side = (x + direction.x * d) * cs + (z + direction.z * d) * sn;
     if (Math.abs(side) > s.span / 2) continue;
     nearest = d;
-    shop = s;
+    shop = s.store || s;
   }
   if (shop) {
     for (let d = 0.4; d < nearest - 0.3; d += 0.45) {

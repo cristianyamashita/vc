@@ -105,9 +105,11 @@ Tokyo.express = (() => {
   // the left shoulder, then tapers into the near lane. Distances on the
   // main road are measured in its own direction of travel.
   const leftLane = -1.72, rampHalf = 2.48;
+  const southExtension = nearest(south, { x: 214.1, z: -1170 });
   function ramp(road, entry, name, coords, join, { extra = false, taper = 40, feeder = 8 } = {}) {
-    // Join distances were surveyed from the old southern clipping line.
-    // Rebase only the two carriageways extended at their starting end.
+    // Join distances were surveyed from the original clipping lines.
+    // Rebase carriageways that gained length at their starting end.
+    if (road === south) join += southExtension;
     if (road === north) join += nearest(road, { x: -1121, z: 1170 });
     if (road === east) join += nearest(road, { x: 94, z: 1170 });
     const direction = entry ? -1 : 1;
@@ -284,6 +286,11 @@ Tokyo.express = (() => {
     // Project onto the same directed track, never onto the opposite deck.
     if (!position || !Number.isFinite(position.x) || !Number.isFinite(position.z)) return;
     const oldLengths = [2755, 2757, 1440, 1304, 346, 334, 350, 149, 161, 694, 170, 266, 341, 284, 236, 142, 80, 113, 288];
+    // The Asakusa extension moved the origin of the southbound track.
+    if (r === south && data.s + southExtension <= r.length) {
+      const previous = at(data.s + southExtension);
+      if (distance(position, previous) <= 1) return previous;
+    }
     if (data.s > oldLengths[r.id]) return;
     const nearby = at(nearest(r, position));
     if (distance(position, nearby) <= 12) return nearby;

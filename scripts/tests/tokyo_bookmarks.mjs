@@ -78,7 +78,7 @@ try {
   // via its gold marker and verify that its name is treated as plain text.
   const box = await page.locator('#plan').boundingBox();
   const x = box.x + (box.width * (lower.x + 1670)) / 3200;
-  const y = box.y + (box.height * (lower.z + 1350)) / 3200;
+  const y = box.y + (box.height * (lower.z + 1465)) / 3200;
   const offset = (box.width * 65) / 1080;
   for (let i = 0; i < 8; i++) {
     const a = i * Math.PI / 4;

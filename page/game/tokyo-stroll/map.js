@@ -78,6 +78,13 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
       lookAt: Tokyo.museum.point(2, 58),
       pitch: 0.31,
     },
+    {
+      ...Tokyo.landing(Tokyo.asakusa.point(0, 16), -Tokyo.asakusa.yaw),
+      key: 'sensoji',
+      point: Tokyo.asakusa.origin,
+      lookAt: Tokyo.asakusa.origin,
+      pitch: 0.22,
+    },
   ];
   // Only numbered shortcuts appear on the plan. Keep all storefronts and existing links usable.
   const places = landmarks.filter((p) => p.quickTravel !== false);
@@ -910,6 +917,7 @@ Tokyo.map = (life, travel, stream, firstPerson) => {
         firstPerson: true,
       };
     }
+    if (id === 'asakusa') return { ...landmarks.find((p) => p.key === 'sensoji'), firstPerson: true };
     if (id === 'museum-front') return { ...landmarks.find((p) => p.key === 'museum'), firstPerson: true };
     if (id === 'basudev-sign')
       return {

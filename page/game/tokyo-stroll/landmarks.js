@@ -265,6 +265,8 @@ Tokyo.landmarks = (scene, architecture, lighting) => {
     for (let i = 12; i < route.length; i += 28) {
       const p = along(route, i);
       if (express && (Tokyo.bridge.riverfront(p) || Tokyo.express.underRamp(p, 11, 3.6))) continue;
+      // The western abutment at Ryogoku has its own flared piers.
+      if (!express && Tokyo.distance(p, Tokyo.stationStreet.passage.corner) < 2.5) continue;
       if (!floor(p) || blocked(p) || Tokyo.promenade.near(p)) continue;
       deck.box(p.x, y / 2, p.z, 1.18, y, 1.45, 0x999793, -p.angle);
     }
