@@ -74,15 +74,18 @@
     }
     new ResizeObserver(resize).observe(canvas);
     resize();
+    const formatTime = (m) => [Math.floor(m / 60), m % 60].map((v) => String(v).padStart(2, '0')).join(':');
     function climate() {
       const m = Number($('hour').value),
         weather = $('weather').value;
-      $('time').value = [Math.floor(m / 60), m % 60].map((v) => String(v).padStart(2, '0')).join(':');
+      $('time').value = formatTime(m);
       $('hour').setAttribute('aria-valuetext', $('time').value);
       $('weather-icon').innerHTML = icon(weather);
       lighting.update(m / 60, weather);
     }
     $('hour').oninput = $('weather').onchange = climate;
+    const initialHour = new URLSearchParams(location.search).get('hour');
+    if (/^([01]?\d|2[0-3])$/.test(initialHour)) $('hour').value = Number(initialHour) * 60;
     climate();
     let pendingTravel;
     function travel(place) {
@@ -121,17 +124,41 @@
       savePosition();
       hud();
     });
+    const custody = $('custody');
+    const main = canvas.parentElement;
+    const toolbar = document.querySelector('header');
+    let hours, releaseTime;
+    function showArrest(scene) {
+      if (custody.hidden) {
+        keys.clear();
+        drag = null;
+        if (drone.active) endFlight();
+        toolbar.inert = true;
+        main.classList.add('detained');
+        custody.hidden = false;
+        const before = Number($('hour').value);
+        // Preserve the game's overnight release window, including midnight.
+        hours = 5;
+        releaseTime = (before + 60 * hours) % 1440;
+        while (releaseTime >= 240 && releaseTime < 1200) {
+          hours++;
+          releaseTime += 60;
+        }
+        $('custody-time').textContent = $('time').value + ' → ' + formatTime(releaseTime);
+      }
+      custody.style.setProperty('--fade', Tokyo.smoothstep(scene.age, scene.duration - 1, scene.duration));
+    }
     function release() {
-      const before = Number($('hour').value);
-      let hours = 5;
-      const time = () => (before + 60 * hours) % 1440;
-      while (time() >= 240 && time() < 1200) hours++;
-      $('hour').value = time();
+      toolbar.inert = false;
+      main.classList.remove('detained');
+      custody.hidden = true;
+      $('hour').value = releaseTime;
       climate();
       travel(map.policeStation);
       canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 850, easing: 'ease-out' });
       toast('caught', hours);
       hud();
+      savePosition();
     }
     function action() {
       if (drone.active) return;
@@ -257,6 +284,7 @@
       'KeyE',
     ];
     addEventListener('keydown', (e) => {
+      if (life.pursuit.arrest) return;
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.target === $('query') || e.target === $('place-name')) {
         if (e.isComposing) return;
@@ -503,7 +531,8 @@
       const phase = life.fares.phase;
       const count = Math.ceil(dt * 60);
       for (let i = 0; i < count && !p.caught; i++) life.step(dt / count, clock, input);
-      if (p.caught) release();
+      if (life.pursuit.arrest) showArrest(life.pursuit.arrest);
+      else if (p.caught) release();
       const focus = drone.active ? drone : p;
       stream(focus);
       Tokyo.signals.refresh(clock);
@@ -511,7 +540,7 @@
       sound.update(life, lighting.uniforms, train, first, clock);
       life.follow(camera, first, clock);
       lighting.render(clock, life);
-      if (phase !== life.fares.phase || clock - lastMap > 0.07) {
+      if (!life.pursuit.arrest && (phase !== life.fares.phase || clock - lastMap > 0.07)) {
         hud();
         lastMap = clock;
       }

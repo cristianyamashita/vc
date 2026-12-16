@@ -58,7 +58,8 @@ Tokyo.streets = (scene, light) => {
       release(cell.detail);
       cell.detail = null;
     }
-    if (key === 'poles' && data.main) light.lamps.pole(data);
+    if (key === 'poles') light.lamps.pole(data);
+    return true;
   }
   const fixtures = Tokyo.fixtures(put, architecture);
   Tokyo.lots = [...Tokyo.ryogoku.parking, ...Tokyo.doaiSite.parking, ...fixtures.lots];
@@ -182,40 +183,71 @@ Tokyo.streets = (scene, light) => {
   // Street furniture is kept on the outside of the actual kerb, including
   // on divided main roads. Wires follow the road, with a shallow catenary.
   const posts = new Tokyo.Grid(5);
+  const tracks = new Tokyo.Grid(24);
+  for (const line of Tokyo.rails) for (const seg of line.segs) tracks.add(seg, Tokyo.bounds([seg.a, seg.b]), 5);
+  const underTracks = (p) => tracks.at(p).some(({ a, b }) => segmentDistance(p, a, b) < 4.2);
+  function reserved(p) {
+    // Keep bridges, canal railings and landmark approaches clear.
+    return (
+      underTracks(p) ||
+      Tokyo.doaiSite.driveway(p) ||
+      Tokyo.bridge.near(p) ||
+      Tokyo.bridge.riverfront(p) ||
+      (p.x > 1144 && p.x < 1172 && p.z > 335 && p.z < 362) ||
+      (p.x > -692 && p.x < -658 && p.z > 204 && p.z < 252) ||
+      (p.x > -390 && p.x < -380 && p.z > 891 && p.z < 905) ||
+      (p.x > 235 && p.x < 266 && p.z > 26 && p.z < 44) ||
+      (p.x > -886 && p.x < -690 && p.z > 794 && p.z < 829) ||
+      (p.x < -215 && p.x > -352 && Math.abs(p.z + 748 - (p.x + 215) * 0.7) < 16) ||
+      (p.x > 660 && p.x < 959 && Math.abs(p.z + 710 + (p.x - 808) * 0.111) < 12) ||
+      (p.x < -870 && p.x > -913 && p.z > 658 && p.z < 719) ||
+      (p.x > 874 && p.x < 889 && p.z > 228 && p.z < 272)
+    );
+  }
+  function kerb(path, s, side) {
+    // The road graph gives nominal lane widths. Divided roads and flared
+    // junctions can put the real pavement several metres farther out.
+    for (const extra of [0.36, 0.95, 1.7, 2.6, 3.6]) {
+      const p = along(path, s, side * (path.w / 2 + extra));
+      if (!floor(p)) continue;
+      if (reserved(p) || !Tokyo.walkable(p, 0.24) || posts.at(p).some((q) => distance(q, p) < 5)) break;
+      return { ...p, side };
+    }
+  }
   for (const path of Tokyo.routes) {
-    if (path.w < 5 || path.length < 14) continue;
-    for (const side of [-1, 1]) {
+    if (path.length < 12) continue;
+    const main = path.w >= 7;
+    // Opposite rows are staggered. Local streets share one row with
+    // utility wires, and only an occasional narrow alley stays unlit.
+    if (path.w < 5 && Math.abs(Math.round(path.points[0].x * 10)) % 23 === 0) continue;
+    const spacing = main ? 24 : path.w < 5 ? 44 : 36;
+    for (const side of main ? [-1, 1] : [-1]) {
       let previous;
-      const spacing = path.w < 5.6 ? 32 : 20;
-      for (let s = side > 0 ? 7 : 13; s < path.length; s += spacing) {
-        const p = along(path, s, side * (path.w / 2 + 0.36));
-        // Keep bridges, canal railings and landmark approaches clear.
-        if (
-          Tokyo.doaiSite.driveway(p) ||
-          Tokyo.bridge.near(p) ||
-          Tokyo.bridge.riverfront(p) ||
-          (p.x > 1144 && p.x < 1172 && p.z > 335 && p.z < 362) ||
-          (p.x > -692 && p.x < -658 && p.z > 204 && p.z < 252) ||
-          (p.x > -390 && p.x < -380 && p.z > 891 && p.z < 905) ||
-          (p.x > 235 && p.x < 266 && p.z > 26 && p.z < 44) ||
-          (p.x > -886 && p.x < -690 && p.z > 794 && p.z < 829) ||
-          (p.x < -215 && p.x > -352 && Math.abs(p.z + 748 - (p.x + 215) * 0.7) < 16) ||
-          (p.x > 660 && p.x < 959 && Math.abs(p.z + 710 + (p.x - 808) * 0.111) < 12) ||
-          (p.x < -870 && p.x > -913 && p.z > 658 && p.z < 719) ||
-          (p.x > 874 && p.x < 889 && p.z > 228 && p.z < 272)
-        )
-          continue;
-        if (!floor(p) || blocked(p, 0.21) || posts.at(p).some((q) => distance(q, p) < 5)) continue;
+      const start = main ? (side < 0 ? 6 : 18) : Math.min(14, path.length / 2);
+      for (let s = start; s < path.length; s += spacing) {
+        const p =
+          kerb(path, s, side) ||
+          (!main && kerb(path, s, -side)) ||
+          (s + 5 < path.length && kerb(path, s + 5, side)) ||
+          kerb(path, s - 5, side);
+        if (!p) continue;
         const boulevard = Tokyo.street(p)?.name === 'タワービュー通り';
-        const item = { ...p, side, previous, boulevard, main: boulevard || path.w >= 7 };
-        if (!item.main && side > 0) continue;
-        if (item.main && !item.boulevard && Math.floor(s / spacing) % 2 === 1)
-          put(p, 'trees', { ...p, size: 0.89 + rng() * 0.28 });
-        else {
-          put(p, 'poles', item);
-          previous = p;
-        }
+        const wired =
+          !main &&
+          previous?.side === p.side &&
+          ![0.25, 0.5, 0.75].some((t) =>
+            underTracks({ x: Tokyo.lerp(previous.x, p.x, t), z: Tokyo.lerp(previous.z, p.z, t) }),
+          );
+        const item = { ...p, previous: wired ? previous : null, boulevard, main: boulevard || main };
+        if (!put(p, 'poles', item)) continue;
+        previous = p;
         posts.add(p, { left: p.x, top: p.z, right: p.x, bottom: p.z }, 5);
+        if (main && !boulevard && s + spacing / 2 < path.length) {
+          const tree = kerb(path, s + spacing / 2, side);
+          if (!tree) continue;
+          put(tree, 'trees', { ...tree, size: 0.89 + rng() * 0.28 });
+          posts.add(tree, { left: tree.x, top: tree.z, right: tree.x, bottom: tree.z }, 5);
+        }
       }
     }
   }
@@ -239,8 +271,34 @@ Tokyo.streets = (scene, light) => {
     signal = 0xefaf53;
   const signals = (Tokyo.signals = Tokyo.intersections(marks, put));
   for (const cell of cells.values()) {
-    for (const { foot } of cell.junctions)
+    for (const junction of cell.junctions) {
+      const { foot, axis, dir, primary } = junction;
+      // Reuse the traffic signal mast at wide crossings with no room for
+      // a standalone pole on the approach.
+      if (
+        primary &&
+        !posts.at(foot).some((p) => distance(p, foot) < 5) &&
+        !reserved(foot) &&
+        !Tokyo.express.underRamp(foot, 8, 4)
+      ) {
+        junction.lamp = { ...foot, angle: axis, side: dir, main: true, signal: true };
+        light.lamps.pole(junction.lamp);
+      }
       posts.add(foot, { left: foot.x, right: foot.x, top: foot.z, bottom: foot.z }, 2);
+    }
+  }
+  // A low railway deck leaves no clearance for a full-height pole.
+  // Mount lights on the underside, once across each group of tracks.
+  const ceilingLights = new Tokyo.Grid(12);
+  for (const line of Tokyo.rails) {
+    for (let s = 1; s < line.length; s += 3) {
+      const p = along(line, s);
+      const { road, d } = nearest(p);
+      if (d > -1.25 || floor(p) || blocked(p) || Math.abs(sin(road.angle - p.angle)) < 0.5) continue;
+      if (ceilingLights.at(p).some((q) => distance(q, p) < 9)) continue;
+      put(p, 'poles', { ...p, main: road.w >= 7, ceiling: true });
+      ceilingLights.add(p, { left: p.x, right: p.x, top: p.z, bottom: p.z }, 9);
+    }
   }
   // Leave the starting sidewalk clear for the tower viewpoint.
   posts.add({ x: 880.3, z: 265 }, { left: 880.3, right: 880.3, top: 265, bottom: 265 }, 2);
@@ -262,11 +320,19 @@ Tokyo.streets = (scene, light) => {
   const markings = marks.finish(scene);
   function post(b, bulbs, signs, p) {
     const { x, z, angle, side, previous, main } = p;
+    if (p.ceiling) {
+      const y = 5.58 - Tokyo.terrain.elevation(p);
+      b.box(x, y - 0.04, z, 0.49, 0.12, 1.46, 0x4a5057, -angle);
+      bulbs.box(x, y - 0.13, z, 0.38, 0.06, 1.34, 0xfff3ce, -angle);
+      return;
+    }
     Tokyo.obstacle(p, 0.11);
     const metal = p.boulevard ? 0x574238 : 0x626971,
       top = main ? 6.25 : 7.6;
-    b.rod(vec(x, 0.12, z), vec(x, top, z), 0.099, metal, 9, 0.67);
-    b.box(x, 0.42, z, 0.227, 0.63, 0.227, 0x343b3d, -angle);
+    if (!p.signal) {
+      b.rod(vec(x, 0.12, z), vec(x, top, z), 0.099, metal, 9, 0.67);
+      b.box(x, 0.42, z, 0.227, 0.63, 0.227, 0x343b3d, -angle);
+    } else b.rod(vec(x, 5.8, z), vec(x, top, z), 0.074, metal, 7);
     const at = (u, h, s = 0) => {
       const q = offset(p, angle, s, u);
       return vec(q.x, h, q.z);
@@ -295,7 +361,7 @@ Tokyo.streets = (scene, light) => {
       const q = at(-side * 1.61, 6.2);
       b.box(q.x, 6.22, q.z, 0.85, 0.15, 0.31, 0x3b4655, -angle);
       bulbs.box(q.x, 6.13, q.z, 0.83, 0.044, 0.285, 0xffe7ab, -angle);
-      if (side > 0) {
+      if (side > 0 && !p.signal) {
         const street = Tokyo.street(p);
         if (street && Math.abs(cos(angle - Tokyo.bearing(street.a, street.b))) > 0.9) {
           const id = architecture.roadSigns[street.id];
@@ -314,6 +380,10 @@ Tokyo.streets = (scene, light) => {
         }
       }
     } else {
+      const q = at(-side * 0.83, 4.67);
+      b.rod(at(0, 4.53), at(-side * 0.72, 4.78), 0.043, metal, 6);
+      b.box(q.x, 4.77, q.z, 0.43, 0.13, 0.7, 0x57606a, -angle);
+      bulbs.box(q.x, 4.67, q.z, 0.38, 0.078, 0.64, 0xfffae8, -angle);
       b.box(x, 7.14, z, 1.72, 0.108, 0.12, metal, -angle);
       b.box(x, 6.43, z, 0.45, 0.61, 0.43, 0x999993, -angle);
       for (let s = -1; s <= 1; s++) b.box(at(s * 0.65, 0).x, 7.32, at(s * 0.65, 0).z, 0.084, 0.33, 0.1, 0x31353a);
@@ -432,15 +502,17 @@ Tokyo.streets = (scene, light) => {
     }
     for (const p of cell.poles) {
       post(b, bulbs, signs, p);
-      finish.contact(contacts, p, 0.58, 0.57, 0.78);
-      if (p.main) windows.pool(pools, offset(p, p.angle, 0, -p.side * 1.3), p.angle, 4.8, 5.6, 0xffde9f, 0.165);
+      if (!p.ceiling) finish.contact(contacts, p, 0.58, 0.57, 0.78);
     }
     signposts(group, b, cell.signposts);
     finish.finish(group, contacts);
     windows.finish(group, panes, pools);
     if (cell.junctions.length) {
       const lamps = signals.materials.map(() => new Batch());
-      for (const junction of cell.junctions) signals.render(b, lamps, junction);
+      for (const junction of cell.junctions) {
+        signals.render(b, lamps, junction);
+        if (junction.lamp) post(b, bulbs, signs, junction.lamp);
+      }
       lamps.forEach((l, i) => {
         if (!l.vertices.length) return;
         const mesh = l.mesh(signals.materials[i]);

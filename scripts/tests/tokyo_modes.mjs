@@ -188,7 +188,38 @@ try {
     assert(await page.evaluate(() => Tokyo.walkable(life.player) && life.pursuit.units.length === 0));
     assert(await page.isHidden('#dashboard'));
   };
+  // Hold a patrol alongside a moving car, outside the old 7.8 m limit.
+  // Losing contact for even one step must restart the four-second timer.
+  await page.evaluate(() => {
+    const { player, pursuit } = life;
+    const unit = pursuit.patrols[0];
+    const dt = 1 / 60;
+    let t = 0;
+    function alongside(gap) {
+      Object.assign(unit, Tokyo.offset(player, player.angle, -gap), {
+        velocity: 0, angle: player.angle, upper: player.upper,
+      });
+      player.speed = 9;
+      pursuit.step(dt, t += dt);
+    }
+    for (let i = 0; i < 180; i++) alongside(9.5);
+    alongside(10.5);
+    for (let i = 0; i < 239; i++) alongside(9.5);
+    if (pursuit.arrest || !player.car) throw Error('Arrest before four continuous seconds');
+    alongside(9.5);
+    if (!pursuit.arrest || player.speed || !unit.officer.root.visible || unit.driver.visible)
+      throw Error('Missing arrest or officer did not get out');
+    if (life.enterExit()) throw Error('Manual exit during arrest');
+  });
+  await page.waitForSelector('#custody:visible');
+  await key('r');
+  await key('m');
+  assert.equal(await page.isVisible('#atlas'), false);
+  assert.equal(await page.textContent('#custody-time'), '15:30 → 20:30');
+  await page.waitForFunction(() => life.pursuit.arrest && !life.player.car);
+  assert.equal(await page.evaluate(() => life.player.speed), 0);
   await released();
+  assert(await page.isHidden('#custody'));
   assert.equal(await page.inputValue('#hour'), '1230');
   await key('r');
   await key('f');

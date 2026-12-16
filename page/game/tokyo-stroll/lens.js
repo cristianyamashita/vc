@@ -94,6 +94,61 @@ Tokyo.lens = (renderer, scene, camera, skyMap, lighting) => {
       }
       gl_FragColor=vec4(min(.79,occ*.18)*(1.-smoothstep(40.,94.,z)),log2(1.+z)/7.,0.,1.);
     }`);
+  // Draw the remaining traffic beams together, after the contact pass. Its unused
+  // blue channel stores light on the actual visible surface, including
+  // slopes, kerbs and elevated roads, without adding lights to every mesh.
+  const cones = new T.CylinderGeometry(8, 0, 26, 10).translate(0, 13, 0).rotateZ(-Math.PI / 2);
+  const beams = new T.InstancedMesh(cones, new T.ShaderMaterial({
+    uniforms: {
+      perspective: { value: camera.projectionMatrix },
+      resolution: { value: new T.Vector2() },
+      zBuffer: uniforms.zBuffer, clip: uniforms.clip, ray: uniforms.ray,
+      night: lighting.night, rain: lighting.rain,
+    },
+    side: T.BackSide, transparent: true, blending: T.AdditiveBlending,
+    depthTest: false, depthWrite: false,
+    vertexShader: `
+      uniform mat4 perspective;
+      varying vec3 lamp,axis;
+      void main(){
+        lamp=instanceMatrix[3].xyz;
+        axis=instanceMatrix[0].xyz;
+        gl_Position=perspective*instanceMatrix*vec4(position,1.);
+      }`,
+    fragmentShader: `
+      uniform vec2 resolution,clip,ray;
+      uniform sampler2D zBuffer;
+      uniform float night,rain;
+      varying vec3 lamp,axis;
+      void main(){
+        vec2 uv=gl_FragCoord.xy/resolution;
+        float z=texture2D(zBuffer,uv).r;
+        float depth=clip.x*clip.y/(clip.y-z*(clip.y-clip.x));
+        vec3 delta=vec3((uv*2.-1.)*ray,-1.)*depth-lamp;
+        float d=dot(delta,axis);
+        if(d<=0. || d>=26.)discard;
+        float offAxis=length(delta-axis*d)/d;
+        float beam=(1.-smoothstep(.07,.287,offAxis))*(1.-smoothstep(14.,26.,d));
+        float power=(night+.21*rain)*.86/(1.+.085*d*d);
+        gl_FragColor=vec4(0.,0.,beam*power,1.);
+      }`,
+  }), 128);
+  beams.name = 'traffic headlights';
+  beams.frustumCulled = false;
+  beams.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  contacts.add(beams);
+  const bodyView = new T.Matrix4(), pose = new T.Matrix4();
+  function trafficLights(cars) {
+    beams.count = 0;
+    for (const car of cars) {
+      if (beams.count + 2 > beams.instanceMatrix.count) break;
+      bodyView.multiplyMatrices(camera.matrixWorldInverse, car.body.matrixWorld);
+      for (const lens of car.headlamps)
+        beams.setMatrixAt(beams.count++, pose.multiplyMatrices(bodyView, lens.beam));
+    }
+    beams.visible = beams.count > 0;
+    if (beams.visible) beams.instanceMatrix.needsUpdate = true;
+  }
   // Downsample first. Wide, low-energy halos don't cost a full-size blur.
   const bright = screen(`
     vec3 lightAt(vec2 xy){
@@ -124,14 +179,15 @@ Tokyo.lens = (renderer, scene, camera, skyMap, lighting) => {
   const composite = screen(
     diffusion +
       `
-    float ambient(float z){
-      float total=.0001,sum=0.;
+    vec2 ambient(float z){
+      float total=.0001;
+      vec2 sum=vec2(0.);
       float key=log2(z+1.)/7.;
       for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
         vec2 tap=vec2(float(i),float(j));
-        vec2 a=texture2D(occlusion,v+tap*pixel*1.93).rg;
+        vec3 a=texture2D(occlusion,v+tap*pixel*1.93).rgb;
         float w=(1.-smoothstep(.004,.031,abs(a.g-key)))/(1.+dot(tap,tap));
-        sum+=w*a.r;
+        sum+=w*a.rb;
         total+=w;
       }
       return sum/total;
@@ -166,7 +222,11 @@ Tokyo.lens = (renderer, scene, camera, skyMap, lighting) => {
     void main(){
       float z=depth(v);
       vec3 c=texture2D(photo,v).rgb;
-      if(z<95.)c*=1.-ambient(z)*vec3(.91,.89,.84);
+      if(z<95.){
+        vec2 surface=ambient(z);
+        c+=surface.y*vec3(1.,.85,.56)*(.35+min(c*7.,vec3(1.5)))*(1.-smoothstep(70.,95.,z));
+        c*=1.-surface.x*vec3(.91,.89,.84);
+      }
       vec3 glow=diffuseImage(halo,pixel*4.2)*.49+diffuseImage(haze,pixel*13.)*.51;
       c+=glow*(.082+.26*night+.078*sunset+.038*overcast);
       c=weather(c,z);
@@ -185,11 +245,12 @@ Tokyo.lens = (renderer, scene, camera, skyMap, lighting) => {
     renderer.setRenderTarget(output);
     renderer.render(mesh, flat);
   }
-  return () => {
+  return (weather, distantCars) => {
     const { width: w, height: h } = renderer.domElement;
     if (frame.width !== w || frame.height !== h) {
       frame.setSize(w, h);
       shadow.setSize(Math.ceil(w * 0.65), Math.ceil(h * 0.65));
+      beams.material.uniforms.resolution.value.set(shadow.width, shadow.height);
       halo.setSize(Math.ceil(w / 4), Math.ceil(h / 4));
       haze.setSize(Math.ceil(w / 12), Math.ceil(h / 12));
       uniforms.pixel.value.set(1 / w, 1 / h);
@@ -199,6 +260,7 @@ Tokyo.lens = (renderer, scene, camera, skyMap, lighting) => {
     uniforms.ray.value.set(1 / m[0], 1 / m[5]);
     renderer.setRenderTarget(frame);
     renderer.render(scene, camera);
+    trafficLights(distantCars);
     pass(contacts, shadow);
     pass(bright, halo);
     pass(spread, haze);

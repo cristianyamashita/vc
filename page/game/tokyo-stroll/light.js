@@ -111,7 +111,7 @@ Tokyo.lighting = (gpu, scene, camera) => {
   road.name = 'Streets';
   scene.add(road);
   const grass = new T.MeshLambertMaterial({ color: 0x80aa51, map: Serra.turf.map, side: T.DoubleSide });
-  const snowpack = Tokyo.snowpack(uniforms);
+  const snowpack = Tokyo.snowpack(uniforms, lamps);
   for (const material of [asphalt, pavement, concrete, grass]) snowpack.cover(material);
   const water = new T.MeshPhongMaterial({
     color: 0x326974,
@@ -253,6 +253,7 @@ Tokyo.lighting = (gpu, scene, camera) => {
     Tokyo.terrain.update(camera.position, scene.fog.far);
     sunlight(altitude);
     lamps.update();
+    const distantCars = lamps.updateTraffic(life);
     const shadow = gpu.shadowMap;
     let bank = Infinity;
     for (const b of Tokyo.water) {
@@ -280,7 +281,7 @@ Tokyo.lighting = (gpu, scene, camera) => {
       pavement.visible = grass.visible = concrete.visible = asphalt.visible = road.visible = true;
       water.visible = true;
     }
-    lens(weather);
+    lens(weather, distantCars);
   }
   return {
     update,

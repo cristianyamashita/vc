@@ -184,6 +184,32 @@ try {
   });
   for (const angle of hits[0]) assert(Math.abs(angle) < 0.05);
   for (let i = 0; i < 2; i++) assert(hits[1][i] > 0.6 && hits[2][i] < -0.6);
+
+  // Check the projected beams independently of the decorative lens sprites.
+  const beams = await page.evaluate(() => {
+    const lamps = Mercer.street.parent.children.filter(o => o.isSpotLight && o.name === 'vehicle headlight');
+    const hour = document.querySelector('#hour');
+    const camera = new Tokyo.T.PerspectiveCamera();
+    const car = life.player.car;
+    function view(time, first) {
+      hour.value = time;
+      hour.dispatchEvent(new Event('input'));
+      life.step(1 / 60, 30, { drive: 0, turn: 0, look: 0, strafe: 0, looking: true });
+      life.follow(camera, first, 30);
+      return lamps.filter(l => l.intensity > 0).length;
+    }
+    const night = view(1320, true);
+    const sides = lamps.map(l => car.body.worldToLocal(l.position.clone()).z).sort((a, b) => a - b);
+    const glare = car.headlamps.some(l => l.visible);
+    const chase = view(1320, false);
+    const restored = car.headlamps.every(l => l.visible);
+    return { night, sides, glare, chase, restored, day: view(720, true) };
+  });
+  assert.equal(beams.night, 2);
+  assert(beams.sides[0] < -0.5 && beams.sides[1] > 0.5);
+  assert(!beams.glare && beams.restored);
+  assert.equal(beams.chase, 2);
+  assert.equal(beams.day, 0);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

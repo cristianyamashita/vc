@@ -129,6 +129,19 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     ['suv', 0x35404d],
     ['cybertruck', 0xb9bdc0],
   ];
+  // Local +X follows the beam. The lens spacing, height and outward aim
+  // are the same whether this car belongs to the player or to traffic.
+  function headlamps(halos) {
+    const lamps = halos.filter(o => o.position.x > 0);
+    const forward = new T.Vector3(1, 0, 0);
+    for (const lens of lamps) {
+      const p = lens.position;
+      lens.aim = new T.Vector3(15.8, -0.35, p.z * 2.6);
+      const rotation = new T.Quaternion().setFromUnitVectors(forward, lens.aim.clone().sub(p).normalize());
+      lens.beam = new T.Matrix4().makeRotationFromQuaternion(rotation).setPosition(p);
+    }
+    return lamps;
+  }
   function makeCar(i, patrol = false) {
     const [type, color] = fleet[i];
     const plate = 12 + i * 4 + '-' + (76 - i * 2);
@@ -137,6 +150,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     convert(car.g, paint);
     car.g.name = 'car';
     car.halos = car.g.children.filter((o) => o.isSprite);
+    car.headlamps = headlamps(car.halos);
     driving.install(car);
     return car;
   }
@@ -173,6 +187,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
         g,
         body,
         halos,
+        headlamps: headlamps(halos),
         type: c.type,
         nose: c.nose,
         sharedPanels: true,
@@ -264,14 +279,43 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     [0xe87f47, 0x38546d, 0x323846, 0xf7f2e4],
   ];
   const people = outfits.map((outfit, i) => makePerson(i + 1, outfit));
-  const headlights = new T.SpotLight(0xffedc4, 135, 37, 0.47, 0.52, 1.4);
-  scene.add(headlights, headlights.target);
+  // Share the pair across vehicles. Keep the near pools distinct and
+  // let the soft edges overlap farther down the road.
+  const headlights = Array.from({ length: 2 }, () => {
+    const light = new T.SpotLight(0xffedc4, 0, 37, 0.28, 0.74, 1.4);
+    light.name = 'vehicle headlight';
+    scene.add(light, light.target);
+    return light;
+  });
+  function updateHeadlights(car) {
+    const bike = Tokyo.twoWheels(car);
+    const power = car ? lighting.uniforms.night.value * 246 + lighting.uniforms.rain.value * 52 : 0;
+    for (let i = 0; i < headlights.length; i++) {
+      const light = headlights[i];
+      light.intensity = bike ? (i === 0 ? power : 0) : power / 2;
+      if (!light.intensity) continue;
+      light.angle = bike ? 0.47 : 0.28;
+      light.penumbra = bike ? 0.52 : 0.74;
+      if (bike) {
+        const head = offset(car, car.angle, 0.73);
+        const aim = offset(car, car.angle, 15.8);
+        light.position.set(head.x, car.g.position.y + 1.07 + car.body.position.y + 0.73 * car.body.rotation.z, head.z);
+        light.target.position.set(aim.x, car.g.position.y + car.g.rotation.z * 15.8, aim.z);
+      } else {
+        const lens = car.headlamps[i];
+        lens.getWorldPosition(light.position);
+        car.body.localToWorld(light.target.position.copy(lens.aim));
+      }
+    }
+  }
   const player = { x: 0, z: 0, angle: 0, view: 0, pitch: 0, speed: 0, car: null, walk: 0 };
   const drone = Tokyo.drone(scene, player, hero);
   const focus = () => (drone.active && !drone.returning ? drone : player);
   const occupants = Tokyo.occupants({ hero, player, makePerson, canWalk, ground, hitPedestrian, sound });
   const pursuit = Tokyo.pursuit({
     player,
+    hero,
+    occupants,
     makeCar,
     makePerson,
     driving,
@@ -577,6 +621,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     );
   }
   function interaction() {
+    if (pursuit.arrest) return '';
     if (player.express) return '';
     if (player.car?.type === 'bicycle') return 'parkBicycle';
     if (player.car?.type === 'scooter') return 'dismount';
@@ -623,6 +668,7 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     return true;
   }
   function enterExit() {
+    if (pursuit.arrest) return false;
     const car = player.car;
     if (car) {
       if (fares.busy || player.express) return false;
@@ -1008,6 +1054,11 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     });
   }
   function step(dt, t, input) {
+    // Hold the traffic and the job while the officer takes over the scene.
+    if (pursuit.arrest) {
+      if (pursuit.step(dt, t)) player.caught = true;
+      return;
+    }
     const { drive, turn, strafe, run, looking, look } = input;
     const car = player.car;
     if (!drone.active) {
@@ -1061,30 +1112,27 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     updateTraffic(dt, t, rain);
     occupants.step(dt, t, input);
     if (pursuit.wanted) {
-      if (pursuit.step(dt, t)) player.caught = true;
-      else if (!pursuit.wanted && car && isWorkVehicle(car) && !fares.target) fares.begin();
+      pursuit.step(dt, t);
+      if (pursuit.arrest) {
+        pilot.cancel();
+        updateHeadlights(null);
+        return;
+      }
+      if (!pursuit.wanted && car && isWorkVehicle(car) && !fares.target) fares.begin();
     }
     const detour = !!player.express || (pilot.active && pilot.destination !== fares.target);
     if (!player.caught && fares.step(dt, t, rain, detour)) handOver();
-    headlights.intensity = car ? lighting.uniforms.night.value * 246 + lighting.uniforms.rain.value * 52 : 0;
-    if (car) {
-      const bike = Tokyo.twoWheels(car);
-      const reach = bike ? 0.73 : car.type === 'cybertruck' ? 2.87 : 2.43;
-      const height = bike ? 1.07 + car.body.position.y : car.type === 'cybertruck' ? 0.98 : 0.66;
-      const head = offset(car, car.angle, reach),
-        aim = offset(car, car.angle, 15.8);
-      headlights.position.set(
-        head.x,
-        car.g.position.y + height + reach * (bike ? car.body.rotation.z : car.g.rotation.z),
-        head.z,
-      );
-      headlights.target.position.set(aim.x, car.g.position.y + car.g.rotation.z * 15.8, aim.z);
-    }
+    updateHeadlights(player.car);
   }
   // Just outside the windscreen, slightly to the right of centre. Match
   // each bonnet's height without changing the pedestrian or chase camera.
   const eyeHeight = { tesla: 1.33, cybertruck: 1.655, sport: 1.33, sedan: 1.38, suv: 1.47, taxi: 1.48 };
   function follow(camera, first, clock) {
+    if (pursuit.arrest) {
+      bodyVisible(true);
+      occupants.follow(camera, false);
+      return pursuit.follow(camera);
+    }
     if (drone.active) {
       bodyVisible(true);
       drone.follow(camera, clock);
@@ -1108,7 +1156,11 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
           car.g.localToWorld(camera.position.set(-0.156, 1.508, 1.03 * sin(car.body.rotation.x)));
           camera.position.y += car.body.position.y;
           pitch += car.body.rotation.z * 0.4 - 0.113;
-        } else car.body.localToWorld(camera.position.set(car.type === 'cybertruck' ? 1.43 : 0.86, eyeHeight[car.type], 0.2));
+        } else {
+          // The driver sees the projected beams, not the front-facing glare.
+          for (const lens of car.headlamps) lens.visible = false;
+          car.body.localToWorld(camera.position.set(car.type === 'cybertruck' ? 1.43 : 0.86, eyeHeight[car.type], 0.2));
+        }
         pitch += cos(look) * (car.g.rotation.z + car.body.rotation.z * 0.6 - 0.046);
       } else camera.position.set(p.x, ground(p) + 1.64 + 0.025 * sin(p.walk * 5.3), p.z);
     } else {

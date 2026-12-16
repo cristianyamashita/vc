@@ -1,6 +1,6 @@
 // Snow is shaded on the original surfaces so curbs, slopes, shadows and
 // street lights still work, and neither the water nor the camera gets a tint.
-Tokyo.snowpack = (lighting) => {
+Tokyo.snowpack = (lighting, lamps) => {
   const { T, offset, distance } = Tokyo;
   const depth = { value: 0 };
   const centre = new T.Vector2();
@@ -29,6 +29,7 @@ Tokyo.snowpack = (lighting) => {
     material.customProgramCacheKey = () => key + '-snow-' + exposure;
     material.onBeforeCompile = (s, renderer) => {
       compile.call(material, s, renderer);
+      lamps.shade(s, 'snowPoint.xyz');
       Object.assign(s.uniforms, uniforms);
       s.vertexShader =
         'varying vec4 snowPoint;\n' +
