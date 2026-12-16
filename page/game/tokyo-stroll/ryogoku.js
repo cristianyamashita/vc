@@ -62,8 +62,8 @@ Tokyo.noren = ({ site, label, light }) => {
     t('西口  West Exit', 132, 52, 'bold 33px sans-serif', '#182327', 243);
     t('↑  中央・総武線  JB 21', 454, 52, 'bold 32px sans-serif', '#ffefb9', 344);
   });
-  label('cafe', 448, 88, '#23332f', (_, t) =>
-    t('BECK’S  COFFEE', 224, 47, 'bold 45px Arial', '#fff9de', 398),
+  label('cafe', 448, 88, '#363437', (_, t) =>
+    t('BECK’S  COFFEE', 224, 47, '900 50px Arial', '#fff9de', 398),
   );
   label('soba', 512, 97, '#fff6e3', (_, t) =>
     t('生蕎麦　いろり庵きらく', 256, 51, 'bold 45px serif', '#3d2926', 490),
@@ -257,6 +257,60 @@ Tokyo.noren = ({ site, label, light }) => {
         solid.quad(arm(a, s), arm(b, s), arm(b, s).setY(4.21), arm(a, s).setY(4.21), limestone);
     }
   }
+  label('newDays', 490, 90, '#277335', (c, t) => {
+    c.fillStyle = '#bddd49';
+    for (const y of [6, 77]) c.fillRect(0, y, 490, 6);
+    t('New', 191, 47, 'italic 900 59px Arial', '#fff', 124);
+    t('Days', 319, 47, 'italic 900 59px Arial', '#c4dc65', 137);
+  });
+  label('west', 600, 148, '#fafaf2', (c, t) => {
+    c.fillStyle = '#17804b';
+    c.fillRect(0, 0, 143, 148);
+    t('JR', 71, 72, 'italic 900 92px Arial', '#fff', 131);
+    t('両  国  駅 （西口）', 377, 47, 'bold 50px sans-serif', '#182734', 412);
+    t('RYŌGOKU STATION', 370, 110, '36px Arial', '#19282e', 412);
+  });
+  label('toJR', 520, 95, '#203132', (_, t) => {
+    t('↗  両国駅 西口    West Exit', 260, 49, 'bold 37px sans-serif', '#fff8d9', 482);
+  });
+  label('noodles', 158, 280, '#8d3d1e', (c, t) => {
+    t('かき揚げ', 79, 30, 'bold 32px serif', '#ffebbc');
+    t('そ ば', 79, 66, 'bold 35px serif', '#fff5de');
+    const circle = (x, y, r, colour) => {
+      c.beginPath();
+      c.arc(x, y, r, 0, 2 * PI);
+      c.fillStyle = colour;
+      c.fill();
+    };
+    circle(80, 177, 76, '#f5dec1');
+    circle(80, 177, 68, '#502918');
+    for (let j = 0; j < 145; j++) {
+      const r = 55 * Math.sqrt(j / 145);
+      circle(80 + r * cos(j * 2.4), 177 + r * sin(j * 2.4), 5 + j % 8,
+        ['#f2af41', '#d97726', '#ffdb87', '#eaa13c', '#7b8b36'][j % 5]);
+    }
+  });
+  label('fresh', 68, 280, '#fae5bf', (_, t) => {
+    Array.from('生そば').forEach((ch, i) => t(ch, 34, 72 + i * 68, 'bold 58px serif', '#301f20'));
+  });
+  label('post', 72, 72, '#bd2b22', (_, t) => t('〒', 36, 36, 'bold 55px sans-serif', '#fff'));
+  label('drinks', 280, 238, '#edfbfe', (c) => {
+    for (let j = 0; j < 3; j++) {
+      for (let i = 0; i < 11; i++) {
+        const x = i * 25 + 6, y = 9 + j * 77;
+        c.fillStyle = ['#346bac', '#8cb540', '#dc3322', '#ebb029', '#372d33', '#85cfd7'][(i + j * 2) % 6];
+        c.fillRect(x, y + 8, 18, 41);
+        c.fillRect(x + 4, y, 10, 12);
+        c.fillStyle = '#fff9e4';
+        c.fillRect(x + 1, y + 15, 16, 5);
+        c.fillRect(x + 1, y + 38, 16, 3);
+        c.fillStyle = '#29344a';
+        c.fillRect(x, y + 54, 18, 8);
+      }
+      c.fillStyle = '#67b0d0';
+      c.fillRect(0, j * 77 + 73, 280, 6);
+    }
+  });
   const lamp = (u, v) => bulbs.rod(v3(u, 4.14, v), v3(u, 4.18, v), 0.114, 0xffe3ab, 10);
   for (let i = 0; i < 11; i++) for (const v of [1.42, 4.4]) lamp(-15.2 + 2.85 * i, v);
   box(17.28, 4.36, 13.8, 6.84, 0.38, 27.6, 0xb6b5ab);
@@ -341,7 +395,7 @@ Tokyo.noren = ({ site, label, light }) => {
   hanging(f, 'jr', 13.61, 2.42, 5.11, 0.87);
   hanging(f, 'directions', 16.88, 10.7, 4.19, 0.64);
   const arcade = f.face(20.56, 0, -PI / 2);
-  arcade.box(13.8, 3.16, -0.32, 27.6, 6.32, 0.64, 0xb4afa3);
+  arcade.box(8.1, 3.16, -0.32, 16.2, 6.32, 0.64, 0xb4afa3);
   arcade.sign('route', 5.77, 2.8, 0.092, 6.45, 2.16);
   for (let i = 0; i < 4; i++) {
     const u = 3.55 + 1.48 * i;
@@ -352,17 +406,210 @@ Tokyo.noren = ({ site, label, light }) => {
     arcade.box(u, 0.95, 1.47, 0.58, 0.041, 0.054, 0x79f9b1, bulbs);
     arcade.box(u, 0.67, 1.4, 0.94, 0.13, 0.16, green);
   }
-  arcade.window(16.32, 1.7, 0.11, 9.3, 3, 8, 0x25423b, iron, 'clear');
-  arcade.shop(16.32, 0.15, 9.18, 'coffee');
-  for (let i = 0; i <= 8; i++) arcade.box(11.67 + 1.1625 * i, 1.68, 0.23, 0.084, 2.98, 0.09, iron);
-  arcade.sign('cafe', 16.32, 3.45, 0.22, 5.31, 0.89);
-  const soba = f.face(17.77, 31.92, -PI / 2);
-  soba.box(0, 2.1, -1.59, 8.65, 4.2, 3.18, 0x762737);
-  soba.box(0, 4.19, -1.6, 8.77, 0.16, 3.33, bronze);
-  soba.window(0, 1.49, 0.086, 8.12, 2.55, 8, 0xa3b1ae, iron, true);
-  soba.sign('soba', 0, 3.26, 0.08, 6.93, 0.85);
-  for (const s of [-1, 1])
-    for (let i = 0; i < 4; i++) soba.box(s * (3.61 + i * 0.162), 3.29, 0.075, 0.08, 0.84, 0.042, ivory);
+  westPassage();
+  function westPassage() {
+    // The north face of the same café opens onto the taxi rank. Its west
+    // and south windows turn the corner below the railway.
+    const { origin, yaw: trackYaw, passage } = Tokyo.stationStreet;
+    const track = side(origin.x, origin.z, trackYaw);
+    const { middle, east, west, piers, abutments } = passage;
+    const charcoal = 0x363437, wood = 0xb58a62, enamel = 0xe4e0d5, claret = 0x762737;
+    const cafe = track.face(east, -6.15, -PI / 2);
+    const south = track.face(-2.85, 1.8);
+    const market = track.face(west, -6.35, PI / 2);
+    track.box(-2.85, 2.8, -6.34, 6.7, 5.6, 16.28, 0x979389);
+    track.box(-21.925, 2.13, -7.74, 8.65, 4.26, 12.68, 0x76513b);
+    track.box(-13.1, 5.55, -6.35, 26.3, 0.47, 16.3, 0x88847b);
+    track.box(-11.9, 4.63, -7.52, 11.4, 1.42, 14, 0xb4afa6);
+    function display(l, u, w, type) {
+      l.box(u, 1.38, 0.055, w + 0.2, 2.45, 0.12, iron);
+      l.shop(u, 0.103, w, type);
+      const n = Math.round(w / 1.24);
+      for (let j = 0; j <= n; j++)
+        l.box(u + w * (j / n - 0.5), 1.37, 0.17, 0.065, 2.38, 0.09, iron);
+      l.box(u, 2.15, 0.175, w, 0.063, 0.08, iron);
+      l.box(u - w / 2 + w / n - 0.125, 1.15, 0.24, 0.04, 0.56, 0.06, ivory);
+    }
+    for (const [l, u, w] of [[arcade, 12.97, 5.74], [south, 0, 5.79], [cafe, 0, 8.35]]) {
+      l.box(u, 3.44, 0.04, w + 0.33, 1.79, 0.15, charcoal);
+      for (let j = 0; j < 13; j++) l.box(u, 2.66 + j * 0.133, 0.12, w + 0.33, 0.012, 0.017, iron);
+      l.sign('cafe', u, 3.42, 0.143, 4.95, 0.91);
+      display(l, u, w, 'coffee');
+      l.box(u + w * 0.25, 0.49, 0.21, w * 0.48, 0.59, 0.066, wood);
+      for (let i = 0; i < 4; i++) l.box(u + w * 0.25, 0.31 + i * 0.12, 0.244, w * 0.48, 0.012, 0.01, bronze);
+      l.box(u + w * 0.25, 0.8, 0.21, w * 0.48, 0.064, 0.13, iron);
+      for (const s of [-1, 1]) {
+        l.box(u + s * 1.83, 3.89, 0.27, 0.23, 0.12, 0.28, iron);
+        l.box(u + s * 1.83, 3.82, 0.27, 0.18, 0.03, 0.22, ivory, bulbs);
+      }
+    }
+    south.face(0, 0.58, -PI / 2).box(0, 2.71, 0, 1.07, 0.095, 5.96, 0x86786b, solid, -0.31);
+    south.box(0, 2.49, 1.07, 5.96, 0.16, 0.064, 0x70665d);
+    for (const s of [-1, 1]) {
+      const end = cafe.face(s * 6.31, 0);
+      for (let j = 0; j < 24; j++) end.box(0, 0.23 + j * 0.158, 0.02, 3.89, 0.151, 0.1, wood);
+      const blade = end.face(-s * 1.92, 0.69, s * PI / 2);
+      blade.box(0, 2.99, 0, 1.32, 0.46, 0.13, charcoal);
+      for (const turn of [0, PI]) blade.face(0, 0, turn).sign('cafe', 0, 2.99, 0.076, 1.26, 0.34);
+    }
+
+    // NewDays entrance faces the passage. The green band continues over
+    // timber cladding and locked service doors on Kokugikan-dori.
+    function stripe(l, u, width) {
+      l.box(u, 2.98, 0.115, width, 0.62, 0.125, 0x277335);
+      for (const y of [2.73, 3.23]) l.box(u, y, 0.183, width, 0.038, 0.016, 0xbddd49);
+      l.sign('newDays', u, 2.98, 0.2, 3.17, 0.58);
+    }
+    for (let j = 0; j < 78; j++) market.box(-4.86 + j * 0.162, 2.03, 0.01, 0.148, 3.81, 0.044, 0x90684c);
+    stripe(market, 1.34, 12.54);
+    market.box(-3.93, 1.35, 0.083, 1.23, 2.49, 0.1, iron);
+    market.box(-3.93, 1.34, 0.15, 1.1, 2.38, 0.063, 0x372a25);
+    market.box(-3.57, 1.22, 0.203, 0.13, 0.064, 0.06, enamel);
+    display(market, 0, 5.96, 'grocery');
+    for (const y of [0.87, 1.03]) market.box(0, y, 0.23, 5.97, 0.091, 0.035, 0x72a73e);
+    const back = track.face(-26.25, -7.4, -PI / 2);
+    const flank = track.face(-21.925, -1.4);
+    for (const [l, w] of [[back, 11.77], [flank, 8.62]]) {
+      for (let j = 0; j < 28; j++) l.box(0, 0.21 + j * 0.14, 0.018, w, 0.131, 0.054, 0x805b44);
+      l.box(0, 0.23, 0.05, w, 0.23, 0.09, base);
+      stripe(l, 0, w);
+    }
+    for (const u of [-2.12, 1.47]) {
+      back.box(u, 1.48, 0.062, 3.55, 2.31, 0.09, 0x594335);
+      for (let j = 0; j < 27; j++) back.box(u, 0.39 + j * 0.083, 0.117, 3.37, 0.072, 0.04, 0x80604c);
+      back.box(u, 0.44, 0.16, 0.29, 0.055, 0.045, iron);
+    }
+    back.box(-4.48, 1.31, 0.076, 1.24, 2.41, 0.12, iron);
+    back.box(-4.48, 1.31, 0.15, 1.08, 2.31, 0.045, 0x412c24);
+    back.box(-4.85, 1.19, 0.19, 0.18, 0.06, 0.08, ivory);
+    back.box(-4.48, 2.55, 0.32, 1.43, 0.081, 0.7, base);
+    back.box(0, 4.71, -0.8, 10, 1.12, 0.21, iron);
+    function condenser(l, u, y, v) {
+      l.box(u, y, v, 0.94, 0.76, 0.53, 0xbabcb6);
+      l.beam([u, y, v + 0.27], [u, y, v + 0.3], 0.311, 0x4e5553, 14);
+      for (let j = -4; j <= 4; j++) l.box(u, y + j * 0.068, v + 0.32, 0.63, 0.018, 0.018, enamel);
+    }
+    for (const u of [-2.28, -1.22, 2.68]) condenser(back, u, 4.65, -0.4);
+
+    // Irorian Kiraku opens towards the taxis. A red post box and plant
+    // screen wrap around its short, closed end.
+    const soba = f.face(17.77, 31.92, -PI / 2);
+    soba.box(0, 2.1, -1.59, 8.65, 4.2, 3.18, claret);
+    soba.box(0, 4.19, -1.6, 8.77, 0.16, 3.33, bronze);
+    soba.window(0, 1.52, 0.086, 8.12, 2.53, 8, 0xa3b1ae, iron, true);
+    for (let j = 0; j < 8; j++) soba.box(-3.55 + j * 1.015, 0.65, 0.152, 0.96, 0.7, 0.044, 0xd9c5b0);
+    soba.box(0, 3.39, 0.065, 8.78, 1.02, 0.29, claret);
+    soba.sign('soba', 0, 3.39, 0.22, 5.16, 0.81);
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 4; i++) soba.box(s * (2.71 + i * 0.15), 3.39, 0.22, 0.079, 0.82, 0.042, ivory);
+      soba.box(s * 2.53, 1.97, 0.18, 1, 1.54, 0.11, claret);
+      soba.sign('noodles', s * 2.53, 1.97, 0.25, 0.85, 1.41);
+    }
+    soba.sign('fresh', -3.66, 1.74, 0.16, 0.51, 1.98);
+    const counter = track.face(west, -15.6, PI / 2);
+    display(counter, 0, 2.66, 'dining');
+    counter.sign('soba', 0, 3.19, 0.15, 2.99, 0.56);
+    for (const u of [-8.2, -7.21]) for (const y of [0.65, 1.44]) condenser(back, u, y, 0.39);
+    back.box(-9.38, 0.5, 0.49, 0.21, 0.8, 0.24, iron);
+    back.box(-9.38, 1.14, 0.49, 0.68, 0.95, 0.58, 0xbd2b22);
+    back.box(-9.38, 1.43, 0.8, 0.5, 0.1, 0.04, iron);
+    back.sign('post', -9.38, 1.11, 0.8, 0.28, 0.28);
+
+    // Two portals under the south girder. The centre line of piers
+    // continues through the concourse, with clear sight lines on both sides.
+    function pier(u, v, avenue) {
+      const w = avenue ? 1.18 : 0.86, d = avenue ? 1.42 : 0.9, h = avenue ? 5.58 : 3.93;
+      const l = track.face(u, v, avenue ? -PI / 2 : 0);
+      l.box(0, h / 2, 0, d, h, w, enamel);
+      l.box(0, 0.24, 0, d + 0.06, 0.28, w + 0.06, base);
+      for (const y of [1.27, 2.54, h - 1]) l.box(0, y, 0, d + 0.02, 0.027, w + 0.02, 0xa49c8f);
+      // A continuous splayed capital, without crossed beams in front.
+      const cap = (x, y, z) => l.v3(x * (d / 2 + y * 0.72), h - 1.07 + y * 0.64, z * (w / 2 + 0.016));
+      for (const s of [-1, 1]) {
+        solid.quad(cap(-s, 0, s), cap(s, 0, s), cap(s, 1, s), cap(-s, 1, s), 0xc9c6b9);
+        solid.quad(cap(s, 0, s), cap(s, 0, -s), cap(s, 1, -s), cap(s, 1, s), 0xb6b1a1);
+      }
+      l.box(0, h - 0.22, 0, d + 1.53, 0.46, w + 0.19, 0xb6b1a1);
+      if (avenue) {
+        l.box(0, h - 0.48, 0, d + 1.56, 0.11, w + 0.22, 0x756657);
+        for (let i = 0; i < 5; i++) {
+          const len = [0.37, 0.73, 0.48, 0.22, 0.63][i];
+          l.box(-0.51 + i * 0.077, 4.55 - len / 2, w / 2 + 0.01, 0.043, len, 0.02, 0x987558);
+        }
+      }
+    }
+    for (const v of abutments) pier(-26.8, v, true);
+    for (const v of piers) pier(middle, v, false);
+    for (const u of [west, east]) pier(u, piers[2], false);
+    track.box(middle, 4.49, -0.76, 12.38, 1.67, 0.68, enamel);
+    for (let j = 0; j < 85; j++)
+      track.box(west - 0.34 + j * 0.144, 4.5, -0.408, 0.016, 1.64, 0.025, 0x979080);
+    track.box(middle, 5.12, -0.32, 12.68, 0.44, 0.41, 0xa7a59b);
+    for (const [u, s] of [[west, 1], [east, -1]]) {
+      const pipe = u + s * 0.51;
+      track.beam([pipe, 0.15, -0.53], [pipe, 3.07, -0.53], 0.065, 0xa7a6a0, 8);
+      track.beam([pipe, 3.07, -0.53], [pipe + s * 0.41, 3.62, -0.48], 0.067, 0xa7a6a0, 8);
+      for (const y of [0.51, 2.86]) track.box(pipe, y, -0.53, 0.19, 0.052, 0.17, base);
+    }
+    for (let j = 0; j < 22; j++) track.box(west + 0.51 * j, 3.91, -7.52, 0.019, 0.03, 13.99, base);
+    for (const u of [middle - 2.85, middle + 2.85]) {
+      for (let j = 0; j < 5; j++) {
+        const v = -1.68 - 2.89 * j;
+        track.box(u, 3.86, v, 2.64, 0.09, 0.23, base);
+        track.box(u, 3.8, v, 2.52, 0.04, 0.14, 0xfff9e4, bulbs);
+      }
+    }
+    hanging(track, 'toJR', -9.03, -9, 4.03, 0.71);
+    const lockers = track.face(middle, -3.42, PI / 2);
+    lockers.box(0, 1.09, 0, 3.8, 1.91, 0.79, 0xa4a29a);
+    for (const s of [1, -1]) {
+      const row = lockers.face(0, 0.4 * s, s < 0 ? PI : 0);
+      for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) {
+        const u = -1.62 + i * 0.54, y = 0.55 + j * 0.59;
+        row.box(u, y, 0, 0.526, 0.574, 0.036, enamel);
+        row.box(u - 0.17, y + 0.08, 0.03, 0.065, 0.175, 0.05, iron);
+        row.box(u - 0.17, y + 0.12, 0.06, 0.033, 0.038, 0.015, green);
+      }
+      const machine = track.face(middle, -11.36 + s * 0.59, s * PI / 2);
+      machine.box(0, 1.07, 0, 1.16, 1.87, 0.83, enamel);
+      machine.sign('drinks', 0, 1.5, 0.425, 1.07, 0.91);
+      machine.box(0, 0.44, 0.424, 0.86, 0.25, 0.041, iron);
+      machine.box(0.37, 0.83, 0.45, 0.24, 0.31, 0.092, green);
+    }
+    // Tile seams and a continuous tactile route round the corner to JR.
+    track.box(middle, 0.15, -7.11, 11.4, 0.035, 14.78, 0x96948e);
+    for (let i = 0; i < 15; i++) track.box(west + i * 0.8, 0.168, -7.11, 0.014, 0.004, 14.78, base);
+    for (let i = 0; i < 19; i++) track.box(middle, 0.169, -14.48 + i * 0.8, 11.4, 0.004, 0.014, base);
+    for (const d of [-0.1, 0, 0.1]) {
+      track.box(-8.83 + d, 0.19, -6.96, 0.09, 0.026, 22.23, 0xe0b246);
+      track.box(-18.48, 0.19, 0.45 + d, 19.49, 0.023, 0.09, 0xe0b246);
+      track.box(-28.13 + d, 0.19, -8.83, 0.09, 0.023, 18.73, 0xe0b246);
+    }
+
+    // The small return meets the tactile strip in front of the taxi rank.
+    for (const [u, v] of [[-8.83, 4.15], [-8.83, 0.45], [-28.13, 0.45], [-8.83, -18.02]]) {
+      track.box(u, 0.207, v, 0.54, 0.014, 0.54, 0xe0b246);
+      for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++)
+        track.box(u + i * 0.1, 0.217, v + j * 0.1, 0.046, 0.008, 0.046, 0xffd568);
+    }
+
+    // Avenue bicycle enclosure and JR plates over both approaches.
+    const fence = track.face(-31.11, -12.54, -PI / 2);
+    fence.rail(0, 0, 10, iron);
+    for (const v of Tokyo.stationStreet.bikeSlots) {
+      for (const s of [-1, 1]) track.box(-29.27, 0.19, v + s * 0.1, 1.13, 0.12, 0.056, iron);
+      track.box(-28.57, 0.35, v, 0.09, 0.4, 0.31, base);
+    }
+    track.box(-30.36, 0.73, -1.78, 0.61, 1.18, 0.54, 0xe49c25);
+    track.box(-30.36, 1.32, -1.78, 0.65, 0.06, 0.58, 0xbd7d22);
+    back.box(4.21, 5.01, 2.06, 3.29, 0.87, 0.14, iron);
+    back.sign('west', 4.21, 5.01, 2.15, 3.17, 0.77);
+    for (const u of [2.94, 5.48]) back.box(u, 5.41, 1.25, 0.16, 0.2, 2.27, iron);
+    const canopy = f.face(13.73, 17.5, -PI / 2);
+    for (const u of [-1.63, 1.63]) canopy.box(u, 5.24, -0.22, 0.089, 1.42, 0.093, iron);
+    canopy.box(0, 5.57, -0.07, 4.7, 1.23, 0.12, iron);
+    canopy.sign('west', 0, 5.57, 0.01, 4.59, 1.13);
+  }
   // Railway parapet, return cables and the platform trusses above the taxi lane.
   arcade.box(18.1, 5.98, -0.88, 36.2, 1.24, 1.81, 0x827b70);
   for (const y of [6.68, 7.09, 7.51]) arcade.box(18.1, y, -0.1, 36.2, 0.088, 0.105, 0xb1bab8);
@@ -376,7 +623,6 @@ Tokyo.noren = ({ site, label, light }) => {
   }
   box(25.3, 10.94, -19.4, 0.18, 0.18, 58.8, iron);
   box(23.04, 11.96, -19.4, 0.14, 0.34, 58.8, 0x304e5a);
-  arcade.sign('jr', 16.4, 6.94, 0.11, 4.27, 0.79);
   // Keep the service road open between the rank and the parking bays.
   box(-5.9, 0.137, 27.25, 38.6, 0.028, 42.1, 0x585b5e);
   box(-3.34, 0.16, 3.16, 34.2, 0.046, 6.31, 0xa6a39b);

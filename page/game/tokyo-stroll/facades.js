@@ -219,8 +219,9 @@ Tokyo.facades = (scene, light, windows, put, architecture) => {
           rect(signs, u, y, v, w, h, 0xffffff, regions[id]);
         }
         // Map one label over a tilted board or a folded fabric strip.
-        function strip(id, columns) {
-          const [l, bottom, r, top] = regions[id];
+        function strip(id, columns, from = 0, to = 1) {
+          const [l, low, r, high] = regions[id];
+          const bottom = low + (high - low) * from, top = low + (high - low) * to;
           const u = (i) => l + ((r - l) * i) / (columns.length - 1);
           for (let i = 1; i < columns.length; i++) {
             const [a, d] = columns[i - 1], [b, c] = columns[i];

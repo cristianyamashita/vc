@@ -336,6 +336,13 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
   const pilot = Tokyo.pilot(player, curbside, people, sameLevel, driving, motorists, pedestrians, pursuit.patrols, safePose);
   const drivers = Tokyo.drivers(driving, curbside, player, sameLevel, rand, pursuit.patrols);
   const footpaths = Tokyo.paths.filter((r) => r.length > 23);
+  // Spread visitors across the pedestrian avenue instead of lining
+  // them up along the single centreline in the map data.
+  const marketWalks = [];
+  for (const u of [-2.65, -1.55, -0.65, 0.65, 1.55, 2.65]) {
+    const a = Tokyo.asakusa.point(u, -8), b = Tokyo.asakusa.point(u, -295);
+    marketWalks.push(Tokyo.path([a.x * 10, a.z * 10, b.x * 10, b.z * 10]));
+  }
   let localCars = [],
     localWalks = [],
     center = null;
@@ -497,6 +504,8 @@ Tokyo.life = (scene, lighting, sound, savePosition) => {
     center = { x: focus().x, z: focus().z };
     localCars = nearby(drivers.traffic, 96);
     localWalks = nearby(footpaths, 73);
+    const market = nearby(marketWalks, 18);
+    if (market.length) localWalks.unshift(...market);
     if (initial) {
       for (const a of people) a.root.visible = false;
       for (const car of curbside) car.g.visible = false;

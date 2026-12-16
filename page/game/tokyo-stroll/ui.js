@@ -129,6 +129,7 @@ const UI = (() => {
       olinas: 'Olinas Kinshichō',
       kinshi: 'Kinshi Park',
       museum: 'Edo-Tokyo Museum',
+      sensoji: 'Sensō-ji, Asakusa',
       castalia: 'Castalia Honjo-Azumabashi',
       basudev: 'BasuDev',
       custom: 'Map point',
@@ -237,7 +238,13 @@ const UI = (() => {
       error: 'Could not start 3D. Check your connection and WebGL, then reload.',
       edge: 'Edge of the map',
       noExit: 'Move to a wider spot to get out.',
-      loading: 'Building the streets of Sumida…',
+      loadFiles: 'Loading game files…',
+      loadScene: 'Preparing the 3D scene…',
+      loading: 'Building the streets…',
+      loadTraffic: 'Preparing traffic and pedestrians…',
+      loadMap: 'Preparing the map…',
+      loadArea: 'Loading surroundings…',
+      loadFrame: 'Rendering the first frame…',
     },
     pt: {
       sound: 'Som',
@@ -367,6 +374,7 @@ const UI = (() => {
       olinas: 'Olinas Kinshichō',
       kinshi: 'Parque Kinshi',
       museum: 'Museu Edo-Tóquio',
+      sensoji: 'Sensō-ji, Asakusa',
       castalia: 'Castalia Honjo-Azumabashi',
       basudev: 'BasuDev',
       custom: 'Ponto no mapa',
@@ -475,7 +483,13 @@ const UI = (() => {
       error: 'Não foi possível iniciar o 3D. Confira a conexão e o WebGL e recarregue a página.',
       edge: 'Limite do mapa',
       noExit: 'Vá até um espaço mais amplo para sair.',
-      loading: 'Montando as ruas de Sumida…',
+      loadFiles: 'Carregando arquivos do jogo…',
+      loadScene: 'Preparando a cena 3D…',
+      loading: 'Montando as ruas…',
+      loadTraffic: 'Preparando o trânsito e os pedestres…',
+      loadMap: 'Preparando o mapa…',
+      loadArea: 'Carregando os arredores…',
+      loadFrame: 'Renderizando a primeira imagem…',
     },
     ja: {
       sound: 'サウンド',
@@ -605,6 +619,7 @@ const UI = (() => {
       olinas: 'オリナス錦糸町',
       kinshi: '錦糸公園',
       museum: '江戸東京博物館',
+      sensoji: '浅草・浅草寺',
       castalia: 'カスタリア本所吾妻橋',
       basudev: 'バスデブ',
       custom: '指定地点',
@@ -713,7 +728,13 @@ const UI = (() => {
       error: '3Dを起動できません。接続と WebGL を確認して再読み込みしてください。',
       edge: 'マップの端です',
       noExit: '広い場所で降りてください。',
-      loading: '墨田区の街並みを読み込み中…',
+      loadFiles: 'ゲームファイルを読み込み中…',
+      loadScene: '3Dシーンを準備中…',
+      loading: '街並みを構築中…',
+      loadTraffic: '車両と歩行者を準備中…',
+      loadMap: '地図を準備中…',
+      loadArea: '周辺エリアを読み込み中…',
+      loadFrame: '最初の画面を描画中…',
     },
   };
   const icons = {
@@ -830,6 +851,25 @@ const UI = (() => {
     };
   }
   sync();
+  function progress(value, stage) {
+    const bar = $('load-progress'),
+      percent = $('load-percent'),
+      label = $('load-label');
+    if (stage) {
+      label.dataset.t = stage;
+      label.textContent = t(stage);
+    }
+    bar.hidden = percent.hidden = value == null;
+    if (value != null) {
+      bar.value = value;
+      percent.textContent = value + '%';
+    }
+  }
+  // UI runs first. Count deferred scripts up to the start of app.js.
+  const files = document.querySelectorAll('script[defer]:not([src="app.js"])');
+  let loaded = 0;
+  for (const file of files)
+    file.addEventListener('load', () => progress(Math.round((++loaded / files.length) * 25)), { once: true });
   let timeout;
   function toast(k, extra = '') {
     clearTimeout(timeout);
@@ -972,5 +1012,5 @@ const UI = (() => {
     update();
     return toggle;
   }
-  return { $, t, icon, badges, toast, copyLink, mixer, workshop, vehicleText };
+  return { $, t, icon, badges, progress, toast, copyLink, mixer, workshop, vehicleText };
 })();

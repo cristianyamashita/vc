@@ -19,6 +19,15 @@ async function open(url) {
       const lighting = Tokyo.lighting,
         streets = Tokyo.streets;
       const probe = (window.probe = { times: [], loads: [], triangles: [] });
+      const overlay = document.getElementById('loading');
+      const progress = document.getElementById('load-progress');
+      probe.progress = [];
+      function sample() {
+        if (overlay.hidden) return;
+        probe.progress.push(progress.value);
+        requestAnimationFrame(sample);
+      }
+      sample();
       Tokyo.lighting = (gpu, scene, ...args) => {
         const lights = lighting(gpu, scene, ...args);
         probe.scene = scene;
@@ -62,6 +71,11 @@ async function open(url) {
   });
   await page.goto(url + '#towerView');
   await page.waitForFunction(() => window.probe?.times.length > 15, null, { timeout: 45000 });
+  const values = await page.evaluate(() => probe.progress);
+  assert(values.every((v, i) => !i || v >= values[i - 1]));
+  assert(new Set(values.filter((v) => v > 0 && v < 100)).size >= 3);
+  assert.equal(values.at(-1), 100);
+  assert(await page.locator('#loading').isHidden());
   return page;
 }
 
@@ -112,7 +126,7 @@ try {
       page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name.split('/').at(-1)));
     assert(
       !(await requested()).some((n) =>
-        ['basudev.js', 'basudev.webp', 'brastel.js', 'addresses.js', 'docomo.js', 'ryogoku.js', 'sobu.js', 'kojiro.js', 'doai.js'].includes(n),
+        ['basudev.js', 'basudev.webp', 'brastel.js', 'addresses.js', 'docomo.js', 'ryogoku.js', 'sobu.js', 'kojiro.js', 'doai.js', 'sensoji.js'].includes(n),
       ),
     );
     assert(await page.evaluate(() => !!probe.scene.getObjectByName('Olinas')));
@@ -130,6 +144,7 @@ try {
       location.hash = 'castalia';
     });
     await requestedHonjo;
+    assert(await page.locator('#load-progress').isHidden());
     await visit(page, 'basudev', 'BasuDev');
     resume();
     await page.waitForFunction(() => !!Tokyo.castalia);
@@ -155,10 +170,14 @@ try {
     }
     assert.equal(counts[0][0], counts[1][0]);
     assert(Math.abs(counts[0][1] - counts[1][1]) < 1024 * 1024);
+    await visit(page, 'asakusa', 'Kaminarimon');
+    await visit(page, 'olinas', 'Olinas');
+    assert(await page.evaluate(() => !probe.scene.getObjectByName('Kaminarimon')));
+    await visit(page, 'sensoji', 'Kaminarimon');
     await visit(page, 'ryogoku', 'Ryogoku West');
     await page.waitForFunction(() => probe.scene.getObjectByName('Ryogoku South')?.visible);
     const resources = await requested();
-    for (const file of ['basudev.js', 'brastel.js', 'olinas.js', 'addresses.js', 'docomo.js', 'ryogoku.js', 'sobu.js', 'kojiro.js', 'doai.js'])
+    for (const file of ['basudev.js', 'brastel.js', 'olinas.js', 'addresses.js', 'docomo.js', 'ryogoku.js', 'sobu.js', 'kojiro.js', 'doai.js', 'sensoji.js'])
       assert.equal(resources.filter((n) => n === file).length, 1);
     assert(!resources.some((n) => n.startsWith('local-')));
     assert(!resources.includes('brastel-sim.webp'));

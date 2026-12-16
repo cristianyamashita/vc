@@ -420,12 +420,6 @@ Tokyo.sobu = ({ site, label, light, put }) => {
         f.face(u + s * 0.79, 8.48 + a * 0.44, s * a * 0.51).box(0, 0.026, 0, 1.87, 0.013, 0.175, cream);
       }
   }
-  // Bicycle parking and equipment cabinets at the western abutment.
-  for (let j = 0; j < 5; j++) {
-    const u = -18.3 + j * 1.35;
-    for (const s of [-1, 1]) box(u + s * 0.1, 0.19, 0.7, 0.056, 0.12, 1.13, steel);
-    box(u, 0.35, 0.17, 0.31, 0.4, 0.09, silver);
-  }
   for (const u of [3, 139, 195]) {
     const v = 5.03;
     box(u, 0.82, v, 1.14, 1.36, 0.52, 0x86978c);

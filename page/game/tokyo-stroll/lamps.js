@@ -156,6 +156,28 @@ Tokyo.lamps = (scene, camera, uniforms) => {
     street.add(head, Math.PI / 2 - Tokyo.stationStreet.yaw, false, false);
     add(head, head.y, 0xfff6da, 35, 12);
   }
+  // Warm light spilled by the lanterns and the continuous shop canopies.
+  const precinct = Tokyo.asakusa;
+  for (const { s, bays } of precinct.blocks)
+    for (const { v } of bays) {
+      const p = precinct.point(s * 3.34, v);
+      street.add({ ...p, y: 2.76 }, -precinct.yaw, false, true);
+    }
+  for (const [u, v, y] of [
+    [0, 0, 3.5],
+    [0, -313, 4.3],
+    [-5, -313, 4],
+    [5, -313, 4],
+    [-6, -339, 3],
+    [6, -339, 3],
+    [-6, -360, 3],
+    [6, -360, 3],
+    [0, -381, 6.9],
+  ]) {
+    const p = precinct.point(u, v);
+    street.add({ ...p, y }, 0, true, true);
+    add(p, y, 0xffb76a, 56, 14);
+  }
   let glow;
   const lamp = new T.SpotLight(0xffcd86, 0, 15, 1.09, 0.69, 2);
   lamp.castShadow = true;

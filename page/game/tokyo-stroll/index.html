@@ -7,6 +7,7 @@
     <link rel="canonical" href="https://cristianyamashita.github.io/vc/page/game/tokyo-stroll/index.html" />
     <link rel="icon" href="../../assets/icons/ico/game-tokyo-stroll.ico" type="image/x-icon" />
     <link rel="stylesheet" href="styles.css" />
+    <script defer src="ui.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
     <script defer src="../serra-rail/models.js"></script>
     <script defer src="../serra-rail/railway.js"></script>
@@ -60,7 +61,6 @@
     <script defer src="pilot.js"></script>
     <script defer src="express.js"></script>
     <script defer src="life.js"></script>
-    <script defer src="ui.js"></script>
     <script defer src="assets/sounds.js"></script>
     <script defer src="audio.js"></script>
     <script defer src="shops.js"></script>
@@ -124,7 +124,13 @@
         <span data-t="policeStation"></span>
         <b id="custody-time"></b>
       </div>
-      <div id="loading" role="status">Tokyo Stroll…</div>
+      <div id="loading">
+        <div class="load-status">
+          <span id="load-label" role="status" data-t="loadFiles">Tokyo Stroll…</span>
+          <span id="load-percent" aria-hidden="true">0%</span>
+          <progress id="load-progress" max="100" value="0" aria-labelledby="load-label"></progress>
+        </div>
+      </div>
       <button id="goal" class="glass" data-tip="map"><i data-icon="arrow"></i><span></span><b></b></button>
       <div id="minimap" class="glass">
         <button id="locator" data-tip="map">

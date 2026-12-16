@@ -20,7 +20,7 @@ from shapely.geometry.polygon import orient
 
 CACHE = Path('_local/sumida')
 OUT = Path('page/game/tokyo-stroll/district.js')
-WEST, NORTH = -1670, -1170
+WEST, NORTH = -1670, -1400  # Include the grounds behind the main hall at Sensō-ji.
 SOUTH, EAST = 1670, 1530  # Keep the full Olinas site and Kinshi Park inside the playable area.
 LAT, LON = 35.703, 139.802
 N = 2**14
@@ -600,7 +600,7 @@ def main():
     # sorted slots first and append the new districts in the same order.
     def listing(pin):
         x, z, _ = pin
-        return (x <= -11240 or z >= 11240, pin)
+        return (z <= -11240, x <= -11240 or z >= 11240, pin)
     pois = {pin: pois[pin] for pin in sorted(pois, key=listing)}
     details = [[i, *branches[key]] for i, key in enumerate(pois) if key in branches]
     shops = commerce(pois, houses, roads)
@@ -611,7 +611,7 @@ def main():
                 guide=guidance(centerlines), stores=shops, restaurants=restaurants,
                 branches=details, neighbourhoods=list(districts.values()),
                 streetNames=sorted(names.items()), sidewalks=polygons(sidewalks),
-                junctions=intersection_points(roads), furniture=sorted(furniture, key=lambda p: (p[0] < -11700 or p[1] > 11700, p)))
+                junctions=intersection_points(roads), furniture=sorted(furniture, key=lambda p: (p[1] < -11700, p[0] < -11700 or p[1] > 11700, p)))
     print({k:len(v) for k, v in data.items() if isinstance(v, list)})
     print('Address codes', sum(h[4] >= 0 for h in houses))
     with OUT.with_suffix('.tmp').open('w', encoding='utf8') as f:
