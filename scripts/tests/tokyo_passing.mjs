@@ -168,25 +168,26 @@ async function check(model) {
       results.turns = [Math.PI, Math.PI / 2, -Math.PI / 2].map(angle => manoeuvre(angle, true));
       results.normal = manoeuvre(Math.PI / 2, false);
       results.occupied = manoeuvre(Math.PI, true, true);
+      const node = (x, z) => ({ x, z, edges: [] });
+      function link(a, b) {
+        const road = { a, b, angle: Tokyo.bearing(a, b), len: Tokyo.distance(a, b), one: true, w: 5 };
+        a.edges.push(road);
+        b.edges.push(road);
+        return road;
+      }
       // At a blocked junction the initial GPS turn has no clearance.
       // The opposite branch leads back to the same destination via a loop.
       function junction(sign, hacked, obstacle) {
-        const node = (x, z) => ({ x: sign * x, z, edges: [] });
-        function link(a, b) {
-          const road = { a, b, angle: Tokyo.bearing(a, b), len: Tokyo.distance(a, b), one: true, w: 5 };
-          a.edges.push(road);
-          b.edges.push(road);
-          return road;
-        }
-        const cross = node(0, 0), left = node(-30, 0), right = node(30, 0);
-        const far = node(30, -30), back = node(-30, -30);
-        const approach = link(node(0, 40), cross);
+        const mirror = (x, z) => node(sign * x, z);
+        const cross = mirror(0, 0), left = mirror(-30, 0), right = mirror(30, 0);
+        const far = mirror(30, -30), back = mirror(-30, -30);
+        const approach = link(mirror(0, 40), cross);
         link(cross, left);
         link(cross, right);
         link(right, far);
         link(far, back);
         link(back, left);
-        const finish = link(left, node(-60, 0));
+        const finish = link(left, mirror(-60, 0));
         const goal = { x: -50 * sign, z: 0 };
         const p = { x: 0, z: obstacle === 'late' ? 0.5 : 2.5, speed: 0, angle: 0, view: 0, car };
         Tokyo.network = { snap: q => q === goal ? { ...goal, edge: finish, f: 2 / 3 } :
@@ -222,6 +223,65 @@ async function check(model) {
         junction(1, true), junction(-1, false), junction(1, true, 'reverse'), junction(1, false, 'late'),
       ];
       results.wait = [junction(1, false, 'red'), junction(1, true, 'boxed')];
+
+      // A one-way block faces us. Normal navigation must go around it,
+      // even if the driver changes modes with the shortcut selected.
+      const near = node(0, 0), far = node(0, -170);
+      const approach = link(node(0, 40), near);
+      link(far, near);
+      const right = node(50, 0), back = node(50, -170);
+      link(near, right);
+      link(right, back);
+      link(back, far);
+      const finish = link(far, node(0, -230));
+      const goal = { x: 0, z: -210 };
+      Tokyo.network = { snap: q => q === goal ? { ...goal, edge: finish, f: 2 / 3 } :
+        { x: 0, z: q.z, edge: approach, f: 1 - q.z / 40 } };
+      const input = { drive: 0, turn: 0, look: 0 };
+      const p = { x: 0, z: 20, speed: 0, angle: 0, view: 0, car };
+      Object.assign(car, { steer: 0, throttle: 0, slip: 0, shift: 0, pavement: 0 });
+      const pilot = Tokyo.pilot(p, [], [], () => true, driving, []);
+      pilot.start({ key: 'custom', parking: goal });
+      results.routes = [false, true, false, true].map(hacked => {
+        pilot.hacked = hacked;
+        return pilot.guide().length;
+      });
+      const signals = Tokyo.signals;
+      try {
+        Tokyo.signals = { stopDistance: () => 0, mandatory: () => 0 };
+        let peak = 0;
+        for (let i = 0; i < 1200 && pilot.active; i++) {
+          driving.drive(p, dt, pilot.controls(input, dt, i * dt), () => true);
+          peak = Math.max(peak, p.speed);
+        }
+        results.shortcut = { peak, gap: Tokyo.distance(p, goal) };
+      } finally {
+        Tokyo.signals = signals;
+      }
+
+      // An oncoming car enters the horizon after we cross the centre line.
+      results.avenues = [8, 13].map(width => {
+        const avenue = { ...edge, one: false, w: width };
+        Tokyo.network = { snap: q => ({ x: 0, z: q.z, edge: avenue, f: -q.z / 700 }) };
+        Tokyo.walkable = q => Math.abs(q.x) < width / 2 - 1;
+        const lane = Tokyo.trafficLane(avenue, 1);
+        Object.assign(p, { x: lane, z: 0, speed: 0, angle: 0 });
+        Object.assign(car, { steer: 0, throttle: 0, slip: 0, shift: 0, pavement: 0 });
+        const oncoming = { x: -lane, z: -215, angle: Math.PI, velocity: 13, type: 'sedan', g: { visible: true } };
+        const driver = Tokyo.pilot(p, [oncoming], [], () => true, driving, []);
+        driver.hacked = true;
+        const end = { x: lane, z: -600 };
+        driver.start({ key: 'custom', parking: end });
+        let across = 0, clearance = Infinity, peak = 0;
+        for (let i = 0; i < 1800 && driver.active; i++) {
+          driving.drive(p, dt, driver.controls(input, dt, i * dt), () => true);
+          oncoming.z += dt * oncoming.velocity;
+          if (p.z > oncoming.z) across = Math.max(across, p.x);
+          if (Math.abs(oncoming.z - p.z) < 5) clearance = Math.min(clearance, oncoming.x - p.x);
+          peak = Math.max(peak, p.speed);
+        }
+        return { width, across, clearance, peak, gap: Tokyo.distance(p, end) };
+      });
     } finally {
       Object.assign(Tokyo, { network, floor, walkable });
       Object.assign(car, { steer: 0, slip: 0, throttle: 0, pavement: 0, auto: false });
@@ -229,6 +289,13 @@ async function check(model) {
     return results;
   });
 
+  assert.deepEqual(results.routes, [330, 230, 330, 230]);
+  assert(results.shortcut.peak > 35 && results.shortcut.gap < 2, JSON.stringify(results.shortcut));
+  for (const test of results.avenues) {
+    const { across, clearance, peak, gap } = test;
+    assert(across > 1 && clearance > 2.2 && clearance < Infinity && gap < 2, JSON.stringify(test));
+    assert(peak > (model === 'cybertruck' ? 55 : 60), JSON.stringify(test));
+  }
   for (const r of results.detours) assert(r.opposite && r.gap < 2, JSON.stringify(r));
   assert(results.detours[2].reversed);
   for (const r of results.wait) assert(r.active && !r.reversed && r.x === 0 && r.z === 2.5, JSON.stringify(r));
@@ -272,7 +339,7 @@ async function check(model) {
   assert(trip.delivered && trip.damage === 0 && trip.peak > 14, JSON.stringify(trip));
   assert.deepEqual(errors, []);
   console.log(
-    'PASS ' + model + ' detours, reversing, manual horn, sliding turns, overtaking, pedestrian stop, express lane changes and city delivery.',
+    'PASS ' + model + ' wrong-way shortcuts, oncoming traffic, detours, reversing, manual horn, sliding turns, overtaking, pedestrian stop, express lane changes and city delivery.',
     trip,
   );
   await page.close();

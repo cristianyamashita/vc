@@ -23,7 +23,7 @@ const UI = (() => {
       enterRamp: 'Enter',
       exitRamp: 'Exit',
       stayRamp: 'Skip',
-      trafficHelp: 'Stop at the red triangles. In the map, Expressways takes your current vehicle or a sports car to a ramp. Drive up a ramp to enter automatically. Press X at the green entrance to align your vehicle or on the expressway to select the next exit. At the map edge you exit automatically. On a Tesla, Hacked Bad Boy skips lights and stop signs and uses fast mode. Autopilot overtakes slower traffic and may use a clear sidewalk. It brakes if blocked. It drifts through tight corners and can make a sliding U-turn on a wide two-way street when clear.',
+      trafficHelp: 'Stop at the red triangles. In the map, Expressways takes your current vehicle or a sports car to a ramp. Drive up a ramp to enter automatically. Press X at the green entrance to align your vehicle or on the expressway to select the next exit. At the map edge you exit automatically. On a Tesla or Cybertruck, Hacked Bad Boy uses fast mode, runs red lights and ignores stop signs. Autopilot can go the wrong way down one-way streets, use oncoming lanes or clear sidewalks, and drift through turns. It brakes if blocked. Select gear 1 to return to normal mode.',
       slow: 'Slow',
       fast: 'Fast',
       driveMode: 'Slow / fast',
@@ -115,13 +115,14 @@ const UI = (() => {
       chased: 'Lose the police',
       watch: 'No pursuit',
       arrest: 'Arrest in',
+      detained: 'Under arrest',
       escape: 'Escape in',
       caught: 'Arrested · Released {amount} h later',
       escaped: 'Police lost',
       fareHelp:
         'From the map, choose Taxi stand and enter the taxi with F. Stop at the yellow marker to pick up your rider, then stop at the green flag. A trip without crashes earns an extra ¥150. Your earnings stay in this browser.',
       chaseHelp:
-        'Press F to take any car except a taxi. Hitting a pedestrian in any vehicle starts a police chase. The pedestrian lies down for 2 seconds, sits for 8 seconds, then gets up and keeps walking. Taxi trips and Peko Eats orders pause until you escape. Use F to get out, run with Shift or take another car. Stay clear for 8 seconds to escape. If caught, you leave the police station hours later at night.',
+        'Press F to take any car except a taxi. Hitting a pedestrian in any vehicle starts a police chase. The pedestrian lies down for 2 seconds, sits for 8 seconds, then gets up and keeps walking. Taxi trips and Peko Eats orders pause until you escape. Use F to get out, run with Shift or take another car. You are arrested if police stay within 10 metres for 4 consecutive seconds, even while driving. Stay clear for 8 seconds to escape. If caught, you leave the police station hours later at night.',
       damageHelp:
         'Crashes dent both cars. Heavy damage reduces power and causes misfires. Leaving a taxi cancels the fare. Fast travel and R do not clear a pursuit.',
       brastel: 'Brastel',
@@ -260,7 +261,7 @@ const UI = (() => {
       enterRamp: 'Entrar',
       exitRamp: 'Saída',
       stayRamp: 'Pular saída',
-      trafficHelp: 'Pare nos triângulos vermelhos. No mapa, Expressas leva seu veículo ou um esportivo até uma rampa. Suba a rampa para entrar automaticamente. Use X na entrada verde para alinhar o veículo ou na expressa para escolher a próxima saída. No limite do mapa, a saída é automática. No Tesla, Hacked Bad Boy ativa o modo rápido e ignora os semáforos e as placas de parada. O piloto automático ultrapassa veículos mais lentos, pode usar a calçada livre e freia diante de bloqueios. Derrapa em curvas fechadas e pode dar cavalo de pau em vias largas de mão dupla quando há espaço.',
+      trafficHelp: 'Pare nos triângulos vermelhos. No mapa, Expressas leva seu veículo ou um esportivo até uma rampa. Suba a rampa para entrar automaticamente. Use X na entrada verde para alinhar o veículo ou na expressa para escolher a próxima saída. No limite do mapa, a saída é automática. No Tesla e no Cybertruck, Hacked Bad Boy ativa o modo rápido, fura sinais e ignora placas de parada. O piloto pode entrar na contramão até em ruas de mão única, ultrapassar pela calçada livre e dar cavalo de pau. Ele freia se o caminho estiver bloqueado. Selecione a marcha 1 para voltar ao modo normal.',
       slow: 'Lento',
       fast: 'Rápido',
       driveMode: 'Lento / rápido',
@@ -352,13 +353,14 @@ const UI = (() => {
       chased: 'Fuja da polícia',
       watch: 'Sem perseguição',
       arrest: 'Captura em',
+      detained: 'Preso',
       escape: 'Fuga em',
       caught: 'Solto após {amount} h de detenção',
       escaped: 'Você despistou a polícia',
       fareHelp:
         'No mapa, escolha Ponto de táxi e entre com F. Pare na marca amarela para o cliente embarcar e depois na bandeira verde para desembarcar. Uma corrida sem batidas rende ¥150 extras. O saldo fica salvo neste navegador.',
       chaseHelp:
-        'Use F para roubar qualquer carro que não seja um táxi. Atropelar um pedestre com qualquer veículo inicia uma perseguição policial. O pedestre fica 2 segundos deitado e 8 segundos sentado, depois se levanta e volta a andar. Corridas de táxi e entregas do Peko Eats ficam em pausa até você escapar. Saia com F, corra com Shift ou pegue outro carro. Mantenha distância da polícia por 8 segundos para escapar. Se for preso, você sai da delegacia horas depois, à noite.',
+        'Use F para roubar qualquer carro que não seja um táxi. Atropelar um pedestre com qualquer veículo inicia uma perseguição policial. O pedestre fica 2 segundos deitado e 8 segundos sentado, depois se levanta e volta a andar. Corridas de táxi e entregas do Peko Eats ficam em pausa até você escapar. Saia com F, corra com Shift ou pegue outro carro. Se a polícia ficar a menos de 10 metros por 4 segundos seguidos, você será preso, mesmo em movimento. Mantenha distância da polícia por 8 segundos para escapar. Se for preso, você sai da delegacia horas depois, à noite.',
       damageHelp:
         'Batidas amassam os dois carros. Com muitos danos, o motor perde potência e falha. Sair do táxi cancela a corrida. A perseguição continua mesmo após um salto no mapa ou o uso de R.',
       brastel: 'Brastel',
@@ -497,7 +499,7 @@ const UI = (() => {
       enterRamp: '入口',
       exitRamp: '出口',
       stayRamp: '通過',
-      trafficHelp: '赤い三角の標識で一時停止します。地図の「高速道路」で今の車かスポーツカーでランプへ移動します。ランプを上ると自動で高速道路に入ります。緑の入口でXを押すと車の向きが揃い、高速道路ではXで次の出口を選べます。マップの端では自動で降ります。TeslaのHacked Bad Boyでは信号と一時停止を無視し、高速モードで走ります。自動運転中は遅い車を追い越し、空いている歩道も使います。道がふさがっているときはブレーキをかけます。急カーブではドリフトし、広い対面通行の道路で周囲が空いていればドリフトでUターンします。',
+      trafficHelp: '赤い三角の標識で一時停止します。地図の「高速道路」で今の車かスポーツカーでランプへ移動します。ランプを上ると自動で高速道路に入ります。緑の入口でXを押すと車の向きが揃い、高速道路ではXで次の出口を選べます。マップの端では自動で降ります。TeslaとCybertruckのHacked Bad Boyでは高速モードになり、信号と一時停止を無視します。自動運転中は一方通行の逆走や対向車線・空いた歩道での追い越し、ドリフトも行います。道がふさがっているときはブレーキをかけます。ギアを1にすると通常モードに戻ります。',
       slow: '低速',
       fast: '高速',
       driveMode: '低速 / 高速',
@@ -589,13 +591,14 @@ const UI = (() => {
       chased: '警察を振り切ろう',
       watch: '追跡なし',
       arrest: '逮捕まで',
+      detained: '逮捕',
       escape: '逃走成功まで',
       caught: '逮捕から{amount}時間後に釈放',
       escaped: '追跡を振り切りました',
       fareHelp:
         '地図で「タクシー乗り場」を選び、F で乗車します。黄色の目印で停車して乗客を乗せ、緑の旗で降ろします。無事故なら150円のボーナスが付きます。売上はこのブラウザに保存されます。',
       chaseHelp:
-        'タクシー以外の車は F で奪います。どの車両でも歩行者をはねると警察に追われます。歩行者は2秒間倒れた後、8秒間座り、立ち上がって歩き出します。逃げ切るまでタクシーの乗務と Peko Eats の配達は一時停止します。F で降りて Shift で走るか、別の車に乗り換えましょう。8秒間距離を取れば逃走成功です。逮捕されると数時間後の夜に警察署の前から再開します。',
+        'タクシー以外の車は F で奪います。どの車両でも歩行者をはねると警察に追われます。歩行者は2秒間倒れた後、8秒間座り、立ち上がって歩き出します。逃げ切るまでタクシーの乗務と Peko Eats の配達は一時停止します。F で降りて Shift で走るか、別の車に乗り換えましょう。運転中でも警察との距離が10メートル未満の状態が4秒間続くと逮捕されます。8秒間距離を取れば逃走成功です。逮捕されると数時間後の夜に警察署の前から再開します。',
       damageHelp:
         '衝突すると両方の車がへこみます。損傷が大きくなるとエンジンの出力が落ち、時々止まります。タクシーを降りると乗務を中止します。地図で移動したり R を押したりしても追跡は続きます。',
       brastel: 'ブラステル',

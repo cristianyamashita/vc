@@ -1,5 +1,5 @@
-// The Tesla uses the same directed streets, traffic lanes and signals as the
-// other cars. Only plan a sliding U-turn after checking the whole manoeuvre.
+// Only Hacked Bad Boy treats surface streets as bidirectional. Both pilots
+// use the same physical limits and collision checks.
 Tokyo.pilot = (
   p,
   cars,
@@ -79,7 +79,8 @@ Tokyo.pilot = (
           const forward = x * sin(angle) - z * cos(angle);
           if (Math.abs(forward) > nose + 0.4 + dot * o.length + cross * o.width) continue;
           // Let the rear of a completed pass pull away from a stopped queue.
-          const margin = forward < -2 && v < 4 ? 0.88 : 1.16;
+          const oncoming = o.vx * sin(angle) - o.vz * cos(angle) < -1;
+          const margin = oncoming ? 1.8 : forward < -2 && v < 4 ? 0.88 : 1.16;
           nearby.push({
             lateral: x * cos(angle) + z * sin(angle),
             width: margin + extraWidth + dot * o.width + cross * o.length,
@@ -88,9 +89,17 @@ Tokyo.pilot = (
         samples.push({ center, angle, d, nearby });
       }
 
+      // On long straights take the opposing lane, even without a slower
+      // car ahead. Leave space to merge back before a turn or the drop-off.
+      const across = q.across || 0;
+      const merge = Math.max(18, (v + 2) * Math.sqrt((0.51 * across) / grip));
+      const attack = across && turnIn > merge + (shift === across ? 9 : 32) &&
+        Math.abs(delta(p.angle, q.angle)) < 0.35;
       let best = -Infinity,
         target = 0;
-      for (const candidate of [0, 2.85, -2.85, 1.55, -1.55, 4.15, -4.15]) {
+      const lines = [0, 2.85, -2.85, 1.55, -1.55, 4.15, -4.15];
+      if (attack) lines.unshift(across);
+      for (const candidate of lines) {
         const change = candidate - side;
         const span = Math.max(6, (v + 2) * Math.sqrt((0.51 * Math.abs(change)) / grip));
         let free = reach,
@@ -118,8 +127,8 @@ Tokyo.pilot = (
           if (height > 0) curb++;
           prev = point;
         }
-        // Prefer a clear through lane, keep a pass while alongside, and
-        // return before a corner. A low, empty sidewalk is a valid detour.
+        // If the preferred line is blocked, favour a full return to our
+        // lane over squeezing alongside an oncoming vehicle.
         const cost =
           Math.abs(candidate) * 1.25 +
           Math.min(4, curb * 0.23) +
@@ -131,7 +140,7 @@ Tokyo.pilot = (
           target = candidate;
           clearAhead = free === reach ? Infinity : free;
         }
-        if (!candidate && free === reach && !curb) break;
+        if (candidate === lines[0] && free === reach && !curb) break;
       }
       shift = target;
     }
@@ -201,7 +210,7 @@ Tokyo.pilot = (
       if (Math.abs(turn) < 0.45 && idle < (hacked ? 4 : 10)) continue;
       const exits = [];
       for (const edge of node.edges) {
-        if (edge === incoming || edge === outgoing || (edge.one && node !== edge.a)) continue;
+        if (edge === incoming || edge === outgoing || (!hacked && edge.one && node !== edge.a)) continue;
         const dir = node === edge.a ? 1 : -1;
         const angle = edge.angle + (dir < 0 ? PI : 0);
         const bend = delta(heading, angle);
@@ -344,7 +353,7 @@ Tokyo.pilot = (
       costs = [new Map(), new Map()];
     let finish;
     function visit(previous, edge, dir, f) {
-      if (dir < 0 && edge.one) return;
+      if (!hacked && dir < 0 && edge.one) return;
       const angle = edge.angle + (dir < 0 ? PI : 0);
       const a = dir > 0 ? edge.a : edge.b,
         b = dir > 0 ? edge.b : edge.a;
@@ -354,7 +363,7 @@ Tokyo.pilot = (
       if (previous && bridge.elevated(a, angle) !== bridge.elevated(a, previous.angle)) return;
       // Prefer through roads over tight turns into single-lane alleys.
       const cost = (previous?.cost || 0) + turn * 9;
-      const weight = edge.w < 7 ? 2.4 : edge.w < 10 ? 1.35 : 1;
+      const weight = edge.w < 7 ? (hacked ? 1.5 : 2.4) : edge.w < 10 ? (hacked ? 1.1 : 1.35) : 1;
       const leg = { previous, edge, dir, angle, a, b };
       if (edge === end.edge && dir * (end.f - f) >= 0) {
         const total = cost + Math.abs(end.f - f) * edge.len * weight;
@@ -406,6 +415,8 @@ Tokyo.pilot = (
           advance = clamp((side * cos(turn) - Tokyo.trafficLane(next.edge, 1)) / sin(turn), -5, 5);
       }
       const point = offset(b, angle, advance, side);
+      if (hacked && !edge.one && edge.w >= 7 && edge.w <= 14)
+        point.across = -2 * side;
       if (next) {
         // Starting inside a junction can collapse the first two GPS
         // points. Keep the exit options even when the segment disappears.
@@ -449,11 +460,11 @@ Tokyo.pilot = (
       return true;
     }
     path = route(place.parking);
-    // Only reverse direction on a two-way surface street, with a clear
+    // Only reverse direction on a wide surface street, with a clear
     // approach and an onward route shorter than going around the block.
     if (hacked && cos(bearing(p, place.parking) - p.angle) < -0.75 && distance(p, place.parking) > 18) {
       const start = network.snap(p);
-      if (!start.edge.one && start.edge.w >= 12 && Math.abs(sin(start.edge.angle - p.angle)) < 0.2) {
+      if (start.edge.w >= 12 && Math.abs(sin(start.edge.angle - p.angle)) < 0.2) {
         const side = (start.x - p.x) * cos(p.angle) + (start.z - p.z) * sin(p.angle);
         const turn = trySlide(side < 0 ? -PI : PI, true);
         if (turn && network.snap(turn.exit).edge === start.edge) {
@@ -585,7 +596,7 @@ Tokyo.pilot = (
       budget -= next.len;
     }
     const rescan = scanIn <= dt;
-    let speed;
+    let speed, changingLanes = false;
     if (hacked) {
       // Reserve enough road to brake into the first bend or the final stop.
       let turnIn = Math.max(0, remaining(q));
@@ -595,7 +606,7 @@ Tokyo.pilot = (
       speed = Math.min(
         Tokyo.carLimit(p.car, false) * Math.sqrt(grip),
         passingLine(q, v, grip, dt, turnIn),
-        Math.sqrt(22 * grip * Math.max(0, remainingTrip - 1)),
+        Math.sqrt(28 * grip * Math.max(0, remainingTrip - 1)),
       );
       const next = path[index + 1];
       if (rescan && j === index && next && !shift && !escape && v >= 4 && turnIn > 4 && turnIn < 6.2 &&
@@ -613,10 +624,14 @@ Tokyo.pilot = (
           }
         }
       }
-      if (j < path.length - 1) speed = Math.min(speed, Math.sqrt(grip * (20 + 24 * Math.max(0, turnIn - 6))));
+      if (j < path.length - 1) speed = Math.min(speed, Math.sqrt(grip * (20 + 28 * Math.max(0, turnIn - 6))));
       // Finish the merge before steering around a corner. In a bend the
       // next GPS segment can be behind the front axle for a few frames.
       const aligned = Math.abs(delta(p.angle, q.angle)) < 0.48;
+      // A lane change is not a tight bend. Let tyre grip limit the
+      // steering while the traffic scan controls braking on a straight.
+      changingLanes = q.across && aligned && turnIn > look + 12 &&
+        (shift || (p.x - q.x) * cos(q.angle) + (p.z - q.z) * sin(q.angle) > 0.5);
       if (aligned && turnIn > look)
         aim = offset(aim, q.angle, 0, shift * Tokyo.smoothstep(turnIn, look, look + 7));
       if (!aligned) speed = Math.min(speed, 4.25 * Math.sqrt(grip));
@@ -624,8 +639,8 @@ Tokyo.pilot = (
     const error = delta(p.angle, bearing(rear, aim));
     const curve = (2 * sin(error)) / Math.max(1, distance(rear, aim));
     const steering = Math.atan(p.car.wheelbase * curve);
-    if (hacked) speed = Math.min(speed, Math.sqrt((10 * grip) / Math.max(0.001, Math.abs(curve))));
-    else speed = normalSpeed(error, look, remainingTrip, q, v, grip, signal);
+    if (!hacked) speed = normalSpeed(error, look, remainingTrip, q, v, grip, signal);
+    else if (!changingLanes) speed = Math.min(speed, Math.sqrt((10 * grip) / Math.max(0.001, Math.abs(curve))));
     // A blocked wheel can creep a few centimetres on each attempt. Count
     // actual displacement rather than resetting the clock with every twitch.
     if (distance(p, anchor) > 1 || signal < 7) {
@@ -659,10 +674,14 @@ Tokyo.pilot = (
       return hacked;
     },
     set hacked(value) {
+      if (hacked === !!value) return;
       if (!value && slide && active) cancel('takeOver');
-      resetPass();
       hacked = !!value;
       if (hacked) p.slow = false;
+      // Rebuild from our current position so normal mode can't inherit
+      // a shortcut against traffic. Leave motorway exit choices alone.
+      if (active && !p.express) start(destination);
+      else resetPass();
     },
     get destination() {
       return destination;

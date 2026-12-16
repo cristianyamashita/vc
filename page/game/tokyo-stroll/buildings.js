@@ -11,6 +11,7 @@ Tokyo.architecture = (lighting) => {
   // UV units are window bays and storeys. One material shades every wall,
   // including the changing view in the glass and occupied rooms after dusk.
   wall.onBeforeCompile = (s) => {
+    lighting.lamps.shade(s, 'pos');
     Object.assign(s.uniforms, lighting.uniforms, {
       rooms: { value: interiors },
       concrete: { value: concrete.map },
