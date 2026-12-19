@@ -1237,6 +1237,8 @@ main #panels {
   border-radius: 10px;
 }
 .panel-switches button {
+  flex: none;
+  white-space: nowrap;
   min-height: 36px;
   font-weight: 650;
   font-size: 13px;
@@ -1386,13 +1388,6 @@ main.driving #panels {
   .panel-switches,
   main #panels {
     gap: 4px;
-  }
-  .panel-switches button {
-    font-size: 12px;
-    padding-inline: 5px;
-  }
-  .panel-switches svg {
-    display: none;
   }
   #panels section button {
     padding: 4px;
@@ -1627,4 +1622,112 @@ main:has(#combat:not([hidden])) #touch :is([data-key='Space'], [data-key='KeyE']
 }
 .rental-footer button:last-child:hover {
   background: #006056;
+}
+
+#mission-board {
+  display: grid;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+#mission-board button {
+  gap: 10px;
+  padding: 8px 10px;
+}
+#mission-board button:disabled {
+  cursor: default;
+  color: var(--fg);
+  background: var(--control);
+  opacity: 0.72;
+}
+#mission-board small {
+  display: block;
+  opacity: 0.83;
+  font-size: 12px;
+}
+#mission-board .mission-block:empty {
+  display: none;
+}
+.mission-head,
+#mission-board li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+}
+.mission-row div {
+  flex: 1;
+}
+.mission-row > b,
+.mission-head > b {
+  margin-left: auto;
+  color: #87ebc5;
+  white-space: nowrap;
+}
+.light .mission-row > b,
+.light .mission-head > b {
+  color: #006056;
+}
+#mission-board button:hover:enabled > b {
+  color: inherit;
+}
+#mission-board ol {
+  display: grid;
+  padding: 0;
+  margin: 0;
+  gap: 4px;
+}
+#mission-board li {
+  border-radius: 7px;
+  font-size: 13px;
+}
+#mission-board li > b {
+  min-width: 24px;
+  text-align: center;
+  background: var(--control);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  line-height: 22px;
+}
+#mission-board li[aria-current],
+#mission-board .current:not(:hover) {
+  background: color-mix(in srgb, var(--control) 78%, #008f7d);
+  box-shadow: inset 3px 0 #27bc9d;
+}
+#mission-board .mission-primary {
+  justify-content: center;
+  font-weight: 650;
+  background: #007565;
+  color: white;
+}
+#mission-board .mission-primary:hover:enabled {
+  background: #008f7d;
+}
+.mission-delay {
+  text-align: center;
+}
+@media (max-width: 880px) {
+  .panel-switches svg {
+    display: none;
+  }
+}
+@media (max-width: 650px) {
+  .panel-switches button {
+    min-height: 32px;
+    padding-inline: 4px;
+    font-size: 11px;
+    gap: 3px;
+  }
+  .panel-switches kbd {
+    display: none;
+  }
+  .panel-switches #backpack span {
+    max-width: 17vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #mission-board button {
+    gap: 6px;
+    padding-inline: 6px;
+    font-size: 13px;
+  }
 }

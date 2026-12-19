@@ -1,3 +1,4 @@
+import { missions, remainingSeconds, missionHours, advanceMission } from './missions.js';
 import { fleet, services, rentalExtras, speedway, tuning, inPaddock, timeLap } from './speedway.js';
 import { weapons, fire, victim, rob } from './weapons.js';
 import { airfields, fieldById, standOf, branches, carRent } from './airfields.js';
@@ -614,6 +615,11 @@ function restoreAircraft(w) {
 }
 export function restoreCrowd(w) {
   restoreAircraft(w);
+  // A room restart returns rented aircraft and drops guest identities.
+  for (const p of Object.values(w.players)) if (!p.online && p.job?.mission) cancel(w, p);
+  const activeMissions = new Set(Object.values(w.players).map((p) => p.job?.id));
+  w.people = w.people.filter((n) => !n.contract || n.fall?.fatal || activeMissions.has(n.contract));
+  for (const c of w.aircraft) if (c.mission && !activeMissions.has(c.mission)) delete c.mission;
   w.houseInteriors = true;
   w.houseDoors ??= {};
   w.broken ??= {};
@@ -812,6 +818,14 @@ export function leave(w, p) {
   cancel(w, p);
 }
 function cancel(w, p) {
+  if (p.job?.mission === 'target') w.people = w.people.filter((n) => n.contract !== p.job.id);
+  if (p.job?.mission === 'airlift') {
+    const plane = w.aircraft.find((c) => c.mission === p.job.id);
+    if (plane) {
+      if (plane.renter) returnAircraft(w, plane);
+      else delete plane.mission;
+    }
+  }
   for (const c of [...w.cars]) if (c.loan === p.id && (!c.rental || !p.online)) remove(w, c);
   p.job = null;
   p.offer = null;
@@ -876,7 +890,7 @@ export function availableSeat(w, p) {
   return best;
 }
 
-const theft = (c) => c.ai || (!c.loan && !c.owner && !c.stolen && c.type !== 'bike');
+const theft = (c) => c.forTheft || c.ai || (!c.loan && !c.owner && !c.stolen && c.type !== 'bike');
 
 export const canSell = (p, c) =>
   !p.job &&
@@ -921,6 +935,7 @@ export function action(w, p) {
   if (c?.sinking || c?.ramp) return '';
   if (p.drone) return 'recall';
   const flight = aboard(w, p);
+  if (flight?.renter === p.id && p.job?.mission === 'airlift') return missionFlightAction(flight, p.job);
   if (flight?.renter === p.id && visitorField(flight)) return 'stopover';
   if (flight) {
     if (flight.renter === p.id) return atStand(flight) ? 'returnAircraft' : '';
@@ -936,6 +951,11 @@ export function action(w, p) {
   if (handoffCar(w, p, c)) return 'handoff';
   if (c) {
     if (Math.abs(c.v) > 1) return '';
+    if (p.job?.mission && p.job.car === c.id) {
+      const job = p.job;
+      if (!job.stage || c.loan !== p.id || c.floor !== 'G' || !close(c, job.goal, 10)) return 'exit';
+      return Math.abs(c.v) < 0.1 ? job.goal.task : '';
+    }
     if (isCar(c) && !isHeavy(c) && !c.loan && !c.police && c.floor === 'G' && close(c, tuning, 8))
       return 'tuning';
     if (c.rental && c.loan === p.id && !c.passenger && (inPaddock(c) || branches.some((b) => inBay(c, b))))
@@ -967,6 +987,8 @@ export function action(w, p) {
   const board = boardAction(w, p);
   if (board) return board;
   if (isIndoors(p)) return '';
+  if (p.job?.mission === 'airlift' && !p.job.stage && p.floor === 'G' && close(p, p.job.goal, 4.5))
+    return 'collectPlane';
   if (p.floor === 'G' && close(p, speedway, 7)) {
     const parked = nearest(w, p);
     if (!parked || parked.owner === p.id || parked.rental) return 'speedway';
@@ -1019,6 +1041,8 @@ function dismount(w, p, c) {
       }
       if (gearLimits(c)) resetHandling(c);
       if (p.job?.kind === 'busDriver') p.job = null;
+      // Distant vehicles are omitted from room snapshots. Keep their last stop on the GPS.
+      if (p.job?.mission && p.job.car === c.id) p.job.parked = { x: c.x, y: c.y, z: c.z, floor: c.floor };
       delete c.driver;
       c.v = 0;
       return 'ok';
@@ -1057,6 +1081,98 @@ function spawn(w, p, type, loan) {
 }
 function clearParking(w, c) {
   return !blockedGround(c) && !roadsideHits(w, c).length && free(w, c, c.x, c.z) && !contact(c, walkers(w));
+}
+
+// Use the job slot and the same receipt ledger as the other paid activities.
+export function missionBlock(w, p, key) {
+  if (!Object.hasOwn(missions, key)) return 'busy';
+  if (remainingSeconds(p, key)) return 'missionWait';
+  if (p.job || p.offer) return 'missionBusy';
+  if (occupiedCar(w, p)?.passenger === p.id) return 'riding';
+  if (p.drone || p.boardChase || recovering(w, p) || p.fall || reserved(w, p) || aboard(w, p)) return 'busy';
+  if (key === 'target' && !p.owned.some((item) => weapons[item] && !weapons[item].blast))
+    return 'needFirearm';
+  if (key === 'airlift' && !mailPlane(w)) return 'planeBusy';
+}
+
+const mailPlane = (w) =>
+  w.aircraft?.find((c) => c.type === 'plane' && c.field === 'mira' && !c.renter && !c.mission);
+
+function startMission(w, p, key) {
+  const blocked = missionBlock(w, p, key);
+  if (blocked) return blocked;
+  const { reward, type, steps } = missions[key];
+  const id = 'mission-' + ++w.serial;
+  const job = { id, kind: 'mission', mission: key, reward, stage: 0, goal: { ...steps[0] } };
+  const { x, z } = job.goal;
+  if (type) {
+    // A reserved vehicle cannot be taken or sold by another player.
+    for (const offset of [0, 12, -12, 24, -24, 36, -36]) {
+      const car = vehicle('v-' + id, type, x + offset, z, PI);
+      if (!clearParking(w, car)) continue;
+      car.loan = p.id;
+      if (key === 'theft') car.forTheft = true;
+      w.cars.push(car);
+      job.car = car.id;
+      job.goal.x = car.x;
+      break;
+    }
+    if (!job.car) return 'busy';
+  } else if (key === 'target') {
+    const npc = { id: 10000 + w.serial, contract: id };
+    if (!placeWalker(w, npc, pose(x, z, PI / 2))) return 'busy';
+    w.people.push(npc);
+    Object.assign(job.goal, { x: npc.x, z: npc.z });
+  } else {
+    mailPlane(w).mission = id;
+  }
+  p.job = job;
+  return 'missionStarted';
+}
+
+function completeMission(w, p) {
+  const { id, mission, reward } = p.job;
+  if (!credit(p, id, reward)) return 'busy';
+  (p.missionReady ??= {})[mission] = Date.now() + missionHours * 3600000;
+  p.missionResult = { at: w.tick, reward };
+  p.job = null;
+  return 'ok';
+}
+
+function missionFlightAction(c, job) {
+  if (c.mission !== job.id || c.airborne || c.v >= 0.15) return '';
+  if (job.goal.task === 'returnAircraft' && c.landed && atStand(c)) return 'returnAircraft';
+  const visitor = visitorField(c);
+  if (visitor && dist(c, job.goal) <= 6.5) return job.goal.task;
+  // Landing locks the throttle until the plane is serviced, even on a diversion.
+  return visitor || (c.landed && atStand(c)) ? 'resumeFlight' : '';
+}
+
+function missionFlight(w, p, key) {
+  const job = p.job;
+  const plane = w.aircraft.find((c) => c.mission === job.id);
+  if (!plane || !key || action(w, p) !== key) return 'busy';
+  if (key === 'collectPlane') {
+    stow(w, p);
+    delete p.weapon;
+    plane.renter = p.id;
+    plane.crew.push(p.id);
+    syncPose(p, plane);
+    advanceMission(job);
+    return 'boardedAircraft';
+  }
+  if (key === 'returnAircraft') {
+    returnAircraft(w, plane);
+    return completeMission(w, p);
+  }
+  // Service turns the plane towards the runway, just like a regular stopover.
+  const bay = visitorField(plane)?.visitor ?? standOf(plane);
+  if (w.aircraft.some((other) => other !== plane && dist(other, bay) < 12)) return 'busy';
+  Object.assign(plane, bay, { landed: false, v: 0, vy: 0, pitch: 0, lean: 0 });
+  for (const id of plane.crew) syncPose(w.players[id], plane);
+  if (key === 'resumeFlight') return 'ok';
+  advanceMission(job);
+  return key === 'loadMail' ? 'mailLoaded' : 'mailDelivered';
 }
 
 // Assign each manifest its own receipt, including on the next lap.
@@ -1213,7 +1329,7 @@ function flightCommand(w, p, key) {
   if (key === 'airfield') return key;
   const field = nearOffice(p);
   const craft = w.aircraft.find((v) => v.type === key && v.field === field.id);
-  if (!craft || craft.renter) return 'busy';
+  if (!craft || craft.renter || craft.mission) return 'busy';
   const price = aircraftTypes[key].price;
   if (p.cash < price) return 'poor';
   stow(w, p);
@@ -1304,6 +1420,28 @@ export function command(w, p, key) {
   if (c?.sinking || c?.ramp) return '';
   if (key === 'use') key = action(w, p);
   if (!key) return '';
+  if (key.startsWith('mission:')) return startMission(w, p, key.slice(8));
+  if (p.job?.mission === 'airlift') {
+    if (key === 'cancel' && aboard(w, p)) {
+      const plane = aboard(w, p);
+      if (plane.airborne || plane.v >= 0.15) return 'stop';
+      cancel(w, p);
+      return 'ok';
+    }
+    if (['collectPlane', 'loadMail', 'unloadMail', 'returnAircraft', 'resumeFlight'].includes(key))
+      return missionFlight(w, p, key);
+    if (key === 'stopover') return 'busy';
+  }
+  if (['loadGoods', 'leaveCar', 'leaveTruck'].includes(key)) {
+    if (!p.job?.mission || c?.driver !== p.id || action(w, p) !== key) return 'busy';
+    if (key === 'loadGoods') {
+      advanceMission(p.job);
+      return 'goodsLoaded';
+    }
+    if (dismount(w, p, c) !== 'ok') return 'unsafe';
+    remove(w, c);
+    return completeMission(w, p);
+  }
   if (
     aboard(w, p) ||
     pendingFlight(w, p) ||
@@ -1537,6 +1675,11 @@ export function command(w, p, key) {
       // Respond at the showroom entrance so the patrol can follow onto the street.
       report(w, p, c.exhibit ? { ...dealer, y: 0, z: 22 } : c);
       delete c.exhibit;
+      delete c.forTheft;
+    }
+    if (p.job?.mission && p.job.car === c.id) {
+      delete p.job.parked;
+      if (!p.job.stage) advanceMission(p.job);
     }
     if (c.rental) c.collected = true;
     c.ai = false;
@@ -1547,6 +1690,7 @@ export function command(w, p, key) {
     sync(p, c);
     return 'ok';
   }
+  if (key === 'cancel' && p.job?.mission && c?.loan && Math.abs(c.v) >= 1) return 'stop';
   if (key === 'cancel' && c?.type === 'bus') return Math.abs(c.v) < 1 ? dismount(w, p, c) : 'stop';
   if (key === 'cancel' && (!c?.loan || Math.abs(c.v) < 1)) {
     if (c?.loan && dismount(w, p, c) !== 'ok') return 'unsafe';
@@ -1796,6 +1940,7 @@ function wreckOccupants(w, c) {
     if (!id || !patient || patient.cash === undefined || patient.hospitalUntil) continue;
     hospitalize(w, patient);
     if (patient.job?.car === c.id) {
+      if (patient.job.mission) patient.missionResult = { at: w.tick, reward: 0 };
       if (c.wreck.shot) cancel(w, patient);
       else patient.job = null;
     }
@@ -1805,6 +1950,12 @@ function wreckOccupants(w, c) {
 }
 
 function crashAircraft(w, craft) {
+  if (craft.mission)
+    for (const p of Object.values(w.players))
+      if (p.job?.id === craft.mission) {
+        p.job = null;
+        p.missionResult = { at: w.tick, reward: 0 };
+      }
   for (const id of craft.crew) {
     const patient = w.players[id];
     if (!patient || patient.cash === undefined || patient.hospitalUntil) continue;
@@ -1844,7 +1995,10 @@ function destroyTarget(w, c) {
   wreckOccupants(w, c);
   for (const player of Object.values(w.players)) {
     if (player.offer?.car === c.id) player.offer = null;
-    if (player.job?.car === c.id || player.job?.target === c.id) cancel(w, player);
+    if (player.job?.car === c.id || player.job?.target === c.id) {
+      if (player.job.mission) player.missionResult = { at: w.tick, reward: 0 };
+      cancel(w, player);
+    }
   }
 }
 
@@ -2308,7 +2462,7 @@ function initialCrowd() {
 }
 
 function stroll(w, p, people) {
-  if (p.fall || p.route === 'bar' || p.surrenderUntil > w.tick) return;
+  if (p.fall || p.contract || p.route === 'bar' || p.surrenderUntil > w.tick) return;
   if (p.route === 'skater') return moveSkater(w, p, people, dt);
   if (p.id === 0) {
     const x = -128 + Math.sin(w.tick * dt * 1.04);
@@ -2373,6 +2527,7 @@ function recoverWalkers(w, people) {
       // can join that walking route later, away from the incident.
       w.people.splice(w.people.indexOf(p), 1);
       changed = true;
+      if (p.contract) continue;
       const quay = p.route === 'quay';
       const origin =
         p.route === 'skater'
@@ -2454,6 +2609,16 @@ export function step(w, inputs = {}) {
       delete p.weapon;
       delete p.aim;
     } else fire(w, p, inputs[p.id] || {}, people, destroyTarget);
+  }
+  for (const p of Object.values(w.players)) {
+    if (p.job?.mission !== 'target') continue;
+    const target = w.people.find((n) => n.contract === p.job.id);
+    if (target && !target.fall?.fatal) continue;
+    if (target?.fall.missionHit) completeMission(w, p);
+    else {
+      p.job = null;
+      p.missionResult = { at: w.tick, reward: 0 };
+    }
   }
   for (const p of w.people) stroll(w, p, people);
   for (let c of w.cars) {

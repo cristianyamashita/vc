@@ -241,6 +241,39 @@ cruise|2 · Fast flight · 115 km/h|2 · Voo rápido · 115 km/h|2 · 高速飛�
 altitude|Height above ground|Altura sobre o solo|地上からの高さ
 airspeed|Horizontal speed|Velocidade horizontal|水平速度
 flightHelp|Drone · B to launch, E to climb, Q to descend. Choose 1 for precision or 2 for speed. Drag to turn and tilt the camera. C switches between chase and onboard views. R resets the angle. H recalls the drone.|Drone · B para decolar, E para subir e Q para descer. Use 1 para manobras precisas e 2 para voar rápido. Arraste para virar e inclinar a câmera. C alterna entre a vista externa e a câmera a bordo. R recentraliza a visão. H recolhe o drone.|ドローン · Bで離陸、Eで上昇、Qで下降。1で低速、2で高速に切り替えます。ドラッグで旋回と視点の上下、Cで追従視点と機体カメラの切り替え、Rで視点を戻し、Hで回収します。
+missions|Missions|Missões|ミッション
+missionHelp|Open Missions with F2. Select a job to review the route and pay, then accept. Follow the GPS and press F at each stop. You can cancel from Missions. Only completed missions start the real-time wait, even when the game is closed.|Use F2 para abrir Missões. Escolha uma missão para ver o trajeto e o pagamento antes de aceitar. Siga o GPS e use F em cada parada. Para cancelar, volte a Missões. A espera só começa quando você conclui a missão e continua com o jogo fechado.|F2でミッションを開き、経路と報酬を確認してから受注します。GPSに従い、各地点でFを押してください。中止はミッション画面から行えます。待ち時間はクリアした時点から始まり、ゲームを閉じている間も進みます。
+missionHaul|Freight run|Frete de caminhão|トラック輸送
+missionTarget|Target at the villa|Alvo na mansão|邸宅の標的
+missionTheft|Steal a Tesla Model 3|Roubo de Tesla Model 3|テスラ モデル3の窃盗
+missionTransfer|Authorized SUV delivery|Entrega autorizada de SUV|SUVの正規回送
+missionAirlift|Air mail|Correio aéreo|航空郵便
+collectTruck|Pick up the truck|Retire o caminhão|トラックに乗る
+loadGoods|Load supplies|Carregar mercadorias|商品を積む
+leaveTruck|Hand over the loaded truck|Entregar o caminhão com a carga|荷物ごとトラックを引き渡す
+shootTarget|Shoot the target in red|Elimine o alvo de vermelho a tiros|赤い服の標的を銃で倒す
+stealModel|Steal the marked Tesla Model 3|Roube o Tesla Model 3 marcado|指定のテスラ モデル3を盗む
+leaveCar|Hand over the car|Entregar o carro|車を引き渡す
+collectSUV|Pick up the customer's SUV|Retire o SUV do cliente|依頼主のSUVに乗る
+collectPlane|Board the mail plane|Embarcar no avião postal|郵便機に乗る
+loadMail|Load mail|Carregar malotes|郵便物を積む
+unloadMail|Deliver mail|Entregar malotes|郵便物を届ける
+resumeFlight|Prepare for takeoff|Preparar decolagem|離陸準備
+mailLoaded|Mail on board|Malotes a bordo|郵便物の積み込み完了
+mailDelivered|Mail delivered. Return the plane.|Malotes entregues. Devolva o avião.|配達完了。機体を返却してください。
+goodsLoaded|Truck loaded|Caminhão carregado|積み込み完了
+missionStarted|Mission accepted|Missão aceita|受注しました
+missionDone|Mission complete|Missão concluída|ミッション完了
+missionFailed|Mission failed|Missão falhou|ミッション失敗
+missionBusy|Finish or cancel your current job or offer first.|Conclua ou cancele o trabalho ou a oferta atual.|進行中の仕事や取引を完了または中止してください。
+missionWait|Available in|Disponível em|再受注まで
+missionDelay|Wait after completion|Intervalo após a conclusão|クリア後の待ち時間
+missionAccept|Accept mission|Aceitar missão|受注する
+missionCancel|Cancel mission|Cancelar missão|ミッションを中止
+missionList|All missions|Todas as missões|一覧に戻る
+missionResume|Resume mission GPS|Retomar GPS da missão|ミッションのGPSに戻す
+needFirearm|Requires a firearm · Central from $400|Exige arma de fogo · Central a partir de $400|銃が必要です · Centralで$400から
+planeBusy|Plane unavailable in Mira|Avião indisponível em Mira|Miraの飛行機は使用中です
 actions|Actions|Ações|行動
 language|Language|Idioma|言語
 theme|Change theme|Trocar tema|テーマを切り替える

@@ -1,3 +1,4 @@
+import { missions, missionHours, remainingSeconds } from './missions.js';
 import { fleet, services, rentalExtras, onTrack } from './speedway.js';
 import { weapons, maxPitch } from './weapons.js';
 import {
@@ -37,6 +38,7 @@ import { preset, levels, switches } from './quality.js';
 import { VERSION, dist, height, clamp, dealerOpen, barAt, inYard, houseAt } from './world.js';
 import {
   world,
+  missionBlock,
   restoreCrowd,
   join,
   step,
@@ -111,7 +113,7 @@ function translate() {
     $(id).title = t(id);
     $(id).setAttribute('aria-label', t(id));
   }
-  for (let k of ['help', 'config', 'backpack', 'map']) $(k).title = t(k);
+  for (let k of ['help', 'config', 'backpack', 'missions', 'map']) $(k).title = t(k);
   $('view').title = t('camera');
   $('lan').title = t('rooms');
   $('lang-switcher').setAttribute('aria-label', t('language'));
@@ -240,6 +242,7 @@ function help() {
   for (let key of [
     'guide',
     'menuHelp',
+    'missionHelp',
     'gunHelp',
     'skatingHelp',
     'houseGuide',
@@ -310,7 +313,7 @@ function act(k) {
     )
       k = primary;
     if (primary === 'speedway' || primary === 'tuning') k = primary;
-    if (primary === 'rob') k = primary;
+    if (primary === 'rob' || (p.job?.mission && primary)) k = primary;
     if (primary === 'takeBoard' || primary === 'stealBoard') k = primary;
     if (['serveStop', 'truckCompany', 'winch', 'deliverCar', 'deliverLoad'].includes(primary)) k = primary;
     if (primary === 'openDoor' || primary === 'closeDoor') {
@@ -429,6 +432,10 @@ function rentalOptions(model) {
 }
 
 function after(key) {
+  if (key === 'missionStarted' || key === 'goodsLoaded' || key === 'mailLoaded' || key === 'mailDelivered') {
+    pilot.cancel();
+    pin = null;
+  }
   if (['airHold', 'airArmed', 'airManual'].includes(key)) {
     notice(t(key));
     return;
@@ -491,7 +498,7 @@ function after(key) {
     for (const [type, spec] of Object.entries(aircraftTypes)) {
       const craft = w.aircraft.find((v) => v.field === nearOffice(p)?.id && v.type === type);
       const b = option(type, t(type) + ' · $' + spec.price);
-      b.disabled = !craft || !!craft.renter;
+      b.disabled = !craft || !!craft.renter || !!craft.mission;
       if (b.disabled) element('span', ' · ' + t('busy'), b);
     }
     element('p', t('airHelp'));
@@ -784,6 +791,108 @@ function togglePanel(trigger, panel) {
 $('backpack').onclick = () => togglePanel($('backpack'), bag);
 $('menu').onclick = () => togglePanel($('menu'), actions);
 
+const missionPay = (amount) => '$' + amount.toLocaleString(document.documentElement.lang);
+const countdown = (seconds) =>
+  [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+    .map((n) => String(n).padStart(2, '0'))
+    .join(':');
+
+function missionMenu(selected = p.job?.mission) {
+  dialog('missions');
+  const board = element('div', '', content);
+  board.id = 'mission-board';
+  board.dataset.job = p.job?.id || '';
+  const active = p.job?.mission;
+  if (selected) {
+    const { title, steps, reward } = missions[selected];
+    const head = element('div', '', board);
+    head.className = 'mission-head';
+    element('strong', t(title), head);
+    element('b', missionPay(reward), head);
+    const list = element('ol', '', board);
+    for (const [index, point] of steps.entries()) {
+      const item = element('li', '', list);
+      if (active === selected && index === p.job.stage) item.setAttribute('aria-current', 'step');
+      const done = active === selected && index < p.job.stage;
+      element('b', done ? '✓' : String(index + 1), item);
+      const description = element('div', '', item);
+      element('strong', t(point.task), description);
+      element('small', point.name + (point.bay ? ' · ' + point.bay : ''), description);
+    }
+    if (active === selected) {
+      button(
+        t('missionResume'),
+        () => {
+          pilot.cancel();
+          pin = null;
+          close();
+        },
+        board,
+        'M',
+      ).className = 'mission-primary';
+      const cancel = button(
+        t('missionCancel'),
+        () => {
+          close();
+          if (p.job?.mission === selected) act('cancel');
+        },
+        board,
+        '8',
+      );
+      cancel.disabled = !!p.drone || occupiedCar(w, p)?.passenger === p.id;
+    } else {
+      const accept = button(
+        t('missionAccept'),
+        () => {
+          close();
+          act('mission:' + selected);
+        },
+        board,
+        'Enter',
+      );
+      accept.className = 'mission-primary';
+      accept.dataset.mission = selected;
+      accept.focus();
+      element('small', '', board).className = 'mission-block';
+    }
+    button(t('missionList'), () => missionMenu(null), board, '0');
+  } else {
+    if (!active && (p.job || p.offer)) element('p', t('missionBusy'), board);
+    for (const [i, [key, spec]] of Object.entries(missions).entries()) {
+      const row = button('', () => missionMenu(key), board, String(i + 1));
+      row.className = 'mission-row';
+      row.dataset.mission = key;
+      const info = element('div', '', row);
+      element('strong', t(spec.title), info);
+      element('small', spec.steps.map((step) => step.name).join(' → '), info);
+      element('small', '', info).className = 'mission-block';
+      element('b', missionPay(spec.reward), row);
+    }
+  }
+  element('small', t('missionDelay') + ' · ' + missionHours + ' h', board).className = 'mission-delay';
+  refreshMissions(board);
+}
+
+function refreshMissions(board) {
+  for (const row of board.querySelectorAll('[data-mission]')) {
+    const key = row.dataset.mission;
+    const active = key === p.job?.mission;
+    const block = active ? '' : missionBlock(w, p, key);
+    const reason = row.querySelector('.mission-block') || board.querySelector('.mission-block');
+    const msg = active
+      ? '● ' + t(p.job.goal.task)
+      : block === 'missionWait'
+        ? t(block) + ' ' + countdown(remainingSeconds(p, key))
+        : block && block !== 'missionBusy'
+          ? t(block)
+          : '';
+    if (reason.textContent !== msg) reason.textContent = msg;
+    row.classList.toggle('current', active);
+    row.disabled = !!block;
+  }
+}
+$('missions').onclick = () => missionMenu();
+
 function switchGear(fast) {
   if (p.drone || occupiedCar(w, p) || equipment(w, p)) act(fast ? 'fast' : 'slow');
   else if (w.skating) act(fast ? 'skate' : 'roller');
@@ -879,6 +988,7 @@ function updatePanels(
       canDeliver(c),
       !!c?.loan,
       !!p.job,
+      p.job?.goal?.task,
       !!p.offer,
       unavailable,
       !!p.drone,
@@ -900,7 +1010,8 @@ function updatePanels(
   if (aboard(w, p) || pendingFlight(w, p)) {
     const flight = aboard(w, p);
     if (canSetFlight(flight)) row('P', 'airPilot', undefined, togglePilot);
-    if (!primary) {
+    if (!primary && p.job?.mission === 'airlift') element('p', t(goal()[1]), actions);
+    else if (!primary) {
       const field = flight && landingField(flight);
       element(
         'p',
@@ -951,6 +1062,14 @@ function updatePanels(
 const radar = $('radar').firstElementChild;
 function goal() {
   const craft = aboard(w, p) || pendingFlight(w, p);
+  if (craft && p.job?.mission === 'airlift' && (!pin || craft.landed)) {
+    const field = landingField(craft);
+    if (field && field.id !== craft.field && dist(field.visitor, p.job.goal) > 10)
+      return [field.visitor, 'resumeFlight'];
+    if (field?.id === craft.field && p.job.goal.task !== 'returnAircraft')
+      return [standOf(craft), 'resumeFlight'];
+    return [p.job.goal, p.job.goal.task];
+  }
   if (craft && (!pin || !craft.crew.length || craft.landed)) {
     const field = landingField(craft);
     if (field && field.id !== craft.field) return [field.visitor, 'stopover'];
@@ -971,6 +1090,13 @@ function goal() {
   }
   if (!target) return [null, null];
   if (p.offer?.accepted) return [target, 'buyer'];
+  if (p.job.mission) {
+    if (p.job.car && p.job.stage && vehicle?.id !== p.job.car) {
+      const car = w.cars.find((c) => c.id === p.job.car) ?? p.job.parked;
+      if (car) return [car, 'pickup'];
+    }
+    return [target, target.task];
+  }
   if (Object.hasOwn(truckingPay, p.job.kind)) {
     if (vehicle?.id !== p.job.car) {
       const truck = w.cars.find((c) => c.id === p.job.car);
@@ -1006,7 +1132,7 @@ function map() {
     pin,
     pilot: assisted ? pilot : null,
     quickButton,
-    job: destination(p),
+    job: p.job?.parked ?? destination(p),
     select(d, auto) {
       pilot.cancel();
       pin = d;
@@ -1233,7 +1359,19 @@ function updateLatency() {
   });
 }
 
+let lastMissionResult;
 function hud() {
+  if (modal.open && $('mission-board')) {
+    const board = $('mission-board');
+    if (board.dataset.job !== (p.job?.id || '')) missionMenu();
+    else refreshMissions(board);
+  }
+  $('missions').classList.toggle('equipped', !!p.job?.mission);
+  if (p.missionResult && w.tick - p.missionResult.at < 90 && lastMissionResult !== p.missionResult.at) {
+    lastMissionResult = p.missionResult.at;
+    const { reward } = p.missionResult;
+    notice(reward ? t('missionDone') + ' · +' + missionPay(reward) : t('missionFailed'));
+  }
   if (modal.open && refreshMap) refreshMap(w, p);
   if (!pilot.active && pin?.ramps?.some((r) => r.id === p.floor) && dist(p, pin) > 13) {
     notice(accessName(pin, t));
@@ -1266,7 +1404,7 @@ function hud() {
   const closed = !craft && !p.drone && !p.fall && atDealer(p) && !dealerOpen(w.hour);
   const target = (a === 'steal' || a === 'enter') && nearest(w, p);
   const model =
-    target && (target.exhibit || premiumModels[target.type])
+    target && (target.exhibit || premiumModels[target.type] || (p.job?.mission && target.id === p.job.car))
       ? t(target.type === 'car' ? 'sedan' : target.type === 'taxi' ? 'cab' : target.type)
       : '';
   $('use').classList.toggle('long-action', !!model || atBar || a === 'takeBoard' || a === 'stealBoard');
@@ -1412,6 +1550,7 @@ function hud() {
   } else if (d)
     status.push(
       (d.savedName || (d.ramps ? accessName(d, t) : t(k))) +
+        (d.task ? ' · ' + d.name : '') +
         (d.bay ? ' · ' + d.bay : '') +
         (d.branch?.startsWith('central-')
           ? ' · Central · ' + t(d.branch.slice(-2).toUpperCase())
@@ -1891,6 +2030,7 @@ async function launch() {
             changedLevel ||
             w.tick % 150 === 0 ||
             p.boardResult?.at === w.tick ||
+            p.missionResult?.at === w.tick ||
             p.arrest?.at === w.tick ||
             p.hospitalUntil === w.tick + respawnTicks ||
             p.dischargedAt === w.tick

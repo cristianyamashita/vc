@@ -1225,7 +1225,14 @@ export function createView(canvasEl, settings) {
       if (dist(npc, q) >= (gun === 'sniper' ? 410 : (ultra ? 188 : 130) * res)) continue;
       const gear = npc.board && !npc.fall && !(npc.surrenderUntil > w.tick) ? 'skate' : '';
       actor(npc, 'n' + npc.id + gear, () =>
-        person(scene, npc.id, npc.officer ? 0x153459 : null, gear, false, npc.officer),
+        person(
+          scene,
+          npc.id,
+          npc.officer ? 0x153459 : npc.contract ? 0xd8242e : null,
+          gear,
+          false,
+          npc.officer,
+        ),
       );
     }
     for (let other of Object.values(w.players))
@@ -1275,7 +1282,8 @@ export function createView(canvasEl, settings) {
     if (goal && (!flight || dist(goal, q) > 6.5)) {
       marker.visible = true;
       marker.position.set(goal.x, height(goal.x, goal.z), goal.z);
-      cone.position.y = (goal.place === 'stand' ? 4.25 : 2.45) + 0.21 * sin(t * 3);
+      cone.position.y =
+        (goal.place === 'stand' || goal.task === 'collectTruck' ? 4.25 : 2.45) + 0.21 * sin(t * 3);
       cone.rotation.y = t;
     } else marker.visible = false;
     const fov = gun && cam.zoom ? (gun === 'sniper' ? 15 : 41) : seat ? 71 : 63;

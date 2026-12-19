@@ -104,6 +104,7 @@ export function victim(w, p) {
     w.people.includes(target) &&
     dist(p, target) <= 4 &&
     !target.officer &&
+    !target.contract &&
     !(target.robbedUntil > w.tick)
   )
     return target;
@@ -156,6 +157,7 @@ export function fire(w, p, input, people, destroy) {
       if (o.damage < 1) return;
       knockDown(w, { v: 2, a: p.a }, o, people);
       o.fall.fatal = true;
+      if (o.contract) o.fall.missionHit = !spec.blast && p.job?.id === o.contract;
       delete o.damage;
       delete o.healAt;
       severe = fatal = true;

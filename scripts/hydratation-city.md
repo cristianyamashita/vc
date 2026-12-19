@@ -16,6 +16,20 @@ Com a Mochila aberta, use **3** para calçar ou guardar os patins e **4** para u
 
 Use **L** para salas, **K** para configurações, **U** para idioma, **T** para tema e **F1** ou **?** para ajuda. Ao abrir uma janela, escolha uma opção com a tecla indicada. Enquanto ela estiver aberta, os atalhos dos painéis ficam suspensos. **Esc** fecha a janela.
 
+### Missões
+
+Abra **Missões** com **F2** ou pelo botão ao lado de **Ações**. Escolha uma missão de **1** a **5**, confira as etapas e pressione **Enter** para aceitar. Siga o GPS e use **F** com o veículo parado para carregar ou entregar. Abra **Missões** novamente para consultar a etapa atual, retomar o GPS com **M** ou cancelar com **8**.
+
+| Missão | Etapas | Pagamento |
+| --- | --- | ---: |
+| Frete de caminhão | Retire o caminhão em Nova, carregue em Laguna e deixe o caminhão com a carga em Lima. | $1.800 |
+| Alvo na mansão | Com uma arma de fogo na mochila, vá até a mansão em Laguna e elimine a tiros o alvo de vermelho. | $2.600 |
+| Roubo de Tesla Model 3 | Roube o carro marcado em Sora e entregue em Delta. A polícia será avisada. | $2.100 |
+| Entrega autorizada de SUV | Retire o SUV do cliente em Nova e entregue na oficina em Mira. | $950 |
+| Correio aéreo | Embarque em Mira na vaga A1. Pouse em Duna para carregar e em Vale para descarregar, usando a vaga V1 nas duas escalas. Devolva o avião em Mira na vaga A1. | $6.500 |
+
+O pagamento entra ao concluir a última etapa. Cada missão volta a ficar disponível depois de **2 horas reais**, mesmo com o jogo fechado. Você pode aceitar outra missão durante esse intervalo. Cancelar ou falhar permite tentar de novo imediatamente, sem pagamento.
+
 ### Patins e skate
 
 Abra a **Mochila** ou, a pé, pressione **1** para calçar os patins ou **2** para subir no skate, caso já tenha um. Os patins estão sempre disponíveis. Use **0** para guardar o equipamento.

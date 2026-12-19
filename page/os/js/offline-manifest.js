@@ -1259,6 +1259,7 @@
     "game/hydratation-city/map-terrain.js",
     "game/hydratation-city/medians.js",
     "game/hydratation-city/menus.js",
+    "game/hydratation-city/missions.js",
     "game/hydratation-city/models.js",
     "game/hydratation-city/motion.js",
     "game/hydratation-city/navigation.js",
@@ -2172,6 +2173,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "9f459ad04377"
+  "version": "c8502f2c34ff"
 };
 })(typeof self !== "undefined" ? self : window);

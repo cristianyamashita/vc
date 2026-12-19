@@ -47,6 +47,8 @@ try {
     desk = branches.at(-1).desk;
   Object.assign(player, pose(desk.x, desk.z), { cash: 920 });
   assert.equal(command(world, player, rentalQuote('sedan', 3).key), 'carRented');
+  player.missionReady = { theft: Date.now() + 3600000 };
+  assert.equal(command(world, player, 'mission:haul'), 'missionStarted');
   const rental = rentalCar(world, player);
   assert.deepEqual(rental.mods, { turbo: true, nitro: true });
   const tuned = world.cars.find(c => c.type === 'mustang');
@@ -91,6 +93,8 @@ try {
         rental: cars.find((c) => c.rental),
         skating,
         boards,
+        job: players.local.job,
+        missionReady: players.local.missionReady,
         owned: players.local.owned,
         skateFast: players.local.skateFast,
         transit,
@@ -105,6 +109,8 @@ try {
       tuned,
       skating,
       boards,
+      job: player.job,
+      missionReady: player.missionReady,
       owned: player.owned,
       skateFast: true,
       transit: true,
