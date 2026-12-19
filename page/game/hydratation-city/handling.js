@@ -1,11 +1,16 @@
+import { roadWidth } from './districts.js';
+import { onLocalStreet, onMedian } from './world.js';
 // Adapted from Tokyo Stroll's driving.js. All motion, including slide and
 // suspension, runs on the same fixed clock in solo play and in shared rooms.
 import { dent, halfWidth, halfLength } from './contacts.js';
 import { bodyType } from './drivetrain.js';
-import { street, accesses, bayOffset, clamp, point, nearby, hasBarrier } from './world.js';
+import { street, onAccess, bayOffset, clamp, point, nearby, hasBarrier } from './world.js';
 
 const approach = (value, target, amount) => value + clamp(target - value, -amount, amount);
 export const specs = {
+  boxTruck: { corner: 8.1, pull: 5.2, brake: 12, wheelbase: 5.1, track: 2 },
+  flatbed: { corner: 8.7, pull: 5.6, brake: 12, wheelbase: 5.1, track: 2 },
+  bus: { corner: 8.4, pull: 4.6, brake: 11, wheelbase: 4.9, track: 2 },
   model3: { corner: 13.2, pull: 9.1, brake: 18, wheelbase: 2.83, track: 1.676 },
   tesla: { corner: 13.8, pull: 9.3, brake: 18, wheelbase: 2.83, track: 1.676 },
   cybertruck: { corner: 11.7, pull: 8.1, brake: 16, wheelbase: 3.44, track: 1.75 },
@@ -20,30 +25,39 @@ export function pavement(x, z) {
   if (Math.max(Math.abs(x), Math.abs(z)) > 1615) return false;
   const dx = Math.abs(x) < 100 ? Infinity : street(x),
     dz = street(z);
-  if (dx < 8 || dz < 8) return false;
-  if (dx < 10 && dz < 10) return (10 - dx) ** 2 + (10 - dz) ** 2 <= 4;
-  if (dx < 10 || (dz >= 15 && dx < 15 && Math.abs(z) < 1590)) return true;
+  const rx = roadWidth(false, Math.round(x / 200) * 200, z),
+    rz = roadWidth(true, Math.round(z / 200) * 200, x);
+  if (dx < rx || dz < rz || onAccess(x, z) || onLocalStreet(x, z, 4)) return false;
+  if (dx < rx + 2 && dz < rz + 2) return (rx + 2 - dx) ** 2 + (rz + 2 - dz) ** 2 <= 4;
+  if (dx < rx + 2 || (dz >= 15 && dx < 15 && Math.abs(z) < 1590)) return true;
   if (Math.abs(x) > 1590) return false;
-  if (Math.abs(z) < 22 && (accesses.some((a) => Math.abs(a.x - x) < 6) || (z > 0 && z < 8 + bayOffset(x))))
-    return false;
+  if (Math.abs(z) < 22 && z > 0 && z < 10 + bayOffset(x)) return false;
   const outside =
     Math.abs(x) < 81 ? 12.55 : Math.abs(z) < 22 && Math.abs(x) < 600 ? (z < 0 && x < -200 ? 21.8 : 20) : 15;
   return dz < outside;
 }
 
-// Bit order matches the wheel groups, rear then front on each side.
-export function contactMask(c) {
-  if (c.floor !== 'G') return 0;
-  const { wheelbase, track } = specs[bodyType(c)];
+// Wheel order matches the models, rear then front on each side.
+export function wheelHeights(c) {
+  const { wheelbase, track } = specs[bodyType(c)] ?? {
+    wheelbase: c.type === 'moto' ? 1.42 : 1.194,
+    track: 0,
+  };
+  const heights = track ? [0, 0, 0, 0] : [0, 0];
+  if (c.floor !== 'G') return heights;
   const cos = Math.cos(c.a),
     sin = Math.sin(c.a);
-  let mask = 0;
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < heights.length; i++) {
     const x = ((i & 1 ? 1 : -1) * wheelbase) / 2,
       z = ((i & 2 ? 1 : -1) * track) / 2;
-    if (pavement(c.x + cos * x - sin * z, c.z + sin * x + cos * z)) mask |= 1 << i;
+    const X = c.x + cos * x - sin * z,
+      Z = c.z + sin * x + cos * z;
+    heights[i] = onMedian(X, Z) ? 0.25 : pavement(X, Z) ? 0.07 : 0;
   }
-  return mask;
+  return heights;
+}
+export function contactMask(c) {
+  return wheelHeights(c).reduce((mask, h, i) => mask | (h ? 1 << i : 0), 0);
 }
 const count = (mask) => (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1) + ((mask >> 3) & 1);
 export function suspension(c, dt) {
@@ -60,26 +74,30 @@ export function suspension(c, dt) {
 export function resetHandling(c) {
   c.slip = c.steer = c.lean = c.throttle = 0;
   if (c.type === 'moto') {
-    c.wheelLift = 0;
+    c.wheelLift = c.hardBrakeTime = 0;
+    c.wheelie = false;
     c.braking = false;
   }
   c.brakeSlide = false;
   delete c.recovery;
+  delete c.bounce;
 }
 
 export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, dt) {
   const { corner, pull, wheelbase, brake = 16 } = specs[bodyType(c)];
+  const load = c.cargo ? 0.8 : 1;
   const old = c.v,
     v = Math.abs(old);
   const limit = (c.fast ? gears.fast : gears.slow) / 3.6;
-  c.brakeSlide = !!(braking && turn && old >= (c.brakeSlide ? 5 : 10));
-  if (c.brakeSlide) drift = Math.sign(turn);
+  // The service brake retains lateral grip even at full steering lock.
+  c.brakeSlide = !!(braking && drift && old >= (c.brakeSlide ? 5 : 10));
+  if (braking && !c.brakeSlide) drift = 0;
   c.throttle = braking || !go ? 0 : approach(c.throttle || 0, go, dt * 6);
-  if (braking) c.v = approach(old, 0, dt * (c.brakeSlide ? 8 : brake) * grip);
+  if (braking) c.v = approach(old, 0, dt * (c.brakeSlide ? 8 : brake) * grip * load);
   else {
     const ratio = c.fast && go > 0 ? 0.7 + 0.3 * clamp((v * 3.6) / gears.slow, 0, 1) : 1;
     c.v = go
-      ? old + c.throttle * pull * ratio * (1 - 0.55 * c.damage) * grip * dt
+      ? old + c.throttle * pull * load * ratio * (1 - 0.55 * c.damage) * grip * dt
       : approach(old, 0, dt * (1.5 + 0.0008 * v * v));
     if (v > 0.4 && c.v) c.v -= 9.81 * slope * dt;
     c.v = approach(c.v, 0, dt * count(c.wheelsUp || 0) * 0.25 * Math.min(5, 0.42 + 0.082 * v * v));
@@ -142,7 +160,7 @@ export function barrierContact(c, road, x = c.x, z = c.z) {
   const overlap = Math.abs(offset) + radius + 0.32 - road.p.width / 2;
   if (overlap <= 0 || road.id === 'R') return;
   if (!hasBarrier(road.p, side, q)) {
-    if (road.id.startsWith('A') && Math.abs(q.z) <= 9) return;
+    if (road.id.startsWith('A') && road.s <= 9) return;
     // The painted openings extend beyond the actual paved overlap. Only
     // cross where the next deck supports the wheels at this elevation.
     const edge = side * (road.p.width / 2 + 0.05);
@@ -168,7 +186,7 @@ export function rebound(c, road, x, z, tick) {
   if (impact >= 6) dent(c, impact * 0.72, Math.sign(c.v), side * Math.sign(Math.cos(c.a - q.a)) * 0.8);
   resetHandling(c);
   c.v *= 0.87 - 0.55 * fraction;
-  if (c.v) c.recovery = { id: road.id, sign };
+  if (c.v && c.type !== 'moto') c.recovery = { id: road.id, sign };
   c.a =
     q.a +
     (sign < 0 ? Math.PI : 0) +
@@ -181,16 +199,22 @@ export function rebound(c, road, x, z, tick) {
     c.x -= nx * side * (rear.overlap + 0.03);
     c.z -= nz * side * (rear.overlap + 0.03);
   }
-  return true;
+  return { fraction, normal: q.a + (side * Math.PI) / 2 };
 }
 
-// Pitch follows the road. Keep the signed wheel lift independent so a hill
-// never triggers a stunt. Holding the throttle sustains it even at top speed.
-export function balanceMotorcycle(c, throttle, braking, dt) {
+// Check launch and braking speed before this tick's acceleration or deceleration.
+export function balanceMotorcycle(c, oldV, throttle, braking, dt) {
   const speed = Math.max(0, c.v);
-  const target = braking
-    ? -0.5 * clamp((speed - 0.5) / 6, 0, 1)
-    : 0.62 * clamp(throttle, 0, 1) * clamp(speed / 3, 0, 1);
+  if (braking || throttle <= 0 || !speed) c.wheelie = false;
+  else if ((c.throttle || 0) <= 0) c.wheelie = c.fast && oldV === 0;
+  c.throttle = throttle;
+
+  // A qualifying stop keeps its timer as speed drops, until release or rest.
+  const hardBrake = braking && speed > 0 && (c.hardBrakeTime > 0 || oldV >= 120 / 3.6);
+  c.hardBrakeTime = hardBrake ? (c.hardBrakeTime || 0) + dt : 0;
+  let target = 0;
+  if (c.wheelie) target = 0.62 * clamp(speed / 3, 0, 1);
+  if (c.hardBrakeTime > 1) target = -0.5 * clamp((speed - 0.5) / 6, 0, 1);
   const lift = c.wheelLift || 0;
   const rate = braking ? 3.5 : target ? 1.65 : 2.25;
   c.wheelLift = approach(lift, target, rate * dt);

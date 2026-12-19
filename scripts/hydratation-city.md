@@ -6,13 +6,66 @@ Na raiz de vc, execute `(cd page && python3 -B ../scripts/dev_server.py 8914)`. 
 
 Você começa a pé em frente de casa, sem missão ou rota marcada. Há carros estacionados na rua perto das casas. Aproxime-se de um carro parado e pressione **F** quando aparecer **Roubar veículo**. No celular, toque na ação. Você assume a direção imediatamente e a polícia recebe o chamado. Use **W** para acelerar e **A/D** para virar. Pare e pressione **F** para sair. Para dirigir o mesmo carro outra vez, aproxime-se e use **Entrar no veículo**.
 
-Use **C** para trocar de câmera, **M** para marcar um destino e **B** para usar o drone a pé. No drone, **Q/E** controlam a altitude. A ajuda traduzida fica em **?**.
+Use **C** para trocar de câmera, **M** para marcar um destino e **B** para usar o drone a pé. A ajuda traduzida fica em **?**.
+
+### Menus e atalhos
+
+Pressione **I** para abrir a **Mochila** e **O** para abrir **Ações**. Os dois painéis podem ficar abertos juntos à direita enquanto você joga. Para fechar um deles, pressione a mesma tecla ou toque no botão dele outra vez.
+
+Com a Mochila aberta, use **3** para calçar ou guardar os patins e **4** para usar ou guardar o skate. Quando disponível, **5** deixa o skate no chão ou o devolve durante a fuga. Em Ações, as opções acompanham o que o personagem está fazendo. Cada botão mostra a tecla correspondente.
+
+Use **L** para salas, **K** para configurações, **U** para idioma, **T** para tema e **F1** ou **?** para ajuda. Ao abrir uma janela, escolha uma opção com a tecla indicada. Enquanto ela estiver aberta, os atalhos dos painéis ficam suspensos. **Esc** fecha a janela.
+
+### Patins e skate
+
+Abra a **Mochila** ou, a pé, pressione **1** para calçar os patins ou **2** para subir no skate, caso já tenha um. Os patins estão sempre disponíveis. Use **0** para guardar o equipamento.
+
+Com os patins ou o skate em uso, **1** seleciona a velocidade normal e **2** dobra a velocidade. No celular, toque em **1×** ou **2×**. Use **W** para dar impulso, **A/D** para virar, **Shift** para acelerar mais e **S** ou **Espaço** para frear. Com Shift, os patins chegam a 32,4 ou 64,8 km/h e o skate a 43,2 ou 86,4 km/h.
+
+Há um skate no hall de entrada da sua casa. Entre, avance até o skate e pressione **F** para guardá-lo na mochila. Na rua, os pontos roxos indicam skates disponíveis. **Mapa → Skate** traça a rota até o mais próximo. Pegá-lo com **F** já coloca o personagem sobre o skate. Você pode levar um por vez e usar **Mochila → Deixar skate aqui** para largá-lo na rua.
+
+Para roubar um skate, aproxime-se de um skatista sem levar outro skate e pressione **F**. O dono vai correr atrás de você. Afaste-se **100 m** do ponto do roubo para ficar com o skate. O círculo no radar marca o limite da fuga e o ponto vermelho mostra o dono. Se ele alcançar você, se você cair ou se abandonar a fuga, ele recupera o skate.
+
+### Drone
+
+Pressione **B** a pé para decolar. O drone inicia em voo de precisão (**1**, até 36 km/h). Use **2** para voar a até 115 km/h. **W/S** controlam o avanço e o recuo, **A/D** fazem deslocamentos laterais e as setas esquerda e direita mudam a direção. Segure **E** para subir ou **Q** para descer. O painel de voo mostra a altura sobre o terreno e a velocidade horizontal.
+
+Arraste para virar e inclinar a câmera. **C** alterna entre a visão externa e a câmera a bordo. **R**, clique duplo ou o botão central entre **E** e **Q** restauram o ângulo inicial. **H**, **F** ou **B** recolhem o drone.
+
+### Aeródromos e locadoras
+
+O mapa **M** mostra cinco pistas. Use **V** para Mira, **H** para Kiri no noroeste, **J** para Yuki no nordeste, **N** para Vale no sudoeste e **Y** para Duna no sudeste. As quatro pistas fora da cidade têm ruas de acesso pelo circuito regional. Na serra, ganhe altitude antes de se aproximar das montanhas.
+
+**M → B** lista as sete locadoras por distância. Há um balcão azul em cada aeródromo e outros dois em Central, a noroeste e a sudeste. Vá a pé ao balcão e use **F → 1** para alugar um carro por **$500**. Caminhe até o carro azul e use **F** para entrar. Para devolver, escolha qualquer locadora, pare numa vaga azul, aguarde os passageiros saírem e pressione **F**. Use **0** para apenas desembarcar.
+
+### Aluguel de aeronaves
+
+Selecione um aeródromo no mapa e siga o GPS até o escritório junto ao pátio. Pare o carro fora das vagas amarelas e vá a pé até o balcão. Use **F** e escolha **1 · Avião** por **$1.000** ou **2 · Trike duplo** por **$800**. O aluguel termina na vaga de origem. Vá à vaga indicada e pressione **F** para embarcar. Com o piloto parado na vaga, outros jogadores da sala podem usar **G** para embarcar. O avião leva dois passageiros além do piloto. O trike leva um.
+
+- **Decolagem** — mantenha **W** para acelerar e **E** para levantar o nariz. O avião sai do chão a cerca de 80 km/h e o trike a 51 km/h. Solte **E** para nivelar. **C** alterna entre a cabine e a câmera externa.
+- **Voo** — use **A/D** para inclinar as asas e virar, **W/S** para ajustar a potência e **E/Q** para subir e descer. O painel mostra a altura sobre o terreno, a velocidade, a razão de subida ou descida, o rumo e a curva até o destino. Se aparecer **Estol**, solte **E** e acelere para recuperar velocidade.
+- **Piloto automático** — na pista ou em voo, pressione **P** e defina a altura sobre o solo em metros e a velocidade em km/h. Confirme com **Enter** ou **Ativar**. Se ainda estiver na pista, decole com **W + E**. Solte as teclas depois de sair do chão. Use **A/D** para virar e **P** para ajustar os valores. **Espaço**, **W/S** ou **E/Q** devolvem o controle manual em voo. Desligue antes de pousar. O sistema tenta acompanhar o relevo, respeitando a capacidade de subida e o teto de 550 m de altitude. Cabe ao piloto evitar obstáculos e encostas íngremes.
+- **Pouso** — para chegar de frente para as vagas, voe em direção ao pátio. Em Mira e Vale, aproxime-se pelo sul. Em Kiri, venha do oeste. Em Yuki e Duna, venha do leste. Alinhe as asas, reduza até a velocidade de aproximação indicada e use **Q** em toques curtos. Pouse suavemente na pista. Freie com **Espaço** ou **S**. No celular, use o manche à esquerda e os controles de altura e freio à direita.
+- **Escala** — em outro aeródromo, pare na vaga verde **V1** e use **F**. A aeronave fica reservada enquanto você visita a região ou aluga um carro. Retorne à aeronave e pressione **F** para continuar o voo.
+- **Devolução** — após pousar na pista de origem, use **W** em toques curtos e **A/D** para manobrar até a vaga de origem, **A1** para o avião ou **A2** para o trike. Pare e use **F**. Outro voo exige novo aluguel. Colisões e pousos violentos encerram o aluguel e levam todos a bordo ao hospital por cinco segundos, com cobrança de **$1.000** por pessoa.
+
+### Bairros e circulação
+
+| Oeste | Centro | Leste |
+| --- | --- | --- |
+| 1 · Porto | 2 · Sora | 3 · Nori |
+| 4 · Lima | 5 · Central | 6 · Mira |
+| 7 · Delta | 8 · Laguna | 9 · Nova |
+
+Os 42 lotes de jogadores ficam no noroeste de Nova, perto do acesso I-2. Os outros imóveis residenciais compõem o cenário. Porto, Nori, Delta e Nova têm casas menores, trailers, blocos de apartamentos e ruas internas irregulares. Lima e Mira têm casas de dois ou três andares. Em Sora e Laguna, as casas têm jardins maiores e algumas têm piscina. O comércio e os edifícios altos ficam em Central. Nas duas margens do rio há praças e calçadões ao longo de Sora, Central e Laguna.
+
+Dirija pela esquerda. Há três faixas por sentido na avenida que atravessa a cidade de leste a oeste, no retângulo de avenidas a 1.200 m do centro e nas duas avenidas norte–sul a 600 m do centro. O GPS mostra o nome do bairro atual.
 
 ### Casas
 
-Em **Mapa → Minha casa**, o destino a pé é a varanda. De veículo, o destino continua sendo a garagem. As 42 casas desse modelo têm a porta da frente aberta. Atravesse a entrada a pé ou use **F** na varanda. Para sair, faça o caminho de volta ou use **F** junto à porta.
+Em **Mapa → Minha casa**, o destino a pé é a entrada da casa. De veículo, o destino continua sendo a garagem. As portas começam fechadas. Aproxime-se e pressione **F** para abrir ou fechar. No celular, toque na ação indicada. Atravesse a pé e deixe a passagem livre para fechar a porta.
 
-Ao entrar, vire à esquerda para a sala e a cozinha. O banheiro fica nos fundos, à direita. A escada central dá acesso ao corredor dos dois quartos. A câmera em primeira pessoa pode ser ativada com **C**. Visitar uma casa não transfere a propriedade nem dá acesso aos carros guardados por outro jogador.
+Ao entrar, vire à esquerda para a sala e a cozinha. O banheiro fica nos fundos, à direita. A escada central dá acesso ao corredor dos dois quartos. Cada quarto tem uma porta de vidro de correr para a varanda da frente. Você pode atravessar a varanda e entrar no outro quarto. A câmera em primeira pessoa pode ser ativada com **C**. Visitar uma casa não transfere a propriedade nem dá acesso aos carros guardados por outro jogador.
 
 ### Recarregar a sala
 
@@ -32,6 +85,34 @@ Perto de um carro parado, pressione **G** ou toque em **Entrar de carona**. Há 
 
 Use **C** para ver o interior e arraste para olhar em volta. Com o carro em movimento, **F** pede uma parada. O NPC freia automaticamente e o motorista humano recebe um aviso. Com o carro parado em uma rua, **F** permite descer.
 
+### Caminhões
+
+Abra **Mapa → Localizar carro** (**M**, depois **C**) para encontrar um caminhão-baú fechado ou um caminhão-plataforma. Em Nova, perto da casa inicial, há um carro vermelho alinhado atrás de uma plataforma amarela, do outro lado da avenida.
+
+1. Entre no carro com **F**. Pare logo atrás da plataforma vazia e estacionada, no mesmo sentido, com menos de 5 m entre os veículos.
+2. Pressione **G** ou toque em **Subir na plataforma**. A rampa se estende, o carro sobe e você assume o caminhão. Cabe um carro por vez.
+3. Para descarregar, pare em uma rua com espaço livre atrás. Use **G** ou **Descer o carro** para voltar ao volante do carro. **F** continua disponível para sair do caminhão sem descarregar.
+
+### Trabalho de caminhoneiro
+
+Abra **M** e escolha **E · Transportadora**. Vá à entrada da **Nova Cargo**, em Nova, a pé e pressione **F** para escolher o serviço. A empresa fornece o caminhão.
+
+- **1 · Caminhão-baú** — siga o GPS até o bairro indicado. Pare no marcador e use **F** para entregar a carga e receber **$800**.
+- **2 · Plataforma** — pare no marcador à frente do carro quebrado e use **F** para guinchá-lo. Aguarde a rampa recolher. O GPS passa a indicar a oficina **Mira Auto**, em Mira, também disponível em **M → W**. Pare ali e use **F** para entregar o carro e receber **$1.200**.
+
+O próximo serviço aparece automaticamente. Você pode sair e voltar ao caminhão da empresa. Para encerrar, pare o veículo, abra **O · Ações** e escolha **8**. O trabalho em andamento fica sem pagamento e você mantém o valor das entregas anteriores.
+
+### Ônibus
+
+As linhas circulares **101 a 104** ligam os oito bairros a Central. Para achar a parada mais próxima, abra **Mapa → Parada de ônibus**. Em Nova, a linha **101** para na calçada perto da casa inicial. Cada placa indica a linha pela cor e pelo número.
+
+Perto de um ônibus, pressione **F** e escolha uma opção pelo teclado ou pelo toque.
+
+- **1 · Entrar como passageiro**. O ônibus segue a rota e o GPS indica a próxima parada. Com um NPC ao volante, pressione **F** em movimento para descer na próxima parada. Pressione de novo para cancelar o pedido. Com o ônibus parado, **F** desembarca na hora.
+- **2 · Roubar o ônibus e trabalhar como motorista**. O roubo alerta a polícia. Siga o GPS, freie na parada indicada e pressione **F** para receber **$200** e ver a próxima. Para encerrar o trabalho, saia do ônibus.
+
+Use **C** para ver o interior. Fora do menu, **1** e **2** continuam selecionando as marchas ao dirigir e as velocidades ao andar de skate ou patins.
+
 ### Perseguição policial
 
 A polícia chega ao local da ocorrência após 10 segundos de simulação. O radar destaca as viaturas em vermelho e azul. O painel mostra a contagem regressiva e depois a distância até a viatura mais próxima. A perseguição acompanha o jogador a pé e ao trocar de veículo.
@@ -45,7 +126,7 @@ Cada chamado mantém seu próprio horário e local. As viaturas se somam até o 
 
 A pé ou em um veículo, se o procurado ficar abaixo de 7,2 km/h a até 7 m de uma das viaturas que o perseguem, o painel mostra **Prisão em 2 s**. A contagem reinicia se ele acelerar ou sair do alcance. Uma parede ou um desnível entre a rua e a via elevada impede a prisão. A presença de mais viaturas não encurta o prazo.
 
-Ao ser preso, o jogador volta para casa, a missão em andamento é cancelada e a perseguição termina. A multa é de até $150, limitada ao saldo disponível, como ao usar a ação de voltar para casa durante uma perseguição. Um passageiro sem ocorrência não recebe multa.
+Ao ser preso, o jogador é levado à delegacia no bairro Central. Ele sai pela porta e caminha automaticamente até a calçada. A missão em andamento é cancelada e a perseguição termina. A multa é de até $150, limitada ao saldo disponível, como ao usar a ação de voltar para casa durante uma perseguição. Um passageiro sem ocorrência não recebe multa.
 
 Como regra de jogo, um atropelamento por carro ou moto de um jogador a partir de 60 km/h no impacto é fatal. O personagem atingido fica caído por cinco segundos. Jogadores reaparecem em casa. No caso de um pedestre, outra pessoa entra na rota 30 segundos após o acidente.
 
@@ -55,9 +136,11 @@ No mapa, escolha **Concessionária** para visitar a Aura Auto. Das 8h às 20h, e
 
 Das 20h até antes das 8h, a Aura Auto fica sem atendente. Aproxime-se do carro desejado dentro da loja e pressione **F** quando aparecer **Roubar veículo**. Você assume a direção ali mesmo. Saia pela porta central. Uma viatura chega em dez segundos e a distância de fuga é de 500 m. Ao abrir, a loja repõe as vagas desocupadas. Cada carro está disponível apenas uma vez por noite para toda a sala.
 
-O **Motors** fica a oeste da loja. Com o carro parado, escolha **Ações → Vender este veículo**. Aceite a oferta e leve o mesmo veículo ao retângulo amarelo no pátio. Se chegar sem oferta, pressione **F** ao volante dentro da marcação para consultar o preço. Quando o botão mostrar **Concluir venda** e o valor, pressione **F** ou toque nele. A entrega também funciona a pé dentro do pátio se o carro da oferta continuar estacionado no retângulo e sem outro motorista. A **Loja de armas** é um cenário visitável, sem itens à venda.
+Há um ferro-velho Motors em cada um dos bairros Porto, Nori, Delta e Nova. **Mapa → Ferro-velho** indica o mais próximo. Para escolher outro, selecione o quadrado dourado do pátio no mapa. Com o carro parado, escolha **Ações → Vender este veículo**. Aceite a oferta e leve o mesmo veículo ao retângulo amarelo em qualquer um dos quatro pátios. Se chegar sem oferta, pressione **F** ao volante dentro da marcação para consultar o preço. Quando o botão mostrar **Concluir venda** e o valor, pressione **F** ou toque nele. A entrega também funciona a pé dentro do pátio se o carro da oferta continuar estacionado no retângulo e sem outro motorista. A **Loja de armas** é um cenário visitável, sem itens à venda.
 
-Na outra margem, a **Rua dos bares** reúne Sol, Luna e Onda. Entre a pé pela porta iluminada entre os balcões ou pressione **F** no terraço. Lá dentro, use **F** para abrir o menu e escolher **Fazer um brinde** ou **Sair do bar**. Também dá para sair pela porta. No celular, toque no botão de ação.
+Na outra margem, a **Rua dos bares** reúne **TSUBOHASHI**, **TORIKIZOKU** e **HYDRATATION DEPARTMENT**. Entre a pé pela porta iluminada entre os balcões ou pressione **F** no terraço. Lá dentro, pressione **F** para abrir o cardápio. No celular, toque no botão de ação.
+
+Os três bares vendem **1 · Cerveja** por $8, **2 · Batatas fritas** por $6 e **3 · Frango frito** por $12. O valor sai do saldo na hora. Use **4** para fazer um brinde grátis ou **5** para sair do bar. Também dá para sair pela porta.
 
 Nas salas, a placa usa o apelido de quem está ao volante e volta ao número original quando o motorista sai. Os carros recebem um terço do dano anterior por impacto. A resistência das motos e bicicletas permanece igual.
 
@@ -69,9 +152,24 @@ Para trabalhar com entregas, selecione **Maré** no mapa. Abra a porta listrada 
 
 ## Via Expressa
 
-Pressione M ou clique no minimapa. Escolha uma das quatro entradas pela lista ou pelo símbolo no mapa. A lista mostra a distância em linha reta. O anel I é verde e o II é azul. Ambos têm um acesso a oeste e outro a leste do rio, na avenida central.
+O minimapa gira com o personagem, o veículo ou o drone. A seta aponta sempre para cima. Pressione **M** ou clique no minimapa para abrir o mapa completo com o norte no topo. Arraste para explorar e ajuste o zoom pela barra vertical, pelos botões **+** e **−** ou pela roda do mouse. A área visível varia de 10 km a 250 m de largura. Em **Localizar carro**, escolha um modelo para marcar o exemplar estacionado disponível mais próximo. Ao dirigir um elétrico com piloto automático, o painel mostra os controles de navegação.
 
-Da casa inicial, siga pela avenida cerca de 360 m para oeste até a entrada I Oeste. A primeira placa avisa a 100 m. Na bifurcação, vire à direita para subir ao norte ou à esquerda para subir ao sul. A rota dourada aponta para a entrada e volta ao objetivo da missão ao entrar na rampa. No elevado, procure as placas de saída para a Av. Central.
+Ative **Satélite** para ver o relevo, o rio, as ruas, as árvores e os telhados no mapa e no GPS. A camada é gerada com os dados do cenário. O navegador guarda a escolha da camada e o último nível de zoom do mapa completo.
+
+Clique ou toque no mapa para ver a rota pontilhada. O ícone amarelo no topo mostra as coordenadas do destino. Clique em outro ponto para ajustar a prévia, em **Marcar** para confirmar e fechar, ou em **×** para manter o destino anterior. Arrastar move o mapa sem marcar. Os atalhos laterais continuam selecionando o destino diretamente.
+
+No topo, a posição do jogador aparece em metros, com o centro do mundo em **0 / 0**. A primeira coordenada cresce para leste e a segunda para sul. O visor arredonda a cada 3 m. Use **?** para consultar a legenda. Em **Registrar local atual**, dê um nome à posição e salve. **Locais salvos** marca a posição original no GPS, com a altura da pista. Os locais ficam neste navegador, disponíveis no modo solo e nas salas, e entram no backup.
+
+Reduza o zoom para ver as quatro expressas regionais em lilás. **NW** (noroeste), **NE** (nordeste), **SW** (sudoeste) e **SE** (sudeste) ligam a Via Expressa II ao circuito regional. Há bifurcações nos dois extremos e placas de aproximação. Selecionar o símbolo lilás ou o nome no seletor de acessos marca o meio da ligação como destino.
+
+Escolha uma entrada ou saída pelo símbolo no mapa ou pela lista, ordenada pela distância em linha reta. Os códigos seguem o sentido horário, começando a leste.
+
+| Anel | Acessos |
+| --- | --- |
+| I · Verde | I-1 Leste · Alto, I-2 Mirante, I-3 Oeste · Maré, I-4 Pomares |
+| II · Azul | II-1 Leste · Colinas, II-2 Jardins, II-3 Porto, II-4 Oeste · Vale, II-5 Serra Norte, II-6 Dunas |
+
+Os dez acessos têm rampas para os dois sentidos. Na cidade, a rota dourada leva à entrada. No próprio anel, selecione o acesso para seguir até a saída no sentido de circulação. O objetivo anterior volta ao entrar na rampa. A entrada I-2 fica a cerca de 240 m da casa inicial.
 
 Os anéis I e II têm cerca de 4,8 e 10,8 km. As ligações entre eles passam em alturas diferentes sobre o rio. A via regional tem cerca de 27,3 km e mantém os quatro pontos de controle da corrida. As setas pretas em fundo amarelo indicam o sentido da curva. Se um carro estava em um trecho de elevado que mudou de lugar, ele volta ao mesmo circuito na nova pista.
 
@@ -83,7 +181,7 @@ Na visão de 10 km, a pista regional de 30 m tem a mesma altura nas duas bordas 
 
 Dentro do carro, C alterna entre a câmera externa e o banco do motorista à direita. Arraste para olhar em volta. A direção do olhar fica mantida quando você solta o mouse. Use R ou clique duas vezes para voltar a olhar a estrada. O velocímetro e o conta-giros têm ponteiros físicos. O painel indica D1, D2 ou R. O conta-giros e o som do motor acompanham a velocidade e a marcha selecionada. Os três retrovisores usam recortes de uma câmera traseira compartilhada, atualizada em frequência reduzida quando Reflexos está ligado.
 
-Use **1** para a marcha lenta e **2** para a rápida. Em **Ações**, os botões mostram os limites do carro atual. A primeira marcha dá mais força na arrancada. Ao reduzir acima do limite, o carro desacelera gradualmente até alcançá-lo. A ré continua no comando de recuo.
+Use **1** para a marcha lenta e **2** para a rápida. Em **Ações**, os botões mostram os limites do carro atual. A primeira marcha dá mais força na arrancada. Ao reduzir acima do limite, o carro desacelera gradualmente até alcançá-lo. Nos carros e nas motos, **S** ou **↓** freiam até parar, inclusive nas curvas. Continue segurando **S** ou **↓** para dar ré. Também é possível usar **X** ou o botão **R** na tela de toque.
 
 | Carro | 1 · Lenta | 2 · Rápida |
 | --- | ---: | ---: |
@@ -105,9 +203,11 @@ No modo normal, o piloto freia nos sinais, acompanha o trânsito e reduz a veloc
 
 ### Manobras
 
-Na **moto**, segure **W** ou **↑** para empinar. A roda dianteira permanece levantada enquanto você acelera. Solte o acelerador para baixá-la. Ao frear em movimento com **Espaço**, **S** ou **↓**, a roda traseira levanta e volta ao chão quando a velocidade diminui. O piloto acompanha a inclinação nas curvas. Para passar entre veículos, o jogo considera a orientação e as dimensões de cada um.
+Na **moto**, a marcha **1** limita a velocidade a 80 km/h e mantém as duas rodas no chão na arrancada. Para empinar, selecione **2** com a moto parada e segure **W** ou **↑**. A roda dianteira baixa quando você solta o acelerador. Trocar de marcha ou voltar a acelerar em movimento não inicia outra empinada.
 
-Para fazer um **drift**, mantenha **Q** ou **E** pressionado em movimento. No celular, use **↶** e **↷**. Solte para recuperar a aderência ou vire no sentido contrário para corrigir. Para um **cavalo de pau**, chegue a pelo menos 36 km/h, vire com **A/D** ou as setas e pressione **Espaço** ou **S**. Perto de 70 km/h, comece com uma manobra de cerca de um segundo. O giro varia com o carro, o tempo de frenagem e a chuva.
+A roda traseira só levanta se você começar a frear a **120 km/h ou mais** e segurar **Espaço**, **S** ou **↓** por **mais de um segundo** sem interrupção. Ela volta ao chão ao soltar o freio ou quando a moto perde velocidade. O piloto acompanha a inclinação nas curvas. Para passar entre veículos, o jogo considera a orientação e as dimensões de cada um.
+
+Para fazer **drift com o freio de mão**, vire com **A/D** ou as setas e pressione **Espaço** a partir de 36 km/h. Solte para recuperar a aderência ou vire no sentido contrário para corrigir. **Q/E** e os botões **↶/↷** continuam disponíveis para drifts direcionais.
 
 O meio-fio tem 7 cm. Cada roda sobe separadamente e a suspensão absorve o desnível. Na Via Expressa, a grade desvia o carro para o centro da mesma pista. A força da batida depende da velocidade perpendicular à grade. O motorista pode retomar a direção assim que se afasta da lateral. O jogo também reposiciona os carros de partidas antigas que ficaram sobre a grade.
 
@@ -115,7 +215,7 @@ O jogo começa em qualidade automática. A engrenagem oferece os perfis Baixa, E
 
 Nos prédios urbanos, a altura da primeira fileira de janelas leva em conta o ponto mais alto do lote. As entradas com marquise e os canteiros são decorativos. O gramado combina texturas de grama e terra em todos os perfis. Na qualidade Equilibrada, as folhas em 3D aparecem até 19 m da câmera. Em Alta e Ultra, o alcance é de 27 m. A qualidade Baixa usa apenas as texturas do solo.
 
-Os 42 lotes residenciais deixam espaço livre para as calçadas e as saídas das garagens. A varanda e a iluminação das casas são decorativas. O acesso às compras e ao estacionamento continua na garagem. Ao carregar uma partida anterior, os veículos guardados acompanham a mudança de lote se a nova vaga estiver livre.
+Os 42 lotes residenciais deixam espaço livre para as calçadas e as saídas das garagens. O acesso às compras e ao estacionamento continua na garagem. Ao carregar uma partida anterior, os veículos guardados acompanham a mudança de lote se a nova vaga estiver livre.
 
 Os carros circulam em dois sentidos na avenida central, com um circuito ao norte e outro ao sul. Reduzem a velocidade nas curvas. Os pedidos do restaurante usam uma fila na mesma faixa para deixar espaço para o trânsito no sentido oposto. Há pedestres na orla e no comércio da outra margem. A renderização interpola o movimento do jogador, do veículo e do drone entre passos da simulação.
 
@@ -125,11 +225,13 @@ Nas salas, o navegador usa o mesmo relógio para desenhar o carro local e os dem
 
 Os carros de NPCs freiam para pedestres. A frenagem é mais longa na chuva. Em um impacto não fatal a partir de 1,6 m/s, o pedestre cai e se levanta sozinho em 2,4 segundos. Durante esse tempo ele ocupa espaço no chão. As colisões consideram a altura da via, os ocupantes de cada veículo e a posição dos pedestres. A simulação usa volumes simples e a animação da queda é articulada.
 
-Árvores, postes e cercas usam as mesmas posições na cena e na simulação. Um toque abaixo de 6 m/s (21,6 km/h) para o carro sem danificá-lo. Acima disso, o impacto pode deformar a frente ou a traseira. O conserto restaura a carroceria. Postes cedem a partir de 12 m/s (43,2 km/h). Para derrubar um painel de cerca, a velocidade perpendicular à cerca precisa atingir 8 m/s (28,8 km/h). Os troncos e pórticos estruturais permanecem de pé. Os trechos derrubados ficam registrados no mundo. Um carro pode cair no rio pela margem ou ao romper a grade de uma ponte urbana. O reboque leva o carro e os ocupantes até uma margem livre após cerca de três segundos. A queda acrescenta 15 pontos percentuais de dano, além da batida.
+Árvores, postes e cercas usam as mesmas posições na cena e na simulação. Ao raspar em outro veículo, numa parede, cerca ou poste, o carro ou a moto ricocheteia conforme a velocidade e o ângulo de contato. A velocidade perpendicular ao obstáculo determina a força da batida. Abaixo de 6 m/s (21,6 km/h), o toque não causa danos. Acima disso, o impacto pode deformar a frente ou a traseira. O conserto restaura a carroceria. Postes cedem a partir de 12 m/s (43,2 km/h). Para derrubar um painel de cerca, a velocidade perpendicular à cerca precisa atingir 8 m/s (28,8 km/h). Os troncos e pórticos estruturais permanecem de pé. Os trechos derrubados ficam registrados no mundo. Um carro pode cair no rio pela margem ou ao romper a grade de uma ponte urbana. O reboque leva o carro e os ocupantes até uma margem livre após cerca de três segundos. A queda acrescenta 15 pontos percentuais de dano, além da batida.
+
+Se o carro bater **acima de 200 km/h** num ângulo de pelo menos 30° em relação à superfície, ele capota e fica destruído. Após cinco segundos, os ocupantes acordam na entrada do hospital em Central. A internação custa **$1.000 por pessoa**. Se faltar dinheiro, o saldo fica negativo e os próximos pagamentos reduzem a dívida automaticamente.
 
 Os cruzamentos urbanos têm esquinas curvas, piso tátil e faixas de pedestres. Há 28 cruzamentos com semáforos. Os carros de trânsito usam os mesmos três ciclos das luzes para frear e retomar o percurso. As placas de velocidade são indicativas. As ruas sobem e descem entre quarteirões, com patamares junto a cruzamentos e garagens. A calçada passa por trás das 12 vagas das lojas. Na subida, o túnel tem calçadas internas e termina antes da rua transversal.
 
-As avenidas sob os anéis I e II têm canteiros de 3,6 m de largura e aberturas nos cruzamentos. A placa azul indica por onde passar. As bases bloqueiam carros e pedestres no chão. Os veículos no elevado passam por cima sem colisão. Ao restaurar um jogo anterior, o simulador procura uma posição livre próxima se um veículo estiver dentro de uma nova base.
+As avenidas sob os anéis I e II têm canteiros de 3,6 m de largura e aberturas nos cruzamentos. A placa azul indica por onde passar. Carros e motos podem subir nos canteiros de 25 cm e atravessá-los entre os pilares. As bases dos pilares continuam sólidas. Os veículos no elevado passam por cima sem colisão. Ao restaurar um jogo anterior, o simulador procura uma posição livre próxima se um veículo estiver dentro de uma nova base.
 
 O céu, o sol e a luz ambiente acompanham a hora e as nuvens. À noite, os postes próximos iluminam veículos, pessoas e fachadas. Em aparelhos com suporte a HDR no WebGL 2, a opção **Brilho das luzes** controla o halo de faróis, vitrines e janelas independentemente de **Reflexos**.
 
@@ -141,7 +243,7 @@ As formas de pessoas e veículos usam a base procedural do Mercer Street. A din�
 
 O progresso solo fica no IndexedDB HydratationCityDB e as preferências em vc.hydratationCity.prefs.v1. O utilitário de backup inclui ambos. Cada origem, inclusive cada porta, tem dados próprios. A chave do multiplayer fica em HydratationCityIdentityDB e tem exportação criptografada separada em Salas. Importar troca a chave atual. Guarde antes uma cópia e a senha.
 
-O mundo mede 10 × 10 km. A malha central ocupa 3,2 × 3,2 km. O detalhe concentra-se na avenida inicial, no restaurante e na orla. Há 1.311 volumes de edifícios e casas. Uma amostragem de 10 m encontrou cerca de 96,6 km² de solo sem bloqueio estático para pedestres, incluindo grandes áreas rurais esparsas. A medição exclui a água fora das pontes e testa colisões com raio de 32 cm. Ela não garante conectividade nem mede a área de interiores.
+O mundo mede 10 × 10 km. A malha central ocupa 3,2 × 3,2 km. O detalhe concentra-se na avenida inicial, no restaurante e na orla. Há 1.288 volumes de edifícios e casas. Uma amostragem de 10 m encontrou cerca de 96,6 km² de solo sem bloqueio estático para pedestres, incluindo grandes áreas rurais esparsas. A medição exclui a água fora das pontes e testa colisões com raio de 32 cm. Ela não garante conectividade nem mede a área de interiores.
 
 A simulação de trânsito, as missões secundárias, os imóveis, o sistema de procurado e o interior dos veículos são iniciais. Algumas peças de mobiliário são visuais. Só o restaurante possui o interior interativo do percurso. O streaming por célula cobre parte dos objetos, enquanto a geometria principal é carregada na abertura.
 
@@ -150,6 +252,9 @@ A simulação de trânsito, as missões secundárias, os imóveis, o sistema de 
 Com Node, Playwright e o canal Chrome disponíveis, use os comandos abaixo. Os testes de navegador usam perfis descartáveis. O teste de LAN requer o serviço externo em 8787.
 
 ```sh
+node scripts/tests/hydratation-city/drone.mjs
+node scripts/tests/hydratation-city/drone-ui.mjs
+node scripts/tests/hydratation-city/districts.mjs
 node scripts/tests/hydratation-city/houses.mjs
 node scripts/tests/hydratation-city/city-life-ui.mjs
 node scripts/tests/hydratation-city/standalone.mjs
@@ -157,6 +262,8 @@ node scripts/tests/hydratation-city/core.mjs
 node scripts/tests/hydratation-city/contacts.mjs
 node scripts/tests/hydratation-city/passenger.mjs
 node scripts/tests/hydratation-city/impacts.mjs
+node scripts/tests/hydratation-city/hospital.mjs
+node scripts/tests/hydratation-city/crash-ui.mjs
 node scripts/tests/hydratation-city/river.mjs
 node scripts/tests/hydratation-city/dealer.mjs
 node scripts/tests/hydratation-city/handling.mjs
@@ -166,6 +273,7 @@ node scripts/tests/hydratation-city/police.mjs
 node scripts/tests/hydratation-city/roads.mjs
 node scripts/tests/hydratation-city/relief.mjs
 node scripts/tests/hydratation-city/access-map.mjs
+node scripts/tests/hydratation-city/regional.mjs
 node scripts/tests/hydratation-city/medians.mjs
 node scripts/tests/hydratation-city/free-roam.mjs
 node scripts/tests/hydratation-city/passenger-ui.mjs
@@ -177,4 +285,4 @@ W=1600 H=943 node scripts/tests/hydratation-city/scenes.cjs
 node scripts/tests/hydratation-city/lan.mjs
 ```
 
-VC_URL muda a base HTTP do site. HC_SERVER muda o endereço do servidor de salas. HC_SHOTS define a pasta de capturas. O teste scenes verifica a posição da câmera e da cabine em quatro carrocerias e faz capturas sem interface no Ultra. Para comparar a visão interna, passe os nomes cockpit, sport, suv, taxi, passenger, window, rear, night, instruments e low. O último usa a qualidade Baixa. O teste browser faz a entrega por teclado com a interface normal. O ensaio de 14/12/2026 cobriu seis voltas e 24 travessias de conexões na simulação. Houve testes em Chrome com toque emulado e com clientes de rede no mesmo host. Ainda falta medir em aparelhos móveis e computadores menos potentes.
+VC_URL muda a base HTTP do site. HC_SERVER muda o endereço do servidor de salas. HC_SHOTS define a pasta de capturas. O teste scenes verifica a posição da câmera e da cabine em quatro carrocerias e faz capturas sem interface no Ultra. Para comparar a visão interna, passe os nomes cockpit, sport, suv, taxi, passenger, window, rear, night, instruments e low. O último usa a qualidade Baixa. O teste browser faz a entrega por teclado com a interface normal. O teste de vias cobre seis voltas, 48 travessias, 20 subidas e 20 descidas na simulação. Houve testes em Chrome com toque emulado e com clientes de rede no mesmo host. Ainda falta medir em aparelhos móveis e computadores menos potentes.

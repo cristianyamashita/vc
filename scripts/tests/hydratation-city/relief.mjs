@@ -29,7 +29,7 @@ for (const { x, z, group } of junctions) {
     const w = world();
     // Run a straight approach in each direction without a bend before the light.
     w.tick = (396 - group * 210 + 630) % 630;
-    const car = vehicle('driver', 'car', x - dir * 52, z + dir * 3, dir === 1 ? 0 : Math.PI);
+    const car = vehicle('driver', 'car', x - dir * 52, z - dir * 2.6, dir === 1 ? 0 : Math.PI);
     car.ai = true;
     car.v = 12;
     car.next = dir === 1 ? 1 : 3;

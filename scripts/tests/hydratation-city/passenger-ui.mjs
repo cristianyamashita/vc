@@ -15,8 +15,8 @@ try {
       p = join(w, 'local', 'Sol');
     // Start at the first red light, next to the passenger door.
     w.tick = 397;
-    w.cars = [Object.assign(vehicle('cab6', 'taxi', -218.23, 3), { ai: true })];
-    Object.assign(p, pose(-218.23, 0.6));
+    w.cars = [Object.assign(vehicle('cab6', 'taxi', -221.6, -1.7), { ai: true })];
+    Object.assign(p, pose(-221.6, -4.1));
     await new Promise((resolve, reject) => {
       const db = indexedDB.open('HydratationCityDB', 1);
       db.onupgradeneeded = () => db.result.createObjectStore('saves', { keyPath: 'id' });

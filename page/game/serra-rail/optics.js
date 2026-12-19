@@ -184,8 +184,7 @@
       gl_FragColor.rgb+=(seed-.5)*.009*strength;
     }
   `;
-  function optics(renderer, scene) {
-    const panorama = workshop();
+  function optics(renderer, scene, panorama = workshop()) {
     scene.background = panorama;
     scene.backgroundBlurriness = 0.145;
     scene.backgroundIntensity = 0.94;

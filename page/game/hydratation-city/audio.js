@@ -1,4 +1,6 @@
+import { aboard } from './aviation.js';
 import { instruments, isTesla } from './drivetrain.js';
+import { equipment } from './skating.js';
 
 // Local engine harmonics, footsteps and filtered wind. Only unlock on input.
 export function sound() {
@@ -89,7 +91,9 @@ export function sound() {
       crunch.start(t);
       crunch.stop(t + 0.6);
     }
-    if (c && c.type !== 'bike') {
+    const craft = aboard(w, p);
+    if (craft) motor.frequency.setTargetAtTime((craft.type === 'plane' ? 43 : 68) + v * 1.65, t, 0.12);
+    else if (c && c.type !== 'bike') {
       const hz = isTesla(c)
         ? 155 + v * 9
         : c.type === 'moto'
@@ -98,13 +102,25 @@ export function sound() {
       motor.frequency.setTargetAtTime(hz, t, 0.07);
     }
     engine.gain.setTargetAtTime(
-      isTesla(c) ? Math.min(0.057, v * 0.006) : c && c.type !== 'bike' ? 0.24 + v * 0.002 : 0,
+      craft
+        ? 0.2 + v * 0.003
+        : isTesla(c)
+          ? Math.min(0.057, v * 0.006)
+          : c && c.type !== 'bike'
+            ? 0.24 + v * 0.002
+            : 0,
       t,
       0.05,
     );
-    skid.gain.setTargetAtTime(Math.abs(c?.slip || 0) * Math.min(1, v / 8) * 1.7, t, 0.04);
+    const gear = equipment(w, p);
+    const wheelNoise = gear === 'skate' ? 0.21 : 0.13;
+    skid.gain.setTargetAtTime(
+      (gear ? wheelNoise : Math.abs(c?.slip || 0) * 1.7) * Math.min(1, v / 8),
+      t,
+      0.04,
+    );
     wind.gain.setTargetAtTime(0.035 + v * 0.009 + w.rain * 0.6, t, 0.15);
-    if (!c && v > 0.5 && t - last > (v > 3 ? 0.25 : 0.42)) {
+    if (!craft && !c && !gear && v > 0.5 && t - last > (v > 3 ? 0.25 : 0.42)) {
       last = t;
       let osc = ctx.createOscillator(),
         g = ctx.createGain();

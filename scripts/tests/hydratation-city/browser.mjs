@@ -7,7 +7,7 @@ let p = await browser.newPage({ viewport: { width: 960, height: 640 } }),
   errors = [];
 p.on('pageerror', (e) => errors.push(e.message));
 p.on('console', (m) => {
-  if (m.type() === 'error') errors.push(m.text());
+  if (m.type() === 'error') errors.push(m.text() + ' ' + m.location().url);
 });
 const snap = async (name) => {
   if (process.env.HC_SHOTS) await p.screenshot({ path: process.env.HC_SHOTS + '/' + name + '.png' });
@@ -30,6 +30,31 @@ async function approach(code, metres) {
   await p.keyboard.up(code);
 }
 try {
+  // Start this walking test on the same sidewalk as Maré. The new
+  // residential spawn is covered separately by free-roam.mjs.
+  await p.route('**/test-setup.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><link rel="icon" href="data:,">',
+    }),
+  );
+  await p.goto(base + '/game/hydratation-city/test-setup.html');
+  await p.evaluate(async () => {
+    const { world, join, pose } = await import('./core.js');
+    const w = world(),
+      player = join(w, 'local', 'Sol');
+    Object.assign(player, pose(-172, -16.5));
+    await new Promise((resolve, reject) => {
+      const db = indexedDB.open('HydratationCityDB', 1);
+      db.onupgradeneeded = () => db.result.createObjectStore('saves', { keyPath: 'id' });
+      db.onerror = reject;
+      db.onsuccess = () => {
+        const tx = db.result.transaction('saves', 'readwrite');
+        tx.objectStore('saves').put({ id: 'solo', world: w });
+        tx.oncomplete = resolve;
+      };
+    });
+  });
   await p.goto(base + '/game/hydratation-city/');
   await until('#fps', 'FPS');
   await snap('start');
@@ -77,9 +102,11 @@ try {
   await key('2');
   await until('#speed', 'D2');
   await p.click('#menu');
-  await until('#content button[aria-pressed="true"]', 'High gear');
+  await until('#action-options button[aria-pressed="true"]', 'High gear');
   await p.getByRole('button', { name: /Low gear/ }).click();
   await until('#speed', 'D1');
+  assert(await p.locator('#action-options').isVisible());
+  await p.click('#menu');
   await snap('car');
   await key('c');
   await p.waitForSelector('main.driving');

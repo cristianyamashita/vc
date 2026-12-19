@@ -1,6 +1,6 @@
 import { approach } from './roadside.js';
 import * as T from 'three';
-import { random, PI, TAU, height, street } from './world.js';
+import { random, PI, TAU, height, street, hospital, policeStation } from './world.js';
 
 // Repeat in metres in instance space so a tall tower doesn't stretch the
 // same eight rows of windows as a low-rise building.
@@ -454,6 +454,32 @@ export function district({ add, canvas, cube, cylinder, spray }) {
       }
     }
     if (!retail) return;
+    if (x === policeStation.x && z < 0) {
+      const navy = 0x153357;
+      add(lobby, x, y + 2.1, f + 0.12, w, 4.2, 0.32);
+      entrance(b);
+      add(navy, x, y + 3.7, f + 1.08, 10.8, 1.07, 2.28);
+      add(0xe0ad57, x, y + 3.19, f + 2.23, 10.8, 0.055, 0.04);
+      for (const side of [-1, 1]) {
+        add(porchLight, x + side * 1.42, y + 3.15, f + 1.51, 1.9, 0.05, 0.22);
+        for (const dx of [3.2, 5.2, 8, 10.8, 13.6])
+          add(concrete, x + side * dx, y + 2.1, f + 0.35, 0.34, 4.2, 0.3);
+        add(navy, x + side * 9.46, y + 1.28, f + 0.31, 13, 0.36, 0.05);
+      }
+      return;
+    }
+    if (x === hospital.x && z < 0) {
+      // Replace the shops with a glazed lobby and a lit ambulance canopy.
+      add(lobby, x, y + 2.1, f + 0.12, w, 4.2, 0.32);
+      entrance(b);
+      add(0x0d5358, x, y + 3.68, f + 1.06, 10, 0.97, 2.25);
+      for (const side of [-1, 1]) {
+        const u = x + side * 3.83;
+        add(porchLight, u, y + 3.68, f + 2.2, 0.62, 0.2, 0.04);
+        add(porchLight, u, y + 3.68, f + 2.2, 0.2, 0.62, 0.04);
+      }
+      return;
+    }
     const n = Math.max(1, Math.round(w / 9)),
       width = w / n;
     for (let i = 0; i < n; i++) {

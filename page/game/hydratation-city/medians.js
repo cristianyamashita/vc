@@ -9,7 +9,7 @@ export function underpasses({ add, canvas, concrete, cylinder, cube, spray, foli
   const disk = new T.CircleGeometry(0.5, 48);
   const paint = new T.MeshStandardMaterial({ color: 0xffbe39, emissive: 0x593304 });
   const amber = new T.MeshBasicMaterial({ color: 0xffbd26 });
-  const keepRight = new T.MeshBasicMaterial({
+  const keepLeft = new T.MeshBasicMaterial({
     map: canvas(256, 256, (ctx) => {
       ctx.fillStyle = '#f8fcff';
       ctx.fillRect(0, 0, 256, 256);
@@ -18,7 +18,7 @@ export function underpasses({ add, canvas, concrete, cylinder, cube, spray, foli
       ctx.arc(128, 128, 116, 0, 2 * PI);
       ctx.fill();
       ctx.translate(128, 128);
-      ctx.rotate(-PI / 4);
+      ctx.rotate(PI / 4);
       ctx.fillStyle = 'white';
       ctx.beginPath();
       ctx.moveTo(-20, -87);
@@ -133,7 +133,7 @@ export function underpasses({ add, canvas, concrete, cylinder, cube, spray, foli
       const yaw = angle + (s * PI) / 2;
       const face = at(u + s * 0.065);
       add(0x555b5d, x, y + 1.82, z, 0.96, 0.96, 0.085, disk, yaw + PI);
-      add(keepRight, face.x, y + 1.82, face.z, 0.96, 0.96, 1, disk, yaw);
+      add(keepLeft, face.x, y + 1.82, face.z, 0.96, 0.96, 1, disk, yaw);
       add(hazard, x, y + 0.814, z, 0.52, 0.89, 0.126, cube, yaw);
       for (const v of [-1.04, 1.04]) {
         const p = at(u + s * 0.41, v);

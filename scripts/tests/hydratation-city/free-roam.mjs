@@ -46,11 +46,17 @@ try {
   await snapshot('police');
   await page.locator('#goal').filter({ hasText: 'Prisão em' }).waitFor();
   await snapshot('arrest-countdown');
-  await page.locator('#goal').filter({ hasText: 'Você foi preso' }).waitFor();
+  await page
+    .locator('#goal')
+    .filter({ hasText: /Você foi preso.*delegacia/ })
+    .waitFor();
   assert.equal(await page.locator('#speed').textContent(), '');
   await snapshot('arrest');
   await page.reload();
-  await page.locator('#goal').filter({ hasText: 'Você foi preso' }).waitFor();
+  await page
+    .locator('#goal')
+    .filter({ hasText: /Você foi preso.*delegacia/ })
+    .waitFor();
   assert.equal(await page.locator('#speed').textContent(), '');
   assert.deepEqual(errors, []);
   console.log('PASS free start, theft, immediate driving, exit, re-entry, arrest countdown and reload');

@@ -1,6 +1,8 @@
+import { clearForFlight } from './airfields.js';
+import { yards, onLocalStreet } from './world.js';
 import { blockProps } from './roadside.js';
 import * as T from 'three';
-import { bank, buildings, clamp, height, mix, random, smooth, street, TAU } from './world.js';
+import { bank, buildings, clamp, height, mix, onAccess, random, smooth, street, TAU } from './world.js';
 
 // A seamless coverage field shared by the material and the grass scatter.
 // At half-metre spacing the tile spans 128 m, much larger than the photos.
@@ -185,6 +187,7 @@ export function cityGround(scene, grass, dirt, entries, canvas, add) {
       z0 = tile * j;
     if (street(x0 + tile / 2) + tile / 2 < 15.3 || street(z0 + tile / 2) + tile / 2 < 15.3) return;
     const near = lotsIn(x0 + tile / 2, z0 + tile / 2, tile);
+    const nearRamp = onAccess(x0 + tile / 2, z0 + tile / 2, 6.5 + tile / 2, 30 + tile / 2);
     const rng = random(Math.imul(i, 73856093) ^ Math.imul(j, 19349663));
     let mesh,
       n = 0;
@@ -192,11 +195,15 @@ export function cityGround(scene, grass, dirt, entries, canvas, add) {
       const x = x0 + tile * rng(),
         z = z0 + tile * rng();
       if (
+        clearForFlight(x, z) ||
+        onLocalStreet(x, z, 5) ||
+        yards.some((y) => Math.abs(y.x - x) < 24 && Math.abs(y.z - z) < 24) ||
         street(x) < 15.3 ||
         street(z) < 15.3 ||
         (Math.abs(x) < 100 && Math.abs(x) < Math.abs(bank(z, x)) + 7) ||
         (Math.abs(z) < 68 && x > -550 && x < 540 && !(x < -304 && z < -22)) ||
-        occupied(near, x, z, 0.22)
+        occupied(near, x, z, 0.22) ||
+        (nearRamp && onAccess(x, z, 6.5, 30))
       )
         continue;
       const cover = mask.at(x, z);
@@ -269,7 +276,8 @@ export function cityGround(scene, grass, dirt, entries, canvas, add) {
             f = 1.12 + border() * 0.36;
           const X = x + sign * (alongX ? f : u),
             Z = z + sign * (alongX ? -u : f);
-          if (street(X) < 16 || street(Z) < 16 || occupied(near, X, Z, 0.72)) continue;
+          if (onLocalStreet(X, Z, 6) || street(X) < 16 || street(Z) < 16 || occupied(near, X, Z, 0.72))
+            continue;
           const h = 0.54 + border() * 0.24;
           spray(X, groundY(X, Z) + h * 0.48, Z, 2.18, h * 1.5, k % 2, 5, border);
           if (border() < 0.36) spray(X, groundY(X, Z) + h * 0.93, Z, 1.21, 0.47, 2, 3, border);

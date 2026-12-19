@@ -1071,11 +1071,98 @@ function sneakers(foot, shoe, s) {
     );
   foot.bar([-0.051, -0.021, s * 0.051], [0.034, -0.045, s * 0.069], 0.011, 0xb3afa0);
 }
-export function person(parent, index, shirtColor) {
+// Local +X points along the deck. The same mesh sits on the pavement,
+// under the rider's feet or vertically against the daypack.
+export function skateboard(parent) {
+  const b = new Batch();
+  const grip = 0x222633,
+    edge = 0xffb04b,
+    base = 0x00a599;
+  b.box(0, 0.083, 0, 0.59, 0.019, 0.232, edge);
+  b.box(0, 0.095, 0, 0.59, 0.006, 0.225, grip);
+  b.box(0, 0.072, 0, 0.59, 0.005, 0.225, base);
+  for (const s of [-1, 1]) {
+    // Rounded, kicked-up ends, with a contrasting band across the tail.
+    b.cylinder(s * 0.331, 0.094, 0, 0.116, 0.019, edge, 0, 1, 24, 0, s * 0.29);
+    b.cylinder(s * 0.328, 0.105, 0, 0.113, 0.006, s < 0 ? base : grip, 0, 1, 24, 0, s * 0.29);
+    b.box(s * 0.26, 0.099, 0, 0.019, 0.004, 0.225, base);
+    b.box(s * 0.055, 0.068, 0, 0.048, 0.005, 0.2, s < 0 ? edge : cream, 0, '', null, 0, -0.4);
+    b.box(s * 0.219, 0.055, 0, 0.065, 0.038, 0.069, 0x454856);
+    b.cylinder(s * 0.219, 0.034, 0, 0.014, 0.19, 0xb9bdc4, chrome, 1, 10, PI / 2);
+    for (const side of [-1, 1]) {
+      b.cylinder(s * 0.219, 0.034, side * 0.093, 0.034, 0.04, 0xff752b, 0, 1, 16, PI / 2);
+      b.cylinder(s * 0.219, 0.034, side * 0.114, 0.016, 0.005, cream, 0, 1, 12, PI / 2);
+      b.ball(s * 0.219, 0.098, side * 0.04, 0.006, 0.002, 0.006, 0xa8aaac);
+    }
+  }
+  const deck = b.build(parent);
+  deck.name = 'skateboard';
+  return deck;
+}
+
+function inlineSkate(b, side) {
+  const boot = 0x162333;
+  sneakers(b, boot, side);
+  b.cylinder(-0.01, 0.049, 0, 0.088, 0.148, boot);
+  b.cylinder(-0.01, 0.095, 0, 0.091, 0.038, 0x00c5ae);
+  b.box(0.046, -0.097, 0, 0.298, 0.032, 0.058, boot);
+  for (let i = 0; i < 4; i++) {
+    const x = -0.081 + 0.084 * i;
+    b.cylinder(x, -0.132, 0, 0.041, 0.031, 0xff7628, 0, 1, 16, PI / 2);
+    b.cylinder(x, -0.132, 0, 0.024, 0.034, cream, 0, 1, 12, PI / 2);
+    b.cylinder(x, -0.132, 0, 0.012, 0.043, boot, 0, 1, 10, PI / 2);
+  }
+}
+
+// Bend the knee in the direction of the boot, then counter-rotate the
+// ankle so the wheels or the sole remain flat against the contact plane.
+function skateLeg({ hip, knee, ankle }, x, y, z, yaw) {
+  const dx = x - hip.position.x,
+    dz = z - hip.position.z,
+    dy = hip.position.y - y;
+  const along = dx * Math.cos(yaw) - dz * Math.sin(yaw);
+  const across = dx * Math.sin(yaw) + dz * Math.cos(yaw);
+  const half = Math.acos(Math.min(1, Math.hypot(dx, dy, dz) / 0.86));
+  hip.rotation.set(-Math.atan2(across, dy), yaw, Math.atan2(along, Math.hypot(dy, across)) + half, 'YXZ');
+  knee.rotation.z = -2 * half;
+  ankle.quaternion
+    .copy(hip.quaternion)
+    .multiply(knee.quaternion)
+    .invert()
+    .multiply(rot.setFromAxisAngle(up, yaw));
+}
+
+function barServing(elbow, item) {
+  const b = new Batch();
+  if (item === 'fries') {
+    b.box(0, 0, 0, 0.12, 0.1, 0.065, 0xd63828);
+    b.box(0, 0.036, 0, 0.122, 0.012, 0.067, 0xfff5d8);
+    for (let i = -3; i <= 3; i++) {
+      const y = 0.07 + 0.014 * Math.sin(i * 2);
+      b.box(i * 0.016, y, (i % 2) * 0.016, 0.013, 0.096, 0.013, 0xffc442, 0, '', null, 0, 0, -i * 0.09);
+    }
+  } else if (item === 'friedChicken') {
+    b.cylinder(0, 0.008, 0, 0.014, 0.13, 0xfff5d8);
+    for (const side of [-1, 1]) b.ball(side * 0.012, -0.057, 0, 0.017, 0.017, 0.017, 0xfff5d8);
+    b.ball(0, 0.064, 0, 0.039, 0.05, 0.039, 0xbc5817);
+    b.ball(0, 0.105, 0, 0.058, 0.059, 0.055, 0xe08726);
+  } else if (item === 'beer') {
+    b.cylinder(0, 0, 0, 0.055, 0.16, 0xf29a17);
+    b.cylinder(0, 0.082, 0, 0.057, 0.032, 0xfff5d8);
+    b.tube([[0.05, 0.05, 0], [0.09, 0.04, 0], [0.09, -0.04, 0], [0.05, -0.05, 0]], 0.009, 0xe0e7e5);
+  } else {
+    b.cylinder(0, 0, 0, 0.044, 0.135, 0xf39a29);
+    b.cylinder(0, 0.068, 0, 0.046, 0.018, 0xfff5d8);
+  }
+  return b.build(elbow, 0, -0.325, 0.052);
+}
+
+export function person(parent, index, shirtColor, gear, packed = false) {
   const outfit = shirtColor ? [shirtColor, 0x334761, 0x394b54, 0x333439] : null,
     id = outfit ? 13 : index;
   const root = new T.Group();
   root.name = 'pedestrian';
+  root.userData.skating = gear;
   parent.add(root);
   const scale = [0.956, 1.047, 0.972, 1.021, 0.91, 1.009, 0.977][id % 7];
   root.scale.setScalar(scale);
@@ -1083,8 +1170,8 @@ export function person(parent, index, shirtColor) {
   const [coat, pants, accent, shoes = ink] = outfit ?? outfits[id % outfits.length],
     skin = faces[(id * 3) % 7],
     hair = outfit ? 0x251c1a : hairColors[(id * 5) % 7];
-  const hasUmbrella = !outfit && id % 4 === 0,
-    hasBag = id % 4 === 2;
+  const hasUmbrella = !outfit && id < 200 && id % 4 === 0,
+    hasBag = id < 200 && id % 4 === 2;
   const long = id % 3 === 0,
     scarf = !outfit && id % 3 === 1,
     pack = id % 5 === 3;
@@ -1165,6 +1252,12 @@ export function person(parent, index, shirtColor) {
     }
   }
   const torso = b.build(root, 0, 0.91, 0);
+  if (gear === 'skate') skateboard(root);
+  else if (packed) {
+    const deck = skateboard(torso);
+    deck.position.set(-0.403, 0.24, 0);
+    deck.rotation.z = -PI / 2;
+  }
   const face = head(torso, id, skin, hair, !!outfit);
   const parasol = hasUmbrella
     ? umbrella(torso, outfit ? accent : [0xa22825, 0x263356, 0xcd924c][(id / 4) % 3])
@@ -1203,7 +1296,8 @@ export function person(parent, index, shirtColor) {
       pants,
       10,
     );
-    if (outfit) {
+    if (gear === 'roller') inlineSkate(foot, s);
+    else if (outfit) {
       calf.cylinder(0, -0.403, 0, 0.066, 0.017, 0x475c73, 0, 0.96);
       sneakers(foot, shoes, s);
     } else {
@@ -1332,9 +1426,61 @@ export function person(parent, index, shirtColor) {
     }
   }
 
+  function glide(speed, lean, cycle, effort) {
+    const board = gear === 'skate';
+    const sway = Math.sin(cycle) * effort;
+    const kick = Math.max(0, Math.sin(cycle)) * effort;
+    const crouch = Math.min(1, speed / 8);
+    const y = board ? 0.98 - 0.047 * crouch - 0.085 * kick : 0.974 - 0.076 * crouch + 0.025 * sway * sway;
+    torso.position.set(0, y, board ? 0 : 0.096 * sway);
+    torso.rotation.set(0.38 * lean, board ? -0.99 + kick * 0.48 : 0.21 * sway, -0.11 - 0.27 * crouch);
+    face.rotation.y = board ? 0.89 - 0.4 * kick : -0.19 * sway;
+    face.rotation.z = 0.08 + 0.2 * crouch;
+    for (const leg of limbs) {
+      const { s, hip, shoulder, elbow } = leg;
+      if (board) {
+        const push = s > 0 ? kick : 0;
+        hip.position.set(-s * 0.076, y, s * 0.04);
+        skateLeg(
+          leg,
+          -s * 0.213 + push * (0.13 + 0.51 * Math.cos(cycle)),
+          0.192 - 0.098 * push,
+          -0.046 + push * 0.39,
+          (s > 0 ? -1.46 : -0.91) * (1 - push),
+        );
+        shoulder.rotation.set(-s * (0.42 + 0.24 * crouch + 0.2 * kick), 0, -0.16 - s * 0.24);
+      } else {
+        const stride = s * sway;
+        const lift = Math.max(0, -s * Math.cos(cycle)) * effort;
+        hip.position.set(0, y, s * 0.085 + torso.position.z);
+        skateLeg(
+          leg,
+          0.26 * stride,
+          0.173 + 0.073 * lift,
+          s * (0.135 + 0.17 * Math.max(0, -stride)),
+          -s * (0.07 + 0.27 * Math.max(0, -stride)),
+        );
+        shoulder.rotation.set(-s * 0.28, 0, -0.25 - 0.75 * stride);
+      }
+      elbow.rotation.z = board ? 0.36 : 0.62 + 0.32 * crouch;
+    }
+  }
+
   let travel = 0,
-    cup;
-  root.userData.pose = (v, t, ride, dt, rain, detail, down = 0, toast = false) => {
+    effort = 0,
+    lastSpeed = 0,
+    servings,
+    held;
+  root.userData.pose = (v, t, ride, dt, rain, detail, down = 0, item, lean = 0) => {
+    if (held) held.visible = false;
+    if (gear) {
+      const pushing = detail && v > 0.25 && v >= lastSpeed - 0.001;
+      effort += ((pushing ? 1 : 0) - effort) * (1 - Math.exp(-dt * 8));
+      lastSpeed = v;
+      travel += dt * Math.min(8, v * 1.3) * (gear === 'skate' ? 0.69 : 1);
+      glide(v, lean, travel + index, effort);
+      return;
+    }
     if (ride) {
       // Pelvis on the saddle, hands on the grips and feet on the pegs.
       // Keep the walking cycle out of the mounted pose.
@@ -1354,22 +1500,18 @@ export function person(parent, index, shirtColor) {
     }
     travel += Math.min(Math.abs(v || 0), 3.25) * dt;
     animate(detail ? t : 0, rain > 0.1 ? 1 : 2, travel, Math.abs(v) > 0.1);
-    if (cup) cup.visible = false;
-    if (toast && !down && !v) {
+    if (item && !down && !v) {
       if (parasol) parasol.visible = false;
       const { shoulder, elbow } = limbs.find((l) => l.s === -1);
-      if (!cup) {
-        const glass = new Batch();
-        glass.cylinder(0, 0, 0, 0.044, 0.135, 0xf39a29);
-        glass.cylinder(0, 0.068, 0, 0.046, 0.018, 0xfff5d8);
-        cup = glass.build(elbow, 0, -0.325, 0.052);
-      }
-      cup.visible = true;
+      servings ??= new Map();
+      if (!servings.has(item)) servings.set(item, barServing(elbow, item));
+      held = servings.get(item);
+      held.visible = true;
       const beat = detail ? Math.sin(t * 3.5 + id) : 0;
       torso.rotation.y = beat * 0.23;
       shoulder.rotation.z = 0.42 + beat * 0.16;
       elbow.rotation.z = 1.4 + beat * 0.35;
-      cup.rotation.z = -elbow.rotation.z - shoulder.rotation.z;
+      held.rotation.z = -elbow.rotation.z - shoulder.rotation.z;
     }
     // Pose about the pelvis rather than rotating the entire upright mesh
     // through the road. Reach out on impact, then tuck a knee to stand.

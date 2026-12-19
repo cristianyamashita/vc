@@ -1,6 +1,6 @@
 import { roadPosts, approaches, markings } from './roadside.js';
 import * as T from 'three';
-import { hasBarrier, accesses, point, PI, regional } from './world.js';
+import { hasBarrier, accesses, point, PI, regional, mergeGap, deckHeight } from './world.js';
 import { strings } from './strings.js';
 
 import { ringColor } from './navigation.js';
@@ -12,8 +12,17 @@ export function roadDeck(ribbons, path, strip, asphalt) {
   const W = path.width / 2;
   // The last part of each ramp lies completely on the ring. Avoid two
   // coplanar road textures, and stop the yellow divider at the merge.
-  const pts = ramp ? path.pts.filter((p) => Math.abs(p.z) < 330) : path.pts;
-  strip(ribbons, pts, -W, W, ramp || link ? 0.058 : 0.066, asphalt);
+  const pts = ramp
+    ? path.pts.filter((p) => (path.merge ? p.s <= path.merge.top + 58 : Math.abs(p.z) < 330))
+    : path.pts;
+  strip(
+    ribbons,
+    pts,
+    -W,
+    W,
+    path.fork ? (path.fork.dir > 0 ? 0.048 : 0.057) : ramp || link ? 0.058 : 0.066,
+    asphalt,
+  );
   // A narrow gravel shoulder closes the gap down to the cut or embankment.
   if (path === regional)
     for (const side of [-1, 1]) {
@@ -21,16 +30,18 @@ export function roadDeck(ribbons, path, strip, asphalt) {
       strip(ribbons, pts, side * (W + 1.8), side * (W + 2.6), 0.007, 0x817867, -0.65);
     }
   if (path.id !== 'R') strip(ribbons, pts, -W, W, -1.29, 0x717880);
-  const paint = link
-    ? pts.filter((p) => Math.abs(p.x) < 262)
-    : ramp
-      ? pts.filter((p) => Math.abs(p.z) > 9 && Math.abs(p.z) < 281)
-      : pts;
+  const paint = path.fork
+    ? pts.filter((p) => p.s > 75 && p.s < path.len - 87)
+    : link
+      ? pts.filter((p) => Math.abs(p.x) < 262)
+      : ramp
+        ? pts.filter((p) => p.s > 9 && p.s < (path.merge?.top ?? 281))
+        : pts;
   strip(ribbons, paint, -0.15, 0.15, 0.104, 0xdca23d);
   for (const s of [-1, 1]) {
     const runs = [[]];
     for (const p of pts) {
-      if (path !== regional && !hasBarrier(path, s, p)) {
+      if (path === regional ? mergeGap(path, p, s) : !hasBarrier(path, s, p)) {
         if (runs.at(-1).length) runs.push([]);
       } else runs.at(-1).push(p);
     }
@@ -40,8 +51,8 @@ export function roadDeck(ribbons, path, strip, asphalt) {
       strip(ribbons, side, s * (W - 0.6), s * (W - 0.43), 0.11, 0xeeeae6);
       if (path.id === 'R') continue;
       strip(ribbons, side, s * W, s * (W + 0.09), -1.3, 0x9a9c9b, 1.49);
-      if (path.loop || ramp) {
-        const rail = ramp ? side.filter((p) => Math.abs(p.z) > 16) : side;
+      if (path.loop || ramp || path.radial) {
+        const rail = ramp ? side.filter((p) => p.s > 16) : side;
         strip(ribbons, rail, s * (W + 0.09), s * (W + 0.14), 0.19, 0xb9bbba, ramp ? 0.52 : 0.81);
         if (ramp) strip(ribbons, rail, s * (W + 0.14), s * (W - 0.16), 0.71, 0xe5ddc7);
       }
@@ -132,12 +143,12 @@ export function accessSigns({ breakable, add, canvas, cube, cylinder, white }) {
   stem.closePath();
   const arrow = new T.ShapeGeometry([arrows, stem]).rotateX(-PI / 2);
   const lanePaint = new T.MeshStandardMaterial({ color: 0xfffbea, side: T.DoubleSide });
-  function board(ring, type, x, y, z, yaw) {
-    const key = ring + type;
+  function board(ring, type, x, y, z, yaw, name) {
+    const key = ring + type + (name ?? '');
     if (!boards.has(key)) {
       const map = canvas(1024, 256, () => {});
       const mat = new T.MeshBasicMaterial({ map });
-      boards.set(key, { map, ring, type, mat });
+      boards.set(key, { map, ring, type, mat, name });
     }
     const width = type === 'advance' ? 11 : 9;
     const h = width / 4;
@@ -151,63 +162,69 @@ export function accessSigns({ breakable, add, canvas, cube, cylinder, white }) {
   }
   for (const o of approaches)
     breakable(o, () => {
-      const { x: X, y, z, advance, side, ring } = o;
-      const Z = -side * 3.42;
-      add(steel, X, y + 3.95, z, 0.235, 7.95, 0.235, cylinder);
-      add(steel, X, y + 7.9, -side * 4.28, 0.23, 0.21, 10.4);
+      const { x, y, z, advance, side, ring, east, name } = o;
+      const yaw = east ? (side * PI) / 2 : side > 0 ? 0 : PI;
+      const dx = Math.cos(yaw),
+        dz = -Math.sin(yaw);
+      add(steel, x, y + 3.95, z, 0.235, 7.95, 0.235, cylinder);
+      add(steel, x + dx * 4.9, y + 7.9, z + dz * 4.9, 10.4, 0.21, 0.23, cube, yaw);
       board(
         ring,
         advance ? 'advance' : 'junction',
-        X + side * 0.28,
+        x + dx * 5.75 - dz * 0.28,
         y + (advance ? 6.5 : 6.75),
-        Z,
-        (side * PI) / 2,
+        z + dz * 5.75 + dx * 0.28,
+        yaw,
+        advance ? undefined : name,
       );
     });
   for (const o of roadPosts)
     if (o.kind === 'exit')
       breakable(o, () => {
-        const { x, z, y, sign, floor } = o;
-        const exitX = x - sign * 5.54;
+        const { x, z, y, yaw, floor, right, name, radial } = o;
+        const X = x - Math.cos(yaw) * 5.54,
+          Z = z + Math.sin(yaw) * 5.54;
         add(steel, x, y + 4, z, 0.27, 8, 0.27, cylinder);
-        add(steel, exitX, y + 7.93, z, 11.6, 0.23, 0.23);
+        add(steel, X, y + 7.93, Z, 11.6, 0.23, 0.23, cube, yaw);
         board(
-          floor,
-          x * sign > 0 ? 'exitRight' : 'exitLeft',
-          exitX,
+          o.airfield ? 'airfield' : radial || floor,
+          right ? 'exitRight' : 'exitLeft',
+          X + Math.sin(yaw) * 0.25,
           y + 6.75,
-          z + sign * 0.25,
-          sign > 0 ? 0 : PI,
+          Z + Math.cos(yaw) * 0.25,
+          yaw,
+          o.airfield || name,
         );
       });
   for (const { ramps, ring } of accesses) {
     for (const ramp of ramps) {
-      const p = point(ramp, 30),
-        sign = Math.sign(p.z);
+      const p = point(ramp, 30);
+      const yaw = -PI / 2 - p.a;
       for (const s of [-1, 1]) {
-        add(steel, p.x + s * 6.53, p.y + 3.84, p.z, 0.23, 8.25, 0.23, cylinder);
-        add(white, p.x + s * 6.53, p.y + 1.28, p.z, 0.24, 0.3, 0.24, cylinder);
+        const x = p.x - s * Math.sin(p.a) * 6.53,
+          z = p.z + s * Math.cos(p.a) * 6.53;
+        add(steel, x, p.y + 3.84, z, 0.23, 8.25, 0.23, cylinder);
+        add(white, x, p.y + 1.28, z, 0.24, 0.3, 0.24, cylinder);
       }
-      add(steel, p.x, p.y + 7.84, p.z, 13.45, 0.22, 0.21);
-      board(ring, sign < 0 ? 'north' : 'south', p.x, p.y + 6.6, p.z - sign * 0.28, sign < 0 ? 0 : PI);
+      add(steel, p.x, p.y + 7.84, p.z, 13.45, 0.22, 0.21, cube, yaw);
+      const direction =
+        Math.abs(Math.sin(p.a)) > 0.7
+          ? Math.sin(p.a) < 0
+            ? 'north'
+            : 'south'
+          : Math.cos(p.a) < 0
+            ? 'west'
+            : 'east';
+      board(ring, direction, p.x + Math.sin(yaw) * 0.28, p.y + 6.6, p.z + Math.cos(yaw) * 0.28, yaw);
       for (const d of [16, 44, 82]) {
         const mark = point(ramp, d),
           ahead = point(ramp, d + 1);
         const rotation = new T.Quaternion().setFromEuler(
           new T.Euler(-Math.atan2(ahead.y - mark.y, 1), PI / 2 - mark.a, 0, 'YXZ'),
         );
-        add(
-          lanePaint,
-          mark.x - Math.sin(mark.a) * 2.78,
-          mark.y + 0.136,
-          mark.z + Math.cos(mark.a) * 2.78,
-          1,
-          1,
-          1,
-          arrow,
-          rotation,
-          'flat',
-        );
+        const x = mark.x + Math.sin(mark.a) * 2.78;
+        const z = mark.z - Math.cos(mark.a) * 2.78;
+        add(lanePaint, x, deckHeight(mark, x, z) + 0.136, z, 1, 1, 1, arrow, rotation, 'flat');
       }
     }
   }
@@ -217,9 +234,9 @@ export function accessSigns({ breakable, add, canvas, cube, cylinder, white }) {
     if (lang === language) return;
     language = lang;
     const index = lang.startsWith('pt') ? 1 : lang === 'ja' ? 2 : 0;
-    for (const { map, ring, type } of boards.values()) {
+    for (const { map, ring, type, name } of boards.values()) {
       const c = map.image.getContext('2d');
-      c.fillStyle = ringColor[ring];
+      c.fillStyle = ringColor[ring] ?? ringColor.link;
       c.fillRect(0, 0, 1024, 256);
       c.strokeStyle = '#fff';
       c.lineWidth = 6;
@@ -228,22 +245,27 @@ export function accessSigns({ breakable, add, canvas, cube, cylinder, white }) {
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.fillRect(143, 44, 140, 168);
-      c.fillStyle = ringColor[ring];
+      c.fillStyle = ringColor[ring] ?? ringColor.link;
       c.font = '900 112px system-ui';
-      c.fillText(ring, 213, 123);
+      const code = name && accesses.find((a) => a.name === name)?.code;
+      if (code) c.font = '900 68px system-ui';
+      c.fillText(ring === 'airfield' ? '✈' : code || ring, 213, 123, 126);
       c.fillStyle = 'white';
       c.font = 'bold 77px system-ui';
       const exit = type.startsWith('exit');
-      c.fillText(strings[exit ? 'offRamp' : 'express'][index], 590, 82, 546);
-      const directional = type === 'north' || type === 'south';
+      c.fillText(strings[!ringColor[ring] ? ring : exit ? 'offRamp' : 'express'][index], 590, 82, 546);
+      const directional = ['north', 'south', 'east', 'west'].includes(type);
       c.font = 'bold 67px system-ui';
-      const subtitle = exit
-        ? strings.centralAve[index]
-        : directional
-          ? strings[type][index]
-          : type === 'advance'
-            ? '100 m'
-            : strings.access[index];
+      const subtitle =
+        ring === 'airfield'
+          ? name.toUpperCase()
+          : name
+            ? strings[name][index]
+            : directional
+              ? strings[type][index]
+              : type === 'advance'
+                ? '100 m'
+                : strings.access[index];
       c.fillText(subtitle, 590, 177, 515);
       c.lineWidth = 18;
       c.lineJoin = 'round';

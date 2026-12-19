@@ -12,7 +12,7 @@ try {
     await page.evaluate(async (scene) => {
       localStorage.setItem('app_lang', 'pt');
       const { world, join, pose, vehicle } = await import('./core.js');
-      const { dealer, buyer, home, height } = await import('./world.js');
+      const { dealer, buyer, home, height, venues } = await import('./world.js');
       const w = world(),
         p = join(w, 'local', 'Sol');
       Object.assign(p, pose(dealer.x, dealer.z, -Math.PI / 2), { cash: 14000 });
@@ -21,6 +21,9 @@ try {
         Object.assign(p, pose(h.x + 4, h.z + 9, -Math.PI / 2));
         if (scene === 'steps')
           Object.assign(p, pose(h.x, h.z + 5.4, -Math.PI / 2), { floor: 'H0', y: height(h.x, h.z) + 0.16 });
+      } else if (scene === 'bedroom') {
+        const h = home(0);
+        Object.assign(p, pose(h.x - 4, h.z + 4.4, Math.PI / 2), { floor: 'H1', y: height(h.x, h.z) + 3.72 });
       } else if (scene === 'sale') {
         w.hour = 22;
         const car = vehicle('offer-car', 'car', buyer.x + 1, buyer.z, Math.PI / 2);
@@ -28,7 +31,7 @@ try {
         w.cars.push(car);
         Object.assign(p, pose(car.x, car.z, car.a));
       } else if (scene === 'bar') {
-        Object.assign(p, pose(522, 19, Math.PI / 2));
+        Object.assign(p, pose(venues[2].x, 19, Math.PI / 2));
         w.hour = 22;
         w.weather = 'rain';
         w.rain = 1;
@@ -57,13 +60,15 @@ try {
   assert.equal(await slots.last().isDisabled(), true);
   if (process.env.HC_SHOTS) await page.screenshot({ path: process.env.HC_SHOTS + '/dealer-ui.png' });
   await slots.filter({ hasText: 'Model 3' }).click();
-  assert.deepEqual(await page.locator('.paint-option').allTextContents(), ['Branco', 'Vermelho', 'Preto']);
-  await page.locator('.paint-option').filter({ hasText: 'Vermelho' }).click();
+  assert.deepEqual(await page.locator('.paint-option kbd').allTextContents(), ['1', '2', '3']);
+  for (const name of ['Branco', 'Vermelho', 'Preto'])
+    await page.getByRole('button', { name, exact: true }).waitFor();
+  await page.keyboard.press('2');
   await page.locator('#notice').filter({ hasText: 'estacionado' }).waitFor();
   await page.click('#map');
-  for (const text of ['Concessionária', 'Rua dos bares', 'Loja de armas', 'Moto de entrega', 'Motors'])
+  for (const text of ['Concessionária', 'Rua dos bares', 'Loja de armas', 'Moto de entrega', 'Ferro-velho'])
     await page.getByRole('button', { name: text, exact: true }).waitFor();
-  await page.getByRole('button', { name: '600 m', exact: true }).click();
+  await page.getByRole('slider').fill('77');
   if (process.env.HC_SHOTS) await page.screenshot({ path: process.env.HC_SHOTS + '/places-map.png' });
   await page.getByRole('button', { name: 'Rua dos bares', exact: true }).click();
   await page.locator('#goal').filter({ hasText: 'Rua dos bares' }).waitFor();
@@ -74,11 +79,21 @@ try {
   assert(await page.locator('dialog').evaluate((d) => d.scrollWidth <= d.clientWidth + 1));
   await page.setViewportSize({ width: 960, height: 640 });
   await load('porch');
-  await page.locator('#use').filter({ hasText: 'Entrar na casa' }).waitFor();
+  const openDoor = page.locator('#use').filter({ hasText: 'Abrir porta' });
+  const closeDoor = page.locator('#use').filter({ hasText: 'Fechar porta' });
+  await openDoor.waitFor();
   await page.keyboard.press('f');
+  await closeDoor.waitFor();
+  await closeDoor.click();
+  await openDoor.waitFor();
+  await page.keyboard.press('f');
+  await closeDoor.waitFor();
+  await page.keyboard.down('w');
   await page.locator('#goal').filter({ hasText: 'Minha casa · Entrada' }).waitFor();
-  await page.locator('#use').filter({ hasText: 'Sair da casa' }).click();
-  await page.locator('#use').filter({ hasText: 'Entrar na casa' }).waitFor();
+  await page.keyboard.up('w');
+  await page.keyboard.down('s');
+  await page.locator('#goal').filter({ hasText: 'Minha casa · Entrada' }).waitFor({ state: 'hidden' });
+  await page.keyboard.up('s');
   await load('steps');
   await page.locator('#goal').filter({ hasText: 'Casa · Entrada' }).waitFor();
   await page.keyboard.down('w');
@@ -92,18 +107,54 @@ try {
   await page.locator('#goal').filter({ hasText: 'Casa · Entrada' }).waitFor();
   await page.keyboard.up('s');
   console.log('PASS house entrance, exit, stairs, saved upper floor and return to ground');
+  await load('bedroom');
+  await openDoor.waitFor();
+  await page.keyboard.press('c');
+  await page.keyboard.press('f');
+  await closeDoor.waitFor();
+  await page.keyboard.down('w');
+  await page.locator('#goal').filter({ hasText: 'Minha casa · Varanda' }).waitFor();
+  await closeDoor.waitFor({ state: 'hidden' });
+  await page.keyboard.up('w');
+  if (process.env.HC_SHOTS) await page.screenshot({ path: process.env.HC_SHOTS + '/balcony-ui.png' });
+  await page.keyboard.down('s');
+  await page.locator('#goal').filter({ hasText: 'Minha casa · Quarto 1' }).waitFor();
+  await page.keyboard.up('s');
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.selectOption('#lang-switcher', 'ja');
+  await page.locator('#use').filter({ hasText: 'ドアを閉める' }).waitFor();
+  await page.selectOption('#lang-switcher', 'en');
+  await page.locator('#use').filter({ hasText: 'Close door' }).waitFor();
+  await page.setViewportSize({ width: 960, height: 640 });
+  console.log('PASS bedroom slider, balcony, return and localized prompts');
   await load('bar');
-  const entrance = page.locator('#use').filter({ hasText: 'Entrar no bar · ONDA' });
-  const inside = page.locator('#use').filter({ hasText: 'Menu do bar · ONDA' });
+  const entrance = page.locator('#use').filter({ hasText: 'Entrar no bar · HYDRATATION DEPARTMENT' });
+  const inside = page.locator('#use').filter({ hasText: 'Menu do bar · HYDRATATION DEPARTMENT' });
   await entrance.waitFor();
   if (process.env.HC_SHOTS) await page.screenshot({ path: process.env.HC_SHOTS + '/bar-door.png' });
   await page.keyboard.press('f');
   await inside.waitFor();
   if (process.env.HC_SHOTS) await page.screenshot({ path: process.env.HC_SHOTS + '/bar-inside.png' });
+  for (const [i, item, price, balance] of [
+    [1, 'Cerveja', 8, 13992],
+    [2, 'Batatas fritas', 6, 13986],
+    [3, 'Frango frito', 12, 13974],
+  ]) {
+    await inside.click();
+    const entry = page.getByRole('button', { name: item });
+    await entry.waitFor();
+    assert.equal(await entry.locator('strong').textContent(), '$' + price);
+    if (i === 1 && process.env.HC_SHOTS) await page.screenshot({ path: process.env.HC_SHOTS + '/bar-menu.png' });
+    if (i === 2) await page.keyboard.press('2');
+    else await entry.click();
+    await page.locator('#notice').filter({ hasText: item + ' · −$' + price }).waitFor();
+    await page.locator('#cash').filter({ hasText: '$ ' + balance }).waitFor();
+  }
   await page.keyboard.press('f');
   await page.getByRole('button', { name: 'Fazer um brinde' }).click();
   await page.locator('#notice').filter({ hasText: 'Saúde!' }).waitFor();
   await page.reload();
+  await page.locator('#cash').filter({ hasText: '$ 13974' }).waitFor();
   await inside.click();
   await page.getByRole('button', { name: 'Sair do bar' }).click();
   await entrance.waitFor();
@@ -113,7 +164,7 @@ try {
   await page.keyboard.down('w');
   await entrance.waitFor({ timeout: 10000 });
   await page.keyboard.up('w');
-  console.log('PASS ONDA, keyboard and touch actions, toast, reload, walk in and out');
+  console.log('PASS HYDRATATION DEPARTMENT, bar purchases, toast, reload, walk in and out');
   await load('sale');
   await page.locator('#use').filter({ hasText: 'Vender este veículo' }).waitFor();
   await page.keyboard.press('f');
@@ -124,7 +175,7 @@ try {
   await page.getByRole('button', { name: 'Aceitar' }).click();
   const sale = page.locator('#use').filter({ hasText: 'Concluir venda · $ 1850' });
   await sale.waitFor();
-  await page.click('#menu');
+  assert(await page.locator('#action-options').isVisible());
   await page.getByRole('button', { name: 'Sair do veículo' }).click();
   await page.locator('#speed:empty').waitFor({ state: 'attached' });
   await page.reload();

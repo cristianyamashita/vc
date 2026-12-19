@@ -139,6 +139,18 @@ export function furnish({ add, canvas, cylinder, sphere }) {
   picture(upper, 0, 1.62, -6.69, 0, 2.25);
   pendant(upper, 0, -4.9, 2.55);
   pendant(ground, 3.55, 2.6, 2.74);
+  // Entry console along the stair wall, clear of the path to the bathroom.
+  const table = downstairs.hallTable;
+  ground(oak, table.x, 0.69, table.z, table.w, 0.43, table.d, round);
+  for (const s of [-1, 1]) {
+    ground(walnut, table.x, 0.25, table.z + s * 1.04, 0.49, 0.5, 0.1);
+    ground(walnut, table.x + 0.31, 0.68, table.z + s * 0.58, 0.038, 0.32, 1.13);
+    ground(brass, table.x + 0.34, 0.72, table.z + s * 0.58, 0.06, 0.04, 0.29);
+  }
+  picture(ground, 1.34, 1.99, table.z, PI / 2, 1.68);
+  plant(ground, table.x, 0.91, table.z - 0.81, 0.68);
+  ground(ceramic, table.x, 0.95, table.z + 0.6, 0.42, 0.1, 0.42, sphere);
+  rug(ground, 4.2, 1.57, 2.4, 5.85, sage);
   // Living room
   const { sofa, coffee, console: media, kitchen, fridge, island, shower, toilet, vanity } = downstairs;
   rug(ground, -4.55, 2.46, 4.8, 4.95, 0x8c493b);
@@ -220,26 +232,27 @@ export function furnish({ add, canvas, cylinder, sphere }) {
       s < 0
         ? [upstairs.double, upstairs.leftDesk, upstairs.leftCloset, sage]
         : [upstairs.twin, upstairs.rightDesk, upstairs.rightCloset, blue];
-    rug(upper, bed.x, 3.2, bed.w + 1.25, 4.1, color);
+    rug(upper, bed.x, -0.17, bed.w + 0.76, 4.1, color);
     upper(walnut, bed.x, 0.37, bed.z, bed.w, 0.58, bed.d, round);
-    upper(oak, bed.x, 0.96, 5.49, bed.w + 0.28, 1.86, 0.21, round);
+    upper(oak, bed.x, 0.96, bed.z - 1.4, bed.w + 0.08, 1.76, 0.21, round);
     upper(linen, bed.x, 0.75, bed.z, bed.w, 0.41, bed.d, round);
-    upper(color, bed.x, 0.97, bed.z - 0.48, bed.w + 0.04, 0.19, bed.d - 0.89, round);
-    upper(sand, bed.x, 1.075, bed.z - 0.99, bed.w, 0.048, 0.49, round);
+    upper(color, bed.x, 0.97, bed.z + 0.48, bed.w + 0.04, 0.19, bed.d - 0.89, round);
+    upper(sand, bed.x, 1.075, bed.z + 0.99, bed.w, 0.048, 0.49, round);
     for (const dx of [-1, 1])
-      upper(linen, bed.x + dx * bed.w * 0.235, 1.06, 5, bed.w * 0.44, 0.25, 0.59, round);
+      upper(linen, bed.x + dx * bed.w * 0.235, 1.06, bed.z - 0.93, bed.w * 0.44, 0.25, 0.59, round);
     upper(oak, closet.x, 1.35, closet.z, closet.w, 2.7, closet.d);
     for (let n = -1; n <= 1; n++) {
       upper(sand, closet.x + s * 0.42, 1.36, closet.z + n * 0.82, 0.034, 2.56, 0.8);
       upper(walnut, closet.x + s * 0.46, 1.37, closet.z + n * 0.82 + 0.28, 0.06, 0.48, 0.049);
     }
     upper(oak, desk.x, 0.82, desk.z, desk.w, 0.12, desk.d);
-    for (let dx of [-1, 1]) upper(walnut, desk.x + dx * 1.1, 0.4, desk.z, 0.11, 0.8, 0.72);
-    books(upper, desk.x - 0.97, 0.88, desk.z);
-    plant(upper, desk.x + 0.89, 0.88, desk.z, 0.54);
-    picture(upper, desk.x, 1.99, -2.25, 0, 1.54);
-    picture(upper, bed.x, 2.39, 5.57, PI, 1.25);
-    pendant(upper, bed.x, 0.9, 2.56);
+    for (const dz of [-1, 1]) upper(walnut, desk.x, 0.4, desk.z + dz * 1.1, 0.72, 0.8, 0.11);
+    books(upper, desk.x - 0.21, 0.88, desk.z - 0.86);
+    plant(upper, desk.x, 0.88, desk.z + 0.83, 0.54);
+    upper(color, desk.x, 0.9, desk.z, 0.51, 0.039, 0.72, undefined, s * 0.14);
+    picture(upper, s * 1.34, 1.99, desk.z, (s * PI) / 2, 1.54);
+    picture(upper, bed.x, 2.38, -2.25, 0, 1.02);
+    pendant(upper, s * 4, 1.58, 2.56);
   }
   return floor;
 }

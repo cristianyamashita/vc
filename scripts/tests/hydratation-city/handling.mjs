@@ -23,10 +23,12 @@ function run(n, input = {}) {
   for (let i = 0; i < n; i++) move(w, p, input);
 }
 assert.equal(pavement(-135, 12), false);
-assert.equal(pavement(-135, 15), true);
-for (const a of accesses) assert.equal(pavement(a.x, 9), false);
+assert.equal(pavement(-135, 17), true);
+for (const a of accesses)
+  for (const sign of [-1, 1])
+    assert.equal(pavement(a.x + (a.east ? 0 : sign * 9), a.z + (a.east ? sign * 9 : 0)), false);
 for (const sign of [1, -1]) {
-  const c = start(-264, sign === 1 ? 3 : 13, (sign * Math.PI) / 2, 7);
+  const c = start(-264, sign === 1 ? 5 : 15, (sign * Math.PI) / 2, 7);
   const masks = new Set();
   let bounce = 0;
   for (let i = 0; i < 45; i++) {
@@ -46,19 +48,23 @@ for (const sign of [-1, 1]) {
   assert(c.slip * sign > 0.45 && c.a * sign > 0.35 && c.z * sign < 0);
   run(16, { turn: -sign });
   assert.equal(c.slip, 0);
-  for (const brake of [{ brake: true }, { go: -1 }]) {
-    const u = start(-3200, 0, 0, 20);
-    run(33, { turn: sign, ...brake });
-    run(10);
-    assert(Math.abs(Math.PI - u.a * sign) < 0.32);
-    assert(u.v > 0 && !u.damage);
-  }
+  const normal = start(-3200, 0, 0, 20);
+  run(20, { brake: true, turn: sign });
+  assert(normal.v > 0 && normal.v < 10 && !normal.brakeSlide && !normal.slip);
+  run(70, { brake: true, turn: sign });
+  assert.equal(normal.v, 0);
+  assert(Math.abs(normal.a) < 1.4);
+  const u = start(-3200, 0, 0, 20);
+  run(33, { turn: sign, brake: true, lift: sign });
+  run(10);
+  assert(Math.abs(Math.PI - u.a * sign) < 0.32);
+  assert(u.v > 0 && !u.damage);
 }
 const slow = start(-3200, 0, 0, 3);
 run(5, { lift: 1 });
 assert.equal(slow.slip, 0);
 console.log(
-  'PASS controlled drift, countersteering, left and right handbrake turns with S and Space, low-speed grip',
+  'PASS controlled drift, countersteering, service brake grip and left and right handbrake turns, low-speed grip',
 );
 
 let cases = 0;

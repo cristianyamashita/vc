@@ -25,7 +25,7 @@ function lights(w, c, v, grip) {
   if (!east && abs(sin(c.a)) < 0.92) return Infinity;
   let gap = Infinity;
   for (const j of junctions) {
-    if (abs(east ? j.z - c.z : j.x - c.x) > 9) continue;
+    if (abs(east ? j.z - c.z : j.x - c.x) > 12) continue;
     const d = forward(c, j, c.a) - stopLine - halfLength(c) - 0.8;
     if (d < -0.7 || d > 60) continue;
     const phase = signalColor(w.tick, j.group, east);
@@ -127,8 +127,14 @@ function fastLane(w, c, path, index, left, lateral, items, v, shift) {
       items.some((o) => abs(o.d) < o.length + 2 && abs(o.side) < abs(lateral) && o.side * lateral > 0);
     return alongside ? shift : 0;
   }
-  const options = node.canCross ? [3, -2 * side, -2 * side - 3] : [];
-  const curb = 9.35 - side;
+  const step = node.width > 8 ? node.width / 3 : 3;
+  const options = node.width === 4 ? [] : [-step];
+  if (node.width > 8) options.push(-2 * step);
+  if (node.canCross) {
+    options.push(-2 * side, -2 * side + step);
+    if (node.width > 8) options.push(-2 * side + 2 * step);
+  }
+  const curb = -(node.width ?? 8) - 2.1 - side;
   if (c.floor === 'G') options.push(curb);
   // Finish a pass before changing sides again.
   if (shift && options.includes(shift)) {
@@ -140,7 +146,7 @@ function fastLane(w, c, path, index, left, lateral, items, v, shift) {
     const sidewalk = target === curb;
     const distance = sidewalk ? max(14, ...jam.map((o) => o.d + o.length + 7)) : reach;
     // Street traffic slows before turning right across the outside lane.
-    if (target > 0 && jam.some((o) => o.turning && o.d > 0 && o.speed > 0)) continue;
+    if (target < 0 && jam.some((o) => o.turning && o.d > 0 && o.speed > 0)) continue;
     if (
       sidewalk &&
       !jam.every((o) => {
@@ -192,7 +198,7 @@ export function createPilot(notify = () => {}) {
     if (message) notify(message);
   }
   function start(c, target) {
-    if (!isTesla(c) || c.sinking || !target) return false;
+    if (!isTesla(c) || c.sinking || c.wreck || !target) return false;
     const line = pilotRoute(c, target, quick);
     if (!line) {
       cancel('noRoute');
@@ -214,7 +220,16 @@ export function createPilot(notify = () => {}) {
   // Angles are measured from +X in this city. Match the steering lock in driveCar.
   function controls(w, c, input, dt) {
     if (!path) return input;
-    if (!isTesla(c) || c.sinking || c.id !== id || input.go || input.turn || input.lift || input.brake) {
+    if (
+      !isTesla(c) ||
+      c.sinking ||
+      c.wreck ||
+      c.id !== id ||
+      input.go ||
+      input.turn ||
+      input.lift ||
+      input.brake
+    ) {
       cancel('manual');
       return input;
     }
@@ -293,6 +308,7 @@ export function createPilot(notify = () => {}) {
       quick &&
       !road &&
       j < end &&
+      (j > 1 || path[0].laneOffset !== 0) &&
       path[j].floor === 'G' &&
       path[j + 1].floor === 'G' &&
       abs(path[j].bend) > 0.85 &&
@@ -309,7 +325,7 @@ export function createPilot(notify = () => {}) {
     const ahead = items
       .filter((o) => o.d > 0 && o.d < bend + 3 && abs(o.side - lateral) < o.width)
       .sort((u, v) => u.d - v.d)[0];
-    wrongWay = quick && !!q.canCross && q.laneOffset > 0 && lateral > q.laneOffset + 0.75;
+    wrongWay = quick && !!q.canCross && q.laneOffset < 0 && lateral < q.laneOffset - 0.75;
     if (quick) {
       planIn -= dt;
       if (planIn <= 0) {

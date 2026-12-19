@@ -1,0 +1,204 @@
+import { avenue } from './districts.js';
+// A north-up relief raster shared by the map and the rotating GPS. Sample
+// the actual road cuts and mountain grades only on first use.
+import {
+  buildings,
+  yards,
+  localStreets,
+  channel,
+  height,
+  interiors,
+  mix,
+  paths,
+  random,
+  smooth,
+  streets,
+  venues,
+} from './world.js';
+import { blockProps, landmarks } from './roadside.js';
+
+function terrain() {
+  const image = document.createElement('canvas');
+  const size = 1024,
+    n = 256,
+    stride = n + 1;
+  image.width = image.height = size;
+  const ctx = image.getContext('2d');
+  const pixels = ctx.createImageData(size, size);
+  const noise = random(1973);
+  const samples = new Float32Array(stride * stride);
+  const texture = new Float32Array(samples.length);
+  for (let j = 0; j <= n; j++) {
+    for (let i = 0; i <= n; i++) {
+      samples[j * stride + i] = height((i / n - 0.5) * 10000, (j / n - 0.5) * 10000);
+      texture[j * stride + i] = noise() - 0.5;
+    }
+  }
+  const field = (x, z) => {
+    const i = Math.floor(x),
+      j = Math.floor(z),
+      k = j * stride + i;
+    const u = smooth(x - i),
+      v = smooth(z - j);
+    return mix(mix(texture[k], texture[k + 1], u), mix(texture[k + stride], texture[k + stride + 1], u), v);
+  };
+  const grass = [100, 134, 82],
+    rock = [105, 113, 92],
+    sand = [199, 158, 104];
+  for (let j = 0; j < size; j++)
+    for (let i = 0; i < size; i++) {
+      const x = (i * n) / size,
+        z = (j * n) / size;
+      const k = Math.floor(z) * stride + Math.floor(x);
+      const dx = mix(samples[k + 1] - samples[k], samples[k + stride + 1] - samples[k + stride], z % 1);
+      const dz = mix(samples[k + stride] - samples[k], samples[k + stride + 1] - samples[k + 1], x % 1);
+      const grain = field(x / 6, z / 6) * 30 + field(x, z) * 25 + (noise() - 0.5) * 22;
+      const desert = smooth((i / size - 0.68) * 25);
+      const ridge = smooth((0.32 - j / size) * 25);
+      const light = 1 + Math.tanh((dx + dz) * 0.04) * 0.52;
+      const offset = (j * size + i) * 4;
+      for (let c = 0; c < 3; c++) {
+        const base = mix(mix(grass[c], sand[c], desert), rock[c], ridge);
+        pixels.data[offset + c] = base * light + grain;
+      }
+      pixels.data[offset + 3] = 255;
+    }
+  ctx.putImageData(pixels, 0, 0);
+  return image;
+}
+
+function trace(lines) {
+  const path = new Path2D();
+  for (const pts of lines) {
+    path.moveTo(pts[0].x, pts[0].z);
+    for (let i = 1; i < pts.length; i++) path.lineTo(pts[i].x, pts[i].z);
+  }
+  return path;
+}
+
+function atlas(banks) {
+  const water = trace([banks]);
+  water.closePath();
+  const roads = new Map();
+  for (const p of paths) {
+    if (!roads.has(p.width)) roads.set(p.width, []);
+    roads.get(p.width).push(p.pts);
+  }
+  return {
+    land: terrain(),
+    water,
+    streets: trace(streets),
+    avenues: trace(streets.filter(avenue)),
+    local: trace(localStreets),
+    promenades: trace(
+      [-1, 1].map((s) =>
+        channel
+          .filter((row) => Math.abs(row.z) <= 1600)
+          .map((row) => ({ x: (s < 0 ? row.left : row.right) + s * 4, z: row.z })),
+      ),
+    ),
+    decks: Array.from(roads, ([width, lines]) => [width, trace(lines)]),
+    roofs: [...buildings, ...interiors, ...venues.map(({ x }) => ({ x, z: 37, w: 30, d: 21 }))],
+    trees: landmarks.filter((o) => o.kind === 'tree'),
+  };
+}
+
+let tiles;
+export function drawTerrain(ctx, center, scale, rotation, banks) {
+  tiles ??= atlas(banks);
+  const { width, height } = ctx.canvas;
+  const radius = Math.hypot(width, height) / (2 * scale) + 65;
+  const visible = (o) => Math.abs(o.x - center.x) < radius && Math.abs(o.z - center.z) < radius;
+  ctx.save();
+  ctx.translate(width / 2, height / 2);
+  ctx.rotate(rotation);
+  ctx.scale(scale, scale);
+  ctx.translate(-center.x, -center.z);
+  ctx.drawImage(tiles.land, -5000, -5000, 10000, 10000);
+  function stroke(path, ink, w) {
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = w;
+    ctx.stroke(path);
+  }
+  stroke(tiles.water, '#c1ae84', 6);
+  ctx.fillStyle = '#216378';
+  ctx.fill(tiles.water);
+  stroke(tiles.promenades, '#c9b89e', 7);
+  stroke(tiles.streets, '#b3afa1', 28);
+  stroke(tiles.local, '#686866', 9);
+  stroke(tiles.streets, '#50565a', 16);
+  stroke(tiles.avenues, '#393e43', 22);
+  if (scale > 0.65) {
+    ctx.setLineDash([4, 5]);
+    stroke(tiles.avenues, '#d9d0aa', 0.65);
+    ctx.setLineDash([]);
+  }
+  ctx.fillStyle = '#918e85';
+  for (const buyer of yards) ctx.fillRect(buyer.x - 23, buyer.z - 21, 46, 42);
+  const palette = ['#afa99d', '#83929a', '#b4ada8', '#976e59', '#a49b8a', '#879298', '#bcb6a3'];
+  for (const b of tiles.roofs) {
+    if (!visible(b)) continue;
+    const x = b.x - b.w / 2,
+      z = b.z - b.d / 2,
+      shadow = Math.min(19, (b.h ?? 10) * 0.32);
+    ctx.fillStyle = '#17212373';
+    ctx.fillRect(x + shadow, z + shadow * 0.8, b.w, b.d);
+    ctx.fillStyle = '#414442';
+    ctx.fillRect(x, z, b.w, b.d);
+    ctx.fillStyle = b.style === 'house' ? '#98573f' : palette[b.style ?? 1];
+    ctx.fillRect(x + 1, z + 1, b.w - 2, b.d - 2);
+    if (b.pool) {
+      ctx.fillStyle = '#d5d3bd';
+      ctx.fillRect(b.x - 8, b.pool.z - 5, 16, 10);
+      ctx.fillStyle = '#35bace';
+      ctx.fillRect(b.x - 7, b.pool.z - 4, 14, 8);
+    }
+    if (scale > 0.45) {
+      ctx.fillStyle = '#ffffff42';
+      ctx.fillRect(x + 1, z + 1, b.w - 2, b.style === 'house' ? b.d / 2 : 1.1);
+      if (b.style !== 'house' && !b.kind) {
+        ctx.fillStyle = '#32383285';
+        ctx.fillRect(x + 5, z + 5, 8, 6);
+        ctx.fillStyle = '#cdcac1';
+        ctx.fillRect(x + 4, z + 4, 7, 5);
+      }
+    }
+  }
+  function canopy(o) {
+    if (!visible(o)) return;
+    const r = 3.4 * o.k;
+    const disc = (offset, color) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(o.x + offset, o.z + offset, r, 0, 2 * Math.PI);
+      ctx.fill();
+    };
+    disc(r * 0.48, '#20382299');
+    disc(0, o.flower ? '#a48175' : '#345c36');
+    disc(-r * 0.33, o.flower ? '#c19583' : '#477342');
+  }
+  if (scale > 0.22) for (const tree of tiles.trees) canopy(tree);
+  if (scale > 0.45) {
+    for (
+      let i = Math.max(-17, Math.floor((center.x - radius) / 100));
+      i < 17 && i * 100 <= center.x + radius;
+      i++
+    )
+      for (
+        let j = Math.max(-17, Math.floor((center.z - radius) / 100));
+        j < 17 && j * 100 <= center.z + radius;
+        j++
+      )
+        for (const o of blockProps(i, j)) if (o.kind === 'tree') canopy(o);
+  }
+  for (const [w, path] of tiles.decks) {
+    ctx.save();
+    ctx.translate(5, 6);
+    stroke(path, '#101f2359', w + 4);
+    ctx.restore();
+    stroke(path, '#ccc6b6', Math.max(5 / scale, w + 3));
+    stroke(path, '#414c52', Math.max(3 / scale, w));
+    if (scale > 0.45) stroke(path, '#d6bc7c', 0.9);
+  }
+  ctx.restore();
+}

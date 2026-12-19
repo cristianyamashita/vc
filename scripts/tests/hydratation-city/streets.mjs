@@ -8,7 +8,7 @@ for (const x of signals) {
   const w = world();
   w.people = [];
   w.tick = 396;
-  const cab = Object.assign(vehicle('test', 'car', x - 52, 3), { ai: true, v: 12 });
+  const cab = Object.assign(vehicle('test', 'car', x - 52, -1.7), { ai: true, v: 12 });
   w.cars = [cab];
   for (let i = 0; i < 231; i++) {
     step(w);
@@ -31,7 +31,7 @@ for (let i = 0; i < 720; i++) {
   for (const p of w.people) {
     if (!p.id) continue;
     if (Math.abs(p.x + 200) < 7.8) {
-      assert.ok(Math.abs(Math.abs(p.z) - 12.1) < 1.7);
+      assert.ok(Math.abs(Math.abs(p.z) - 15.8) < 1.7);
       crossed++;
     }
     if (p.z > 0 && p.x >= -176 && p.x <= -106) {

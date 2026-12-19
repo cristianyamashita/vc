@@ -25,7 +25,7 @@ export const stairSides = [-1, 1].map((side) =>
 );
 export const stairBack = footprint(0, stair.top, 2.2, 0.16);
 export const lowerFurniture = {
-  door: footprint(5.06, 5.8, 0.1, 1.86),
+  hallTable: footprint(1.62, 1.32, 0.62, 2.44),
   sofa: footprint(-2.83, 2.46, 1.15, 3.75),
   coffee: footprint(-4.85, 2.46, 1.18, 2.24),
   console: footprint(-7.93, 2.46, 0.58, 3.82),
@@ -37,21 +37,41 @@ export const lowerFurniture = {
   shower: footprint(7.28, -5.68, 1.85, 2.03),
 };
 export const upperFurniture = {
-  double: footprint(-3.8, 4.04, 2.48, 3.02),
-  twin: footprint(3.7, 4.04, 1.79, 3.02),
-  leftDesk: footprint(-4.94, -1.86, 2.48, 0.82),
-  rightDesk: footprint(4.94, -1.86, 2.48, 0.82),
-  leftCloset: footprint(-1.75, 0.37, 0.82, 2.5),
-  rightCloset: footprint(1.75, 0.37, 0.82, 2.5),
+  double: footprint(-4.96, -0.76, 2.48, 3.02),
+  twin: footprint(4.96, -0.76, 1.79, 3.02),
+  leftDesk: footprint(-1.75, 3.38, 0.82, 2.48),
+  rightDesk: footprint(1.75, 3.38, 0.82, 2.48),
+  leftCloset: footprint(-1.75, 0, 0.82, 2.5),
+  rightCloset: footprint(1.75, 0, 0.82, 2.5),
 };
 
+// Each lot saves one bit per opening. Solid leaves slide into the wall,
+// and each pair of glass leaves slides behind its fixed outer panes.
+function door(bit, x, z, width, base, height, slide) {
+  return { ...footprint(x, z, width, 0.16), bit, base, height, slide };
+}
+const entry = door(1, doorX, 6.88, 2, groundLevel, 2.66, 1);
+const bathroom = door(2, 5.25, -2.29, 1.7, groundLevel, 2.31, 1);
+const bedrooms = [-1, 1].map((s) => door(s < 0 ? 4 : 8, s * 2.765, -2.41, 1.77, upperLevel, 2.48, s));
+export const balconyFront = 8.48;
+export const facadeZ = 5.76;
 function plan(offset) {
   const l = offset - 7.15,
     r = offset + 7.15;
+  const glazing = [-1, 1].map((s) =>
+    door(s < 0 ? 16 : 32, s * 4.095 + offset / 2, facadeZ, 2.34, upperLevel, 2.48, 0),
+  );
+  const [left, right] = glazing;
+  const doors = [entry, bathroom, ...bedrooms, ...glazing];
+  const front = [
+    rect(l, left.x - left.w / 2, 5.64, 5.88),
+    rect(left.x + left.w / 2, right.x - right.w / 2, 5.64, 5.88),
+    rect(right.x + right.w / 2, r, 5.64, 5.88),
+  ];
+  const planters = [-1, 1].map((s) => footprint(offset + s * 6.03, 7.74, 2.08, 0.66));
   // The common landing runs behind both rooms. Neither bedroom is a passage.
   const upperWalls = [
     rect(l, r, -7, -6.76),
-    rect(l, r, 5.64, 5.88),
     rect(l, l + 0.24, -6.76, 5.64),
     rect(r - 0.24, r, -6.76, 5.64),
     rect(l + 0.24, -3.65, -2.5, -2.32),
@@ -60,7 +80,7 @@ function plan(offset) {
     ...[-1, 1].map((s) => footprint(s * 1.19, 1.66, 0.18, 7.96)),
     rect(-1.1, 1.1, 4.1, 4.28),
   ];
-  // Bedroom doors line up with the free spaces beside the desks.
+  // The landing and balcony span the full floor, with a void around the stairs.
   const slab = [
     rect(-8.83, 8.83, -7.3, stair.top),
     rect(-8.83, 8.83, stair.foot, 8.8),
@@ -70,9 +90,13 @@ function plan(offset) {
   return {
     offset,
     upperWalls,
+    front,
+    doors,
+    glazing,
+    planters,
     slab,
     down: [...groundWalls, ...stairSides, stairBack, ...Object.values(lowerFurniture)],
-    up: [...upperWalls, ...Object.values(upperFurniture)],
+    up: [...upperWalls, ...front, ...planters, ...Object.values(upperFurniture)],
   };
 }
 const plans = [plan(-0.5), plan(0), plan(0.5)];
@@ -81,12 +105,30 @@ const hit = (a, x, z, r) => Math.abs(a.x - x) < a.w / 2 + r && Math.abs(a.z - z)
 const onStair = (x, z) => Math.abs(x) < stair.half && z >= stair.top && z <= stair.foot;
 const rise = (z) => groundLevel + ((upperLevel - groundLevel) * (stair.foot - z)) / (stair.foot - stair.top);
 
-export function houseStep(b, p, X, Z, r) {
+export function nearbyDoor(b, p) {
+  if (!b || !['G', 'H0', 'H1'].includes(p.floor)) return;
+  return housePlan(b).doors.find(
+    (d) =>
+      (p.floor === 'G' ? d === entry : (p.floor === 'H1') === (d.base === upperLevel)) &&
+      Math.abs(p.x - b.x - d.x) < d.w / 2 + 0.62 &&
+      Math.abs(p.z - b.z - d.z) < (d === entry ? 2.8 : 1.9),
+  );
+}
+
+export function inDoorway(b, door, p, radius) {
+  return Math.abs(p.y - b.y - door.base) < 1.6 && hit(door, p.x - b.x, p.z - b.z, radius);
+}
+
+const doorBlocked = (layout, open, up, x, z, r) =>
+  layout.doors.some((d) => !(open & d.bit) && (d.base === upperLevel) === up && hit(d, x, z, r));
+
+export function houseStep(b, p, X, Z, r, open = 0) {
   const x = X - b.x,
     z = Z - b.z,
     layout = housePlan(b);
   const up = p.floor === 'H1' || (p.floor === 'HS' && z < stair.top);
-  if (up && (Math.abs(x - layout.offset) > 7.15 || z > 5.88 || z < -7)) return;
+  if (up && (Math.abs(x - layout.offset) > 7.15 - r || z > balconyFront - r - 0.04 || z < -7)) return;
+  if (doorBlocked(layout, open, up, x, z, r)) return;
   if ((up ? layout.up : layout.down).some((a) => hit(a, x, z, r) && !(a === stairBack && p.floor === 'HS')))
     return;
   if (onStair(x, z)) {
@@ -100,7 +142,7 @@ export function houseStep(b, p, X, Z, r) {
   return { id: 'H0', y: b.y + groundLevel };
 }
 
-export function houseCameraBlocked(b, X, Y, Z) {
+export function houseCameraBlocked(b, X, Y, Z, open = 0) {
   const x = X - b.x,
     y = Y - b.y,
     z = Z - b.z;
@@ -108,14 +150,16 @@ export function houseCameraBlocked(b, X, Y, Z) {
   if (y >= 6.64) return true;
   if (y >= upperLevel - 0.45 && y <= upperLevel + 0.1 && !onStair(x, z)) return true;
   if (onStair(x, z) && y < rise(z) + 0.15) return true;
+  if (doorBlocked(layout, open, y > upperLevel, x, z, 0.16)) return true;
   if (y > upperLevel)
     return (
+      layout.front.some((a) => hit(a, x, z, 0.16)) ||
       layout.upperWalls.some((a) => hit(a, x, z, 0.16)) ||
       hit(upperFurniture.leftCloset, x, z, 0.16) ||
       hit(upperFurniture.rightCloset, x, z, 0.16)
     );
   return (
-    [lowerFurniture.door, lowerFurniture.fridge, lowerFurniture.shower].some((a) => hit(a, x, z, 0.16)) ||
+    [lowerFurniture.fridge, lowerFurniture.shower].some((a) => hit(a, x, z, 0.16)) ||
     groundWalls.some((a) => hit(a, x, z, 0.16)) ||
     stairSides.some((a) => hit(a, x, z, 0.15)) ||
     hit(stairBack, x, z, 0.15)
@@ -126,6 +170,7 @@ export function roomName(p, b) {
   if (p.floor === 'HS') return 'stairs';
   const x = p.x - b.x,
     z = p.z - b.z;
+  if (p.floor === 'H1' && z > facadeZ) return 'balcony';
   if (p.floor === 'H1') return z < -2.41 ? 'landing' : x < 0 ? 'bedroomOne' : 'bedroomTwo';
   if (x > 3.2 && z < -2.2) return 'bathroom';
   if (x < -1.2) return z < -1 ? 'kitchen' : 'livingRoom';

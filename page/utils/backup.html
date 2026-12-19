@@ -632,9 +632,14 @@
     // It contains joint settings, robot colors, scene lighting/background,
     // poses and motion sequences. Full localStorage enumeration includes this
     // key in export and both merge/replace restores; app_lang/app_theme too.
-    // vc.hydratationCity.prefs.v1 is covered by localStorage. Identity has its own encrypted transfer.
+    // vc.hydratationCity.prefs.v1 (including map zoom and satellite layer) and vc.hydratationCity.places.v1 are covered by localStorage. Identity has its own encrypted transfer.
     const PRIVATE_CITY_DB = 'HydratationCityIdentityDB';
     const KNOWN_IDB_DATABASES = [
+      // Keep the full solo world together, including houseDoors, skating,
+      // loose boards, backpacks, skateFast, chases, bus routes, seats, driver jobs,
+      // trucks, linked loads, ramp transfers, trucking jobs, payment receipts,
+      // aircraft reservations, crew, flight dynamics and autopilot targets in world.aircraft,
+      // and rental cars (branch and renter) in world.cars.
       { name: 'HydratationCityDB', version: 1, stores: ['saves'] },
       // Postcard Puzzles keeps the imported image here. The localStorage export
       // includes vc.postcards.v1 with settings, saved puzzles and completion times.

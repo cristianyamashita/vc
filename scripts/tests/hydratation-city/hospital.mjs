@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict';
+import {
+  command,
+  dt,
+  join,
+  leave,
+  occupiedCar,
+  pose,
+  restoreCrowd,
+  step,
+  vehicle,
+  world,
+} from '../../../page/game/hydratation-city/core.js';
+import { dist, hospital, inner, point, office, PI } from '../../../page/game/hydratation-city/world.js';
+
+function scene(v, angle = 0) {
+  const w = world();
+  const p = join(w, 'driver', 'Sol');
+  const c = Object.assign(vehicle('test', 'sport', -3200, 0, angle), {
+    driver: p.id,
+    owner: p.id,
+    v,
+    fast: true,
+  });
+  w.cars = [c, vehicle('parked', 'car', -3194, angle ? 3.25 : 0)];
+  w.people = [];
+  return { w, p, c };
+}
+for (const speed of [199, 200, 201]) {
+  // Compensate for one tick of braking to test the exact impact speed.
+  const { w, c, p } = scene(speed / 3.6 + 16 * dt);
+  step(w, { driver: { brake: 1 } });
+  assert(c.impact);
+  assert.equal(!!c.wreck, speed > 200);
+  assert.equal(p.cash, speed > 200 ? -1000 : 0);
+}
+for (const degrees of [29, 31]) {
+  const { w, c, p } = scene(64);
+  Object.assign(c, pose(-130, -16.5, (-degrees * PI) / 180), { v: 64 });
+  step(w);
+  assert(c.impact);
+  assert.equal(!!c.wreck, degrees > 30);
+  assert.equal(p.cash, degrees > 30 ? -1000 : 0);
+}
+{
+  const { w, p, c } = scene(67, 0.2);
+  for (let i = 0; i < 7; i++) step(w);
+  assert(c.impact && c.v > 55 && !c.wreck && !p.hospitalUntil && c.a < 0);
+}
+{
+  const { w, p, c } = scene(60);
+  const q = point(inner, 296);
+  Object.assign(c, q, { floor: inner.id, a: q.a + PI / 2 });
+  for (let i = 0; i < 8; i++) step(w);
+  assert(c.wreck && p.cash === -1000);
+}
+{
+  const { w, p, c } = scene(62);
+  Object.assign(c, pose(-128, -16, -PI / 2), { v: 62 });
+  step(w);
+  assert(c.wreck && p.cash === -1000);
+  leave(w, p);
+  for (let i = 0; i < 155; i++) step(w);
+  join(w, p.id, p.name);
+  assert.equal(p.cash, -1000);
+  assert(dist(p, hospital) < 1 && !occupiedCar(w, p));
+}
+{
+  const { w, p, c } = scene(62);
+  const rider = join(w, 'passenger', 'Ana');
+  c.passenger = rider.id;
+  rider.cash = 1700;
+  p.cash = 250;
+  p.job = { kind: 'race', car: c.id, goal: { x: 0, z: 0 } };
+  p.wanted = 20;
+  step(w);
+  assert.equal(c.damage, 1);
+  assert(c.wreck && !p.job && !p.wanted);
+  assert.equal(p.cash, -750);
+  assert.equal(rider.cash, 700);
+  for (const key of ['exit', 'repair', 'reset', 'sell', 'fast', 'ride']) assert.equal(command(w, p, key), '');
+  const saved = JSON.parse(JSON.stringify(w));
+  restoreCrowd(saved);
+  restoreCrowd(saved);
+  const driver = saved.players.driver,
+    passenger = saved.players.passenger;
+  const wreck = occupiedCar(saved, driver);
+  for (let i = 0; i < 149; i++) step(saved, { driver: { go: 1 } });
+  assert(driver.hospitalUntil && occupiedCar(saved, driver) === wreck && !wreck.v && wreck.x < c.x);
+  step(saved);
+  assert(!occupiedCar(saved, driver) && !occupiedCar(saved, passenger) && !saved.cars.includes(wreck));
+  assert(dist(driver, hospital) < 1 && dist(passenger, hospital) < 1 && dist(driver, passenger) >= 0.68);
+  assert.equal(driver.cash, -750);
+  assert.equal(passenger.cash, 700);
+  assert(!driver.hospitalUntil);
+  // Negative cash survives a police fine and is repaid by ordinary earnings.
+  driver.wanted = 4;
+  command(saved, driver, 'reset');
+  assert.equal(driver.cash, -750);
+  const taxi = Object.assign(vehicle('taxi', 'taxi', office.x, office.z), { driver: driver.id });
+  saved.cars.push(taxi);
+  for (const balance of [-250, 250]) {
+    assert.equal(command(saved, driver, 'taxi'), 'ok');
+    assert.equal(command(saved, driver, 'finish'), 'paid');
+    assert.equal(driver.cash, balance);
+  }
+  taxi.type = 'sport';
+  Object.assign(taxi, pose(-3200, 0), { fast: true, v: 61 });
+  step(saved);
+  assert.equal(driver.cash, -750);
+}
+console.log(
+  'PASS high-speed scrapes, severe wall, car and rail collisions, five-second hospital stay, save, reconnect, passenger, debt, income and readmission',
+);

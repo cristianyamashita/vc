@@ -1,3 +1,5 @@
+import { airfields, clearForFlight } from './airfields.js';
+import { districtAt, roadWidth } from './districts.js';
 // Shared by the renderer and the headless simulation. Coordinates in metres,
 // independent of draw distance, quality and the order blocks are visited.
 import {
@@ -6,11 +8,15 @@ import {
   inner,
   outer,
   regional,
+  paths,
   point,
   drop,
-  buyer,
+  yards,
+  onLocalStreet,
   office,
   accesses,
+  onAccess,
+  mergeGap,
   buildings,
   height,
   hills,
@@ -55,35 +61,43 @@ for (let x = -550; x < 540; x += 14)
   for (const s of [-1, 1]) {
     if (Math.abs(x) < 86 || street(x) < 18 || (x > -188 && x < -80) || hills(x, 0)) continue;
     if (x % 28 === -18 || x % 28 === 10)
-      landmarks.push(trunk(x, 11.16 * s, 1.1 + rng() * 0.38, false, { pit: true }));
-    else landmarks.push(prop('avenue', x, 8.6 * s, 0.08));
+      landmarks.push(trunk(x, 13.16 * s, 1.1 + rng() * 0.38, false, { pit: true }));
+    else landmarks.push(prop('avenue', x, 10.65 * s, 0.08));
   }
 for (const x of [-165, -139, -113, -59, -21, 21, 59])
   for (const s of [-1, 1]) {
-    const z = Math.abs(x) < 80 ? 11.81 : s > 0 ? 14.84 : 8.62;
+    const z = Math.abs(x) < 80 ? 11.81 : s > 0 ? 16.84 : 14.84;
     landmarks.push(prop('quay', x, s * z, 0.08));
   }
 for (let i = 0; i < 1100; i++) {
   const x = -1750 - rng() * 2770,
     z = rng() * 7800 - 3900;
-  if (Math.abs(z) > 34 && !nearby(x, z).length)
-    landmarks.push(trunk(x, z, 1 + rng() * 1.55, false, { distant: true }));
+  if (Math.abs(z) > 34 && !nearby(x, z).length) {
+    const size = 1 + rng() * 1.55;
+    if (!clearForFlight(x, z)) landmarks.push(trunk(x, z, size, false, { distant: true }));
+  }
 }
 for (let z = -390; z < 380; z += 14)
   if (street(z) > 17)
     for (const s of [-1, 1]) landmarks.push(trunk(s * (85 + rng() * 4), z, 0.92 + rng() * 0.45, z % 5 === 0));
 for (const x of [-146, -110, -174, -90]) landmarks.push(trunk(x, -23, 1.1));
 for (let x = -288; x < -218; x += 12) landmarks.push(trunk(x, -25, 1.3));
-landmarks.push(trunk(-298, -25, 1.07, true), prop('parking', -177, 14.8, 0.065));
+landmarks.push(trunk(-298, -25, 1.07, true), prop('parking', -177, 16.8, 0.065));
 for (const { x, z, group } of junctions)
   for (const east of [true, false])
     for (const s of [-1, 1]) {
       landmarks.push(
-        prop('signal', x + s * (east ? 10.1 : -8.63), z + s * (east ? 8.63 : 10.1), 0.16, { east, s, group }),
+        prop(
+          'signal',
+          x + s * (east ? 14.1 : roadWidth(false, x, z) + 0.63),
+          z + s * (east ? -roadWidth(true, z, x) - 0.63 : 14.1),
+          0.16,
+          { east, s, group },
+        ),
       );
     }
 for (const s of [-1, 1]) {
-  for (let z = -500; z <= 500; z += 200)
+  for (let z = -1500; z <= 1500; z += 200)
     for (let t = -80; t < 85; t += 10) {
       const Z = z + t;
       if (z === -100 && t > 45 && s < 0) continue;
@@ -93,7 +107,7 @@ for (const s of [-1, 1]) {
             park: true,
           }),
         );
-      if (Math.abs(Z) > 190) continue;
+      if (Math.abs(Z) > 190 && t % 20 !== 0) continue;
       landmarks.push(prop('bollard', bank(Z, s) + s, Z, 0.09));
       if (t % 30 === 0) landmarks.push(prop('parkLamp', bank(Z, s) + 6.4 * s, Z, 0.08));
     }
@@ -127,23 +141,28 @@ export function approach({ x, z, w, d }) {
     d: alongX ? 4.95 : length,
   };
 }
-const lots = [...buildings];
+const lots = [...buildings, ...yards.map((y) => ({ x: y.x, z: y.z, w: 48, d: 46 }))];
+for (const b of buildings) if (b.pool) lots.push(b.pool);
 for (const b of buildings) {
   if (b.style === 'house') {
     const { x, z } = b;
-    lots.push({ x: x + 13, z: z + 5, w: 7.2, d: 21 }, { x: x + 4, z: z + 12, w: 2.4, d: 10 });
-  } else if (Math.abs(b.z) > 85 || Math.abs(b.x) >= 565) lots.push(approach(b));
+    lots.push({ x: x + 13, z: z + 7, w: 7.2, d: 25 }, { x: x + 4, z: z + 13.5, w: 2.4, d: 13 });
+  } else if (b.walk) lots.push(b.walk);
+  else if (Math.abs(b.z) > 85 || Math.abs(b.x) >= 565) lots.push(approach(b));
 }
 function plant(list, i, j) {
   const near = lots.filter(
     (b) => Math.abs(b.x - i * 100 - 50) < b.w / 2 + 54 && Math.abs(b.z - j * 100 - 50) < b.d / 2 + 54,
   );
   const r = random(Math.imul(i, 142339) ^ Math.imul(j, 94291) ^ 82355);
-  for (let k = 0; k < 16; k++) {
+  const zone = districtAt(i * 100 + 50, j * 100 + 50)?.zone;
+  const count = zone === 'villa' ? 35 : zone === 'compact' ? 8 : 16;
+  for (let k = 0; k < count; k++) {
     const x = i * 100 + r() * 100,
       z = j * 100 + r() * 100;
     if (
       Math.abs(x) < 105 ||
+      onLocalStreet(x, z, 7) ||
       street(x) < 19 ||
       street(z) < 19 ||
       (Math.abs(z) < 70 && x > -550 && x < 540) ||
@@ -178,20 +197,24 @@ export function blockProps(i, j) {
       side = east ? sz : sx;
     if ((east ? x : z) * dir === 1600) continue;
     const main = east && z === 0 && Math.abs(x + dir * 50) < 600;
-    const at = (u, v) => (east ? [x + dir * u, z + side * v] : [x + side * v, z + dir * u]);
-    const approaching = east ? side === -dir : side === dir;
+    const width = roadWidth(east, east ? z : x, (east ? x : z) + dir * 50);
+    const at = (u, v) => {
+      if (v >= 7) v += width - 8;
+      return east ? [x + dir * u, z + side * v] : [x + side * v, z + dir * u];
+    };
+    const approaching = east ? side === dir : side === -dir;
     const parkingSide = main && side > 0 && x === -200 && dir === 1;
     if (approaching) {
       list.push(
-        prop('pedestrian', ...at(16.7, 8.58), 0.065, {
+        prop('pedestrian', ...at(19.7, 8.58), 0.065, {
           main,
           yaw: east ? (dir * PI) / 2 : dir === 1 ? 0 : PI,
         }),
       );
-      const [X] = at(16.7, 8.58);
+      const [X] = at(19.7, 8.58);
       if (X < 176 || X > 462) list.push(prop('lid', ...at(32, 2.87), 0));
     }
-    if (!parkingSide) for (const u of [18, 20, 22, 24]) list.push(panel('rail', ...at(u, 8.55), east, 2));
+    if (!parkingSide) for (const u of [21, 23, 25, 27]) list.push(panel('rail', ...at(u, 8.55), east, 2));
     for (const u of [19, 47, 77]) {
       const [X, Z] = at(u, 7.84);
       if ((X > 176 && X < 462) || (parkingSide && u === 19)) continue;
@@ -223,33 +246,106 @@ export function blockProps(i, j) {
       list.push(trunk(X, Z, 0.79 + r() * 0.28, r() < 0.08, { pit: true }));
     }
   }
+  // Reserve the full cut through the pavement for both branches.
+  for (let k = list.length - 1; k >= 0; k--) {
+    const { x, z } = list[k];
+    if (
+      clearForFlight(x, z) ||
+      onAccess(x, z, 9) ||
+      onLocalStreet(x, z, 6) ||
+      yards.some((y) => Math.abs(x - y.x) < 7 && z > y.streetZ && z < y.z + 22) ||
+      (x > 600 &&
+        z > 600 &&
+        buildings.some((b) => b.style === 'house' && Math.abs(x - b.x - 13) < 4 && z > b.z && z < b.z + 34))
+    )
+      list.splice(k, 1);
+  }
   return list;
 }
 
 // Only poles on the current road can stop a car. The regional loop
 // shares the ground, including at its connections to the city.
 export const roadPosts = [];
-export const destinations = [drop, { x: buyer.x + 7, z: 12 }, office].map((pt) =>
+export const destinations = [{ ...drop, z: -8 }, office].map((pt) =>
   prop('destination', pt.x, pt.z + Math.sign(pt.z) * 4, 0.11),
 );
 export const approaches = [];
-for (const { x, ring, ramps } of accesses) {
+for (const { x, z, east, name, ring, ramps } of accesses) {
   for (const side of [-1, 1])
     for (const advance of [true, false]) {
-      const X = x + (advance ? 100 : -10) * side;
-      approaches.push(prop('direction', X, -side * 9.17, 0.12, { ring, side, advance }));
+      const u = (advance ? 100 : -10) * side;
+      const offset = roadWidth(east, east ? z : x, (east ? x : z) + u) + 1.17;
+      const X = x + (east ? u : -side * offset),
+        Z = z + (east ? side * offset : u);
+      approaches.push(prop('direction', X, Z, 0.12, { ring, side, advance, east, name }));
     }
   for (const ramp of ramps) {
-    const p = point(ramp, 30),
-      sign = Math.sign(p.z),
-      end = ramp.pts.at(-1);
-    roadPosts.push(prop('exit', end.x + sign * 10.94, sign * 370, 0.14, { floor: ring, y: end.y, sign }));
+    const p = point(ramp, 30);
+    const loop = ring === inner.id ? inner : outer;
+    const tip = point(ramp, ramp.len);
+    const join = nearby(tip.x, tip.z).find((h) => h.p === loop);
+    const dir = Math.sign(Math.cos(tip.a - point(loop, join.s).a));
+    const end = point(loop, join.s + dir * 20);
+    if (dir < 0) end.a += PI;
+    const yaw = PI / 2 - end.a;
+    roadPosts.push(
+      prop('exit', end.x + Math.sin(end.a) * 10.94, end.z - Math.cos(end.a) * 10.94, 0.14, {
+        floor: ring,
+        y: end.y,
+        yaw,
+        name,
+        right: ramp.merge ? ramp.merge.dir < 0 : end.x * Math.sin(end.a) > 0,
+      }),
+    );
     for (const s of [-1, 1])
-      roadPosts.push(prop('arch', p.x + s * 6.53, p.z, 0.125, { floor: ramp.id, y: p.y, rigid: true }));
+      roadPosts.push(
+        prop('arch', p.x - s * Math.sin(p.a) * 6.53, p.z + s * Math.cos(p.a) * 6.53, 0.125, {
+          floor: ramp.id,
+          y: p.y,
+          rigid: true,
+        }),
+      );
+  }
+}
+// Before each split, place a sign facing the lane that can turn onto it.
+for (const { radial, fork } of paths) {
+  if (!fork) continue;
+  const { ring, join, dir, side } = fork;
+  const loop = ring === outer.id ? outer : regional;
+  const q = point(loop, join + dir * 74);
+  const a = q.a + (dir > 0 ? PI : 0);
+  const lateral = loop.width / 2 - 0.06;
+  roadPosts.push(
+    prop('exit', q.x + Math.sin(a) * lateral, q.z - Math.cos(a) * lateral, 0.14, {
+      floor: loop === regional ? 'G' : ring,
+      radial,
+      y: q.y,
+      yaw: PI / 2 - a,
+      right: side === -dir,
+      name: loop === regional ? 'backToII' : 'regionalRoad',
+    }),
+  );
+}
+// Sign both approaches to each airfield, on the driver's right shoulder.
+for (const field of airfields) {
+  if (!field.station) continue;
+  for (const dir of [-1, 1]) {
+    const p = point(regional, field.station - dir * 78);
+    const a = p.a + (dir < 0 ? PI : 0),
+      offset = regional.width / 2 - 0.06;
+    roadPosts.push(
+      prop('exit', p.x - Math.sin(a) * offset, p.z + Math.cos(a) * offset, 0.14, {
+        floor: 'G',
+        y: p.y,
+        yaw: -PI / 2 - a,
+        right: field.exitSide * dir > 0,
+        airfield: field.id,
+      }),
+    );
   }
 }
 export const markings = [];
-for (const path of [inner, outer, regional]) {
+for (const path of paths.filter((p) => p.loop || p.radial)) {
   const rural = path === regional;
   const interval = rural ? 18 : 12;
   const count = Math.round(path.len / interval);
@@ -262,12 +358,16 @@ for (const path of [inner, outer, regional]) {
     const a = Math.atan2(ahead.z - behind.z, ahead.x - behind.x);
     const at = (d) => [p.x - Math.sin(a) * d, p.z + Math.cos(a) * d];
     const gap =
-      !rural &&
-      ((Math.abs(p.z) > 228 && Math.abs(p.z) < 394 && Math.abs(p.x) > 540) ||
-        (Math.abs(p.x) > 205 && Math.abs(p.x) < 332 && Math.abs(p.z) > 455));
+      mergeGap(path, p, 0, 20) ||
+      (path.radial
+        ? path.fork && (s < 152 || s > path.len - 112)
+        : !rural &&
+          ((Math.abs(p.z) > 228 && Math.abs(p.z) < 394 && Math.abs(p.x) > 540) ||
+            (Math.abs(p.x) > 205 && Math.abs(p.x) < 332 && Math.abs(p.z) > 455)));
     for (const side of [-1, 1]) {
-      const [x, z] = at(side * (rural ? 7.4 : 5.35));
+      const [x, z] = at(side * (rural ? 7.4 : path.radial ? 4.5 : 5.35));
 
+      if (gap && path.radial) continue;
       markings.push({ x, z, a, s, p, path, rural });
       if (gap) continue;
       const [X, Z] = at(side * (path.width / 2 - 0.08));
@@ -285,7 +385,7 @@ for (const path of [inner, outer, regional]) {
         }),
       );
     }
-    if (!rural && !gap && i % 5 === 0) {
+    if (!rural && !gap && !path.radial && i % 5 === 0) {
       const side = i % 2 ? 1 : -1;
       const [ax, az] = at(side * 9.93),
         [lx, lz] = at(side * 9.25);

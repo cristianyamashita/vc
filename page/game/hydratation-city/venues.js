@@ -2,13 +2,15 @@
 // street furniture. The display vehicles use the normal vehicle renderer.
 import * as T from 'three';
 import {
+  truckingSites,
+  truckCompany,
   dealer,
   armory,
   venues,
   barTables,
   barWalls,
   loungeTables,
-  buyer,
+  yards,
   deliveryBay,
   shopWalls,
   interiors,
@@ -52,6 +54,43 @@ export function storefronts({
   };
   const slab = (x, z, w, d, material) => add(material, x, height(x, z) - 0.036, z, w, 0.1, d);
   const strip = (x, y, z, w, d, material) => add(material, x, y, z, w, 0.028, d);
+  for (const { x, z, w, d, h, entrance } of truckingSites) {
+    const depot = entrance === truckCompany;
+    const y = height(x, z),
+      front = z - d / 2,
+      accent = depot ? amber : ice;
+    slab(x, front - 1.65, w + 0.6, 4.3, pavement);
+    add(steel, x, y + h / 2, z, w, h, d);
+    add(white, x, y + h, z, w + 0.4, 0.22, d + 0.4);
+    add(accent, x, y + 4.42, front - 0.2, w, 0.14, 0.45);
+    sign(
+      depot ? 'NOVA CARGO' : 'MIRA AUTO',
+      x,
+      y + 5.18,
+      front - 0.04,
+      8,
+      1.25,
+      '#182531',
+      depot ? '#ffbd53' : '#74e2ed',
+    );
+    for (const dx of [-4, 4]) {
+      const office = depot && dx < 0;
+      add(office ? glass : concrete, x + dx, y + 2, front - 0.06, 6, 4, 0.12);
+      if (office) {
+        for (const edge of [-1, 1]) add(white, x + dx + edge, y + 2, front - 0.16, 0.12, 4, 0.12);
+        add(steel, x + dx, y + 3.4, front - 0.85, 6.5, 0.18, 1.8);
+        add(accent, x + dx, y + 3.4, front - 1.76, 6.5, 0.18, 0.08);
+        for (const side of [-1, 1])
+          add(steel, x + dx + side * 0.08, y + 1.32, front - 0.18, 0.06, 0.65, 0.12);
+        sign('NOVA CARGO', x + dx, y + 2.45, front - 0.16, 1.8, 0.38, '#ffbd53', '#182531');
+        strip(x + dx, y + 0.13, entrance.z, 3.4, 0.22, accent);
+      } else {
+        for (let i = 1; i < 9; i++) add(steel, x + dx, y + i * 0.44, front - 0.14, 6, 0.04, 0.05);
+        add(glass, x + dx, y + 2, front - 0.17, 5, 0.35, 0.05);
+        for (const edge of [-3.25, 3.25]) add(accent, x + dx + edge, y + 0.65, front - 0.15, 0.18, 1.3, 0.22);
+      }
+    }
+  }
   for (const wall of shopWalls) {
     const { x, z, w, d } = wall;
     add(wall.glass ? glass : concrete, x, 2.4, z, w, 4.8, d);
@@ -142,40 +181,62 @@ export function storefronts({
   for (const s of [-1, 1])
     for (let i = 0; i < 14; i++) add(steel, ax + s * (2.25 + i * 0.73), 1.96, 20.79, 0.04, 3.9, 0.04);
 
-  const x = buyer.x;
-  slab(x, 37.5, 46, 45, concrete);
   for (const wall of yardWalls) {
-    add(concrete, wall.x, 2.6, wall.z, wall.w, 5.2, wall.d);
-    add(steel, wall.x, 5.22, wall.z, wall.w + 0.12, 0.24, wall.d + 0.12);
+    const y = height(wall.x, wall.z);
+    add(concrete, wall.x, y + 2.6, wall.z, wall.w, 5.2, wall.d);
+    add(steel, wall.x, y + 5.22, wall.z, wall.w + 0.12, 0.24, wall.d + 0.12);
   }
-  for (const s of [-1, 1]) {
-    for (let j = 0; j < 5; j++) {
-      add(steel, x + s * (6.2 + j * 4), 2.6, 17.63, 0.28, 5.25, 0.38);
-      add(steel, x + s * 22.2, 2.55, 21 + j * 9, 0.3, 5.1, 0.4);
+  for (const { x, z, streetZ, name } of yards) {
+    const y = height(x, z);
+    slab(x, z - 1.5, 46, 45, concrete);
+    for (const s of [-1, 1]) {
+      for (let j = 0; j < 5; j++) {
+        add(steel, x + s * (6.2 + j * 4), y + 2.6, streetZ + 17.63, 0.28, 5.25, 0.38);
+        add(steel, x + s * 22.2, y + 2.55, streetZ + 21 + j * 9, 0.3, 5.1, 0.4);
+      }
+      add(steel, x + s * 6.22, y + 3.27, streetZ + 18, 0.53, 6.54, 0.9);
+      for (let j = 0; j < 9; j++)
+        add(j % 2 ? steel : amber, x + s * 6.22, y + 0.2 + j * 0.36, streetZ + 17.52, 0.55, 0.36, 0.08);
+      strip(x + (s * deliveryBay.w) / 2, y + 0.03, z, 0.16, deliveryBay.d, amber);
+      strip(x, y + 0.03, z + (s * deliveryBay.d) / 2, deliveryBay.w, 0.16, amber);
+      // Stacked stripped shells and corrugated containers leave the central aisle clear.
+      for (let j = 0; j < 3; j++) {
+        const X = x + s * 16,
+          Z = streetZ + 30 + 10 * j;
+        if (j === 1) {
+          add(steel, X, y + 1.37, Z, 10, 2.74, 4);
+          for (let k = -11; k <= 11; k++) add(0x865338, X + k * 0.42, y + 1.4, Z - 2, 0.14, 2.55, 0.15);
+          continue;
+        }
+        for (let k = 0; k < 3; k++)
+          for (const end of [-1, 1]) {
+            const u = X + end * 2.37,
+              v = y + 0.42 + k * 1.32,
+              paint = [0x884833, 0x617779, 0xa4977a][(k + j + (end + 1) / 2) % 3];
+            add(paint, u, v, Z, 4.4, 0.76, 1.97);
+            add(steel, u, v + 0.59, Z, 2.59, 0.55, 1.74);
+            add(paint, u, v + 0.9, Z, 2.45, 0.09, 1.77);
+            for (const side of [-1, 1])
+              add(steel, u + side * 1.43, v - 0.13, Z - 0.86, 0.59, 0.54, 0.39, sphere);
+          }
+      }
     }
-    add(steel, x + s * 6.22, 3.27, 18, 0.53, 6.54, 0.9);
-    for (let j = 0; j < 9; j++)
-      add(j % 2 ? steel : amber, x + s * 6.22, 0.2 + j * 0.36, 17.52, 0.55, 0.36, 0.08);
-    const bay = deliveryBay;
-    strip(bay.x + (s * bay.w) / 2, 0.03, bay.z, 0.16, bay.d, amber);
-    strip(bay.x, 0.03, bay.z + (s * bay.d) / 2, bay.w, 0.16, amber);
-    // Painted shipping containers at the edge of the compound.
-    for (let j = 0; j < 3; j++) {
-      const X = x + s * 16,
-        Z = 30 + 10 * j;
-      add(j === 1 ? 0x315561 : 0xa4472c, X, 1.37, Z, 10, 2.74, 4);
-      for (let k = -11; k <= 11; k++) add(steel, X + k * 0.42, 1.4, Z - 2, 0.052, 2.55, 0.1);
-      add(steel, X, 2.73, Z, 10.15, 0.13, 4.12);
-    }
+    add(steel, x, y + 5.86, streetZ + 18, 13, 1.47, 1);
+    sign(
+      '♻   ' + name.toUpperCase() + '   MOTORS',
+      x,
+      y + 5.89,
+      streetZ + 17.46,
+      11,
+      1.35,
+      '#ffcf5b',
+      '#213038',
+    );
+    sign('M O T O R S', x, y + 3.03, streetZ + 59.55, 10, 1.85, '#ffcf5b', '#213038');
+    for (let i = 0; i < 3; i++)
+      for (const s of [-1, 1])
+        add(amber, x + s * 0.58, y + 0.028, streetZ + 22 + i * 3, 1.5, 0.028, 0.24, undefined, s * 0.57);
   }
-  add(steel, x, 5.86, 18, 13, 1.47, 1);
-  sign('M O T O R S', x, 5.89, 17.46, 10, 1.35, '#ffcf5b', '#213038');
-  sign('M O T O R S', x, 3.03, 59.55, 10, 1.85, '#ffcf5b', '#213038');
-  for (let i = 0; i < 3; i++) {
-    for (const s of [-1, 1])
-      add(amber, x + s * 0.58, 0.028, 22 + i * 3, 1.5, 0.028, 0.24, undefined, s * 0.57);
-  }
-
   // Three distinct music bars with lit signs, open terraces and backlit shelves.
   for (const { x, z, w, d, post } of barWalls) {
     const h = post ? 4 : 4.6;
@@ -208,7 +269,7 @@ export function storefronts({
     add(neon, x, y + 3.6, 26.04, 4.08, 0.09, 0.09);
     add(steel, x, y + 4.1, 24.7, 29.85, 0.35, 4.6);
     add(neon, x, y + 4.19, 22.34, 29.7, 0.094, 0.08);
-    sign(name, x, y + 5.75, 26.06, 14, 2.92, tint, '#17252c');
+    sign(name, x, y + 6.35, 26.06, name.includes(' ') ? 20 : 15.5, 2.92, tint, '#17252c');
     for (let i = -7; i <= 7; i++) {
       const X = x + i * 1.9;
       if (Math.abs(i) >= 2) add(steel, X, y + 1.84, 26.13, 0.13, 3.68, 0.24);
@@ -257,7 +318,10 @@ export function storefronts({
     add(oak, x, y + 1.22, 43, 19.1, 0.12, 1.3);
     add(neon, x, y + 1.1, 42.38, 19, 0.052, 0.08);
     add(brass, x, y + 0.17, 42.38, 19, 0.09, 0.08);
-    sign(name, x, y + 2.58, 46.95, 5.6, 1.55, tint, '#15232b');
+    const lines = name.split(' ');
+    lines.forEach((line, i) =>
+      sign(line, x, y + 2.78 + (lines.length - 1 - 2 * i) * 0.58, 46.95, 5.6, 1.16, tint, '#15232b'),
+    );
   }
   for (const { x, z } of [...barTables, ...loungeTables]) {
     const y = height(x, z);

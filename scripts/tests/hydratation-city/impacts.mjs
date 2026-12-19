@@ -28,17 +28,17 @@ function drive(x, z, speed, a = PI / 2, offset = 0) {
   Object.assign(c, { driver: p.id, v: speed, fast: true });
   for (let i = 0; i < 36 && c.v; i++) step(w);
   assert.equal(c.v, 0, 'failed to stop near ' + [x, z]);
-  assert.ok(!roadsideHits(w, c).length);
+  assert.ok(!roadsideHits(w, c).length, [x, z].join(','));
   assert.equal(p.z, c.z);
   return { c, w, p };
 }
 const pole = landmarks.find((o) => o.kind === 'avenue' && o.x === -256 && o.z > 0);
 for (const [x, z] of [
   [pole.x, pole.z],
-  [-270, 11.16],
-  [-221, 8.55],
-  [-320, -50],
-  [-208.64, 31],
+  [-270, 13.16],
+  [-224, 10.55],
+  [home(0).x, home(0).z - 18],
+  [-208.64, 71],
 ]) {
   const { w, p, c } = drive(x, z, 3);
   assert.equal(c.damage, 0);
@@ -65,20 +65,20 @@ assert.equal(command(w, p, 'repair'), 'ok');
 assert.equal(c.damage, 0);
 assert.equal(c.dents, undefined);
 assert.ok(w.broken[pole.id]);
-const tree = drive(-270, 11.16, 94);
+const tree = drive(-270, 13.16, 54);
 assert.ok(tree.c.damage === 0.95 / 3 && tree.c.dents.front);
 assert.deepEqual(tree.w.broken, {});
-assert(tree.c.z < 9);
-const rear = drive(-270, 11.16, -9);
+assert(tree.c.z < 11);
+const rear = drive(-270, 13.16, -9);
 assert(rear.c.dents.rear && !rear.c.dents.front);
 assert(rear.c.z > 13);
 for (const [x, z, a, kind] of [
-  [-221, 8.55, PI / 2, 'rail'],
-  [-208.55, 21, 0, 'rail'],
-  [-320, -50, PI / 2, 'timber'],
-  [-256, 8.6, PI / 2, 'avenue'],
-  [-208.64, 31, PI / 2, 'lamp'],
-  [-210.1, -8.63, -PI / 2, 'signal'],
+  [-224, 10.55, PI / 2, 'rail'],
+  [-208.55, 24, 0, 'rail'],
+  [home(0).x, home(0).z - 18, PI / 2, 'timber'],
+  [-256, 10.65, PI / 2, 'avenue'],
+  [-208.64, 71, PI / 2, 'lamp'],
+  [-185.9, -10.63, -PI / 2, 'signal'],
   [4, 12.4, PI / 2, 'riverfront'],
 ]) {
   const { w, p, c } = drive(x, z, 29, a);
@@ -117,3 +117,28 @@ assert(roadsideHits(old, parked).includes(streamed));
 console.log(
   'PASS light and heavy crashes, reversing, urban and garden trees, signals, streetlights, fence openings, bridge, separate decks, saves and repair',
 );
+
+// The contact normal must come from the actual surface, not the line
+// between the two centres. A scrape should carry us past the obstacle.
+for (const type of ['sport', 'moto']) {
+  const b = type === 'moto' ? 0.4 : 1.01;
+  for (const [name, x, z, a, away, other] of [
+    ['pole', -260, pole.z - b - 0.075, 0, -1],
+    ['fence', -228, 10.55 - b - 0.75, 0.14, -1],
+    ['wall', -131, -15.95, -0.18, 1],
+    ['car', -3200, 0, 0.12, -1, vehicle('parked', 'car', -3193, b + 1.73)],
+    ['bumper corner', -3200, 0, 0, -1, vehicle('parked', 'car', -3193, b + 0.97)],
+  ]) {
+    const w = world(),
+      p = join(w, 'driver', 'Sol');
+    const c = Object.assign(vehicle('test', type, x, z, a), { driver: p.id, v: 24, fast: true });
+    w.cars = other ? [c, other] : [c];
+    w.people = [];
+    for (let i = 0; i < 18; i++) step(w);
+    const label = type + ' ' + name;
+    assert(c.impact && !c.wreck && c.v > 15 && c.x > x + 9, label);
+    assert(c.a * away > 0 && !roadsideHits(w, c).length, label);
+    assert.equal(p.cash, 0);
+  }
+}
+console.log('PASS glancing car and motorcycle contacts with posts, fences, walls, doors and bumper corners');

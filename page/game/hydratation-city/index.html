@@ -21,17 +21,50 @@
         >Hydratation City</b
       >
       <nav>
-        <button id="map" data-t="map"></button><button id="view" data-t="camera"></button
-        ><button id="pilot" hidden></button><button id="fly" data-t="drone"></button
-        ><button id="menu" data-t="actions"></button><button id="lan" data-t="rooms"></button
-        ><button id="config">⚙</button>
+        <button id="map" data-shortcut="M">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="m2 5 5-2 6 2 5-2v12l-5 2-6-2-5 2zM7 3v12m6-10v12" /></svg
+          ><span data-t="map"></span>
+        </button>
+        <button id="view" data-shortcut="C">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M2 6h4l1-2h6l1 2h4v10H2z" />
+            <circle cx="10" cy="11" r="3" /></svg
+          ><span data-t="camera"></span>
+        </button>
+        <button id="pilot" data-shortcut="P" hidden>
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="10" cy="10" r="8" />
+            <path class="wheel" d="M2 9h16m-8 9V9M3 10l7 3 7-3" />
+            <path class="wings" d="M3 11h4l3 3 3-3h4M10 5v6" /></svg
+          ><span></span>
+        </button>
+        <button id="fly" data-shortcut="B">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="5" cy="5" r="3" />
+            <circle cx="15" cy="5" r="3" />
+            <circle cx="5" cy="15" r="3" />
+            <circle cx="15" cy="15" r="3" />
+            <path d="m5 5 10 10m0-10L5 15" /></svg
+          ><span data-t="drone"></span>
+        </button>
+        <button id="lan" data-shortcut="L">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="7" cy="6" r="3" />
+            <path d="M1 17a6 6 0 0 1 12 0M13 3a3 3 0 0 1 0 6m1 2q5 1 5 6" /></svg
+          ><span data-t="rooms"></span>
+        </button>
+        <button id="config" data-shortcut="K">⚙</button>
       </nav>
-      <button id="help">?</button
-      ><select id="lang-switcher" aria-label="Language">
-        <option value="en">EN</option>
-        <option value="pt">PT</option>
-        <option value="ja">JA</option></select
-      ><button id="theme-switcher">◐</button>
+      <button id="help" data-shortcut="F1">?</button>
+      <label class="lang-selector" id="lang-selector">
+        <select id="lang-switcher" data-shortcut="U">
+          <option value="en">EN</option>
+          <option value="pt">PT</option>
+          <option value="ja">JA</option>
+        </select>
+      </label>
+      <button id="theme-switcher" data-shortcut="T">◐</button>
     </header>
     <main>
       <canvas id="city"></canvas>
@@ -39,23 +72,106 @@
         <span id="time"></span><b id="cash"></b><span id="fps"></span><span id="latency"></span>
       </div>
       <div id="goal"></div>
+      <aside id="panels">
+        <div class="panel-switches">
+          <button id="backpack" hidden data-shortcut="I" aria-controls="bag-options" aria-expanded="false">
+            <svg
+              viewBox="0 0 24 24"
+              width="19"
+              height="19"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 5V4a3 3 0 0 1 6 0v1M4 12a8 8 0 0 1 16 0v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3Z" />
+              <path d="M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6M10 9h4M13 14v2" />
+            </svg>
+            <span></span>
+          </button>
+          <button id="menu" data-shortcut="O" aria-controls="action-options" aria-expanded="false">
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M2 4h1m4 0h11M2 10h1m4 0h11M2 16h1m4 0h11" />
+            </svg>
+            <span data-t="actions"></span>
+          </button>
+        </div>
+        <section id="bag-options" hidden aria-labelledby="backpack"></section>
+        <section id="action-options" hidden aria-labelledby="menu"></section>
+      </aside>
+      <div id="hospital" role="status" hidden><b data-t="hospital"></b><span id="treatment"></span></div>
       <div id="notice" role="status"></div>
-      <button id="radar"><canvas width="344" height="248"></canvas></button>
+      <button id="radar" aria-keyshortcuts="M">
+        <canvas width="344" height="248"></canvas><kbd aria-hidden="true">M</kbd>
+      </button>
       <button id="passenger"></button>
       <button id="use"></button><output id="speed"></output>
+      <div id="skate-modes" role="group" hidden>
+        <button id="skate-normal">1×</button>
+        <button id="skate-fast">2×</button>
+      </div>
+      <div id="flight" role="group" hidden>
+        <button data-key="KeyE" id="ascend">↑ <kbd>E</kbd></button>
+        <button id="level" data-shortcut="R">
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" />
+            <circle cx="12" cy="12" r="4" />
+          </svg>
+        </button>
+        <button data-key="KeyQ" id="descend">↓ <kbd>Q</kbd></button>
+        <div class="flight-modes">
+          <button id="precision">1</button>
+          <button id="cruise">2</button>
+        </div>
+        <button id="airBrake" data-key="Space" data-t="airBrake" hidden></button>
+        <div class="telemetry"><output id="altitude"></output><output id="airspeed"></output></div>
+      </div>
       <div id="pad">
         <div id="stick"><i></i></div>
         <div id="touch">
           <button data-key="KeyW">▲</button><button data-key="Space">⬛</button
           ><button data-key="KeyS">▼</button><button data-key="KeyE">＋</button
-          ><button data-key="KeyQ">−</button>
+          ><button data-key="KeyQ">−</button><button id="reverse" data-key="KeyX" hidden>R</button>
         </div>
       </div>
       <div id="feed"></div>
-      <button id="chat" hidden>Chat</button>
+      <button id="chat" data-shortcut="Enter" hidden><span data-t="chat"></span></button>
     </main>
     <dialog id="modal">
-      <div class="bar"><b id="title"></b><button id="close">×</button></div>
+      <div class="bar">
+        <b id="title"></b>
+        <div id="map-tools" hidden>
+          <button id="map-layer" data-shortcut="S" aria-pressed="false">
+            <span data-t="satellite"></span>
+          </button>
+          <div id="map-coords">
+            <span id="map-position"></span>
+            <span id="map-target" hidden></span>
+          </div>
+          <button id="map-mark" data-shortcut="F" disabled><span data-t="mark"></span></button>
+        </div>
+        <button id="map-help" data-shortcut="F1" hidden>?</button>
+        <button id="close" aria-keyshortcuts="Escape"><kbd aria-hidden="true">Esc</kbd> ×</button>
+      </div>
       <div id="content"></div>
     </dialog>
     <script type="module" src="app.js"></script>

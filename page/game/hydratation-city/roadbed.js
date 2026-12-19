@@ -65,7 +65,7 @@ export function station({ start, end }, x, z) {
   return Math.max(0, Math.min(1, u / (u + v)));
 }
 
-export function regionalRoadbed(path) {
+export function regionalRoadbed(path, grade = (x, z, y) => y) {
   fitProfile(path);
   const { pts, width } = path;
   // Extend the bench beyond the pavement by one terrain triangle diagonal.
@@ -95,7 +95,7 @@ export function regionalRoadbed(path) {
   }
   return (x, z, terrain) => {
     const bin = bins.get(key(Math.floor(x / cell), Math.floor(z / cell)));
-    if (!bin) return terrain;
+    if (!bin) return grade(x, z, terrain);
     let best = blendEnd ** 2,
       y = terrain;
     for (const { a, dx, dz, dy, inv } of bin) {
@@ -114,6 +114,38 @@ export function regionalRoadbed(path) {
     }
     if (best <= bench * bench) return y;
     const u = (Math.sqrt(best) - bench) / (blendEnd - bench);
-    return y + (terrain - y) * u * u * (3 - 2 * u);
+    return grade(x, z, y + (terrain - y) * u * u * (3 - 2 * u), Math.sqrt(best), y);
+  };
+}
+
+// Keep the terrain mesh clear of the mountain viaducts. Restrict lookup
+// to local samples, leaving the original ground below valley spans intact.
+export function mountainCuts(roads) {
+  const bins = new Map();
+  for (const road of roads) {
+    for (const q of road.pts) {
+      if (q.z > -1800) continue;
+      const k = key(Math.floor(q.x / cell), Math.floor(q.z / cell));
+      if (!bins.has(k)) bins.set(k, []);
+      bins.get(k).push(q);
+    }
+  }
+  return (x, z, y) => {
+    const X = Math.floor(x / cell),
+      Z = Math.floor(z / cell);
+    let ceiling = y;
+    for (let i = X - 2; i <= X + 2; i++)
+      for (let j = Z - 2; j <= Z + 2; j++) {
+        const points = bins.get(key(i, j));
+        if (!points) continue;
+        for (const p of points) {
+          if (p.y - 6 >= ceiling) continue;
+          const d = Math.hypot(p.x - x, p.z - z);
+          if (d > 150) continue;
+          const t = Math.max(0, (d - 46) / 104);
+          ceiling = Math.min(ceiling, p.y - 6 + (y - p.y + 6) * t * t * (3 - 2 * t));
+        }
+      }
+    return ceiling;
   };
 }

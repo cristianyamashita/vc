@@ -10,10 +10,11 @@ import {
   pose,
   restoreCrowd,
   nearest,
+  leavingStation,
   driver,
   dt,
 } from '../../../page/game/hydratation-city/core.js';
-import { dist, home, inner, point } from '../../../page/game/hydratation-city/world.js';
+import { dist, home, inner, point, policeStation } from '../../../page/game/hydratation-city/world.js';
 import {
   arrestTicks,
   report,
@@ -198,12 +199,23 @@ for (const onFoot of [true, false]) {
   assert.equal(player.arrest.fine, onFoot ? 45 : 150);
   assert(!player.pursuit && !player.escapedAt && !driver(restored, player));
   assert.equal(patrols(restored, player).length, 0);
+  assert(dist(player, policeStation) < 1 && leavingStation(restored, player));
+  assert.equal(command(restored, player, 'reset'), '');
+  ticks(restored, 18, { go: -1, turn: 1 });
+  assert(player.z > policeStation.z + 1 && player.z < policeStation.z + 1.5);
+  restoreCrowd(restored);
+  ticks(restored, 72);
+  assert(!leavingStation(restored, player));
+  assert(Math.abs(player.x - policeStation.x) < 1 && Math.abs(player.z + 14.7) < 0.1);
+  const z = player.z;
+  ticks(restored, 5, { go: 1 });
+  assert(player.z > z);
+  assert.equal(command(restored, player, 'reset'), 'ok');
   assert(dist(player, { x: h.x + 7, z: h.z + 15.5 }) < 7);
-  ticks(restored, 90);
   assert.equal(player.cash, onFoot ? 0 : 120);
   assert(!restored.cars.find((o) => o.id === c.id).driver);
   console.log(
-    'PASS arrest after uninterrupted proximity, restore, single capped fine and home',
+    'PASS arrest after uninterrupted proximity, restore, single capped fine, station exit and manual return home',
     onFoot ? 'on foot' : 'driving',
   );
 }

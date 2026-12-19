@@ -1,6 +1,9 @@
 import { join, world, vehicle, move, dt } from '../../../page/game/hydratation-city/core.js';
 import {
   accesses,
+  inner,
+  outer,
+  height,
   route,
   paths,
   point,
@@ -10,6 +13,7 @@ import {
   PI,
 } from '../../../page/game/hydratation-city/world.js';
 import assert from 'node:assert/strict';
+import { pilotRoute } from '../../../page/game/hydratation-city/pilot-route.js';
 // Use the driver's normal acceleration and steering commands, no pose changes after launch.
 for (let path of paths)
   for (let sign of [1, -1]) {
@@ -42,35 +46,47 @@ for (let path of paths)
     if (path.loop)
       console.log(path.id, sign, 'speed', Math.round(top * 3.6), 'deviation', maxError.toFixed(2));
   }
-console.log('PASS 6 laps and 24 connector drives');
+console.log('PASS 6 laps and', paths.filter((p) => !p.loop).length * 2, 'connector drives');
+assert.equal(accesses.length, 10);
 
 // Start on the actual street/deck, rather than preselecting the ramp floor.
 // Turn through the entrance or exit and cross the far seam in the same car.
 for (const access of accesses) {
   assert.equal(access.ramps.length, 2);
-  const block = Math.sign(access.x) * Math.ceil(Math.abs(access.x) / 200) * 200;
-  const turn = route({ x: block, z: 200, y: access.y }, access);
+  const along = access.east ? 'x' : 'z',
+    across = access.east ? 'z' : 'x';
+  const street = (u, v) => ({ [along]: access[along] + u, [across]: access[across] + v });
+  const side = Math.sign(access[along]);
+  const block = side * Math.ceil(Math.abs(access[along]) / 200) * 200;
+  const turn = route({ [along]: block, [across]: access[across] + 200, floor: 'G' }, access);
   assert.ok(
-    turn.every((p) => Math.abs(p.x) >= Math.abs(access.x)),
-    'route overshot entrance',
+    turn.every((p) => Math.abs(p[along]) >= Math.abs(access[along])),
+    'route overshot entrance ' + access.code,
   );
   for (const ramp of access.ramps) {
     const end = ramp.pts.at(-1);
-    const exit = route({ ...end, z: Math.sign(end.z) * 370 }, access);
-    assert.ok(
-      exit.some((p) => p.z === ramp.pts[45].z && p.x === ramp.pts[45].x),
-      'missed exit ' + ramp.id,
-    );
-    const side = Math.sign(end.x),
-      sign = Math.sign(end.z);
+    const ring = access.ring === 'I' ? inner : outer;
+    const station = nearby(end.x, end.z).find((h) => h.p === ring).s;
+    const dir = Math.sign(Math.cos(point(ramp, ramp.len).a - point(ring, station).a));
+    const exit = route(point(ring, station + dir * 20), access);
+    assert.ok(exit.includes(ramp.pts[45]), 'missed exit ' + ramp.id);
+    const approach = point(ring, station + dir * 140);
+    approach.floor = ring.id;
+    if (dir > 0) approach.a += PI;
+    const gps = route(approach, access);
+    assert(gps.includes(ramp.pts[45]) && gps.length < 180, 'GPS missed ' + ramp.id);
+    const automatic = pilotRoute(approach, access);
+    assert(automatic.some((q) => q.floor === ramp.id) && automatic.length < 160, 'Pilot missed ' + ramp.id);
+    const sign = Math.sign(ramp.pts[1][across] - access[across]);
     const waypoints = [];
-    for (let i = 32; i >= 8; i--) waypoints.push({ x: access.x - side * i, z: 0 });
+    for (let i = 32; i >= 8; i--)
+      waypoints.push(street(-side * i, (access.east ? 1 : -1) * side * 4.6 * clamp((i - 8) / 18, 0, 1)));
     for (let i = 1; i <= 16; i++) {
       const angle = (PI * i) / 32;
-      waypoints.push({ x: access.x - side * 8 * (1 - Math.sin(angle)), z: sign * 8 * (1 - Math.cos(angle)) });
+      waypoints.push(street(-side * 8 * (1 - Math.sin(angle)), sign * 8 * (1 - Math.cos(angle))));
     }
     for (let s = 9; s < ramp.len; s++) waypoints.push(point(ramp, s));
-    for (let j = 0; j <= 20; j++) waypoints.push({ x: end.x, z: end.z + sign * j });
+    for (let j = 0; j <= 20; j++) waypoints.push(point(ring, station + dir * j));
     for (const up of [true, false]) {
       const line = up ? waypoints : waypoints.slice().reverse();
       const w = world(),
@@ -79,8 +95,8 @@ for (const access of accesses) {
       Object.assign(car, {
         driver: p.id,
         floor: up ? 'G' : access.ring,
-        y: up ? access.y : end.y,
-        a: up ? (side > 0 ? 0 : PI) : (-sign * PI) / 2,
+        y: up ? height(line[0].x, line[0].z) : line[0].y,
+        a: Math.atan2(line[1].z - line[0].z, line[1].x - line[0].x),
       });
       w.cars = [car];
       let climbed = false,
@@ -91,7 +107,7 @@ for (const access of accesses) {
         const target = line[index];
         const delta = Math.atan2(target.z - car.z, target.x - car.x) - car.a;
         const turn = clamp(Math.atan2(Math.sin(delta), Math.cos(delta)) * 3, -1, 1);
-        const limit = Math.abs(car.z) < 45 ? 5 : 16;
+        const limit = dist(car, access) < 45 ? 5 : 16;
         move(w, p, { go: car.v < limit ? 1 : 0, brake: car.v > limit + 1, turn });
         climbed ||= car.floor === ramp.id;
         assert.equal(car.damage, 0, label + ' collision at ' + car.x + ',' + car.z);
@@ -102,4 +118,4 @@ for (const access of accesses) {
     }
   }
 }
-console.log('PASS 8 entrances from street to deck and 8 exits back to street');
+console.log('PASS 20 entrances from street to deck and 20 exits back to street');

@@ -1,5 +1,7 @@
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
+import { airfields, branches } from '../../../page/game/hydratation-city/airfields.js';
+import { command, pose, rentalCar } from '../../../page/game/hydratation-city/core.js';
 import { readFile } from 'node:fs/promises';
 const { chromium } = createRequire(import.meta.url)('playwright');
 let b = await chromium.launch({ channel: 'chrome' });
@@ -12,12 +14,49 @@ try {
   await p.evaluate(async () => {
     await (await import('./identity.js')).exportKey('sample');
   });
+  await p.keyboard.press('1');
+  await p.waitForSelector('main.skating');
+  await p.keyboard.press('2');
+  await p.waitForSelector('#skate-fast[aria-pressed=true]');
+  await p.click('#map');
+  await p.click('#map-layer');
+  await p.getByRole('slider').fill('64');
+  const prefs = 'vc.hydratationCity.prefs.v1';
+  const key = 'vc.hydratationCity.places.v1';
+  const saved = JSON.stringify([{ savedName: 'Park', x: 3, z: 6, y: 0, floor: 'G' }]);
+  await p.evaluate(([key, saved]) => localStorage.setItem(key, saved), [key, saved]);
   await p.goto(base + '/utils/backup.html');
   let [download] = await Promise.all([p.waitForEvent('download'), p.click('#btn-export')]);
   let data = JSON.parse(await readFile(await download.path(), 'utf8'));
   assert.ok(!('HydratationCityIdentityDB' in data.indexedDB));
+  assert.equal(data.localStorage[key], saved);
+  assert.equal(JSON.parse(data.localStorage[prefs]).mapZoom, 64);
+  assert.equal(JSON.parse(data.localStorage[prefs]).satellite, true);
   let orig = data.indexedDB.HydratationCityDB;
   assert.ok(orig.stores.saves.length === 1);
+  assert.deepEqual(orig.stores.saves[0].value.world.houseDoors, {});
+  const { skating, boards, aircraft } = orig.stores.saves[0].value.world;
+  assert.deepEqual(
+    aircraft.map((v) => v.type),
+    airfields.flatMap((f) => Object.keys(f.stands)),
+  );
+  // Exercise nested in-flight targets in both restore modes.
+  aircraft[0].autopilot = { altitude: 120, airspeed: 150 };
+  const world = orig.stores.saves[0].value.world;
+  const player = world.players.local,
+    desk = branches.at(-1).desk;
+  Object.assign(player, pose(desk.x, desk.z), { cash: 500 });
+  assert.equal(command(world, player, 'rentCar'), 'carRented');
+  const rental = rentalCar(world, player);
+  const buses = orig.stores.saves[0].value.world.cars.filter((c) => c.type === 'bus');
+  const trucks = orig.stores.saves[0].value.world.cars.filter((c) =>
+    ['boxTruck', 'flatbed'].includes(c.type),
+  );
+  assert.equal(new Set(trucks.map((c) => c.type)).size, 2);
+  assert.equal(new Set(buses.map((c) => c.line)).size, 4);
+  assert.deepEqual(skating, { 0: 'roller' });
+  assert.equal(orig.stores.saves[0].value.world.players.local.skateFast, true);
+  assert.ok(boards.length > 1);
   const pub = () =>
     p.evaluate(async () => {
       let value = await (await import('../game/hydratation-city/identity.js')).exportKey('sample');
@@ -26,18 +65,51 @@ try {
   let before = await pub();
   data.indexedDB = { HydratationCityDB: orig, HydratationCityIdentityDB: orig };
   for (let mode of ['merge', 'replace']) {
-    await p
-      .locator('#file-input')
-      .setInputFiles({
-        name: 'backup.json',
-        mimeType: 'application/json',
-        buffer: Buffer.from(JSON.stringify(data)),
-      });
+    await p.evaluate((keys) => keys.forEach((key) => localStorage.removeItem(key)), [key, prefs]);
+    const doors = { 0: mode === 'merge' ? 1 : 33, 41: 4 };
+    orig.stores.saves[0].value.world.houseDoors = doors;
+    await p.locator('#file-input').setInputFiles({
+      name: 'backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(data)),
+    });
     await p.click('#btn-import-' + mode);
     await p.waitForFunction(() => !document.querySelector('#btn-import-replace').disabled);
+    const restored = await p.evaluate(async () => {
+      const db = await openIDB('HydratationCityDB', 1);
+      const [solo] = await readAllFromStore(db, 'saves');
+      db.close();
+      const { houseDoors, skating, boards, players, transit, cars } = solo.value.world;
+      return {
+        houseDoors,
+        aircraft: solo.value.world.aircraft,
+        rental: cars.find((c) => c.rental),
+        skating,
+        boards,
+        skateFast: players.local.skateFast,
+        transit,
+        buses: cars.filter((c) => c.type === 'bus'),
+        trucks: cars.filter((c) => ['boxTruck', 'flatbed'].includes(c.type)),
+      };
+    });
+    assert.deepEqual(restored, {
+      houseDoors: doors,
+      aircraft,
+      rental,
+      skating,
+      boards,
+      skateFast: true,
+      transit: true,
+      buses,
+      trucks,
+    });
     assert.equal(await pub(), before);
+    assert.equal(await p.evaluate((key) => localStorage.getItem(key), prefs), data.localStorage[prefs]);
+    assert.equal(await p.evaluate((key) => localStorage.getItem(key), key), saved);
   }
-  console.log('PASS export, merge and replace preserved private identity');
+  console.log(
+    'PASS export, merge and replace preserved doors, skates, boards, buses, trucks and private identity',
+  );
 } finally {
   await b.close();
 }

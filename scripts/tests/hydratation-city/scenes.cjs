@@ -12,14 +12,14 @@ const { chromium } = require('playwright');
     p.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
-    p.on('pageerror', (e) => errors.push(e.message));
+    p.on('pageerror', (e) => errors.push(e.stack));
     await p.route('**/app.js', (r) =>
       r.fulfill({
         contentType: 'text/javascript',
         body: `
 import {createView} from './view.js'
 import {report} from './police.js'
-import {height,outer,inner,point,nearby,regional,home} from './world.js'
+import {paths,height,outer,inner,point,nearby,regional,home,accesses,yards,bars} from './world.js'
 import {world,join,step,vehicle,command} from './core.js'
 const settings={quality:'ultra',wet:true,sky:true,animation:true,shadows:true,wind:true,reflections:true}
 document.querySelectorAll("main>*:not(#city)").forEach(el=>el.hidden=true);let draw=createView(document.getElementById('city'),settings)
@@ -27,17 +27,40 @@ window.show=(name)=>{
  settings.quality=['low','wetLow','junctionLow','gardenLow','lawnLow'].includes(name)?'low':'ultra';settings.shadows=settings.reflections=settings.quality!=='low'
  let w=world(),p=join(w,'local','Sol');step(w,{})
  document.documentElement.lang=${JSON.stringify(process.env.HC_LANG||'en')}
+ if (['ridgeFork','ridgeDrive','ridgeMerge'].includes(name)) {
+   const path=paths.find(r=>r.id===(name==='ridgeMerge'?'NER1':'NE'))
+   const q=point(path,path.len-(name==='ridgeDrive'?490:name==='ridgeMerge'?108:165))
+   w.hour=14
+   p.drone={...q,y:q.y+(name==='ridgeFork'?128:3)}
+   for(let i=0;i<4;i++)draw(w,p,{first:true,yaw:0,pitch:name==='ridgeFork'?-.08:.40,fps:60},10+i*.017,.017)
+   return
+ }
+ if (['cornerEntry','cornerExit','cornerAerial'].includes(name)) {
+   const a=accesses.find(a=>a.side==='orchards')
+   const e=a.ramps[1].merge
+   const q=point(inner,e.join+60)
+   w.hour=14
+   p.drone=name==='cornerExit'?{x:q.x,z:q.z,y:q.y+2.5,a:q.a+Math.PI}
+     :name==='cornerEntry'?{x:a.x+3,z:a.z,y:a.y+2.3,a:0}
+     :{x:a.x+10,z:a.z+180,y:165,a:-Math.PI/2}
+   for(let i=0;i<4;i++)draw(w,p,{first:true,yaw:0,pitch:name==='cornerAerial'?-.32:.43,fps:60},10+i*.017,.017)
+   return
+ }
  const roomViews = {
+   facade:[0,21,-Math.PI/2,0.12], facadeNight:[0,21,-Math.PI/2,0.12],
+   balcony:[-5.9,6.63,0.18,-0.12], balconyDoor:[-4,1.72,Math.PI/2,-0.12],
+   doubleBed:[-3.32,4.68,-1.92,-0.15], bathroomDoor:[4.7,1.86,-1.44,-0.1],
    frontDoor:[4,12,-Math.PI/2,-0.1],entranceHall:[4,5.4,-2.54,-0.12],
    lounge:[-1.75,5.78,-2.55,-0.19], kitchen:[-1.76,-0.63,-2.32,-0.17],
    bathroom:[4.9,-2.8,-1.2,-0.2], stairs:[0,5.5,-Math.PI/2,0.23],
    landing:[0,-4.98,Math.PI/2,-0.16], bedroomOne:[-2.95,-1.74,1.85,-0.13], bedroomTwo:[3,-1.58,1.35,-0.17],
  };
  if (roomViews[name]){
-    const [x,z,a,pitch]=roomViews[name], h=home(0), upstairs=['landing','bedroomOne','bedroomTwo'].includes(name);
+    const [x,z,a,pitch]=roomViews[name], h=home(0), upstairs=['landing','bedroomOne','bedroomTwo','balcony','balconyDoor','doubleBed'].includes(name);
     Object.assign(p,{x:h.x+x,z:h.z+z,a,y:height(h.x,h.z)+(upstairs?3.72:z>7?0:0.16),floor:upstairs?'H1':z>7?'G':'H0'});
-    w.hour=17;
-    for(let i=0;i<4;i++)draw(w,p,{first:true,yaw:0,pitch,fps:60},10+i*.017,.017)
+    w.hour=name==='facadeNight'?22:17;
+    if(name==='balconyDoor'||name==='balcony') w.houseDoors[0]=48;
+    for(let i=0;i<4;i++)draw(w,p,{first:true,yaw:0,pitch,fps:60},10+i*.017,i===0?.3:.017)
     return
  }
  if(['riverBend','riverWalk','riverFall','riverSplash','model3','model3Rear','model3Cab','model3Paint'].includes(name)){
@@ -71,7 +94,7 @@ window.show=(name)=>{
     for(let i=0;i<4;i++)draw(w,p,{first:false,yaw:0,pitch:p.drone?.44:0,fps:60},10+i*.017,.017)
     return
  }
- const central={dealer:[-336,6,3.8],showroom:[-337,25,2.1],bars:[489,8,2.3],armory:[-235,5,2],yard:[-487,1,3.1],compound:[-487,23,4.6],courier:[-236,-4,1.6],plate:[-246,2,1.5]}
+ const central={dealer:[-336,6,3.8],showroom:[-337,25,2.1],bars:[bars.x-3,8,2.3],armory:[-235,5,2],yard:[yards[0].x,yards[0].streetZ+1,3.1],compound:[yards[0].x,yards[0].streetZ+23,4.6],courier:[-236,-4,1.6],plate:[-246,2,1.5]}
  if(central[name]){
     const [x,z,y]=central[name]
     p.drone={x,z,y:height(x,z)+y,a:name==='courier'?-.72:name==='plate'?0:Math.PI/2}
@@ -98,8 +121,15 @@ window.show=(name)=>{
      advance(25,{})
      if(!c.v)throw Error('Blocked in gap')
    }else if(turn)advance(12,{turn:1})
-   else advance(21,{go:1})
-   if(name==='motoBrake')advance(12,{brake:1})
+   else if(name==='motoBrake'){
+     Object.assign(c,{v:42,fast:true})
+     advance(36,{brake:1})
+     if(c.wheelLift>=0)throw Error('Rear wheel stayed down')
+   }else{
+     Object.assign(c,{v:0,fast:true})
+     advance(21,{go:1})
+     if(c.wheelLift<=0)throw Error('Front wheel stayed down')
+   }
    if(name==='motoCoast')advance(13,{})
    if(!['motoFirst','motoRear','motoGap'].includes(name)){
      const a=c.a+(turn?.12:1.32)
@@ -233,6 +263,7 @@ window.show=(name)=>{
  const street=(x,z,a,pitch=0)=>[x,z,a,height(x,z)+1.59,pitch]
  const deck=(path,s,h=1.64,pitch=-.035)=>{const p=point(path,s);return [p.x-2.7*Math.sin(p.a),p.z+2.7*Math.cos(p.a),p.a,p.y+h,pitch]}
  let [x,z,a,y=0,pitch=0,hour=16]=name==='islandDriver'?[-604.6,7,Math.PI/2]:views?[-228,3,0,0,views[2],name==='night'?22:16]:{
+ nova:[643,781.5,0],localRoad:[680,752,.7,58,-.63],mills:[1100,995,1.57,26,-.29],sora:[-203,-990,.38,54,-.55],lima:[-810,180,2.25,25,-.42],central:[0,256,-1.57,78,-.41],sixLanes:[-276,1,-.08,14,-.42],
  gold:[-76,101,2.88,1.82,.031,17.58],quaySun:[74,64,2.91,1.97,-.036,17.48],quayDusk:[74,64,2.91,1.97,-.036,18.41],blue:[-224,5,-.13,1.73,-.05,18.38],dusk:[-78,-3,2.96,1.63,-.02,17.57],midday:[-314,-16.5,0,1.74,-.033,12],wetBlue:[-224,5,-.13,1.73,-.05,18.32],wetCars:[-157,8,2.48,1.56,-.13,21],paintCar:[-157,8,2.53,1.37,-.086,16],glazing:[-216,-7,0.31,1.65,.29],wetStreets:[-256,-3,0,1.8,-.06,21],
  avenueGrade:[-402,52,Math.PI/2,6.8,-.14],signalWest:[-366,-2.9,Math.PI,2.45,-.052],trafficGrade:[-261,-197,0,8.7,-.175],slopeView:[-804,-3,Math.PI,11.34,-.132],newRoad:deck(inner,1108,5.6,-.136),westGrade:[-1189,203,0,7.63,-.11],riverBend:deck(inner,1395,73,-.56),
  downhill:street(-843,-3,Math.PI,-.082),signal2:street(-375,-3,Math.PI,-.008),hillside:street(-402,-134,-Math.PI/2,-.042),residential:street(-435,-197,0,-.035),sideStreet:street(-183,-203,Math.PI,-.004),southbound:street(-405,43,Math.PI/2,-.078),summit:street(-1160,197,Math.PI,-.006),incline2:street(-993,-203,Math.PI,-.058),bend1:deck(inner,1330),bend2:deck(inner,3200),bend3:deck(outer,1950),bend4:deck(outer,5860),bend5:deck(outer,7590),bend6:deck(inner,3770),high:deck(outer,6110,131,-.68),
@@ -242,8 +273,8 @@ window.show=(name)=>{
  portal:[247,3,0,4.62,.1],hillCross:[397,25,-1.92,18.4,-.13],junction:[-217,-7,0.38,2.3,-.10],avenue:[-219,-9,.45,5,-.23],bay:[-186,6,.24,2.5,-.13],backstreet:[-411,160,1.31,2,-.075],bridgeEast:[-78,214,-.38,2.6,-.08],uptown:[-413,225,-1.15,3.2,-.11],incline:[181,-5,.32,2.8,-.1],arcade:[-197,14,.2,1.64,.06],bank:[-79,143,-1.34,2.3,-.07],junctionNight:[-217,-7,.38,2.3,-.10,22],junctionLow:[-217,-7,.38,2.3,-.10],alley:[-209,51,-1.3,2.1,-.1],
  garden:[-622,68,2.88,1.7,-.075],entrance:[-810,102,-.36,1.69,.035],entryPath:[-1092,12,1.98,1.68,.043],lawnWalk:[-822,91,3.08],lawnNight:[-811,91,3.01,1.68,-.07,22],lawnLow:[-811,91,3.01,1.68,-.07],green:[-811,91,3.01,1.68,-.07],hillGarden:[267,269,-.83,6.94,.075],grass:[-825,85,3.05,1.34,-.39],gardenLow:[-622,68,2.88,1.7,-.075],gardenNight:[-622,68,2.88,1.7,-.075,22],gardenWalk:[-622,68,2.88],
  island:[-600,3,Math.PI/2,1.54,-.048],islandSide:[-593,14,2.02,2.7,-.155],islandReverse:[-596,190,-Math.PI/2,1.52,-.068],islandClose:[-600,10,Math.PI/2,1.54,-.059],islandNight:[-600,3,Math.PI/2,1.55,-.06,21],islandSlope:[198,600,0,1.55,.04],islandCross:[-584,1,2.48,8,-.34],islandBend:[-600,387,Math.PI/2,3.4,-.15],islandRain:[-600,3,Math.PI/2,1.54,-.048],
- fall:[-224.7,3,-Math.PI/2],rise:[-224.7,3,-Math.PI/2],casual:[-313,-16.5,0],rain:[-230,-3,.24,2.7,-.15,17],panorama:[-71,77,-.78,2.5,.072],bikes:[-159,8,1.65,1.5,-.15],home:[-313,-16.5,0],street:[-208,-4,.5,3.8,-.24],quay:[-77,55,-.43],river:[-40,54,-.94,4.5,-.1],cars:[-165,7,2.34,1.6,-.12],drive:[-113,-5.6,0],shops:[-270,-12,.55,2,-.08],park:[-78,112,-1.1],dark:[-159,-13,-.21,2,-.04,21],cafe:[-150,-9,-.32,2.1,-.08],cross:[-186,9,-2.65,3,-.16],viaduct:[-43,675,-1.05,4.5,.04]
- }[name];Object.assign(p,{x,z,a});w.hour=hour
+ fall:[-224.7,3,-Math.PI/2],rise:[-224.7,3,-Math.PI/2],casual:[-313,-16.5,0],rain:[-230,-3,.24,2.7,-.15,17],panorama:[-71,77,-.78,2.5,.072],bikes:[-159,8,1.65,1.5,-.15],home:[643,781.5,0],street:[-208,-4,.5,3.8,-.24],quay:[-77,55,-.43],river:[-40,54,-.94,4.5,-.1],cars:[-165,7,2.34,1.6,-.12],drive:[-113,-5.6,0],shops:[-270,-12,.55,2,-.08],park:[-78,112,-1.1],dark:[-159,-13,-.21,2,-.04,21],cafe:[-150,-9,-.32,2.1,-.08],cross:[-186,9,-2.65,3,-.16],viaduct:[-43,675,-1.05,4.5,.04]
+ }[name];Object.assign(p,{x,z,a,y:height(x,z)});w.hour=hour
  if(name==='fall'||name==='rise'){
   let car=w.cars.find(c=>c.id==='cab4')
   Object.assign(car,{v:11,x:p.x-3.2})
@@ -259,6 +290,7 @@ window.show=(name)=>{
     );
     await p.goto((process.env.VC_URL || 'http://127.0.0.1:8914') + '/game/hydratation-city/');
     await p.waitForLoadState('networkidle');
+    if(errors.length) throw Error(errors.join("\n"));
     await p.evaluate(async () => {
       const T = await import('three');
       const { automobile, disposeActor, twoWheeler, person } = await import('./models.js');

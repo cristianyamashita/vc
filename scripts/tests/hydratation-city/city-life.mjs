@@ -9,6 +9,7 @@ import {
   move,
   step,
   pose,
+  barPrices,
   catalog,
   destination,
 } from '../../../page/game/hydratation-city/core.js';
@@ -46,6 +47,7 @@ for (const key of [
   'collectFood',
   'loadFood',
   'drink',
+  ...Object.keys(barPrices),
   'purchased',
   'cheers',
   'bar',
@@ -128,17 +130,17 @@ for (const [type, price] of Object.entries(catalog)) {
   assert.equal(command(w, p, 'sell'), 'offer');
   assert.equal(command(w, p, 'yes'), 'buyer');
   for (const z of [6, 16, 19, 25]) {
-    Object.assign(c, pose(buyer.x, z, Math.PI / 2));
+    Object.assign(c, pose(buyer.x, buyer.streetZ + z, Math.PI / 2));
     assert.notEqual(command(w, p, 'handoff'), 'paid');
   }
   assert(route(c, buyer).at(-1) === buyer);
-  for (let z = 1; z <= buyer.z; z++) {
-    Object.assign(c, pose(buyer.x, z, Math.PI / 2));
+  for (let z = 1; z <= buyer.z - buyer.streetZ; z++) {
+    Object.assign(c, pose(buyer.x, buyer.streetZ + z, Math.PI / 2));
     assert(!blockedGround(c) && !roadsideHits(w, c).length, 'gate ' + z);
   }
-  assert(solid(buyer.x + 10, 18, 1, true));
-  assert(solid(buyer.x - 22.65, 39, 1, true));
-  assert(solid(buyer.x, 60, 1, true));
+  assert(solid(buyer.x + 10, buyer.z - 21, 1, true));
+  assert(solid(buyer.x - 22.65, buyer.z, 1, true));
+  assert(solid(buyer.x, buyer.z + 21, 1, true));
   const value = p.offer.price;
   assert.equal(command(w, p, 'handoff'), 'paid');
   assert.equal(p.cash, 600 + value);
@@ -163,6 +165,7 @@ for (const [type, price] of Object.entries(catalog)) {
 
 // Walk the same route the rendered entrance marks, in both directions.
 // F from the terrace also has to work away from the centre of the door.
+assert.deepEqual(venues.map((v) => v.name), ['TSUBOHASHI', 'TORIKIZOKU', 'HYDRATATION DEPARTMENT']);
 for (const venue of venues) {
   const w = world(),
     a = join(w, 'a', 'Sol'),
@@ -172,8 +175,21 @@ for (const venue of venues) {
   for (let i = 0; i < 70; i++) move(w, a, { go: 1, run: 1 });
   assert(a.z > 32 && barAt(a) === venue);
   assert.equal(action(w, a), 'barMenu');
+  for (const [item, price] of Object.entries(barPrices)) {
+    a.cash = price - 1;
+    assert.equal(command(w, a, item), 'poor');
+    assert.equal(a.cash, price - 1);
+    a.cash = price;
+    assert.equal(command(w, a, item), item);
+    assert.equal(a.cash, 0);
+    assert.equal(a.barItem, item);
+    assert(a.toastUntil > w.tick);
+  }
   for (let i = 0; i < 70; i++) move(w, a, { go: -1, run: 1 });
   assert(a.z < 19 && action(w, a) === 'bar');
+  a.cash = 100;
+  for (const item of Object.keys(barPrices)) assert.equal(command(w, a, item), 'busy');
+  assert.equal(a.cash, 100);
   assert(solid(x + 5, barFront, 0.34, false));
   assert(solid(x, barFront, 1, true));
   assert(!solid(x, barFront, 0.34, false));
@@ -185,6 +201,7 @@ for (const venue of venues) {
     assert(p.z > barFront && p.z < 42);
     assert.equal(command(w, p, 'use'), 'barMenu');
     assert.equal(command(w, p, 'drink'), 'cheers');
+    assert.equal(p.barItem, 'drink');
   }
   assert(dist(a, b) >= 0.68);
   for (const p of [a, b]) {
@@ -244,7 +261,7 @@ for (const venue of venues) {
     assert.equal(sell('handoff'), 'busy');
   }
   Object.assign(car, pose(buyer.x - 3, buyer.z));
-  Object.assign(seller, pose(buyer.x, 15));
+  Object.assign(seller, pose(buyer.x, buyer.streetZ + 15));
   assert.equal(sell('handoff'), 'busy');
   Object.assign(seller, pose(buyer.x, buyer.z - 10));
   const wrong = w.cars.find((o) => o.id === 'park3');

@@ -187,6 +187,21 @@ export function boulevard({
   quayStrip(0xb7a994, -0.46, -0.12, -0.46, 0.045, 1600, true);
   quayStrip(pavement, 0.55, -0.002, 6.6, -0.002, 1600, true);
   quayStrip(concrete, 6.6, -0.17, 6.6, -0.002, 1600, true);
+  // Widen the promenade into a pocket square between each pair of bridges.
+  for (let z = -1500; z <= 1500; z += 200)
+    for (const side of [-1, 1]) {
+      if (z === -100 && side > 0) continue;
+      const x = bank(z, side) + side * 12;
+      add(pavement, x, -0.08, z, 16, 0.226, 28);
+      for (const k of [-1, 1]) {
+        const px = x + side * 3,
+          pz = z + 9 * k;
+        add(concrete, px, 0.28, pz, 4.4, 0.56, 2.3);
+        spray(px, 0.74, pz, 4.4, 1.44, 1, 4);
+        for (let t = 0; t < 4; t++) add(0x9e6942, px, 0.49, pz - k * (1.3 + t * 0.15), 4.35, 0.11, 0.138);
+        for (const n of [-1, 1]) add(steel, px + n * 1.6, 0.22, pz - 1.5 * k, 0.15, 0.46, 0.51);
+      }
+    }
   for (let z = -1600; z <= 1600; z += 200) {
     const left = bank(z, -1),
       right = bank(z, 1),
@@ -209,7 +224,7 @@ export function boulevard({
     if (kind === 'signal') {
       const yaw = east ? (-s * PI) / 2 : s === 1 ? PI : 0;
       const at = (u, v) =>
-        east ? [X + s * (u - 10.1), Z + s * (v - 8.63)] : [X - s * (v - 8.63), Z + s * (u - 10.1)];
+        east ? [X + s * (u - 10.1), Z - s * (v - 8.63)] : [X + s * (v - 8.63), Z + s * (u - 10.1)];
       function part(mat, u, v, h, w, H, d, geo = cube) {
         const [px, pz] = at(u, v);
         add(mat, px, y + h, pz, w, H, d, geo, yaw);

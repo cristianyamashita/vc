@@ -1,5 +1,7 @@
 import {
   groundLevel,
+  balconyFront,
+  facadeZ,
   upperLevel,
   groundWalls,
   housePlan,
@@ -9,7 +11,7 @@ import {
 } from './house-plan.js';
 import { yard } from './roadside.js';
 import * as T from 'three';
-import { random, PI } from './world.js';
+import { random, PI, height, onLocalStreet } from './world.js';
 
 // Components are shared by every lot. Only the block near the camera gets
 // the individual slats, railings, plantings, steps and door hardware.
@@ -93,13 +95,130 @@ export function residences({
     opacity: 0.24,
     depthWrite: false,
   });
+  const balconyGlass = pane.clone();
+  balconyGlass.emissive.set(0xffab60);
+  const curtain = new T.MeshStandardMaterial({ color: trim, emissive: 0xffaa64 });
   const lots = new Map();
+  const sliders = [];
+  const shifted = new T.Matrix4();
+  // One shared hip roof mesh. The lower skirt overhangs the masonry.
+  const wheel = new T.CylinderGeometry(0.5, 0.5, 1, 12).rotateX(PI / 2);
+  const roofShape = new T.CylinderGeometry(0.22, 0.7071, 1, 4, 1, false, PI / 4);
+  const water = new T.MeshStandardMaterial({ color: 0x28b8c3, roughness: 0.1, metalness: 0.15 });
+  function neighborhood(b) {
+    const { x, z, w, d, h, kind, floors, style, facing, walk } = b;
+    const villa = kind === 'villa',
+      flat = kind === 'flats',
+      van = kind === 'trailer';
+    const base =
+      Math.max(...[-1, 1].flatMap((i) => [-1, 1].map((j) => height(x + (i * w) / 2, z + (j * d) / 2)))) +
+      (van ? 0.52 : 0.18);
+    const box = (m, u, y, v, W, H, D, geo = cube) => add(m, x + u, base + y, z + facing * v, W, H, D, geo);
+    const color = [0xe2d7c6, 0xd1b5a4, 0xabbab3, 0xc5ac7e, 0xbcb9b0][style];
+    const tile = [0x874a36, 0x464950, 0x535e66, 0x904f3a, 0x695249][style];
+    const front = d / 2;
+    if (!van) box(concrete, 0, -1, 0, w + 0.16, 2, d + 0.16);
+    else {
+      box(metal, 0, -0.14, 0, w - 0.2, 0.29, d - 0.18);
+      for (const side of [-1, 1])
+        for (const offset of [-0.6, 0.6])
+          box(metal, offset, -0.26, side * (front - 0.18), 0.88, 0.87, 0.42, wheel);
+    }
+    box(villa || van ? trim : color, 0, h / 2, 0, w, h, d);
+    box(van ? trim : metal, 0, h, 0, w + 0.65, 0.22, d + 0.65);
+    if (!villa && !van && !flat) box(tile, 0, h + 0.86, 0, w + 1.12, 1.78, d + 1.12, roofShape);
+    if (van) box(color, 0, 0.42, 0, w + 0.04, 0.47, d + 0.04);
+    if (flat || villa) box(metal, -w * 0.24, h + 0.52, 0, w * 0.22, 1, d * 0.27);
+    for (let i = 0; i < floors; i++) {
+      const mid = i * 3.15 + 1.68;
+      for (const side of [-1, 1]) {
+        const span = villa ? 0.35 : flat ? 0.37 : 0.222;
+        box(windows[(i + style) % 3], w * 0.255 * side, mid, 0, w * span, villa ? 2.43 : 1.54, d + 0.09);
+      }
+      box(windows[(style + 1) % 3], 0, mid, 0, w + 0.09, 1.39, d * 0.28);
+      if (i > 0 && (flat || villa)) {
+        box(trim, 0, mid - 1.63, front + 0.7, w + 0.7, 0.21, 1.84);
+        box(metal, 0, mid - 0.66, front + 1.53, w, 0.09, 0.11);
+        box(villa ? pane : color, 0, mid - 1.1, front + 1.53, w, 0.85, 0.08);
+      }
+    }
+    box(timber, 0, 1.22, front + 0.06, villa ? 2.8 : 1.42, 2.44, 0.15);
+    box(metal, 0, 2.63, front + 0.52, villa ? 5 : 2.43, 0.16, 1.37);
+    if (villa) {
+      box(timber, w * 0.36, h / 2, front + 0.15, 1.54, h, 0.35);
+      box(concrete, -w * 0.33, 1.58, front + 0.18, w * 0.29, 3.16, 0.4);
+      box(metal, -w * 0.33, 1.36, front + 0.4, w * 0.25, 2.72, 0.05);
+      // An overhanging terrace and timber sun screens on the garden side.
+      box(trim, 0, 3.17, -front - 1.2, w * 0.92, 0.2, 2.6);
+      for (let i = -3; i <= 3; i++) box(timber, i * w * 0.14, 1.51, -front - 2.29, 0.17, 3.16, 0.19);
+      box(concrete, 0, -0.25, -front - 1.22, w * 0.92, 0.56, 2.66);
+      for (const side of [-1, 1])
+        for (let n = 0; n < 5; n++) box(timber, side * (w / 2 + 0.09), 3.21, -2 + n * 0.6, 0.36, 5.75, 0.12);
+      for (let i = 0; i < 6; i++)
+        box(trim, -w * 0.33, 0.26 + i * 0.45, front + 0.441, w * 0.25, 0.036, 0.022);
+    }
+    if (b.pool) {
+      const y =
+        Math.max(...[-8, 8].flatMap((dx) => [-5, 5].map((dz) => height(x + dx, b.pool.z + dz)))) - base;
+      box(trim, 0, y - 0.8, -21, 16, 1.83, 10);
+      box(water, 0, y + 0.13, -21, 14, 0.09, 8);
+      entries.push(b.pool);
+      for (const side of [-1, 1]) {
+        box(timber, side * 9, y + 0.21, -21, 1.1, 0.22, 2.55);
+        box(trim, side * 9, y + 0.37, -21, 1.05, 0.11, 2.42);
+        box(trim, side * 9, y + 0.53, -21.89, 1.05, 0.28, 0.54);
+      }
+    }
+    entries.push(walk);
+    const key = Math.floor(x / 100) + ',' + Math.floor(z / 100);
+    if (!lots.has(key)) lots.set(key, []);
+    lots.get(key).push(() => {
+      // Short segments follow the grade and stop at a public lane.
+      const slabs = Math.ceil(walk.d / 2.5);
+      for (let i = 0; i < slabs; i++) {
+        const len = walk.d / slabs,
+          start = z + facing * (front + i * len),
+          end = start + facing * len;
+        if (onLocalStreet(x, (start + end) / 2, 5.6)) break;
+        const lo = height(x, start),
+          hi = height(x, end);
+        const slope = new T.Quaternion().setFromAxisAngle(
+          new T.Vector3(1, 0, 0),
+          -Math.atan((hi - lo) / (end - start)),
+        );
+        add(
+          pavement,
+          x,
+          (lo + hi) / 2 - 0.07,
+          (start + end) / 2,
+          walk.w,
+          0.17,
+          Math.hypot(len, hi - lo) - 0.025,
+          cube,
+          slope,
+          'flat',
+        );
+      }
+      box(concrete, 0, -0.24, front + 0.89, 2.6, 0.56, 1.8);
+      box(light, 0.49, 2.13, front + 0.15, 0.1, 0.17, 0.08);
+      if (kind === 'town' || villa)
+        for (const side of [-1, 1]) {
+          const X = x + side * w * 0.27,
+            Z = z + facing * (front + 4);
+          if (onLocalStreet(X, Z, 7)) continue;
+          const y = height(X, Z);
+          add(concrete, X, y + 0.15, Z, w * 0.38, 0.47, 1.27);
+          for (let j = -2; j <= 2; j++)
+            spray(X + j * w * 0.07, y + 0.7, Z, w * 0.13, 1.6, j === -1 ? 2 : 1, 4);
+        }
+    });
+  }
   function build(b) {
     const { x, z, w, d } = b;
     const style = (Math.abs(x) + Math.abs(z)) % 3;
     const wall = [trim, 0xa5a39b, 0xe5d6bf][style];
     const box = (m, X, y, Z, W, H, D, angle = 0) => add(m, x + X, b.y + y, z + Z, W, H, D, cube, angle);
-    const { offset: upper, upperWalls, slab } = housePlan(b);
+    const { offset: upper, upperWalls, doors, glazing, planters, slab } = housePlan(b);
     const part = (shape, m, base, top) =>
       box(m, shape.x, (base + top) / 2, shape.z, shape.w, top - base, shape.d);
     // Hollow shell. Keep the balcony and eaves, cut the stairwell through
@@ -130,7 +249,7 @@ export function residences({
             trim,
             mid + s * (width / 2 + 0.15 - j * 0.112),
             y - 0.04,
-            -0.22,
+            shape.z < -6 ? 0.22 : -0.22,
             0.123,
             h + 0.51,
             0.07 + (j % 2) * 0.08,
@@ -141,12 +260,19 @@ export function residences({
     const oakSill = 0x926340;
     for (const shape of groundWalls) {
       if (shape.z > 6 && shape.x < 0) windowWall(shape, groundLevel, 3.4, -3.34, 7.78, 1.71, 2.12);
+      else if (shape.d > 13)
+        windowWall(shape, groundLevel, 3.4, shape.x < 0 ? -1.95 : 1.15, 4.16, 1.75, 1.8, Math.sign(shape.x));
       else part(shape, wall, groundLevel, 3.4);
     }
     for (const shape of slab) part(shape, trim, 3.38, upperLevel);
     for (const shape of upperWalls) {
-      if (shape.d > 12) windowWall(shape, upperLevel, 6.76, 0.72, 3.66, 5.23, 1.81, Math.sign(shape.x));
-      else part(shape, style === 1 && shape.z > 5.6 ? timber : trim, upperLevel, 6.76);
+      if (shape.d > 12) windowWall(shape, upperLevel, 6.76, 2.36, 3.38, 5.23, 1.81, Math.sign(shape.x));
+      else if (shape.z < -6) {
+        for (const s of [-1, 1]) {
+          const x = upper + (s * shape.w) / 4;
+          windowWall({ ...shape, x, w: shape.w / 2 }, upperLevel, 6.76, x + s * 0.55, 4, 5.23, 1.81);
+        }
+      } else part(shape, trim, upperLevel, 6.76);
     }
     box(floorboards, upper, upperLevel + 0.004, -4.65, 13.89, 0.01, 4.3);
     for (const side of [-1, 1]) {
@@ -155,9 +281,63 @@ export function residences({
     }
     for (const shape of stairSides) part(shape, trim, groundLevel, upperLevel);
     part(stairBack, trim, groundLevel, upperLevel);
-    box(wall, 4, 3.11, 6.88, 2, 0.58, 0.24);
-    box(trim, 5.25, 2.93, -2.29, 1.7, 0.92, 0.18);
-    for (const side of [-1, 1]) box(trim, side * 2.765, 6.46, -2.41, 1.77, 0.52, 0.18);
+    // The same opening is visible from inside and outside. The two middle
+    // panes run on a separate track behind the fixed panes at the ends.
+    const cladding = style === 1 ? timber : wall;
+    let start = upper - 7.15;
+    for (const d of glazing) {
+      const end = d.x - d.w;
+      box(cladding, (start + end) / 2, 5.24, facadeZ, end - start, 3.04, 0.24);
+      start = d.x + d.w;
+    }
+    const end = upper + 7.15;
+    box(cladding, (start + end) / 2, 5.24, facadeZ, end - start, 3.04, 0.24);
+    for (const door of doors) {
+      const { x: u, z: v, w, base, height: h, slide } = door;
+      const y = base + h / 2,
+        top = base === upperLevel ? 6.76 : 3.4;
+      const slider = { lot: b.lot, bit: door.bit, parts: [], progress: 0 };
+      sliders.push(slider);
+      // Keep moving parts in the city's instanced material batches.
+      function moving(travel, ...args) {
+        const matrix = box(...args);
+        matrix.slider = slider;
+        matrix.travel = travel;
+      }
+      const span = slide ? w : w * 2;
+      box(slide ? wall : cladding, u, (base + h + top) / 2, v, span, top - base - h, slide ? 0.18 : 0.24);
+      box(metal, u, base + h, v, span + 0.12, 0.1, 0.26);
+      for (const s of [-1, 1]) box(metal, u + (s * span) / 2, y, v, 0.09, h, 0.25);
+      if (slide) {
+        const travel = slide * w;
+        moving(travel, timber, u, y, v, w, h, 0.1);
+        // Inlaid brass pull and dark stile on both faces of the pocket door.
+        moving(travel, metal, u - slide * (w / 2 - 0.22), y, v, 0.19, h, 0.108);
+        moving(travel, 0xdba864, u - slide * (w / 2 - 0.22), base + 1.14, v, 0.057, 0.56, 0.15);
+        continue;
+      }
+      box(metal, u, base + 0.016, v, span, 0.034, 0.22);
+      for (const s of [-1, 1]) {
+        const travel = (s * w) / 2;
+        box(balconyGlass, u + travel * 1.5, y, v + 0.052, w / 2, h, 0.035);
+        box(metal, u + travel, y, v + 0.052, 0.067, h, 0.083);
+        moving(travel, balconyGlass, u + travel / 2, y, v - 0.05, w / 2, h, 0.035);
+        for (const edge of [0, 1])
+          moving(travel, metal, u + travel * edge + s * 0.024, y, v - 0.05, 0.055, h, 0.075);
+        moving(travel, 0xdba864, u + s * 0.092, base + 1.12, v - 0.05, 0.052, 0.51, 0.12);
+        for (let j = 0; j < 7; j++)
+          box(
+            curtain,
+            u + s * (w + 0.1 - j * 0.108),
+            y + 0.12,
+            v - 0.25,
+            0.117,
+            h + 0.15,
+            0.08 + (j % 2) * 0.08,
+          );
+      }
+    }
+    box(floorboards, upper, upperLevel + 0.004, 7.2, 14.4, 0.01, 2.67);
     const tread = (stair.foot - stair.top) / stair.steps;
     for (let i = 0; i < stair.steps; i++) {
       const top = groundLevel + ((upperLevel - groundLevel) * (i + 1)) / stair.steps;
@@ -173,24 +353,11 @@ export function residences({
     }
     box(metal, upper, 6.91, -0.56, 15.13, 0.28, d - 0.24);
     box(trim, upper, 6.72, -0.56, 15, 0.16, d - 0.32);
-    const bay = (u, y, v, width, h, rot, id) => {
-      box(metal, u, y, v, width + 0.26, h + 0.25, 0.18, rot);
-      box(windows[id], u + Math.sin(rot) * 0.105, y, v + Math.cos(rot) * 0.105, width, h, 0.064, rot);
-      box(trim, u, y - h / 2 - 0.13, v, width + 0.4, 0.13, 0.46, rot);
-    };
     box(timber, 2.1, 1.74, 7.09, 1.8, 3.28, 0.26);
     box(timber, 6.5, 1.74, 7.09, 3, 3.28, 0.26);
     box(timber, 4, 3.1, 7.09, 2, 0.56, 0.26);
     for (const side of [-1, 1]) box(metal, 4 + side, 1.47, 7.18, 0.12, 2.76, 0.25);
     box(metal, 4, 2.82, 7.18, 2.12, 0.12, 0.25);
-    // Open door against the inside of the entrance hall.
-    box(timber, 5.06, 1.48, 5.8, 0.1, 2.63, 1.86);
-    for (const s of [-1, 1]) {
-      bay(upper + s * 3.51, 5.06, 5.93, 5.2, 2.18, 0, s < 0 ? 1 : 2);
-      bay(4.15 * s, 1.72, -7.03, 5.43, 2.2, PI, style);
-      bay(upper + 3.52 * s, 5.11, -7.04, 4.87, 1.79, PI, 2);
-      bay(8.52 * s, 1.75, -0.9, 5.14, 1.8, (s * PI) / 2, 0);
-    }
     box(metal, 0, 3.42, 8.79, 17.69, 0.095, 0.12);
     box(timber, 0, 3.34, 7.86, 16.91, 0.104, 1.8);
     // A clear drive-through opening accommodates a parked car and a person.
@@ -198,9 +365,9 @@ export function residences({
     box(timber, 13, 2.91, 0, 7.1, 0.15, 10.5);
     for (const s of [-1, 1])
       for (const f of [-1, 1]) box(metal, 13 + s * 3.2, 1.46, 4.7 * f, 0.24, 2.94, 0.24);
-    box(pavement, 13, -0.11, 5, 7.19, 0.267, 21);
-    entries.push({ x: x + 13, z: z + 5, w: 7.2, d: 21 }, { x: x + 4, z: z + 12, w: 2.4, d: 10 });
-    box(pavement, 4, -0.093, 12, 2.32, 0.24, 10);
+    box(pavement, 13, -0.11, 7, 7.19, 0.267, 25);
+    entries.push({ x: x + 13, z: z + 7, w: 7.2, d: 25 }, { x: x + 4, z: z + 13.5, w: 2.4, d: 13 });
+    box(pavement, 4, -0.093, 13.5, 2.32, 0.24, 13);
     box(light, 13, 2.82, 0.93, 2.65, 0.07, 0.17);
     for (const s of [-1, 1]) {
       box(metal, 4 + s * 1.61, 2.15, 7.27, 0.25, 0.61, 0.21);
@@ -210,17 +377,19 @@ export function residences({
     if (!lots.has(key)) lots.set(key, []);
     lots.get(key).push(() => {
       const r = random(x * 807 + z * 41);
-      box(0xb88a51, 4.98, 1.37, 5.06, 0.08, 0.55, 0.06);
       box(concrete, 4, 0.072, 8.03, 2.85, 0.156, 1.46);
       for (let i = 0; i < 9; i++) box(metal, 6.09 + i * 0.214, 1.78, 7.37, 0.062, 3.22, 0.25);
-      box(metal, upper, 4.68, 8.48, 14.6, 0.071, 0.078);
-      box(metal, upper, 3.89, 8.48, 14.6, 0.067, 0.075);
-      for (let i = -18; i <= 18; i++) box(metal, upper + i * 0.4, 4.19, 8.48, 0.045, 1, 0.046);
+      box(metal, upper, 4.68, balconyFront, 14.6, 0.071, 0.078);
+      box(metal, upper, 3.89, balconyFront, 14.6, 0.067, 0.075);
+      for (let i = -18; i <= 18; i++) box(metal, upper + i * 0.4, 4.19, balconyFront, 0.045, 1, 0.046);
+      for (const pot of planters) {
+        part(pot, timber, upperLevel, 4.25);
+        for (let k = -1; k <= 1; k++)
+          spray(x + pot.x + k * 0.6, b.y + 4.48, z + pot.z, 1.4, 1.28, k === 0 ? 2 : 0, 4, r);
+      }
       for (const s of [-1, 1]) {
         box(metal, upper + s * 7.2, 4.68, 7.22, 0.078, 0.071, 2.56);
-        box(timber, upper + s * 5.72, 3.98, 7.74, 2.47, 0.54, 0.66);
-        for (let k = -1; k <= 1; k++)
-          spray(x + upper + s * 5.72 + k * 0.71, b.y + 4.48, z + 7.72, 1.65, 1.34, k === 0 ? 2 : 0, 4, r);
+        for (let i = 0; i < 6; i++) box(metal, upper + s * 7.2, 4.19, 6.08 + i * 0.4, 0.046, 1, 0.045);
         for (let k = 0; k < 4; k++) box(metal, 13 + s * 3.2, 2.12 + k * 0.2, 0, 0.1, 0.118, 9.41);
       }
       // Raised flower bed set behind the public footway.
@@ -246,10 +415,26 @@ export function residences({
   }
   return {
     build,
+    neighborhood,
     detail(i, j) {
       for (const render of lots.get(i + ',' + j) || []) render();
     },
-    update(day) {
+    update(day, open, delta) {
+      for (const slider of sliders) {
+        const target = open?.[slider.lot] & slider.bit ? 1 : 0;
+        if (slider.progress === target) continue;
+        const step = delta * 4;
+        slider.progress = target ? Math.min(1, slider.progress + step) : Math.max(0, slider.progress - step);
+        const t = slider.progress ** 2 * (3 - 2 * slider.progress);
+        for (const { mesh, index, original, travel } of slider.parts) {
+          shifted.copy(original);
+          shifted.elements[12] += t * travel;
+          mesh.setMatrixAt(index, shifted);
+          mesh.instanceMatrix.needsUpdate = true;
+        }
+      }
+      balconyGlass.emissiveIntensity = 0.28 * (1 - day);
+      curtain.emissiveIntensity = 0.44 * (1 - day);
       windows.forEach((m, i) => (m.emissiveIntensity = 0.022 + (1 - day) * [0.25, 1.6, 1.13][i]));
     },
   };

@@ -15,12 +15,32 @@ function ride(speed = 0) {
   return { w, p, c, run };
 }
 {
-  const { w, c, run } = ride();
+  const { w, p, c, run } = ride();
+  assert.equal(command(w, p, 'slow'), 'slow');
+  run(30, { go: 1 });
+  assert(c.v > 0 && c.wheelLift === 0);
+  assert.equal(command(w, p, 'fast'), 'fast');
+  run(30, { go: 1 });
+  assert.equal(c.wheelLift, 0);
+  run(60, { brake: 1 });
+  assert.equal(c.v, 0);
+  run(15, { go: 1 });
+  assert(c.wheelLift > 0.5);
+  run(1);
+  const lift = c.wheelLift;
+  run(1, { go: 1 });
+  assert(c.wheelLift < lift);
+  run(15, { go: 1 });
+  assert.equal(c.wheelLift, 0);
+}
+{
+  const { w, p, c, run } = ride();
+  command(w, p, 'fast');
   for (const sign of [-1, 1]) w.cars.push(vehicle('car' + sign, 'car', -245, 3 + sign * 1.6));
   run(60, { go: 1 });
   assert(c.x > -240 && c.wheelLift > 0.5);
   const lift = c.wheelLift;
-  run(35, { go: 1 });
+  run(120, { go: 1 });
   assert.equal(c.wheelLift, lift);
   const prev = poseSample(c);
   run(1);
@@ -29,11 +49,21 @@ function ride(speed = 0) {
   run(10);
   assert.equal(c.wheelLift, 0);
   assert(c.v > 0);
+  run(15, { go: 1 });
+  assert.equal(c.wheelLift, 0);
+  run(30, { brake: 1 });
+  assert.equal(c.wheelLift, 0);
+  run(1, { brake: 1 });
+  assert(c.wheelLift < 0);
 }
 for (const input of [{ brake: 1 }, { go: -1 }, { go: 1, brake: 1 }]) {
-  const { c, run } = ride(16);
-  run(16, { go: 1 });
-  run(11, input);
+  const { w, p, c, run } = ride(120 / 3.6);
+  command(w, p, 'fast');
+  run(30, input);
+  assert.equal(c.wheelLift, 0);
+  run(1, input);
+  assert(c.wheelLift < 0);
+  run(5, input);
   assert(c.wheelLift < -0.4);
   run(40, { brake: 1 });
   assert.equal(c.v, 0);
@@ -41,10 +71,29 @@ for (const input of [{ brake: 1 }, { go: -1 }, { go: 1, brake: 1 }]) {
   run(10, { go: -1 });
   assert(c.v < 0 && c.wheelLift === 0);
 }
+{
+  const { c, run } = ride(119 / 3.6);
+  run(40, { brake: 1 });
+  assert(c.v > 0 && c.wheelLift === 0);
+}
+{
+  const { w, p, c, run } = ride(48);
+  command(w, p, 'fast');
+  run(12, { brake: 1 });
+  run(1);
+  assert(c.v * 3.6 > 120);
+  run(30, { brake: 1 });
+  assert.equal(c.wheelLift, 0);
+  run(5, { brake: 1 });
+  assert(c.wheelLift < -0.4);
+  run(10);
+  assert(c.v > 0 && c.wheelLift === 0);
+}
 for (const sign of [-1, 1]) {
   const { w, p, c, run } = ride(12);
+  command(w, p, 'fast');
   run(13, { turn: sign, go: 1 });
-  assert(c.lean * sign > 0.8 && c.wheelLift > 0.5);
+  assert(c.lean * sign > 0.8 && c.wheelLift === 0);
   leave(w, p);
   assert.equal(c.lean, 0);
   assert.equal(c.wheelLift, 0);

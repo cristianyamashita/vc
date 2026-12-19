@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const browser = await chromium.launch({ channel: 'chrome' });
+try {
+  const page = await browser.newPage({
+    viewport: { width: 960, height: 640 },
+    serviceWorkers: 'block',
+    hasTouch: true,
+  });
+  const errors = [];
+  page.on('pageerror', (e) => {
+    errors.push(e.message);
+    console.error(e);
+  });
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  const snap = async (name) => {
+    if (process.env.HC_SHOTS) await page.screenshot({ path: process.env.HC_SHOTS + '/' + name + '.png' });
+  };
+  // Change only the test profile's starting point between scenes.
+  await page.route('**/app.js', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: (await response.text()) + '\nwindow.game = () => ({w,p,cam});' });
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem('app_lang', 'pt');
+    localStorage.setItem(
+      'vc.hydratationCity.prefs.v1',
+      JSON.stringify({ quality: 'balanced', sound: false }),
+    );
+  });
+  const expect = (selector, hasText) =>
+    page.locator(selector).filter({ hasText }).first().waitFor({ timeout: 12000 });
+  const key = (s) => page.keyboard.press(s);
+  await page.goto((process.env.VC_URL || 'http://127.0.0.1:8914') + '/game/hydratation-city/');
+  await expect('#backpack', 'Mochila');
+  await key('m');
+  await expect('.map-places', 'Aeródromo DUNA');
+  await page.getByRole('slider').fill('0');
+  await key('s');
+  await page.waitForTimeout(500);
+  await snap('air-region');
+  await key('b');
+  await expect('#choices', 'Central');
+  assert.equal(await page.locator('.choice-list button').count(), 7);
+  await snap('air-locations');
+  await key('1');
+  await expect('#goal', 'Locadora');
+  const place = async (id, off) =>
+    page.evaluate(
+      async ([id, off]) => {
+        const { w, p } = window.game();
+        const { branches } = await import('./airfields.js');
+        const { pose } = await import('./core.js');
+        const b = branches.find((b) => b.id === id);
+        Object.assign(
+          p,
+          pose(b.desk.x + Math.sin(b.yaw) * off, b.desk.z + Math.cos(b.yaw) * off, -Math.PI / 2 - b.yaw),
+          { cash: 500 },
+        );
+        w.hour = 11;
+      },
+      [id, off],
+    );
+  await place('central-se', 18);
+  await page.waitForTimeout(500);
+  await snap('air-downtown');
+  await place('yuki', 18);
+  await page.waitForTimeout(500);
+  await snap('air-apron');
+  await place('yuki', 0);
+  await expect('#use', 'Locadora');
+  await snap('air-desk');
+  await key('f');
+  await expect('#content', '$500');
+  await key('1');
+  await expect('#goal', 'Carro alugado');
+  await snap('air-car');
+  await page.keyboard.down('w');
+  await expect('#use', 'Entrar');
+  await page.keyboard.up('w');
+  await key('f');
+  await expect('#use', 'Devolver carro');
+  await page.reload();
+  await expect('#use', 'Devolver carro');
+  await key('m');
+  await page.selectOption('.map-rentals', 'central-nw');
+  await expect('#goal', 'Noroeste');
+  await page.waitForTimeout(500);
+  await snap('air-drive');
+  await page.evaluate(async () => {
+    const { w, p } = window.game();
+    const { branches } = await import('./airfields.js');
+    const { pose, rentalCar } = await import('./core.js');
+    const b = branches.find((b) => b.id === 'central-nw').bays[0];
+    Object.assign(rentalCar(w, p), pose(b.x, b.z, b.a));
+  });
+  await expect('#use', 'Devolver carro');
+  await key('f');
+  await expect('#notice', 'Carro devolvido');
+  assert.equal(await page.evaluate(() => window.game().p.cash), 0);
+  assert(!(await page.evaluate(() => window.game().w.cars.some((c) => c.rental))));
+  assert.deepEqual(errors, []);
+  console.log('PASS selecting a branch, renting, boarding, reload and returning downtown');
+} finally {
+  await browser.close();
+}

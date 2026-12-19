@@ -1,12 +1,36 @@
+import {
+  aircraftTypes,
+  aboard,
+  reserved,
+  nearOffice,
+  pendingFlight,
+  landingField,
+  flightLimits,
+  flightCeiling,
+} from './aviation.js';
+import { standOf, carRent } from './airfields.js';
 import { isIndoors, roomName } from './house-plan.js';
+import { activate, choiceKey, keyName, shortcut, showChoices } from './menus.js';
+import { canSkate, equipment, escapeMeters, hasBoard } from './skating.js';
+import { busStops, lines, nearbyBus, nextStop, stopDistance, stopPay } from './transit.js';
 import { arrestTicks } from './police.js';
 import { createPilot } from './pilot.js';
-import { sedanColors, isTesla, gearLimits, gearText, selectedGear } from './drivetrain.js';
+import { platformAction, truckingPay } from './trucks.js';
+import {
+  sedanColors,
+  isCar,
+  isHeavy,
+  isTruck,
+  isTesla,
+  gearLimits,
+  gearText,
+  selectedGear,
+} from './drivetrain.js';
 import { mapPanel, chart, accessName } from './navigation.js';
 import { poseSample } from './motion.js';
 import { createRoomMotion } from './room-motion.js';
 import { preset, levels, switches } from './quality.js';
-import { VERSION, dist, clamp, dealerOpen, barAt, inYard, houseAt } from './world.js';
+import { VERSION, dist, height, clamp, dealerOpen, barAt, inYard, houseAt } from './world.js';
 import {
   world,
   restoreCrowd,
@@ -15,6 +39,8 @@ import {
   move,
   dt,
   respawnTicks,
+  hospitalFee,
+  recovering,
   action,
   atDealer,
   nearest,
@@ -22,9 +48,12 @@ import {
   destination,
   driver,
   occupiedCar,
+  rentalCar,
   availableSeat,
+  flightSeat,
   garage,
   prices,
+  barPrices,
   catalog,
   canDeliver,
   canSell,
@@ -53,18 +82,43 @@ delete settings.auto;
 settings.bloom ??= !['low', 'balanced'].includes(settings.quality);
 let lang = localStorage.getItem('app_lang') || 'en';
 const t = (k) => strings[k]?.[['en', 'pt', 'ja'].indexOf(lang)] || strings[k]?.[0] || k;
+for (const control of document.querySelectorAll('[data-shortcut]'))
+  shortcut(control, control.dataset.shortcut, control.matches('select') ? control.parentElement : control);
 function translate() {
   document.documentElement.lang = lang === 'pt' ? 'pt-BR' : lang;
   $('lang-switcher').value = lang;
   $('latency').title = t('latency');
   for (let el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
-  for (let k of ['help', 'config']) $(k).title = t(k);
+  for (const id of [
+    'flight',
+    'ascend',
+    'descend',
+    'level',
+    'precision',
+    'cruise',
+    'altitude',
+    'airspeed',
+    'skate-modes',
+    'skate-normal',
+    'skate-fast',
+  ]) {
+    $(id).title = t(id);
+    $(id).setAttribute('aria-label', t(id));
+  }
+  for (let k of ['help', 'config', 'backpack', 'map']) $(k).title = t(k);
+  $('view').title = t('camera');
+  $('lan').title = t('rooms');
+  $('lang-switcher').setAttribute('aria-label', t('language'));
+  $('theme-switcher').title = t('theme');
+  $('close').setAttribute('aria-label', t('closeMenu'));
+  $('radar').setAttribute('aria-label', t('map'));
 }
 translate();
 $('lang-switcher').onchange = (e) => {
   lang = e.target.value;
   localStorage.setItem('app_lang', lang);
   translate();
+  updatePanels();
   city.focus();
 };
 document.body.classList.toggle('light', localStorage.getItem('app_theme') === 'light');
@@ -100,6 +154,8 @@ function save() {
   let tx = db.transaction('saves', 'readwrite');
   tx.objectStore('saves').put({ id: 'solo', world: solo });
   tx.onabort = () => notice(t('lost'));
+  // Hand off the write immediately, even if a reload follows the pickup.
+  tx.commit?.();
 }
 async function restore() {
   let req = indexedDB.open('HydratationCityDB', 1);
@@ -140,34 +196,62 @@ function element(tag, txt, parent = content) {
   parent.append(e);
   return e;
 }
-function button(text, fn, parent) {
+let choiceIndex = 0;
+function button(text, fn, parent, key = choiceKey(choiceIndex++)) {
   let b = element('button', text, parent);
+  shortcut(b, key, b, key !== '+' && key !== '-');
   b.onclick = fn;
   return b;
 }
+let refreshMap;
+function clearMap() {
+  refreshMap = null;
+  $('map-tools').hidden = $('map-help').hidden = true;
+  $('map-mark').onclick = $('map-layer').onclick = null;
+  $('map-help').onclick = null;
+}
 function dialog(title) {
+  clearMap();
   resetKeys();
+  choiceIndex = 0;
+  delete modal.dataset.prefix;
   $('title').textContent = t(title);
   content.replaceChildren();
   if (!modal.open) modal.showModal();
 }
 function close() {
+  $('choices')?.close();
   modal.close();
 }
 $('close').onclick = close;
 modal.onclose = () => {
+  if (modal.open) return;
+  clearMap();
   city.focus();
 };
 function help() {
   dialog('help');
   for (let key of [
     'guide',
+    'menuHelp',
+    'skatingHelp',
     'houseGuide',
     'keys',
+    'crashHelp',
+    'motoHelp',
+    'flightHelp',
+    'airHelp',
+    'airPilotHelp',
+    'airOffer',
+    'rentalHelp',
     'rideHelp',
+    'busHelp',
+    'truckHelp',
+    'truckingHelp',
     'pursuits',
     'tips',
     'rampTip',
+    'mapGuide',
     'pilotHelp',
     'districtHelp',
     'soloGuide',
@@ -184,6 +268,8 @@ $('config').onclick = () => {
   let row = element('label', t('quality')),
     select = element('select', '', row);
   select.id = 'quality';
+  select.setAttribute('aria-label', t('quality'));
+  shortcut(select, 'Q', row);
   for (let k of levels) element('option', t(k), select).value = k;
   select.value = settings.quality;
   select.onchange = () => {
@@ -196,18 +282,28 @@ $('config').onclick = () => {
       b = element('input', '', l);
     b.id = 'hc-' + k;
     b.type = 'checkbox';
+    shortcut(b, k === 'sound' ? 'V' : choiceKey(choiceIndex++), l);
     b.checked = settings[k];
     b.onchange = () => change(k);
   }
 };
 function act(k) {
+  // Keep the choice local. Only the selected action with the exact vehicle
+  // ID crosses the network, where proximity and seat availability are checked.
+  if (k === 'bus' || (k === 'use' && action(w, p) === 'bus')) return busMenu();
   if (room) {
     const primary = k === 'use' ? action(w, p) : k;
     // Validate the displayed transaction explicitly. A generic "use" on an
     // older snapshot could instead exit the vehicle or enter another one.
     if (primary === 'handoff' || primary === 'sell' || (primary === 'exit' && p.offer?.accepted)) k = primary;
-    if (primary === 'enterHouse' || primary === 'leaveHouse') {
-      if (!w.houseInteriors) return notice(t('houseUpdate'));
+    if (
+      ['airfield', 'boardAircraft', 'returnAircraft', 'stopover', 'carRental', 'returnCar'].includes(primary)
+    )
+      k = primary;
+    if (primary === 'takeBoard' || primary === 'stealBoard') k = primary;
+    if (['serveStop', 'truckCompany', 'winch', 'deliverCar', 'deliverLoad'].includes(primary)) k = primary;
+    if (primary === 'openDoor' || primary === 'closeDoor') {
+      if (!w.houseDoors) return notice(t('houseUpdate'));
       k = primary;
     }
     if (k === 'handoff' && !w.cityLife) return notice(t('yardUpdate'));
@@ -220,6 +316,7 @@ function act(k) {
   let result = command(w, p, k);
   save();
   after(result);
+  updatePanels();
 }
 function option(k, txt = t(k), parent) {
   return button(
@@ -234,7 +331,103 @@ function option(k, txt = t(k), parent) {
 function gearLabel(key, limits) {
   return t(key) + ' · ' + limits[key] + ' km/h';
 }
+function busMenu() {
+  const bus = nearbyBus(w, p);
+  if (!bus) return notice(t('busy'));
+  const route = lines[bus.line];
+  dialog('bus');
+  $('title').textContent = t('bus') + ' · ' + t('busLine') + ' ' + route.number;
+  const trip = element('div', '');
+  trip.className = 'bus-route';
+  trip.style.borderColor = '#' + route.color.toString(16).padStart(6, '0');
+  element('strong', t('nextStop') + ' · ' + nextStop(bus).name, trip);
+  const stops = route.stops.slice(bus.stop).concat(route.stops.slice(0, bus.stop));
+  element(
+    'p',
+    stops
+      .map((s) => s.name)
+      .filter((n, i, arr) => n !== arr[i - 1])
+      .join(' → '),
+    trip,
+  );
+  for (const [digit, key, blocked] of [
+    ['1', 'busRide', bus.passenger || (!bus.ai && !bus.driver)],
+    ['2', 'busDrive', bus.driver || p.job || p.offer],
+  ]) {
+    const choice = option(key + ':' + bus.id, '');
+    choice.className = 'equipment';
+    choice.dataset.busKey = digit;
+    choice.disabled = !!blocked;
+    element('strong', t(key), choice);
+    if (blocked) element('span', t('busy'), choice);
+  }
+  element('p', t('busPay') + ' · $' + stopPay);
+}
 function after(key) {
+  if (['airHold', 'airArmed', 'airManual'].includes(key)) {
+    notice(t(key));
+    return;
+  }
+  if (key === 'carRental') {
+    dialog(key);
+    option('rentCar', t('rentCar') + ' · $' + carRent);
+    element('p', t('rentalHelp'));
+    return;
+  }
+  if (['visited', 'carRented', 'carReturned', 'alreadyRented'].includes(key)) {
+    pin = null;
+    cam.yaw = cam.pitch = 0;
+    cam.first = cam.cinema = false;
+    notice(t(key) + (key === 'carRented' ? ' · −$' + carRent : ''));
+    return;
+  }
+  if (key === 'airfield') {
+    dialog(key);
+    element('p', t('airOffer'));
+    for (const [type, spec] of Object.entries(aircraftTypes)) {
+      const craft = w.aircraft.find((v) => v.field === nearOffice(p)?.id && v.type === type);
+      const b = option(type, t(type) + ' · $' + spec.price);
+      b.disabled = !craft || !!craft.renter;
+      if (b.disabled) element('span', ' · ' + t('busy'), b);
+    }
+    element('p', t('airHelp'));
+    return;
+  }
+  if (['rentedAircraft', 'boardedAircraft', 'returned'].includes(key)) {
+    pin = null;
+    cam.yaw = cam.pitch = 0;
+    cam.first = cam.cinema = false;
+    if (key === 'returned') notice(t(key));
+    if (key === 'rentedAircraft') {
+      const craft = reserved(w, p);
+      if (craft) notice(t(craft.type) + ' · −$' + aircraftTypes[craft.type].price);
+    }
+    return;
+  }
+  if (key === 'truckCompany') {
+    dialog(key);
+    element('p', t('truckOffer'));
+    for (const [kind, pay] of Object.entries(truckingPay)) option(kind, t(kind) + ' · $' + pay);
+    return;
+  }
+  if (key === 'freightPaid' || key === 'recoveryPaid') {
+    const kind = key === 'freightPaid' ? 'freight' : 'recovery';
+    notice(t('paid') + ' · +$' + truckingPay[kind]);
+    pin = null;
+    return;
+  }
+  if (key === 'flightSpeed' || key === 'skateSpeed') return;
+  if (key === 'busBoarded') {
+    pin = null;
+    cam.yaw = cam.pitch = 0;
+    return;
+  }
+  if (key === 'stopPaid') {
+    notice(t('stopPaid') + ' · +$' + stopPay);
+    pin = null;
+    return;
+  }
+  if (pin?.place === 'skate' && (hasBoard(p) || p.boardChase)) pin = null;
   if (key === 'slow' || key === 'fast') {
     if (key === 'slow') pilot.quick = false;
     const c = driver(w, p);
@@ -275,8 +468,17 @@ function after(key) {
   } else if (key === 'barMenu') {
     dialog('bars');
     $('title').textContent = barAt(p)?.name || t('bars');
+    element('b', t('balance') + ' · $' + p.cash.toLocaleString(document.documentElement.lang));
+    for (const [item, price] of Object.entries(barPrices)) {
+      const entry = option(item);
+      entry.className = 'bar-option';
+      element('strong', '$' + price, entry);
+      entry.disabled = p.cash < price;
+    }
     option('drink');
     option('leaveBar');
+  } else if (Object.hasOwn(barPrices, key)) {
+    notice(t(key) + ' · −$' + barPrices[key]);
   } else if (key === 'armory') {
     dialog('armory');
     element('p', t('noStock'));
@@ -301,20 +503,105 @@ function use() {
   act('use');
 }
 $('use').onclick = use;
-$('passenger').onclick = () => act('ride');
+function secondaryAction(vehicle) {
+  if (flightSeat(w, p)) return 'flightSeat';
+  return vehicle ? platformAction(w, p, vehicle) : availableSeat(w, p) ? 'ride' : undefined;
+}
+$('passenger').onclick = () => {
+  const key = secondaryAction(occupiedCar(w, p));
+  if (key) act(key);
+};
 function seated(car) {
-  return cam.first && car && !p.drone && !['bike', 'moto'].includes(car.type);
+  return cam.first && car && !car.wreck && !p.drone && !['bike', 'moto'].includes(car.type);
 }
+const levelPitch = -0.34;
 function faceRoad() {
-  if (seated(occupiedCar(w, p))) cam.yaw = cam.pitch = 0;
+  if (p.drone && cam.flight) cam.flight.pitch = levelPitch;
+  if (aboard(w, p) || seated(occupiedCar(w, p))) cam.yaw = cam.pitch = 0;
 }
+$('level').onclick = faceRoad;
+$('precision').onclick = () => act('slow');
+$('cruise').onclick = () => act('fast');
+$('skate-normal').onclick = () => act('slow');
+$('skate-fast').onclick = () => act('fast');
 function camera() {
+  if (p.drone && cam.flight) {
+    cam.flight.first = !cam.flight.first;
+    return;
+  }
   cam.first = !cam.first;
   cam.cinema = false;
   cam.pitch = cam.yaw = 0;
 }
 $('view').onclick = camera;
+function flightPanel(craft) {
+  dialog('airPilot');
+  const form = element('form', '');
+  form.id = 'air-pilot';
+  const limits = flightLimits(craft.type);
+  const hold = craft.autopilot;
+  const defaults = craft.airborne
+    ? {
+        altitude: Math.round(craft.y - height(craft.x, craft.z)),
+        airspeed: Math.round(craft.v * 3.6),
+      }
+    : { altitude: 120, airspeed: craft.type === 'plane' ? 150 : 90 };
+  function control(name, unit) {
+    const [min, max] = limits[name];
+    const group = element('div', '', form);
+    const label = element('label', t(name), group);
+    const input = element('input', '', label);
+    Object.assign(input, {
+      type: 'number',
+      name,
+      required: true,
+      min,
+      max,
+      step: 1,
+      inputMode: 'numeric',
+      value: clamp(hold?.[name] ?? defaults[name], min, max),
+    });
+    element('span', unit, label);
+    const row = element('div', '', group);
+    element('span', min, row);
+    const slider = element('input', '', row);
+    Object.assign(slider, { type: 'range', min, max, step: 1, value: input.value });
+    slider.setAttribute('aria-label', t(name) + ' · ' + unit);
+    element('span', max, row);
+    slider.oninput = () => (input.value = slider.value);
+    input.oninput = () => {
+      if (input.validity.valid) slider.value = input.value;
+    };
+    input.onfocus = () => input.select();
+    return input;
+  }
+  const altitude = control('altitude', 'm');
+  const speed = control('airspeed', 'km/h');
+  element('p', t(craft.airborne ? 'airSteer' : 'airStart'), form);
+  const row = element('div', '', form);
+  row.className = 'line';
+  if (hold) {
+    const off = element('button', t('airOff'), row);
+    off.type = 'button';
+    off.onclick = () => {
+      close();
+      act('ap-off');
+    };
+  }
+  const apply = element('button', t(hold ? 'airUpdate' : 'airEnable'), row);
+  apply.type = 'submit';
+  shortcut(apply, 'Enter');
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    close();
+    act('ap-' + altitude.valueAsNumber + '-' + speed.valueAsNumber);
+  };
+  if (matchMedia('(pointer:fine)').matches) altitude.focus();
+}
+const canSetFlight = (craft) => craft && craft.renter === p.id && !craft.landed;
 function togglePilot() {
+  const craft = aboard(w, p);
+  if (canSetFlight(craft)) return flightPanel(craft);
   if (pilot.active) {
     pilot.cancel('manual');
     return;
@@ -338,63 +625,216 @@ function quickButton(parent, onToggle) {
       else notice(t('pilot'));
     },
     parent,
+    'J',
   );
   control.className = 'quick-mode';
   control.setAttribute('aria-pressed', String(pilot.quick));
 }
 $('fly').onclick = () => act(p.drone ? 'recall' : 'drone');
-$('menu').onclick = () => {
-  dialog('actions');
-  let c = driver(w, p);
-  const primary = action(w, p);
-  if (primary) option(primary);
-  if (availableSeat(w, p)) option('ride');
-  if (c) {
-    if (isTesla(c)) {
-      button('P · ' + t(pilot.active ? 'takeWheel' : 'pilot'), () => {
-        close();
-        togglePilot();
-      });
-      quickButton(content, close);
-    }
-    if (primary !== 'exit') option('exit');
-    const limits = gearLimits(c);
-    if (limits)
-      for (const key of ['slow', 'fast']) {
-        const selected = key === (c.fast ? 'fast' : 'slow');
-        option(key, gearLabel(key, limits)).setAttribute('aria-pressed', String(selected));
+const bag = $('bag-options'),
+  actions = $('action-options');
+function togglePanel(trigger, panel) {
+  panel.hidden = !panel.hidden;
+  trigger.setAttribute('aria-expanded', String(!panel.hidden));
+  updatePanels();
+  city.focus({ preventScroll: true });
+}
+$('backpack').onclick = () => togglePanel($('backpack'), bag);
+$('menu').onclick = () => togglePanel($('menu'), actions);
+
+function switchGear(fast) {
+  if (p.drone || occupiedCar(w, p) || equipment(w, p)) act(fast ? 'fast' : 'slow');
+  else if (w.skating) act(fast ? 'skate' : 'roller');
+}
+
+// The world keeps moving behind these panels. Only replace the rows when
+// their choices change, so a press, focus or scroll survives ordinary ticks.
+function panelChanged(panel, state) {
+  const signature = panel.hidden ? '' : JSON.stringify([lang, ...state]);
+  if (panel.dataset.state === signature) return false;
+  panel.dataset.state = signature;
+  panel.replaceChildren();
+  return !panel.hidden;
+}
+function updatePanels(
+  vehicle = occupiedCar(w, p),
+  primary = action(w, p),
+  secondary = secondaryAction(vehicle),
+) {
+  const unavailable =
+    !!aboard(w, p) ||
+    !!pendingFlight(w, p) ||
+    !w.skating ||
+    !!vehicle ||
+    !!p.drone ||
+    !!p.fall ||
+    recovering(w, p);
+  $('backpack').hidden = unavailable && bag.hidden;
+  if (bag.hidden && actions.hidden) {
+    panelChanged(bag, []);
+    panelChanged(actions, []);
+    return;
+  }
+  const gear = equipment(w, p);
+  const owned = hasBoard(p);
+  const outside = !unavailable && canSkate(p);
+  if (panelChanged(bag, [gear, owned, outside, unavailable, !!p.boardChase])) {
+    if (p.boardChase) {
+      element('p', t('finishEscape'), bag);
+      button(t('returnBoard'), () => act('returnBoard'), bag, '5');
+    } else {
+      for (const [key, code] of [
+        ['roller', '3'],
+        ['skate', '4'],
+      ]) {
+        const available = key === 'roller' || owned;
+        const row = button('', () => act(key), bag, code);
+        row.className = 'equipment';
+        row.disabled = !available || !outside;
+        row.setAttribute('aria-pressed', String(gear === key));
+        element('strong', t(key), row);
+        element('span', t(!available ? 'missingBoard' : gear === key ? 'putAway' : 'equip'), row);
       }
-    option('repair');
-    if (primary !== 'sell' && canSell(p, c)) option('sell');
-    if (!p.job && !p.offer && !c.loan) {
-      if (c.type === 'taxi') option('taxi');
-      if (canDeliver(c)) option('courier');
-      option('race');
-      option('heist');
+      if (!outside) element('p', t(unavailable ? 'onFootOnly' : 'outsideOnly'), bag);
+      else if (owned) button(t('dropBoard'), () => act('dropBoard'), bag, '5');
     }
   }
-  if ((p.job || p.offer) && occupiedCar(w, p)?.passenger !== p.id) option('cancel');
-  button(t('cinema'), () => {
+  const c = vehicle?.driver === p.id ? vehicle : null;
+  const busy = vehicle?.ramp
+    ? vehicle.ramp.unload
+      ? 'unloadingCar'
+      : 'loadingCar'
+    : recovering(w, p) || p.fall
+      ? 'busy'
+      : '';
+  if (
+    !panelChanged(actions, [
+      busy,
+      primary,
+      secondary,
+      vehicle?.type,
+      !!c,
+      c?.fast,
+      !!c && canSell(p, c),
+      canDeliver(c),
+      !!c?.loan,
+      !!p.job,
+      !!p.offer,
+      unavailable,
+      !!p.drone,
+      p.drone?.fast,
+      pilot.active,
+      !!canSetFlight(aboard(w, p)),
+      pilot.quick,
+      cam.cinema,
+    ])
+  )
+    return;
+  if (busy) {
+    element('p', t(busy), actions);
+    return;
+  }
+  const row = (code, key, label = t(key), run = () => act(key)) => button(label, run, actions, code);
+  if (primary) row('F', primary, t(primary), use);
+  if (secondary) row('G', secondary);
+  if (aboard(w, p) || pendingFlight(w, p)) {
+    const flight = aboard(w, p);
+    if (canSetFlight(flight)) row('P', 'airPilot', undefined, togglePilot);
+    if (!primary) {
+      const field = flight && landingField(flight);
+      element(
+        'p',
+        t(!flight ? 'boardAircraft' : field && field.id !== flight.field ? 'stopover' : 'stand'),
+        actions,
+      );
+    }
+    return;
+  }
+  if (c && isTesla(c)) {
+    row('P', pilot.active ? 'takeWheel' : 'pilot', undefined, togglePilot);
+    quickButton(actions, () => updatePanels());
+  }
+  if (c && primary !== 'exit') row('0', 'exit');
+  const limits = c && gearLimits(c);
+  if (limits || p.drone) {
+    for (const [code, key, flight] of [
+      ['1', 'slow', 'precision'],
+      ['2', 'fast', 'cruise'],
+    ]) {
+      const label = p.drone ? t(flight) : gearLabel(key, limits);
+      row(code, key, label.replace(/^[12] · /, '')).setAttribute(
+        'aria-pressed',
+        String((p.drone || c).fast === (key === 'fast')),
+      );
+    }
+  }
+  if (p.drone) return;
+  if (c) {
+    row('6', 'repair');
+    if (primary !== 'sell' && canSell(p, c)) row('7', 'sell');
+    if (c.type !== 'bus' && !p.job && !p.offer && !c.loan) {
+      if (c.type === 'taxi') row('J', 'taxi');
+      if (canDeliver(c)) row('J', 'courier');
+      row('N', 'race');
+      row('Y', 'heist');
+    }
+  }
+  if ((p.job || p.offer) && vehicle?.passenger !== p.id) row('8', 'cancel');
+  row('Z', 'cinema', t('cinema'), () => {
     cam.first = false;
     cam.cinema = !cam.cinema;
-    close();
-  });
-  option('reset');
-};
+    updatePanels();
+  }).setAttribute('aria-pressed', String(cam.cinema));
+  row('9', 'reset', t(p.job || p.offer ? 'reset' : 'returnHome'));
+}
 const radar = $('radar').firstElementChild;
 function goal() {
+  const craft = aboard(w, p) || pendingFlight(w, p);
+  if (craft && (!pin || !craft.crew.length || craft.landed)) {
+    const field = landingField(craft);
+    if (field && field.id !== craft.field) return [field.visitor, 'stopover'];
+    return [standOf(craft), craft.crew.length ? 'stand' : craft.type];
+  }
   if (pilot.active) return [pilot.target, pilot.target.vehicle || pilot.target.place || 'pilot'];
   if (pin?.ramps) return [pin, 'access'];
+  if (pin) return [pin, pin.vehicle || pin.place || 'map'];
+  const vehicle = occupiedCar(w, p);
+  if (vehicle?.type === 'bus' && (vehicle.passenger === p.id || p.job?.kind === 'busDriver'))
+    return [nextStop(vehicle), 'nextStop'];
   const target = destination(p);
-  if (!target) return pin ? [pin, pin.vehicle || pin.place || 'map'] : [null, null];
+  if (!target && !vehicle) {
+    const car = rentalCar(w, p);
+    if (car && !car.driver) return [car, 'rentalCar'];
+    const parked = reserved(w, p);
+    if (parked?.visit) return [parked, parked.type];
+  }
+  if (!target) return [null, null];
   if (p.offer?.accepted) return [target, 'buyer'];
+  if (Object.hasOwn(truckingPay, p.job.kind)) {
+    if (vehicle?.id !== p.job.car) {
+      const truck = w.cars.find((c) => c.id === p.job.car);
+      if (truck) return [truck, 'pickup'];
+    }
+    return [target, target.place];
+  }
   if (p.job.courier && !p.job.loaded) return [target, 'collectFood'];
   return [target, p.job.kind === 'delivery' && !p.job.loaded ? 'pickup' : p.job.kind];
 }
 function map() {
   const electric = isTesla(driver(w, p));
   dialog(electric ? 'pilotTarget' : 'map');
-  mapPanel({
+  $('map-tools').hidden = false;
+  refreshMap = mapPanel({
+    layer: $('map-layer'),
+    target: $('map-target'),
+    mark: $('map-mark'),
+    settings,
+    saveSetting(key, value) {
+      settings[key] = value;
+      localStorage.setItem(pref, JSON.stringify(settings));
+    },
+    position: $('map-position'),
+    help: $('map-help'),
     element,
     button,
     w,
@@ -435,19 +875,42 @@ document.addEventListener('visibilitychange', () => {
   resetKeys();
   if (document.hidden) save();
 });
+document.addEventListener('mousedown', (e) => {
+  if (e.button !== 0) return;
+  const select = e.target.closest('label')?.querySelector('select[data-shortcut]:enabled');
+  if (!select) return;
+  e.preventDefault();
+  resetKeys();
+  showChoices(select, t('closeMenu'));
+});
 addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.target.matches('input,select')) return;
-  if (e.key === '?' && !e.repeat) {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  if (e.target.matches('input:not([type=checkbox],[type=range]),select,textarea,[contenteditable]')) return;
+  const key = keyName(e);
+  const picker = $('choices');
+  if (picker?.open) {
+    if (!e.repeat && activate(picker, key)) e.preventDefault();
+    return;
+  }
+  if (key === '?' || key === 'F1') {
+    e.preventDefault();
+    if (e.repeat) return;
+    if (modal.open && refreshMap) return $('map-help').click();
     modal.open ? close() : help();
     return;
   }
-  if (modal.open) return;
+  if (modal.open) {
+    if (key === 'Enter' && e.target.matches('button')) return;
+    if (!e.repeat && activate(modal, key, t('closeMenu'))) e.preventDefault();
+    return;
+  }
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
   if (
     pilot.active &&
     [
       'KeyW',
       'KeyS',
+      'KeyX',
       'KeyA',
       'KeyD',
       'KeyQ',
@@ -462,21 +925,19 @@ addEventListener('keydown', (e) => {
     pilot.cancel('manual');
   keys.add(e.code);
   if (e.repeat) return;
-  let fn = {
-    KeyF: use,
-    KeyG: $('passenger').onclick,
-    KeyB: $('fly').onclick,
-    KeyC: camera,
-    KeyR: faceRoad,
-    KeyM: map,
-    KeyP: togglePilot,
-    KeyH: () => act('recall'),
-    Digit1: () => act('slow'),
-    Digit2: () => act('fast'),
-    KeyV: () => change('sound'),
-    Enter: () => room && chat(),
-  }[e.code];
-  if (fn) fn();
+  if (key === 'Enter' && e.target.matches('button')) return;
+  if (e.code === 'Space' && disengageFlight()) return;
+  if (key === 'F') use();
+  else if (key === 'G') $('passenger').click();
+  else if (key === 'R') faceRoad();
+  else if (key === 'H' && p.drone) act('recall');
+  else if (key === 'V') change('sound');
+  else if (key === '0' && equipment(w, p)) act(equipment(w, p));
+  else if (key === '1' || key === '2') switchGear(key === '2');
+  else if (activate(document.body, key, t('closeMenu'))) {
+    e.preventDefault();
+    if ($('choices')?.open) resetKeys();
+  }
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 city.tabIndex = -1;
@@ -488,9 +949,10 @@ city.onpointerdown = (e) => {
 city.onpointermove = (e) => {
   if (e.pointerId !== drag) return;
   let dx = e.movementX * 0.004;
-  if (occupiedCar(w, p) && !p.drone) cam.yaw += dx;
+  if (aboard(w, p) || (occupiedCar(w, p) && !p.drone)) cam.yaw += dx;
   else yaw += dx;
-  cam.pitch = clamp(cam.pitch - e.movementY * 0.004, -1, 1);
+  if (p.drone && cam.flight) cam.flight.pitch = clamp(cam.flight.pitch - e.movementY * 0.005, -1.56, 1.5);
+  else cam.pitch = clamp(cam.pitch - e.movementY * 0.004, -1, 1);
 };
 city.onlostpointercapture = () => (drag = null);
 stick.onpointerdown = (e) => {
@@ -505,8 +967,17 @@ stick.onpointermove = (e) => {
   stick.firstElementChild.style.transform = 'translate(' + sticks.x * 36 + 'px,' + sticks.z * 36 + 'px)';
 };
 stick.onlostpointercapture = release;
+// A brief tap can start and end between two simulation ticks.
+function disengageFlight() {
+  const flight = aboard(w, p);
+  if (flight?.autopilot && flight.airborne && flight.renter === p.id) {
+    act('ap-off');
+    return true;
+  }
+}
 for (let el of document.querySelectorAll('[data-key]')) {
   el.onpointerdown = (e) => {
+    if (el.id === 'airBrake' && disengageFlight()) return;
     el.setPointerCapture(e.pointerId);
     keys.add(el.dataset.key);
   };
@@ -514,17 +985,29 @@ for (let el of document.querySelectorAll('[data-key]')) {
 }
 const held = (k) => +keys.has(k);
 function input() {
+  if (recovering(w, p)) {
+    resetKeys();
+    pilot.cancel();
+    return {};
+  }
   let side = held('KeyD') - held('KeyA'),
     car = driver(w, p);
   const forward = held('KeyW') || held('ArrowUp');
-  const reverse = held('KeyS') || held('ArrowDown');
+  const back = held('KeyS') || held('ArrowDown');
+  const motor = car && gearLimits(car);
+  const reverse = back || (motor ? held('KeyX') : 0);
+  const turn = held('ArrowRight') - held('ArrowLeft') + (car || aboard(w, p) ? side : 0) + sticks.x;
+  const handbrake = held('Space');
+  let lift = held('KeyE') - held('KeyQ');
+  if (motor && reverse) lift = 0;
+  if (motor && handbrake) lift = Math.sign(turn || car.slip || car.steer || 0);
   let a = {
     yaw,
     go: forward - reverse - sticks.z,
     side,
-    turn: held('ArrowRight') - held('ArrowLeft') + (car ? side : 0) + sticks.x,
-    lift: held('KeyE') - held('KeyQ'),
-    brake: held('Space') || +(forward && reverse && !!car && (car.type === 'moto' || !!gearLimits(car))),
+    turn,
+    lift,
+    brake: handbrake || (motor && forward ? reverse : 0),
     run: held('ShiftLeft') || held('ShiftRight') || sticks.z < -0.8,
   };
   yaw = 0;
@@ -553,41 +1036,133 @@ function updateLatency() {
 }
 
 function hud() {
-  if (!pilot.active && pin?.ramps?.some((r) => r.id === p.floor) && Math.abs(p.z) > 13) {
+  if (modal.open && refreshMap) refreshMap(w, p);
+  if (!pilot.active && pin?.ramps?.some((r) => r.id === p.floor) && dist(p, pin) > 13) {
     notice(accessName(pin, t));
     pin = null;
   }
   const vehicle = occupiedCar(w, p);
-  const riding = vehicle?.passenger === p.id;
-  if (pin && !pin.ramps && dist(p, pin) < (vehicle ? 4 : 1)) pin = null;
+  const gear = equipment(w, p);
+  $('backpack').classList.toggle('equipped', !!gear);
+  $('backpack').lastElementChild.textContent = t(gear || 'backpack');
+  city.parentElement.classList.toggle('skating', !!gear);
+  $('skate-modes').hidden = !gear;
+  if (gear) {
+    $('skate-normal').setAttribute('aria-pressed', String(!p.skateFast));
+    $('skate-fast').setAttribute('aria-pressed', String(!!p.skateFast));
+  }
+  const craft = aboard(w, p);
+  const riding = craft ? craft.renter !== p.id : vehicle?.passenger === p.id;
+  if (
+    pin &&
+    !pin.ramps &&
+    dist(p, pin) <
+      (vehicle || pin.place === 'busStop' || ['airfield', 'carRental'].includes(pin.place) ? 4 : 1) &&
+    (!pin.savedName || Math.abs(p.y - pin.y) < 2)
+  )
+    pin = null;
   let [d, k] = goal(),
     c = riding ? null : vehicle,
     a = action(w, p);
-  const closed = !p.drone && !p.fall && atDealer(p) && !dealerOpen(w.hour);
+  const atBar = a === 'bar' || a === 'barMenu';
+  $('use').classList.toggle('long-action', atBar || a === 'takeBoard' || a === 'stealBoard');
+  const closed = !craft && !p.drone && !p.fall && atDealer(p) && !dealerOpen(w.hour);
   const exhibit = closed && a === 'steal' && nearest(w, p);
   const model = exhibit?.exhibit
     ? t(exhibit.type === 'car' ? 'sedan' : exhibit.type === 'taxi' ? 'cab' : exhibit.type)
     : '';
   const detail =
-    a === 'handoff' ? '$ ' + p.offer.price : a === 'bar' || a === 'barMenu' ? barAt(p)?.name : model;
+    a === 'bus'
+      ? nextStop(nearbyBus(w, p)).number
+      : a === 'handoff'
+        ? '$ ' + p.offer.price
+        : atBar
+          ? barAt(p)?.name
+          : model;
   $('use').textContent = a ? 'F · ' + t(a) + (detail ? ' · ' + detail : '') : '';
-  $('passenger').textContent = availableSeat(w, p) ? 'G · ' + t('ride') : '';
-  $('pad').hidden = riding;
+  const secondary = secondaryAction(vehicle);
+  $('passenger').textContent = secondary ? 'G · ' + t(secondary) : '';
+  updatePanels(vehicle ?? null, a, secondary ?? null);
+  $('pad').hidden = riding || recovering(w, p);
+  $('reverse').hidden = !c || !gearLimits(c);
+  $('reverse').title = t('reverse');
   const status = [];
-  const house = isIndoors(p) && houseAt(p.x, p.z);
+  if (craft) {
+    const spec = aircraftTypes[craft.type];
+    if (craft.autopilot) {
+      const { altitude, airspeed } = craft.autopilot;
+      status.push((craft.airborne ? 'AP' : t('airArmed')) + ' · ' + altitude + ' m · ' + airspeed + ' km/h');
+      if (altitude + height(craft.x, craft.z) > flightCeiling)
+        status.push(t('airCeiling') + ' · ' + flightCeiling + ' m');
+    }
+    const heading = ((Math.round((craft.a * 180) / Math.PI + 90) % 360) + 360) % 360;
+    const speed = Math.ceil(spec.rotate * 3.6);
+    if (craft.airborne) {
+      status.push(
+        (craft.v < spec.stall ? t('stall') : t('approachSpeed') + ' · ' + speed + ' km/h') +
+          ' · ' +
+          craft.vy.toFixed(1) +
+          ' m/s',
+      );
+      const bearing = Math.atan2(d.z - craft.z, d.x - craft.x) - craft.a;
+      const correction = Math.round((Math.atan2(Math.sin(bearing), Math.cos(bearing)) * 180) / Math.PI);
+      status.push(
+        '↑ ' +
+          String(heading).padStart(3, '0') +
+          '° · ' +
+          (correction < 0 ? '↶ ' : '↷ ') +
+          Math.abs(correction) +
+          '°',
+      );
+    } else if (!riding && !craft.landed) status.push(t('takeoff') + ' · W + E · ' + speed + ' km/h');
+  }
+  if (isTruck(vehicle)) {
+    const key = vehicle.ramp
+      ? vehicle.ramp.unload
+        ? 'unloadingCar'
+        : 'loadingCar'
+      : vehicle.cargo
+        ? 'loadedCar'
+        : vehicle.type;
+    status.push(
+      t(key) +
+        (p.job?.car === vehicle.id && Object.hasOwn(truckingPay, p.job.kind) ? ' · $' + p.job.reward : ''),
+    );
+  }
+  const house = isIndoors(p) && houseAt(p.x, p.z, 0, 2);
   if (house && house.lot === p.lot && pin?.place === 'home') pin = null;
   if (house) status.push(t(house.lot === p.lot ? 'home' : 'residence') + ' · ' + t(roomName(p, house)));
   if (closed && !vehicle && !a)
     status.push(t(w.cars.some((o) => o.exhibit) ? 'nightDealer' : 'dealerClosed'));
   if (vehicle && atDealer(p) && !p.drone) status.push(t('dealerExit'));
   if (vehicle?.sinking) status.push(t('rescue'));
-  if (riding) {
+  if (w.transit && !craft && !vehicle && !a && !p.drone && p.floor === 'G') {
+    const stop = busStops.find((s) => dist(s.sign, p) < 6);
+    if (stop) {
+      let distance = Infinity;
+      for (const bus of w.cars)
+        if (bus.type === 'bus' && bus.ai && !bus.passenger && lines[bus.line].number === stop.number)
+          distance = Math.min(distance, stopDistance(bus, stop));
+      status.push(
+        t('busLine') +
+          ' ' +
+          stop.number +
+          (isFinite(distance) ? ' · ' + t('nextBus') + ' · ' + Math.ceil(distance) + ' m' : ''),
+      );
+    }
+  }
+  if (vehicle?.type === 'bus') {
+    status.push(
+      t(riding ? 'busPassenger' : 'busDriver') + ' · ' + t('busLine') + ' ' + nextStop(vehicle).number,
+    );
+  } else if (riding && !craft) {
     const chauffeur = vehicle.ai ? 'NPC' : w.players[vehicle.driver]?.name || t('waitingDriver');
     status.push(t('riding') + ' · ' + chauffeur);
   }
-  if (vehicle?.stopRequested) status.push(t('stopRequested'));
+  if (vehicle?.stopRequested)
+    status.push(t(riding && vehicle.type === 'bus' ? 'busRequested' : 'stopRequested'));
   else if (c?.passenger) status.push(t('riding') + ' · ' + (w.players[c.passenger]?.name || ''));
-  const ev = isTesla(c);
+  const ev = isTesla(c) && !c.wreck;
   if (pilotCar !== c?.id) {
     if (pilotCar) {
       pilot.quick = false;
@@ -595,18 +1170,47 @@ function hud() {
     }
     pilotCar = c?.id;
   }
-  $('fly').hidden = ev || riding || a === 'barMenu' || !!house;
-  $('pilot').hidden = !ev;
-  $('pilot').textContent = 'P · ' + t(pilot.active ? 'takeWheel' : 'pilot');
-  $('pilot').setAttribute('aria-pressed', String(pilot.active));
+  $('fly').hidden =
+    !!craft ||
+    !!pendingFlight(w, p) ||
+    ev ||
+    riding ||
+    recovering(w, p) ||
+    a === 'barMenu' ||
+    !!house ||
+    !!p.boardChase;
+  $('pilot').hidden = !ev && !canSetFlight(craft);
+  $('pilot').title = $('pilot').lastElementChild.textContent = t(
+    craft ? 'airPilot' : pilot.active ? 'takeWheel' : 'pilot',
+  );
+  $('pilot').setAttribute('aria-pressed', String(craft ? !!craft.autopilot : pilot.active));
+  $('pilot').classList.toggle('airborne', !!craft);
+  $('goal').classList.toggle('air-hold', !!craft?.autopilot);
   if (ev) status.push(t(c.type) + (pilot.quick ? ' · Hacked Bad Boy' : ''));
   $('goal').classList.toggle('wrong-way', pilot.wrongWay);
   if (pilot.wrongWay) status.push(t('wrongWay'));
   if (pilot.active) status.push(t('pilot') + ' · ' + Math.round(pilot.remaining) + ' m');
+  else if (k === 'nextStop')
+    status.push(
+      t(k) + ' · ' + d.name + ' · ' + Math.round(vehicle.ai ? stopDistance(vehicle) : dist(p, d)) + ' m',
+    );
   else if (k === 'buyer' && inYard(p)) {
     if (room && !w.cityLife) status.push(t('yardUpdate'));
     else if (a !== 'handoff') status.push(t('parkOffer'));
-  } else if (d) status.push((d.ramps ? accessName(d, t) : t(k)) + '   ·   ' + Math.round(dist(p, d)) + ' m');
+  } else if (d)
+    status.push(
+      (d.savedName || (d.ramps ? accessName(d, t) : t(k))) +
+        (d.bay ? ' · ' + d.bay : '') +
+        (d.branch?.startsWith('central-')
+          ? ' · Central · ' + t(d.branch.slice(-2).toUpperCase())
+          : d.branch || d.place === 'airfield'
+            ? ' · ' + (d.branch || d.field).toUpperCase()
+            : '') +
+        (d.yard || (d.name && (k === 'deliverLoad' || k === 'towPickup')) ? ' · ' + d.name : '') +
+        '   ·   ' +
+        Math.round(dist(p, d)) +
+        ' m',
+    );
   const chase = p.pursuit;
   const arrested = p.arrest && w.tick - p.arrest.at < 150;
   $('goal').classList.toggle('pursuit', !!chase || !!arrested);
@@ -631,33 +1235,67 @@ function hud() {
     status.unshift(t('arrested') + (p.arrest.fine ? ' · ' + t('fine') + ' $' + p.arrest.fine : ''));
   } else if (p.wanted) status.push(t('wanted') + ' ' + Math.ceil(p.wanted));
   else if (w.tick - p.escapedAt < 90) status.push(t('escaped'));
+  $('goal').classList.toggle('board-chase', !!p.boardChase);
+  if (p.boardChase) {
+    const meters = Math.min(escapeMeters, Math.floor(dist(p, p.boardChase)));
+    status.unshift(t('boardEscape') + ' · ' + meters + ' / ' + escapeMeters + ' m');
+  } else if (w.tick - p.boardResult?.at < 105) status.unshift(t(p.boardResult.key));
   if (p.fall?.fatal)
     status.push(
       t('respawning') + ' · ' + Math.max(0, Math.ceil((respawnTicks - w.tick + p.fall.tick) * dt)) + ' s',
     );
-  $('goal').textContent = status.join('\n');
+  const remaining = p.hospitalUntil ? Math.max(0, (p.hospitalUntil - w.tick) * dt) : 0;
+  const airCrash = p.airCrash + respawnTicks === p.hospitalUntil;
+  $('hospital').hidden = !p.hospitalUntil || (!airCrash && remaining > 3);
+  if (p.hospitalUntil) {
+    $('treatment').textContent = t('treatment') + ' · −$' + hospitalFee + ' · ' + Math.ceil(remaining) + ' s';
+    $('goal').textContent = t(airCrash ? 'airCrash' : 'wreck');
+  } else {
+    if (w.tick - p.dischargedAt < 120) status.unshift(t('awake') + ' · −$' + hospitalFee);
+    $('goal').textContent = status.join('\n');
+  }
   const cabin = !!seated(vehicle);
-  const drift = c && gearLimits(c) && !p.drone;
-  document.querySelector('[data-key="KeyQ"]').textContent = drift ? '↶' : '−';
-  document.querySelector('[data-key="KeyE"]').textContent = drift ? '↷' : '＋';
+  const flying = p.drone || craft;
+  $('flight').hidden = !flying;
+  $('flight').title = t(craft ? 'airControls' : 'flight');
+  $('flight').setAttribute('aria-label', $('flight').title);
+  $('flight').querySelector('.flight-modes').hidden = !!craft;
+  $('airBrake').hidden = !craft || riding;
+  $('airBrake').textContent = t(craft?.airborne && craft.autopilot ? 'airOff' : 'airBrake');
+  $('ascend').hidden = $('descend').hidden = !!craft && riding;
+  city.parentElement.classList.toggle('flying', !!flying);
+  if (flying) {
+    const d = flying;
+    $('precision').setAttribute('aria-pressed', String(!d.fast));
+    $('cruise').setAttribute('aria-pressed', String(!!d.fast));
+    $('altitude').textContent = '↥ ' + Math.round(d.y - height(d.x, d.z)) + ' m';
+    $('airspeed').textContent = Math.round(Math.abs(d.v || 0) * 3.6) + ' km/h';
+  }
+  const drift = c && isCar(c) && !p.drone;
+  document.querySelector('#touch [data-key="KeyQ"]').textContent = drift ? '↶' : '−';
+  document.querySelector('#touch [data-key="KeyE"]').textContent = drift ? '↷' : '＋';
   city.parentElement.classList.toggle('driving', cabin);
-  $('speed').textContent = riding
-    ? Math.round(Math.abs(vehicle.v) * 3.6) + ' km/h'
-    : c
-      ? (cabin ? '' : Math.round(Math.abs(c.v) * 3.6) + ' km/h   ·   ') +
-        (gearLimits(c) ? gearText(selectedGear(c)) + '   ·   ' : '') +
-        Math.round(100 - c.damage * 100) +
-        '%'
-      : '';
+  $('speed').textContent = craft
+    ? ''
+    : gear
+      ? (p.v * 3.6).toLocaleString(document.documentElement.lang, { maximumFractionDigits: 1 }) + ' km/h'
+      : riding
+        ? Math.round(Math.abs(vehicle.v) * 3.6) + ' km/h'
+        : c
+          ? (cabin && !isHeavy(c) ? '' : Math.round(Math.abs(c.v) * 3.6) + ' km/h   ·   ') +
+            (gearLimits(c) ? gearText(selectedGear(c)) + '   ·   ' : '') +
+            Math.round(100 - c.damage * 100) +
+            '%'
+          : '';
   $('time').textContent =
     (w.rain > 0.3 ? '☂ ' : w.hour < 6 || w.hour > 18 ? '☾ ' : '☀ ') +
     [Math.floor(w.hour), Math.floor(w.hour * 60) % 60].map((n) => String(n).padStart(2, '0')).join(':');
   $('cash').textContent = '$ ' + p.cash;
+  $('cash').classList.toggle('debt', p.cash < 0);
   $('fps').textContent = settings.fps ? Math.round(cam.fps) + ' FPS' : '';
   updateLatency();
   $('chat').hidden = !room;
-  $('fly').textContent = t(p.drone ? 'recall' : 'drone');
-  chart(radar, 0.78, p.drone || p, w, p, d, t, false, pilot.route);
+  $('fly').title = $('fly').lastElementChild.textContent = t(p.drone ? 'recall' : 'drone');
 }
 
 // A reconnection token belongs to this tab, never to the portable identity
@@ -811,7 +1449,7 @@ function attachRoom(r) {
     cam.previous = null;
     pending = pending.filter((a) => a.seq > data.seq).slice(-8);
     for (let a of pending) {
-      cam.previous = poseSample(p.drone || occupiedCar(w, p) || p);
+      cam.previous = poseSample(p.drone || aboard(w, p) || occupiedCar(w, p) || p);
       move(w, p, a);
     }
     lastState = performance.now();
@@ -855,7 +1493,7 @@ function line(m) {
   );
 }
 function chat() {
-  dialog('Chat');
+  dialog('chat');
   for (let m of entries)
     button(line(m) + ' · ' + t('mute'), () => {
       muted.add(m.who);
@@ -876,7 +1514,7 @@ function chat() {
       submit();
     }
   };
-  button(t('send'), submit);
+  button(t('send'), submit, content, 'Enter');
   field.focus();
 }
 $('chat').onclick = chat;
@@ -953,7 +1591,7 @@ $('lan').onclick = async () => {
       element('p', t('keyInfo'));
       let phrase = field('pass', 'password'),
         file = field('import', 'file');
-      button(t('export'), async (e) => {
+      button(t('export'), async ({ currentTarget }) => {
         try {
           let a = document.createElement('a');
           a.href = URL.createObjectURL(new Blob([await exportKey(phrase.value)]));
@@ -962,16 +1600,16 @@ $('lan').onclick = async () => {
           setTimeout(() => URL.revokeObjectURL(a.href), 1000);
         } catch {
           phrase.focus();
-          e.target.textContent = t('fail');
+          currentTarget.lastChild.textContent = t('fail');
         }
       });
-      button(t('import'), async (e) => {
+      button(t('import'), async ({ currentTarget }) => {
         try {
           await importKey(await file.files[0].text(), phrase.value);
           close();
           notice(t('ok'));
         } catch {
-          e.target.textContent = t('fail');
+          currentTarget.lastChild.textContent = t('fail');
         }
       });
     } else element('p', t('temporary'));
@@ -1006,6 +1644,8 @@ async function launch() {
   if (failedToResume) notice(t('standalone'));
   let last = performance.now(),
     lastHud = 0,
+    lastRadar = 0,
+    lastHeading,
     acc = 0,
     stamp = last,
     count = 0;
@@ -1024,17 +1664,26 @@ async function launch() {
       soloMode(stale, true);
       stale.leave(false);
     }
-    if (!modal.open || room) {
+    const paused = !room && (modal.open || $('choices')?.open);
+    if (!paused) {
       acc += delta;
       while (acc >= dt) {
-        cam.previous = poseSample(p.drone || occupiedCar(w, p) || p);
+        cam.previous = poseSample(p.drone || aboard(w, p) || occupiedCar(w, p) || p);
         let a = input();
         if (!room) {
           const before = p.floor;
           step(w, { local: a });
           // Checkpoint the landing before a reload can interrupt pagehide.
           const changedLevel = p.floor !== before && (isIndoors(p) || before === 'H0');
-          if (changedLevel || w.tick % 150 === 0 || p.arrest?.at === w.tick) save();
+          if (
+            changedLevel ||
+            w.tick % 150 === 0 ||
+            p.boardResult?.at === w.tick ||
+            p.arrest?.at === w.tick ||
+            p.hospitalUntil === w.tick + respawnTicks ||
+            p.dischargedAt === w.tick
+          )
+            save();
         } else if (me !== 'local' && now - lastState < 1000) {
           a.seq = ++seq;
           room.send('input', a);
@@ -1044,16 +1693,29 @@ async function launch() {
         acc -= dt;
       }
     }
+    if (recovering(w, p)) {
+      cam.yaw = cam.pitch = 0;
+      cam.first = cam.cinema = false;
+    }
+    if (p.drone) cam.flight ??= { first: false, pitch: levelPitch };
+    else cam.flight = null;
     if (now - lastHud > 110) {
       hud();
       lastHud = now;
     }
+    // Follow turns at the simulation rate without refreshing the entire HUD.
+    const focus = p.drone || p;
+    if (now - lastRadar > (focus.a === lastHeading ? 110 : 30)) {
+      chart(radar, 0.78, focus, w, p, goal()[0], t, false, pilot.route, { satellite: settings.satellite });
+      lastRadar = now;
+      lastHeading = focus.a;
+    }
     if (drag === null && !seated(occupiedCar(w, p))) cam.yaw *= Math.exp(-delta * 2.5);
-    cam.fraction = modal.open && !room ? 1 : acc / dt;
+    cam.fraction = paused ? 1 : acc / dt;
     cam.motion?.frame(w.tick, pending.length, cam.fraction, delta);
     cam.auto = pilot.active;
     draw(w, p, cam, now / 1000, delta, goal()[0]);
-    audio(p, occupiedCar(w, p), w, settings.sound && !modal.open);
+    audio(p, occupiedCar(w, p), w, settings.sound && !modal.open && !$('choices')?.open);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

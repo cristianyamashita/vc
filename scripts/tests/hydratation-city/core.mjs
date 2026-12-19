@@ -30,7 +30,8 @@ const go = (n, i) => {
   for (let t = 0; t < n; t++) step(w, { one: i });
 };
 const act = (k) => command(w, p, k);
-go(867, { go: 1, run: true });
+// Begin this job test on the Maré frontage, across town from Nova.
+Object.assign(p,pose(-128,-16.5));
 assert.equal(act('use'), 'ok');
 go(1, { yaw: -0.7854 });
 go(1, { yaw: -0.7854 });
@@ -152,6 +153,7 @@ const { instruments, gearLimits, bodyType } =
   await import('../../../page/game/hydratation-city/drivetrain.js');
 for (const [id, model, slow, fast] of [
   ['park0', 'car', 80, 210],
+  ['park1', 'moto', 80, 172.8],
   ['park8', 'suv', 70, 180],
   ['cab0', 'taxi', 75, 190],
   ['park3', 'sport', 80, 250],
@@ -189,10 +191,10 @@ for (const [id, model, slow, fast] of [
   console.log('PASS', model, slow, fast, 'km/h, downshift, braking and reverse');
 }
 assert.deepEqual(instruments({ v: 0, type: 'car' }), { speed: 0, rpm: 800, gear: 1 });
-for (const id of ['park1', 'park2']) {
+{
   const track = world(),
     pilot = join(track, 'test', 'Test'),
-    car = track.cars.find((c) => c.id === id);
+    car = track.cars.find((c) => c.id === 'park2');
   car.driver = pilot.id;
   command(track, pilot, 'fast');
   assert.equal(car.fast, false);

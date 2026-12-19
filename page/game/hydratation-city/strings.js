@@ -1,4 +1,32 @@
-const messages = `map|Map|Mapa|地図
+const messages = `legend|Map key|Legenda do mapa|地図の凡例
+satellite|Satellite|Satélite|衛星写真
+mark|Mark|Marcar|決定
+markedPoint|Destination|Destino|目的地
+previewRoute|Route preview|Prévia da rota|ルートのプレビュー
+mapGuide|Click the map to preview a dotted route. Mark confirms the destination. Closing discards the preview. Satellite changes both the map and GPS.|Clique no mapa para ver a rota pontilhada. Marcar confirma o destino. Fechar descarta a prévia. Satélite muda a visualização do mapa e do GPS.|地図を押すと点線でルートを表示します。「決定」で目的地を設定し、閉じると選択を取り消します。「衛星写真」で地図とGPSの表示が切り替わります。
+coordinates|Position|Posição|現在地
+axes|Origin 0 / 0 at the world centre. East / south in metres, rounded to 3 m.|O centro do mundo é 0 / 0. Leste / sul em metros, arredondados de 3 em 3 m.|世界の中心は 0 / 0。東 / 南の順で、3 m 刻みで表示します。
+you|Your position and heading|Posição e direção|現在地と向き
+otherPlayers|Other players|Outros jogadores|他のプレイヤー
+guidance|Route and destination|Rota e destino|ルートと目的地
+carsOnMap|Vehicles|Veículos|車両
+freeTesla|Available Tesla|Tesla disponível|空きテスラ
+shopsMap|Shops|Lojas|店舗
+NW|Northwest|Noroeste|北西
+NE|Northeast|Nordeste|北東
+SW|Southwest|Sudoeste|南西
+SE|Southeast|Sudeste|南東
+backToII|Expressway II|Via Expressa II|高速道路 II
+regionalRoad|Regional circuit|Circuito regional|広域環状道路
+regionalLinks|Regional expressways|Expressas regionais|広域連絡道路
+saveHere|Save current location|Registrar local atual|現在地を登録
+savedPlaces|Saved locations|Locais salvos|登録した場所
+placeName|Location name|Nome do local|場所の名前
+savePlace|Save|Salvar|保存
+placeSaved|Location saved|Local salvo|登録しました
+placeError|Could not save location|Não foi possível salvar o local|登録できませんでした
+placeExists|Choose another name|Escolha outro nome|別の名前を入力してください
+map|Map|Mapa|地図
 balance|Balance|Saldo|残高
 dealer|Car dealership|Concessionária|カーディーラー
 rescue|Towing to the riverbank…|Rebocando até a margem…|岸までけん引中…
@@ -18,6 +46,9 @@ bars|Bar street|Rua dos bares|バー通り
 bar|Enter bar|Entrar no bar|バーに入る
 barUpdate|The server needs a restart to open the bars in this room.|É preciso reiniciar o servidor para abrir os bares nesta sala.|このルームでバーに入るにはサーバーの再起動が必要です。
 barMenu|Bar menu|Menu do bar|バーメニュー
+beer|Beer|Cerveja|ビール
+fries|French fries|Batatas fritas|フライドポテト
+friedChicken|Fried chicken|Frango frito|フライドチキン
 leaveBar|Leave bar|Sair do bar|バーを出る
 drink|Raise a glass|Fazer um brinde|乾杯する
 cheers|Cheers!|Saúde!|乾杯！
@@ -25,8 +56,8 @@ courier|Take delivery job · $600|Aceitar entrega · $600|配達を受ける · 
 courierBike|Delivery bike|Moto de entrega|配達バイク
 collectFood|Pick up at Maré|Retire o pedido na Maré|マレーで料理を受け取る
 loadFood|Collect food|Retirar pedido|料理を受け取る
-yard|Motors yard|Pátio Motors|モーターズのヤード
-districtHelp|Find the dealership, bars and shops on the map. At Aura Auto, buy a car from 08:00 to 20:00 or steal a display car at night. Stop a delivery bike with an orange box and select a delivery in Actions. Collect the order outside Maré. Taxi jobs require a taxi. After accepting an offer, park that vehicle in the yellow rectangle at Motors and press F to complete the sale.|Encontre a concessionária, os bares e as lojas no mapa. Na Aura Auto, compre um carro das 8h às 20h ou roube um carro em exposição à noite. Pare uma moto com baú laranja e aceite uma entrega em Ações. Retire o pedido em frente à Maré. Só táxis fazem corridas de táxi. Após aceitar uma oferta, pare o mesmo veículo no retângulo amarelo da Motors e pressione F para concluir a venda.|地図からディーラーやバー通り、店舗を探せます。Aura Autoでは8時から20時まで車を購入でき、夜間は展示車を盗めます。オレンジ色の箱付きバイクを停め、アクションから配達を受け、マレー前で料理を受け取ります。タクシー業務にはタクシーが必要です。買取を承諾したら、対象の車をモーターズの黄色い枠内に停めてFで売却を完了します。
+yard|Scrapyard|Ferro-velho|解体場
+districtHelp|Find the dealership, bars and shops on the map. At Aura Auto, buy a car from 08:00 to 20:00 or steal a display car at night. Stop a delivery bike with an orange box and select a delivery in Actions. Collect the order outside Maré. Taxi jobs require a taxi. After accepting an offer, park that vehicle in the yellow rectangle at any scrapyard and press F to complete the sale.|Encontre a concessionária, os bares e as lojas no mapa. Na Aura Auto, compre um carro das 8h às 20h ou roube um carro em exposição à noite. Pare uma moto com baú laranja e aceite uma entrega em Ações. Retire o pedido em frente à Maré. Só táxis fazem corridas de táxi. Após aceitar uma oferta, pare o mesmo veículo no retângulo amarelo de qualquer ferro-velho e pressione F para concluir a venda.|地図からディーラーやバー通り、店舗を探せます。Aura Autoでは8時から20時まで車を購入でき、夜間は展示車を盗めます。オレンジ色の箱付きバイクを停め、アクションから配達を受け、マレー前で料理を受け取ります。タクシー業務にはタクシーが必要です。買取を承諾したら、対象の車をいずれかの解体場の黄色い枠内に停めてFで売却を完了します。
 tesla|Tesla|Tesla|テスラ
 model3|Tesla Model 3|Tesla Model 3|テスラ モデル3
 choosePaint|Choose a color|Escolha a cor|カラーを選択
@@ -34,6 +65,25 @@ white|White|Branco|ホワイト
 red|Red|Vermelho|レッド
 black|Black|Preto|ブラック
 cybertruck|Cybertruck|Cybertruck|サイバートラック
+boxTruck|Box truck|Caminhão-baú|箱型トラック
+flatbed|Car carrier|Caminhão-plataforma|車両運搬車
+loadCar|Drive onto carrier|Subir na plataforma|荷台に載せる
+unloadCar|Unload car|Descer o carro|車を降ろす
+loadingCar|Loading car…|Subindo na plataforma…|積み込み中…
+unloadingCar|Unloading car…|Descendo da plataforma…|積み降ろし中…
+loadedCar|Car carrier · 1/1|Caminhão-plataforma · 1/1|車両運搬車 · 1/1
+rampBlocked|Stop on level ground and leave the ramp clear.|Pare em terreno plano e deixe a rampa livre.|平らな場所で停車し、荷台の後ろに空きスペースを確保してください。
+truckCompany|Trucking company|Transportadora|運送会社
+workshop|Auto repair shop|Oficina|整備工場
+truckOffer|Choose a company truck. Stop at the GPS marker and press F. Freight pays at each stop. For recovery, collect the broken car and deliver it to Mira Auto to get paid.|Escolha um caminhão da empresa. Pare no ponto do GPS e use F. O baú paga por entrega em cada bairro. Com a plataforma, guinche o carro quebrado e leve-o à oficina em Mira para receber.|会社のトラックを選び、GPSの目印で停車してFを押します。配送は各地区への配達ごとに、回収は故障車をMiraの整備工場に届けるごとに報酬が支払われます。
+freight|Box truck · Freight|Caminhão-baú · Entregas|箱型トラック・配送
+recovery|Car carrier · Recovery|Plataforma · Resgates|車両運搬車・故障車回収
+deliverLoad|Deliver freight|Entregar carga|荷物を届ける
+towPickup|Broken car|Carro quebrado|故障車
+winch|Winch onto platform|Guinchar carro|故障車を載せる
+deliverCar|Hand over car|Entregar carro à oficina|故障車を引き渡す
+truckingHelp|Use M then E to find the trucking company in Nova. On foot, press F at the entrance. Choose 1 for freight or 2 for recovery. Stop at each GPS marker and press F to deliver freight or winch a broken car, then again at the repair shop in Mira to hand over the car. Each completed delivery pays and starts the next assignment. Stop and choose 8 in Actions to end the shift.|Use M e depois E para localizar a transportadora em Nova. A pé, use F na entrada. Escolha 1 para entregas ou 2 para resgates. Pare no ponto do GPS e use F para entregar a carga ou guinchar o carro quebrado. No resgate, use F de novo na oficina em Mira. A cada entrega, você recebe o pagamento e o próximo serviço. Para encerrar, pare e escolha 8 em Ações.|M、Eの順でNovaの運送会社を探し、徒歩で入口に近づいてFを押します。1で配送、2で故障車回収を選びます。GPSの目印で停車し、Fで荷物を届けるか故障車を載せます。故障車はMiraの整備工場でもう一度Fを押して引き渡します。納品のたびに報酬と次の依頼を受け取ります。終了するには停車してアクションの8を選びます。
+truckHelp|Find a box truck or car carrier on the map. Face the same way as an empty parked carrier and stop just behind it. Press G to drive up and take the wheel of the truck. Stop with clear space behind you and press G to unload and drive the car again. F exits the vehicle.|Encontre um caminhão-baú ou um caminhão-plataforma em Mapa → Localizar carro. Pare o carro logo atrás da plataforma vazia e parada, no mesmo sentido, e use G para subir. Você assume o caminhão. Pare com espaço livre atrás e use G para descer e voltar a dirigir o carro. F sai do veículo.|地図の車両検索で箱型トラックや車両運搬車を探せます。停車中の空の運搬車のすぐ後ろに同じ向きで車を止め、Gで荷台に載せると運搬車の運転に切り替わります。後ろに十分な空きがある場所で停車し、Gで降ろすと元の車に戻ります。Fで降車します。
 pilot|Autopilot|Piloto automático|自動運転
 manual|Manual driving|Direção manual|手動運転
 takeWheel|Take over|Assumir direção|手動に戻す
@@ -52,13 +102,101 @@ south|South|Sul|南方面
 offRamp|Exit|Saída|出口
 centralAve|Central Ave|Av. Central|中央通り
 access|Entrance|Acesso|入口
-ramps|Expressway entrances|Acessos à Via Expressa|高速道路の入口
+zoom|Map zoom|Zoom do mapa|地図のズーム
+zoomIn|Zoom in|Aproximar|拡大
+zoomOut|Zoom out|Afastar|縮小
+findCar|Find a car|Localizar carro|車を探す
+westI|West · Maré|Oeste · Maré|西・マレ
+eastI|East · Alto|Leste · Alto|東・アルト
+westII|West · Valley|Oeste · Vale|西・渓谷
+eastII|East · Hills|Leste · Colinas|東・丘陵
+orchards|Orchards|Pomares|果樹園
+belvedere|Lookout|Mirante|展望台
+summit|North Ridge|Serra Norte|北山
+dunes|Dunes|Dunas|砂丘
+harbor|Harbor|Porto|港
+gardens|Gardens|Jardins|庭園
+ramps|Expressway entrances & exits|Entradas e saídas da expressa|高速道路の出入口
 nearestRamp|Nearest|Mais próximo|最寄り
 clearPin|Clear marker|Remover marcação|マーカーを消す
-rampTip|Select an expressway entrance on the map. At the sign, turn north or south to take the ramp. Your previous objective returns as you start climbing.|Selecione um acesso à Via Expressa no mapa. Na placa, vire para o norte ou para o sul para subir. O objetivo anterior volta ao entrar na rampa.|地図で高速道路の入口を選び、標識の所で北か南に曲がってください。ランプに入ると元の目的地に戻ります。
+rampTip|Drag the map to pan. Adjust zoom with the slider or mouse wheel. Choose an expressway entrance or exit by name or shield. The previous objective returns on the ramp.|Arraste o mapa para explorar. Ajuste o zoom pela barra ou roda do mouse. Escolha a entrada ou saída pelo nome ou pelo símbolo. O objetivo anterior volta na rampa.|地図をドラッグして移動し、スライダーかマウスホイールで拡大・縮小します。名前か標識から出入口を選べます。ランプに入ると元の目的地に戻ります。
 camera|Camera|Câmera|カメラ
+skate-modes|Skating speed|Velocidade do skate ou dos patins|滑走速度
+skate-normal|Normal speed (1)|Velocidade normal (1)|通常速度（1）
+skate-fast|Double speed (2)|Velocidade dobrada (2)|2倍速（2）
+backpack|Backpack|Mochila|リュック
+roller|Inline skates|Patins|インラインスケート
+skate|Skateboard|Skate|スケートボード
+equip|Use|Usar|使う
+putAway|Put away|Guardar|しまう
+missingBoard|Not found|Não encontrado|未入手
+takeBoard|Pick up skateboard|Pegar skate|ボードを拾う
+stealBoard|Steal skateboard|Roubar skate|ボードを奪う
+dropBoard|Leave skateboard here|Deixar skate aqui|ボードをここに置く
+returnBoard|Give skateboard back|Devolver skate|ボードを返す
+boardPacked|Skateboard packed. Press 2 outdoors to ride.|Skate na mochila. Use 2 ao sair de casa.|ボードを収納しました。外で2を押すと乗れます。
+findBoard|Look in your entrance hall or choose Skateboard on the map.|Procure no hall de casa ou escolha Skate no mapa.|自宅の玄関を探すか、地図で「スケートボード」を選んでください。
+outsideOnly|Go outside to skate.|Saia para usar os patins ou o skate.|外に出ると使えます。
+boardEscape|Get away|Fuja de skate|ボードで逃走
+finishEscape|Ride 100 m away from the theft to keep the board.|Afaste-se 100 m do local do roubo para ficar com o skate.|奪った場所からボードで100 m離れると自分のものになります。
+boardLost|The owner got the board back.|O dono recuperou o skate.|持ち主がボードを取り戻しました。
+boardWon|You escaped! The skateboard is yours.|Você escapou! O skate é seu.|逃げ切りました！ボードを手に入れました。
+skatingHelp|Your inline skates are always in your backpack. On foot, use 1 for skates or 2 for a skateboard. While skating, use 1 for normal speed, 2 for double speed and 0 to put your gear away. Push with W, turn with A/D, hold Shift for speed and brake with S or Space. Use F to pick up a board in your entrance hall or at a purple dot on the map. If you steal one from a skater, ride beyond the 100 m circle before the owner catches you.|Os patins ficam sempre na mochila. A pé, use 1 para patins ou 2 para skate. Com o equipamento em uso, 1 seleciona a velocidade normal, 2 dobra a velocidade e 0 guarda o equipamento. W dá impulso, A/D viram, Shift aumenta a velocidade e S ou Espaço freiam. Use F para pegar um skate no hall de casa ou nos pontos roxos do mapa. Se roubar de um skatista, saia do círculo de 100 m antes que ele alcance você.|インラインスケートはいつもリュックに入っています。徒歩のときは1でインラインスケート、2でスケートボードを装備します。装備中は1で通常速度、2で2倍速に切り替え、0でしまいます。Wで加速、A/Dで旋回、Shiftでスピードアップ、Sかスペースでブレーキ。自宅の玄関や地図の紫の点でFを押すとボードを拾えます。スケーターから奪った場合は、追いつかれる前に半径100 mの円の外へ逃げましょう。
 drone|Drone|Drone|ドローン
+carRental|Car rental|Locadora|レンタカー
+rentCar|Rent a car|Alugar carro|車を借りる
+rentalCar|Rental car|Carro alugado|レンタカー
+carRented|Pick up the blue car|Retire o carro azul|青い車に乗ってください
+returnCar|Return car|Devolver carro|車を返却
+carReturned|Car returned|Carro devolvido|車を返却しました
+alreadyRented|You already have a rental car|Você já tem um carro alugado|すでに車を借りています
+stopover|Stopover|Fazer escala|途中降機
+visited|Aircraft parked in V1|Aeronave estacionada em V1|V1に駐機しました
+rentalHelp|Use M → B to find a rental desk at any airfield or either Central branch. Pay at the desk and walk to the blue car. Press F to get in. To return it, stop in a blue bay at any branch and press F after passengers exit.|Use M → B para achar um balcão em qualquer aeródromo ou nas duas locadoras de Central. Pague no balcão, vá até o carro azul e entre com F. Para devolver, pare em uma vaga azul de qualquer unidade, espere os passageiros saírem e use F.|M → Bで各飛行場またはセントラルの2店舗を検索できます。窓口で支払い、青い車まで歩いてFで乗ります。返却はどの店舗でも可能です。青い枠に停車し、同乗者が降りてからFを押します。
+airfield|Airfield|Aeródromo|飛行場
+plane|Plane · 2 passengers|Avião · 2 passageiros|小型機・同乗者2名
+trike|Tandem trike|Trike duplo|二人乗りトライク
+airOffer|At another airfield, stop in V1 and press F for a stopover. Press F again by the aircraft to resume. Walk to the marked aircraft and press F to board. Stop in the same yellow bay and press F to return it.|Em outro aeródromo, pare em V1 e use F para fazer escala. Volte à aeronave e use F para continuar. Vá até a aeronave marcada e use F para embarcar. Para devolver, pare na mesma vaga amarela e use F.|別の飛行場ではV1に停止し、Fで途中降機できます。機体に戻りFで再搭乗します。印のある機体まで歩き、Fで搭乗します。元の黄色い駐機枠に停止し、Fで返却します。
+airHelp|Map → Airfield. Pay at the office with F. Other players can board with G while the pilot is parked. W/S control power, A/D steer or bank. Hold W and E to take off. Release E to level off. Use Q to descend. Approach towards the apron at the indicated speed, wings level. Ease off Q before touchdown. Brake with Space or S. Crashes send everyone aboard to hospital.|Mapa → Aeródromo. Pague com F no escritório. Outros jogadores embarcam com G com o piloto parado na vaga. W/S ajustam a potência e A/D viram ou inclinam as asas. Segure W e E para decolar. Solte E para nivelar. Desça com Q. Aproxime-se em direção ao pátio na velocidade indicada, com as asas niveladas. Solte Q pouco antes de tocar a pista. Freie com Espaço ou S. Em caso de acidente, todos a bordo vão para o hospital.|地図→飛行場。事務所でFを押して支払います。操縦者が駐機中は他のプレイヤーもGで搭乗できます。W/Sで出力、A/Dで旋回。WとEを押し続けて離陸し、Eを離すと水平飛行になります。Qで降下します。駐機場に向かって表示速度で翼を水平にして進入し、接地直前にQを離します。スペースかSでブレーキ。事故が起きると全員が病院に運ばれます。
+boardAircraft|Board aircraft|Embarcar|搭乗する
+flightSeat|Fly as passenger|Voar de carona|同乗する
+returnAircraft|Return aircraft|Devolver aeronave|機体を返却
+returned|Aircraft returned|Aeronave devolvida|返却しました
+stand|Return bay|Vaga de devolução|返却場所
+takeoff|Takeoff|Decolagem|離陸
+approachSpeed|Landing speed|Vel. de pouso|着陸速度
+stall|Stall · add power|Estol · acelere|失速・出力を上げてください
+airCrash|Aircraft accident|Acidente aéreo|航空事故
+airBrake|Brake|Frear|ブレーキ
+airPilot|Autopilot|Piloto automático|自動操縦
+airArmed|AP ready|AP pronto|AP待機
+airCeiling|Altitude limit|Teto de voo|上限高度
+airHold|Autopilot on|Piloto automático ligado|自動操縦オン
+airManual|Manual flight|Voo manual|手動操縦
+airOff|AP off|Desligar AP|AP解除
+airUpdate|Apply|Aplicar|適用
+airEnable|Enable|Ativar|有効にする
+airStart|Take off with W + E. The autopilot takes over after liftoff. Steer with A/D.|Decole com W + E. O piloto automático assume após sair do chão. Vire com A/D.|WとEで離陸すると自動操縦が始まります。旋回はA/Dです。
+airSteer|Steer with A/D. Space, W/S or E/Q returns control to you.|Vire com A/D. Use Espaço, W/S ou E/Q para voltar ao voo manual.|A/Dで旋回。スペース、W/S、E/Qのいずれかで手動に戻ります。
+airPilotHelp|Plane and trike · Press P to set height above ground and speed. Take off with W + E and steer with A/D. Press P to adjust or Space to disengage before landing. The autopilot follows terrain within climb limits and a 550 m altitude ceiling. Watch for obstacles and steep terrain.|Avião e trike · Use P para definir altura sobre o solo e velocidade. Decole com W + E e vire com A/D. Use P para ajustar ou Espaço para desligar antes de pousar. O piloto automático acompanha o relevo dentro dos limites de subida e do teto de 550 m de altitude. Fique atento a obstáculos e encostas íngremes.|飛行機とトライクではPで対地高度と速度を設定します。WとEで離陸し、A/Dで旋回します。Pで再設定し、着陸前にスペースで解除します。上昇性能と高度550 mの上限の範囲で地形に追従します。障害物や急斜面に注意してください。
+airControls|Aircraft controls|Controles da aeronave|航空機の操作
+flightBlocked|Move to an open area to launch.|Vá para um local aberto para decolar.|開けた場所で離陸してください。
+flight|Flight controls|Controles do drone|ドローンの操作
+ascend|Ascend (E)|Subir (E)|上昇（E）
+descend|Descend (Q)|Descer (Q)|下降（Q）
+level|Reset camera (R)|Recentralizar câmera (R)|視点を戻す（R）
+precision|1 · Precision flight · 36 km/h|1 · Voo de precisão · 36 km/h|1 · 低速飛行 · 36 km/h
+cruise|2 · Fast flight · 115 km/h|2 · Voo rápido · 115 km/h|2 · 高速飛行 · 115 km/h
+altitude|Height above ground|Altura sobre o solo|地上からの高さ
+airspeed|Horizontal speed|Velocidade horizontal|水平速度
+flightHelp|Drone · B to launch, E to climb, Q to descend. Choose 1 for precision or 2 for speed. Drag to turn and tilt the camera. C switches between chase and onboard views. R resets the angle. H recalls the drone.|Drone · B para decolar, E para subir e Q para descer. Use 1 para manobras precisas e 2 para voar rápido. Arraste para virar e inclinar a câmera. C alterna entre a vista externa e a câmera a bordo. R recentraliza a visão. H recolhe o drone.|ドローン · Bで離陸、Eで上昇、Qで下降。1で低速、2で高速に切り替えます。ドラッグで旋回と視点の上下、Cで追従視点と機体カメラの切り替え、Rで視点を戻し、Hで回収します。
 actions|Actions|Ações|行動
+language|Language|Idioma|言語
+theme|Change theme|Trocar tema|テーマを切り替える
+chat|Chat|Chat|チャット
+closeMenu|Close menu|Fechar menu|メニューを閉じる
+onFootOnly|Get back on foot to use your gear.|Volte a andar a pé para usar o equipamento.|徒歩に戻ると装備を使えます。
+menuHelp|Press I for Backpack or O for Actions. Each panel stays open as you play. Press the same key or button again to close it. In Backpack, 3 toggles skates, 4 toggles the skateboard and 5 leaves or returns it. Use the keys shown next to the options. While a dialog is open, only its shortcuts are active. Esc closes it.|Use I para a Mochila e O para Ações. Cada painel fica aberto enquanto você joga. Para fechar, pressione a mesma tecla ou toque no botão de novo. Na Mochila, 3 equipa ou guarda os patins, 4 faz o mesmo com o skate e 5 deixa ou devolve o skate. Use as teclas indicadas junto às opções. Com uma janela aberta, só os atalhos dela funcionam. Esc fecha a janela.|Iでリュック、Oで行動パネルを開きます。プレイ中も開いたままになり、同じキーかボタンをもう一度押すと閉じます。リュックでは3でインラインスケート、4でスケートボードを装備または収納し、5でボードを置くか返します。各項目に表示されたキーで選択できます。ダイアログが開いている間はその中のキーだけが有効です。Escで閉じます。
 rooms|Rooms|Salas|ルーム
 help|Help|Ajuda|ヘルプ
 config|Settings|Configurações|設定
@@ -86,8 +224,23 @@ orderText|Take lunch to Alto 48. Choose a loan vehicle. Fee $600.|Leve o almoço
 pickup|Collect your vehicle|Retire seu veículo|車両を受け取る
 car|Car|Carro|車
 moto|Motorcycle|Moto|バイク
+motoHelp|On a motorcycle, start in gear 1 to keep both wheels down. To lift the front wheel, start from rest in gear 2 and hold the throttle. Releasing it lowers the wheel. The rear wheel lifts only if you start braking at 120 km/h or faster and hold the brake for more than a second.|Na moto, arranque na marcha 1 para manter as duas rodas no chão. Para empinar, saia do repouso na marcha 2 e mantenha o acelerador pressionado. Solte para baixar a roda dianteira. A roda traseira só levanta se você começar a frear a 120 km/h ou mais e segurar o freio por mais de um segundo.|バイクは1速で発進すると前輪が浮きません。停車中に2速で発進し、アクセルを押し続けると前輪が上がります。アクセルを離すと前輪が下ります。後輪が浮くのは、時速120 km以上でブレーキをかけ始め、1秒を超えて押し続けたときだけです。
 bike|Bicycle|Bicicleta|自転車
 enter|Get in|Entrar no veículo|乗る
+bus|Bus|Ônibus|バス
+busLine|Line|Linha|系統
+busStop|Bus stop|Parada de ônibus|バス停
+busRide|Ride as a passenger|Entrar como passageiro|乗客として乗る
+busDrive|Steal the bus and work as a driver|Roubar o ônibus e trabalhar como motorista|バスを奪って運転手になる
+busDriver|Bus driver|Motorista de ônibus|バス運転手
+busPassenger|Passenger|Passageiro|乗客
+nextStop|Next stop|Próxima parada|次の停留所
+nextBus|Next bus|Próximo ônibus|次のバス
+busRequested|Stop requested|Parada solicitada|降車ボタンを押しました
+busPay|Driver pay per stop|Pagamento por parada atendida|停留所ごとの報酬
+serveStop|Serve this stop|Atender parada|乗降扱い
+stopPaid|Stop served|Parada atendida|乗降完了
+busHelp|Find a bus stop on the map or outside your home in Nova. Press F near a bus, then 1 to ride or 2 to steal it and work as a driver. As a passenger, press F to get off while stopped or request the next stop on an NPC bus. As a driver, follow the GPS, brake at each marked stop and press F to get paid. Stealing a bus alerts the police.|Procure uma parada no mapa ou na calçada perto de casa em Nova. Perto do ônibus, pressione F e escolha 1 para viajar ou 2 para roubar o ônibus e trabalhar como motorista. Como passageiro, use F para descer com o ônibus parado ou pedir para descer na próxima parada se um NPC estiver dirigindo. Como motorista, siga o GPS, freie na parada indicada e pressione F para receber. O roubo alerta a polícia.|地図やNovaの自宅近くの歩道でバス停を探します。バスの近くでFを押し、1で乗車、2でバスを奪って運転手になります。乗客は停車中にFで降車できます。NPCが運転するバスでは走行中にFを押すと次の停留所で降ります。運転手はGPSに従い、指定のバス停で停車してFを押すと報酬を受け取れます。バスを奪うと警察に通報されます。
 ride|Ride as passenger|Entrar de carona|助手席に乗る
 riding|Passenger|Carona|助手席
 waitingDriver|Waiting for a driver|Aguardando motorista|運転手待ち
@@ -104,14 +257,17 @@ ok|Done|Pronto|完了
 stop|Stop the vehicle first|Pare o veículo primeiro|停車してください
 paid|Payment received|Pagamento recebido|入金完了
 reset|Return home · abandon job|Voltar para casa e abandonar missão|仕事を中止して帰宅
+returnHome|Return home|Voltar para casa|自宅に戻る
 cancel|Abandon job or offer|Cancelar trabalho ou oferta|仕事や契約を中止
 slow|1 · Low gear|1 · Marcha lenta|1 · 低速ギア
 fast|2 · High gear|2 · Marcha rápida|2 · 高速ギア
 cinema|Cinematic view|Câmera cinematográfica|シネマカメラ
 home|My house|Minha casa|自宅
 residence|House|Casa|住宅
-enterHouse|Enter house|Entrar na casa|家に入る
-leaveHouse|Leave house|Sair da casa|家を出る
+openDoor|Open door|Abrir porta|ドアを開ける
+closeDoor|Close door|Fechar porta|ドアを閉める
+doorBlocked|Doorway blocked|Há alguém na passagem|出入り口に人がいます
+balcony|Balcony|Varanda|バルコニー
 hall|Entrance hall|Entrada|玄関
 livingRoom|Living room|Sala de estar|リビング
 kitchen|Kitchen|Cozinha|キッチン
@@ -120,7 +276,7 @@ stairs|Stairs|Escada|階段
 landing|Upstairs hall|Corredor do andar superior|2階ホール
 bedroomOne|Bedroom 1|Quarto 1|寝室1
 bedroomTwo|Bedroom 2|Quarto 2|寝室2
-houseGuide|Walk through the front door of a two-story house or press F at the porch. Take the central stairs to the two bedrooms.|Entre pela porta da frente das casas de dois andares ou pressione F na varanda. Suba a escada central para chegar aos dois quartos.|2階建ての家には玄関から歩いて入るか、ポーチでFを押します。中央の階段を上ると寝室が2つあります。
+houseGuide|Press F near a door to open or close it. Walk through the opening. Both upstairs bedrooms have sliding glass doors to the shared balcony.|Use F perto da porta para abrir ou fechar e atravesse a pé. Os dois quartos no andar de cima dão acesso à mesma varanda pelas portas de vidro.|ドアの近くでFを押すと開閉できます。開けたら歩いて通りましょう。2階の両方の寝室からガラスの引き戸を通って共用バルコニーに出られます。
 houseUpdate|Restart the server to enter houses in this room.|Reinicie o servidor para entrar nas casas desta sala.|このルームで家に入るにはサーバーを再起動してください。
 park|Store in garage|Guardar na garagem|車庫に保管
 shop|Purchases|Compras|購入
@@ -135,7 +291,7 @@ sell|Sell this vehicle|Vender este veículo|車両を売る
 offer|Motors · Purchase offer|Motors · Oferta de compra|モーターズ・買取価格
 yes|Accept|Aceitar|承諾
 no|Decline|Recusar|断る
-buyer|Enter the Motors yard|Entre no pátio da Motors|モーターズのヤードに入る
+buyer|Enter the scrapyard|Entre no ferro-velho|解体場に入る
 taxi|Taxi to Port|Táxi até o Porto|港までタクシー
 race|Regional circuit|Circuito regional|郊外レース
 heist|Illegal courier|Transporte clandestino|非合法の運び屋
@@ -146,12 +302,13 @@ patrols|patrol cars|viaturas|台
 arrival|Arriving in|Chegada em|到着まで
 escape|Escape|Fuga|逃走
 arrestIn|Arrest in|Prisão em|逮捕まで
-arrested|Arrested · Back home|Você foi preso e voltou para casa|逮捕されて自宅に戻りました
+policeStation|Police station|Delegacia|警察署
+arrested|Arrested · Released at the police station|Você foi preso e liberado na delegacia|逮捕され、警察署で釈放されました
 fine|Fine|Multa|罰金
 escaped|You lost the police|Você despistou a polícia|警察を振り切った
 fatal|Fatal collision|Atropelamento fatal|死亡事故
 respawning|Returning home|Voltando para casa|自宅に戻ります
-pursuits|Police arrive at the scene after 10 seconds. Vehicle theft brings one patrol car. Each fatal collision adds two per victim, up to ten. Get 500 m from the nearest patrol car to escape, or 1 km after a fatal collision. Stay stopped or nearly stopped within 7 m of a patrol for 2 seconds and you’ll be arrested, sent home and fined up to $150.|A polícia chega ao local em 10 segundos. Roubar um veículo atrai uma viatura. Cada vítima fatal acrescenta duas viaturas, até dez. Para fugir, fique a 500 m da viatura mais próxima ou a 1 km após um atropelamento fatal. Se ficar parado ou quase parado por 2 segundos a até 7 m de uma viatura, você será preso, voltará para casa e pagará uma multa de até $150.|警察は10秒後に現場に到着します。車両を盗むと1台、死亡事故では犠牲者1人につき2台ずつ、最大10台まで追跡します。最も近いパトカーから500 m、死亡事故では1 km離れると逃げ切れます。パトカーから7 m以内で2秒間停止または徐行すると、逮捕されて自宅に戻り、最大150ドルの罰金が科されます。
+pursuits|Police arrive at the scene after 10 seconds. Vehicle theft brings one patrol car. Each fatal collision adds two per victim, up to ten. Get 500 m from the nearest patrol car to escape, or 1 km after a fatal collision. Stay stopped or nearly stopped within 7 m of a patrol for 2 seconds and you’ll be arrested, taken to the police station and fined up to $150.|A polícia chega ao local em 10 segundos. Roubar um veículo atrai uma viatura. Cada vítima fatal acrescenta duas viaturas, até dez. Para fugir, fique a 500 m da viatura mais próxima ou a 1 km após um atropelamento fatal. Se ficar parado ou quase parado por 2 segundos a até 7 m de uma viatura, você será preso, será levado à delegacia e pagará uma multa de até $150.|警察は10秒後に現場に到着します。車両を盗むと1台、死亡事故では犠牲者1人につき2台ずつ、最大10台まで追跡します。最も近いパトカーから500 m、死亡事故では1 km離れると逃げ切れます。パトカーから7 m以内で2秒間停止または徐行すると、逮捕されて警察署に連行され、最大150ドルの罰金が科されます。
 nickname|Nickname|Apelido|ニックネーム
 password|Room password|Senha da sala|ルームのパスワード
 soloGuide|If the connection fails, your solo game resumes. Solo and room progress are saved separately. Use Rooms to rejoin.|Se a conexão falhar, você volta ao modo solo. O progresso local e o da sala são salvos separadamente. Use Salas para voltar ao multiplayer.|接続に失敗するとソロプレイに戻ります。ソロとルームの進行状況は別々に保存されます。「ルーム」から再入室できます。
@@ -175,9 +332,15 @@ full|Full|Lotada|満員
 lost|Save unavailable|Falha ao salvar|保存できません
 loading|Loading the waterfront…|Carregando a orla…|水辺を読み込み中…
 error|Cannot load 3D. Check WebGL and the CDN connection.|Falha ao carregar 3D. Verifique WebGL e a conexão com a CDN.|3D読込失敗。WebGLとCDN接続を確認してください。
-guide|18+ · Start on foot outside your home and explore at your own pace. To steal a car, approach a parked or stopped vehicle and press F. You can drive immediately. For an optional delivery job, visit Maré Kitchen and talk to the staff.|18+ · Você começa a pé em frente de casa. Explore a cidade no seu ritmo. Para roubar um carro, aproxime-se de um veículo parado e pressione F. Você já assume a direção. Se quiser fazer entregas, fale com o atendente do Maré Kitchen.|18歳以上。自宅の前から自由に街を探索できます。停車中の車に近づいてFを押すと、車を盗んですぐに運転できます。配達の仕事をしたいときは、マレ・キッチンの店員に話しかけてください。
-keys|WASD / arrows · move, Shift · run, drag · look, F · interact, Space · brake, turn + Space or S from 36 km/h · handbrake turn, Q/E · drift left/right, C · camera, R or double-click · face the road, M · map, 1/2 · low/high gear, B · drone, Q/E · altitude, H · return, V · audio. On touch, drag the left stick, swipe to look and tap the action.|WASD / setas · mover, Shift · correr, arraste · olhar, F · interagir, espaço · frear, vire e pressione espaço ou S a partir de 36 km/h · cavalo de pau, Q/E · drift à esquerda/direita, C · câmera, R ou clique duplo · olhar para a frente no carro, M · mapa, 1/2 · marcha lenta/rápida, B · drone, Q/E · altitude, H · voltar, V · som. No toque, use o direcional, deslize para olhar e toque na ação.|WASD・矢印で移動、Shiftで走る、ドラッグで視点、Fで操作、スペースでブレーキ、36 km/h以上で旋回中にスペースまたはSでサイドターン、Q/Eで左右にドリフト、Cでカメラ、Rまたはダブルクリックで車内の視点を正面に戻す、Mで地図、1/2で低速・高速ギアに切り替え、Bでドローン、Q/Eで高度、Hで帰還、Vで音。タッチは左スティックとスワイプで操作。
-tips|Choose a gear in Actions while driving. Stop to park or sell. Park near your garage or accept an offer and bring the same car to Motors. Avoid returning home while wanted to prevent a fine. Select a map point to navigate. Chat · Enter.|Troque de marcha em Ações enquanto dirige. Pare para estacionar ou vender. Estacione na garagem ou aceite uma oferta e entregue o mesmo carro à Motors. Voltar para casa procurado gera multa. Marque um ponto no mapa. Chat · Enter.|運転中は行動メニューでギアを切り替えられます。車庫に駐車するか、買取を承諾して同じ車を納車。手配中に帰宅すると罰金。地図で目的地を選択。チャットはEnter。`;
+guide|18+ · Drive on the left. Start on foot outside your home in Nova and explore at your own pace. To steal a car, approach a parked or stopped vehicle and press F. You can drive immediately. For an optional delivery job, visit Maré Kitchen and talk to the staff.|18+ · Dirija pela esquerda. Você começa a pé em frente de casa, em Nova. Explore a cidade no seu ritmo. Para roubar um carro, aproxime-se de um veículo parado e pressione F. Você já assume a direção. Se quiser fazer entregas, fale com o atendente do Maré Kitchen.|18歳以上。左側通行です。Novaの自宅の前から自由に街を探索できます。停車中の車に近づいてFを押すと、車を盗んですぐに運転できます。配達の仕事をしたいときは、マレ・キッチンの店員に話しかけてください。
+reverse|Reverse (X)|Ré (X)|バック（X）
+hospital|Hospital|Hospital|病院
+treatment|Emergency care|Atendimento de emergência|救急治療中
+wreck|Vehicle destroyed|Veículo destruído|車が大破しました
+awake|You woke up at the hospital|Você acordou no hospital|病院で目を覚ましました
+crashHelp|Cars and motorcycles can cross curbs and low medians. Glancing blows deflect the vehicle. Above 200 km/h, a hard impact can roll and destroy a car. Each occupant pays $1,000 for hospital care. Future earnings pay off any negative balance.|Carros e motos sobem em meios-fios e canteiros baixos. Batidas de raspão desviam o veículo. Acima de 200 km/h, uma batida forte pode capotar e destruir o carro. Cada ocupante paga $1.000 pela internação. Se o saldo ficar negativo, os próximos ganhos abatem a dívida.|車とバイクは縁石や低い中央分離帯を乗り越えられます。接触すると角度に応じて跳ね返ります。時速200 kmを超えて激しく衝突すると車が横転し、大破することがあります。入院費は1人につき1,000ドルです。残高がマイナスになると、以後の収入で返済します。
+keys|WASD / arrows · move, Shift · run, drag · look, F · interact, S / ↓ · brake, hold to reverse, X · reverse, Space + turn from 36 km/h · handbrake drift, Q/E · drift left/right, C · camera, R or double-click · face the road, M · map, 1/2 · low/high gear, B · drone, Q/E · altitude, H · return, V · audio. On touch, drag the left stick, swipe to look and tap the action.|WASD / setas · mover, Shift · correr, arraste · olhar, F · interagir, S / ↓ · frear, segure para dar ré, X · ré, espaço + direção a partir de 36 km/h · drift com freio de mão, Q/E · drift à esquerda/direita, C · câmera, R ou clique duplo · olhar para a frente no carro, M · mapa, 1/2 · marcha lenta/rápida, B · drone, Q/E · altitude, H · voltar, V · som. No toque, use o direcional, deslize para olhar e toque na ação.|WASD・矢印で移動、Shiftで走る、ドラッグで視点、Fで操作、S・↓でブレーキ、押し続けるかXでバック、36 km/h以上で旋回中にスペースでドリフト、Q/Eで左右にドリフト、Cでカメラ、Rまたはダブルクリックで車内の視点を正面に戻す、Mで地図、1/2で低速・高速ギアに切り替え、Bでドローン、Q/Eで高度、Hで帰還、Vで音。タッチは左スティックとスワイプで操作。
+tips|Choose a gear in Actions while driving. Stop to park or sell. Park near your garage or accept an offer and bring the same car to a scrapyard. Avoid returning home while wanted to prevent a fine. Select a map point to navigate. Chat · Enter.|Troque de marcha em Ações enquanto dirige. Pare para estacionar ou vender. Estacione na garagem ou aceite uma oferta e entregue o mesmo carro a um ferro-velho. Voltar para casa procurado gera multa. Marque um ponto no mapa. Chat · Enter.|運転中は行動メニューでギアを切り替えられます。車庫に駐車するか、買取を承諾して同じ車を納車。手配中に帰宅すると罰金。地図で目的地を選択。チャットはEnter。`;
 export const strings = Object.fromEntries(
   messages.split('\n').map((line) => {
     let [key, ...values] = line.split('|');

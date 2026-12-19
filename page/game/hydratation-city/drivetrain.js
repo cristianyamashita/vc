@@ -2,7 +2,13 @@
 // local simulation and a headless room, including for existing saves.
 export const sedanColors = { white: 0xf8f9fc, red: 0xc31121, black: 0x10131a };
 export const isTesla = (c) => c?.type === 'tesla' || c?.type === 'model3' || c?.type === 'cybertruck';
+export const isTruck = (c) => c?.type === 'boxTruck' || c?.type === 'flatbed';
+export const isHeavy = (c) => c.type === 'bus' || isTruck(c);
 const speeds = {
+  boxTruck: { slow: 55, fast: 115 },
+  flatbed: { slow: 55, fast: 110 },
+  bus: { slow: 50, fast: 90 },
+  moto: { slow: 80, fast: 172.8 },
   model3: { slow: 80, fast: 230 },
   tesla: { slow: 80, fast: 250 },
   cybertruck: { slow: 80, fast: 210 },
@@ -26,6 +32,10 @@ export function bodyType(car) {
 
 export function gearLimits(car) {
   return speeds[bodyType(car)];
+}
+
+export function isCar(c) {
+  return c.type !== 'moto' && !!gearLimits(c);
 }
 
 export function selectedGear(car) {

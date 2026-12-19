@@ -106,11 +106,11 @@ export function localLights(scene) {
     [5.6, 2.6, -4],
     [3.55, 2.6, 2.6],
     [0, 5.93, -4.9],
-    [-3.8, 6, 0.9],
-    [3.7, 6, 0.9],
+    [-4, 6, 1.58],
+    [4, 6, 1.58],
   ];
-  function update(q, day, res, settings, broken, house) {
-    if (house) {
+  function update(q, day, res, settings, broken, house, indoors) {
+    if (house && indoors) {
       const sources = homeLights.map(([x, y, z]) => ({ x: house.x + x, y: house.y + y, z: house.z + z }));
       const distance = (s) => Math.hypot(q.x - s.x, q.z - s.z, 2 * (q.y + 2.4 - s.y));
       sources.sort((a, b) => distance(a) - distance(b));
@@ -132,6 +132,17 @@ export function localLights(scene) {
         s.d = Math.hypot(s.x - q.x, s.z - q.z, s.y - q.y - 4);
         if (s.d < 43) near.push(s);
       }
+      // Keep the real rooms lit through the glazing when seen from the street.
+      // Share the outdoor light budget and fade before the furniture unloads.
+      if (house) {
+        const fade =
+          smooth((23 - Math.abs(house.z - q.z)) / 5) * smooth((12.9 - Math.abs(house.x - q.x)) / 4);
+        for (const [x, y, z] of homeLights) {
+          if (z <= 0) continue;
+          const d = Math.hypot(house.x + x - q.x, house.z + z - q.z, house.y + y - q.y - 4);
+          near.push({ x: house.x + x, y: house.y + y, z: house.z + z, d, intensity: 30 * fade });
+        }
+      }
       near.sort((a, b) => a.d - b.d);
     }
     const edge = near[count]?.d ?? 43;
@@ -139,7 +150,7 @@ export function localLights(scene) {
       const light = slots[i],
         s = near[i];
       light.visible = i < count;
-      light.intensity = s && i < count ? power * 88 * smooth((edge - s.d) / 7) : 0;
+      light.intensity = s && i < count ? power * (s.intensity ?? 88) * smooth((edge - s.d) / 7) : 0;
       if (s && i < count) light.position.set(s.x, s.y, s.z);
     }
   }

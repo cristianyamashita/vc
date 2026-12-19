@@ -1,5 +1,7 @@
+import { roadWidth } from './districts.js';
+import { localStreets } from './world.js';
 import * as T from 'three';
-import { mix, height, accesses, medians, streets, PI, random, bayOffset, stopLine } from './world.js';
+import { mix, height, streetAccess, medians, streets, PI, random, bayOffset, stopLine } from './world.js';
 
 // All three surfaces share the same height samples on the hill. In particular,
 // the cross street must slope across its width instead of cutting into the hill.
@@ -67,16 +69,30 @@ export function cityStreets(scene, asphalt, pavement, canvas) {
       axis = east ? a.z : a.x;
     const start = east ? a.x : a.z,
       end = east ? b.x : b.z;
-    const bed = medians.find((m) => m.east === east && m.axis === axis && m.lo >= start && m.hi <= end);
+    const beds = medians.filter((m) => m.east === east && m.axis === axis && m.lo >= start && m.hi <= end);
     const pos = (u, v, h) => (east ? [u, axis + v, h] : [axis + v, u, h]);
     const quad = (mat, color, u, v, U, V, h) =>
       panel(mat, color, pos(u, v, h), pos(U, v, h), pos(U, V, h), pos(u, V, h));
     const mark = (u, v, U, V, color = white, h = 0.002) => quad(paint, color, u, v, U, V, h);
     const central = east && axis === 0 && start >= -600 && end <= 600;
     const bay = central && start === -200;
-    const junction = east && axis === 0 && accesses.find((a) => a.x > start && a.x < end);
-    const cuts = new Set([start + 10, start + 15, end - 15, end - 10]);
-    if (junction) for (const edge of [-6, 6]) cuts.add(junction.x + edge);
+    const access = streetAccess(a, b);
+    const junction = access && (east ? access.x : access.z);
+    const width = roadWidth(east, axis, (start + end) / 2);
+    const begin = start + roadWidth(!east, start, axis) + 2,
+      finish = end - roadWidth(!east, end, axis) - 2;
+    const cuts = new Set([begin, start + 15, end - 15, finish]);
+    const mouths = [];
+    for (const line of localStreets)
+      for (const p of [line[0], line.at(-1)]) {
+        const u = east ? p.x : p.z;
+        if ((east ? p.z : p.x) !== axis || u < start || u > end) continue;
+        const inside = line[p === line[0] ? 1 : line.length - 2];
+        mouths.push({ u, side: Math.sign((east ? inside.z : inside.x) - axis) });
+        cuts.add(u - 4.5);
+        cuts.add(u + 4.5);
+      }
+    if (junction) for (const edge of [-6, 6]) cuts.add(junction + edge);
     // Follow both axes of the terrain. Only tessellate the sloped blocks.
     const sample = (u) => (east ? height(u, axis) : height(axis, u));
     for (let u = start + 20; u <= end - 20; u += 8) {
@@ -86,19 +102,20 @@ export function cityStreets(scene, asphalt, pavement, canvas) {
       for (let x = Math.max(start + 12, 180); x <= Math.min(end - 12, 460); x += 4) cuts.add(x);
     if (east && start === -200) for (const x of [-81, 81]) cuts.add(x);
     if (bay) for (const x of [-184, -176, -87]) cuts.add(x);
-    if (bed) for (const u of [bed.lo - 10, bed.hi + 10]) cuts.add(u);
-    const steps = [...cuts].sort((x, y) => x - y);
+    for (const bed of beds) for (const u of [bed.lo - 10, bed.hi + 10]) cuts.add(u);
+    const steps = [...cuts].filter((u) => u >= begin && u <= finish).sort((x, y) => x - y);
     for (let i = 1; i < steps.length; i++) {
       const l = steps[i - 1],
         r = steps[i],
         m = (l + r) / 2;
-      if (east) quad(asphalt, 0, l, -8, r, 8, -0.032);
-      else for (let v = -8; v < 8; v += 4) quad(asphalt, 0, l, v, r, v + 4, -0.032);
-      if (junction && Math.abs(m - junction.x) < 7) continue;
-      if (!bed || m < bed.lo - 10 || m > bed.hi + 10) mark(l, -0.077, r, 0.077, amber);
+      if (east) quad(asphalt, 0, l, -width, r, width, -0.032);
+      else for (let v = -width; v < width; v += 4) quad(asphalt, 0, l, v, r, v + 4, -0.032);
+      if (junction && Math.abs(m - junction) < 7) continue;
+      if (!beds.some((bed) => m >= bed.lo - 10 && m <= bed.hi + 10)) mark(l, -0.077, r, 0.077, amber);
       for (const s of [-1, 1]) {
         // Shops extend to the back of the pavement. Keep the narrower
         // walkway on the bridges and leave the parking aisle open.
+        if (mouths.some((o) => o.side === s && Math.abs(m - o.u) < 4.5)) continue;
         const bridge = east && Math.abs(m) < 81;
         const outside = bridge
           ? 12.55
@@ -107,14 +124,14 @@ export function cityStreets(scene, asphalt, pavement, canvas) {
               ? 21.8
               : 20
             : !east && (m - start < 15 || end - m < 15)
-              ? 10
+              ? roadWidth(false, axis, m) + 2
               : 15;
         const inset = (u) => (bay && s > 0 ? bayOffset(u) : 0);
-        const A = (offset, h) => pos(l, s * (8 + inset(l) + offset), h);
-        const B = (offset, h) => pos(r, s * (8 + inset(r) + offset), h);
+        const A = (offset, h) => pos(l, s * (width + inset(l) + offset), h);
+        const B = (offset, h) => pos(r, s * (width + inset(r) + offset), h);
         if (inset(m)) {
-          panel(asphalt, 0, pos(l, 8, -0.032), pos(r, 8, -0.032), B(0, -0.032), A(0, -0.032));
-        } else mark(l, s * 7.44, r, s * 7.57);
+          panel(asphalt, 0, pos(l, width, -0.032), pos(r, width, -0.032), B(0, -0.032), A(0, -0.032));
+        } else mark(l, s * (width - 0.56), r, s * (width - 0.43));
         border(A, B);
         panel(
           pavement,
@@ -146,29 +163,39 @@ export function cityStreets(scene, asphalt, pavement, canvas) {
           );
       }
     }
-    for (let u = start + 22; u < end - 18; u += 12) {
-      if (junction && Math.abs(u + 1.85 - junction.x) < 9) continue;
-      const lane = bed && u > bed.lo - 10 && u < bed.hi + 10 ? 4.8 : 4;
-      for (const s of [-1, 1]) mark(u, s * (lane - 0.065), u + 3.7, s * (lane + 0.065));
+    for (let u = start + 28; u < end - 24; u += 12) {
+      if (junction && Math.abs(u + 1.85 - junction) < 9) continue;
+      const median = beds.some((bed) => u > bed.lo - 10 && u < bed.hi + 10) ? 1.8 : 0;
+      const count = width > 8 ? 3 : 2;
+      for (let i = 1; i < count; i++) {
+        const lane = median + ((width - median) * i) / count;
+        for (const s of [-1, 1]) mark(u, s * (lane - 0.065), u + 3.7, s * (lane + 0.065));
+      }
     }
     for (const sign of [-1, 1]) {
       const u = sign > 0 ? start : end;
-      const lane = (east ? -1 : 1) * sign;
-      if (central || (!east && Math.abs(u) < 300)) {
+      const lane = (east ? 1 : -1) * sign;
+      if (width > 8 || (!east && Math.abs(u) < 300)) {
         // Elongated lane arrow, legible at windshield height.
-        const v = lane * 5.93;
+        const v = lane * (width - 1.9);
         const point = (distance, offset) => pos(u + sign * distance, v + offset, 0.007);
-        panel(paint, white, point(24, -0.12), point(24, 0.12), point(20, 0.12), point(20, -0.12));
-        panel(paint, white, point(20, -0.69), point(20, 0.69), point(18, 0.035), point(18, -0.035));
+        panel(paint, white, point(26, -0.12), point(26, 0.12), point(22, 0.12), point(22, -0.12));
+        panel(paint, white, point(22, -0.69), point(22, 0.69), point(20, 0.035), point(20, -0.035));
       }
       // Leave clearance for the yellow taper on divided approaches.
-      const divided = bed && (sign > 0 ? bed.lo - start : end - bed.hi) === 20;
-      for (let k = -7; k <= 7; k++) {
+      const divided = beds.some((bed) => (sign > 0 ? bed.lo - start : end - bed.hi) === 20);
+      for (let k = 1 - width; k < width; k++) {
         if (divided && Math.abs(k) <= 1) continue;
-        mark(u + sign * 10.4, k - 0.255, u + sign * 13.8, k + 0.255);
+        mark(u + sign * 14.25, k - 0.255, u + sign * 17.4, k + 0.255);
       }
-      mark(u + sign * stopLine, (divided ? 1.45 : 0.2) * lane, u + sign * (stopLine + 0.38), 7.4 * lane);
-      for (const s of [-1, 1]) mark(u + sign * 11.32, 8.28 * s, u + sign * 12.88, 9.65 * s, 0xffbe30, 0.054);
+      mark(
+        u + sign * stopLine,
+        (divided ? 1.45 : 0.2) * lane,
+        u + sign * (stopLine + 0.38),
+        (width - 0.6) * lane,
+      );
+      for (const s of [-1, 1])
+        mark(u + sign * 15.1, (width + 0.28) * s, u + sign * 16.64, (width + 1.65) * s, 0xffbe30, 0.054);
     }
     if (bay) {
       for (let i = 0; i <= 12; i++) {
@@ -178,17 +205,19 @@ export function cityStreets(scene, asphalt, pavement, canvas) {
           mark(x, 13.47, x + 7, 13.6);
           mark(x, 10.45, x + 1.3, 10.57);
           mark(x + 5.7, 10.45, x + 7, 10.57);
-          mark(x, 7.44, x + 3.5, 7.57);
+          mark(x, 9.44, x + 3.5, 9.57);
         }
       }
     }
   }
   for (const { x, z } of nodes) {
-    for (let i = -10; i < 10; i += 4) rect(asphalt, 0, x + i, z - 10, x + i + 4, z + 10, -0.032);
+    const rx = roadWidth(false, x, z) + 2,
+      rz = roadWidth(true, z, x) + 2;
+    for (let i = -rx; i < rx; i += 4) rect(asphalt, 0, x + i, z - rz, x + i + 4, z + rz, -0.032);
     for (const sx of [-1, 1])
       for (const sz of [-1, 1]) {
-        const X = x + 10 * sx,
-          Z = z + 10 * sz;
+        const X = x + rx * sx,
+          Z = z + rz * sz;
         const corner = (i) => (offset, h) => [
           X - sx * (2 - offset) * Math.cos((i * PI) / 12),
           Z - sz * (2 - offset) * Math.sin((i * PI) / 12),
@@ -202,6 +231,31 @@ export function cityStreets(scene, asphalt, pavement, canvas) {
           panel(paint, 0xf7ba32, A(1.29, 0.047), B(1.29, 0.047), B(1.61, 0.047), A(1.61, 0.047));
         }
       }
+  }
+  // Subdivide along the slope. Shared offsets at the bends keep both
+  // verges continuous, including across the cuts through the sidewalk.
+  for (const line of localStreets) {
+    const east = line[0].z === line.at(-1).z || line.at(-1).x - line[0].x === 200;
+    const at = (q, v, h) => [q.x + (east ? 0 : v), q.z + (east ? v : 0), h];
+    for (let i = 1; i < line.length; i++) {
+      const a = line[i - 1],
+        b = line[i];
+      const length = east ? b.x - a.x : b.z - a.z;
+      const trim = (p) => roadWidth(!east, east ? p.x : p.z, east ? p.z : p.x);
+      const end = length - (i === line.length - 1 ? trim(b) : 0);
+      const sample = (u) => ({ x: mix(a.x, b.x, u / length), z: mix(a.z, b.z, u / length) });
+      for (let u = i === 1 ? trim(a) : 0; u < end; u += 4) {
+        const l = sample(u),
+          r = sample(Math.min(u + 4, end));
+        const band = (mat, tint, v, w, h) =>
+          panel(mat, tint, at(l, v, h), at(r, v, h), at(r, w, h), at(l, w, h));
+        band(asphalt, 0, -4.5, 4.5, -0.027);
+        for (const s of [-1, 1]) {
+          band(paint, white, s * 3.65, s * 3.76, 0.002);
+          band(pavement, 0, s * 4, s * 4.5, 0.018);
+        }
+      }
+    }
   }
   for (const { mat, p, uv, rgb, index } of batches.values()) {
     const geo = new T.BufferGeometry();

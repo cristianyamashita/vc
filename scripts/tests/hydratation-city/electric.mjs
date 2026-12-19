@@ -45,7 +45,7 @@ assert.equal(createPilot().start(vehicle('c', 'car', -240, 3), drop), false);
 function scene(type, quick = false) {
   const w = world(),
     p = join(w, 'local', 'Sol'),
-    c = w.cars.find((o) => o.type === type);
+    c = w.cars.find((o) => o.type === type && !o.ai);
   w.cars = [c];
   w.people = [];
   Object.assign(c, { driver: p.id, fast: true });
@@ -94,7 +94,7 @@ for (const type of [...types, 'model3']) {
   }
   {
     const { c, w, pilot, tick } = scene(type);
-    Object.assign(c, pose(-252, 3), { v: 12 });
+    Object.assign(c, pose(-252, -1.7), { v: 12 });
     w.tick = 396;
     pilot.start(c, drop);
     for (let i = 0; i < 220; i++) tick();
@@ -104,8 +104,8 @@ for (const type of [...types, 'model3']) {
   }
   {
     const { c, w, pilot, tick } = scene(type);
-    Object.assign(c, pose(-266, 3), { v: 11 });
-    const person = { ...pose(-241, 3), id: 333 };
+    Object.assign(c, pose(-266, -1.7), { v: 11 });
+    const person = { ...pose(-241, -1.7), id: 333 };
     w.people = [person];
     pilot.start(c, drop);
     for (let i = 0; i < 155; i++) tick();
@@ -118,22 +118,22 @@ for (const type of [...types, 'model3']) {
     // Red on the eastbound approach. Cross it at speed, then switch the
     // mode off mid-trip and verify that the normal pilot slows down.
     const { c, w, pilot, tick } = scene(type, true);
-    Object.assign(c, pose(-295, 2.9), { v: 14 });
+    Object.assign(c, pose(-295, -10 / 6), { v: 14 });
     w.tick = 396;
     assert(pilot.start(c, { x: 1150, z: 0 }));
     while (c.x < -200 && w.tick < 630) tick();
-    assert(w.tick < 630 && c.v > 30 && Math.abs(c.z - 2.9) < 0.1 && !pilot.wrongWay, type + ' red light');
+    assert(w.tick < 630 && c.v > 30 && Math.abs(c.z + 10 / 6) < 0.1 && !pilot.wrongWay, type + ' red light');
     pilot.quick = false;
     for (let i = 0; i < 165; i++) tick();
-    assert(pilot.active && !pilot.wrongWay && c.z > 2 && c.v < 15 && !c.damage);
+    assert(pilot.active && !pilot.wrongWay && c.z < -1 && c.v < 15 && !c.damage);
   }
-  for (const lanes of [0, 1, 2, 4]) {
+  for (const lanes of [0, 1, 2, 3, 6]) {
     // With one blocker the outside lane suffices. A queue across our
     // carriageway requires an opposing lane. A full road needs the curb.
     const { w, c, pilot, tick, messages } = scene(type, true);
-    Object.assign(c, pose(285, 2.9));
-    for (const x of [320, 330, 345]) {
-      for (const z of [2.9, 5.9, -2.9, -5.9].slice(0, lanes)) {
+    Object.assign(c, pose(-175, -10 / 6));
+    for (const x of [-140, -130, -115]) {
+      for (const z of [-10 / 6, -5, -50 / 6, 10 / 6, 5, 50 / 6].slice(0, lanes)) {
         w.cars.push(vehicle('jam' + x + '/' + z, 'car', x, z));
       }
     }
@@ -145,43 +145,45 @@ for (const type of [...types, 'model3']) {
     for (let i = 0; i < 1200 && pilot.active; i++) {
       const keys = tick();
       if (pilot.wrongWay) {
-        assert(c.z < 0);
+        assert(c.z > 0);
         opposite = true;
       }
       if (c.wheelsUp) curb = true;
-      if (c.x >= 320 && c.x <= 345) {
+      if (c.x >= -140 && c.x <= -115) {
         passed = true;
-        if (lanes === 1) assert(c.z > 5 && c.z < 7);
-        if (lanes === 2) assert(c.z < -1);
-        if (lanes === 4) assert(c.z > 8);
+        if (lanes === 1) assert(c.z > -6 && c.z < -4);
+        if (lanes === 2) assert(c.z < -7);
+        if (lanes === 3) assert(c.z > 1);
+        if (lanes === 6) assert(c.z < -10);
       }
-      if (c.x > 450) assert(Math.abs(c.z - 2.9) < 0.25);
-      if (!lanes) assert(Math.abs(c.z - 2.9) < 0.1 && !keys.lift);
+      if (c.x > 40) assert(Math.abs(c.z + 10 / 6) < 0.25, [lanes, c.x, c.z].join());
+      if (!lanes) assert(Math.abs(c.z + 10 / 6) < 0.1 && !keys.lift);
       if (c.v * 3.6 >= gearLimits(c).fast - 0.01 && keys.go) atLimit++;
       assert(!c.damage);
     }
-    assert(passed && messages.at(-1) === 'arrived');
-    assert.equal(opposite, lanes === 2);
-    assert.equal(curb, lanes === 4);
+    assert(passed && messages.at(-1) === 'arrived', [type, lanes, c.x, c.z, messages].join(','));
+    assert.equal(opposite, lanes === 3);
+    assert.equal(curb, lanes === 6);
     assert(atLimit > 30);
   }
   {
     // A blocked sidewalk is not a usable bypass.
     const { w, c, pilot, tick } = scene(type, true);
-    Object.assign(c, pose(285, 2.9));
-    for (const z of [2.9, 5.9, -2.9, -5.9]) w.cars.push(vehicle('block' + z, 'car', 330, z));
-    const person = { ...pose(330, 9.35), id: 900 };
+    Object.assign(c, pose(-175, -10 / 6));
+    for (const z of [-10 / 6, -5, -50 / 6, 10 / 6, 5, 50 / 6])
+      w.cars.push(vehicle('block' + z, 'car', -130, z));
+    const person = { ...pose(-130, -12.1), id: 900 };
     w.people = [person];
     assert(pilot.start(c, { x: 1100, z: 0 }));
     for (let i = 0; i < 240; i++) {
       tick();
       assert(!c.wheelsUp && !pilot.wrongWay && !c.damage && !person.fall);
     }
-    assert(!c.v && c.x < 330 - halfLength(c));
+    assert(!c.v && c.x < -130 - halfLength(c));
   }
   for (const sign of [-1, 1]) {
     const { c, pilot, tick, messages } = scene(type, true);
-    Object.assign(c, pose(260, 202.9));
+    Object.assign(c, pose(260, 197.1));
     assert(pilot.start(c, { x: 600, z: 200 + sign * 260, floor: 'G' }));
     let drift = false;
     for (let i = 0; i < 1500 && pilot.active; i++) {
@@ -198,8 +200,8 @@ for (const type of [...types, 'model3']) {
   {
     // An oncoming car closes the gap faster than a stopped obstacle.
     const { c, w, pilot, tick, messages } = scene(type, true);
-    Object.assign(c, pose(520, 2.9));
-    const other = Object.assign(vehicle('opposing', 'car', 910, -2.9, PI), { v: 12 });
+    Object.assign(c, pose(520, -10 / 6));
+    const other = Object.assign(vehicle('opposing', 'car', 910, 10 / 6, PI), { v: 12 });
     w.cars.push(other);
     assert(pilot.start(c, { x: 1375, z: 0 }));
     let passed = false;
@@ -212,7 +214,7 @@ for (const type of [...types, 'model3']) {
         assert(Math.abs(c.z - other.z) > halfWidth(c) + halfWidth(other));
       }
     }
-    assert(passed && messages.at(-1) === 'arrived');
+    assert(passed && messages.at(-1) === 'arrived', [type, c.x, c.z, messages].join(','));
   }
   {
     const { c, pilot, tick, messages } = scene(type, true);
@@ -230,7 +232,7 @@ for (const type of [...types, 'model3']) {
     // Follow the actual curved deck with the NPC circuit running.
     const w = world(),
       p = join(w, 'local', 'Sol'),
-      c = w.cars.find((o) => o.type === type);
+      c = w.cars.find((o) => o.type === type && !o.ai);
     Object.assign(c, point(inner, 0), { floor: 'I', driver: p.id, fast: true });
     const pilot = createPilot();
     pilot.quick = true;
@@ -245,11 +247,11 @@ for (const type of [...types, 'model3']) {
   {
     // Raised central islands on the street below the inner expressway.
     const { c, pilot, tick, messages } = scene(type, true);
-    Object.assign(c, pose(-350, 604.65));
-    assert(pilot.start(c, { x: 345, z: 603 }));
+    Object.assign(c, pose(-350, 595.35));
+    assert(pilot.start(c, { x: 345, z: 597 }));
     for (let i = 0; i < 1300 && pilot.active; i++) {
       tick();
-      assert(!pilot.wrongWay && c.z > 602.8 && !c.damage);
+      assert(!pilot.wrongWay && c.z < 597.2 && !c.damage);
     }
     assert.equal(messages.at(-1), 'arrived');
   }
@@ -257,7 +259,7 @@ for (const type of [...types, 'model3']) {
     // Pass moving traffic in the populated district, then reach top speed.
     const w = world(),
       p = join(w, 'local', 'Sol'),
-      c = w.cars.find((o) => o.type === type);
+      c = w.cars.find((o) => o.type === type && !o.ai);
     Object.assign(c, { driver: p.id, fast: true });
     const pilot = createPilot();
     pilot.quick = true;
@@ -289,15 +291,15 @@ for (const type of [...types, 'model3']) {
       if (d.ramps) assert(c.floor === d.ring && d.ramps.some((r) => floors.has(r.id)), label);
       else assert(dist(c, d) < 9, label);
       if (target === 'exit') assert(c.floor === 'G' && [...floors].some((f) => f.startsWith('A')), label);
-      if (quick && d === drop) assert(drift);
+      if (quick && d === buyer) assert(drift);
     }
   }
   {
     const { w, c, pilot, tick } = scene(type, true);
-    Object.assign(c, pose(-350, 2.9));
-    const stopped = vehicle('block', 'car', -317, 3);
+    Object.assign(c, pose(-350, -10 / 6));
+    const stopped = vehicle('block', 'car', -317, -10 / 6);
     w.cars.push(stopped);
-    pilot.start(c, { x: -255, z: 3 });
+    pilot.start(c, { x: -255, z: -10 / 6 });
     for (let i = 0; i < 500 && pilot.active; i++) {
       tick();
       assert(!vehiclesTouch(c, stopped));
@@ -308,5 +310,5 @@ for (const type of [...types, 'model3']) {
   }
 }
 console.log(
-  'PASS EV save migration, garage, cancellation, lights, pedestrian, clear lanes, traffic passes, curb, drift, top speed, opposing traffic, medians, turns, eight ramp trips per car and expressway exits',
+  'PASS EV save migration, garage, cancellation, lights, pedestrian, clear lanes, traffic passes, curb, drift, top speed, opposing traffic, medians, turns, all ten access points per car in both modes and expressway exits',
 );

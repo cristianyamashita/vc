@@ -1,3 +1,11 @@
+import { airfields, branches, fieldAt } from './airfields.js';
+import { aboard, pendingFlight } from './aviation.js';
+import { avenue, districtAt, districts } from './districts.js';
+import { selectKey } from './menus.js';
+import { escapeMeters, hasBoard, nearestBoard } from './skating.js';
+import { busGuide, busStops, lines } from './transit.js';
+import { drawTerrain } from './map-terrain.js';
+import { pilotRoute } from './pilot-route.js';
 import { doorX } from './house-plan.js';
 import { isTesla } from './drivetrain.js';
 import {
@@ -5,10 +13,15 @@ import {
   accesses,
   streets,
   paths,
+  point,
   route,
   home,
   cafe,
-  buyer,
+  yards,
+  truckCompany,
+  workshop,
+  closestYard,
+  localStreets,
   dealer,
   bars,
   armory,
@@ -16,20 +29,95 @@ import {
   dist,
   clamp,
 } from './world.js';
-export const ringColor = { I: '#008666', II: '#1265b5' };
+export const ringColor = { I: '#008666', II: '#1265b5', link: '#7352ac' };
 
-export const accessName = (a, t) => t('express') + ' ' + a.ring + ' · ' + t(a.side);
-const ink = { I: '#3ad7a3', II: '#61baff' };
+const accessLabel = (a, t) => t(a.name);
+export const accessName = (a, t) => t('express') + ' ' + a.ring + ' · ' + accessLabel(a, t);
+const ink = { I: '#3ad7a3', II: '#61baff', R: '#abc2c1', link: '#cbadff' };
+const midpoints = paths
+  .filter((p) => p.radial && !p.fork)
+  .map((p) => ({
+    ...point(p, p.len / 2),
+    floor: p.id,
+    code: p.id,
+    place: p.id,
+    ring: 'link',
+  }));
 const active = '#ffd06a';
+const markers = {
+  cars: '#c1d1d2',
+  tesla: '#55ffe2',
+  courier: '#ff9443',
+  skate: '#c495ff',
+  busStop: '#6fc5ff',
+  bars: '#ff7196',
+  shops: '#ffe1a4',
+  yard: '#ffc054',
+  player: '#ff9b7c',
+};
 
-// Both the map and the radar use north-up coordinates. Each shield points
-// to the common entrance, where the two directional ramps split.
-export function chart(canvas, scale, center, w, p, d, t, large = false, guide) {
+const riverOutline = [
+  ...channel.map(({ left: x, z }) => ({ x, z })),
+  ...channel.map(({ right: x, z }) => ({ x, z })).reverse(),
+];
+
+// The needle follows the map rotation. Keep the N legible at every heading.
+function compass(ctx, rotation) {
+  ctx.save();
+  ctx.translate(ctx.canvas.width - 32, 32);
+  ctx.beginPath();
+  ctx.arc(0, 0, 23, 0, Math.PI * 2);
+  ctx.fillStyle = '#0a1a23ed';
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = '#ffffffad';
+  ctx.stroke();
+  ctx.save();
+  ctx.rotate(rotation);
+  ctx.beginPath();
+  ctx.moveTo(0, -21);
+  ctx.lineTo(9, -8);
+  ctx.lineTo(0, -11);
+  ctx.lineTo(-9, -8);
+  ctx.fillStyle = '#ff6258';
+  ctx.fill();
+  ctx.restore();
+  ctx.font = '800 18px system-ui';
+  ctx.fillStyle = '#fff';
+  ctx.fillText('N', 0, 0);
+  ctx.restore();
+}
+
+function rentalTarget(branch, w, p) {
+  if (!w.cars.some((c) => c.rental && c.driver === p.id)) return branch.desk;
+  return (
+    branch.bays.find((b) => !w.cars.some((c) => c.driver !== p.id && !c.stored && dist(c, b) < 4)) ??
+    branch.bays[0]
+  );
+}
+// Project into heading-up radar space before clipping edge markers. Keep
+// shields upright and the full map north-up for panning and picking points.
+export function chart(
+  canvas,
+  scale,
+  center,
+  w,
+  p,
+  d,
+  t,
+  large = false,
+  guide,
+  { satellite = false, preview = false } = {},
+) {
   const ctx = canvas.getContext('2d'),
     W = canvas.width,
     H = canvas.height;
-  const X = (a) => W / 2 + (a.x - center.x) * scale,
-    Z = (a) => H / 2 + (a.z - center.z) * scale;
+  const q = p.drone || p;
+  const rotation = large ? 0 : -Math.PI / 2 - q.a;
+  const c = Math.cos(rotation) * scale,
+    s = Math.sin(rotation) * scale;
+  const X = (a) => W / 2 + (a.x - center.x) * c - (a.z - center.z) * s,
+    Z = (a) => H / 2 + (a.x - center.x) * s + (a.z - center.z) * c;
   ctx.fillStyle = '#122a32';
   ctx.fillRect(0, 0, W, H);
   ctx.lineCap = 'round';
@@ -41,23 +129,49 @@ export function chart(canvas, scale, center, w, p, d, t, large = false, guide) {
     for (const a of pts) ctx.lineTo(X(a), Z(a));
     ctx.stroke();
   };
-  ctx.beginPath();
-  for (const row of channel) ctx.lineTo(W / 2 + (row.left - center.x) * scale, Z(row));
-  for (let i = channel.length - 1; i >= 0; i--)
-    ctx.lineTo(W / 2 + (channel[i].right - center.x) * scale, Z(channel[i]));
-  ctx.fillStyle = '#205572';
-  ctx.fill();
-  for (const road of streets) line(road, '#526970', Math.max(1.75, 14 * scale));
-  for (const path of paths) {
-    const color = ink[path.id] || (path.loop ? '#abc2c1' : '#809ba4');
-    line(path.pts, color, Math.max(large ? 4 : 3, path.width * scale));
+  if (satellite) drawTerrain(ctx, center, scale, rotation, riverOutline);
+  else {
+    ctx.beginPath();
+    for (const row of riverOutline) ctx.lineTo(X(row), Z(row));
+    ctx.fillStyle = '#205572';
+    ctx.fill();
+    if (scale > 0.14) for (const road of localStreets) line(road, '#466069', Math.max(1.25, 8 * scale));
+    for (const road of streets) {
+      const main = avenue(road);
+      line(road, main ? '#819aa1' : '#526970', main ? Math.max(3, 21 * scale) : Math.max(1.75, 14 * scale));
+    }
+    for (const path of paths) {
+      const color = path.radial ? ink.link : ink[path.id] || '#809ba4';
+      line(path.pts, color, Math.max(large ? 4 : 3, path.width * scale));
+    }
+    for (const a of accesses)
+      for (const ramp of a.ramps) line(ramp.pts, ink[a.ring], Math.max(large ? 9 : 6, ramp.width * scale));
   }
-  for (const a of accesses)
-    for (const ramp of a.ramps) line(ramp.pts, ink[a.ring], Math.max(large ? 9 : 6, ramp.width * scale));
+  for (const field of airfields) {
+    const { width, road, office } = field;
+    const ends = [field, field.end];
+    ctx.lineCap = 'butt';
+    line([...road, office], '#34434b', Math.max(4, 16 * scale));
+    line([...road, office], '#aab7bc', Math.max(2, 12 * scale));
+    line([fieldAt(field, -92, -34), fieldAt(field, 28, -34)], '#899195', 68 * scale);
+    line(ends, '#d3dad6', Math.max(6, width * scale + 2));
+    line(ends, '#38434b', Math.max(4, width * scale));
+    ctx.setLineDash([Math.max(4, scale * 24), Math.max(4, scale * 20)]);
+    line(ends, '#ffffff', Math.max(1, scale));
+    ctx.setLineDash([]);
+    ctx.lineCap = 'round';
+  }
   if (d) {
-    const path = guide ? [p, ...guide] : route(p, d);
+    const path =
+      aboard(w, p) || pendingFlight(w, p) || d.rental || d.visit
+        ? [p, d]
+        : guide
+          ? [p, ...guide]
+          : (busStops.includes(d) && busGuide(p, d)) || route(p, d);
+    if (preview) ctx.setLineDash([1, 17]);
     line(path, '#21302c', large ? 11 : 9);
     line(path, active, large ? 6 : 5);
+    if (preview) ctx.setLineDash([]);
   }
   const circle = (o, r, c) => {
     ctx.beginPath();
@@ -65,16 +179,64 @@ export function chart(canvas, scale, center, w, p, d, t, large = false, guide) {
     ctx.arc(X(o), Z(o), r, 0, Math.PI * 2);
     ctx.fill();
   };
-  for (const car of w.cars) if (!car.police && !car.exhibit) circle(car, large ? 2.6 : 2, '#c1d1d2');
-  for (const c of w.cars)
-    if (!c.exhibit && !c.driver && isTesla(c)) {
-      circle(c, large ? 10 : 4, '#102932');
-      circle(c, large ? 7 : 3, '#55ffe2');
+  for (const car of w.cars)
+    if (!car.police && !car.exhibit && !car.carrier) circle(car, large ? 2.6 : 2, markers.cars);
+  if (w.transit) {
+    for (const { sign, number } of busStops) {
+      const x = X(sign),
+        y = Z(sign),
+        r = large ? 8 : 5;
+      if (x < -r || x > W + r || y < -r || y > H + r) continue;
+      ctx.fillStyle = '#102932';
+      ctx.fillRect(x - r - 2, y - r - 2, 2 * r + 4, 2 * r + 4);
+      ctx.fillStyle = markers.busStop;
+      ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+      if (large && scale >= 1.8) {
+        ctx.font = 'bold 18px system-ui';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#102932';
+        ctx.lineWidth = 5;
+        ctx.strokeText(number, x, y - 14);
+        ctx.fillText(number, x, y - 14);
+      }
     }
-  for (const c of w.cars) if (c.courier && !c.driver) circle(c, large ? 5 : 3, '#ff9443');
-  for (const poi of [dealer, bars, armory, buyer]) {
+    for (const car of w.cars)
+      if (car.type === 'bus') {
+        circle(car, large ? 6 : 4, '#fff');
+        circle(car, large ? 4.5 : 3, '#' + lines[car.line].color.toString(16).padStart(6, '0'));
+      }
+  }
+  for (const c of w.cars)
+    if (!c.exhibit && !c.driver && !c.carrier && isTesla(c)) {
+      circle(c, large ? 10 : 4, '#102932');
+      circle(c, large ? 7 : 3, markers.tesla);
+    }
+  for (const c of w.cars) if (c.courier && !c.driver) circle(c, large ? 5 : 3, markers.courier);
+  if (p.boardChase) {
+    ctx.beginPath();
+    ctx.arc(X(p.boardChase), Z(p.boardChase), escapeMeters * scale, 0, Math.PI * 2);
+    ctx.strokeStyle = markers.skate;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    const owner = w.people.find((npc) => npc.id === p.boardChase.owner);
+    if (owner) circle(owner, large ? 8 : 6, '#ff5361');
+  } else if (!hasBoard(p)) {
+    for (const b of w.boards || []) {
+      circle(b, large ? 7 : 5, '#211632');
+      circle(b, large ? 5 : 3.5, markers.skate);
+    }
+  }
+  for (const poi of [dealer, bars, armory, truckCompany, workshop, ...yards]) {
+    if (poi.yard) {
+      const size = large ? 12 : 6;
+      ctx.fillStyle = '#182826';
+      ctx.fillRect(X(poi) - size, Z(poi) - size, size * 2, size * 2);
+      ctx.fillStyle = markers.yard;
+      ctx.fillRect(X(poi) - size * 0.68, Z(poi) - size * 0.68, size * 1.36, size * 1.36);
+      continue;
+    }
     circle(poi, large ? 7 : 4, '#0c252b');
-    circle(poi, large ? 4.5 : 2.7, poi === bars ? '#ff7196' : '#ffe1a4');
+    circle(poi, large ? 4.5 : 2.7, poi === bars ? markers.bars : markers.shops);
   }
   const patrols = w.cars.filter((c) => c.police);
   for (const unit of p.pursuit?.distant || []) if (!patrols.some((c) => c.id === unit.id)) patrols.push(unit);
@@ -107,8 +269,12 @@ export function chart(canvas, scale, center, w, p, d, t, large = false, guide) {
     }
     ctx.restore();
   }
-  for (const other of Object.values(w.players)) if (other.online && other !== p) circle(other, 7, '#ff9b7c');
-  if (d) circle(d, large ? 10 : 7, active);
+  for (const other of Object.values(w.players))
+    if (other.online && other !== p) circle(other, 7, markers.player);
+  if (d) {
+    if (preview || satellite) circle(d, large ? 14 : 9, '#17242c');
+    circle(d, large ? 10 : 7, active);
+  }
   const placeLabelY = (o) => Z(o) + (o === armory || o === bars ? 139 : 76);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -122,19 +288,36 @@ export function chart(canvas, scale, center, w, p, d, t, large = false, guide) {
     ctx.lineTo(46, 84);
     ctx.lineTo(58, 90);
     ctx.fill();
+    if (scale >= 0.16) {
+      ctx.save();
+      ctx.font = '700 24px system-ui';
+      ctx.strokeStyle = '#0e252de0';
+      ctx.lineWidth = 7;
+      ctx.fillStyle = '#fff6d7';
+      for (const area of districts) {
+        const label = { x: area.x, z: area.z < 0 ? -825 : area.z > 0 ? 885 : -295 };
+        if (X(label) < 55 || X(label) > W - 55 || Z(label) < 18 || Z(label) > H - 18) continue;
+        if (X(label) < 100 && Z(label) < 110) continue;
+        ctx.strokeText(area.name, X(label), Z(label));
+        ctx.fillText(area.name, X(label), Z(label));
+      }
+      ctx.restore();
+    }
     if (scale > 0.2) {
       const labels = [
         [t('home'), home(p.lot), -1],
         ['Maré', cafe, 1],
         ['Alto', drop, 1],
-        [t('yard'), buyer, 1],
+        ...yards.map((y) => [t('yard') + ' · ' + y.name, y, 1]),
         [t('dealer'), dealer, 1],
         [t('bars'), bars, 1],
         [t('armory'), armory, 1],
+        [t('truckCompany'), truckCompany, 1],
+        [t('workshop'), workshop, 1],
       ];
       for (const [name, o, s] of labels) {
-        if (scale < 1 && [dealer, bars, armory, buyer].includes(o)) continue;
-        const y = s < 0 ? Z(o) - 113 : placeLabelY(o);
+        if (scale < 1 && [dealer, bars, armory, truckCompany, workshop, ...yards].includes(o)) continue;
+        const y = s < 0 ? Z(o) - 68 : placeLabelY(o);
         if (X(o) < 40 || X(o) > W - 40 || y < 14 || y > H - 14) continue;
         ctx.strokeStyle = '#102128';
         ctx.lineWidth = 8;
@@ -144,15 +327,44 @@ export function chart(canvas, scale, center, w, p, d, t, large = false, guide) {
     }
   }
   const targets = [];
-  for (const access of accesses) {
+  for (const branch of branches) {
+    if (!branch.city && scale < 1.9) continue;
+    const access = rentalTarget(branch, w, p);
+    const x = X(access),
+      z = Z(access);
+    circle(access, large ? 15 : 8, '#07529c');
+    ctx.save();
+    ctx.fillStyle = 'white';
+    ctx.font = 'bold ' + (large ? 21 : 13) + 'px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('P', x, z);
+    ctx.restore();
+    targets.push({ access, x, z, cx: x, cz: z });
+  }
+  for (const { office } of airfields) {
+    const x = X(office),
+      z = Z(office);
+    circle(office, large ? 17 : 9, '#0c3044');
+    ctx.save();
+    ctx.fillStyle = '#8eeaff';
+    ctx.font = 'bold ' + (large ? 26 : 15) + 'px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('✈', x, z);
+    ctx.restore();
+    targets.push({ access: office, x, z, cx: x, cz: z });
+  }
+  for (const access of large ? [...accesses, ...midpoints] : accesses) {
+    const link = access.ring === 'link';
     const selected = d === access;
     const x = X(access),
       z = Z(access);
     const off = x < 0 || x > W || z < 0 || z > H;
     if (off && (large || !selected)) continue;
-    const r = large ? 1 : 0.72;
+    const r = large ? (scale < 0.16 ? 0.76 : 1) : 0.72;
     let cx = x,
-      cz = z - 64 * r;
+      cz = link ? z : z + (large && access.z > 0 ? 58 : -58) * r;
     if (off) {
       const dx = x - W / 2,
         dz = z - H / 2;
@@ -162,8 +374,9 @@ export function chart(canvas, scale, center, w, p, d, t, large = false, guide) {
     }
     cx = clamp(cx, 39 * r, W - 39 * r);
     cz = clamp(cz, 31 * r, H - 31 * r);
+    if (!large && cx > W - 82 && cz < 76) cz = 76;
     const border = selected ? active : ink[access.ring];
-    if (!off) {
+    if (!off && !link) {
       ctx.lineWidth = 5 * r;
       ctx.strokeStyle = border;
       ctx.beginPath();
@@ -183,33 +396,22 @@ export function chart(canvas, scale, center, w, p, d, t, large = false, guide) {
     ctx.roundRect(-34, -23, 68, 46, 9);
     ctx.fill();
     ctx.stroke();
-    // Motorway pictogram plus ring number, matching the blue and green signs.
-    ctx.lineWidth = 3.7;
-    ctx.strokeStyle = 'white';
-    ctx.beginPath();
-    for (const side of [-1, 1]) {
-      ctx.moveTo(-14 + side * 6, -12);
-      ctx.lineTo(-14 + side * 10, 12);
-    }
-    ctx.moveTo(-26, -4);
-    ctx.lineTo(-2, -4);
-    ctx.stroke();
     ctx.fillStyle = 'white';
-    ctx.font = 'bold 28px system-ui';
-    ctx.fillText(access.ring, 16, 1);
+    ctx.font = 'bold 25px system-ui';
+    ctx.fillText(access.code, 0, 0);
     ctx.restore();
     targets.push({ access, x, z, cx, cz });
   }
-  if (large && scale > 1)
-    for (const place of [buyer, dealer, armory, bars]) {
+  if (large)
+    for (const place of [...yards, dealer, armory, bars, truckCompany, workshop]) {
+      if (scale <= 1 && !place.yard) continue;
       const x = X(place),
         z = Z(place);
-      targets.push({ access: place, x, z, cx: x, cz: placeLabelY(place) });
+      targets.push({ access: place, x, z, cx: x, cz: scale > 1 ? placeLabelY(place) : z });
     }
-  const q = p.drone || p;
   ctx.save();
   ctx.translate(X(q), Z(q));
-  ctx.rotate(q.a);
+  ctx.rotate(large ? q.a : -Math.PI / 2);
   ctx.scale(large ? 1.3 : 1, large ? 1.3 : 1);
   ctx.beginPath();
   ctx.moveTo(16, 0);
@@ -223,18 +425,207 @@ export function chart(canvas, scale, center, w, p, d, t, large = false, guide) {
   ctx.fillStyle = 'white';
   ctx.fill();
   ctx.restore();
+  if (!large) {
+    compass(ctx, rotation);
+    const district = districtAt(q.x, q.z);
+    if (district) {
+      ctx.save();
+      ctx.font = 'bold 21px system-ui';
+      ctx.textAlign = 'left';
+      ctx.strokeStyle = '#102128';
+      ctx.lineWidth = 6;
+      ctx.strokeText(district.name, 13, H - 20);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(district.name, 13, H - 20);
+      ctx.restore();
+    }
+  }
   return targets;
 }
 
-export function mapPanel({ element, button, w, p, t, goal, garage, pin, select, pilot, quickButton, job }) {
+const placesKey = 'vc.hydratationCity.places.v1';
+const coordinates = (p) => [p.x, p.z].map((v) => 3 * Math.round(v / 3)).join(' / ') + ' m';
+
+function savedPlaces(side, element, button, t, current, pick) {
+  let places = [];
+  try {
+    const data = JSON.parse(localStorage.getItem(placesKey));
+    if (Array.isArray(data))
+      for (const item of data) {
+        if (
+          !item ||
+          typeof item.savedName !== 'string' ||
+          !item.savedName.trim() ||
+          ![item.x, item.z, item.y].every(Number.isFinite) ||
+          Math.max(Math.abs(item.x), Math.abs(item.z)) > 5000
+        )
+          continue;
+        const { x, y, z, floor, savedName } = item;
+        places.push({ x, y, z, floor, savedName });
+      }
+  } catch {
+    /* Storage may be unavailable in private browsing. */
+  }
+  let snapshot;
+  const toggle = button(
+    '+  ' + t('saveHere'),
+    () => {
+      editor.hidden = !editor.hidden;
+      toggle.setAttribute('aria-expanded', String(!editor.hidden));
+      status.textContent = '';
+      if (!editor.hidden) {
+        const { x, y, z, floor } = current();
+        snapshot = { x, y, z, floor };
+        name.value = '';
+        name.focus();
+      }
+    },
+    side,
+    'A',
+  );
+  toggle.setAttribute('aria-expanded', 'false');
+  const editor = element('form', '', side);
+  editor.className = 'map-editor';
+  editor.hidden = true;
+  const name = element('input', '', editor);
+  name.type = 'text';
+  name.maxLength = 40;
+  name.required = true;
+  name.placeholder = t('placeName');
+  name.setAttribute('aria-label', name.placeholder);
+  button(t('savePlace'), null, editor, 'Enter');
+  const saved = element('select', '', side);
+  saved.className = 'map-saved';
+  saved.setAttribute('aria-label', t('savedPlaces'));
+  selectKey(saved, 'L');
+  const status = element('small', '', side);
+  status.setAttribute('role', 'status');
+  function populate() {
+    saved.replaceChildren();
+    const prompt = element('option', t('savedPlaces') + ' (' + places.length + ')', saved);
+    prompt.disabled = prompt.selected = true;
+    prompt.value = '';
+    places.forEach((d, i) => (element('option', d.savedName + ' · ' + coordinates(d), saved).value = i));
+    saved.disabled = !places.length;
+  }
+  populate();
+  saved.onchange = () => pick(places[saved.value]);
+  editor.onsubmit = (event) => {
+    event.preventDefault();
+    const savedName = name.value.trim();
+    if (!savedName || places.some((d) => d.savedName === savedName)) {
+      status.textContent = t(savedName ? 'placeExists' : 'placeName');
+      name.select();
+      return;
+    }
+    const next = [{ ...snapshot, savedName }, ...places];
+    try {
+      localStorage.setItem(placesKey, JSON.stringify(next));
+    } catch {
+      status.textContent = t('placeError');
+      return;
+    }
+    places = next;
+    populate();
+    toggle.click();
+    status.textContent = t('placeSaved') + ' · ' + savedName;
+    toggle.focus();
+  };
+}
+
+function mapKey(pane, help, element, t) {
+  help.hidden = false;
+  help.title = t('legend');
+  help.setAttribute('aria-label', help.title);
+  help.setAttribute('aria-expanded', 'false');
+  const key = element('div', '', pane);
+  key.tabIndex = 0;
+  key.id = 'map-legend';
+  key.hidden = true;
+  help.setAttribute('aria-controls', key.id);
+  element('b', t('legend'), key);
+  for (const [label, color, symbol] of [
+    ['you', 'white', '➤'],
+    ['north', '#ff6258', '▲ N'],
+    ['guidance', active, '━●'],
+    ['otherPlayers', markers.player],
+    ['police', 'linear-gradient(#ed2647 50%, #156df4 50%)'],
+    ['carsOnMap', markers.cars],
+    ['freeTesla', markers.tesla],
+    ['courierBike', markers.courier],
+    ['skate', markers.skate],
+    ['busStop', markers.busStop, '■'],
+    ['airfield', '#8eeaff', '✈'],
+    ['carRental', '#07529c', 'P'],
+    ['bars', markers.bars],
+    ['shopsMap', markers.shops],
+    ['yard', markers.yard],
+    ['access', ink.I, 'I-1'],
+    ['access', ink.II, 'II-1'],
+    ['regionalLinks', ink.link, 'NE'],
+    ['regionalRoad', ink.R, '━━'],
+  ]) {
+    const row = element('div', '', key);
+    const icon = element('i', symbol, row);
+    if (symbol) icon.style.color = color;
+    else icon.style.background = color;
+    element(
+      'span',
+      label === 'access' ? t('access') + ' · ' + t('express') + ' ' + symbol.split('-')[0] : t(label),
+      row,
+    );
+  }
+  element('p', t('axes'), key);
+  element('p', t('mapGuide'), key);
+  help.onclick = () => {
+    key.hidden = !key.hidden;
+    help.setAttribute('aria-expanded', String(!key.hidden));
+    if (!key.hidden) key.scrollTop = 0;
+  };
+}
+
+export function mapPanel({
+  layer,
+  target,
+  mark,
+  settings,
+  saveSetting,
+  position,
+  help,
+  element,
+  button,
+  w,
+  p,
+  t,
+  goal,
+  garage,
+  pin,
+  select,
+  pilot,
+  quickButton,
+  job,
+}) {
   const root = element('div');
   root.className = 'map-layout';
-  const canvas = element('canvas', '', root);
+  const pane = element('div', '', root);
+  pane.className = 'map-pane';
+  const canvas = element('canvas', '', pane);
   canvas.width = canvas.height = 1000;
   canvas.setAttribute('aria-label', t('map'));
   const side = element('div', '', root);
   side.className = 'map-options';
   let auto = !!pilot;
+  let preview;
+  layer.setAttribute('aria-pressed', String(!!settings.satellite));
+  layer.onclick = () => {
+    saveSetting('satellite', !settings.satellite);
+    layer.setAttribute('aria-pressed', String(settings.satellite));
+    draw();
+  };
+  mark.disabled = true;
+  mark.onclick = () => {
+    if (preview) pick(preview);
+  };
   function pick(d) {
     select(d, auto);
   }
@@ -244,8 +635,10 @@ export function mapPanel({ element, button, w, p, t, goal, garage, pin, select, 
       () => {
         auto = !auto;
         toggle.setAttribute('aria-pressed', String(auto));
+        if (preview) draw();
       },
       side,
+      'P',
     );
     toggle.setAttribute('aria-pressed', 'true');
     quickButton(side, (enabled) => {
@@ -253,48 +646,178 @@ export function mapPanel({ element, button, w, p, t, goal, garage, pin, select, 
         auto = true;
         toggle.setAttribute('aria-pressed', 'true');
       }
+      if (preview) draw();
     });
-    if (job) button(t('autoJob'), () => pick(job), side);
+    if (job) button(t('autoJob'), () => pick(job), side, 'T');
   } else {
-    const ev = element('div', '', side);
-    ev.className = 'map-places ev';
-    for (const type of ['tesla', 'cybertruck', 'model3']) {
-      const car = w.cars
-        .filter((c) => c.type === type && !c.exhibit && !c.driver && (!c.owner || c.owner === p.id))
-        .sort((a, b) => dist(p, a) - dist(p, b))[0];
-      if (car) button(t(type), () => pick({ x: car.x, z: car.z, floor: car.floor, vehicle: type }), ev);
+    const cars = element('select', '', side);
+    cars.className = 'map-cars';
+    cars.setAttribute('aria-label', t('findCar'));
+    selectKey(cars, 'C');
+    const prompt = element('option', t('findCar'), cars);
+    prompt.value = '';
+    prompt.disabled = prompt.selected = true;
+    const available = new Map();
+    for (const car of w.cars) {
+      if (
+        car.exhibit ||
+        car.breakdown ||
+        (car.loan && car.loan !== p.id) ||
+        car.carrier ||
+        car.police ||
+        car.sinking ||
+        car.driver ||
+        car.ai ||
+        (car.owner && car.owner !== p.id)
+      )
+        continue;
+      const old = available.get(car.type);
+      if (!old || dist(p, car) < dist(p, old)) available.set(car.type, car);
     }
+    const model = (type) => (type === 'car' ? 'sedan' : type === 'taxi' ? 'cab' : type);
+    for (const type of [
+      'tesla',
+      'cybertruck',
+      'model3',
+      'car',
+      'suv',
+      'sport',
+      'taxi',
+      'boxTruck',
+      'flatbed',
+    ]) {
+      const car = available.get(type);
+      if (car) element('option', t(model(type)) + ' · ' + Math.round(dist(p, car)) + ' m', cars).value = type;
+    }
+    cars.disabled = cars.options.length === 1;
+    cars.onchange = () => {
+      const car = available.get(cars.value);
+      if (car) pick({ x: car.x, z: car.z, floor: car.floor, vehicle: model(car.type) });
+    };
   }
-  const zoom = element('div', '', side);
-  zoom.className = 'map-zoom';
-  let center, scale, targets;
-  function draw(span) {
+  const rail = element('div', '', pane);
+  rail.className = 'map-zoom';
+  const zoom = element('input', '', rail);
+  zoom.type = 'range';
+  zoom.min = 0;
+  zoom.max = 100;
+  zoom.value = Number.isFinite(settings.mapZoom) ? settings.mapZoom : 30;
+  zoom.setAttribute('aria-label', t('zoom'));
+  zoom.setAttribute('aria-orientation', 'vertical');
+  const size = element('output', '', pane);
+  const format = new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 1 });
+  const distance = (m) => (m < 1000 ? Math.round(m) + ' m' : format.format(m / 1000) + ' km');
+  let center, scale, targets, pan;
+  function draw() {
+    const level = zoom.valueAsNumber;
+    // A logarithmic scale keeps fine adjustments useful at neighbourhood level.
+    const span = level <= 30 ? 10000 * 0.35 ** (level / 30) : 3500 * (1 / 14) ** ((level - 30) / 70);
     scale = canvas.width / span;
-    center = span === 600 ? { x: p.x, z: p.z } : { x: 0, z: 0 };
-    targets = chart(canvas, scale, center, w, p, goal()[0], t, true, pilot?.route);
-    for (const el of zoom.children) el.setAttribute('aria-pressed', String(Number(el.dataset.span) === span));
+    const focus = p.drone || p;
+    const limit = 5000 - span / 2;
+    // Keep both rings in view at city scale, then follow the player.
+    const margin = span * clamp((60 - level) / 80, 0, 0.36);
+    const axis = (k) => clamp(pan?.[k] ?? focus[k] - clamp(focus[k], -margin, margin), -limit, limit);
+    center = { x: axis('x'), z: axis('z') };
+    if (pan) pan = center;
+    const destination = preview ?? goal()[0];
+    target.hidden = !destination;
+    target.textContent = destination ? coordinates(destination) : '';
+    target.title = t(preview ? 'previewRoute' : 'markedPoint');
+    target.setAttribute('aria-label', target.title + ' ' + target.textContent);
+    const guide = preview ? (auto ? pilotRoute(p, preview, pilot.quick) : null) : pilot?.route;
+    targets = chart(canvas, scale, center, w, p, destination, t, true, guide, {
+      satellite: settings.satellite,
+      preview: !!preview,
+    });
+    size.textContent = distance(span);
+    zoom.setAttribute('aria-valuetext', size.textContent);
   }
-  for (const [name, span] of [
-    ['10 km', 10000],
-    [Intl.NumberFormat(document.documentElement.lang).format(3.5) + ' km', 3500],
-    ['600 m', 600],
-  ])
-    button(name, () => draw(span), zoom).dataset.span = span;
-  element('b', t('ramps'), side);
-  const list = element('div', '', side);
+  zoom.oninput = () => {
+    saveSetting('mapZoom', zoom.valueAsNumber);
+    draw();
+  };
+  const adjust = (delta) => {
+    zoom.value = zoom.valueAsNumber + delta;
+    zoom.oninput();
+  };
+  button('+', () => adjust(5), rail, '+').setAttribute('aria-label', t('zoomIn'));
+  rail.append(zoom);
+  button('−', () => adjust(-5), rail, '-').setAttribute('aria-label', t('zoomOut'));
+  canvas.onwheel = (e) => {
+    e.preventDefault();
+    adjust(-Math.sign(e.deltaY) * 3);
+  };
+  let drag;
+  canvas.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0) return;
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, center };
+  };
+  canvas.onpointermove = (e) => {
+    if (drag?.id !== e.pointerId) return;
+    const x = e.clientX - drag.x,
+      z = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(x, z) < 5) return;
+    drag.moved = true;
+    const factor = canvas.width / (canvas.getBoundingClientRect().width * scale);
+    pan = { x: drag.center.x - x * factor, z: drag.center.z - z * factor };
+    draw();
+  };
+  canvas.onpointercancel = canvas.onlostpointercapture = (e) => {
+    if (drag?.id === e.pointerId) drag = null;
+  };
+  const list = element('select', '', side);
   list.className = 'map-ramps';
+  list.setAttribute('aria-label', t('ramps'));
+  selectKey(list, 'R');
+  const prompt = element('option', t('ramps'), list);
+  prompt.disabled = prompt.selected = true;
+  prompt.value = '';
   const sorted = [...accesses].sort((a, b) => dist(p, a) - dist(p, b));
   for (const a of sorted) {
-    const b = button('', () => pick(a), list);
-    b.dataset.access = a.ring + '-' + a.side;
-    b.setAttribute('aria-pressed', String(pin === a));
-    b.title = accessName(a, t);
-    const shield = element('strong', a.ring, b);
-    shield.style.background = ringColor[a.ring];
-    const text = element('span', t(a.side), b);
-    if (a === sorted[0]) element('small', t('nearestRamp'), text);
-    element('span', Math.round(dist(p, a)) + ' m', b);
+    const option = element('option', a.code + ' · ' + accessLabel(a, t) + ' · ' + distance(dist(p, a)), list);
+    option.value = a.code;
+    option.selected = pin === a;
   }
+  const group = element('optgroup', '', list);
+  group.label = t('regionalLinks');
+  for (const link of midpoints) {
+    const option = element(
+      'option',
+      link.code + ' · ' + t(link.place) + ' · ' + distance(dist(p, link)),
+      group,
+    );
+    option.value = link.code;
+    option.selected = pin === link;
+  }
+  list.onchange = () => pick([...sorted, ...midpoints].find((a) => a.code === list.value));
+  const rentals = element('select', '', side);
+  rentals.className = 'map-rentals';
+  rentals.setAttribute('aria-label', t('carRental'));
+  selectKey(rentals, 'B');
+  const title = element('option', t('carRental'), rentals);
+  title.selected = title.disabled = true;
+  for (const b of [...branches].sort((a, b) => dist(p, a.desk) - dist(p, b.desk))) {
+    const name = b.city
+      ? 'Central · ' + t(b.id.slice(-2).toUpperCase())
+      : t('airfield') + ' ' + b.id.toUpperCase();
+    element('option', name + ' · ' + distance(dist(p, b.desk)), rentals).value = b.id;
+  }
+  rentals.onchange = () =>
+    pick(
+      rentalTarget(
+        branches.find((b) => b.id === rentals.value),
+        w,
+        p,
+      ),
+    );
+  savedPlaces(side, element, button, t, () => p, pick);
+  mapKey(pane, help, element, t);
+  position.title = t('axes');
+  position.setAttribute('aria-label', t('coordinates'));
+  position.textContent = coordinates(p);
   const residence = home(p.lot);
   const homeTarget = w.cars.some((c) => c.driver === p.id || c.passenger === p.id)
     ? { ...garage(p), garage: true, floor: 'G' }
@@ -305,7 +828,7 @@ export function mapPanel({ element, button, w, p, t, goal, garage, pin, select, 
     [t('home'), homeTarget],
     ['Maré', { x: -128, z: -17 }],
     ['Alto', drop],
-    ['Motors', buyer],
+    [t('yard'), closestYard(p)],
     [t('dealer'), dealer],
     [t('bars'), bars],
     [t('armory'), armory],
@@ -320,15 +843,54 @@ export function mapPanel({ element, button, w, p, t, goal, garage, pin, select, 
       () => pick({ x: courier.x, z: courier.z, floor: courier.floor, vehicle: 'courierBike' }),
       poi,
     );
-  if (pin) button(t('clearPin'), () => select(null), side);
-  draw(3500);
-  canvas.onclick = (e) => {
+  const board = !hasBoard(p) && !p.boardChase && nearestBoard(w, p);
+  if (board) button(t('skate'), () => pick({ ...board, floor: 'G', place: 'skate' }), poi);
+  if (w.transit) {
+    const stop = busStops.reduce((best, s) => (dist(p, s.sign) < dist(p, best.sign) ? s : best));
+    button(t('busStop'), () => pick({ ...stop.sign, floor: 'G', place: 'busStop' }), poi, '0');
+  }
+  button(t('truckCompany'), () => pick(truckCompany), poi, 'E');
+  button(t('workshop'), () => pick(workshop), poi, 'W');
+  airfields.forEach((field, index) =>
+    button(
+      t('airfield') + ' ' + field.id.toUpperCase(),
+      () => pick(field.office),
+      poi,
+      ['V', 'H', 'J', 'N', 'Y'][index],
+    ),
+  );
+  if (pin) button(t('clearPin'), () => select(null), side, 'X');
+  draw();
+  canvas.onpointerup = (e) => {
+    if (drag?.id !== e.pointerId) return;
+    const moved = drag.moved;
+    drag = null;
+    if (moved) return;
     const rect = canvas.getBoundingClientRect();
     const u = ((e.clientX - rect.left) * canvas.width) / rect.width,
       v = ((e.clientY - rect.top) * canvas.height) / rect.height;
-    const hit = targets.find(
-      ({ x, z, cx, cz }) => (Math.abs(cx - u) < 38 && Math.abs(cz - v) < 32) || Math.hypot(x - u, z - v) < 27,
-    );
-    pick(hit?.access ?? { x: center.x + (u - 500) / scale, z: center.z + (v - 500) / scale });
+    const hit = targets
+      .map((target) => ({
+        ...target,
+        distance: Math.min(Math.hypot(target.x - u, target.z - v), Math.hypot(target.cx - u, target.cz - v)),
+      }))
+      .filter((o) => o.distance < 39)
+      .sort((a, b) => a.distance - b.distance)[0];
+    preview = hit?.access ?? {
+      x: center.x + (u - canvas.width / 2) / scale,
+      z: center.z + (v - canvas.height / 2) / scale,
+    };
+    mark.disabled = false;
+    draw();
+  };
+  let last = coordinates(p);
+  return (world, player) => {
+    w = world;
+    p = player;
+    const value = coordinates(p);
+    if (value !== last) {
+      position.textContent = last = value;
+      draw();
+    }
   };
 }

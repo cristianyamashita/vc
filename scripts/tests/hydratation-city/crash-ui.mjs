@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const browser = await chromium.launch({ channel: 'chrome' });
+try {
+  const page = await browser.newPage({ viewport: { width: 960, height: 640 }, serviceWorkers: 'block' });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  const snap = async (name) => {
+    if (process.env.HC_SHOTS) await page.screenshot({ path: process.env.HC_SHOTS + '/' + name + '.png' });
+  };
+  // Set up a closed road in the disposable test profile only.
+  await page.route('**/app.js', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      body: (await response.text()) + '\nwindow.game = () => ({w,p,cam,car:driver(w,p)});',
+    });
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem('app_lang', 'pt');
+    localStorage.setItem(
+      'vc.hydratationCity.prefs.v1',
+      JSON.stringify({ quality: 'low', shadows: false, bloom: false, sound: false }),
+    );
+  });
+  await page.goto((process.env.VC_URL || 'http://127.0.0.1:8914') + '/game/hydratation-city/');
+  await page.waitForSelector('#time:not(:empty)');
+  const scene = (crash = false) =>
+    page.evaluate(async (crash) => {
+      const { w, p, cam } = window.game();
+      const { vehicle } = await import('./core.js');
+      const c = Object.assign(vehicle('fast', 'sport', -3200, 0), {
+        driver: p.id,
+        fast: true,
+        v: crash ? 64 : 21,
+      });
+      w.cars = [c];
+      w.people = [];
+      if (crash) {
+        w.cars.push(vehicle('other', 'car', -3189, 0));
+        cam.first = true;
+      }
+    }, crash);
+  for (const key of ['s', 'ArrowDown']) {
+    await scene();
+    await page.keyboard.down('d');
+    await page.keyboard.down(key);
+    await page.waitForFunction(() => window.game().car.braking && window.game().car.v < 14);
+    assert(await page.evaluate(() => !window.game().car.brakeSlide && !window.game().car.slip));
+    await page.waitForFunction(() => window.game().car.v < -1);
+    assert(await page.evaluate(() => Math.abs(window.game().car.a) < 1.5));
+    await page
+      .locator('#speed')
+      .filter({ hasText: /·\s+R\s+·/ })
+      .waitFor();
+    await page.keyboard.up(key);
+    await page.keyboard.up('d');
+  }
+  await scene();
+  await page.keyboard.down('x');
+  await page.waitForFunction(() => window.game().car.v < -1);
+  await page.keyboard.up('x');
+  await scene();
+  await page.keyboard.down('a');
+  await page.keyboard.down('Space');
+  await page.waitForFunction(() => window.game().car.slip < -0.4 && window.game().car.brakeSlide);
+  await page.keyboard.up('Space');
+  await page.keyboard.up('a');
+  await scene(true);
+  await page.locator('#goal').filter({ hasText: 'Veículo destruído' }).waitFor();
+  await snap('roll');
+  await page.waitForFunction(() => window.game().p.hospitalUntil - window.game().w.tick < 108);
+  await snap('wreck');
+  await page.waitForSelector('#hospital:not([hidden])');
+  await page.setViewportSize({ width: 390, height: 780 });
+  await snap('care');
+  await page.reload();
+  await page.locator('#goal').filter({ hasText: 'Você acordou no hospital' }).waitFor();
+  assert.equal(await page.textContent('#cash'), '$ -1000');
+  assert.equal(await page.textContent('#speed'), '');
+  await snap('awake-mobile');
+  assert(
+    await page.evaluate(
+      () =>
+        document.querySelector('#goal').getBoundingClientRect().top >=
+        document.querySelector('#status').getBoundingClientRect().bottom,
+    ),
+  );
+  await page.setViewportSize({ width: 960, height: 640 });
+  await snap('awake');
+  await page.keyboard.down('s');
+  await page.waitForFunction(() => window.game().p.z > -13.5);
+  await page.keyboard.up('s');
+  assert.deepEqual(errors, []);
+  console.log(
+    'PASS S, down arrow, reverse, Space drift, crash from cabin view, hospital reload, debt and walking',
+  );
+} finally {
+  await browser.close();
+}

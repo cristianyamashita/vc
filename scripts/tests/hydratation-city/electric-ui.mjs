@@ -17,7 +17,7 @@ try {
     const { world, join, pose } = await import('./core.js');
     const w = world(),
       p = join(w, 'local', 'Sol');
-    Object.assign(p, pose(-325, -8.45));
+    Object.assign(p, pose(-325, -10.5));
     w.cars = w.cars.filter(
       (c) => !c.type.startsWith('tesla') && c.type !== 'cybertruck' && c.type !== 'model3',
     );
@@ -37,9 +37,10 @@ try {
   await page.goto(url);
   await page.waitForSelector('#use:not(:empty)');
   await page.click('#map');
-  assert.equal(await page.locator('.ev button').count(), 3);
+  for (const type of ['tesla', 'cybertruck', 'model3'])
+    assert.equal(await page.locator('.map-cars option[value=' + type + ']').count(), 1);
   await snap('map');
-  await page.locator('.ev button').first().click();
+  await page.selectOption('.map-cars', 'tesla');
   await page.click('#use');
   await page.waitForSelector('#pilot:visible');
   await page.keyboard.press('p');
@@ -50,7 +51,7 @@ try {
   await snap('pick');
   await mode.click();
   assert.equal(await mode.getAttribute('aria-pressed'), 'false');
-  await page.getByRole('button', { name: 'Motors', exact: true }).click();
+  await page.getByRole('button', { name: 'Ferro-velho', exact: true }).click();
   await page.waitForSelector('#pilot[aria-pressed="true"]');
   await page.waitForFunction(() => parseInt(document.getElementById('speed').textContent) > 10);
   await snap('running');

@@ -15,28 +15,170 @@ try {
   await page.addInitScript(() => localStorage.setItem('app_lang', 'pt'));
   await page.goto((process.env.VC_URL || 'http://127.0.0.1:8914') + '/game/hydratation-city/');
   await until('#fps', 'FPS');
+  // The same point straight ahead must land above the arrow for every
+  // heading. The large map keeps world east on the right.
+  const bearings = await page.evaluate(async () => {
+    const { chart } = await import('./navigation.js');
+    const canvas = document.querySelector('#radar canvas').cloneNode();
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const color = (dx, dy) =>
+      [...ctx.getImageData(canvas.width / 2 + dx, canvas.height / 2 + dy, 1, 1).data].slice(0, 3);
+    const w = { cars: [], players: {} };
+    const p = { x: -300, z: 0, lot: 0 };
+    function sample(a, large) {
+      p.a = a;
+      const dest = { x: p.x + 80 * Math.cos(a), z: p.z + 80 * Math.sin(a) };
+      chart(canvas, 1, p, w, p, dest, (s) => s, large, [dest], { satellite: a === Math.PI / 4 });
+      if (large) return [color(10, 0), color(80, 0)];
+      // Facing east puts north on the left, facing south puts it below.
+      const north = color(
+        canvas.width / 2 - 32 - Math.round(15 * Math.cos(a)),
+        32 - canvas.height / 2 + Math.round(15 * Math.sin(a)),
+      );
+      return [color(0, -10), color(0, -80), north];
+    }
+    return [
+      ...[0, Math.PI / 4, Math.PI / 2, Math.PI, -Math.PI / 2].map((a) => sample(a, false)),
+      sample(0, true),
+    ];
+  });
+  for (const [arrow, destination, north] of bearings) {
+    assert.deepEqual(arrow, [255, 255, 255]);
+    assert.deepEqual(destination, [255, 208, 106]);
+    if (north) assert.deepEqual(north, [255, 98, 88]);
+  }
   await page.keyboard.press('m');
-  const btns = page.locator('[data-access]');
-  await btns.first().waitFor();
-  assert.equal(await btns.count(), 4);
-  assert.equal(await btns.first().getAttribute('data-access'), 'I-west');
+  const ramps = page.locator('select.map-ramps');
+  await ramps.waitFor();
+  const options = ramps.locator(':scope > option:not(:disabled)');
+  assert.equal(await options.count(), 10);
+  assert.equal(await ramps.locator('optgroup option').count(), 4);
+  const labels = await options.allTextContents();
+  assert.equal(new Set(labels.map((label) => label.split(' · ')[0])).size, 10);
+  assert.match(labels[0], /^I-2 · Mirante/);
+  const position = await page.locator('#map-position').textContent();
+  assert.match(position, /^-?\d+ \/ -?\d+ m$/);
+  assert(position.match(/-?\d+/g).every((n) => Number(n) % 3 === 0));
+  const mark = page.locator('#map-mark');
+  const target = page.locator('#map-target');
+  const layer = page.locator('#map-layer');
+  assert(await target.isHidden());
+  assert(await mark.isDisabled());
+  assert.equal(await layer.getAttribute('aria-pressed'), 'false');
+  await layer.click();
+  await page.getByRole('slider').fill('39');
+  await snap('satellite');
+  await page.click('#map-help');
+  await until('#map-legend', 'Expressas regionais');
+  await snap('legend');
+  await page.keyboard.press('?');
+  assert(await page.locator('#map-legend').isHidden());
+  await page.getByText('Registrar local atual', { exact: false }).click();
+  await page.fill('.map-editor input', 'Casa <1>');
+  await page.locator('.map-editor input').press('Enter');
+  await until('.map-options small', 'Local salvo');
+  const [place] = await page.evaluate(() => JSON.parse(localStorage.getItem('vc.hydratationCity.places.v1')));
+  const [x, z] = position.match(/-?\d+/g).map(Number);
+  assert(Math.abs(place.x - x) <= 1.5 && Math.abs(place.z - z) <= 1.5);
+  assert.equal(place.savedName, 'Casa <1>');
+  assert(Number.isFinite(place.y));
+  await page.getByText('Registrar local atual', { exact: false }).click();
+  await page.fill('.map-editor input', 'Casa <1>');
+  await page.locator('.map-editor input').press('Enter');
+  await until('.map-options small', 'Escolha outro nome');
+  assert.equal(await page.locator('.map-saved option').count(), 2);
+  await page.reload();
+  await until('#fps', 'FPS');
+  await page.keyboard.press('m');
+  assert.equal(await layer.getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.getByRole('slider').inputValue(), '39');
+  await layer.click();
+  assert.equal(await page.locator('.map-saved option').nth(1).textContent(), 'Casa <1> · ' + position);
+  await page.click('#close');
+  await page.keyboard.down('w');
+  await page.waitForTimeout(1100);
+  await page.keyboard.up('w');
+  await page.click('#map');
+  await page.selectOption('.map-saved', '0');
+  await until('#goal', 'Casa <1>');
+  await page.click('#map');
+  const slider = page.getByRole('slider');
+  assert.equal(await slider.count(), 1);
+  const rail = await slider.boundingBox();
+  assert(rail.height > rail.width);
+  assert.equal(await page.locator('[data-span]').count(), 0);
+  assert.equal(await page.locator('.map-cars option').count(), 10);
+  for (const type of ['boxTruck', 'flatbed'])
+    assert.equal(await page.locator('.map-cars option[value="' + type + '"]').count(), 1);
+
   await snap('map');
-  await btns.first().click();
+  await ramps.selectOption('I-3');
   await until('#goal', 'Via Expressa I · Oeste');
   await snap('guidance');
   await page.click('#radar');
-  await page.click('[data-span="10000"]');
+  await slider.press('Home');
+  assert.equal(await page.locator('.map-pane output').textContent(), '10 km');
   await snap('full');
   const canvas = page.locator('.map-layout canvas');
   const rect = await canvas.boundingBox();
+  await ramps.selectOption('NE');
+  await until('#goal', 'Nordeste');
+  await page.click('#map');
+  assert.equal(await slider.inputValue(), '0');
+  await snap('regional');
+  await page.click('#map-help');
+  await page.click('#map-help');
+  assert.equal(await page.locator('.map-pane output').textContent(), '10 km');
   const east = accesses.find((a) => a.ring === 'II' && a.side === 'east');
   await canvas.click({ position: { x: rect.width * (0.5 + east.x / 10000), y: rect.height * 0.436 } });
+  assert(await mark.isEnabled());
+  assert.equal(await ramps.inputValue(), 'NE');
+  await mark.click();
   await until('#goal', 'Via Expressa II · Leste');
   await page.click('#map');
-  await page.click('[data-span="600"]');
+  await slider.press('End');
+  assert.equal(await page.locator('.map-pane output').textContent(), '250 m');
+  const original = await target.textContent();
+  assert(original.length);
+  await canvas.click({ position: { x: 88, y: 120 } });
+  assert.notEqual(await target.textContent(), original);
+  await page.keyboard.press('Escape');
+  await page.click('#map');
+  assert.equal(await target.textContent(), original);
+  assert.equal(await slider.inputValue(), '100');
   await snap('local');
+  await page.mouse.move(rect.x + 120, rect.y + 140);
+  await page.mouse.down();
+  await page.mouse.move(rect.x + 160, rect.y + 190, { steps: 5 });
+  await page.mouse.up();
+  assert(await page.locator('dialog').isVisible());
+  assert(await mark.isDisabled());
+  assert.equal(await target.textContent(), original);
   await canvas.click({ position: { x: 55, y: 75 } });
+  assert(await mark.isEnabled());
+  const marked = await target.textContent();
+  const [px, pz] = (await page.locator('#map-position').textContent()).match(/-?\d+/g).map(Number);
+  const [mx, mz] = marked.match(/-?\d+/g).map(Number);
+  assert(Math.abs(mx - px - ((55 - 40 - rect.width / 2) * 250) / rect.width) < 4);
+  assert(Math.abs(mz - pz - ((75 - 50 - rect.height / 2) * 250) / rect.height) < 4);
+  await snap('preview');
+  await mark.click();
   await until('#goal', 'Mapa');
+  for (const a of accesses.filter((a) => a.z)) {
+    await page.click('#map');
+    if ((await slider.inputValue()) === '100') {
+      assert.equal(await target.textContent(), marked);
+      await slider.fill('30');
+    }
+    const x = rect.width * (0.5 + a.x / 3500),
+      y = rect.height * (0.5 + a.z / 3500);
+    await canvas.click({ position: { x, y } });
+    await mark.click();
+    await until('#goal', 'Via Expressa ' + a.ring + ' ·');
+    await page.click('#map');
+    assert.equal(await ramps.inputValue(), a.code);
+    await page.click('#close');
+  }
   for (const [lang, width, height] of [
     ['ja', 780, 380],
     ['en', 380, 780],
@@ -46,7 +188,7 @@ try {
     await page.click('#radar');
     await snap('mobile-' + lang);
     assert(await page.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
-    await btns.last().click();
+    await ramps.selectOption('II-6');
     await until('#goal', lang === 'en' ? 'Expressway II' : '高速道路 II');
   }
   // Seed a separate disposable browser profile at a ramp, with a delivery in progress.
@@ -85,7 +227,7 @@ try {
   const goal = (txt) => trip.locator('#goal').filter({ hasText: txt }).waitFor({ timeout: 15000 });
   await goal('Entrega de comida');
   await trip.click('#map');
-  await trip.click('[data-access="I-west"]');
+  await trip.selectOption('.map-ramps', 'I-3');
   await goal('Via Expressa I');
   await trip.keyboard.down('w');
   await goal('Entrega de comida');

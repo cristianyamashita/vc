@@ -76,6 +76,8 @@ try {
   }
   await page.click('#fly');
   await drone.waitFor();
+  await page.keyboard.press('2');
+  await page.waitForSelector('#cruise[aria-pressed=true]');
   await join();
   await stop();
   await solo();
@@ -86,10 +88,15 @@ try {
   await start();
   await join();
   // Persist a valid room token at reload, then lose the entire origin.
+  await page.click('#fly');
+  await page.waitForSelector('#precision[aria-pressed=true]');
+  await page.keyboard.press('2');
+  await page.waitForSelector('#cruise[aria-pressed=true]');
   await page.context().setOffline(true);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#time:not(:empty)');
   await solo();
+  await page.waitForSelector('#cruise[aria-pressed=true]');
   await page.click('#lan');
   await page.waitForSelector('#modal', { state: 'hidden' });
   await page.click('#use');
