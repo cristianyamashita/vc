@@ -870,7 +870,7 @@ function form(b, profile, color, n = 14) {
     );
   }
 }
-function head(parent, id, skin, hair, cropped) {
+function head(parent, id, skin, hair, cropped, asleep) {
   const b = new Batch(),
     cut = id % 7;
   form(
@@ -890,8 +890,11 @@ function head(parent, id, skin, hair, cropped) {
   const eyes = 0x211d25;
   for (const s of [-1, 1]) {
     b.ball(-0.004, -0.014, 0.105 * s, 0.024, 0.036, 0.018, skin);
-    b.ball(0.108, 0.005, 0.045 * s, 0.009, 0.011, 0.007, eyes);
-    b.ball(0.115, 0.008, 0.046 * s, 0.002, 0.002, 0.002, cream, glow);
+    if (asleep) b.bar([0.116, 0.004, 0.032 * s], [0.104, 0.004, 0.06 * s], 0.003, eyes);
+    else {
+      b.ball(0.108, 0.005, 0.045 * s, 0.009, 0.011, 0.007, eyes);
+      b.ball(0.115, 0.008, 0.046 * s, 0.002, 0.002, 0.002, cream, glow);
+    }
     b.bar([0.113, 0.031, 0.023 * s], [0.098, 0.033, 0.068 * s], 0.0045, hair);
     if (cut === 3 || id % 8 === 1) {
       b.ball(0.114, 0.007, s * 0.05, 0.009, 0.032, 0.04, 0x27252a, chrome);
@@ -1156,7 +1159,11 @@ function skateLeg({ hip, knee, ankle }, x, y, z, yaw) {
 
 function barServing(elbow, item) {
   const b = new Batch();
-  if (item === 'fries') {
+  if (item === 'apple') {
+    b.ball(0, 0.043, 0, 0.064, 0.063, 0.064, 0xc83b25);
+    b.bar([0, 0.089, 0], [0.012, 0.13, 0], 0.006, 0x694124);
+    b.ball(-0.014, 0.114, 0, 0.031, 0.009, 0.017, 0x73983a);
+  } else if (item === 'fries') {
     b.box(0, 0, 0, 0.12, 0.1, 0.065, 0xd63828);
     b.box(0, 0.036, 0, 0.122, 0.012, 0.067, 0xfff5d8);
     for (let i = -3; i <= 3; i++) {
@@ -1179,7 +1186,7 @@ function barServing(elbow, item) {
   return b.build(elbow, 0, -0.325, 0.052);
 }
 
-export function person(parent, index, shirtColor, gear, packed = false, officer = false) {
+export function person(parent, index, shirtColor, gear, packed = false, officer = false, homePose = '') {
   const outfit = shirtColor ? [shirtColor, 0x334761, 0x394b54, 0x333439] : null,
     id = outfit ? 13 : index;
   const root = new T.Group();
@@ -1225,7 +1232,7 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
       b.box(-0.137, 0.35, 0, 0.018, 0.088, 0.31, 0xd4dfeb);
       b.box(0, 0.034, 0, 0.296, 0.062, 0.405, ink);
       b.box(0.146, 0.034, 0, 0.016, 0.046, 0.065, brass);
-    } else daypack(b);
+    } else if (!homePose) daypack(b);
   } else {
     b.cylinder(0.019, 0.561, 0, 0.103, 0.064, coat, 0, 1.04, 15);
     b.tube(
@@ -1285,7 +1292,7 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     deck.position.set(-0.403, 0.24, 0);
     deck.rotation.z = -PI / 2;
   }
-  const face = head(torso, id, skin, hair, !!outfit);
+  const face = head(torso, id, skin, hair, !!outfit, homePose === 'sleep');
   if (officer) {
     const cap = new Batch();
     cap.cylinder(0, 0.116, 0, 0.139, 0.104, coat);
@@ -1451,6 +1458,7 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
       ankle.rotation.z = -hip.rotation.z - knee.rotation.z - 0.28 * Math.sin(2 * PI * swing);
       const arm = walking ? Math.cos(phase * tau - 0.25) * s : 0.052 * Math.cos(time);
       shoulder.rotation.z = -0.14 - arm * (bag ? 0.13 : 0.33);
+      elbow.rotation.x = 0;
       elbow.rotation.z = bag ? 0.11 : 0.25 + 0.12 * arm;
       if (bag) bag.rotation.z = -shoulder.rotation.z - elbow.rotation.z + 0.09 * arm;
       if (open && s === 1) {
@@ -1534,6 +1542,24 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     }
     travel += Math.min(Math.abs(v || 0), 3.25) * dt;
     animate(detail ? t : 0, rain > 0.1 ? 1 : 2, travel, Math.abs(v) > 0.1);
+    const rest = homePose === 'sit' || homePose === 'sleep';
+    contactShadow.visible = !rest;
+    if (rest) {
+      const asleep = homePose === 'sleep';
+      const pelvis = ((asleep ? 1.19 : 0.76) - 0.032) / scale;
+      torso.position.set(0, pelvis + 0.005 * Math.sin(t * 2), 0);
+      torso.rotation.set(0, 0, asleep ? PI / 2 : 0.085);
+      face.rotation.set(0, asleep ? 0.4 : Math.sin(t) * 0.08, -0.05);
+      for (const { s, hip, knee, ankle, shoulder, elbow } of limbs) {
+        hip.position.set(0, pelvis, s * 0.09);
+        hip.rotation.set(-s * 0.06, 0, asleep ? 1.64 : 1.24);
+        knee.rotation.z = asleep ? -0.19 : -1.26;
+        ankle.rotation.z = asleep ? -0.31 : 0.02;
+        shoulder.rotation.set(-s * 0.12, 0, asleep ? -0.11 : 0.16);
+        elbow.rotation.z = asleep ? 0.24 : 1.12;
+      }
+      return;
+    }
     if (item && !down && !v && !surrender) {
       if (parasol) parasol.visible = false;
       const { shoulder, elbow } = limbs.find((l) => l.s === -1);
@@ -1545,6 +1571,13 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
       torso.rotation.y = beat * 0.23;
       shoulder.rotation.z = 0.42 + beat * 0.16;
       elbow.rotation.z = 1.4 + beat * 0.35;
+      if (item === 'apple') {
+        const bite = (1 + beat) / 2;
+        shoulder.rotation.z = 0.66 + 0.58 * bite;
+        elbow.rotation.x = -0.44 * bite;
+        elbow.rotation.z = 1.68 + 0.88 * bite;
+        face.rotation.z -= 0.2 * bite;
+      }
       held.rotation.z = -elbow.rotation.z - shoulder.rotation.z;
     }
     // Pose about the pelvis rather than rotating the entire upright mesh

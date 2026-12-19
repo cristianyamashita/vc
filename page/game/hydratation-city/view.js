@@ -1,3 +1,5 @@
+import { stairCamera, visitCameraBlocked, visit } from './addresses.js';
+import { visitView } from './visit-view.js';
 import { trackRoll, trackOffset, onOvalGround, displayCars, grandstand, shops } from './speedway.js';
 import { buildSpeedway, addTuning } from './speedway-view.js';
 import { weaponView } from './weapon-view.js';
@@ -600,6 +602,7 @@ export function createView(canvasEl, settings) {
   }
   flush();
 
+  const drawVisit = visitView(scene, label);
   const furniture = group(scene);
   const floorboards = furnish({ add, canvas, cylinder, sphere });
   flush(furniture);
@@ -975,7 +978,9 @@ export function createView(canvasEl, settings) {
       const target = policeStation.x + (i ? 1 : -1) * (open ? 1.57 : 0.55);
       door.position.x = mix(door.position.x, target, 1 - Math.exp(-delta * 10));
     });
-    const { scale: res, ratio, ultra, shadowSize, far } = quality(settings, cam.fps, delta);
+    const { scale: res, ratio, ultra, shadowSize, far: worldFar } = quality(settings, cam.fps, delta);
+    const room = !p.drone && visit(p.floor);
+    const far = room ? 36 : worldFar;
     // Preserve depth precision between the road and underlying bridge slab
     // when the drone climbs far above the street.
     const external = p.drone && cam.flight && !cam.flight.first;
@@ -1037,7 +1042,8 @@ export function createView(canvasEl, settings) {
     for (const stop of stations.children)
       stop.visible = dist(stop.userData.stop, q) < (ultra ? 390 : 230) * res;
     debris.update(w);
-    const house = houseAt(q.x, q.z, 4.4, 16);
+    drawVisit(room);
+    const house = !room && houseAt(q.x, q.z, 4.4, 16);
     furniture.visible = !!house;
     if (house) furniture.position.set(house.x, house.y, house.z);
     const indoors = !c && !p.drone && isIndoors(p);
@@ -1236,11 +1242,12 @@ export function createView(canvasEl, settings) {
       );
     }
     for (let other of Object.values(w.players))
-      if (other.online && !occupiedCar(w, other) && !aboard(w, other)) {
+      if (other.online && (!room || visit(other.floor)?.a === room.a) && !occupiedCar(w, other) && !aboard(w, other)) {
         const gear = other.fall ? '' : equipment(w, other);
-        const packed = gear !== 'skate' && hasBoard(other);
-        let g = actor(other, 'p' + other.id + other.owned.includes('outfit') + gear + packed, () =>
-          person(scene, other.lot + 1, clothing(other), gear, packed),
+        const homePose = other.rest?.kind || (other.packOff ? 'unpacked' : '');
+        const packed = !homePose && gear !== 'skate' && hasBoard(other);
+        let g = actor(other, 'p' + other.id + other.owned.includes('outfit') + gear + packed + homePose, () =>
+          person(scene, other.lot + 1, clothing(other), gear, packed, false, homePose),
         );
         if (g && other !== p && !g.userData.tag) {
           let map = canvas(512, 96, (c) => {
@@ -1271,7 +1278,8 @@ export function createView(canvasEl, settings) {
         scene.remove(o);
         actors.delete(k);
       }
-    if (playerActor) playerActor.visible = !gun && (!!p.drone || !cam.first || !!p.fall || exiting);
+    if (playerActor)
+      playerActor.visible = !gun && (!!p.drone || !!p.rest || !cam.first || !!p.fall || exiting);
     doors.forEach((o, i) => (o.position.x = -128 + (i ? 1 : -1) * (w.doors ? 2.96 : 1)));
     localizeSigns();
     homes.update(day, w.houseDoors, delta);
@@ -1296,6 +1304,17 @@ export function createView(canvasEl, settings) {
     if (p.drone && cam.flight) {
       aircraft ??= quadcopter(scene);
       aircraft.update(q, t, cam.flight, camera);
+    } else if (p.rest) {
+      // Frame the occupied cushion or mattress from the clear side of the room.
+      const asleep = p.rest.kind === 'sleep';
+      const side = q.x < house.x ? 1 : -1;
+      const narrow = camera.aspect < 0.8;
+      camera.position.set(
+        q.x + (asleep ? side * (narrow ? 1.52 : 2.05) : -2.14),
+        q.y + (asleep ? 2.67 : 1.73),
+        q.z + (asleep ? (narrow ? 2.85 : 1.32) : 1.47),
+      );
+      camera.lookAt(q.x, q.y + (asleep ? 1.15 : 0.92), q.z);
     } else if (gun) {
       camera.position.set(q.x, q.y + sightHeight, q.z);
       camera.lookAt(q.x + cos(q.a), q.y + sightHeight + Math.tan(cam.pitch), q.z + sin(q.a));
@@ -1346,12 +1365,17 @@ export function createView(canvasEl, settings) {
         y = q.y + 3.4;
         pitch = -0.24;
       }
+      const followStair = room && stairCamera(room, q, dir);
       if (indoors) {
         if (!first) {
           y = q.y + 2.14;
           pitch -= 0.074;
         }
-        if (p.floor === 'HS') pitch -= sin(dir) * 0.37;
+        if (p.floor === 'HS') pitch += cos(dir) * 0.37;
+        if (followStair) {
+          if (first) pitch += Math.atan(followStair(-1)) * 0.72;
+          else back = Math.min(back, 2.15);
+        }
       }
       if (c?.sinking) {
         y = Math.max(c.sinking.y + 2.25, q.y + 3.19);
@@ -1381,6 +1405,7 @@ export function createView(canvasEl, settings) {
           let x = q.x - r * cos(dir),
             z = q.z - r * sin(dir);
           if (
+            room ? visitCameraBlocked(room, x, y + (followStair ? followStair(r) : 0), z) :
             (Math.abs(x - bars.x) < 46 &&
               z > 22 &&
               z < 48 &&
@@ -1413,6 +1438,11 @@ export function createView(canvasEl, settings) {
           }
         }
       if (indoors && back < 1.1 && !first) y = q.y + 1.69 + (0.45 * back) / 1.1;
+      if (followStair && !first) {
+        const offset = followStair(back);
+        y += offset;
+        pitch = cam.pitch + Math.atan2(-0.62 - offset, Math.max(1.4, back));
+      }
       if (back < (indoors ? 0.92 : 0.45) && playerActor && !p.drone) playerActor.visible = false;
       const focus = c?.ramp ? 4.6 : 0;
       camera.position.set(
@@ -1448,7 +1478,7 @@ export function createView(canvasEl, settings) {
     dome.position.copy(camera.position);
     illuminate(w, q, c, day);
     reflections.update(q, settings, res, t, w);
-    precipitation(camera, w, t, settings, res, ultra, !!seat, day, c?.floor);
+    precipitation(camera, w, t, settings, res, ultra, !!seat || !!room, day, c?.floor);
     reflect(camera, m, settings.reflections, res, ultra, w.cars);
     seat?.reflect?.(gpu, scene, t, settings.reflections, res);
     drawWeapons(w, p, cam, camera, gun);

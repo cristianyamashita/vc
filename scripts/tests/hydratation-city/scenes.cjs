@@ -52,8 +52,8 @@ window.show=(name)=>{
    doubleBed:[-3.32,4.68,-1.92,-0.15], bathroomDoor:[4.7,1.86,-1.44,-0.1],
    frontDoor:[4,12,-Math.PI/2,-0.1],entranceHall:[4,5.4,-2.54,-0.12],
    lounge:[-1.75,5.78,-2.55,-0.19], kitchen:[-1.76,-0.63,-2.32,-0.17],
-   bathroom:[4.9,-2.8,-1.2,-0.2], stairs:[0,5.5,-Math.PI/2,0.23],
-   landing:[0,-4.98,Math.PI/2,-0.16], bedroomOne:[-2.95,-1.74,1.85,-0.13], bedroomTwo:[3,-1.58,1.35,-0.17],
+   bathroom:[4.9,-2.8,-1.2,-0.2], stairs:[-5.64,-5.45,-0.09,0.23],
+   landing:[5.3,-4.9,2.89,-0.21], bedroomOne:[-2.95,-1.74,1.85,-0.13], bedroomTwo:[3,-1.58,1.35,-0.17],
  };
  if (roomViews[name]){
     const [x,z,a,pitch]=roomViews[name], h=home(0), upstairs=['landing','bedroomOne','bedroomTwo','balcony','balconyDoor','doubleBed'].includes(name);

@@ -102,10 +102,10 @@ export function localLights(scene) {
   // Reuse the street light slots inside, including in daylight under a roof.
   const homeLights = [
     [-4.85, 2.43, 2.46],
-    [-4.7, 2.18, -3.47],
+    [-4.7, 2.46, -2.64],
     [5.6, 2.6, -4],
     [3.55, 2.6, 2.6],
-    [0, 5.93, -4.9],
+    [0, 5.93, -3.46],
     [-4, 6, 1.58],
     [4, 6, 1.58],
   ];

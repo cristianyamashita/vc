@@ -73,7 +73,9 @@ Selecione um aeródromo no mapa e siga o GPS até o escritório junto ao pátio.
 | 4 · Lima | 5 · Central | 6 · Mira |
 | 7 · Delta | 8 · Laguna | 9 · Nova |
 
-Os 42 lotes de jogadores ficam no noroeste de Nova, perto do acesso I-2. Os outros imóveis residenciais compõem o cenário. Porto, Nori, Delta e Nova têm casas menores, trailers, blocos de apartamentos e ruas internas irregulares. Lima e Mira têm casas de dois ou três andares. Em Sora e Laguna, as casas têm jardins maiores e algumas têm piscina. O comércio e os edifícios altos ficam em Central. Nas duas margens do rio há praças e calçadões ao longo de Sora, Central e Laguna.
+Os 42 lotes de jogadores ficam no noroeste de Nova, perto do acesso I-2. Porto, Nori, Delta e Nova têm casas menores, trailers, blocos de apartamentos e ruas internas irregulares. Lima e Mira têm casas de dois ou três andares. Em Sora e Laguna, as casas têm jardins maiores e algumas têm piscina. O comércio e os edifícios altos ficam em Central. Nas duas margens do rio há praças e calçadões ao longo de Sora, Central e Laguna.
+
+Nos demais imóveis, aproxime-se a pé da porta e pressione **F** quando aparecer **Entrar**. Cada vitrine dá acesso à loja da placa. Em becos estreitos, vire-se para a loja desejada. Nos fundos, caminhe pela escada da esquerda para a direita para subir e no sentido inverso para descer. Para sair, use **F** na porta da frente do térreo. Os balcões de serviço externos continuam funcionando.
 
 Dirija pela esquerda. Há três faixas por sentido na avenida que atravessa a cidade de leste a oeste, no retângulo de avenidas a 1.200 m do centro e nas duas avenidas norte–sul a 600 m do centro. O GPS mostra o nome do bairro atual.
 
@@ -81,7 +83,9 @@ Dirija pela esquerda. Há três faixas por sentido na avenida que atravessa a ci
 
 Em **Mapa → Minha casa**, o destino a pé é a entrada da casa. De veículo, o destino continua sendo a garagem. As portas começam fechadas. Aproxime-se e pressione **F** para abrir ou fechar. No celular, toque na ação indicada. Atravesse a pé e deixe a passagem livre para fechar a porta.
 
-Ao entrar, vire à esquerda para a sala e a cozinha. O banheiro fica nos fundos, à direita. A escada central dá acesso ao corredor dos dois quartos. Cada quarto tem uma porta de vidro de correr para a varanda da frente. Você pode atravessar a varanda e entrar no outro quarto. A câmera em primeira pessoa pode ser ativada com **C**. Visitar uma casa não transfere a propriedade nem dá acesso aos carros guardados por outro jogador.
+Na sua casa, abra a mochila com **I** e escolha **Tirar mochila**, ou use **F** junto ao aparador à direita da entrada. Para colocá-la de volta, use o mesmo comando ou saia da casa. Use **F** perto do sofá para sentar, na cozinha para comer uma maçã e recuperar a vida, ou perto de uma das camas para dormir. Pressione **F** de novo para levantar ou acordar.
+
+Ao entrar, vire à esquerda para a sala e a cozinha. O banheiro fica nos fundos, à direita. A escada fica junto à parede dos fundos. Passe por trás da ilha da cozinha e vire à direita para subir ao corredor dos dois quartos. Cada quarto tem uma porta de vidro de correr para a varanda da frente. Você pode atravessar a varanda e entrar no outro quarto. A câmera em primeira pessoa pode ser ativada com **C**. Visitar uma casa não transfere a propriedade nem dá acesso aos carros guardados por outro jogador.
 
 ### Recarregar a sala
 
@@ -288,9 +292,9 @@ As formas de pessoas e veículos usam a base procedural do Mercer Street. A din�
 
 O progresso solo fica no IndexedDB HydratationCityDB e as preferências em vc.hydratationCity.prefs.v1. O utilitário de backup inclui ambos. Cada origem, inclusive cada porta, tem dados próprios. A chave do multiplayer fica em HydratationCityIdentityDB e tem exportação criptografada separada em Salas. Importar troca a chave atual. Guarde antes uma cópia e a senha.
 
-O mundo mede 10 × 10 km. A malha central ocupa 3,2 × 3,2 km. O detalhe concentra-se na avenida inicial, no restaurante e na orla. Há 1.288 volumes de edifícios e casas. Uma amostragem de 10 m encontrou cerca de 96,6 km² de solo sem bloqueio estático para pedestres, incluindo grandes áreas rurais esparsas. A medição exclui a água fora das pontes e testa colisões com raio de 32 cm. Ela não garante conectividade nem mede a área de interiores.
+O mundo mede 10 × 10 km. A malha central ocupa 3,2 × 3,2 km. O detalhe concentra-se na avenida inicial, no restaurante e na orla. Há 2.548 edifícios e casas na malha urbana. Uma amostragem de 10 m encontrou cerca de 96,6 km² de solo sem bloqueio estático para pedestres, incluindo grandes áreas rurais esparsas. A medição exclui a água fora das pontes e testa colisões com raio de 32 cm. Ela não garante conectividade nem mede a área de interiores.
 
-A simulação de trânsito, as missões secundárias, os imóveis, o sistema de procurado e o interior dos veículos são iniciais. Algumas peças de mobiliário são visuais. Só o restaurante possui o interior interativo do percurso. O streaming por célula cobre parte dos objetos, enquanto a geometria principal é carregada na abertura.
+A simulação de trânsito, as missões secundárias, os imóveis, o sistema de procurado e o interior dos veículos são iniciais. Algumas peças de mobiliário são visuais. Os interiores de visita são carregados ao entrar. As ações de comer, sentar e dormir ficam na casa do jogador. O streaming por célula cobre parte dos objetos, enquanto a geometria principal é carregada na abertura.
 
 ## Verificação
 
@@ -301,6 +305,7 @@ node scripts/tests/hydratation-city/drone.mjs
 node scripts/tests/hydratation-city/drone-ui.mjs
 node scripts/tests/hydratation-city/districts.mjs
 node scripts/tests/hydratation-city/houses.mjs
+node scripts/tests/hydratation-city/building-visits.mjs
 node scripts/tests/hydratation-city/city-life-ui.mjs
 node scripts/tests/hydratation-city/standalone.mjs
 node scripts/tests/hydratation-city/core.mjs

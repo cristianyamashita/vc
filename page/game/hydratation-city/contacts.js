@@ -1,3 +1,4 @@
+import { visitStep, visit } from './addresses.js';
 import { visitProps } from './roadside.js';
 import { isHeavy, resistance } from './drivetrain.js';
 import { houseStep } from './house-plan.js';
@@ -140,6 +141,16 @@ export function contact(c, people) {
 }
 
 export function clearStep(w, p, x, z, people) {
+  const room = visit(p.floor);
+  if (room) {
+    const step = visitStep(room, p, x, z, radius);
+    if (!step) return;
+    for (const q of people) {
+      if (q === p || Math.abs(q.y - step.y) > 1.55 || visit(q.floor)?.a !== room.a) continue;
+      if (occupied(q, (u, v) => Math.hypot(x - u, z - v) < 2 * radius)) return;
+    }
+    return step;
+  }
   const house = w.houseInteriors && houseAt(x, z, radius, p.floor === 'H1' ? 2 : radius);
   const f = house ? houseStep(house, p, x, z, radius, w.houseDoors?.[house.lot]) : floor(p, x, z, false);
   if (

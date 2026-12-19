@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
-  const page = await browser.newPage({ viewport: { width: 960, height: 640 } });
+  const page = await browser.newPage({ viewport: { width: 960, height: 640 }, hasTouch: true });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const base = (process.env.VC_URL || 'http://127.0.0.1:8914') + '/game/hydratation-city/';
@@ -20,7 +20,18 @@ try {
         const h = home(scene === 'porch' ? 0 : 7);
         Object.assign(p, pose(h.x + 4, h.z + 9, -Math.PI / 2));
         if (scene === 'steps')
-          Object.assign(p, pose(h.x, h.z + 5.4, -Math.PI / 2), { floor: 'H0', y: height(h.x, h.z) + 0.16 });
+          Object.assign(p, pose(h.x - 4.96, h.z - 5.68, 0), { floor: 'H0', y: height(h.x, h.z) + 0.16 });
+      } else if (['sofa', 'kitchen', 'bed'].includes(scene)) {
+        const h = home(0);
+        const [x, z, a] = {
+          sofa: [-1.1, 2.46, Math.PI],
+          kitchen: [-2.5, -1.98, Math.PI],
+          bed: [-3.03, -0.15, Math.PI],
+        }[scene];
+        Object.assign(p, pose(h.x + x, h.z + z, a), {
+          floor: scene === 'bed' ? 'H1' : 'H0',
+          y: height(h.x, h.z) + (scene === 'bed' ? 3.72 : 0.16),
+        });
       } else if (scene === 'bedroom') {
         const h = home(0);
         Object.assign(p, pose(h.x - 4, h.z + 4.4, Math.PI / 2), { floor: 'H1', y: height(h.x, h.z) + 3.72 });
@@ -53,6 +64,47 @@ try {
     }, scene);
     await page.goto(base);
   }
+  const prompt = (hasText) => page.locator('#use').filter({ hasText }).waitFor();
+  const capture = async (name) => {
+    if (process.env.HC_SHOTS) await page.screenshot({ path: process.env.HC_SHOTS + '/' + name + '.png' });
+  };
+  await load('sofa');
+  await prompt('Sentar');
+  await capture('with-pack');
+  await page.keyboard.press('i');
+  await page.locator('#bag-options').getByText('Tirar mochila').waitFor();
+  await page.keyboard.press('5');
+  await page.locator('#bag-options').getByText('Colocar mochila').waitFor();
+  await page.keyboard.press('i');
+  await capture('without-pack');
+  await page.keyboard.press('f');
+  await prompt('Levantar');
+  await capture('sitting');
+  await page.reload();
+  await prompt('Levantar');
+  await page.tap('#use');
+  await prompt('Sentar');
+  await load('kitchen');
+  await prompt('Comer');
+  await page.keyboard.press('f');
+  await page.locator('#notice').filter({ hasText: 'maçã' }).waitFor();
+  await capture('eating');
+  await load('bed');
+  await prompt('Dormir');
+  await page.keyboard.press('c');
+  await page.keyboard.press('f');
+  await prompt('Acordar');
+  await capture('sleeping');
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.selectOption('#lang-switcher', 'ja');
+  await prompt('起きる');
+  await page.tap('#theme-switcher');
+  await capture('sleep-mobile');
+  await page.tap('#use');
+  await page.selectOption('#lang-switcher', 'en');
+  await prompt('Sleep');
+  await page.setViewportSize({ width: 960, height: 640 });
+  console.log('PASS backpack, sofa, kitchen, bed, reload and localized touch controls');
   await load();
   await page.locator('#use').filter({ hasText: 'Concessionária' }).click();
   const slots = page.locator('.dealer-option');

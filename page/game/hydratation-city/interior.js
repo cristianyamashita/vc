@@ -6,6 +6,10 @@ import {
   lowerFurniture as downstairs,
   upperFurniture as upstairs,
   stair,
+  tread,
+  stepX,
+  stairSide,
+  stairGuard,
 } from './house-plan.js';
 import { random, PI } from './world.js';
 
@@ -125,29 +129,54 @@ export function furnish({ add, canvas, cylinder, sphere }) {
   }
   ground(floor, 0, 0.004, 0, 16.6, 0.01, 13.6);
   // Oak treads, dark nosings and a continuous brass handrail.
-  const run = (stair.foot - stair.top) / stair.steps,
-    rise = (high - low) / stair.steps;
+  const run = stair.top - stair.foot,
+    rise = high - low;
+  const slope = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), Math.atan2(rise, run));
   for (let i = 0; i < stair.steps; i++) {
-    const z = stair.foot - (i + 0.5) * run;
-    ground(oak, 0, (i + 1) * rise, z, 2.19, 0.022, run);
-    ground(walnut, 0, (i + 1) * rise - 0.014, z + run / 2, 2.19, 0.053, 0.033);
+    const x = stepX(i),
+      y = ((i + 1) * rise) / stair.steps;
+    ground(oak, x, y, stair.z, tread, 0.022, stair.half * 2);
+    ground(walnut, x - tread / 2, y - 0.014, stair.z, 0.033, 0.053, stair.half * 2);
+    ground(ink, x, y + 0.43, stair.z + stair.half - 0.08, 0.036, 0.86, 0.036);
   }
-  for (const s of [-1, 1]) {
-    const rot = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), Math.atan2(rise, run));
-    ground(brass, s, 1 + (high - low) / 2, 0.8, 0.062, 0.063, Math.hypot(high - low, 6.6), undefined, rot);
+  for (const s of [-1, 1])
+    ground(
+      brass,
+      stairSide.x,
+      0.94 + rise / 2,
+      stair.z + s * (stair.half - 0.08),
+      Math.hypot(rise, run),
+      0.063,
+      0.062,
+      undefined,
+      slope,
+    );
+  for (const rail of [stairSide, stairGuard]) {
+    upper(glass, rail.x, 0.51, rail.z, rail.w, 1.02, rail.d);
+    upper(oak, rail.x, 1.04, rail.z, rail.w, 0.067, rail.d);
+    for (const s of [-1, 1])
+      upper(
+        ink,
+        rail.x + (s * (rail.w - 0.12)) / 2,
+        0.51,
+        rail.z + (s * (rail.d - 0.12)) / 2,
+        0.07,
+        1.02,
+        0.07,
+      );
   }
-  picture(upper, 0, 1.62, -6.69, 0, 2.25);
-  pendant(upper, 0, -4.9, 2.55);
+  picture(upper, 0, 1.62, -6.69, 0, 1.58);
+  pendant(upper, 0, -3.46, 2.55);
   pendant(ground, 3.55, 2.6, 2.74);
-  // Entry console along the stair wall, clear of the path to the bathroom.
+  // Entry console against the right wall.
   const table = downstairs.hallTable;
   ground(oak, table.x, 0.69, table.z, table.w, 0.43, table.d, round);
   for (const s of [-1, 1]) {
     ground(walnut, table.x, 0.25, table.z + s * 1.04, 0.49, 0.5, 0.1);
-    ground(walnut, table.x + 0.31, 0.68, table.z + s * 0.58, 0.038, 0.32, 1.13);
-    ground(brass, table.x + 0.34, 0.72, table.z + s * 0.58, 0.06, 0.04, 0.29);
+    ground(walnut, table.x - 0.31, 0.68, table.z + s * 0.58, 0.038, 0.32, 1.13);
+    ground(brass, table.x - 0.34, 0.72, table.z + s * 0.58, 0.06, 0.04, 0.29);
   }
-  picture(ground, 1.34, 1.99, table.z, PI / 2, 1.68);
+  picture(ground, 8.19, 1.99, table.z, -PI / 2, 1.68);
   plant(ground, table.x, 0.91, table.z - 0.81, 0.68);
   ground(ceramic, table.x, 0.95, table.z + 0.6, 0.42, 0.1, 0.42, sphere);
   rug(ground, 4.2, 1.57, 2.4, 5.85, sage);
@@ -174,26 +203,29 @@ export function furnish({ add, canvas, cylinder, sphere }) {
   plant(ground, -7.45, 0, 5.52, 1.31);
   pendant(ground, -4.85, 2.46, 2.5);
   // Kitchen, tiled backsplash and island
-  ground(tile, kitchen.x, 1.43, -6.73, kitchen.w, 1.5, 0.04);
+  // The sink faces the side window. Keep tall cabinets away from the glazing.
+  ground(tile, -8.23, 0.98, kitchen.z, 0.04, 0.36, kitchen.d);
+  ground(tile, -8.23, 1.45, -4.92, 0.04, 1.5, 3.55);
   for (let j = 0; j < 8; j++) {
-    const x = kitchen.x + (j - 3.5) * 0.81;
-    ground(sage, x, 0.47, kitchen.z, 0.796, 0.94, 0.85);
-    ground(brass, x, 0.78, -5.87, 0.35, 0.035, 0.065);
-    ground(oak, x, 2.29, -6.49, 0.796, 1.04, 0.52);
-    ground(ink, x, 1.88, -6.21, 0.3, 0.025, 0.043);
+    const z = kitchen.z + (j - 3.5) * 0.81;
+    ground(sage, kitchen.x, 0.47, z, 0.85, 0.94, 0.796);
+    ground(brass, -7.37, 0.78, z, 0.065, 0.035, 0.35);
+    if (j > 3) continue;
+    ground(oak, -7.99, 2.29, z, 0.52, 1.04, 0.796);
+    ground(ink, -7.71, 1.88, z, 0.043, 0.025, 0.3);
   }
-  ground(light, kitchen.x, 1.75, -6.39, kitchen.w, 0.038, 0.14);
-  ground(linen, kitchen.x, 0.97, kitchen.z, kitchen.w, 0.115, 0.94);
+  ground(light, -7.89, 1.75, -5.07, 0.14, 0.038, 3.24);
+  ground(linen, kitchen.x, 0.97, kitchen.z, 0.94, 0.115, kitchen.d);
   ground(steel, fridge.x, 1.15, fridge.z, fridge.w, 2.3, fridge.d, round);
-  ground(ink, fridge.x, 1.6, -4.65, 0.98, 0.048, 0.03);
-  ground(ink, fridge.x + 0.35, 1, -4.63, 0.04, 0.83, 0.064);
-  ground(steel, -3.04, 1.037, -6.3, 1.21, 0.049, 0.64);
-  ground(ink, -3.04, 1.068, -6.3, 1.05, 0.02, 0.52);
-  ground(steel, -3.04, 1.29, -6.63, 0.052, 0.52, 0.052, cylinder);
-  ground(steel, -3.04, 1.54, -6.46, 0.06, 0.06, 0.37);
-  ground(ink, -5.75, 1.04, -6.28, 1.4, 0.036, 0.71);
+  ground(ink, fridge.x, 1.6, -5.63, 1.1, 0.048, 0.03);
+  ground(ink, fridge.x + 0.35, 1, -5.61, 0.04, 0.83, 0.064);
+  ground(steel, kitchen.x, 1.037, -1.87, 0.64, 0.049, 1.21);
+  ground(ink, kitchen.x, 1.068, -1.87, 0.52, 0.02, 1.05);
+  ground(steel, -8.13, 1.29, -1.87, 0.052, 0.52, 0.052, cylinder);
+  ground(steel, -7.96, 1.54, -1.87, 0.37, 0.06, 0.06);
+  ground(ink, kitchen.x, 1.04, -4.35, 0.71, 0.036, 1.4);
   for (let i = 0; i < 4; i++)
-    ground(steel, -6.05 + (i % 2) * 0.6, 1.07, -6.46 + Math.floor(i / 2) * 0.34, 0.3, 0.02, 0.3, cylinder);
+    ground(steel, -7.98 + (i % 2) * 0.34, 1.07, -4.65 + Math.floor(i / 2) * 0.6, 0.3, 0.02, 0.3, cylinder);
   ground(walnut, island.x, 0.48, island.z, island.w, 0.96, island.d);
   ground(linen, island.x, 1, island.z, island.w + 0.14, 0.1, island.d + 0.14);
   for (const dx of [-0.92, 0.92]) pendant(ground, island.x + dx, island.z, 2.27);
@@ -250,7 +282,7 @@ export function furnish({ add, canvas, cylinder, sphere }) {
     books(upper, desk.x - 0.21, 0.88, desk.z - 0.86);
     plant(upper, desk.x, 0.88, desk.z + 0.83, 0.54);
     upper(color, desk.x, 0.9, desk.z, 0.51, 0.039, 0.72, undefined, s * 0.14);
-    picture(upper, s * 1.34, 1.99, desk.z, (s * PI) / 2, 1.54);
+    picture(upper, s * 0.16, 1.99, desk.z, (s * PI) / 2, 1.54);
     picture(upper, bed.x, 2.38, -2.25, 0, 1.02);
     pendant(upper, s * 4, 1.58, 2.56);
   }

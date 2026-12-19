@@ -1,3 +1,4 @@
+import { brands, entranceAt, onFlight, visit, visitKeys } from './addresses.js';
 import { missions, missionHours, remainingSeconds } from './missions.js';
 import { fleet, services, rentalExtras, onTrack } from './speedway.js';
 import { weapons, maxPitch } from './weapons.js';
@@ -12,7 +13,7 @@ import {
   flightCeiling,
 } from './aviation.js';
 import { standOf, carRent } from './airfields.js';
-import { isIndoors, roomName } from './house-plan.js';
+import { isIndoors, roomName, packAction } from './house-plan.js';
 import { activate, choiceKey, keyName, shortcut, showChoices } from './menus.js';
 import { canSkate, equipment, escapeMeters, hasBoard } from './skating.js';
 import { busStops, lines, nearbyBus, nextStop, stopDistance, stopPay } from './transit.js';
@@ -246,6 +247,8 @@ function help() {
     'gunHelp',
     'skatingHelp',
     'houseGuide',
+    'buildingGuide',
+    'homeGuide',
     'keys',
     'crashHelp',
     'motoHelp',
@@ -314,8 +317,10 @@ function act(k) {
       k = primary;
     if (primary === 'speedway' || primary === 'tuning') k = primary;
     if (primary === 'rob' || (p.job?.mission && primary)) k = primary;
+    if (['sit', 'standUp', 'sleep', 'wakeUp', 'eat', 'removePack', 'wearPack'].includes(primary)) k = primary;
     if (primary === 'takeBoard' || primary === 'stealBoard') k = primary;
     if (['serveStop', 'truckCompany', 'winch', 'deliverCar', 'deliverLoad'].includes(primary)) k = primary;
+    if (visitKeys.includes(primary)) k = primary;
     if (primary === 'openDoor' || primary === 'closeDoor') {
       if (!w.houseDoors) return notice(t('houseUpdate'));
       k = primary;
@@ -930,7 +935,9 @@ function updatePanels(
   const owned = hasBoard(p);
   const outside = !unavailable && canSkate(p);
   const guns = unavailable ? [] : Object.keys(weapons).filter((key) => p.owned.includes(key));
-  if (panelChanged(bag, [gear, owned, outside, unavailable, !!p.boardChase, guns, p.weapon, p.floor])) {
+  const pack = !unavailable && isIndoors(p) && packAction(houseAt(p.x, p.z, 0, 2), p);
+  if (panelChanged(bag, [gear, owned, outside, unavailable, !!p.boardChase, guns, p.weapon, p.floor, pack])) {
+    if (pack) button(t(pack), () => act(pack), bag, '5');
     if (p.boardChase) {
       element('p', t('finishEscape'), bag);
       button(t('returnBoard'), () => act('returnBoard'), bag, '5');
@@ -1407,9 +1414,12 @@ function hud() {
     target && (target.exhibit || premiumModels[target.type] || (p.job?.mission && target.id === p.job.car))
       ? t(target.type === 'car' ? 'sedan' : target.type === 'taxi' ? 'cab' : target.type)
       : '';
-  $('use').classList.toggle('long-action', !!model || atBar || a === 'takeBoard' || a === 'stealBoard');
+  $('use').classList.toggle(
+    'long-action',
+    !!model || atBar || ['enterBuilding', 'takeBoard', 'stealBoard', 'removePack', 'wearPack'].includes(a),
+  );
   const detail =
-    a === 'bus'
+    a === 'enterBuilding' ? brands[entranceAt(p)?.brand] : a === 'bus'
       ? nextStop(nearbyBus(w, p)).number
       : a === 'handoff'
         ? '$ ' + p.offer.price
@@ -1467,7 +1477,15 @@ function hud() {
         (p.job?.car === vehicle.id && Object.hasOwn(truckingPay, p.job.kind) ? ' · $' + p.job.reward : ''),
     );
   }
-  const house = isIndoors(p) && houseAt(p.x, p.z, 0, 2);
+  const visitedRoom = visit(p.floor);
+  if (visitedRoom) {
+    const { a, level } = visitedRoom;
+    const name = brands[a.brand] ?? t('place_' + a.type);
+    const floorLabel = onFlight(visitedRoom, p) ? t('stairs') + ' ' + (level + 1) + ' ↔ ' + (level + 2) :
+      (level + 1) + '/' + a.levels;
+    status.push(name + (a.levels > 1 ? ' · ' + floorLabel : ''));
+  }
+  const house = !visitedRoom && isIndoors(p) && houseAt(p.x, p.z, 0, 2);
   if (house && house.lot === p.lot && pin?.place === 'home') pin = null;
   if (house) status.push(t(house.lot === p.lot ? 'home' : 'residence') + ' · ' + t(roomName(p, house)));
   if (closed && !vehicle && !a)

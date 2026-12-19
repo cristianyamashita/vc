@@ -6,7 +6,8 @@ import {
   groundWalls,
   housePlan,
   stair,
-  stairSides,
+  tread,
+  stepX,
   stairBack,
 } from './house-plan.js';
 import { yard } from './roadside.js';
@@ -218,7 +219,7 @@ export function residences({
     const style = (Math.abs(x) + Math.abs(z)) % 3;
     const wall = [trim, 0xa5a39b, 0xe5d6bf][style];
     const box = (m, X, y, Z, W, H, D, angle = 0) => add(m, x + X, b.y + y, z + Z, W, H, D, cube, angle);
-    const { offset: upper, upperWalls, doors, glazing, planters, slab } = housePlan(b);
+    const { offset: upper, upperWalls, doors, glazing, planters, slab, flooring } = housePlan(b);
     const part = (shape, m, base, top) =>
       box(m, shape.x, (base + top) / 2, shape.z, shape.w, top - base, shape.d);
     // Hollow shell. Keep the balcony and eaves, cut the stairwell through
@@ -260,8 +261,8 @@ export function residences({
     const oakSill = 0x926340;
     for (const shape of groundWalls) {
       if (shape.z > 6 && shape.x < 0) windowWall(shape, groundLevel, 3.4, -3.34, 7.78, 1.71, 2.12);
-      else if (shape.d > 13)
-        windowWall(shape, groundLevel, 3.4, shape.x < 0 ? -1.95 : 1.15, 4.16, 1.75, 1.8, Math.sign(shape.x));
+      else if (shape.d > 13 && shape.x < 0) windowWall(shape, groundLevel, 3.4, -1.87, 2.22, 1.95, 1.24, -1);
+      else if (shape.d > 13) windowWall(shape, groundLevel, 3.4, 1.15, 4.16, 1.75, 1.8, 1);
       else part(shape, wall, groundLevel, 3.4);
     }
     for (const shape of slab) part(shape, trim, 3.38, upperLevel);
@@ -274,12 +275,7 @@ export function residences({
         }
       } else part(shape, trim, upperLevel, 6.76);
     }
-    box(floorboards, upper, upperLevel + 0.004, -4.65, 13.89, 0.01, 4.3);
-    for (const side of [-1, 1]) {
-      const width = 5.74 + side * upper;
-      box(floorboards, side * (1.2 + width / 2), upperLevel + 0.004, 1.61, width, 0.01, 8.22);
-    }
-    for (const shape of stairSides) part(shape, trim, groundLevel, upperLevel);
+    for (const shape of flooring) part(shape, floorboards, upperLevel, upperLevel + 0.009);
     part(stairBack, trim, groundLevel, upperLevel);
     // The same opening is visible from inside and outside. The two middle
     // panes run on a separate track behind the fixed panes at the ends.
@@ -338,18 +334,9 @@ export function residences({
       }
     }
     box(floorboards, upper, upperLevel + 0.004, 7.2, 14.4, 0.01, 2.67);
-    const tread = (stair.foot - stair.top) / stair.steps;
     for (let i = 0; i < stair.steps; i++) {
       const top = groundLevel + ((upperLevel - groundLevel) * (i + 1)) / stair.steps;
-      box(
-        timber,
-        0,
-        (groundLevel + top) / 2,
-        stair.foot - (i + 0.5) * tread,
-        2 * stair.half,
-        top - groundLevel,
-        tread,
-      );
+      box(timber, stepX(i), (groundLevel + top) / 2, stair.z, tread, top - groundLevel, 2 * stair.half);
     }
     box(metal, upper, 6.91, -0.56, 15.13, 0.28, d - 0.24);
     box(trim, upper, 6.72, -0.56, 15, 0.16, d - 0.32);

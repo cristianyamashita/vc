@@ -1,3 +1,4 @@
+import { floorY, visitPose, entranceAt, visit, visitAction, visitKeys } from './addresses.js';
 import { missions, remainingSeconds, missionHours, advanceMission } from './missions.js';
 import { fleet, services, rentalExtras, speedway, tuning, inPaddock, timeLap } from './speedway.js';
 import { weapons, fire, victim, rob } from './weapons.js';
@@ -30,7 +31,15 @@ import {
   skaterSpawn,
   stow,
 } from './skating.js';
-import { nearbyDoor, inDoorway, isIndoors } from './house-plan.js';
+import {
+  nearbyDoor,
+  inDoorway,
+  isIndoors,
+  furnitureAction,
+  packAction,
+  restPose,
+  restoreStair,
+} from './house-plan.js';
 import { report, endPursuit, updatePursuit, fatalSpeed } from './police.js';
 import {
   balanceMotorcycle,
@@ -223,7 +232,9 @@ function placeWalker(w, p, origin, maxRing = 8) {
         z = origin.z + 0.75 * ring * Math.sin(a);
       const f = clearStep(w, origin, x, z, others);
       if (f) {
+        delete p.rest;
         Object.assign(p, pose(x, z, origin.a), { y: f.y, floor: f.id });
+        if (p.packOff && !isIndoors(p)) delete p.packOff;
         return true;
       }
     }
@@ -632,6 +643,10 @@ export function restoreCrowd(w) {
       stow(w, p);
     }
   for (const p of [...w.people, ...Object.values(w.players)]) {
+    const room = visit(p.floor);
+    // Older saves placed each floor on a separate, descending plane.
+    if (room && p.y === -100 - 6 * room.level) p.y = floorY(room.level);
+    if (p.floor === 'HS') restoreStair(houseAt(p.x, p.z), p);
     if (!isIndoors(p) && !aboard(w, p)) p.y = height(p.x, p.z);
     if (p.job?.kind === 'heist' && p.job.goal?.streetZ == null) p.job.goal = closestYard(p);
     if (p.offer) {
@@ -761,7 +776,7 @@ export function join(w, id, name) {
     };
   }
   const speed = p.v;
-  if (!aboard(w, p) && !occupiedCar(w, p) && !placeWalker(w, p, p)) {
+  if (!p.rest && !aboard(w, p) && !occupiedCar(w, p) && !placeWalker(w, p, p)) {
     stow(w, p);
     const h = home(p.lot);
     placeWalker(w, p, pose(h.x + 7, h.z + 15.5));
@@ -941,6 +956,9 @@ export function action(w, p) {
     if (flight.renter === p.id) return atStand(flight) ? 'returnAircraft' : '';
     return atStand(flight) || atVisitorBay(flight) ? 'exit' : '';
   }
+  if (p.rest) return p.rest.kind === 'sit' ? 'standUp' : 'wakeUp';
+  const room = visit(p.floor);
+  if (room && !c) return visitAction(room, p);
   const rental = reserved(w, p);
   if (rental && !c && !p.job && !p.offer && close(p, rental, 4.5) && p.floor === 'G') return 'boardAircraft';
   if (rental && !rental.visit) return '';
@@ -982,8 +1000,11 @@ export function action(w, p) {
     return 'exit';
   }
   const house = houseAt(p.x, p.z, 2.8);
+  const furniture = furnitureAction(house, p);
+  if (furniture) return furniture;
   const door = nearbyDoor(house, p);
   if (door) return w.houseDoors?.[house.lot] & door.bit ? 'closeDoor' : 'openDoor';
+  if (entranceAt(p)) return 'enterBuilding';
   const board = boardAction(w, p);
   if (board) return board;
   if (isIndoors(p)) return '';
@@ -1420,6 +1441,18 @@ export function command(w, p, key) {
   if (c?.sinking || c?.ramp) return '';
   if (key === 'use') key = action(w, p);
   if (!key) return '';
+  if (visitKeys.includes(key)) {
+    if (action(w, p) !== key) return 'busy';
+    const room = visit(p.floor);
+    const a = room?.a ?? entranceAt(p);
+    const level = room ? -1 : 0;
+    const target = visitPose(a, level);
+    if (!placeWalker(w, p, target, level < 0 ? 5 : 2)) return 'doorBlocked';
+    stow(w, p);
+    delete p.weapon;
+    delete p.aim;
+    return 'ok';
+  }
   if (key.startsWith('mission:')) return startMission(w, p, key.slice(8));
   if (p.job?.mission === 'airlift') {
     if (key === 'cancel' && aboard(w, p)) {
@@ -1587,6 +1620,32 @@ export function command(w, p, key) {
     p.job.id = 'b' + ++w.serial;
     p.job.goal = nextStop(c);
     return 'stopPaid';
+  }
+  if (key === 'removePack' || key === 'wearPack') {
+    if (packAction(houseAt(p.x, p.z, 0, 2), p) !== key) return 'busy';
+    if (key === 'removePack') p.packOff = true;
+    else delete p.packOff;
+    return 'ok';
+  }
+  if (key === 'sit' || key === 'sleep') {
+    if (action(w, p) !== key) return 'busy';
+    const { x, y, z, a, floor } = p;
+    p.rest = { kind: key, x, y, z, a, floor };
+    Object.assign(p, restPose(houseAt(x, z), p, key));
+    delete p.toastUntil;
+    return 'ok';
+  }
+  if (key === 'standUp' || key === 'wakeUp') {
+    // Reuse the free-space search if someone has occupied the original spot.
+    return action(w, p) === key && placeWalker(w, p, p.rest, 2) ? 'ok' : 'busy';
+  }
+  if (key === 'eat') {
+    if (action(w, p) !== key) return 'busy';
+    p.barItem = 'apple';
+    p.toastUntil = w.tick + 120;
+    delete p.damage;
+    delete p.healAt;
+    return 'ate';
   }
   if (key === 'openDoor' || key === 'closeDoor') {
     if (!w.houseDoors || action(w, p) !== key) return 'busy';
@@ -2114,7 +2173,7 @@ function fly(q, go, side, lift, step) {
 }
 
 export function move(w, p, input, step = dt, people = walkers(w)) {
-  if (p.fall || p.hospitalUntil) return;
+  if (p.fall || p.hospitalUntil || p.rest) return;
   if (leavingStation(w, p)) {
     // Walk to the sidewalk, respecting other players and parked vehicles.
     const dz = clamp(policeStation.z + 4.5 - p.z, 0, step * 2);
@@ -2153,6 +2212,7 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
       (Math.sin(q.a) * forward + Math.cos(q.a) * side * 3) * step,
       people,
     );
+    if (p.packOff && !isIndoors(p)) delete p.packOff;
     p.v = Math.hypot(q.x - ox, q.z - oz) / step;
     return;
   }

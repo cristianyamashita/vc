@@ -1,3 +1,4 @@
+import { brands as shops, branding, footing, brandAt } from './addresses.js';
 import { approach } from './roadside.js';
 import * as T from 'three';
 import { random, PI, TAU, height, street, hospital, policeStation } from './world.js';
@@ -52,18 +53,7 @@ function grit(c, w, h, rng, num) {
     c.fillRect(w * rng(), h * rng(), 1 + rng() * 2, 1 + rng() * 2);
   }
 }
-// Check both gradients. Keep the entire first glazing bay above
-// the uphill corner and carry only the masonry down into the ground.
-export function footing({ x, z, w, d, h }) {
-  const levels = [];
-  for (const X of [x - w / 2, x, x + w / 2])
-    for (const Z of [z - d / 2, z, z + d / 2]) levels.push(height(X, Z));
-  const low = Math.min(...levels) - 0.5;
-  const retail = Math.abs(z) <= 85 && Math.abs(x) < 565;
-  const sill = Math.max(...levels) + (retail ? 4.28 : 0.89);
-  const roof = height(x, z) + h;
-  return { low, sill, roof, retail };
-}
+export { footing };
 
 export function district({ add, canvas, cube, cylinder, spray }) {
   const rng = random(671);
@@ -195,17 +185,6 @@ export function district({ add, canvas, cube, cylinder, spray }) {
     3.2,
     3.2,
   );
-  const shops = [
-    'SŌLA   /   COFFEE',
-    'HANA    花',
-    'NORTH  24',
-    'VETRO',
-    'FARO  MARKET',
-    'QUAI   08',
-    'PAO  •  PAN',
-    'a o    /    青',
-  ];
-  const branding = ['#793226', '#215e50', '#115884', '#282935', '#b94722', '#1d494c', '#894823', '#314469'];
   const blades = shops.map((name, i) => {
     const map = canvas(160, 384, (c) => {
       c.fillStyle = '#202b31';
@@ -408,7 +387,7 @@ export function district({ add, canvas, cube, cylinder, spray }) {
     let direction = z > 0 ? -1 : 1,
       f = z + (direction * d) / 2;
     let mat = facades[style];
-    const { low, sill: base, roof, retail } = footing(b);
+    const { low, sill: base, roof, retail, floors } = footing(b);
     add(concrete, x, (low + base) / 2, z, w + 0.085, base - low, d + 0.085);
     add(steel, x, base - 0.074, z, w + 0.17, 0.105, d + 0.17);
     add(0xc6c0b4, x, base + 0.02, z, w + 0.21, 0.094, d + 0.21);
@@ -418,7 +397,6 @@ export function district({ add, canvas, cube, cylinder, spray }) {
     add(concrete, x, y + h + 1, z, w * 0.5, 2.68, d * 0.39);
     // Projecting fins on glass buildings, cornices on the stone ones.
     // These follow the storey spacing that the material rounds to whole bays.
-    const floors = Math.max(1, Math.round((roof - base) / 3.6));
     const floorH = (roof - base) / floors;
     if (style === 4 || style === 1) {
       const bays = Math.round(w / 3.6);
@@ -484,7 +462,7 @@ export function district({ add, canvas, cube, cylinder, spray }) {
       width = w / n;
     for (let i = 0; i < n; i++) {
       let X = x - w / 2 + width * (i + 0.5);
-      let kind = (Math.abs(Math.round(x)) + i) % shops.length;
+      let kind = brandAt(b, i);
       if (i === 0 || (i === n - 1 && style % 2)) {
         const tip = X - width * 0.42,
           Y = height(tip, z);
@@ -570,7 +548,7 @@ export function district({ add, canvas, cube, cylinder, spray }) {
           add(0xb5b2a8, sideX + side * 0.78, Y + 3.24, Z, 0.12, 0.15, d / n - 0.38);
         }
         add(
-          shopFronts[(j + style) % 8],
+          shopFronts[brandAt(b, j, true)],
           x + side * (w / 2 + 0.11),
           height(x + (side * w) / 2, z) + 2.14,
           z - d / 2 + ((j + 0.5) * d) / n,

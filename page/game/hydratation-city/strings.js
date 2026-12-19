@@ -348,6 +348,23 @@ fast|2 · High gear|2 · Marcha rápida|2 · 高速ギア
 cinema|Cinematic view|Câmera cinematográfica|シネマカメラ
 home|My house|Minha casa|自宅
 residence|House|Casa|住宅
+enterBuilding|Enter building|Entrar|建物に入る
+leaveBuilding|Go outside|Sair do prédio|外に出る
+place_compact|House|Casa|住宅
+place_town|Townhouse|Sobrado|一戸建て
+place_villa|Villa|Mansão|邸宅
+place_trailer|Trailer|Trailer|トレーラーハウス
+place_flats|Apartments|Apartamentos|集合住宅
+place_office|Offices|Escritórios|オフィス
+place_clinic|Hospital|Hospital|病院
+place_precinct|Police station|Delegacia|警察署
+place_terminal|Air terminal|Terminal aéreo|空港ターミナル
+place_rental|Car rental|Locadora|レンタカー
+place_racing|Race office|Escritório do autódromo|サーキット受付
+place_cargo|Freight depot|Depósito de cargas|貨物倉庫
+place_mechanic|Workshop|Oficina|整備工場
+place_contraband|Black market|Mercado clandestino|闇市場
+buildingGuide|Press F at the entrance. Walk up the stairs at the back from left to right and down from right to left. Press F at the ground-floor door to leave.|Use F para entrar. Nos fundos, suba a escada da esquerda para a direita e desça no sentido inverso. Para sair, use F na porta do térreo.|入口でFを押します。奥の階段は左から右へ歩いて上り、右から左へ下ります。1階の玄関でFを押すと外に出ます。
 openDoor|Open door|Abrir porta|ドアを開ける
 closeDoor|Close door|Fechar porta|ドアを閉める
 doorBlocked|Doorway blocked|Há alguém na passagem|出入り口に人がいます
@@ -360,6 +377,15 @@ stairs|Stairs|Escada|階段
 landing|Upstairs hall|Corredor do andar superior|2階ホール
 bedroomOne|Bedroom 1|Quarto 1|寝室1
 bedroomTwo|Bedroom 2|Quarto 2|寝室2
+removePack|Take off backpack|Tirar mochila|リュックを下ろす
+wearPack|Put on backpack|Colocar mochila|リュックを背負う
+sit|Sit down|Sentar|座る
+standUp|Stand up|Levantar|立ち上がる
+sleep|Sleep|Dormir|寝る
+wakeUp|Wake up|Acordar|起きる
+eat|Eat|Comer|食べる
+ate|You ate an apple. Health restored.|Você comeu uma maçã e recuperou a vida.|リンゴを食べて体力が回復しました。
+homeGuide|At home, use I to take off your backpack or press F by the entry table. You put it back on when you leave. Press F by the sofa to sit, in the kitchen to eat or by a bed to sleep. Press F again to stand up or wake up. The stairs start behind the kitchen island.|Em casa, tire a mochila pelo menu I ou com F junto ao aparador da entrada. Ao sair, você a coloca de volta. Use F perto do sofá para sentar, na cozinha para comer ou junto à cama para dormir. Aperte F de novo para levantar ou acordar. A escada começa atrás da ilha da cozinha.|自宅ではIのメニューか玄関の台のそばでFを押してリュックを下ろせます。外に出ると自動で背負います。ソファのそばでFを押すと座り、キッチンでは食事、ベッドのそばでは就寝します。もう一度Fを押すと立ち上がるか目を覚まします。階段はキッチンの作業台の奥にあります。
 houseGuide|Press F near a door to open or close it. Walk through the opening. Both upstairs bedrooms have sliding glass doors to the shared balcony.|Use F perto da porta para abrir ou fechar e atravesse a pé. Os dois quartos no andar de cima dão acesso à mesma varanda pelas portas de vidro.|ドアの近くでFを押すと開閉できます。開けたら歩いて通りましょう。2階の両方の寝室からガラスの引き戸を通って共用バルコニーに出られます。
 houseUpdate|Restart the server to enter houses in this room.|Reinicie o servidor para entrar nas casas desta sala.|このルームで家に入るにはサーバーを再起動してください。
 park|Store in garage|Guardar na garagem|車庫に保管
