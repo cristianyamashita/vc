@@ -1,5 +1,6 @@
-import { roadWheel, fastback, roadFront } from './coachwork.js';
-import { pickup, truckWheel } from './pickup.js';
+import { isCoupe, isSport } from './drivetrain.js';
+import { roadWheel, fastback, roadFront, coupeTrim } from './coachwork.js';
+import { pickup, truckWheel, hilux } from './pickup.js';
 import { cabBody } from './cab.js';
 // Adapted from the project's Mercer Street procedural meshes. Each joint is
 // a batch, with separate physical finishes for trim, paint and glazing.
@@ -268,8 +269,8 @@ export function frontOccupant(body, type, shirt, driving) {
   const skin = 0xb77952,
     hair = 0x292329;
   const z = driving ? driverSide : -driverSide;
-  const sport = type === 'sport' || type === 'tesla';
-  const h = sport ? 0.24 : ['taxi', 'suv', 'cybertruck'].includes(type) ? 0.34 : 0.29;
+  const sport = isSport(type);
+  const h = sport ? 0.24 : ['taxi', 'suv', 'cybertruck', 'hilux'].includes(type) ? 0.34 : 0.29;
   b.ball(-0.046, h - 0.28, z, 0.137, 0.244, 0.183, shirt);
   b.ball(-0.045, h - 0.098, z, 0.068, 0.098, 0.067, skin);
   b.ball(-0.023, h - 0.018, z, 0.108, 0.141, 0.098, skin);
@@ -287,9 +288,15 @@ export function frontOccupant(body, type, shirt, driving) {
     b.ball(0.153, -0.247, z + s * 0.102, 0.25, 0.088, 0.088, 0x273344);
   }
   const g = b.build(body);
-  g.position.y =
-    body.userData.cabin?.belt ??
-    (type === 'cybertruck' ? 1.135 : type === 'taxi' ? 0.975 : type === 'suv' ? 1.046 : sport ? 0.91 : 0.96);
+  g.position.y = beltHeight(type);
+}
+
+function beltHeight(type) {
+  if (type === 'cybertruck' || type === 'hilux') return 1.135;
+  if (type === 'taxi') return 0.975;
+  if (type === 'suv') return 1.046;
+  if (isCoupe(type) && type !== 'mustang') return 0.865;
+  return isSport(type) ? 0.91 : 0.96;
 }
 
 export function automobile(street, color, id, type, interior = false) {
@@ -298,16 +305,20 @@ export function automobile(street, color, id, type, interior = false) {
     suv = type === 'suv',
     sedan = type === 'model3',
     electric = type === 'tesla' || sedan,
-    sport = type === 'tesla' || type === 'sport';
-  if (type === 'cybertruck') {
+    sport = isSport(type),
+    coupe = isCoupe(type);
+  if (type === 'cybertruck' || type === 'hilux') {
     const driver = new Batch(),
       brake = new Batch(),
       tag = plate(id);
-    const profile = pickup(b, driver, brake, tag, interior);
+    const toyota = type === 'hilux';
+    const profile = toyota
+      ? hilux(b, driver, brake, tag, interior, color)
+      : pickup(b, driver, brake, tag, interior);
     const cabin = interior
-      ? { belt: 1.135, roof: 1.845, profile, driverSide, upholstery: 0x29313a, suv: true, electric: true }
+      ? { belt: 1.135, roof: 1.845, profile, driverSide, upholstery: 0x29313a, suv: true, electric: !toyota }
       : null;
-    return assemble(street, b, driver, brake, tag, cabin, false, true);
+    return assemble(street, b, driver, brake, tag, cabin, false, toyota ? 1.54 : 1.72);
   }
   if (taxi) {
     const driver = new Batch(),
@@ -330,8 +341,9 @@ export function automobile(street, color, id, type, interior = false) {
     return assemble(street, b, driver, brake, tag, cabin, true);
   }
 
-  const roof = sedan ? 1.427 : suv ? 1.694 : sport ? 1.373 : 1.478,
-    belt = suv ? 1.046 : sport ? 0.91 : 0.96;
+  const midEngine = coupe && type !== 'mustang';
+  const roof = midEngine ? 1.317 : sedan ? 1.427 : suv ? 1.694 : sport ? 1.373 : 1.478,
+    belt = beltHeight(type);
   const nose = suv ? 2.265 : 2.315,
     tail = suv ? -2.282 : -2.325;
   const end = (u) => Math.min(nose - u, u - tail);
@@ -423,12 +435,14 @@ export function automobile(street, color, id, type, interior = false) {
   coachwork(b, sections, color, paint, '', true, sport || sedan);
   b.box(0, 0.258, 0, 4.23, 0.11, 1.47, rubber);
   // Curved windshields, narrow pillars and a floating rim of brightwork.
-  const rear = sedan ? -1.24 : suv ? -1.753 : sport ? -1.11 : -1.023;
-  const start = suv ? -2.104 : -1.817;
-  const roofStart = sedan ? -0.954 : suv ? -1.64 : -0.904,
-    roofEnd = sedan ? 0.086 : sport ? 0.092 : 0.184;
+  const wedge = type === 'lamborghini';
+  const gt = type === 'fordGT';
+  const rear = gt ? -0.78 : midEngine ? -0.89 : sedan ? -1.24 : suv ? -1.753 : sport ? -1.11 : -1.023;
+  const start = gt ? -1.34 : midEngine ? -1.54 : suv ? -2.104 : -1.817;
+  const roofStart = gt ? -0.67 : midEngine ? -0.735 : sedan ? -0.954 : suv ? -1.64 : -0.904,
+    roofEnd = type === 'mustang' ? -0.04 : wedge ? 0.021 : midEngine ? 0.18 : sedan ? 0.086 : sport ? 0.092 : 0.184;
   const topFront = roofEnd + 0.13,
-    foot = 1.054;
+    foot = wedge ? 1.286 : gt ? 1.18 : 1.054;
   const profile = [
     [start, belt + 0.037, 0.824],
     [start + 0.065, belt + 0.092, 0.811],
@@ -442,6 +456,10 @@ export function automobile(street, color, id, type, interior = false) {
   // models retain the taller, two-slope cabin of the original car.
   if (!sport && !sedan) profile.push([0.751, belt + 0.226, 0.771]);
   profile.push([foot, belt + 0.033, 0.812]);
+  if (gt) {
+    // Taper the greenhouse between the GT's rear buttresses.
+    for (const section of profile) section[2] -= 0.094;
+  }
   const cabin = profile.map(([u, h, w]) => [
     [u, belt - 0.039, -0.845],
     [u, belt + 0.004, -0.845],
@@ -467,7 +485,7 @@ export function automobile(street, color, id, type, interior = false) {
     [u, h + 0.004, w + 0.003],
     [u, h - 0.021, w + 0.007],
   ]);
-  coachwork(b, roofSections, electric ? 0x162537 : color, paint);
+  coachwork(b, roofSections, electric || type === 'lamborghini' ? 0x162537 : color, paint);
   const cockpit = 0x222028,
     upholstery = sedan ? 0xd3d0c5 : suv ? 0x855344 : 0x594b42;
   if (!interior) {
@@ -494,7 +512,7 @@ export function automobile(street, color, id, type, interior = false) {
   }
   for (const s of [-1, 1]) {
     if (!interior)
-      for (const back of [-1.053, -0.291]) {
+      for (const back of coupe ? [-0.291] : [-1.053, -0.291]) {
         b.ball(back, belt + 0.039, 0.399 * s, 0.115, 0.24, 0.239, upholstery, 0, 0.17);
         b.ball(back - 0.056, belt + 0.273, 0.399 * s, 0.075, 0.101, 0.121, upholstery);
       }
@@ -502,14 +520,14 @@ export function automobile(street, color, id, type, interior = false) {
     b.tube(arc, 0.025, trim);
     b.tube(arc.slice(0, 3), suv ? 0.063 : 0.058, color, paint);
     b.tube(arc.slice(6), 0.04, color, paint);
-    b.tube(arc.slice(2, 7), 0.022, sedan ? color : silver, sedan ? paint : chrome);
-    b.bar([-0.46, belt, s * 0.844], [-0.54, roof - 0.016, s * 0.705], 0.047, trim);
+    b.tube(arc.slice(2, 7), 0.022, coupe ? trim : sedan ? color : silver, sedan || coupe ? paint : chrome);
+    b.bar([-0.46, belt, s * 0.844], [-0.54, roof - 0.016, s * profile[4][2]], 0.047, trim);
     b.bar([start, belt + 0.01, 0.85 * s], [foot, belt + 0.01, 0.85 * s], 0.021, trim);
     b.bar(
       [start, belt + 0.02, 0.863 * s],
       [foot, belt + 0.02, 0.863 * s],
       0.009,
-      sedan ? trim : silver,
+      sedan || coupe ? trim : silver,
       chrome,
     );
     if (suv) {
@@ -556,7 +574,7 @@ export function automobile(street, color, id, type, interior = false) {
     );
     b.box(0, 0.245, s * 0.889, 2.026, 0.057, 0.063, suv ? trim : color, paint);
     b.bar([-0.99, 0.243, 0.925 * s], [0.991, 0.243, 0.925 * s], 0.012, satin, chrome);
-    for (const u of [-1.093, -0.231]) {
+    for (const u of coupe ? [-0.231] : [-1.093, -0.231]) {
       if (sedan) {
         b.box(u, belt - 0.098, s * 0.922, 0.182, 0.025, 0.009, trim);
         continue;
@@ -575,7 +593,7 @@ export function automobile(street, color, id, type, interior = false) {
       ridge.push([u, heights(u) + 0.009, s * (0.54 - i * (sport ? 0.006 : 0.001))]);
     }
     b.tube(ridge, suv ? 0.015 : 0.006, color, paint);
-    if (sport && !electric)
+    if (type === 'sport' || type === 'mustang')
       for (let i = 0; i < 5; i++) b.box(1.22 + 0.044 * i, belt + 0.024, 0.32 * s, 0.026, 0.01, 0.187, rubber);
   }
   // Driver is visible through both the side glass and windscreen.
@@ -627,12 +645,14 @@ export function automobile(street, color, id, type, interior = false) {
       b.bar([nose + 0.012, 0.715, 0], [nose + 0.012, 0.705, side * 0.068], 0.009, satin, chrome);
     }
     b.bar([nose + 0.012, 0.712, 0], [nose + 0.012, 0.634, 0], 0.009, satin, chrome);
-  } else if (sport) fastback(b, sections.at(-1), nose, color, electric);
+  } else if (sport) fastback(b, sections.at(-1), nose, color, type);
   else roadFront(b, nose, type, color);
+  const brake = new Batch();
+  if (coupe) coupeTrim(b, brake, type, tail, color, sections, roofSections);
   b.box(tail - 0.015, 0.347, 0, 0.035, 0.083, 1.444, trim);
   b.box(tail - 0.034, 0.411, 0, 0.026, 0.022, 1.489, silver, chrome);
-  if (!sedan) b.box(tail - 0.022, 0.671, 0, 0.027, 0.025, 0.929, silver, chrome);
-  if (!sedan) b.ball(tail - 0.029, 0.75, 0, 0.021, 0.034, 0.067, silver, chrome);
+  if (!sedan && !coupe) b.box(tail - 0.022, 0.671, 0, 0.027, 0.025, 0.929, silver, chrome);
+  if (!sedan && !coupe) b.ball(tail - 0.029, 0.75, 0, 0.021, 0.034, 0.067, silver, chrome);
   const plateKey = plate(id);
   const plateX = nose + (sport || sedan ? 0.022 : 0.083);
   for (const s of [-1, 1]) {
@@ -649,6 +669,7 @@ export function automobile(street, color, id, type, interior = false) {
       0,
       (s * PI) / 2,
     );
+    if (coupe) continue;
     if (sedan) {
       const lamp = [
         [tail - 0.019, 0.754, s * 0.38],
@@ -689,21 +710,22 @@ export function automobile(street, color, id, type, interior = false) {
     b.cylinder(tail, 0.26, 0.578 * s, 0.049, 0.13, silver, chrome, 1, 14, 0, PI / 2);
     b.cylinder(tail - 0.069, 0.26, 0.578 * s, 0.037, 0.012, rubber, 0, 1, 12, 0, PI / 2);
   }
-  const brake = new Batch();
   brake.box(start + 0.172, belt + 0.105, 0, 0.073, 0.034, 0.511, 0xff3028, glow);
-  for (const side of [-1, 1])
-    if (sedan) brake.box(tail - 0.07, 0.762, side * 0.563, 0.012, 0.033, 0.293, 0xff4334, glow);
-    else brake.box(tail - 0.071, 0.659, side * 0.54, 0.027, 0.092, 0.229, 0xff4334, glow);
+  if (!coupe)
+    for (const side of [-1, 1])
+      if (sedan) brake.box(tail - 0.07, 0.762, side * 0.563, 0.012, 0.033, 0.293, 0xff4334, glow);
+      else brake.box(tail - 0.071, 0.659, side * 0.54, 0.027, 0.092, 0.229, 0xff4334, glow);
   const interiorSpec = interior
-    ? { belt, roof, profile, driverSide, upholstery, sport, suv, taxi, electric }
+    ? { belt, roof, profile, driverSide, upholstery, sport, coupe, suv, taxi, electric }
     : null;
-  return assemble(street, b, driver, brake, plateKey, interiorSpec, false, false, sedan);
+  return assemble(street, b, driver, brake, plateKey, interiorSpec, false, 0, sedan);
 }
-function assemble(street, b, driver, brake, plateKey, cabin, taxi, truck = false, sedan = false) {
+function assemble(street, b, driver, brake, plateKey, cabin, taxi, truckAxle = 0, sedan = false) {
   const g = b.build(street);
+  const truck = !!truckAxle;
   const wheels = [];
   for (const s of [-1, 1]) {
-    for (const axle of truck ? [-1.72, 1.72] : taxi ? [-1.355, 1.345] : [-wheelbase, wheelbase]) {
+    for (const axle of truck ? [-truckAxle, truckAxle] : taxi ? [-1.355, 1.345] : [-wheelbase, wheelbase]) {
       const w = (sedan ? sedanWheel : truck ? pickupWheel : taxi ? taxiWheel : masterWheel).clone();
       w.userData.radius = truck ? 0.432 : taxi ? 0.322 : radius;
       w.position.set(axle, w.userData.radius, s * (truck ? 0.875 : taxi ? 0.763 : 0.838));

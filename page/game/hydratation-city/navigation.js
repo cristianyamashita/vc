@@ -1,4 +1,4 @@
-import { airfields, branches, fieldAt } from './airfields.js';
+import { airfields, branches, fieldAt, fieldById } from './airfields.js';
 import { aboard, pendingFlight } from './aviation.js';
 import { avenue, districtAt, districts } from './districts.js';
 import { selectKey } from './menus.js';
@@ -7,7 +7,7 @@ import { busGuide, busStops, lines } from './transit.js';
 import { drawTerrain } from './map-terrain.js';
 import { pilotRoute } from './pilot-route.js';
 import { doorX } from './house-plan.js';
-import { isTesla } from './drivetrain.js';
+import { isTesla, premiumModels } from './drivetrain.js';
 import {
   channel,
   accesses,
@@ -50,11 +50,35 @@ const markers = {
   courier: '#ff9443',
   skate: '#c495ff',
   busStop: '#6fc5ff',
+  aircraft: '#c4ff68',
   bars: '#ff7196',
   shops: '#ffe1a4',
   yard: '#ffc054',
   player: '#ff9b7c',
 };
+
+// Zero heading points east. The same silhouettes rotate with the radar.
+const headings = {
+  plane:
+    'M14 0 L11 -2.5 H5 L-1 -13 H-5 L-2 -2 H-9 L-12 -6 H-14 L-13 0 -14 6 H-12 L-9 2 H-2 L-5 13 H-1 L5 2.5 H11 Z',
+  trike: 'M12 0 L-8 -12 -4 0 -8 12 Z',
+  player: 'M16 0 L-10 -10 -6 0 -10 10 Z',
+};
+
+const headingPaths = {};
+function headingMarker(ctx, type, x, y, angle, size, color) {
+  const path = (headingPaths[type] ??= new Path2D(headings[type]));
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(size, size);
+  ctx.strokeStyle = '#081a25';
+  ctx.lineWidth = type === 'player' ? 5 : 4;
+  ctx.stroke(path);
+  ctx.fillStyle = color;
+  ctx.fill(path);
+  ctx.restore();
+}
 
 const riverOutline = [
   ...channel.map(({ left: x, z }) => ({ x, z })),
@@ -113,6 +137,7 @@ export function chart(
     W = canvas.width,
     H = canvas.height;
   const q = p.drone || p;
+  const flight = aboard(w, p);
   const rotation = large ? 0 : -Math.PI / 2 - q.a;
   const c = Math.cos(rotation) * scale,
     s = Math.sin(rotation) * scale;
@@ -163,7 +188,7 @@ export function chart(
   }
   if (d) {
     const path =
-      aboard(w, p) || pendingFlight(w, p) || d.rental || d.visit
+      flight || pendingFlight(w, p) || d.rental || d.visit
         ? [p, d]
         : guide
           ? [p, ...guide]
@@ -409,22 +434,45 @@ export function chart(
         z = Z(place);
       targets.push({ access: place, x, z, cx: x, cz: scale > 1 ? placeLabelY(place) : z });
     }
-  ctx.save();
-  ctx.translate(X(q), Z(q));
-  ctx.rotate(large ? q.a : -Math.PI / 2);
-  ctx.scale(large ? 1.3 : 1, large ? 1.3 : 1);
-  ctx.beginPath();
-  ctx.moveTo(16, 0);
-  ctx.lineTo(-10, -10);
-  ctx.lineTo(-6, 0);
-  ctx.lineTo(-10, 10);
-  ctx.closePath();
-  ctx.strokeStyle = '#081a25';
-  ctx.lineWidth = 5;
-  ctx.stroke();
-  ctx.fillStyle = 'white';
-  ctx.fill();
-  ctx.restore();
+  for (const craft of w.aircraft || []) {
+    if (craft === flight) continue;
+    const x = X(craft),
+      y = Z(craft);
+    if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
+    const angle = craft.a + rotation;
+    let cx = x,
+      cy = y;
+    // Fan out the two parked aircraft along the runway when their stands
+    // would overlap each other and the rental office at city scale.
+    const parked = large && !craft.crew.length && !craft.visit && !craft.airborne;
+    const field = parked && fieldById(craft.field);
+    if (field && scale < 1.4) {
+      const spread = Math.min(1, (1.4 - scale) / 0.8);
+      const along = (craft.type === 'plane' ? -36 : 36) * spread;
+      const across = 24 * field.side * spread;
+      cx = clamp(x + field.dx * along + field.dz * across, 18, W - 18);
+      cy = clamp(y + field.dz * along - field.dx * across, 18, H - 18);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(cx, cy);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = markers.aircraft;
+      ctx.stroke();
+      circle(craft, 3, markers.aircraft);
+    }
+    if (field) targets.push({ access: field.office, x, z: y, cx, cz: cy, radius: 20 });
+    headingMarker(ctx, craft.type, cx, cy, angle, large ? 1.2 : 0.8, markers.aircraft);
+  }
+  const focus = flight || q;
+  headingMarker(
+    ctx,
+    flight?.type || 'player',
+    X(focus),
+    Z(focus),
+    focus.a + rotation,
+    large ? 1.3 : 1,
+    'white',
+  );
   if (!large) {
     compass(ctx, rotation);
     const district = districtAt(q.x, q.z);
@@ -556,6 +604,8 @@ function mapKey(pane, help, element, t) {
     ['skate', markers.skate],
     ['busStop', markers.busStop, '■'],
     ['airfield', '#8eeaff', '✈'],
+    ['planeOnMap', markers.aircraft, '✈'],
+    ['trike', markers.aircraft, '➤'],
     ['carRental', '#07529c', 'P'],
     ['bars', markers.bars],
     ['shopsMap', markers.shops],
@@ -682,6 +732,7 @@ export function mapPanel({
       'car',
       'suv',
       'sport',
+      ...Object.keys(premiumModels),
       'taxi',
       'boxTruck',
       'flatbed',
@@ -874,7 +925,7 @@ export function mapPanel({
         ...target,
         distance: Math.min(Math.hypot(target.x - u, target.z - v), Math.hypot(target.cx - u, target.cz - v)),
       }))
-      .filter((o) => o.distance < 39)
+      .filter((o) => o.distance < (o.radius ?? 39))
       .sort((a, b) => a.distance - b.distance)[0];
     preview = hit?.access ?? {
       x: center.x + (u - canvas.width / 2) / scale,
@@ -883,12 +934,17 @@ export function mapPanel({
     mark.disabled = false;
     draw();
   };
-  let last = coordinates(p);
+  // A remote pilot can move while the map viewer stays still.
+  const aircraftState = () => (w.aircraft || []).map((c) => [c.x, c.z, c.a, c.crew.length]).join('|');
+  let last = coordinates(p),
+    lastAircraft = aircraftState();
   return (world, player) => {
     w = world;
     p = player;
     const value = coordinates(p);
-    if (value !== last) {
+    const aircraft = aircraftState();
+    if (value !== last || aircraft !== lastAircraft) {
+      lastAircraft = aircraft;
       position.textContent = last = value;
       draw();
     }

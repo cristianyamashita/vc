@@ -42,6 +42,37 @@ try {
   await key('s');
   await page.waitForTimeout(500);
   await snap('air-region');
+  await page.click('#map-help');
+  await expect('#map-legend', 'Avião');
+  await expect('#map-legend', 'Trike duplo');
+  await page.click('#map-help');
+  // At the 10 km scale, simulate another pilot moving while the viewer stays still.
+  const parked = await page.evaluate(() => {
+    const craft = window.game().w.aircraft.find((c) => c.type === 'plane');
+    const original = { ...craft };
+    Object.assign(craft, { x: 3000, z: -2000, a: 0, airborne: true, crew: ['remote'] });
+    return original;
+  });
+  const planeAt = (x, y) =>
+    page.waitForFunction(
+      ([x, y]) => {
+        const ctx = document.querySelector('.map-pane canvas').getContext('2d');
+        const [r, g, b] = ctx.getImageData(x, y, 1, 1).data;
+        return r === 196 && g === 255 && b === 104;
+      },
+      [x, y],
+      { timeout: 3000 },
+    );
+  await planeAt(812, 300);
+  await page.evaluate(() => {
+    const craft = window.game().w.aircraft.find((c) => c.type === 'plane');
+    Object.assign(craft, { x: 2400, a: Math.PI / 2 });
+  });
+  await planeAt(740, 312);
+  await page.evaluate((original) => {
+    const { aircraft } = window.game().w;
+    aircraft[aircraft.findIndex((c) => c.type === 'plane')] = original;
+  }, parked);
   await key('b');
   await expect('#choices', 'Central');
   assert.equal(await page.locator('.choice-list button').count(), 7);

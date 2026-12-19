@@ -10,6 +10,7 @@ you|Your position and heading|Posição e direção|現在地と向き
 otherPlayers|Other players|Outros jogadores|他のプレイヤー
 guidance|Route and destination|Rota e destino|ルートと目的地
 carsOnMap|Vehicles|Veículos|車両
+planeOnMap|Plane|Avião|小型機
 freeTesla|Available Tesla|Tesla disponível|空きテスラ
 shopsMap|Shops|Lojas|店舗
 NW|Northwest|Noroeste|北西
@@ -38,6 +39,11 @@ purchased|Your car is parked outside.|Seu carro está estacionado em frente à l
 sedan|Sedan|Sedã|セダン
 suv|SUV|SUV|SUV
 sport|Sports car|Esportivo|スポーツカー
+lamborghini|Lamborghini|Lamborghini|ランボルギーニ
+ferrari|Ferrari|Ferrari|フェラーリ
+hilux|Toyota Hilux|Toyota Hilux|トヨタ ハイラックス
+fordGT|Ford GT|Ford GT|フォード GT
+mustang|Mustang|Mustang|マスタング
 cab|Taxi|Táxi|タクシー
 taxiOnly|Use a taxi for this job.|Este serviço exige um táxi.|タクシー専用の仕事です。
 armory|Gun shop|Loja de armas|ガンショップ

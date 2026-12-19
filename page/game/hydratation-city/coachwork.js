@@ -1,5 +1,6 @@
 // Local Tokyo Stroll road kit, adapted for the city's shared material batches.
 import * as T from 'three';
+import { isCoupe } from './drivetrain.js';
 import parts from './vehicle-parts.js';
 const { PI } = Math;
 const glow = 1,
@@ -96,7 +97,8 @@ export const roadWheel = (Batch, cab) => {
 
 // Sweep the last section of the fenders around the nose. The hood, lamp
 // housings and air curtains all use the same curved bumper as their datum.
-export const fastback = (b, seam, nose, color, electric = false) => {
+export const fastback = (b, seam, nose, color, type) => {
+  const electric = type === 'tesla';
   const start = seam[0][0],
     reach = nose - start,
     width = -seam[4][2];
@@ -120,6 +122,28 @@ export const fastback = (b, seam, nose, color, electric = false) => {
     color,
     paint,
   );
+  if (type === 'fordGT') {
+    // Continue the paint over the rounded nose to the edge of the grille.
+    for (const s of [-1, 1])
+      b.surface(
+        1,
+        5,
+        (u, v, i, j) => {
+          const k = 12 - j;
+          const z = 0.031 + u * 0.17;
+          const t = k === 12 ? 1 : Math.pow(1 - (z / seam[k][2]) ** 2, 0.34);
+          const y =
+            k === 12
+              ? tip[k] + ((seam[11][1] - tip[k]) * z) / -seam[11][2]
+              : seam[k][1] + (tip[k] - seam[k][1]) * t * (0.91 + 0.09 * t);
+          return [start + (reach + lip[k]) * t + 0.006 * v, y + 0.005, s * z];
+        },
+        0xf6f7fc,
+        paint,
+        '',
+        s < 0,
+      );
+  }
   b.shape(vehiclePart('splitter'), nose, 0.225, 0, 1, 1, 1, carbon, paint);
 
   // Each pair of heights describes a vertical slice of a curved inlay.
@@ -138,6 +162,80 @@ export const fastback = (b, seam, nose, color, electric = false) => {
     );
   }
   for (const s of [-1, 1]) {
+    if (isCoupe(type)) {
+      const angular = type === 'lamborghini';
+      const muscle = type === 'mustang';
+      const intake = muscle
+        ? [
+            [0, 0.37, 0.66],
+            [0.2, 0.37, 0.66],
+            [0.34, 0.38, 0.655],
+            [0.44, 0.55, 0.65],
+          ]
+        : angular
+          ? [
+              [0, 0.246, 0.438],
+              [0.29, 0.246, 0.41],
+              [0.41, 0.25, 0.27],
+            ]
+          : [
+              [0, 0.248, 0.49],
+              [0.21, 0.25, 0.48],
+              [0.37, 0.26, 0.45],
+              [0.56, 0.27, 0.285],
+            ];
+      band(s, 0.009, dark, 0, intake);
+      band(
+        s,
+        0.012,
+        carbon,
+        0,
+        angular
+          ? [
+              [0.34, 0.44, 0.45],
+              [0.47, 0.26, 0.48],
+              [0.71, 0.26, 0.54],
+              [0.83, 0.42, 0.55],
+            ]
+          : [
+              [0.54, 0.29, 0.32],
+              [0.67, 0.28, 0.49],
+              [0.78, 0.31, 0.52],
+              [0.81, 0.41, 0.5],
+            ],
+      );
+      const lamp = muscle
+        ? [
+            [0.45, 0.55, 0.66],
+            [0.63, 0.56, 0.69],
+            [0.81, 0.6, 0.7],
+          ]
+        : [
+            [0.35, 0.57, 0.59],
+            [0.58, 0.55, 0.655],
+            [0.74, 0.59, 0.7],
+            [0.855, 0.69, 0.733],
+          ];
+      band(s, 0.015, dark, paint, lamp);
+      const line = (z, y) => [front(z) + 0.032, y, z * s];
+      const led = 0xe5f9ff;
+      if (angular) {
+        b.tube([line(0.4, 0.58), line(0.63, 0.602), line(0.81, 0.697)], 0.014, led, glow);
+        b.bar(line(0.63, 0.602), line(0.55, 0.645), 0.012, led, glow);
+      } else if (muscle) {
+        for (const z of [0.49, 0.536, 0.582]) b.bar(line(z, 0.577), line(z + 0.026, 0.648), 0.011, led, glow);
+        b.cylinder(...line(0.705, 0.63), 0.047, 0.033, led, glow, 1, 16, 0, PI / 2);
+      } else {
+        for (const z of [0.584, 0.675]) b.ball(...line(z, 0.611), 0.025, 0.032, 0.04, led, glow);
+        b.tube(
+          [line(0.46, 0.612), line(0.636, 0.66), line(0.75, 0.69), line(0.835, 0.714)],
+          0.011,
+          led,
+          glow,
+        );
+      }
+      continue;
+    }
     if (electric) {
       // Minimal lower intake, uninterrupted bodywork and a slim T badge.
       band(s, 0.004, dark, 0, [
@@ -250,6 +348,7 @@ export const fastback = (b, seam, nose, color, electric = false) => {
       );
     }
   }
+  if (isCoupe(type)) return;
   if (electric) b.bar([nose + 0.006, 0.69, 0], [nose + 0.006, 0.601, 0], 0.013, dark);
   else b.shape(vehiclePart('crest'), nose + 0.016, 0.619, 0, 0.92, 0.84, 0.91, silver, chrome, '', 0, PI / 2);
 };
@@ -290,3 +389,121 @@ export const roadFront = (b, nose, type, color) => {
     b.box(nose + 0.051, 0.35, s * 0.655, 0.009, 0.018, 0.127, 0xfff3e1, glow);
   }
 };
+
+// Keep the GT's twin stripes flush with the curved bonnet and crown.
+function stripes(b, rings) {
+  const center = Math.floor(rings[0].length / 2);
+  for (const s of [-1, 1]) {
+    b.surface(
+      1,
+      rings.length - 1,
+      (u, v, i, j) => {
+        const [x, y] = rings[j][center];
+        const [, h, width] = rings[j][center + 1];
+        const z = 0.031 + u * 0.17;
+        return [x, y + 0.005 + ((h - y) * z) / width, s * z];
+      },
+      0xf6f7fc,
+      paint,
+      '',
+      s < 0,
+    );
+  }
+}
+
+export function coupeTrim(b, brake, type, tail, color, sections, roof) {
+  const dark = 0x11171e,
+    red = 0xff2521;
+  const gt = type === 'fordGT',
+    muscle = type === 'mustang',
+    wedge = type === 'lamborghini';
+  if (gt) {
+    stripes(b, roof);
+    stripes(
+      b,
+      sections.filter((ring) => ring[0][0] < -1.81),
+    );
+    stripes(
+      b,
+      sections.filter((ring) => ring[0][0] > 1.02),
+    );
+  }
+  if (wedge) {
+    for (let i = 0; i < 6; i++) {
+      const x = -1.56 + i * 0.106;
+      b.box(x, 0.948 + i * 0.053, 0, 0.133, 0.028, 1.38 - i * 0.032, dark, paint, '', null, 0, 0, 0.23);
+    }
+  }
+  b.box(tail - 0.013, 0.615, 0, 0.032, 0.255, 1.496, dark);
+  b.box(tail - 0.024, 0.28, 0, 0.084, 0.132, 1.532, dark);
+  for (const s of [-1, 1]) {
+    for (const z of [0.12, 0.27, 0.42]) b.box(tail - 0.035, 0.247, z * s, 0.095, 0.153, 0.019, 0x343943);
+    const pipe = gt ? 0.295 : wedge ? 0.57 : 0.62;
+    b.cylinder(tail - 0.035, 0.295, s * pipe, 0.07, 0.081, 0xb1bbc6, chrome, 1, 20, 0, PI / 2);
+    b.cylinder(tail - 0.079, 0.295, s * pipe, 0.052, 0.01, dark, 0, 1, 20, 0, PI / 2);
+    if (muscle) {
+      for (const z of [0.395, 0.535, 0.675]) {
+        const strip = (x, y) => [x, y, s * (z + (y - 0.62) * 0.185)];
+        b.bar(strip(tail - 0.035, 0.53), strip(tail - 0.035, 0.716), 0.041, 0x98121c, paint);
+        b.bar(strip(tail - 0.076, 0.546), strip(tail - 0.076, 0.705), 0.021, red, glow);
+        brake.bar(strip(tail - 0.082, 0.546), strip(tail - 0.082, 0.705), 0.032, red, glow);
+      }
+      b.box(0, 0.365, 0.913 * s, 1.97, 0.081, 0.026, dark);
+      b.box(0, 0.428, 0.917 * s, 1.97, 0.011, 0.024, dark);
+      continue;
+    }
+    if (gt) {
+      const arch = [
+        [-0.48, 1.298, 0.61 * s],
+        [-1.038, 1.117, 0.722 * s],
+        [-1.72, 0.856, 0.773 * s],
+      ];
+      b.tube(arch, 0.066, color, paint, 10);
+      b.tube([arch[1], [-1.11, 0.851, 0.834 * s]], 0.042, color, paint);
+      b.box(1.546, 0.883, s * 0.394, 0.378, 0.02, 0.195, dark);
+    }
+    // Recessed cooling ducts ahead of the rear arches.
+    const mouth = [
+      [-0.94, 0.39],
+      [-0.84, 0.72],
+      [wedge ? -0.08 : -0.29, 0.665],
+      [-0.62, 0.345],
+    ];
+    const edge = mouth.map(([x, y]) => [x, y, s * 0.934]);
+    b.surface(1, 1, (_, __, i, j) => edge[j ? 3 - i : i], dark, 0, '', s > 0);
+    b.tube(edge, 0.022, color, paint);
+    b.bar(edge[3], [0.62, 0.278, s * 0.935], 0.032, dark);
+    if (wedge) {
+      for (const z of [0.29, 0.45, 0.61]) {
+        for (const lamp of [b, brake]) {
+          const p = (u, y) => [tail - (lamp === b ? 0.041 : 0.055), y, (z + u) * s];
+          lamp.tube([p(0.101, 0.688), p(0, 0.624), p(0.101, 0.564)], lamp === b ? 0.016 : 0.022, red, glow);
+        }
+      }
+      b.bar([-2.09, 0.81, s * 0.49], [-2.19, 1.016, s * 0.49], 0.036, dark);
+      b.box(-2.175, 1.035, 0.871 * s, 0.25, 0.108, 0.021, dark);
+    } else {
+      const r = gt ? 0.115 : 0.093;
+      for (const z of gt ? [0.574] : [0.425, 0.655]) {
+        b.cylinder(tail - 0.032, 0.63, z * s, r + 0.016, 0.045, 0x580916, paint, 1, 32, 0, PI / 2);
+        b.shape(
+          new T.TorusGeometry(r, 0.018, 6, 32),
+          tail - 0.06,
+          0.63,
+          z * s,
+          1,
+          1,
+          1,
+          red,
+          glow,
+          '',
+          0,
+          PI / 2,
+        );
+        brake.cylinder(tail - 0.065, 0.63, z * s, r, 0.012, red, glow, 1, 24, 0, PI / 2);
+      }
+    }
+  }
+  if (wedge) b.box(-2.175, 1.03, 0, 0.21, 0.048, 1.747, dark, paint);
+  else b.box(-2.239, muscle ? 0.853 : 0.808, 0, 0.129, 0.072, 1.49, muscle ? dark : color, paint);
+}

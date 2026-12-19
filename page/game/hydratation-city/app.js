@@ -18,6 +18,7 @@ import { createPilot } from './pilot.js';
 import { platformAction, truckingPay } from './trucks.js';
 import {
   sedanColors,
+  premiumModels,
   isCar,
   isHeavy,
   isTruck,
@@ -1065,12 +1066,13 @@ function hud() {
     c = riding ? null : vehicle,
     a = action(w, p);
   const atBar = a === 'bar' || a === 'barMenu';
-  $('use').classList.toggle('long-action', atBar || a === 'takeBoard' || a === 'stealBoard');
   const closed = !craft && !p.drone && !p.fall && atDealer(p) && !dealerOpen(w.hour);
-  const exhibit = closed && a === 'steal' && nearest(w, p);
-  const model = exhibit?.exhibit
-    ? t(exhibit.type === 'car' ? 'sedan' : exhibit.type === 'taxi' ? 'cab' : exhibit.type)
-    : '';
+  const target = (a === 'steal' || a === 'enter') && nearest(w, p);
+  const model =
+    target && (target.exhibit || premiumModels[target.type])
+      ? t(target.type === 'car' ? 'sedan' : target.type === 'taxi' ? 'cab' : target.type)
+      : '';
+  $('use').classList.toggle('long-action', !!model || atBar || a === 'takeBoard' || a === 'stealBoard');
   const detail =
     a === 'bus'
       ? nextStop(nearbyBus(w, p)).number
@@ -1187,6 +1189,7 @@ function hud() {
   $('pilot').classList.toggle('airborne', !!craft);
   $('goal').classList.toggle('air-hold', !!craft?.autopilot);
   if (ev) status.push(t(c.type) + (pilot.quick ? ' · Hacked Bad Boy' : ''));
+  if (premiumModels[vehicle?.type]) status.push(t(vehicle.type));
   $('goal').classList.toggle('wrong-way', pilot.wrongWay);
   if (pilot.wrongWay) status.push(t('wrongWay'));
   if (pilot.active) status.push(t('pilot') + ' · ' + Math.round(pilot.remaining) + ' m');

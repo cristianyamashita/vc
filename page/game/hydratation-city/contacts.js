@@ -23,7 +23,9 @@ export const halfLength = (c) =>
             ? 1.05
             : c.type === 'cybertruck'
               ? 2.82
-              : 2.39;
+              : c.type === 'hilux'
+                ? 2.68
+                : 2.39;
 export const halfWidth = (c) =>
   c.type === 'plane' || c.type === 'trike'
     ? 0.83
@@ -33,7 +35,7 @@ export const halfWidth = (c) =>
         ? 0.31
         : c.type === 'moto'
           ? 0.4
-          : c.type === 'cybertruck'
+          : c.type === 'cybertruck' || c.type === 'hilux'
             ? 1.07
             : 1.01;
 

@@ -4,6 +4,15 @@ export const sedanColors = { white: 0xf8f9fc, red: 0xc31121, black: 0x10131a };
 export const isTesla = (c) => c?.type === 'tesla' || c?.type === 'model3' || c?.type === 'cybertruck';
 export const isTruck = (c) => c?.type === 'boxTruck' || c?.type === 'flatbed';
 export const isHeavy = (c) => c.type === 'bus' || isTruck(c);
+export const premiumModels = {
+  lamborghini: { color: 0xffbb08, fast: 355 },
+  ferrari: { color: 0xe41722, fast: 340 },
+  hilux: { color: 0xf1f2ef, fast: 220 },
+  fordGT: { color: 0x095cce, fast: 347 },
+  mustang: { color: 0xe9541e, fast: 320 },
+};
+export const isCoupe = (type) => type !== 'hilux' && Object.hasOwn(premiumModels, type);
+export const isSport = (type) => type === 'sport' || type === 'tesla' || isCoupe(type);
 const speeds = {
   boxTruck: { slow: 55, fast: 115 },
   flatbed: { slow: 55, fast: 110 },
@@ -17,6 +26,7 @@ const speeds = {
   car: { slow: 80, fast: 210 },
   sport: { slow: 80, fast: 250 },
 };
+for (const [type, { fast }] of Object.entries(premiumModels)) speeds[type] = { slow: 80, fast };
 
 export function vehicleHash(id) {
   let hash = 0;
@@ -47,7 +57,7 @@ export function gearText(gear) {
 }
 
 export function instruments(car) {
-  const sport = car.type === 'sport' || car.type === 'tesla';
+  const sport = isSport(car.type);
   const speed = Math.abs(car.v) * 3.6;
   const gear = selectedGear(car);
   const gears = gearLimits(car);

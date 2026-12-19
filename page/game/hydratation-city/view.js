@@ -9,7 +9,15 @@ import { storefronts } from './venues.js';
 import { barWalls, bars, dealer, dealerOpen, shopWalls } from './world.js';
 import { strings } from './strings.js';
 import { pavement as onPavement, wheelHeights } from './handling.js';
-import { sedanColors, bodyType, vehicleHash, isTruck, isHeavy } from './drivetrain.js';
+import {
+  sedanColors,
+  premiumModels,
+  isCoupe,
+  bodyType,
+  vehicleHash,
+  isTruck,
+  isHeavy,
+} from './drivetrain.js';
 import { destinations } from './roadside.js';
 import { breakage, bodyDamage } from './damage.js';
 import { cityReflections } from './reflections.js';
@@ -150,7 +158,8 @@ function rollover(g, car, age) {
   const time = Math.max(0, age * dt);
   const t = clamp(time / rollSeconds, 0, 1);
   const angle = sign * 3 * PI * (1 - (1 - t) ** 1.55);
-  const half = car.type === 'cybertruck' ? 0.89 : bodyType(car) === 'suv' ? 0.84 : 0.74;
+  const half =
+    car.type === 'cybertruck' || car.type === 'hilux' ? 0.89 : bodyType(car) === 'suv' ? 0.84 : 0.74;
   const hop = Math.max(0, time * (Math.min(5.6, speed * 0.08) - 4.905 * time));
   const rise = half * (Math.abs(cos(angle)) - cos(angle)) + 0.91 * Math.abs(sin(angle)) + hop;
   g.rotation.x = angle;
@@ -267,7 +276,7 @@ function model(scene, c, distant, seated, badge, passenger, nickname) {
                 : c.loan
                   ? 0x246895
                   : [0x10404b, 0xb82118, 0xdedfd9, 0x284f80, 0x28323f, 0xdca137][hash % 6];
-    if (c.bodyColor) color = c.bodyColor;
+    color = c.bodyColor ?? premiumModels[type]?.color ?? color;
     if (distant) {
       const g = group(scene);
       mesh(g, parts.hull, color, 0, 0, 0);
@@ -276,6 +285,11 @@ function model(scene, c, distant, seated, badge, passenger, nickname) {
         for (let axle of [-1, 1]) mesh(g, parts.wheel, 0x151923, axle * 1.36, 0.34, side * 0.845);
         box(g, white, 2.06, 0.69, 0.63 * side, 0.11, 0.13, 0.4);
         box(g, 0xb71d19, -2.02, 0.69, 0.63 * side, 0.13, 0.14, 0.42);
+      }
+      if (isCoupe(type)) g.scale.y = 0.88;
+      if (type === 'hilux') {
+        g.scale.set(1.23, 1.24, 1.09);
+        box(g, color, -1.41, 0.88, 0, 1.33, 0.12, 1.72);
       }
       if (c.police) patrolKit(g, true, badge);
       return g;

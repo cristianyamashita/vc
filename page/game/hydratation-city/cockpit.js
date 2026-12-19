@@ -27,10 +27,10 @@ function disc(b, x, y, z, r, depth, color, mode = 0) {
   b.cylinder(x, y, z, r, depth, color, mode, 1, 64, pi / 2);
 }
 
-function dial(parent, x, tach, sport) {
+function dial(parent, x, tach, sport, coupe) {
   const radius = 0.074;
-  const max = tach ? (sport ? 9 : 8) : sport ? 280 : 240;
-  const count = tach ? max : max / 20;
+  const max = tach ? (sport ? 9 : 8) : coupe ? 360 : sport ? 280 : 240;
+  const count = tach ? max : max / (coupe ? 40 : 20);
   const key = canvasMap('dial-' + max, 512, 512, (ctx) => {
     ctx.translate(256, 256);
     const grad = ctx.createRadialGradient(0, 0, 12, 0, 0, 255);
@@ -198,7 +198,7 @@ function panel(parent, cabin) {
   hood.box(0, 0.114, 0.012, 0.506, 0.019, 0.155, charcoal);
   hood.bar([-0.25, 0.114, 0.089], [0.25, 0.114, 0.089], 0.01, rubber);
   hood.build(cluster);
-  const speed = dial(cluster, 0.121, false, sport),
+  const speed = dial(cluster, 0.121, false, sport, cabin.coupe),
     revs = dial(cluster, -0.121, true, sport);
   // The digital inset is mounted between the mechanical instruments.
   const screen = document.createElement('canvas');

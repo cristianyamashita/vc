@@ -18,6 +18,11 @@ export const specs = {
   taxi: { corner: 11.8, pull: 9.8, wheelbase: 2.7, track: 1.526 },
   suv: { corner: 10.9, pull: 9.2, wheelbase: 2.83, track: 1.676 },
   sport: { corner: 14.2, pull: 12.2, wheelbase: 2.83, track: 1.676 },
+  lamborghini: { corner: 15.6, pull: 15.2, brake: 21, wheelbase: 2.83, track: 1.676 },
+  ferrari: { corner: 15.9, pull: 14.7, brake: 21, wheelbase: 2.83, track: 1.676 },
+  hilux: { corner: 10.5, pull: 8.8, brake: 16, wheelbase: 3.08, track: 1.75 },
+  fordGT: { corner: 15.4, pull: 14.9, brake: 20, wheelbase: 2.83, track: 1.676 },
+  mustang: { corner: 13.6, pull: 13.5, brake: 19, wheelbase: 2.83, track: 1.676 },
 };
 
 // Match the raised panels, rounded corners and parking bay in streets.js.

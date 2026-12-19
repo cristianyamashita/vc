@@ -13,7 +13,7 @@ import {
   visitorField,
   reserved,
 } from './aviation.js';
-import { districts } from './districts.js';
+import { districts, roadWidth } from './districts.js';
 import { startTransfer, beginTransfer, updateLoad, truckingPay, winchGap } from './trucks.js';
 import { busMove, busPose, busSpeed, following, lines, nearbyBus, nextStop, stopPay } from './transit.js';
 import {
@@ -37,7 +37,7 @@ import {
   rebound,
   suspension,
 } from './handling.js';
-import { gearLimits, isCar, isHeavy, isTruck, sedanColors } from './drivetrain.js';
+import { gearLimits, isCar, isHeavy, isTruck, premiumModels, sedanColors } from './drivetrain.js';
 import {
   roadsideHits,
   dent,
@@ -62,6 +62,7 @@ import {
 } from './contacts.js';
 import {
   truckCompany,
+  buildings,
   workshop,
   truckingStops,
   junctions,
@@ -127,6 +128,21 @@ export const catalog = {
   model3: 13500,
   cybertruck: prices.cybertruck,
 };
+const standardResale = 1850;
+const resaleValues = {
+  lamborghini: 35000,
+  ferrari: 32000,
+  fordGT: 30000,
+  mustang: 18000,
+  hilux: 12000,
+  cybertruck: 7200,
+  tesla: 5850,
+  model3: 5400,
+  sport: 4800,
+};
+function salePrice(car) {
+  return Math.round((resaleValues[car.type] ?? standardResale) * (1 - car.damage * 0.75));
+}
 export const canDeliver = (c) => c?.type === 'moto' && !!c.courier;
 export const pose = (x, z, a = 0) => ({ x, z, a, y: height(x, z), floor: 'G', v: 0 });
 export const vehicle = (id, type, x, z, a = 0) => ({ ...pose(x, z, a), id, type, damage: 0, fast: false });
@@ -187,6 +203,7 @@ export function world() {
   populateSkating(state, placeWalker);
   restock(state);
   truckParking(state);
+  premiumParking(state);
   return state;
 }
 // A saved position can be occupied when a player rejoins. Search
@@ -417,6 +434,42 @@ function neighborhoodTraffic(w) {
   add(vehicle('nova-rider', 'moto', 682, 793.6));
 }
 
+// One car per street segment in front of a villa, plus both banks downtown.
+// Run once per save so a stolen, stored or sold vehicle stays that way.
+function premiumParking(w) {
+  if (w.premiumParking) return;
+  w.premiumParking = true;
+  const people = walkers(w);
+  const models = Object.keys(premiumModels);
+  let count = 0;
+  function park(x, streetZ, facing) {
+    const z = streetZ - facing * (roadWidth(true, streetZ, x) - 1.6);
+    const car = vehicle('premium-' + count, models[count % models.length], x, z, facing > 0 ? 0 : PI);
+    if (blockedGround(car) || roadsideHits(w, car).length || !free(w, car, x, z) || contact(car, people))
+      return false;
+    w.cars.push(car);
+    count++;
+    return true;
+  }
+  for (const side of [-1, 1]) {
+    park(side * 155, -400, side);
+    park(side * 340, -200, -side);
+    park(side * 525, 0, side);
+    park(side * 145, 200, -side);
+    park(side * 345, 400, side);
+  }
+  const occupied = new Set();
+  for (const { kind, x, z, facing } of buildings) {
+    if (kind !== 'villa') continue;
+    const row = Math.round(z / 200);
+    if (Math.abs(row) < 4 || Math.abs(row) > 7) continue;
+    const column = Math.floor(x / 200);
+    const segment = column + '/' + row;
+    if (occupied.has(segment) || facing !== ((row + column) % 2 ? 1 : -1)) continue;
+    if (park(x, row * 200, facing)) occupied.add(segment);
+  }
+}
+
 // Park on the outer lanes, clear of bus stops and garage entrances. The
 // first platform has a sedan lined up across the street from the houses.
 function truckParking(w) {
@@ -565,7 +618,15 @@ export function restoreCrowd(w) {
   for (const p of [...w.people, ...Object.values(w.players)]) {
     if (!isIndoors(p) && !aboard(w, p)) p.y = height(p.x, p.z);
     if (p.job?.kind === 'heist' && p.job.goal?.streetZ == null) p.job.goal = closestYard(p);
-    if (p.offer?.accepted && p.offer.goal?.streetZ == null) p.offer.goal = closestYard(p);
+    if (p.offer) {
+      // Early premium offers used the standard rate, even after acceptance.
+      // Every new premium quote exceeds that rate, including at full damage.
+      if (p.offer.price <= standardResale) {
+        const car = w.cars.find((c) => c.id === p.offer.car);
+        if (car && Object.hasOwn(premiumModels, car.type)) p.offer.price = salePrice(car);
+      }
+      if (p.offer.accepted && p.offer.goal?.streetZ == null) p.offer.goal = closestYard(p);
+    }
     if (p.job?.kind === 'taxi' && w.cars.find((c) => c.id === p.job.car)?.type !== 'taxi') p.job = null;
   }
   for (const c of w.cars) {
@@ -660,6 +721,7 @@ export function restoreCrowd(w) {
   populateSkating(w, placeWalker);
   if (!w.dealerStock) restock(w);
   truckParking(w);
+  premiumParking(w);
 }
 
 export function join(w, id, name) {
@@ -1424,18 +1486,7 @@ export function command(w, p, key) {
     p.offer = {
       id: 's' + ++w.serial,
       car: c.id,
-      price: Math.round(
-        (c.type === 'cybertruck'
-          ? 7200
-          : c.type === 'model3'
-            ? 5400
-            : c.type === 'tesla'
-              ? 5850
-              : c.type === 'sport'
-                ? 4800
-                : 1850) *
-          (1 - c.damage * 0.75),
-      ),
+      price: salePrice(c),
     };
     return 'offer';
   }

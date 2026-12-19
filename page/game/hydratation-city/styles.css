@@ -385,6 +385,11 @@ dialog::backdrop {
 main #passenger:has(+ #use:not(:empty)) {
   transform: translate(-50%, -46px);
 }
+@media (max-width: 700px) {
+  main #passenger:has(+ #use.long-action:not(:empty)) {
+    transform: translate(-50%, -66px);
+  }
+}
 @media (min-width: 701px) {
   main #passenger:has(+ #use:not(:empty)) {
     transform: translateX(5px);
