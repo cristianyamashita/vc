@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
+import { premiumModels } from '../../../page/game/hydratation-city/drivetrain.js';
 import { accesses } from '../../../page/game/hydratation-city/world.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const browser = await chromium.launch({ channel: 'chrome' });
@@ -107,8 +108,10 @@ try {
   const rail = await slider.boundingBox();
   assert(rail.height > rail.width);
   assert.equal(await page.locator('[data-span]').count(), 0);
-  assert.equal(await page.locator('.map-cars option').count(), 10);
-  for (const type of ['boxTruck', 'flatbed'])
+  assert.equal(await page.locator('.map-cars option').count(), 10 + Object.keys(premiumModels).length);
+  for (const name of ['Autódromo Oeste', 'Oficina Laguna'])
+    assert.equal(await page.locator('.map-places button').filter({ hasText: name }).count(), 1);
+  for (const type of ['boxTruck', 'flatbed', ...Object.keys(premiumModels)])
     assert.equal(await page.locator('.map-cars option[value="' + type + '"]').count(), 1);
 
   await snap('map');

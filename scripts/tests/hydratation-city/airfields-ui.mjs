@@ -107,6 +107,9 @@ try {
   await key('f');
   await expect('#content', '$500');
   await key('1');
+  await expect('#title', 'Extras do aluguel · Sedã');
+  assert.equal(await page.locator('.service:disabled').count(), 6);
+  await key('r');
   await expect('#goal', 'Carro alugado');
   await snap('air-car');
   await page.keyboard.down('w');

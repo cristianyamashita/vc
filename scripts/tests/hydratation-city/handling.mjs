@@ -8,7 +8,12 @@ import {
   hasBarrier,
   accesses,
 } from '../../../page/game/hydratation-city/world.js';
-import { contactMask, pavement } from '../../../page/game/hydratation-city/handling.js';
+import {
+  contactMask,
+  pavement,
+  steeringSpeed,
+  stickTurn,
+} from '../../../page/game/hydratation-city/handling.js';
 import { halfLength, halfWidth } from '../../../page/game/hydratation-city/contacts.js';
 
 const w = world(),
@@ -66,6 +71,33 @@ assert.equal(slow.slip, 0);
 console.log(
   'PASS controlled drift, countersteering, service brake grip and left and right handbrake turns, low-speed grip',
 );
+
+assert.equal(steeringSpeed(start(-3200, 0, 0, 120 / 3.6)), 0);
+assert.equal(steeringSpeed(start(-3200, 0, 0, 180 / 3.6)), 0.5);
+assert.equal(stickTurn(0.05, 0), 0.05);
+for (const turn of [-1, 1]) {
+  const c = start(-3200, 0, 0, 250 / 3.6);
+  const speed = steeringSpeed(c);
+  assert.equal(speed, 1);
+  assert(stickTurn(turn * 0.06, speed) === 0);
+  assert(Math.abs(stickTurn(turn * 0.5, speed)) < 0.4);
+  assert.equal(stickTurn(turn, speed), turn);
+  run(1, { go: 1, turn });
+  run(2, { go: 1 });
+  const tap = (c.a * turn * 180) / Math.PI;
+  assert(tap > 0 && tap < 0.1 && !c.steer);
+  run(30, { go: 1, turn });
+  assert((c.a * turn * 180) / Math.PI > 12);
+  const lock = c.steer * turn;
+  run(1, { go: 1, turn: -turn });
+  assert(c.steer * turn > 0 && c.steer * turn < lock);
+  run(2, { go: 1, turn: -turn });
+  assert(c.steer * turn < 0 && Math.abs(c.steer) < lock / 3);
+  run(8, { go: 1, turn: -turn });
+  run(2, { go: 1 });
+  assert.equal(c.steer, 0);
+}
+console.log('PASS high-speed taps, sustained turns, reversals, centering and touch steering');
 
 let cases = 0;
 for (const path of [inner, outer]) {

@@ -1,5 +1,5 @@
 import { visitProps } from './roadside.js';
-import { isHeavy } from './drivetrain.js';
+import { isHeavy, resistance } from './drivetrain.js';
 import { houseStep } from './house-plan.js';
 import { clamp, floor, solid, PI, hitsBase, houseAt } from './world.js';
 
@@ -331,7 +331,8 @@ export function strike(w, c, hits, speed = Math.abs(c.v)) {
   dent(c, force, end, offset);
 }
 
-export const impactDamage = (c, amount) => (c.type === 'bike' || c.type === 'moto' ? amount : amount / 3);
+export const impactDamage = (c, amount) =>
+  c.type === 'bike' || c.type === 'moto' ? amount : amount / (3 * resistance(c));
 
 export function dent(c, force, end, offset) {
   const damage = impactDamage(c, clamp((force - 4) / 67, 0, 0.95));

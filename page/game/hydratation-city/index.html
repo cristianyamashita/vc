@@ -68,6 +68,14 @@
     </header>
     <main>
       <canvas id="city"></canvas>
+      <div id="reticle" hidden aria-hidden="true">
+        <svg viewBox="-18 -18 36 36"><path d="M-15 0h9M6 0h9M0 -15v9M0 6v9"/><circle r="1"/></svg>
+        <output></output>
+      </div>
+      <div id="combat" hidden>
+        <button id="holster" data-shortcut="H"><span data-t="holster"></span></button>
+        <button id="fire" data-key="Space"><kbd aria-hidden="true">␣</kbd><span data-t="fire"></span></button>
+      </div>
       <div id="status">
         <span id="time"></span><b id="cash"></b><span id="fps"></span><span id="latency"></span>
       </div>

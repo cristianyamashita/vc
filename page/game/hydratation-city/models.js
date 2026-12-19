@@ -1179,7 +1179,7 @@ function barServing(elbow, item) {
   return b.build(elbow, 0, -0.325, 0.052);
 }
 
-export function person(parent, index, shirtColor, gear, packed = false) {
+export function person(parent, index, shirtColor, gear, packed = false, officer = false) {
   const outfit = shirtColor ? [shirtColor, 0x334761, 0x394b54, 0x333439] : null,
     id = outfit ? 13 : index;
   const root = new T.Group();
@@ -1220,7 +1220,12 @@ export function person(parent, index, shirtColor, gear, packed = false) {
   b.cylinder(0.02, 0.574, 0, 0.062, 0.184, skin);
   if (outfit) {
     b.cylinder(0.019, 0.548, 0, 0.093, 0.023, 0xd4cabc, 0, 0.96, 16);
-    daypack(b);
+    if (officer) {
+      b.box(0.128, 0.39, -0.085, 0.022, 0.075, 0.06, brass);
+      b.box(-0.137, 0.35, 0, 0.018, 0.088, 0.31, 0xd4dfeb);
+      b.box(0, 0.034, 0, 0.296, 0.062, 0.405, ink);
+      b.box(0.146, 0.034, 0, 0.016, 0.046, 0.065, brass);
+    } else daypack(b);
   } else {
     b.cylinder(0.019, 0.561, 0, 0.103, 0.064, coat, 0, 1.04, 15);
     b.tube(
@@ -1281,6 +1286,13 @@ export function person(parent, index, shirtColor, gear, packed = false) {
     deck.rotation.z = -PI / 2;
   }
   const face = head(torso, id, skin, hair, !!outfit);
+  if (officer) {
+    const cap = new Batch();
+    cap.cylinder(0, 0.116, 0, 0.139, 0.104, coat);
+    cap.ball(0.109, 0.064, 0, 0.119, 0.015, 0.112, ink);
+    cap.box(0.136, 0.117, 0, 0.014, 0.052, 0.046, brass);
+    cap.build(face);
+  }
   const parasol = hasUmbrella
     ? umbrella(torso, outfit ? accent : [0xa22825, 0x263356, 0xcd924c][(id / 4) % 3])
     : null;
@@ -1493,7 +1505,7 @@ export function person(parent, index, shirtColor, gear, packed = false) {
     lastSpeed = 0,
     servings,
     held;
-  root.userData.pose = (v, t, ride, dt, rain, detail, down = 0, item, lean = 0) => {
+  root.userData.pose = (v, t, ride, dt, rain, detail, down = 0, item, lean = 0, surrender = false) => {
     if (held) held.visible = false;
     if (gear) {
       const pushing = detail && v > 0.25 && v >= lastSpeed - 0.001;
@@ -1522,7 +1534,7 @@ export function person(parent, index, shirtColor, gear, packed = false) {
     }
     travel += Math.min(Math.abs(v || 0), 3.25) * dt;
     animate(detail ? t : 0, rain > 0.1 ? 1 : 2, travel, Math.abs(v) > 0.1);
-    if (item && !down && !v) {
+    if (item && !down && !v && !surrender) {
       if (parasol) parasol.visible = false;
       const { shoulder, elbow } = limbs.find((l) => l.s === -1);
       servings ??= new Map();
@@ -1552,6 +1564,11 @@ export function person(parent, index, shirtColor, gear, packed = false) {
       hip.position.x = torso.position.x;
       shoulder.rotation.x = -s * 0.83 * down;
       hip.rotation.x = -s * 0.146 * down;
+      if (surrender && !down) {
+        if (parasol) parasol.visible = false;
+        shoulder.rotation.set(s * 0.54, 0, 2.24);
+        elbow.rotation.z = 0.95;
+      }
       if (!down) continue;
       hip.position.y = torso.position.y;
       hip.rotation.z = hip.rotation.z * (1 - down) - 1.44 * down + rise * (0.67 + s * 0.26);

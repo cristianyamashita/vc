@@ -9,7 +9,7 @@ const near = (a, b, tolerance = 1e-6) => assert(Math.abs(a - b) < tolerance, a +
 // Two simulated clients racing abreast. Alternate 1 and 2 server ticks,
 // add bursts, variable input acknowledgement and occasional skipped packets.
 for (const fps of [30, 60, 120]) {
-  for (const kmh of [80, 180, 250]) {
+  for (const kmh of [80, 180, 250, 490]) {
     const speed = kmh / 3.6;
     const motion = createRoomMotion(dt);
     const packets = [];

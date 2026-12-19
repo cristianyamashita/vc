@@ -1,3 +1,4 @@
+import { trackOffset, inWorkshop } from './speedway.js';
 import { airfields, clearForFlight } from './airfields.js';
 import { districtAt, roadWidth } from './districts.js';
 // Shared by the renderer and the headless simulation. Coordinates in metres,
@@ -74,7 +75,8 @@ for (let i = 0; i < 1100; i++) {
     z = rng() * 7800 - 3900;
   if (Math.abs(z) > 34 && !nearby(x, z).length) {
     const size = 1 + rng() * 1.55;
-    if (!clearForFlight(x, z)) landmarks.push(trunk(x, z, size, false, { distant: true }));
+    if (!clearForFlight(x, z) && Math.abs(trackOffset(x, z)) > 110 && !(x < -4000 && Math.abs(z) < 140))
+      landmarks.push(trunk(x, z, size, false, { distant: true }));
   }
 }
 for (let z = -390; z < 380; z += 14)
@@ -250,6 +252,7 @@ export function blockProps(i, j) {
   for (let k = list.length - 1; k >= 0; k--) {
     const { x, z } = list[k];
     if (
+      inWorkshop({ x, z }) ||
       clearForFlight(x, z) ||
       onAccess(x, z, 9) ||
       onLocalStreet(x, z, 6) ||

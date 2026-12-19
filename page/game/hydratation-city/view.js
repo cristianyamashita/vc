@@ -1,3 +1,7 @@
+import { trackRoll, trackOffset, onOvalGround, displayCars, grandstand, shops } from './speedway.js';
+import { buildSpeedway, addTuning } from './speedway-view.js';
+import { weaponView } from './weapon-view.js';
+import { sightHeight } from './weapons.js';
 import { buildAirfields, aircraftView } from './air-model.js';
 import { airfields, branches, clearForFlight } from './airfields.js';
 import { aboard } from './aviation.js';
@@ -6,7 +10,7 @@ import { cityBus, shelters } from './bus-model.js';
 import { truckModel, drawLoad } from './truck-model.js';
 import { equipment, hasBoard, homeBoard } from './skating.js';
 import { storefronts } from './venues.js';
-import { barWalls, bars, dealer, dealerOpen, shopWalls } from './world.js';
+import { deltaShop, barWalls, bars, dealer, dealerOpen, shopWalls } from './world.js';
 import { strings } from './strings.js';
 import { pavement as onPavement, wheelHeights } from './handling.js';
 import {
@@ -311,11 +315,12 @@ function strip(g, pts, left, right, lift, color, thickness = 0) {
     let p = pts[i],
       a = pts[i - 1] ?? (closed ? pts.at(-2) : p),
       b = pts[i + 1] ?? (closed ? pts[1] : p),
-      angle = Math.atan2(b.z - a.z, b.x - a.x);
-    for (let t of [left, right]) {
+      angle = p.tangent ?? Math.atan2(b.z - a.z, b.x - a.x);
+    for (const offset of [left, right]) {
+      const t = typeof offset === 'function' ? offset(p) : offset;
       const x = p.x - sin(angle) * t,
         z = p.z + cos(angle) * t;
-      pos.push(x, deckHeight(p, x, z) + lift + (t === left ? 0 : thickness), z);
+      pos.push(x, deckHeight(p, x, z) + lift + (offset === left ? 0 : thickness), z);
     }
     if (i) {
       let j = i * 2;
@@ -474,7 +479,7 @@ export function createView(canvasEl, settings) {
     }
     pos.setX(i, x);
     pos.setZ(i, z);
-    pos.setY(i, cut ? waterLevel(x, z) - 4 : height(x, z) - groundOffset(x, z));
+    pos.setY(i, cut ? waterLevel(x, z) - 4 : (onOvalGround(x, z) ? 0 : height(x, z)) - groundOffset(x, z));
     let c = new T.Color(z < -2000 ? 0x69715c : x > 2000 ? 0xc79e68 : 0x648652).multiplyScalar(
       0.87 + 0.16 * rng(),
     );
@@ -487,6 +492,7 @@ export function createView(canvasEl, settings) {
   terrain.layers.enable(1);
   const reflect = riverSurface(scene, gpu);
   const ribbons = group(scene);
+  const shopSigns = buildSpeedway({ scene, ribbons, strip, asphalt, add, white, label });
   cityStreets(scene, asphalt, pavement, canvas);
   for (const [a, b] of streets) {
     if (Math.max(Math.abs(a.x), Math.abs(b.x)) <= 1600) continue;
@@ -902,6 +908,7 @@ export function createView(canvasEl, settings) {
             let x = i * 100 + r() * 100,
               z = j * 100 + r() * 100;
             if (
+              (x < -4000 && (Math.abs(trackOffset(x, z)) < 110 || Math.abs(z) < 125)) ||
               clearForFlight(x, z) ||
               river(x, z) ||
               street(x) < 16 ||
@@ -955,9 +962,11 @@ export function createView(canvasEl, settings) {
   let blockers = [],
     columns = [],
     centre = { x: Infinity, z: Infinity };
+  const drawWeapons = weaponView(scene);
   function draw(w, p, cam, t, delta, goal) {
     const language = ['en', 'pt-BR', 'ja'].indexOf(document.documentElement.lang);
-    for (const signs of branchSigns) signs.forEach((sign, i) => (sign.visible = i === Math.max(0, language)));
+    for (const signs of [...branchSigns, ...shopSigns])
+      signs.forEach((sign, i) => (sign.visible = i === Math.max(0, language)));
     hospitalSigns.forEach((sign, i) => (sign.visible = i === Math.max(0, language)));
     stationSigns.forEach((sign, i) => (sign.visible = i === Math.max(0, language)));
     const exiting = leavingStation(w, p);
@@ -989,6 +998,7 @@ export function createView(canvasEl, settings) {
       sun.shadow.mapSize.setScalar(shadowSize);
     }
     const c = occupiedCar(w, p);
+    const gun = !p.drone && !flight && !c && !p.fall && !p.hospitalUntil && !exiting && p.weapon;
     const followed = p.drone || flight || c || p;
     const q =
       cam.motion && c && !p.drone
@@ -1043,7 +1053,7 @@ export function createView(canvasEl, settings) {
     function actor(entity, id, make) {
       const tracked = cam.motion && (entity.type || w.players[entity.id] === entity);
       const item = entity === followed ? q : tracked ? cam.motion.pose(entity) : entity;
-      if (dist(item, q) > (ultra ? 390 : 230) * res) return;
+      if (dist(item, q) > (gun === 'sniper' ? 410 : (ultra ? 390 : 230) * res)) return;
       let g = actors.get(id);
       if (!g) {
         g = make();
@@ -1089,6 +1099,7 @@ export function createView(canvasEl, settings) {
           bend,
           item.route === 'bar' || item.toastUntil > w.tick ? item.barItem || 'drink' : null,
           item.lean,
+          item.surrenderUntil > w.tick,
         );
       }
       if (g.userData.wheels) {
@@ -1103,8 +1114,12 @@ export function createView(canvasEl, settings) {
             : item.pitch || 0;
         if (carBody) {
           g.rotation.x = (item.lean || 0) * 0.045;
-          if (item.wreck) rollover(g, item, w.tick - item.wreck.tick + (cam.fraction ?? 0));
-          else settleWheels(g, item, delta);
+          if (item.wreck && !item.wreck.shot)
+            rollover(g, item, w.tick - item.wreck.tick + (cam.fraction ?? 0));
+          else {
+            settleWheels(g, item, delta);
+            g.rotation.x += trackRoll(item);
+          }
         } else {
           g.rotation.z += Math.atan2(tyres[1] - tyres[0], item.type === 'moto' ? 1.42 : 1.194);
           g.userData.balance((item.lean || 0) * (item.type === 'moto' ? 0.56 : 0.28), item.wheelLift || 0);
@@ -1116,6 +1131,8 @@ export function createView(canvasEl, settings) {
     const clothing = (player) => (player?.owned.includes('outfit') ? 0xa93635 : 0xc4c5b7);
     if (dealerOpen(w.hour) && dist(clerk, q) < 90)
       actor(clerk, 'aura-clerk', () => person(scene, 9, 0x287979));
+    if (q.x < -3800 && Math.abs(q.z) < 240)
+      for (const car of displayCars) actor(car, car.id, () => model(scene, car, false, false));
     const transports = new Map();
     for (let car of w.cars) {
       let two = ['bike', 'moto'].includes(car.type);
@@ -1143,6 +1160,8 @@ export function createView(canvasEl, settings) {
           ':' +
           car.type +
           (isHeavy(car) && !car.driver && !car.ai ? '-empty' : '') +
+          (car.mods?.wing ? '-wing' : '') +
+          (car.mods?.neon ? '-neon' : '') +
           (car.paint || '') +
           ':' +
           (passengerView ? 'passenger' : seated ? 'interior' : distant) +
@@ -1154,6 +1173,7 @@ export function createView(canvasEl, settings) {
           (nickname || ''),
         () => {
           const body = model(scene, car, distant, seated, badge, passengerView, nickname);
+          if (car.mods && !distant) addTuning(body, car, box, canvas);
           if (!isHeavy(car) && (passengerShirt || driverShirt))
             frontOccupant(body, bodyType(car), passengerShirt || driverShirt, passengerView);
           if (shirt) {
@@ -1202,9 +1222,11 @@ export function createView(canvasEl, settings) {
     for (const b of w.boards || []) showBoard(b);
     if (w.skating && !p.homeBoardTaken && house?.lot === p.lot) showBoard(homeBoard(p));
     for (let npc of w.people) {
-      if (dist(npc, q) >= (ultra ? 188 : 130) * res) continue;
-      const gear = npc.board && !npc.fall ? 'skate' : '';
-      actor(npc, 'n' + npc.id + gear, () => person(scene, npc.id, null, gear));
+      if (dist(npc, q) >= (gun === 'sniper' ? 410 : (ultra ? 188 : 130) * res)) continue;
+      const gear = npc.board && !npc.fall && !(npc.surrenderUntil > w.tick) ? 'skate' : '';
+      actor(npc, 'n' + npc.id + gear, () =>
+        person(scene, npc.id, npc.officer ? 0x153459 : null, gear, false, npc.officer),
+      );
     }
     for (let other of Object.values(w.players))
       if (other.online && !occupiedCar(w, other) && !aboard(w, other)) {
@@ -1242,7 +1264,7 @@ export function createView(canvasEl, settings) {
         scene.remove(o);
         actors.delete(k);
       }
-    if (playerActor) playerActor.visible = !!p.drone || !cam.first || !!p.fall || exiting;
+    if (playerActor) playerActor.visible = !gun && (!!p.drone || !cam.first || !!p.fall || exiting);
     doors.forEach((o, i) => (o.position.x = -128 + (i ? 1 : -1) * (w.doors ? 2.96 : 1)));
     localizeSigns();
     homes.update(day, w.houseDoors, delta);
@@ -1256,7 +1278,7 @@ export function createView(canvasEl, settings) {
       cone.position.y = (goal.place === 'stand' ? 4.25 : 2.45) + 0.21 * sin(t * 3);
       cone.rotation.y = t;
     } else marker.visible = false;
-    const fov = seat ? 71 : 63;
+    const fov = gun && cam.zoom ? (gun === 'sniper' ? 15 : 41) : seat ? 71 : 63;
     if (camera.fov !== fov) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
@@ -1266,6 +1288,9 @@ export function createView(canvasEl, settings) {
     if (p.drone && cam.flight) {
       aircraft ??= quadcopter(scene);
       aircraft.update(q, t, cam.flight, camera);
+    } else if (gun) {
+      camera.position.set(q.x, q.y + sightHeight, q.z);
+      camera.lookAt(q.x + cos(q.a), q.y + sightHeight + Math.tan(cam.pitch), q.z + sin(q.a));
     } else if (seat) {
       seat.update(camera, cam.auto ? { ...q, auto: true } : q, cam.yaw, cam.pitch, delta);
     } else if (!flight) {
@@ -1329,7 +1354,10 @@ export function createView(canvasEl, settings) {
         columns = piers.filter((column) => dist(q, column) < 30);
         blockers = buildings
           .concat(
+            deltaShop,
             airfields.map((f) => f.terminal),
+            grandstand,
+            shops.map((b) => ({ ...b, y: height(b.x, b.z) })),
             branches.map((b) => b.kiosk),
           )
           .filter((b) => Math.abs(b.x - q.x) < b.w / 2 + 30 && Math.abs(b.z - q.z) < b.d / 2 + 30);
@@ -1415,6 +1443,7 @@ export function createView(canvasEl, settings) {
     precipitation(camera, w, t, settings, res, ultra, !!seat, day, c?.floor);
     reflect(camera, m, settings.reflections, res, ultra, w.cars);
     seat?.reflect?.(gpu, scene, t, settings.reflections, res);
+    drawWeapons(w, p, cam, camera, gun);
     present(scene, camera, settings, res, day);
   }
   return draw;

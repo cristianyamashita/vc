@@ -1,3 +1,4 @@
+import { inWorkshop } from './speedway.js';
 import { clearForFlight } from './airfields.js';
 import { yards, onLocalStreet } from './world.js';
 import { blockProps } from './roadside.js';
@@ -195,6 +196,7 @@ export function cityGround(scene, grass, dirt, entries, canvas, add) {
       const x = x0 + tile * rng(),
         z = z0 + tile * rng();
       if (
+        inWorkshop({ x, z }) ||
         clearForFlight(x, z) ||
         onLocalStreet(x, z, 5) ||
         yards.some((y) => Math.abs(y.x - x) < 24 && Math.abs(y.z - z) < 24) ||

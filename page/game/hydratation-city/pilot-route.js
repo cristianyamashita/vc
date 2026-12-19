@@ -3,6 +3,7 @@ import { roadWidth } from './districts.js';
 // Split the city's road network at the actual start and finish, retaining
 // direction at each merge. A junction on a deck is distinct from one below.
 import {
+  raceAccess,
   streetAccess,
   streets,
   localStreets,
@@ -75,6 +76,18 @@ for (const line of [...localStreets, ...airfields.map((f) => f.road)]) {
     });
   }
 }
+const [gate, paddock] = raceAccess;
+roads.push({
+  a: gate,
+  b: paddock,
+  len: dist(gate, paddock),
+  width: 10,
+  offset: 2.9,
+  joins: [
+    { s: 0, node: gate },
+    { s: dist(gate, paddock), node: paddock },
+  ],
+});
 for (const r of roads) {
   r.dx = (r.b.x - r.a.x) / r.len;
   r.dz = (r.b.z - r.a.z) / r.len;
@@ -85,7 +98,8 @@ function joinLoop(node) {
   if (hit) decks.find((d) => d.p === hit.p).joins.push({ s: hit.s, node });
 }
 for (const f of airfields) if (f.station) joinLoop(f.driveway);
-for (const road of roads) for (const node of [road.a, road.b]) if (abs(node.x) === 3900) joinLoop(node);
+for (const road of roads)
+  for (const node of [road.a, road.b]) if (road.b !== paddock && abs(node.x) === 3900) joinLoop(node);
 for (const d of decks)
   if (!d.p.loop) {
     const access = accesses.find((a) => a.ramps.includes(d.p));
@@ -227,13 +241,14 @@ function lane(raw) {
   return line;
 }
 export function pilotRoute(c, d, quick = false) {
+  const driveway = d.garage || d.yard || d.place === 'tuning' || d.place === 'speedway';
   const start = split(locate(c, true));
   // A place or a home near an elevated route is always on the street.
   const end = split(locate(d.yard ? { ...d, z: d.streetZ } : d, false));
   const links = itinerary(start, end, c.a, quick);
   if (!links) return;
   if (!links.length && !d.ramps) {
-    if (!(d.garage || d.yard) || dist(c, d) < 4) return;
+    if (!driveway || dist(c, d) < 4) return;
     return lane([
       { ...c, side: 0 },
       { ...d, side: 0 },
@@ -274,7 +289,7 @@ export function pilotRoute(c, d, quick = false) {
     }
   }
   if (!start.road.p && dist(start.node, c) > 9) raw.unshift({ ...c, side: 0 });
-  if (d.garage || d.yard) raw.push({ ...d, side: 0 });
+  if (driveway) raw.push({ ...d, side: 0 });
   const line = lane(raw);
   if (line.length < 2) return;
   // Pull to the kerb near a building, staying on the road.

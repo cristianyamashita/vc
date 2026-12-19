@@ -6,6 +6,7 @@ import {
   truckCompany,
   dealer,
   armory,
+  deltaShop,
   venues,
   barTables,
   barWalls,
@@ -169,6 +170,27 @@ export function storefronts({
       for (let j = 0; j < 7; j++) add(brass, x + side * (3.4 + j * 0.19), 0.53, z - 0.61, 0.064, 1, 0.052);
     }
     add(steel, x, 1.11, z, x === dx ? 10.2 : 14.2, 0.12, 1.5);
+  }
+  // Delta's unmarked corrugated workshop, with a lit walk-up hatch.
+  {
+    const { x, y, z, w, d, h } = deltaShop;
+    const front = z - d / 2;
+    slab(x, front - 2.1, w + 0.5, 4.6, concrete);
+    add(0x394444, x, y + h / 2, z, w, h, d);
+    add(steel, x, y + h, z, w + 0.6, 0.25, d + 0.6);
+    for (let i = -16; i <= 16; i++) add(0x53615d, x + i * 0.42, y + 2.25, front - 0.04, 0.08, 4.5, 0.08);
+    add(steel, x, y + 1.84, front - 0.12, 4.4, 2, 0.16);
+    add(0xc4773d, x, y + 1.82, front - 0.22, 3.8, 1.46, 0.06);
+    for (let i = -6; i <= 6; i++) add(steel, x + i * 0.3, y + 1.82, front - 0.29, 0.048, 1.5, 0.05);
+    add(steel, x, y + 1, front - 0.44, 4.4, 0.15, 0.94);
+    add(steel, x, y + 3.15, front - 0.7, 5, 0.2, 1.6);
+    add(amber, x, y + 3.04, front - 1.48, 4.8, 0.1, 0.08);
+    sign('Δ   /   07', x, y + 3.87, front - 0.15, 3.8, 0.94, '#ffbf73', '#182322');
+    for (const side of [-1, 1]) {
+      add(steel, x + side * 4.75, y + 1.7, front - 0.14, 3.2, 3.4, 0.18);
+      for (let i = 0; i < 14; i++)
+        add(0x66574a, x + side * 4.75, y + 0.13 + i * 0.24, front - 0.26, 3.15, 0.19, 0.09);
+    }
   }
   const ax = armory.x;
   sign('BASTION   /   ARMORY', ax, 5.4, 18.46, 16, 1.26, '#fcd193', '#242d32');

@@ -1,3 +1,5 @@
+import { fleet, services, rentalExtras, onTrack } from './speedway.js';
+import { weapons, maxPitch } from './weapons.js';
 import {
   aircraftTypes,
   aboard,
@@ -15,6 +17,7 @@ import { canSkate, equipment, escapeMeters, hasBoard } from './skating.js';
 import { busStops, lines, nearbyBus, nextStop, stopDistance, stopPay } from './transit.js';
 import { arrestTicks } from './police.js';
 import { createPilot } from './pilot.js';
+import { steeringSpeed, stickTurn } from './handling.js';
 import { platformAction, truckingPay } from './trucks.js';
 import {
   sedanColors,
@@ -22,7 +25,7 @@ import {
   isCar,
   isHeavy,
   isTruck,
-  isTesla,
+  hasPilot,
   gearLimits,
   gearText,
   selectedGear,
@@ -50,6 +53,8 @@ import {
   driver,
   occupiedCar,
   rentalCar,
+  rentalQuote,
+  canReturnAtDesk,
   availableSeat,
   flightSeat,
   garage,
@@ -235,6 +240,7 @@ function help() {
   for (let key of [
     'guide',
     'menuHelp',
+    'gunHelp',
     'skatingHelp',
     'houseGuide',
     'keys',
@@ -245,6 +251,8 @@ function help() {
     'airPilotHelp',
     'airOffer',
     'rentalHelp',
+    'trackHelp',
+    'tuningHelp',
     'rideHelp',
     'busHelp',
     'truckHelp',
@@ -301,6 +309,8 @@ function act(k) {
       ['airfield', 'boardAircraft', 'returnAircraft', 'stopover', 'carRental', 'returnCar'].includes(primary)
     )
       k = primary;
+    if (primary === 'speedway' || primary === 'tuning') k = primary;
+    if (primary === 'rob') k = primary;
     if (primary === 'takeBoard' || primary === 'stealBoard') k = primary;
     if (['serveStop', 'truckCompany', 'winch', 'deliverCar', 'deliverLoad'].includes(primary)) k = primary;
     if (primary === 'openDoor' || primary === 'closeDoor') {
@@ -364,14 +374,103 @@ function busMenu() {
   }
   element('p', t('busPay') + ' · $' + stopPay);
 }
+function serviceRow(row, item, description, cost) {
+  row.className = 'equipment service';
+  const details = element('div', '', row);
+  element('strong', t(item), details);
+  element('small', description, details);
+  element('span', cost, row);
+}
+
+function rentalOptions(model) {
+  const { base, track } = rentalQuote(model);
+  dialog('rentalExtras');
+  $('title').textContent += ' · ' + t(model);
+  modal.scrollTop = 0;
+  element('p', t('extrasHelp'));
+  let mask = 0;
+  const rows = rentalExtras.map(({ part, price, bit }) => {
+    const row = button('', () => {
+      mask ^= bit;
+      update();
+    });
+    serviceRow(row, part, t(part + 'Effect'), '+$' + price);
+    return { row, price, bit };
+  });
+  const footer = element('div');
+  footer.className = 'rental-footer';
+  const summary = element('div', '', footer);
+  summary.setAttribute('aria-live', 'polite');
+  const subtotal = element('span', '', summary);
+  element('span', t('balance') + ' · $' + p.cash, summary);
+  button(t('rentalBack'), () => after(track ? 'speedway' : 'carRental'), footer, 'B');
+  const confirm = button(
+    '',
+    () => {
+      close();
+      act(rentalQuote(model, mask).key);
+    },
+    footer,
+    'R',
+  );
+  const total = element('strong', '', confirm);
+  function update() {
+    const { price } = rentalQuote(model, mask);
+    for (const item of rows) {
+      const chosen = !!(mask & item.bit);
+      item.row.setAttribute('aria-pressed', String(chosen));
+      item.row.disabled = !chosen && price + item.price > p.cash;
+    }
+    subtotal.textContent = t(model) + ' $' + base + ' + $' + (price - base);
+    total.textContent = t('rentCar') + ' · $' + price;
+    confirm.disabled = price > p.cash;
+  }
+  update();
+}
+
 function after(key) {
   if (['airHold', 'airArmed', 'airManual'].includes(key)) {
     notice(t(key));
     return;
   }
+  if (key === 'speedway' || key === 'tuning') {
+    const shop = key === 'tuning',
+      c = driver(w, p);
+    const preview = shop && !c;
+    dialog(key);
+    if (pin?.place === key) pin = null;
+    element(
+      'b',
+      (shop && c ? t(c.type === 'taxi' ? 'cab' : c.type) + ' · ' : '') + t('balance') + ' · $' + p.cash,
+    );
+    if (preview) element('p', t('tuningHelp'));
+    if (!shop) {
+      element('p', t('trackOffer'));
+      element('p', t('rentalExchange'));
+    }
+    for (const [item, price] of Object.entries(shop ? services : fleet)) {
+      const fitted = shop && c && (c.mods?.[item] || (item === 'autopilot' && hasPilot(c)));
+      const row = shop ? option('fit-' + item, '') : button('', () => rentalOptions(item));
+      const description = shop ? t(item + 'Effect') : gearLimits({ type: item }).fast + ' km/h';
+      serviceRow(row, item, description, fitted ? '✓ ' + t('installed') : '$' + price);
+      row.disabled = preview || fitted || p.cash < price;
+    }
+    if (!shop && canReturnAtDesk(w, p, key)) option('returnCar');
+    if (!shop && nearest(w, p)?.owner === p.id) option('enter', t('ownCar'));
+    return;
+  }
+  if (key === 'trackRented') {
+    pin = null;
+    cam.yaw = cam.pitch = 0;
+    cam.first = cam.cinema = false;
+    notice(t(key));
+    return;
+  }
   if (key === 'carRental') {
     dialog(key);
-    option('rentCar', t('rentCar') + ' · $' + carRent);
+    element('p', t('rentalExchange'));
+    button(t('rentCar') + ' · $' + carRent, () => rentalOptions('sedan')).disabled = p.cash < carRent;
+    if (canReturnAtDesk(w, p, key)) option('returnCar');
     element('p', t('rentalHelp'));
     return;
   }
@@ -379,7 +478,11 @@ function after(key) {
     pin = null;
     cam.yaw = cam.pitch = 0;
     cam.first = cam.cinema = false;
-    notice(t(key) + (key === 'carRented' ? ' · −$' + carRent : ''));
+    if (key === 'carRented') {
+      const mods = rentalCar(w, p)?.mods;
+      const total = rentalExtras.reduce((sum, { part, price }) => sum + (mods?.[part] ? price : 0), carRent);
+      notice(t(key) + ' · −$' + total);
+    } else notice(t(key));
     return;
   }
   if (key === 'airfield') {
@@ -480,9 +583,41 @@ function after(key) {
     option('leaveBar');
   } else if (Object.hasOwn(barPrices, key)) {
     notice(t(key) + ' · −$' + barPrices[key]);
-  } else if (key === 'armory') {
-    dialog('armory');
-    element('p', t('noStock'));
+  } else if (key === 'armory' || key === 'blackMarket') {
+    dialog(key);
+    if (pin?.place === key) pin = null;
+    const caption = element('div', t(key === 'armory' ? 'lightArms' : 'illegalArms'));
+    caption.className = 'stock';
+    element('b', t('balance') + ' · $' + p.cash.toLocaleString(document.documentElement.lang), caption);
+    for (const [item, spec] of Object.entries(weapons)) {
+      if (spec.shop !== key) continue;
+      const owned = p.owned.includes(item);
+      const row = option('gun-' + item, '');
+      row.className = 'weapon-option';
+      const info = element('div', '', row);
+      element('strong', t(item), info);
+      element(
+        'small',
+        t('power') +
+          ' ' +
+          spec.power +
+          '  ·  ' +
+          spec.range +
+          ' m  ·  ' +
+          (spec.delay * dt).toLocaleString(document.documentElement.lang, { maximumFractionDigits: 2 }) +
+          ' s',
+        info,
+      );
+      element('b', owned ? t('inBag') : '$' + spec.price.toLocaleString(document.documentElement.lang), row);
+      row.disabled = owned || p.cash < spec.price;
+    }
+  } else if (key === 'armed') {
+    cam.zoom = false;
+    if (!bag.hidden) togglePanel($('backpack'), bag);
+    notice(t(key) + ' · ' + t(p.weapon));
+  } else if (key === 'robbed') {
+    notice(t(key) + ' · +$' + p.loot);
+    return;
   } else if (key === 'order') {
     dialog('delivery');
     element('p', t('orderText'));
@@ -504,6 +639,7 @@ function use() {
   act('use');
 }
 $('use').onclick = use;
+$('holster').onclick = () => act('holster');
 function secondaryAction(vehicle) {
   if (flightSeat(w, p)) return 'flightSeat';
   return vehicle ? platformAction(w, p, vehicle) : availableSeat(w, p) ? 'ride' : undefined;
@@ -517,6 +653,7 @@ function seated(car) {
 }
 const levelPitch = -0.34;
 function faceRoad() {
+  if (p.weapon) cam.pitch = 0;
   if (p.drone && cam.flight) cam.flight.pitch = levelPitch;
   if (aboard(w, p) || seated(occupiedCar(w, p))) cam.yaw = cam.pitch = 0;
 }
@@ -526,6 +663,10 @@ $('cruise').onclick = () => act('fast');
 $('skate-normal').onclick = () => act('slow');
 $('skate-fast').onclick = () => act('fast');
 function camera() {
+  if (p.weapon) {
+    cam.zoom = !cam.zoom;
+    return;
+  }
   if (p.drone && cam.flight) {
     cam.flight.first = !cam.flight.first;
     return;
@@ -608,7 +749,7 @@ function togglePilot() {
     return;
   }
   const c = driver(w, p);
-  if (!isTesla(c)) return;
+  if (!hasPilot(c)) return;
   const d = goal()[0];
   if (d) pilot.start(c, d);
   else map();
@@ -618,7 +759,7 @@ function quickButton(parent, onToggle) {
   const control = button(
     'Hacked Bad Boy',
     () => {
-      if (!isTesla(driver(w, p))) return;
+      if (!hasPilot(driver(w, p))) return;
       pilot.quick = !pilot.quick;
       control.setAttribute('aria-pressed', String(pilot.quick));
       onToggle(pilot.quick);
@@ -679,7 +820,8 @@ function updatePanels(
   const gear = equipment(w, p);
   const owned = hasBoard(p);
   const outside = !unavailable && canSkate(p);
-  if (panelChanged(bag, [gear, owned, outside, unavailable, !!p.boardChase])) {
+  const guns = unavailable ? [] : Object.keys(weapons).filter((key) => p.owned.includes(key));
+  if (panelChanged(bag, [gear, owned, outside, unavailable, !!p.boardChase, guns, p.weapon, p.floor])) {
     if (p.boardChase) {
       element('p', t('finishEscape'), bag);
       button(t('returnBoard'), () => act('returnBoard'), bag, '5');
@@ -695,6 +837,20 @@ function updatePanels(
         row.setAttribute('aria-pressed', String(gear === key));
         element('strong', t(key), row);
         element('span', t(!available ? 'missingBoard' : gear === key ? 'putAway' : 'equip'), row);
+      }
+      for (const [i, item] of guns.entries()) {
+        const active = p.weapon === item;
+        const row = button(
+          '',
+          () => act(active ? 'holster' : 'draw-' + item),
+          bag,
+          ['6', '7', 'X', 'J', 'N'][i],
+        );
+        row.className = 'equipment';
+        row.disabled = isIndoors(p);
+        row.setAttribute('aria-pressed', String(active));
+        element('strong', t(item), row);
+        element('span', t(active ? 'putAway' : 'equip'), row);
       }
       if (!outside) element('p', t(unavailable ? 'onFootOnly' : 'outsideOnly'), bag);
       else if (owned) button(t('dropBoard'), () => act('dropBoard'), bag, '5');
@@ -716,6 +872,9 @@ function updatePanels(
       vehicle?.type,
       !!c,
       c?.fast,
+      !!c?.mods?.nitro,
+      !!c?.mods?.turbo,
+      hasPilot(c),
       !!c && canSell(p, c),
       canDeliver(c),
       !!c?.loan,
@@ -751,7 +910,8 @@ function updatePanels(
     }
     return;
   }
-  if (c && isTesla(c)) {
+  if (c?.mods?.nitro) row('H', 'boost');
+  if (c && hasPilot(c)) {
     row('P', pilot.active ? 'takeWheel' : 'pilot', undefined, togglePilot);
     quickButton(actions, () => updatePanels());
   }
@@ -822,8 +982,8 @@ function goal() {
   return [target, p.job.kind === 'delivery' && !p.job.loaded ? 'pickup' : p.job.kind];
 }
 function map() {
-  const electric = isTesla(driver(w, p));
-  dialog(electric ? 'pilotTarget' : 'map');
+  const assisted = hasPilot(driver(w, p));
+  dialog(assisted ? 'pilotTarget' : 'map');
   $('map-tools').hidden = false;
   refreshMap = mapPanel({
     layer: $('map-layer'),
@@ -844,7 +1004,7 @@ function map() {
     goal,
     garage,
     pin,
-    pilot: electric ? pilot : null,
+    pilot: assisted ? pilot : null,
     quickButton,
     job: destination(p),
     select(d, auto) {
@@ -857,16 +1017,22 @@ function map() {
 }
 $('map').onclick = $('radar').onclick = map;
 const keys = new Set(),
+  steerTaps = new Set(),
   sticks = { x: 0, z: 0 },
   stick = $('stick');
 let drag,
-  yaw = 0;
+  yaw = 0,
+  trigger = false,
+  tap;
 function release() {
   sticks.x = sticks.z = 0;
   stick.firstElementChild.style.transform = '';
 }
 function resetKeys() {
   keys.clear();
+  steerTaps.clear();
+  trigger = false;
+  tap = null;
   drag = null;
   yaw = 0;
   release();
@@ -926,11 +1092,16 @@ addEventListener('keydown', (e) => {
     pilot.cancel('manual');
   keys.add(e.code);
   if (e.repeat) return;
+  // A quick correction can start and end between two 30 Hz physics ticks.
+  if (['KeyA', 'KeyD', 'ArrowLeft', 'ArrowRight'].includes(e.code) && !p.drone && steeringSpeed(driver(w, p)))
+    steerTaps.add(e.code);
   if (key === 'Enter' && e.target.matches('button')) return;
   if (e.code === 'Space' && disengageFlight()) return;
+  if (e.code === 'Space' && p.weapon) trigger = true;
   if (key === 'F') use();
   else if (key === 'G') $('passenger').click();
   else if (key === 'R') faceRoad();
+  else if (key === 'H' && driver(w, p)?.mods?.nitro) act('boost');
   else if (key === 'H' && p.drone) act('recall');
   else if (key === 'V') change('sound');
   else if (key === '0' && equipment(w, p)) act(equipment(w, p));
@@ -946,16 +1117,26 @@ city.ondblclick = faceRoad;
 city.onpointerdown = (e) => {
   city.setPointerCapture(e.pointerId);
   drag = e.pointerId;
+  if (p.weapon && e.pointerType === 'mouse' && e.button === 0) tap = { x: e.clientX, y: e.clientY };
 };
 city.onpointermove = (e) => {
   if (e.pointerId !== drag) return;
-  let dx = e.movementX * 0.004;
+  if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 4) tap = null;
+  const sensitivity = p.weapon && cam.zoom ? (p.weapon === 'sniper' ? 0.0008 : 0.002) : 0.004;
+  let dx = e.movementX * sensitivity;
   if (aboard(w, p) || (occupiedCar(w, p) && !p.drone)) cam.yaw += dx;
   else yaw += dx;
   if (p.drone && cam.flight) cam.flight.pitch = clamp(cam.flight.pitch - e.movementY * 0.005, -1.56, 1.5);
+  else if (p.weapon) cam.pitch = clamp(cam.pitch - e.movementY * sensitivity, -maxPitch, maxPitch);
   else cam.pitch = clamp(cam.pitch - e.movementY * 0.004, -1, 1);
 };
-city.onlostpointercapture = () => (drag = null);
+city.onpointerup = (e) => {
+  if (p.weapon && tap && e.pointerId === drag) trigger = true;
+};
+city.onlostpointercapture = () => {
+  drag = null;
+  tap = null;
+};
 stick.onpointerdown = (e) => {
   stick.setPointerCapture(e.pointerId);
   stick.onpointermove(e);
@@ -978,6 +1159,7 @@ function disengageFlight() {
 }
 for (let el of document.querySelectorAll('[data-key]')) {
   el.onpointerdown = (e) => {
+    if (el.id === 'fire') trigger = true;
     if (el.id === 'airBrake' && disengageFlight()) return;
     el.setPointerCapture(e.pointerId);
     keys.add(el.dataset.key);
@@ -997,7 +1179,17 @@ function input() {
   const back = held('KeyS') || held('ArrowDown');
   const motor = car && gearLimits(car);
   const reverse = back || (motor ? held('KeyX') : 0);
-  const turn = held('ArrowRight') - held('ArrowLeft') + (car || aboard(w, p) ? side : 0) + sticks.x;
+  const speed = p.drone ? 0 : steeringSpeed(car);
+  let turn;
+  if (speed) {
+    const steer = (key) => keys.has(key) || steerTaps.has(key);
+    const right = steer('KeyD') || steer('ArrowRight');
+    const left = steer('KeyA') || steer('ArrowLeft');
+    turn = right - left + stickTurn(sticks.x, speed);
+  } else {
+    turn = held('ArrowRight') - held('ArrowLeft') + (car || aboard(w, p) ? side : 0) + sticks.x;
+  }
+  steerTaps.clear();
   const handbrake = held('Space');
   let lift = held('KeyE') - held('KeyQ');
   if (motor && reverse) lift = 0;
@@ -1011,6 +1203,11 @@ function input() {
     brake: handbrake || (motor && forward ? reverse : 0),
     run: held('ShiftLeft') || held('ShiftRight') || sticks.z < -0.8,
   };
+  if (p.weapon && !car && !p.drone && !aboard(w, p)) {
+    a.brake = handbrake || trigger ? -1 : 0;
+    a.lift = cam.pitch / maxPitch;
+  }
+  trigger = false;
   yaw = 0;
   return pilot.controls(w, car, a, dt);
 }
@@ -1044,8 +1241,8 @@ function hud() {
   }
   const vehicle = occupiedCar(w, p);
   const gear = equipment(w, p);
-  $('backpack').classList.toggle('equipped', !!gear);
-  $('backpack').lastElementChild.textContent = t(gear || 'backpack');
+  $('backpack').classList.toggle('equipped', !!gear || !!p.weapon);
+  $('backpack').lastElementChild.textContent = t(p.weapon || gear || 'backpack');
   city.parentElement.classList.toggle('skating', !!gear);
   $('skate-modes').hidden = !gear;
   if (gear) {
@@ -1089,6 +1286,7 @@ function hud() {
   $('reverse').hidden = !c || !gearLimits(c);
   $('reverse').title = t('reverse');
   const status = [];
+  if (p.damage) status.push(t('health') + ' · ' + Math.ceil((1 - p.damage) * 100) + '%');
   if (craft) {
     const spec = aircraftTypes[craft.type];
     if (craft.autopilot) {
@@ -1164,7 +1362,7 @@ function hud() {
   if (vehicle?.stopRequested)
     status.push(t(riding && vehicle.type === 'bus' ? 'busRequested' : 'stopRequested'));
   else if (c?.passenger) status.push(t('riding') + ' · ' + (w.players[c.passenger]?.name || ''));
-  const ev = isTesla(c) && !c.wreck;
+  const assisted = hasPilot(c) && !c.wreck;
   if (pilotCar !== c?.id) {
     if (pilotCar) {
       pilot.quick = false;
@@ -1175,21 +1373,32 @@ function hud() {
   $('fly').hidden =
     !!craft ||
     !!pendingFlight(w, p) ||
-    ev ||
+    assisted ||
     riding ||
     recovering(w, p) ||
     a === 'barMenu' ||
     !!house ||
     !!p.boardChase;
-  $('pilot').hidden = !ev && !canSetFlight(craft);
+  $('pilot').hidden = !assisted && !canSetFlight(craft);
   $('pilot').title = $('pilot').lastElementChild.textContent = t(
     craft ? 'airPilot' : pilot.active ? 'takeWheel' : 'pilot',
   );
   $('pilot').setAttribute('aria-pressed', String(craft ? !!craft.autopilot : pilot.active));
   $('pilot').classList.toggle('airborne', !!craft);
   $('goal').classList.toggle('air-hold', !!craft?.autopilot);
-  if (ev) status.push(t(c.type) + (pilot.quick ? ' · Hacked Bad Boy' : ''));
-  if (premiumModels[vehicle?.type]) status.push(t(vehicle.type));
+  if (assisted) status.push(t(c.type === 'taxi' ? 'cab' : c.type) + (pilot.quick ? ' · Hacked Bad Boy' : ''));
+  if (!assisted && premiumModels[vehicle?.type]) status.push(t(vehicle.type));
+  if (c?.mods?.nitro) {
+    const active = c.nitroUntil > w.tick;
+    const seconds = Math.ceil(((active ? c.nitroUntil : c.nitroReady) - w.tick) * dt);
+    status.push(t('nitro') + ' ' + (seconds > 0 ? (active ? '⚡ ' : '↻ ') + seconds + ' s' : '· H'));
+  }
+  if (c?.lap && onTrack(c)) {
+    const time = (ticks) => (ticks * dt).toFixed(2) + ' s';
+    status.push(t('lap') + ' ' + time(w.tick - c.lap.start));
+    if (c.bestLap)
+      status.push(t('lastLap') + ' ' + time(c.lastLap) + ' · ' + t('bestLap') + ' ' + time(c.bestLap));
+  }
   $('goal').classList.toggle('wrong-way', pilot.wrongWay);
   if (pilot.wrongWay) status.push(t('wrongWay'));
   if (pilot.active) status.push(t('pilot') + ' · ' + Math.round(pilot.remaining) + ' m');
@@ -1716,6 +1925,20 @@ async function launch() {
     if (drag === null && !seated(occupiedCar(w, p))) cam.yaw *= Math.exp(-delta * 2.5);
     cam.fraction = paused ? 1 : acc / dt;
     cam.motion?.frame(w.tick, pending.length, cam.fraction, delta);
+    const armed =
+      !!p.weapon && !p.fall && !recovering(w, p) && !p.drone && !occupiedCar(w, p) && !aboard(w, p);
+    $('combat').hidden = $('reticle').hidden = !armed;
+    if (armed) {
+      const shot = w.shots?.findLast((s) => s.by === p.id);
+      const hit = shot?.remaining != null && w.tick - shot.tick < 12;
+      $('reticle').classList.toggle('hit', !!hit);
+      $('reticle').classList.toggle('scope', p.weapon === 'sniper' && !!cam.zoom);
+      $('reticle').lastElementChild.textContent = hit ? shot.remaining + '%' : '';
+      $('fire').style.setProperty(
+        '--ready',
+        clamp(1 - ((p.readyAt || 0) - w.tick) / weapons[p.weapon].delay, 0, 1) * 100 + '%',
+      );
+    } else cam.zoom = false;
     cam.auto = pilot.active;
     draw(w, p, cam, now / 1000, delta, goal()[0]);
     audio(p, occupiedCar(w, p), w, settings.sound && !modal.open && !$('choices')?.open);

@@ -1,0 +1,158 @@
+import assert from 'node:assert/strict';
+import {
+  action,
+  command,
+  join,
+  pose,
+  restoreCrowd,
+  step,
+  vehicle,
+  world,
+  respawnTicks,
+} from '../../../page/game/hydratation-city/core.js';
+import { armory, blackMarket, solid } from '../../../page/game/hydratation-city/world.js';
+import { weapons, maxPitch } from '../../../page/game/hydratation-city/weapons.js';
+import { districtAt } from '../../../page/game/hydratation-city/districts.js';
+import { strings } from '../../../page/game/hydratation-city/strings.js';
+
+const at = (p, q) => Object.assign(p, pose(q.x, q.z));
+const shoot = (w, lift = 0) => step(w, { local: { brake: -1, lift } });
+function scene(gun = 'pistol') {
+  const w = world(),
+    p = join(w, 'local', 'Sol');
+  w.cars = [];
+  w.people = [];
+  p.owned.push(gun);
+  Object.assign(p, pose(-3200, 0));
+  assert.equal(command(w, p, 'draw-' + gun), 'armed');
+  return { w, p };
+}
+{
+  const w = world(),
+    p = join(w, 'local', 'Sol');
+  assert.equal(districtAt(blackMarket.x, blackMarket.z).name, 'Delta');
+  assert(!solid(blackMarket.x, blackMarket.z, 0.34));
+  assert.equal(command(w, p, 'draw-pistol'), 'busy');
+  assert.equal(command(w, p, 'gun-pistol'), 'busy');
+  assert.equal(command(w, p, 'gun-constructor'), 'busy');
+  assert(w.people.some((n) => n.officer));
+  for (const [key, spec] of Object.entries(weapons)) {
+    assert.equal(strings[key].filter(Boolean).length, 3);
+    const local = spec.shop === 'armory';
+    at(p, local ? blackMarket : armory);
+    p.cash = spec.price;
+    assert.equal(command(w, p, 'gun-' + key), 'busy');
+    at(p, local ? armory : blackMarket);
+    assert.equal(command(w, p, 'use'), spec.shop);
+    p.cash--;
+    assert.equal(command(w, p, 'gun-' + key), 'poor');
+    p.cash++;
+    assert.equal(command(w, p, 'gun-' + key), 'armed');
+    assert.equal(p.cash, 0);
+    assert.equal(command(w, p, 'gun-' + key), 'busy');
+    assert.equal(p.weapon, key);
+    assert.equal(command(w, p, 'holster'), 'ok');
+  }
+  const saved = structuredClone(w);
+  restoreCrowd(saved);
+  restoreCrowd(saved);
+  assert.deepEqual(saved.players.local.owned, Object.keys(weapons));
+}
+{
+  const { w, p } = scene();
+  const npc = { ...pose(-3197, 0), id: 99, route: 'bar' };
+  w.people.push(npc);
+  assert.equal(action(w, p), 'rob');
+  assert.equal(command(w, p, 'use'), 'robbed');
+  assert(p.pursuit && p.cash > 0);
+  const cash = p.cash;
+  assert.equal(command(w, p, 'rob'), 'busy');
+  assert.equal(p.cash, cash);
+  shoot(w);
+  assert(npc.damage > 0 && !npc.fall);
+  const damage = npc.damage;
+  for (let i = 1; i < weapons.pistol.delay; i++) shoot(w);
+  assert.equal(npc.damage, damage);
+  shoot(w);
+  assert(npc.damage > damage && !npc.fall);
+  for (let i = 0; i < weapons.pistol.delay; i++) shoot(w);
+  assert(npc.fall.fatal);
+  assert.equal(p.pursuit.limit, 1000);
+}
+{
+  const { w, p } = scene('sniper');
+  const cop = { ...pose(-3197, 0), id: 7, officer: true };
+  w.people.push(cop);
+  assert.notEqual(action(w, p), 'rob');
+  shoot(w);
+  assert(cop.fall.fatal && p.pursuit.calls[0].count === 2);
+}
+{
+  const { w, p } = scene('sniper');
+  const other = join(w, 'other', 'Kai');
+  Object.assign(other, pose(-3120, 0));
+  const car = vehicle('blocker', 'car', -3180, 0);
+  w.cars.push(car);
+  shoot(w);
+  assert(!other.fall && car.damage > 0 && !car.wreck);
+  w.cars = [];
+  w.tick = p.readyAt;
+  shoot(w);
+  assert(other.fall.fatal);
+}
+{
+  const { w, p } = scene('launcher');
+  const car = vehicle('victim', 'car', -3180, 0);
+  const police = vehicle('patrol', 'car', -3160, 0);
+  police.police = p.id;
+  const truck = vehicle('big', 'boxTruck', -3140, 0);
+  const npc = { ...pose(-3182, 2), id: 12 };
+  const driver = join(w, 'rider', 'Rui');
+  car.driver = driver.id;
+  at(driver, car);
+  w.cars.push(car, police, truck);
+  w.people.push(npc);
+  shoot(w);
+  assert(npc.fall.fatal && car.wreck && driver.hospitalUntil);
+  w.tick += respawnTicks;
+  shoot(w);
+  assert(!w.cars.includes(car) && !driver.hospitalUntil);
+  assert(police.wreck && !police.police);
+  w.tick += respawnTicks;
+  shoot(w);
+  assert(!truck.wreck && truck.damage > 0.5);
+}
+{
+  const { w, p } = scene('launcher');
+  const plane = w.aircraft.find((c) => c.type === 'plane');
+  Object.assign(plane, pose(-3140, 0), { airborne: true, y: 25 });
+  shoot(w);
+  assert(!plane.damage);
+  w.tick = p.readyAt;
+  shoot(w, Math.atan2(25, 60) / maxPitch);
+  assert(!w.aircraft.includes(plane));
+  assert.equal(w.airRepairs.length, 1);
+  restoreCrowd(w);
+  restoreCrowd(w);
+  const match = (c) => c.field === plane.field && c.type === plane.type;
+  assert(!w.aircraft.some(match));
+  w.tick = w.airRepairs[0].at;
+  step(w);
+  assert.equal(w.aircraft.filter(match).length, 1);
+}
+{
+  const { w, p } = scene('revolver');
+  Object.assign(p, pose(armory.x + 6, 20, Math.PI / 2));
+  const npc = { ...pose(armory.x + 6, 23), id: 102, route: 'bar' };
+  w.people.push(npc);
+  assert.notEqual(action(w, p), 'rob');
+  shoot(w);
+  assert(!npc.damage && !w.shots[0].hit);
+  assert.equal(command(w, p, 'holster'), 'ok');
+  w.tick += 30;
+  shoot(w);
+  assert.equal(w.shots.length, 0);
+}
+console.log(
+  'PASS weapon inventory, robberies, range, cover, cooldown, police, blasts, cars, aircraft and save recovery',
+);

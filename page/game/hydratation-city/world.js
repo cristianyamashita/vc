@@ -1,3 +1,13 @@
+import {
+  oval,
+  bankHeight,
+  onOvalGround,
+  displayCars,
+  grandstand,
+  shops,
+  speedway,
+  tuning,
+} from './speedway.js';
 import { airfields, branches, cityBranches, connectFields, urbanGrade, airfieldGrade } from './airfields.js';
 import { districtAt, subdivision, nearStreet } from './districts.js';
 import { mountainCuts, regionalRoadbed, station } from './roadbed.js';
@@ -54,6 +64,7 @@ export const cafe = { x: -128, z: -26 },
   buyer = yards[0],
   dealer = { x: -336, z: 29, place: 'dealer', floor: 'G' },
   bars = { x: 142, z: 22, place: 'bars', floor: 'G' },
+  blackMarket = { x: -830, z: 814, place: 'blackMarket', floor: 'G' },
   armory = { x: -235, z: 26, place: 'armory', floor: 'G' },
   takeaway = { x: -127, z: -5.5, floor: 'G' },
   office = { x: 268, z: -12 },
@@ -188,6 +199,7 @@ function naturalHeight(x, z) {
 // Level the two east-west approach roads too. The eastern desert
 // undulation fades out at the junction with the regional circuit.
 export function height(x, z = 0) {
+  if (onOvalGround(x, z)) return bankHeight(x, z);
   let y = naturalHeight(x, z);
   if (Math.max(Math.abs(x), Math.abs(z)) < 1800) return urbanGrade(x, z, y);
   const land = roadbed(x, z, y);
@@ -500,6 +512,7 @@ for (const { fork } of paths)
       radius: 60,
     });
   }
+openings.push({ ring: 'R', side: 0, center: { x: -3900, z: 0 }, radius: 19 });
 for (const { station, driveway: center, exitSide: side } of airfields)
   if (station) openings.push({ ring: 'R', side, center, radius: 23 });
 export const mergeGap = (path, p, side, margin = 0) =>
@@ -751,12 +764,21 @@ export const shopWalls = interiors.flatMap(({ x, z, w, d, entrance }) => [
   ]),
 ]);
 export const barTables = venues.flatMap(({ x }) =>
-  [-1, 1].map((s) => ({ x: x + s * 6, z: 21, w: 1.2, d: 1.2 })),
+  [-1, 1].map((s) => ({ x: x + s * 6, z: 21, w: 1.2, d: 1.2, cover: 1 })),
 );
 export const loungeTables = venues.flatMap(({ x }) =>
-  [-1, 1].flatMap((s) => [32, 38].map((z) => ({ x: x + s * 7, z, w: 1.2, d: 1.2 }))),
+  [-1, 1].flatMap((s) => [32, 38].map((z) => ({ x: x + s * 7, z, w: 1.2, d: 1.2, cover: 1 }))),
 );
+export const deltaShop = {
+  x: blackMarket.x,
+  z: blackMarket.z + 6,
+  w: 14,
+  d: 8,
+  h: 4.6,
+  y: height(blackMarket.x, blackMarket.z),
+};
 walls.push(
+  deltaShop,
   ...truckingSites.map((site) => ({ ...site, y: height(site.x, site.z) })),
   ...yards.flatMap(({ x, streetZ }) =>
     [-1, 1].flatMap((s) => [30, 40, 50].map((z) => ({ x: x + s * 16, z: streetZ + z, w: 10, d: 4 }))),
@@ -766,11 +788,11 @@ walls.push(
   ...barTables,
   ...loungeTables,
   ...barWalls,
-  { x: armory.x, z: 31, w: 14, d: 1.4 },
-  { x: dealer.x, z: 42, w: 10, d: 1.2 },
+  { x: armory.x, z: 31, w: 14, d: 1.4, cover: 1.18 },
+  { x: dealer.x, z: 42, w: 10, d: 1.2, cover: 1.18 },
   ...venues.flatMap(({ x }) => [
-    { x, z: 43, w: 19, d: 1.2 },
-    ...[-1, 1].map((s) => ({ x: x + s * 8, z: 25.1, w: 10, d: 1 })),
+    { x, z: 43, w: 19, d: 1.2, cover: 1.18 },
+    ...[-1, 1].map((s) => ({ x: x + s * 8, z: 25.1, w: 10, d: 1, cover: 1.18 })),
   ]),
 );
 walls.push({ x: 106, z: -82, w: 12, d: 12 });
@@ -788,6 +810,10 @@ export const inside = (q) => Math.abs(q.x + 128) < 10 && q.z < -18 && q.z > -34;
 // only visits the 50 m cells actually covered by its collision radius.
 for (const field of airfields) walls.push(field.terminal, field.mast);
 for (const b of branches) walls.push(b.kiosk);
+for (const side of [-1, 1])
+  walls.push({ x: oval.x + oval.radius + side * 21, z: oval.finish, y: 0, w: 1.1, d: 1.5, h: 9.4 });
+walls.push(...displayCars, grandstand);
+for (const b of shops) walls.push({ ...b, y: height(b.x, b.z) });
 const wallCells = new Map();
 for (const b of walls) {
   for (let i = Math.floor((b.x - b.w / 2) / 50); i <= Math.floor((b.x + b.w / 2) / 50); i++)
@@ -815,6 +841,24 @@ export function flightBlocked(x, y, z, r) {
         return true;
     }
   return nearby(x, z, r).some((t) => Math.abs(y - t.y) < 1.4);
+}
+// Sample the same indexed walls as walking and flight, but allow a shot
+// to pass over low counters and under elevated roads.
+export function shotBlocked(w, { x, y, z }) {
+  const ground = height(x, z);
+  if (y <= ground || nearby(x, z).some((deck) => y < deck.y + 0.1 && y > deck.y - 1)) return true;
+  const cell = wallCells.get(Math.floor(x / 50) * 1000 + Math.floor(z / 50));
+  if (
+    cell?.some(
+      (b) =>
+        Math.abs(b.x - x) <= b.w / 2 &&
+        Math.abs(b.z - z) <= b.d / 2 &&
+        y < (b.y ?? ground) + (b.h ?? b.cover ?? 4.8),
+    )
+  )
+    return true;
+  if (!w.doors && Math.abs(z + 18) < 0.15 && Math.abs(x + 128) < 2 && y < 4) return true;
+  return fixtures.some(([X, Z, W, D, H]) => Math.abs(x - X) <= W / 2 && Math.abs(z - Z) <= D / 2 && y < H);
 }
 export function wall(x, z, r = 0) {
   for (let i = Math.floor((x - r) / 50); i <= Math.floor((x + r) / 50); i++)
@@ -940,7 +984,7 @@ function node(x, z) {
 const mouths = localStreets.flatMap((line) => [line[0], line.at(-1)]);
 const driveways = [
   ...cityBranches.map(({ desk }) => node(desk.x, Math.round(desk.z / 200) * 200)),
-  ...[workshop, ...truckingStops].map(({ x, z }) => node(x, Math.round(z / 200) * 200)),
+  ...[workshop, tuning, ...truckingStops].map(({ x, z }) => node(x, Math.round(z / 200) * 200)),
   ...yards.map((y) => node(y.x, y.streetZ)),
   ...lots.flatMap((h) => [4, 13].map((dx) => node(h.x + dx, Math.round(h.z / 200) * 200))),
 ];
@@ -983,6 +1027,9 @@ for (let side of [-1, 1]) {
   edge(b, a);
   streets.push([a, b]);
 }
+export const raceAccess = [node(-3900, 0), node(speedway.x, 0)];
+edge(...raceAccess);
+edge(raceAccess[1], raceAccess[0]);
 // Join the actual mouths to the surrounding grid, not to a deck above it.
 for (const line of localStreets) {
   for (let i = 1; i < line.length; i++) {

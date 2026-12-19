@@ -4,7 +4,7 @@ const three = 'https://cdn.jsdelivr.net/npm/three@0.164.1/';
 const modules = `airfields air-model alignments app architecture audio aviation boulevard bus-model cab coachwork cockpit contacts core damage districts
   drivetrain drone expressway finish ground handling homes house-plan identity interior kit landscape
   lighting map-terrain medians menus models motion navigation pickup pilot-route pilot police quality reflections
-  roadbed roadside room-motion skating streets strings transit truck-model trucks vehicle-parts venues view weather world`;
+  roadbed roadside room-motion skating speedway speedway-view streets strings transit truck-model trucks vehicle-parts venues view weapon-view weapons weather world`;
 const files = [
   'index.html',
   'styles.css',

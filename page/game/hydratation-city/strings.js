@@ -29,6 +29,33 @@ placeError|Could not save location|Não foi possível salvar o local|登録で�
 placeExists|Choose another name|Escolha outro nome|別の名前を入力してください
 map|Map|Mapa|地図
 balance|Balance|Saldo|残高
+rentalExtras|Rental extras|Extras do aluguel|レンタルオプション
+extrasHelp|Optional upgrades cost 80% less than at Laguna Tuning and last until you return the car.|Os extras custam 80% menos que na Oficina Laguna e valem até a devolução. Escolha quantos quiser ou alugue sem extras.|オプションはラグーナ改造工房の80%引きで、返却まで有効です。追加なしでも借りられます。
+rentalBack|Back|Voltar|戻る
+speedway|West Speedway|Autódromo Oeste|西サーキット
+tuning|Laguna Tuning|Oficina Laguna|ラグーナ改造工房
+ownCar|Use my car · Free|Usar meu carro · Grátis|マイカーで走行 · 無料
+trackOffer|Rent a car or take your own straight onto the track for free.|Alugue um carro ou entre de graça na pista com o seu.|レンタル車を選ぶか、マイカーで無料走行できます。
+trackHelp|West Speedway · Cross the chequered line in either direction and stay on the asphalt to time your lap. Rent on foot with F at the office and return with F in the paddock.|Autódromo Oeste · Cruze a faixa quadriculada em qualquer sentido e fique no asfalto para cronometrar a volta. A pé, use F no escritório para alugar. Devolva com F no pátio.|西サーキットの市松模様の線をどちら向きでも通過すると計測開始。コースを外れると無効です。徒歩で事務所に行きFでレンタル、パドックでFで返却します。
+trackRented|Rental ready · Return with F at the office|Carro alugado · Devolva com F no pátio do escritório|レンタル開始 · 事務所前でFで返却
+lap|Lap|Volta|ラップ
+lastLap|Last|Última|前回
+bestLap|Best|Melhor|ベスト
+tuningHelp|Stop at Laguna Tuning and press F for permanent upgrades. Choose rental extras at the rental desk instead. Press H for nitro, then wait 15 s to recharge.|Pare em frente à Oficina Laguna e aperte F para instalar peças permanentes. Em carros alugados, escolha os extras no balcão antes de pagar. Use H para o nitro e aguarde 15 s para recarregar.|ラグーナ改造工房前に停車し、Fでパーツを装着します。レンタカーのオプションは貸出時に窓口で選びます。Hでニトロ発動、再充填は15秒です。
+installed|Installed|Instalado|装着済み
+turbo|Turbo|Turbo|ターボ
+turboEffect|+20% acceleration and top speed|+20% de aceleração e velocidade máxima|加速と最高速度 +20%
+nitro|Nitro|Nitro|ニトロ
+boost|Activate nitro|Ativar nitro|ニトロ発動
+nitroEffect|H · +50% acceleration, +15% speed for 5 s|H · +50% de aceleração e +15% de velocidade por 5 s|Hで5秒間、加速 +50%、速度 +15%
+armor|Armor|Blindagem|装甲
+armorEffect|+50% resistance to impacts and gunfire|+50% de resistência a impactos e tiros|衝撃と銃撃への耐性 +50%
+wing|Rear wing|Aerofólio|リアウイング
+wingEffect|+25% cornering grip|+25% de aderência nas curvas|コーナリンググリップ +25%
+autopilot|Autopilot|Piloto automático|自動運転
+autopilotEffect|P · Follow a map destination|P · Seguir o destino no mapa|Pで地図上の目的地へ
+neon|Underglow|Neon inferior|アンダーネオン
+neonEffect|Cyan lights under the chassis|Luzes ciano sob o chassi|車体の下を水色に照らす
 dealer|Car dealership|Concessionária|カーディーラー
 rescue|Towing to the riverbank…|Rebocando até a margem…|岸までけん引中…
 nightDealer|No staff on duty · Approach a display car to steal it.|Loja sem atendente · Aproxime-se de um carro em exposição para roubá-lo.|店員は不在です。展示車に近づくと盗めます。
@@ -47,7 +74,23 @@ mustang|Mustang|Mustang|マスタング
 cab|Taxi|Táxi|タクシー
 taxiOnly|Use a taxi for this job.|Este serviço exige um táxi.|タクシー専用の仕事です。
 armory|Gun shop|Loja de armas|ガンショップ
-noStock|No stock available.|Sem estoque no momento.|現在、在庫はありません。
+blackMarket|Delta black market|Loja clandestina · Delta|Delta 闇市場
+lightArms|Light weapons|Armas leves|小型武器
+illegalArms|Unauthorized weapons|Armas não autorizadas|非合法武器
+pistol|Pistol|Pistola|ピストル
+revolver|Revolver|Revólver|リボルバー
+machineGun|Machine gun|Metralhadora|機関銃
+sniper|Sniper rifle|Rifle de precisão|狙撃銃
+launcher|Rocket launcher|Lança-foguetes|ロケットランチャー
+power|Power|Potência|威力
+inBag|In backpack|Na mochila|所持済み
+holster|Holster|Guardar|しまう
+fire|Fire|Atirar|発射
+armed|Equipped|Equipada|装備中
+rob|Rob pedestrian|Assaltar pedestre|金品を奪う
+robbed|Robbery|Assalto|強盗
+health|Health|Vida|体力
+gunHelp|Buy light weapons in Central or unauthorized weapons in Delta. Equip on foot from the backpack (I). Drag to aim, C to zoom, R to level, Space or Fire to shoot, H to holster. Hold to keep firing. Aim at a civilian within 4 m and press F to rob them. Shots and robberies bring police. Rockets also damage nearby targets, including you.|Compre armas leves no Central ou armas não autorizadas em Delta. A pé, equipe pela mochila (I). Arraste para mirar, C para aproximar, R para nivelar, Espaço ou Atirar para disparar e H para guardar. Segure para continuar atirando. Mire em um civil a até 4 m e aperte F para assaltá-lo. Disparos e assaltos atraem a polícia. Foguetes também atingem quem estiver perto, inclusive você.|Central で小型武器、Delta で非合法武器を購入できます。徒歩時にバッグ（I）で装備。ドラッグで狙い、C で拡大、R で水平に戻し、スペースか発射ボタンで撃ちます。長押しで連射、H で収納。4 m 以内の市民に狙いを合わせて F で金品を奪えます。発砲や強盗で警察が出動します。ロケットの爆風は自分にも当たります。
 bars|Bar street|Rua dos bares|バー通り
 bar|Enter bar|Entrar no bar|バーに入る
 barUpdate|The server needs a restart to open the bars in this room.|É preciso reiniciar o servidor para abrir os bares nesta sala.|このルームでバーに入るにはサーバーの再起動が必要です。
@@ -99,7 +142,7 @@ arrived|Arrived at the nearest road|Chegada na via mais próxima|目的地付近
 takeOver|Route blocked. Take over.|Caminho bloqueado. Assuma a direção.|通行できません。手動運転に切り替えてください。
 noRoute|No route from here|Sem rota a partir daqui|ここからの経路がありません
 wrongWay|Wrong way|Contramão|逆走中
-pilotHelp|Tesla, Model 3 and Cybertruck · Press P or open the map and pick a destination. Select an expressway entrance to drive up the ramp. Press P again, steer, accelerate or brake to take over. In Actions or on the map, Hacked Bad Boy runs red lights, reaches top speed on clear straights and drifts through tight turns. It uses oncoming lanes to pass congestion and the sidewalk only as a last resort. Gear 1 restores normal mode.|Tesla, Model 3 e Cybertruck · Pressione P ou abra o mapa e escolha um destino. Selecione um acesso à Via Expressa para subir a rampa. Para assumir a direção, pressione P novamente, vire, acelere ou freie. Em Ações ou no mapa, Hacked Bad Boy avança o sinal vermelho, atinge a velocidade máxima nas retas livres e faz drift em curvas fechadas. Usa a contramão para ultrapassar em congestionamentos e a calçada só em último caso. A marcha 1 restaura o modo normal.|テスラ、モデル3、サイバートラックでは P キーまたは地図で目的地を指定。高速道路の入口を選ぶとランプを上ります。P キー、ハンドル、加速、ブレーキで手動に戻ります。アクションまたは地図で Hacked Bad Boy を選ぶと、赤信号を無視し、空いた直線では最高速で走り、急カーブではドリフトします。渋滞時の追い越しには対向車線を使い、ほかに通り道がない場合のみ歩道に乗り上げます。ギア 1 で通常モードに戻ります。
+pilotHelp|Cars with autopilot · Press P or open the map and pick a destination. Select an expressway entrance to drive up the ramp. Press P again, steer, accelerate or brake to take over. In Actions or on the map, Hacked Bad Boy runs red lights, reaches top speed on clear straights and drifts through tight turns. It uses oncoming lanes to pass congestion and the sidewalk only as a last resort. Gear 1 restores normal mode.|Carros com piloto automático · Pressione P ou abra o mapa e escolha um destino. Selecione um acesso à Via Expressa para subir a rampa. Para assumir a direção, pressione P novamente, vire, acelere ou freie. Em Ações ou no mapa, Hacked Bad Boy avança o sinal vermelho, atinge a velocidade máxima nas retas livres e faz drift em curvas fechadas. Usa a contramão para ultrapassar em congestionamentos e a calçada só em último caso. A marcha 1 restaura o modo normal.|自動運転対応車では P キーまたは地図で目的地を指定。高速道路の入口を選ぶとランプを上ります。P キー、ハンドル、加速、ブレーキで手動に戻ります。アクションまたは地図で Hacked Bad Boy を選ぶと、赤信号を無視し、空いた直線では最高速で走り、急カーブではドリフトします。渋滞時の追い越しには対向車線を使い、ほかに通り道がない場合のみ歩道に乗り上げます。ギア 1 で通常モードに戻ります。
 express|Expressway|Via Expressa|高速道路
 west|West|Oeste|西
 east|East|Leste|東
@@ -155,6 +198,8 @@ rentalCar|Rental car|Carro alugado|レンタカー
 carRented|Pick up the blue car|Retire o carro azul|青い車に乗ってください
 returnCar|Return car|Devolver carro|車を返却
 carReturned|Car returned|Carro devolvido|車を返却しました
+rentalExchange|Renting another car automatically returns your previous rental.|Ao alugar outro carro, o anterior é devolvido automaticamente.|新たに車を借りると、前のレンタカーは自動で返却されます。
+rentalOccupied|Wait for everyone to leave the previous rental.|Aguarde todos saírem do carro alugado anterior.|前のレンタカーから全員が降りるまでお待ちください。
 alreadyRented|You already have a rental car|Você já tem um carro alugado|すでに車を借りています
 stopover|Stopover|Fazer escala|途中降機
 visited|Aircraft parked in V1|Aeronave estacionada em V1|V1に駐機しました
@@ -312,7 +357,7 @@ policeStation|Police station|Delegacia|警察署
 arrested|Arrested · Released at the police station|Você foi preso e liberado na delegacia|逮捕され、警察署で釈放されました
 fine|Fine|Multa|罰金
 escaped|You lost the police|Você despistou a polícia|警察を振り切った
-fatal|Fatal collision|Atropelamento fatal|死亡事故
+fatal|Fatality|Vítima fatal|死亡者発生
 respawning|Returning home|Voltando para casa|自宅に戻ります
 pursuits|Police arrive at the scene after 10 seconds. Vehicle theft brings one patrol car. Each fatal collision adds two per victim, up to ten. Get 500 m from the nearest patrol car to escape, or 1 km after a fatal collision. Stay stopped or nearly stopped within 7 m of a patrol for 2 seconds and you’ll be arrested, taken to the police station and fined up to $150.|A polícia chega ao local em 10 segundos. Roubar um veículo atrai uma viatura. Cada vítima fatal acrescenta duas viaturas, até dez. Para fugir, fique a 500 m da viatura mais próxima ou a 1 km após um atropelamento fatal. Se ficar parado ou quase parado por 2 segundos a até 7 m de uma viatura, você será preso, será levado à delegacia e pagará uma multa de até $150.|警察は10秒後に現場に到着します。車両を盗むと1台、死亡事故では犠牲者1人につき2台ずつ、最大10台まで追跡します。最も近いパトカーから500 m、死亡事故では1 km離れると逃げ切れます。パトカーから7 m以内で2秒間停止または徐行すると、逮捕されて警察署に連行され、最大150ドルの罰金が科されます。
 nickname|Nickname|Apelido|ニックネーム

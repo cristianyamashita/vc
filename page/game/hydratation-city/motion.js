@@ -7,7 +7,11 @@ export function poseSample(item) {
   return { item, x, y, z, a, pitch, wheelLift, lean, steer, slip, heave };
 }
 export function renderPose(item, previous, fraction) {
-  if (previous?.item !== item || dist(item, previous) > 4 || Math.abs(item.y - previous.y) > 2) return item;
+  // At 490 km/h with turbo and nitro a normal 30 Hz step covers 4.54 m.
+  // Keep interpolating the camera until a jump exceeds one step of travel.
+  const maxStep = Math.max(4, Math.abs(item.v || 0) / 30 + 0.1);
+  if (previous?.item !== item || dist(item, previous) > maxStep || Math.abs(item.y - previous.y) > 2)
+    return item;
   const t = clamp(fraction, 0, 1);
   const pose = { ...item };
   for (const key of ['x', 'y', 'z', 'pitch', 'wheelLift', 'lean', 'steer', 'slip', 'heave']) {

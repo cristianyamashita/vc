@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { airfields, branches } from '../../../page/game/hydratation-city/airfields.js';
-import { command, pose, rentalCar } from '../../../page/game/hydratation-city/core.js';
+import { command, pose, rentalCar, rentalQuote } from '../../../page/game/hydratation-city/core.js';
 import { readFile } from 'node:fs/promises';
 const { chromium } = createRequire(import.meta.url)('playwright');
 let b = await chromium.launch({ channel: 'chrome' });
@@ -45,9 +45,13 @@ try {
   const world = orig.stores.saves[0].value.world;
   const player = world.players.local,
     desk = branches.at(-1).desk;
-  Object.assign(player, pose(desk.x, desk.z), { cash: 500 });
-  assert.equal(command(world, player, 'rentCar'), 'carRented');
+  Object.assign(player, pose(desk.x, desk.z), { cash: 920 });
+  assert.equal(command(world, player, rentalQuote('sedan', 3).key), 'carRented');
   const rental = rentalCar(world, player);
+  assert.deepEqual(rental.mods, { turbo: true, nitro: true });
+  const tuned = world.cars.find(c => c.type === 'mustang');
+  Object.assign(tuned, { mods: { turbo: true, neon: true, autopilot: true }, bestLap: 3500, nitroReady: 480 });
+  player.owned.push('pistol','sniper');
   const buses = orig.stores.saves[0].value.world.cars.filter((c) => c.type === 'bus');
   const trucks = orig.stores.saves[0].value.world.cars.filter((c) =>
     ['boxTruck', 'flatbed'].includes(c.type),
@@ -83,9 +87,11 @@ try {
       return {
         houseDoors,
         aircraft: solo.value.world.aircraft,
+        tuned: cars.find((c) => c.type === 'mustang'),
         rental: cars.find((c) => c.rental),
         skating,
         boards,
+        owned: players.local.owned,
         skateFast: players.local.skateFast,
         transit,
         buses: cars.filter((c) => c.type === 'bus'),
@@ -96,8 +102,10 @@ try {
       houseDoors: doors,
       aircraft,
       rental,
+      tuned,
       skating,
       boards,
+      owned: player.owned,
       skateFast: true,
       transit: true,
       buses,

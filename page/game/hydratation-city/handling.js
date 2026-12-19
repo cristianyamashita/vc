@@ -1,9 +1,10 @@
+import { oval, onTrack, trackRoll } from './speedway.js';
 import { roadWidth } from './districts.js';
 import { onLocalStreet, onMedian } from './world.js';
 // Adapted from Tokyo Stroll's driving.js. All motion, including slide and
 // suspension, runs on the same fixed clock in solo play and in shared rooms.
 import { dent, halfWidth, halfLength } from './contacts.js';
-import { bodyType } from './drivetrain.js';
+import { bodyType, isCar, isHeavy } from './drivetrain.js';
 import { street, onAccess, bayOffset, clamp, point, nearby, hasBarrier } from './world.js';
 
 const approach = (value, target, amount) => value + clamp(target - value, -amount, amount);
@@ -88,12 +89,73 @@ export function resetHandling(c) {
   delete c.bounce;
 }
 
-export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, dt) {
-  const { corner, pull, wheelbase, brake = 16 } = specs[bodyType(c)];
+export function drivingSpecs(c) {
+  const base = specs[bodyType(c)];
+  if (!c.mods) return base;
+  return {
+    ...base,
+    corner: base.corner * (c.mods.wing ? 1.25 : 1),
+    pull: base.pull * (c.mods.turbo ? 1.2 : 1),
+  };
+}
+
+// Blend in the high-speed steering rack from 120 to 240 km/h. The
+// service vehicles keep their original wheel travel and load limits.
+export function steeringSpeed(c) {
+  if (!c || !(c.v > 120 / 3.6) || isHeavy(c) || !isCar(c)) return 0;
+  const u = Math.min(1, (c.v * 3.6) / 120 - 1);
+  return u * u * (3 - 2 * u);
+}
+export const steeringGain = (speed) => 1 + 0.4 * speed;
+
+// Ignore small horizontal movements while pushing the stick forwards.
+// Keep full lock at the rim so a thumb can still hold a banked turn.
+export function stickTurn(axis, speed) {
+  const dead = 0.08 * speed;
+  const u = Math.max(0, (Math.abs(axis) - dead) / (1 - dead));
+  return Math.sign(axis) * u * (1 - 0.4 * speed * (1 - u));
+}
+
+function steerWheels(previous, desired, lock, speed, dt) {
+  const crossing = desired * previous < 0;
+  if (!speed) {
+    const rate = !desired || crossing ? 4.5 : Math.min(3.6, 10 * lock);
+    return approach(previous, desired, dt * rate);
+  }
+  // At speed, measure travel in fractions of available lock. Centre
+  // quickly, then build opposite lock progressively even on a key reversal.
+  if (!desired || crossing || Math.abs(desired) < Math.abs(previous)) {
+    const centreTime = speed * 0.065;
+    const target = crossing ? desired * (1 - speed) : desired;
+    return approach(previous, target, (dt * Math.max(Math.abs(previous), lock)) / centreTime);
+  }
+  return approach(previous, desired, (dt * lock) / (0.1 + speed * 0.13));
+}
+
+// Load on the tyres increases as a car turns into the bank. Use a
+// load-sensitive friction limit and bound it even on the steepest line.
+function bankedLimit(c, turn, base, gripLimit) {
+  const roll = trackRoll(c) * Math.sign(turn);
+  const support = 9.81 * Math.sin(roll);
+  const dz = c.z - clamp(c.z, oval.north, oval.south);
+  if (roll <= 0 || !dz || c.v <= 0 || !onTrack(c)) return Math.max(0.5, gripLimit + support);
+  const dx = c.x - oval.x;
+  const r = Math.hypot(dx, dz);
+  const outward = (c.v * (dx * Math.cos(c.a) + dz * Math.sin(c.a))) / r;
+  // Limit the extra steering available to a held key as the car settles
+  // onto the arc, so the added grip won't fling it across the inside edge.
+  const demand = (c.v * c.v) / r + 2.2 * outward + Math.max(0, r - oval.radius - 6);
+  const slope = Math.tan(roll);
+  const loaded = (base + 9.81 * slope) / Math.max(0.18, 1 - (0.8 * base * slope) / 9.81);
+  return Math.max(base + support, Math.min(Math.max(gripLimit, loaded), demand));
+}
+
+export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, dt, boost = false) {
+  const { corner, pull, wheelbase, brake = 16 } = drivingSpecs(c);
   const load = c.cargo ? 0.8 : 1;
   const old = c.v,
     v = Math.abs(old);
-  const limit = (c.fast ? gears.fast : gears.slow) / 3.6;
+  const limit = ((c.fast ? gears.fast : gears.slow) * (boost ? 1.15 : 1)) / 3.6;
   // The service brake retains lateral grip even at full steering lock.
   c.brakeSlide = !!(braking && drift && old >= (c.brakeSlide ? 5 : 10));
   if (braking && !c.brakeSlide) drift = 0;
@@ -102,7 +164,8 @@ export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, 
   else {
     const ratio = c.fast && go > 0 ? 0.7 + 0.3 * clamp((v * 3.6) / gears.slow, 0, 1) : 1;
     c.v = go
-      ? old + c.throttle * pull * load * ratio * (1 - 0.55 * c.damage) * grip * dt
+      ? old +
+        c.throttle * pull * (boost && go > 0 ? 1.5 : 1) * load * ratio * (1 - 0.55 * c.damage) * grip * dt
       : approach(old, 0, dt * (1.5 + 0.0008 * v * v));
     if (v > 0.4 && c.v) c.v -= 9.81 * slope * dt;
     c.v = approach(c.v, 0, dt * count(c.wheelsUp || 0) * 0.25 * Math.min(5, 0.42 + 0.082 * v * v));
@@ -115,14 +178,12 @@ export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, 
   c.slip = approach(c.slip || 0, target, dt * (target ? 2.25 : 1.65 * grip + 1 - slide));
   c.v = approach(c.v, 0, dt * Math.abs(c.slip) * (3 + 0.12 * v));
   if (drift && slide) turn = clamp(turn * 0.72 + drift * 0.85, -1, 1);
-  const lateral = corner * grip * (braking ? 0.78 : 1 - 0.08 * Math.abs(c.throttle));
+  const base = corner * grip * (braking ? 0.78 : 1 - 0.08 * Math.abs(c.throttle));
+  const speed = drift || c.slip ? 0 : steeringSpeed(c);
+  const gripLimit = base * steeringGain(speed);
+  const lateral = c.x < -4000 && turn ? bankedLimit(c, turn, base, gripLimit) : gripLimit;
   const lock = Math.min(0.7, Math.atan2(wheelbase * lateral, v * v));
-  const desired = turn * lock;
-  c.steer = approach(
-    c.steer || 0,
-    desired,
-    dt * (!desired || desired * c.steer < 0 ? 4.5 : Math.min(3.6, 10 * lock)),
-  );
+  c.steer = steerWheels(c.steer || 0, turn * lock, lock, speed, dt);
   const omega = (c.v * Math.tan(c.steer)) / wheelbase;
   c.lean = clamp((omega * c.v) / 15, -1, 1);
   c.pitch = (c.pitch || 0) * 0.75 + clamp(slope + (c.v - old) * 0.076, -0.27, 0.27) * 0.25;

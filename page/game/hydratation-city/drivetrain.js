@@ -2,6 +2,8 @@
 // local simulation and a headless room, including for existing saves.
 export const sedanColors = { white: 0xf8f9fc, red: 0xc31121, black: 0x10131a };
 export const isTesla = (c) => c?.type === 'tesla' || c?.type === 'model3' || c?.type === 'cybertruck';
+export const hasPilot = (c) => isTesla(c) || !!c?.mods?.autopilot;
+export const resistance = (c) => (c.mods?.armor ? 1.5 : 1);
 export const isTruck = (c) => c?.type === 'boxTruck' || c?.type === 'flatbed';
 export const isHeavy = (c) => c.type === 'bus' || isTruck(c);
 export const premiumModels = {
@@ -41,7 +43,9 @@ export function bodyType(car) {
 }
 
 export function gearLimits(car) {
-  return speeds[bodyType(car)];
+  const gears = speeds[bodyType(car)];
+  if (!gears || !car.mods?.turbo) return gears;
+  return { slow: gears.slow * 1.2, fast: gears.fast * 1.2 };
 }
 
 export function isCar(c) {

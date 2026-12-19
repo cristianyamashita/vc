@@ -14,14 +14,12 @@ const stopDistance = 5.5,
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const location = (p) => ({ x: p.x, y: p.y, z: p.z, floor: p.floor || 'G' });
 
-export function report(w, p, site, fatal = false) {
+export function report(w, p, site, fatal = false, severe = fatal) {
   const chase = (p.pursuit ??= { limit: 500, calls: [], active: 0, trail: [] });
-  if (fatal) {
-    chase.limit = 1000;
-    chase.fatalAt = w.tick;
-  }
+  if (severe) chase.limit = 1000;
+  if (fatal) chase.fatalAt = w.tick;
   const assigned = chase.active + chase.calls.reduce((n, call) => n + call.count, 0);
-  const count = Math.min(fatal ? 2 : 1, maxPatrols - assigned);
+  const count = Math.min(severe ? 2 : 1, maxPatrols - assigned);
   if (count > 0) chase.calls.push({ ...location(site), at: w.tick + responseTicks, count });
   if (!chase.trail.length) chase.trail.push(location(site));
   delete p.escapedAt;

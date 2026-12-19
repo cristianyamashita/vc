@@ -1,3 +1,5 @@
+import { fleet, services, rentalExtras, speedway, tuning, inPaddock, timeLap } from './speedway.js';
+import { weapons, fire, victim, rob } from './weapons.js';
 import { airfields, fieldById, standOf, branches, carRent } from './airfields.js';
 import {
   aboard,
@@ -37,7 +39,7 @@ import {
   rebound,
   suspension,
 } from './handling.js';
-import { gearLimits, isCar, isHeavy, isTruck, premiumModels, sedanColors } from './drivetrain.js';
+import { hasPilot, gearLimits, isCar, isHeavy, isTruck, premiumModels, sedanColors } from './drivetrain.js';
 import {
   roadsideHits,
   dent,
@@ -89,6 +91,7 @@ import {
   dealerOpen,
   showroom,
   armory,
+  blackMarket,
   barAt,
   barFront,
   barTables,
@@ -204,6 +207,7 @@ export function world() {
   restock(state);
   truckParking(state);
   premiumParking(state);
+  footPatrols(state);
   return state;
 }
 // A saved position can be occupied when a player rejoins. Search
@@ -593,11 +597,17 @@ function migrateDistricts(w) {
     }
   }
 }
+// Two existing walking routes cover the west and east shopping streets.
+function footPatrols(w) {
+  for (const npc of [...w.people, ...(w.replacements || []).map((r) => r.person)])
+    if (npc.id === 7 || npc.id === 25) npc.officer = true;
+}
 function restoreAircraft(w) {
   w.aircraft ??= [];
   for (const f of airfields)
     for (const type of Object.keys(f.stands)) {
       const c = w.aircraft.find((v) => v.field === f.id && v.type === type);
+      if (w.airRepairs?.some((r) => r.field === f.id && r.type === type)) continue;
       if (!c) w.aircraft.push(parked(f, type));
       else if (c.renter && !w.players[c.renter]?.online) returnAircraft(w, c);
     }
@@ -722,6 +732,7 @@ export function restoreCrowd(w) {
   if (!w.dealerStock) restock(w);
   truckParking(w);
   premiumParking(w);
+  footPatrols(w);
 }
 
 export function join(w, id, name) {
@@ -925,7 +936,10 @@ export function action(w, p) {
   if (handoffCar(w, p, c)) return 'handoff';
   if (c) {
     if (Math.abs(c.v) > 1) return '';
-    if (c.rental && c.loan === p.id && !c.passenger && branches.some((b) => inBay(c, b))) return 'returnCar';
+    if (isCar(c) && !isHeavy(c) && !c.loan && !c.police && c.floor === 'G' && close(c, tuning, 8))
+      return 'tuning';
+    if (c.rental && c.loan === p.id && !c.passenger && (inPaddock(c) || branches.some((b) => inBay(c, b))))
+      return 'returnCar';
     if (c.type === 'bus')
       return p.job?.kind === 'busDriver' && p.job.car === c.id && c.floor === 'G' && close(c, nextStop(c), 9)
         ? 'serveStop'
@@ -953,22 +967,30 @@ export function action(w, p) {
   const board = boardAction(w, p);
   if (board) return board;
   if (isIndoors(p)) return '';
+  if (p.floor === 'G' && close(p, speedway, 7)) {
+    const parked = nearest(w, p);
+    if (!parked || parked.owner === p.id || parked.rental) return 'speedway';
+  }
   const branch = counterAt(p);
   if (branch) {
     const car = rentalCar(w, p);
-    if (car && !car.collected) return '';
-    return car && !car.driver && !car.passenger && inBay(car, branch) ? 'returnCar' : 'carRental';
+    // Leave F available for pickup after booking at this same counter.
+    if (car?.rental === branch.id && !car.collected && inBay(car, branch)) return '';
+    return 'carRental';
   }
   if (!rental && w.aircraft && nearOffice(p)) return 'airfield';
   if (p.floor === 'G' && close(p, truckCompany, 4.5)) return 'truckCompany';
   if (inside(p) && close(p, counter, 5)) return 'order';
-  if (close(p, armory, 5)) return 'armory';
+  if (p.floor === 'G' && close(p, armory, 5)) return 'armory';
+  if (p.floor === 'G' && close(p, blackMarket, 4) && p.z < blackMarket.z + 2) return 'blackMarket';
+  if (victim(w, p)) return 'rob';
   if (barAt(p)) return p.z < barFront ? 'bar' : 'barMenu';
   if (close(p, { x: -128, z: -18 }, 3) && !w.doors) return 'open';
   const nearbyCar = nearest(w, p);
   const bus = nearbyBus(w, p);
   if (bus && (!nearbyCar || dist(bus, p) < dist(nearbyCar, p))) return 'bus';
   if (nearbyCar) return theft(nearbyCar) ? 'steal' : 'enter';
+  if (p.floor === 'G' && close(p, tuning, 8)) return 'tuning';
   if (atDealer(p) && dealerOpen(w.hour)) return 'dealer';
   if (close(p, garage(p), 5)) return 'shop';
   return '';
@@ -1115,6 +1137,7 @@ function truckingAction(w, p, truck, key) {
 }
 
 function relocatePlayer(w, p, destination) {
+  delete p.weapon;
   stow(w, p);
   let fine = 0;
   if (p.pursuit || p.wanted > 0) {
@@ -1200,25 +1223,75 @@ function flightCommand(w, p, key) {
   return 'rentedAircraft';
 }
 
+export function canReturnAtDesk(w, p, desk) {
+  const car = rentalCar(w, p);
+  if (!car || car.driver || car.passenger) return false;
+  if (desk === 'speedway') return inPaddock(car);
+  const branch = desk === 'carRental' && counterAt(p);
+  return !!branch && inBay(car, branch);
+}
+
+// The desk and the simulation share prices. Only the model and selected
+// parts travel over the wire, never the client's total or a custom mods object.
+export function rentalQuote(model, mask = 0) {
+  const track = model !== 'sedan';
+  if (track && !Object.hasOwn(fleet, model)) return;
+  if (!Number.isInteger(mask) || mask < 0 || mask >= 2 ** rentalExtras.length) return;
+  const base = track ? fleet[model] : carRent;
+  let price = base;
+  const mods = {};
+  for (const extra of rentalExtras) {
+    if (!(mask & extra.bit)) continue;
+    mods[extra.part] = true;
+    price += extra.price;
+  }
+  const key = mask ? 'car:' + model + ':' + mask : track ? 'track-' + model : 'rentCar';
+  return { key, track, type: track ? model : 'car', base, price, mods: mask ? mods : undefined };
+}
+
 function rentalCommand(w, p, key) {
   const car = rentalCar(w, p);
+  const prompt = action(w, p);
   if (key === 'returnCar') {
-    if (!car || action(w, p) !== 'returnCar') return 'busy';
+    if (!car || (prompt !== 'returnCar' && !canReturnAtDesk(w, p, prompt))) return 'busy';
     if (car.driver && dismount(w, p, car) !== 'ok') return 'unsafe';
     remove(w, car);
     return 'carReturned';
   }
-  const branch = counterAt(p);
-  if (!branch || action(w, p) !== 'carRental') return 'busy';
-  if (car) return 'alreadyRented';
-  if (key === 'carRental') return key;
-  if (p.cash < carRent) return 'poor';
-  for (const { x, z, a } of branch.bays) {
-    const candidate = vehicle('v' + (w.serial + 1), 'car', x, z, a);
-    if (!clearParking(w, candidate)) continue;
+  if (key === 'speedway' || key === 'carRental') return key === prompt ? key : 'busy';
+  const [, model, mask] = key.split(':');
+  const quote = key.startsWith('car:')
+    ? rentalQuote(model, Number(mask))
+    : rentalQuote(key === 'rentCar' ? 'sedan' : key.slice(6));
+  if (!quote || quote.key !== key) return 'busy';
+  const { track, type, price, mods } = quote;
+  if (prompt !== (track ? 'speedway' : 'carRental')) return 'busy';
+  if (car && (car.driver || car.passenger)) return 'rentalOccupied';
+  if (p.cash < price) return 'poor';
+  const branch = track ? null : counterAt(p);
+  const bays = track
+    ? [-14, -7, 0, 7, 14].map((offset) => ({ x: speedway.x + offset, z: -5, a: PI / 2 }))
+    : branch.bays;
+  // The current rental's own bay can be reused without modifying the live world.
+  const parking = car ? { ...w, cars: w.cars.filter((c) => c !== car) } : w;
+  for (const { x, z, a } of bays) {
+    const next = vehicle('v' + (w.serial + 1), type, x, z, a);
+    if (!clearParking(parking, next)) continue;
+    // Exchange only after all checks succeed, including a free pickup bay.
+    if (car) remove(w, car);
     w.serial++;
-    w.cars.push({ ...candidate, sedan: true, loan: p.id, rental: branch.id, bodyColor: 0x228add });
-    p.cash -= carRent;
+    next.loan = p.id;
+    next.rental = track ? 'speedway' : branch.id;
+    if (mods) next.mods = mods;
+    w.cars.push(next);
+    p.cash -= price;
+    if (track) {
+      stow(w, p);
+      Object.assign(next, { driver: p.id, collected: true, fast: true });
+      sync(p, next);
+      return 'trackRented';
+    }
+    Object.assign(next, { sedan: true, bodyColor: 0x228add });
     p.a = Math.atan2(z - p.z, x - p.x);
     return 'carRented';
   }
@@ -1247,6 +1320,30 @@ export function command(w, p, key) {
     return 'flightSpeed';
   }
   if (p.drone) return 'recall';
+  if (key === 'holster') {
+    delete p.weapon;
+    delete p.aim;
+    return 'ok';
+  }
+  if (key.startsWith('gun-') || key.startsWith('draw-')) {
+    const item = key.slice(key.indexOf('-') + 1);
+    if (c || p.boardChase || isIndoors(p) || !Object.hasOwn(weapons, item)) return 'busy';
+    const spec = weapons[item];
+    if (key.startsWith('gun-')) {
+      if (action(w, p) !== spec.shop || p.owned.includes(item)) return 'busy';
+      if (p.cash < spec.price) return 'poor';
+      p.cash -= spec.price;
+      p.owned.push(item);
+    } else if (!p.owned.includes(item)) return 'busy';
+    stow(w, p);
+    p.weapon = item;
+    p.aim = 0;
+    return 'armed';
+  }
+  if (key === 'rob') {
+    const target = !c && !p.boardChase && !isIndoors(p) && !equipment(w, p) && victim(w, p);
+    return target ? rob(w, p, target) : 'busy';
+  }
   if (key === 'reset') {
     const h = home(p.lot);
     relocatePlayer(w, p, pose(h.x + 7, h.z + 15.5));
@@ -1272,7 +1369,30 @@ export function command(w, p, key) {
       return 'ok';
     } else return 'riding';
   }
-  if (['carRental', 'rentCar', 'returnCar'].includes(key)) return rentalCommand(w, p, key);
+  if (key === 'boost') {
+    if (!c?.mods?.nitro || c.nitroReady > w.tick) return 'busy';
+    c.nitroUntil = w.tick + 5 / dt;
+    c.nitroReady = c.nitroUntil + 15 / dt;
+    return 'ok';
+  }
+  if (key === 'tuning' || key.startsWith('fit-')) {
+    if (action(w, p) !== 'tuning') return 'busy';
+    if (key === 'tuning') return key;
+    if (!c) return 'busy';
+    const part = key.slice(4);
+    if (!Object.hasOwn(services, part) || c.mods?.[part] || (part === 'autopilot' && hasPilot(c)))
+      return 'busy';
+    if (p.cash < services[part]) return 'poor';
+    (c.mods ??= {})[part] = true;
+    p.cash -= services[part];
+    return 'installed';
+  }
+  if (
+    key.startsWith('track-') ||
+    key.startsWith('car:') ||
+    ['speedway', 'carRental', 'rentCar', 'returnCar'].includes(key)
+  )
+    return rentalCommand(w, p, key);
   if (key === 'truckCompany' || Object.hasOwn(truckingPay, key)) {
     if (p.job || p.offer || action(w, p) !== 'truckCompany') return 'busy';
     return key === 'truckCompany' ? key : hireDriver(w, p, key);
@@ -1359,7 +1479,8 @@ export function command(w, p, key) {
     w.doors = true;
     return 'ok';
   }
-  if (['order', 'dealer', 'armory', 'barMenu'].includes(key) && action(w, p) === key) return key;
+  if (['order', 'dealer', 'armory', 'blackMarket', 'barMenu'].includes(key) && action(w, p) === key)
+    return key;
   if (key === 'bar' || key === 'leaveBar') {
     const entering = key === 'bar';
     const venue = barAt(p);
@@ -1662,6 +1783,11 @@ function wreck(w, c, speed, fraction, normal, travel) {
   };
   c.damage = 1;
   c.dents = { front: { depth: 1, offset: side }, rear: { depth: 0.85, offset: -side } };
+  wreckOccupants(w, c);
+  return true;
+}
+
+function wreckOccupants(w, c) {
   delete c.loan;
   delete c.rental;
   for (const id of [c.driver, c.passenger]) {
@@ -1669,11 +1795,57 @@ function wreck(w, c, speed, fraction, normal, travel) {
     // Predictions have no access to another player's account.
     if (!id || !patient || patient.cash === undefined || patient.hospitalUntil) continue;
     hospitalize(w, patient);
-    if (patient.job?.car === c.id) patient.job = null;
+    if (patient.job?.car === c.id) {
+      if (c.wreck.shot) cancel(w, patient);
+      else patient.job = null;
+    }
     if (patient.offer?.car === c.id) patient.offer = null;
     syncPose(patient, c);
   }
-  return true;
+}
+
+function crashAircraft(w, craft) {
+  for (const id of craft.crew) {
+    const patient = w.players[id];
+    if (!patient || patient.cash === undefined || patient.hospitalUntil) continue;
+    patient.v = 0;
+    patient.airCrash = w.tick;
+    hospitalize(w, patient);
+  }
+}
+
+function destroyTarget(w, c) {
+  if (c.crew) {
+    crashAircraft(w, c);
+    w.aircraft.splice(w.aircraft.indexOf(c), 1);
+    (w.airRepairs ??= []).push({ field: c.field, type: c.type, at: w.tick + 900 });
+    return;
+  }
+  if (c.police) {
+    const chase = w.players[c.police]?.pursuit;
+    if (chase) chase.active = Math.max(0, chase.active - 1);
+    delete c.police;
+  }
+  if (c.cargo) {
+    const load = w.cars.find((o) => o.id === c.cargo);
+    delete c.cargo;
+    delete c.ramp;
+    if (load) {
+      delete load.carrier;
+      delete load.onRamp;
+      load.damage = 1;
+      destroyTarget(w, load);
+    }
+  }
+  resetHandling(c);
+  c.ai = false;
+  c.v = 0;
+  c.wreck = { tick: w.tick, sign: 1, speed: 0, dx: 0, dz: 0, shot: true };
+  wreckOccupants(w, c);
+  for (const player of Object.values(w.players)) {
+    if (player.offer?.car === c.id) player.offer = null;
+    if (player.job?.car === c.id || player.job?.target === c.id) cancel(w, player);
+  }
 }
 
 // Carry residual momentum through the roll. The wreck stays on its
@@ -1804,13 +1976,7 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
     const crashed = flyAircraft(w, flight, input, step, people);
     for (const id of flight.crew) if (w.players[id]) syncPose(w.players[id], flight);
     for (const craft of crashed) {
-      for (const id of craft.crew) {
-        const patient = w.players[id];
-        if (!patient || patient.cash === undefined || patient.hospitalUntil) continue;
-        patient.v = 0;
-        patient.airCrash = w.tick;
-        hospitalize(w, patient);
-      }
+      crashAircraft(w, craft);
       w.aircraft[w.aircraft.indexOf(craft)] = parked(fieldById(craft.field), craft.type);
     }
     return;
@@ -1839,6 +2005,7 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
   const bike = c.type === 'bike';
   const car = isCar(c);
   const gears = gearLimits(c);
+  const previousZ = c.z;
   const oldV = c.v;
   const heading = c.a;
   let travel, surface;
@@ -1868,6 +2035,7 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
       gears,
       surface,
       step,
+      c.nitroUntil > w.tick,
     );
   } else {
     let a = braking
@@ -1971,6 +2139,7 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
   }
   if (c.bounce !== undefined && c.v) alignBounce(w, c, people, step);
   if (car) {
+    if (c.lap || c.x < -4000) timeLap(w, c, previousZ);
     if (!c.v) resetHandling(c);
     suspension(c, step);
   } else if (!bike) balanceMotorcycle(c, oldV, throttle, braking, step);
@@ -2139,7 +2308,7 @@ function initialCrowd() {
 }
 
 function stroll(w, p, people) {
-  if (p.fall || p.route === 'bar') return;
+  if (p.fall || p.route === 'bar' || p.surrenderUntil > w.tick) return;
   if (p.route === 'skater') return moveSkater(w, p, people, dt);
   if (p.id === 0) {
     const x = -128 + Math.sin(w.tick * dt * 1.04);
@@ -2217,7 +2386,10 @@ function recoverWalkers(w, people) {
                   quay ? PI / 2 : 0,
                 )
               : initialCrowd()[p.id] || pose(-276, -10);
-      (w.replacements ??= []).push({ at: w.tick + 750, person: { ...origin, id: p.id, route: p.route } });
+      (w.replacements ??= []).push({
+        at: w.tick + 750,
+        person: { ...origin, id: p.id, route: p.route, officer: p.officer },
+      });
     }
   }
   if (w.replacements?.length)
@@ -2232,6 +2404,13 @@ function recoverWalkers(w, people) {
 
 export function step(w, inputs = {}) {
   w.tick++;
+  if (w.shots?.length) w.shots = w.shots.filter((shot) => w.tick - shot.tick < 15);
+  if (w.airRepairs?.length)
+    w.airRepairs = w.airRepairs.filter((r) => {
+      if (w.tick < r.at) return true;
+      w.aircraft.push(parked(fieldById(r.field), r.type));
+      return false;
+    });
   const wasOpen = dealerOpen(w.hour);
   w.hour = (w.hour + (24 * dt) / (60 * w.day)) % 24;
   if (dealerOpen(w.hour) && (!wasOpen || (w.awaitingStock && w.tick % 150 === 0))) restock(w);
@@ -2253,6 +2432,29 @@ export function step(w, inputs = {}) {
       p.wanted = Math.max(0, p.wanted - dt);
       if (p.owned.includes('shop') && w.tick % 1800 === 0) p.cash += 80;
     }
+  // Resolve damage only on the authoritative step, never during input replay.
+  for (const p of people)
+    if (w.tick >= p.healAt) {
+      delete p.damage;
+      delete p.healAt;
+    }
+  for (const p of Object.values(w.players)) {
+    if (!p.online || !p.weapon) continue;
+    if (
+      p.drone ||
+      p.fall ||
+      recovering(w, p) ||
+      p.boardChase ||
+      equipment(w, p) ||
+      occupiedCar(w, p) ||
+      aboard(w, p) ||
+      pendingFlight(w, p) ||
+      isIndoors(p)
+    ) {
+      delete p.weapon;
+      delete p.aim;
+    } else fire(w, p, inputs[p.id] || {}, people, destroyTarget);
+  }
   for (const p of w.people) stroll(w, p, people);
   for (let c of w.cars) {
     if (c.cargo) {

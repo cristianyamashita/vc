@@ -14,6 +14,7 @@ export function sound() {
     siren,
     sirenLevel,
     lastImpact,
+    lastShot,
     last = 0;
   function unlock() {
     if (ctx) return;
@@ -66,6 +67,25 @@ export function sound() {
       if (unit.police) distance = Math.min(distance, Math.hypot(unit.x - p.x, unit.z - p.z));
     siren.frequency.setTargetAtTime(805 + 285 * Math.sin(w.tick * 0.16), t, 0.048);
     sirenLevel.gain.setTargetAtTime(0.18 * (1 - distance / 180) ** 2, t, 0.12);
+    const shot = w.shots?.findLast(
+      (s) => w.tick - s.tick < 5 && Math.hypot(p.x - s.origin.x, p.z - s.origin.z) < 130,
+    );
+    if (shot && lastShot !== shot.by + ':' + shot.tick) {
+      lastShot = shot.by + ':' + shot.tick;
+      const boom = shot.weapon === 'launcher' || shot.destroyed;
+      const burst = ctx.createBufferSource(),
+        filter = ctx.createBiquadFilter(),
+        level = ctx.createGain();
+      burst.buffer = noise.buffer;
+      filter.frequency.setValueAtTime(boom ? 900 : 3200, t);
+      filter.frequency.exponentialRampToValueAtTime(boom ? 75 : 220, t + 0.12);
+      const duration = boom ? 0.7 : shot.weapon === 'machineGun' ? 0.11 : 0.26;
+      level.gain.setValueAtTime(1.25 / (1 + Math.hypot(p.x - shot.origin.x, p.z - shot.origin.z) / 16), t);
+      level.gain.exponentialRampToValueAtTime(0.001, t + duration);
+      burst.connect(filter).connect(level).connect(master);
+      burst.start(t);
+      burst.stop(t + duration);
+    }
     const hit = c?.impact;
     if (hit && w.tick - hit.tick < 5 && lastImpact !== c.id + ':' + hit.tick) {
       lastImpact = c.id + ':' + hit.tick;

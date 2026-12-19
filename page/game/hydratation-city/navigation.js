@@ -1,3 +1,4 @@
+import { outerLine, trackLine, oval, speedway, tuning } from './speedway.js';
 import { airfields, branches, fieldAt, fieldById } from './airfields.js';
 import { aboard, pendingFlight } from './aviation.js';
 import { avenue, districtAt, districts } from './districts.js';
@@ -25,6 +26,7 @@ import {
   dealer,
   bars,
   armory,
+  blackMarket,
   drop,
   dist,
   clamp,
@@ -172,6 +174,30 @@ export function chart(
     for (const a of accesses)
       for (const ramp of a.ramps) line(ramp.pts, ink[a.ring], Math.max(large ? 9 : 6, ramp.width * scale));
   }
+  if (large || center.x < -3650) {
+    const width = Math.max(5, oval.half * 2 * scale);
+    line(
+      [
+        { x: -3900, z: 0 },
+        { x: oval.x + oval.radius, z: 0 },
+      ],
+      '#57636a',
+      Math.max(3, 20 * scale),
+    );
+    line(trackLine, '#ff795e', width + 4);
+    if (scale > 0.14) {
+      line(outerLine, '#ff795e', 4);
+      ctx.beginPath();
+      for (const point of outerLine) ctx.lineTo(X(point), Z(point));
+      for (let i = trackLine.length - 1; i >= 0; i--) ctx.lineTo(X(trackLine[i]), Z(trackLine[i]));
+      ctx.fillStyle = '#5f7180';
+      ctx.fill();
+    }
+    line(trackLine, '#46535e', width);
+    ctx.setLineDash([Math.max(4, 20 * scale), Math.max(4, 20 * scale)]);
+    line(trackLine, '#ffffff', Math.max(1.6, scale * 0.4));
+    ctx.setLineDash([]);
+  }
   for (const field of airfields) {
     const { width, road, office } = field;
     const ends = [field, field.end];
@@ -251,7 +277,7 @@ export function chart(
       circle(b, large ? 5 : 3.5, markers.skate);
     }
   }
-  for (const poi of [dealer, bars, armory, truckCompany, workshop, ...yards]) {
+  for (const poi of [dealer, bars, armory, blackMarket, truckCompany, workshop, tuning, speedway, ...yards]) {
     if (poi.yard) {
       const size = large ? 12 : 6;
       ctx.fillStyle = '#182826';
@@ -334,14 +360,21 @@ export function chart(
         ['Maré', cafe, 1],
         ['Alto', drop, 1],
         ...yards.map((y) => [t('yard') + ' · ' + y.name, y, 1]),
+        [t('speedway'), speedway, 1],
+        [t('tuning'), tuning, 1],
         [t('dealer'), dealer, 1],
         [t('bars'), bars, 1],
         [t('armory'), armory, 1],
+        [t('blackMarket'), blackMarket, 1],
         [t('truckCompany'), truckCompany, 1],
         [t('workshop'), workshop, 1],
       ];
       for (const [name, o, s] of labels) {
-        if (scale < 1 && [dealer, bars, armory, truckCompany, workshop, ...yards].includes(o)) continue;
+        if (
+          scale < 1 &&
+          [dealer, bars, armory, blackMarket, truckCompany, workshop, tuning, speedway, ...yards].includes(o)
+        )
+          continue;
         const y = s < 0 ? Z(o) - 68 : placeLabelY(o);
         if (X(o) < 40 || X(o) > W - 40 || y < 14 || y > H - 14) continue;
         ctx.strokeStyle = '#102128';
@@ -428,8 +461,18 @@ export function chart(
     targets.push({ access, x, z, cx, cz });
   }
   if (large)
-    for (const place of [...yards, dealer, armory, bars, truckCompany, workshop]) {
-      if (scale <= 1 && !place.yard) continue;
+    for (const place of [
+      ...yards,
+      dealer,
+      armory,
+      blackMarket,
+      bars,
+      truckCompany,
+      workshop,
+      tuning,
+      speedway,
+    ]) {
+      if (scale <= 1 && !place.yard && place !== speedway) continue;
       const x = X(place),
         z = Z(place);
       targets.push({ access: place, x, z, cx: x, cz: scale > 1 ? placeLabelY(place) : z });
@@ -900,7 +943,13 @@ export function mapPanel({
     const stop = busStops.reduce((best, s) => (dist(p, s.sign) < dist(p, best.sign) ? s : best));
     button(t('busStop'), () => pick({ ...stop.sign, floor: 'G', place: 'busStop' }), poi, '0');
   }
+  button(t('blackMarket'), () => pick(blackMarket), poi, 'D').setAttribute(
+    'aria-pressed',
+    String(pin === blackMarket),
+  );
   button(t('truckCompany'), () => pick(truckCompany), poi, 'E');
+  button(t('speedway'), () => pick(speedway), poi, 'G');
+  button(t('tuning'), () => pick(tuning), poi, 'I');
   button(t('workshop'), () => pick(workshop), poi, 'W');
   airfields.forEach((field, index) =>
     button(

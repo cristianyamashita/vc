@@ -10,8 +10,8 @@ import {
   vehiclesTouch,
   contact,
 } from './contacts.js';
-import { gearLimits, isTesla } from './drivetrain.js';
-import { specs, pavement } from './handling.js';
+import { gearLimits, hasPilot } from './drivetrain.js';
+import { drivingSpecs, pavement, steeringSpeed, steeringGain } from './handling.js';
 import { pilotRoute } from './pilot-route.js';
 const { sin, cos, atan2, abs, min, max, sqrt } = Math;
 const wrap = (a) => atan2(sin(a), cos(a));
@@ -198,7 +198,7 @@ export function createPilot(notify = () => {}) {
     if (message) notify(message);
   }
   function start(c, target) {
-    if (!isTesla(c) || c.sinking || c.wreck || !target) return false;
+    if (!hasPilot(c) || c.sinking || c.wreck || !target) return false;
     const line = pilotRoute(c, target, quick);
     if (!line) {
       cancel('noRoute');
@@ -221,7 +221,7 @@ export function createPilot(notify = () => {}) {
   function controls(w, c, input, dt) {
     if (!path) return input;
     if (
-      !isTesla(c) ||
+      !hasPilot(c) ||
       c.sinking ||
       c.wreck ||
       c.id !== id ||
@@ -236,7 +236,7 @@ export function createPilot(notify = () => {}) {
     const v = max(0, c.v),
       grip = 1 - 0.27 * w.rain,
       people = walkers(w);
-    const { wheelbase, corner } = specs[c.type];
+    const { wheelbase, corner } = drivingSpecs(c);
     const rear = offset(c, c.a, -wheelbase * 0.5, 0);
     const end = path.length - 1;
     const along = () => forward(rear, path[index], path[index - 1].angle);
@@ -389,7 +389,10 @@ export function createPilot(notify = () => {}) {
     }
     const error = wrap(atan2(aim.z - rear.z, aim.x - rear.x) - c.a);
     const curve = (2 * sin(error)) / max(1, dist(aim, rear));
-    const lock = min(0.7, atan2(wheelbase * corner * grip, max(0.01, v * v)));
+    const lock = min(
+      0.7,
+      atan2(wheelbase * corner * grip * steeringGain(steeringSpeed(c)), max(0.01, v * v)),
+    );
     let turn = clamp(Math.atan(wheelbase * curve) / lock, -1, 1);
     // Kick the rear out once on entry. Keep the sign of the original
     // turn even when the front axle has already crossed the junction.

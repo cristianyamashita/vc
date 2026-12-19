@@ -36,7 +36,9 @@ Arraste para virar e inclinar a câmera. **C** alterna entre a visão externa e 
 
 O mapa **M** mostra cinco pistas. Use **V** para Mira, **H** para Kiri no noroeste, **J** para Yuki no nordeste, **N** para Vale no sudoeste e **Y** para Duna no sudeste. As quatro pistas fora da cidade têm ruas de acesso pelo circuito regional. Na serra, ganhe altitude antes de se aproximar das montanhas.
 
-**M → B** lista as sete locadoras por distância. Há um balcão azul em cada aeródromo e outros dois em Central, a noroeste e a sudeste. Vá a pé ao balcão e use **F → 1** para alugar um carro por **$500**. Caminhe até o carro azul e use **F** para entrar. Para devolver, escolha qualquer locadora, pare numa vaga azul, aguarde os passageiros saírem e pressione **F**. Use **0** para apenas desembarcar.
+**M → B** lista as sete locadoras por distância. Há um balcão azul em cada aeródromo e outros dois em Central, a noroeste e a sudeste. Vá a pé ao balcão e use **F → 1** para escolher o sedã de **$500**. Selecione os extras desejados e confirme o total com **R**. Caminhe até o carro azul e use **F** para entrar. Para devolver, escolha qualquer locadora, pare numa vaga azul, aguarde os passageiros saírem e pressione **F**. Use **0** para apenas desembarcar.
+
+Ao alugar outro carro em qualquer locadora ou no Autódromo Oeste, o jogo devolve automaticamente o aluguel anterior, mesmo que tenha ficado longe. O carro deve estar vazio. Se faltar saldo ou vaga, você mantém o aluguel anterior e não paga pela tentativa. Seu carro próprio permanece onde foi estacionado.
 
 ### Aluguel de aeronaves
 
@@ -136,7 +138,7 @@ No mapa, escolha **Concessionária** para visitar a Aura Auto. Das 8h às 20h, e
 
 Das 20h até antes das 8h, a Aura Auto fica sem atendente. Aproxime-se do carro desejado dentro da loja e pressione **F** quando aparecer **Roubar veículo**. Você assume a direção ali mesmo. Saia pela porta central. Uma viatura chega em dez segundos e a distância de fuga é de 500 m. Ao abrir, a loja repõe as vagas desocupadas. Cada carro está disponível apenas uma vez por noite para toda a sala.
 
-Há um ferro-velho Motors em cada um dos bairros Porto, Nori, Delta e Nova. **Mapa → Ferro-velho** indica o mais próximo. Para escolher outro, selecione o quadrado dourado do pátio no mapa. Com o carro parado, escolha **Ações → Vender este veículo**. Aceite a oferta e leve o mesmo veículo ao retângulo amarelo em qualquer um dos quatro pátios. Se chegar sem oferta, pressione **F** ao volante dentro da marcação para consultar o preço. Quando o botão mostrar **Concluir venda** e o valor, pressione **F** ou toque nele. A entrega também funciona a pé dentro do pátio se o carro da oferta continuar estacionado no retângulo e sem outro motorista. A **Loja de armas** é um cenário visitável, sem itens à venda.
+Há um ferro-velho Motors em cada um dos bairros Porto, Nori, Delta e Nova. **Mapa → Ferro-velho** indica o mais próximo. Para escolher outro, selecione o quadrado dourado do pátio no mapa. Com o carro parado, escolha **Ações → Vender este veículo**. Aceite a oferta e leve o mesmo veículo ao retângulo amarelo em qualquer um dos quatro pátios. Se chegar sem oferta, pressione **F** ao volante dentro da marcação para consultar o preço. Quando o botão mostrar **Concluir venda** e o valor, pressione **F** ou toque nele. A entrega também funciona a pé dentro do pátio se o carro da oferta continuar estacionado no retângulo e sem outro motorista.
 
 Na outra margem, a **Rua dos bares** reúne **TSUBOHASHI**, **TORIKIZOKU** e **HYDRATATION DEPARTMENT**. Entre a pé pela porta iluminada entre os balcões ou pressione **F** no terraço. Lá dentro, pressione **F** para abrir o cardápio. No celular, toque no botão de ação.
 
@@ -146,13 +148,21 @@ Nas salas, a placa usa o apelido de quem está ao volante e volta ao número ori
 
 Somente táxis podem aceitar o serviço de táxi. Para fazer entregas com uma moto de baú laranja, selecione **Moto de entrega** no mapa, pegue uma moto parada com **F**, depois escolha **Ações → Aceitar entrega**. Use **F** para retirar a comida em frente à Maré e novamente ao chegar ao Alto 48. Cada entrega paga $600 e a moto continua com você.
 
+### Armas e assaltos
+
+No mapa, escolha **Loja de armas** no Central para comprar uma pistola ou um revólver. A **Loja clandestina · Delta** vende metralhadora, rifle de precisão e lança-foguetes. Aproxime-se a pé do balcão ou da janela com a placa Δ / 07 e pressione **F**. O preço inclui munição ilimitada.
+
+A compra equipa a arma e abre a mira em primeira pessoa. Arraste para mirar, use **C** para ampliar e **R** para nivelar. Clique, pressione **Espaço** ou toque em **Atirar**. Segure o botão ou a barra de espaço para repetir. Guarde com **H** e troque pela **Mochila (I)**. A porcentagem na mira indica a resistência restante do alvo. Um foguete também causa dano ao redor do impacto e pode atingir quem disparou.
+
+Para assaltar um pedestre, mire em um civil a até 4 m e pressione **F** quando aparecer **Assaltar pedestre**. O mesmo pedestre não entrega dinheiro novamente por um minuto. Disparos e assaltos atraem viaturas. Atingir policiais aumenta a perseguição.
+
 ### Entrega opcional
 
 Para trabalhar com entregas, selecione **Maré** no mapa. Abra a porta listrada com **F**, entre e fale com o atendente. A missão oferece um carro, uma moto ou uma bicicleta por empréstimo. Pegue o veículo marcado, siga para leste pela ponte e pelo túnel e pare na marca dourada. Pressione **F** para receber $600. A rota desaparece ao concluir ou cancelar a missão.
 
 ## Via Expressa
 
-O minimapa gira com o personagem, o veículo ou o drone. A seta aponta sempre para cima. Pressione **M** ou clique no minimapa para abrir o mapa completo com o norte no topo. Arraste para explorar e ajuste o zoom pela barra vertical, pelos botões **+** e **−** ou pela roda do mouse. A área visível varia de 10 km a 250 m de largura. Em **Localizar carro**, escolha um modelo para marcar o exemplar estacionado disponível mais próximo. Ao dirigir um elétrico com piloto automático, o painel mostra os controles de navegação.
+O minimapa gira com o personagem, o veículo ou o drone. A seta aponta sempre para cima. Pressione **M** ou clique no minimapa para abrir o mapa completo com o norte no topo. Arraste para explorar e ajuste o zoom pela barra vertical, pelos botões **+** e **−** ou pela roda do mouse. A área visível varia de 10 km a 250 m de largura. Em **Localizar carro**, escolha um modelo para marcar o exemplar estacionado disponível mais próximo. Ao dirigir um carro com piloto automático, o painel mostra os controles de navegação.
 
 Ative **Satélite** para ver o relevo, o rio, as ruas, as árvores e os telhados no mapa e no GPS. A camada é gerada com os dados do cenário. O navegador guarda a escolha da camada e o último nível de zoom do mapa completo.
 
@@ -193,7 +203,28 @@ Use **1** para a marcha lenta e **2** para a rápida. Em **Ações**, os botões
 | Tesla Model 3 | 80 km/h | 230 km/h |
 | Cybertruck | 80 km/h | 210 km/h |
 
-### Piloto automático dos elétricos
+A partir de **120 km/h**, a direção dos carros fica progressivamente mais precisa até **240 km/h**. Dê toques curtos em **A/D** ou **←/→** para ajustar a trajetória na reta. Mantenha a tecla pressionada para fechar a curva. Na tela de toque, pequenos desvios perto do centro do controle são ignorados para facilitar a aceleração em linha reta.
+
+### Autódromo Oeste
+
+No mapa, selecione **Autódromo Oeste** (G). Siga a avenida para oeste e atravesse o circuito regional. A entrada é livre com seu carro. Para alugar, aproxime-se a pé do escritório e pressione **F**. Escolha Mustang ($600), Ford GT ($850), Ferrari ($1.000) ou Lamborghini ($1.200). Na tela seguinte, marque ou desmarque os extras com **1 a 6**. Pressione **B** para trocar de modelo ou **R** para confirmar o aluguel, mesmo sem extras. **Esc** cancela sem cobrar. Pare no pátio e use **F** para devolver.
+
+O oval tem cerca de 7,05 km, com duas retas de 2,74 km e 36 m de largura. Nos 400 m antes de cada curva, a pista se alarga até 68 m. A faixa externa, além da linha amarela tracejada, aumenta a inclinação de 25° até 50° para apoiar o carro em alta velocidade. Ela também vale para a volta cronometrada. Ao sair da curva, volte para a faixa principal antes de a pista estreitar. Cruze a faixa quadriculada em qualquer sentido para iniciar a cronometragem. Passe pela reta oposta e volte à faixa sem sair do asfalto. A última volta e a melhor marca ficam registradas no carro.
+
+### Oficina Laguna
+
+No mapa, selecione **Oficina Laguna** (I). Pare em frente aos portões e use **F**. Cada instalação é cobrada uma vez por carro. A oficina não instala peças em carros alugados ou emprestados. No autódromo e nas locadoras, escolha os extras no balcão antes de pagar. Eles têm os mesmos efeitos por 20% do preço e duram até a devolução ou troca do carro.
+
+| Peça | Oficina | Aluguel | Efeito |
+| --- | ---: | ---: | --- |
+| Turbo | $1.200 | $240 | +20% de aceleração e velocidade máxima em cada marcha |
+| Nitro | $900 | $180 | **H** ou **Ações** ativa +50% de aceleração e +15% de velocidade por 5 s. Recarga em 15 s |
+| Blindagem | $1.500 | $300 | +50% de resistência a impactos e tiros. Capotamentos graves ainda destroem o carro |
+| Aerofólio | $700 | $140 | +25% de aderência nas curvas |
+| Piloto automático | $2.400 | $480 | Habilita **P** e os mesmos modos de navegação dos elétricos |
+| Neon inferior | $350 | $70 | Iluminação ciano sob o chassi |
+
+### Piloto automático
 
 A pé, abra **Mapa** e escolha **Tesla**, **Tesla Model 3** ou **Cybertruck** para localizar o exemplar livre mais próximo. Há três sedãs Model 3 em frente à Aura Auto. Dentro da loja, selecione o modelo e escolha branco, vermelho ou preto. A garagem de casa vende o Tesla original e a Cybertruck. Entrar em um carro de rua segue as regras de perseguição da cidade.
 

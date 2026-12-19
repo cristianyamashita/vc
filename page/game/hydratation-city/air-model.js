@@ -363,6 +363,7 @@ function model(scene, type) {
 export function aircraftView(scene) {
   const fleet = new Map();
   return (w, flight, q, camera, cam, delta, playerId) => {
+    for (const obj of fleet.values()) obj.body.visible = false;
     for (const craft of w.aircraft || []) {
       const key = craft.field + ':' + craft.type;
       let obj = fleet.get(key);

@@ -1272,6 +1272,8 @@
     "game/hydratation-city/roadside.js",
     "game/hydratation-city/room-motion.js",
     "game/hydratation-city/skating.js",
+    "game/hydratation-city/speedway-view.js",
+    "game/hydratation-city/speedway.js",
     "game/hydratation-city/streets.js",
     "game/hydratation-city/strings.js",
     "game/hydratation-city/styles.css",
@@ -1281,6 +1283,8 @@
     "game/hydratation-city/vehicle-parts.js",
     "game/hydratation-city/venues.js",
     "game/hydratation-city/view.js",
+    "game/hydratation-city/weapon-view.js",
+    "game/hydratation-city/weapons.js",
     "game/hydratation-city/weather.js",
     "game/hydratation-city/world.js",
     "game/mercer-st/assets/interiors.webp",
@@ -1444,6 +1448,7 @@
     "game/tokyo-stroll/riverside.js",
     "game/tokyo-stroll/ryogoku.js",
     "game/tokyo-stroll/scooter.js",
+    "game/tokyo-stroll/sensoji.js",
     "game/tokyo-stroll/shops.js",
     "game/tokyo-stroll/signs.js",
     "game/tokyo-stroll/snow.js",
@@ -2167,6 +2172,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "ecc8f920be59"
+  "version": "9f459ad04377"
 };
 })(typeof self !== "undefined" ? self : window);
