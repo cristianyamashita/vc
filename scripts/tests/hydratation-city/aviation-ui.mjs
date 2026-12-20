@@ -168,11 +168,12 @@ try {
     w.cars.push(vehicle('traffic', 'boxTruck', c.x, c.z + 9));
   });
   await page.keyboard.down('w');
-  await expect('#goal', 'Aircraft accident');
+  await expect('#goal', 'Ambulance en route');
   await page.keyboard.up('w');
-  await page.waitForSelector('#hospital:visible');
+  await page.click('#explore');
+  await page.getByText('Speed up transfer').click();
   await snap('air-hospital');
-  await page.waitForSelector('#hospital', { state: 'hidden' });
+  await page.waitForFunction(() => !window.game().p.rescue, undefined, { timeout: 65000 });
   assert.equal(await page.evaluate(() => window.game().p.cash), -1000);
   assert.deepEqual(errors, []);
   console.log('PASS rental, walking to aircraft, flight, reload, return, touch, translations');

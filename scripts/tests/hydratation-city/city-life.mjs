@@ -160,12 +160,12 @@ for (const [type, price] of Object.entries(catalog)) {
   assert.equal(n, w.cars.length);
   assert.equal(w.people.filter((p) => p.route === 'bar').length, 24);
   assert.equal(new Set(w.cars.map((c) => c.id)).size, n);
-  console.log('PASS seven models, driver jobs, bar, shop, yard, durability, save migration', n, 'vehicles');
+  console.log('PASS dealership models, driver jobs, bar, shop, yard, durability, save migration', n, 'vehicles');
 }
 
 // Walk the same route the rendered entrance marks, in both directions.
 // F from the terrace also has to work away from the centre of the door.
-assert.deepEqual(venues.map((v) => v.name), ['TSUBOHASHI', 'TORIKIZOKU', 'HYDRATATION DEPARTMENT']);
+assert.deepEqual(venues.map((v) => v.name), ['TSUBOHACHI', 'TORIKIZOKU', 'HYDRATATION DEPARTMENT']);
 for (const venue of venues) {
   const w = world(),
     a = join(w, 'a', 'Sol'),

@@ -207,14 +207,16 @@ export function boulevard({
       right = bank(z, 1),
       width = right - left,
       center = (right + left) / 2;
-    add(concrete, center, -0.59, z, width + 4, 0.78, 25.2);
-    for (let f of [-0.375, -0.125, 0.125, 0.375]) {
-      const x = center + width * f;
-      add(0x666665, x, -2.26, z, 3.67, 3.74, 23);
-      add(concrete, x, -1.13, z, 6.57, 0.71, 24.35);
+    for (let x = left - 2; x < right + 2; x += 2) {
+      const y = height(x + 1, z);
+      add(concrete, x + 1, y - 0.52, z, 2.02, 0.88, 25.18);
+      for (const side of [-1, 1]) add(steel, x + 1, y - 0.6, z + side * 12.56, 2.04, 0.27, 0.14);
     }
-    for (let s of [-1, 1]) {
-      add(0x536471, center, -0.65, z + s * 12.56, width + 3, 0.25, 0.15);
+    for (const side of [-1, 1]) {
+      const x = center + side * width * 0.31,
+        y = height(x, z);
+      add(concrete, x, (y - 4.7) / 2, z, 3.6, y + 4.1, 23);
+      add(steel, x, y - 1.1, z, 6.6, 0.8, 24.35);
     }
   }
 

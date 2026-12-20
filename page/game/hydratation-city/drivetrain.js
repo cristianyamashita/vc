@@ -1,13 +1,18 @@
 // Road speeds in km/h. Use the same body variant in the renderer, the
 // local simulation and a headless room, including for existing saves.
 export const sedanColors = { white: 0xf8f9fc, red: 0xc31121, black: 0x10131a };
-export const isTesla = (c) => c?.type === 'tesla' || c?.type === 'model3' || c?.type === 'cybertruck';
+export const modelYColors = { silver: 0x939ba3, blue: 0x174379, ...sedanColors };
+export const vezelColors = { black: 0x12141b, red: 0xbc0923 };
+const dealerPaints = { model3: sedanColors, modely: modelYColors, vezel: vezelColors };
+export const paintOptions = (type) => (Object.hasOwn(dealerPaints, type) ? dealerPaints[type] : null);
+export const isModel3 = (type) => type === 'tesla' || type === 'model3';
+export const isTesla = (c) => isModel3(c?.type) || c?.type === 'modely' || c?.type === 'cybertruck';
 export const hasPilot = (c) => isTesla(c) || !!c?.mods?.autopilot;
 export const resistance = (c) => (c.mods?.armor ? 1.5 : 1);
 export const isTruck = (c) => c?.type === 'boxTruck' || c?.type === 'flatbed';
 export const isHeavy = (c) => c.type === 'bus' || isTruck(c);
 export const premiumModels = {
-  lamborghini: { color: 0xffbb08, fast: 355 },
+  lamborghini: { color: 0xff7900, fast: 355 },
   ferrari: { color: 0xe41722, fast: 340 },
   hilux: { color: 0xf1f2ef, fast: 220 },
   fordGT: { color: 0x095cce, fast: 347 },
@@ -20,6 +25,8 @@ const speeds = {
   flatbed: { slow: 55, fast: 110 },
   bus: { slow: 50, fast: 90 },
   moto: { slow: 80, fast: 172.8 },
+  vezel: { slow: 80, fast: 180 },
+  modely: { slow: 80, fast: 210 },
   model3: { slow: 80, fast: 230 },
   tesla: { slow: 80, fast: 250 },
   cybertruck: { slow: 80, fast: 210 },

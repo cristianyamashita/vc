@@ -66,6 +66,13 @@ export function sound() {
     let distance = 180;
     for (const unit of w.cars)
       if (unit.police) distance = Math.min(distance, Math.hypot(unit.x - p.x, unit.z - p.z));
+    for (const unit of w.ambulances || [])
+      distance = Math.min(distance, Math.hypot(unit.x - p.x, unit.z - p.z));
+    if (c?.service != null) distance = 80;
+    if (p.boat) {
+      motor.frequency.setTargetAtTime(62 + v * 5, t, 0.05);
+      engine.gain.setTargetAtTime(0.18 + v * 0.004, t, 0.05);
+    }
     siren.frequency.setTargetAtTime(805 + 285 * Math.sin(w.tick * 0.16), t, 0.048);
     sirenLevel.gain.setTargetAtTime(0.18 * (1 - distance / 180) ** 2, t, 0.12);
     const shot = w.shots?.findLast(
@@ -122,17 +129,18 @@ export function sound() {
           : instruments(c).rpm / 30;
       motor.frequency.setTargetAtTime(hz, t, 0.07);
     }
-    engine.gain.setTargetAtTime(
-      craft
-        ? 0.2 + v * 0.003
-        : isTesla(c)
-          ? Math.min(0.057, v * 0.006)
-          : c && c.type !== 'bike'
-            ? 0.24 + v * 0.002
-            : 0,
-      t,
-      0.05,
-    );
+    if (!p.boat)
+      engine.gain.setTargetAtTime(
+        craft
+          ? 0.2 + v * 0.003
+          : isTesla(c)
+            ? Math.min(0.057, v * 0.006)
+            : c && c.type !== 'bike'
+              ? 0.24 + v * 0.002
+              : 0,
+        t,
+        0.05,
+      );
     const gear = equipment(w, p);
     const wheelNoise = gear === 'skate' ? 0.21 : 0.13;
     skid.gain.setTargetAtTime(
@@ -141,7 +149,7 @@ export function sound() {
       0.04,
     );
     wind.gain.setTargetAtTime(0.035 + v * 0.009 + w.rain * 0.6, t, 0.15);
-    if (!craft && !c && !gear && !liftRide(w, p) && v > 0.5 && t - last > (v > 3 ? 0.25 : 0.42)) {
+    if (!p.boat && !craft && !c && !gear && !liftRide(w, p) && v > 0.5 && t - last > (v > 3 ? 0.25 : 0.42)) {
       last = t;
       let osc = ctx.createOscillator(),
         g = ctx.createGain();

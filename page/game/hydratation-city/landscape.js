@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { sea, shore } from './shore.js';
 import { channel, bank, waterLevel, waterfalls, random, PI, TAU, snowCover } from './world.js';
 
 // A crown is a set of overlapping branch sprays. A cutout also casts
@@ -101,6 +102,21 @@ export function nursery(add, canvas) {
   return { tree, spray };
 }
 
+// Match the vertices on both sides of the mouth, even at shallow viewing angles.
+const margin = 0.4;
+const left = bank(shore, -1) - margin;
+const right = bank(shore, 1) + margin;
+function oceanGeometry() {
+  const geometry = new T.PlaneGeometry(1, 1, 3, 1);
+  const { position, uv } = geometry.attributes;
+  const columns = [-11000, left, right, 11000];
+  for (let i = 0; i < position.count; i++) {
+    position.setXYZ(i, columns[i % 4], sea, i < 4 ? shore : shore + 14000);
+    uv.setXY(i, -12.5, 0);
+  }
+  return geometry;
+}
+
 // Keep a continuous strip from bank to bank. Only the short arcs over
 // the lips need extra rows. UVs measure metres from the lip and the run
 // to impact, with a repeated row to end the foam without a texture seam.
@@ -120,7 +136,7 @@ function riverGeometry() {
     const y = waterLevel(0, z);
     for (const side of [-1, 1]) {
       const j = 2 * i + (side > 0 ? 1 : 0);
-      position.setXYZ(j, bank(z, side) + side * 0.4, y, z);
+      position.setXYZ(j, bank(z, side) + side * margin, y, z);
       uv.setXY(j, fall ? z - fall.z : -12.5, fall?.run ?? 0);
     }
   });
@@ -204,7 +220,9 @@ function waterfallMist(scene, uniforms) {
   }
 }
 
-function waterNoise() {
+let sharedNoise;
+export function waterNoise() {
+  if (sharedNoise) return sharedNoise;
   const rng = random(3781);
   const data = Uint8Array.from({ length: 256 * 256 * 2 }, () => 256 * rng());
   const map = new T.DataTexture(data, 256, 256, T.RGFormat);
@@ -212,6 +230,7 @@ function waterNoise() {
   map.minFilter = T.LinearMipmapLinearFilter;
   map.magFilter = T.LinearFilter;
   map.generateMipmaps = map.needsUpdate = true;
+  sharedNoise = map;
   return map;
 }
 
@@ -231,6 +250,7 @@ export function riverSurface(scene, gpu) {
     projection: { value: new T.Matrix4() },
     reflection: { value: target.texture },
     noiseMap: { value: waterNoise() },
+    outlet: { value: new T.Vector3((left + right) / 2, (right - left) / 2, shore) },
     clock: { value: 0 },
     strength: { value: 0 },
     cloud: { value: 0 },
@@ -246,7 +266,7 @@ export function riverSurface(scene, gpu) {
       uniforms,
       vertexShader: `varying vec3 world;varying vec4 projected;varying vec2 fall;uniform mat4 projection;
  void main(){vec4 p=modelMatrix*vec4(position,1.);world=p.xyz;fall=uv;projected=projection*p;gl_Position=projectionMatrix*viewMatrix*p;}`,
-      fragmentShader: `uniform vec3 impact;uniform sampler2D reflection,noiseMap;uniform float clock,strength,day,density,cloud,dusk;uniform vec3 haze,sun;
+      fragmentShader: `uniform vec3 impact;uniform sampler2D reflection,noiseMap;uniform float clock,strength,day,density,cloud,dusk;uniform vec3 haze,sun,outlet;
  varying vec3 world;varying vec4 projected;varying vec2 fall;
  vec2 noiseAt(vec2 p){return texture2D(noiseMap,p/256.).rg;}
  vec3 cascade(vec3 water){
@@ -291,11 +311,13 @@ export function riverSurface(scene, gpu) {
  float fine=1.-smoothstep(.035,.28,max(footprint.x,footprint.y));
  vec2 swell=waves(p*.62+waves(p*.24)*.38);
  vec2 w=swell+.61*waves(p*2.8+waves(p*.6))+.32*fine*waves(p*10.+swell);
- if(p.y < -1800.){
+ float coast=p.y-outlet.z;
+ if(p.y < -1800. || coast > -460.){
    vec2 broad=noiseAt(p*vec2(.17,.34)+clock*vec2(.09,.12));
    vec2 ripple=noiseAt(p*vec2(.68,1.8)+broad-clock*vec2(.12,.54));
    vec2 chop=noiseAt(p*vec2(1.9,4.4)+ripple+clock*vec2(.23,.71));
-   w=mix(w,1.5*(broad-.5)+1.48*(ripple-.5)+1.2*(chop-.5),smoothstep(1800.,1950.,-p.y));
+   float textureMix=max(smoothstep(1800.,1950.,-p.y),.91*smoothstep(-460.,-185.,coast));
+   w=mix(w,1.5*(broad-.5)+1.48*(ripple-.5)+1.2*(chop-.5),textureMix);
  }
  w*=1.+.26*cloud;
  vec3 n=normalize(vec3(w.x*.042,1.,w.y*.049));
@@ -304,7 +326,27 @@ export function riverSurface(scene, gpu) {
  vec3 reflected=mix(sky,textureLod(reflection,clamp(uv,.002,.998),.35+1.15*(1.-fine)).rgb,strength*smoothstep(-1950.,-1800.,p.y));
  float f=pow(1.-clamp(dot(view,n),0.,1.),4.);
  vec3 water=vec3(.008,.103,.105)*(.036+day)*(.83+.09*w.x);
+ // One continuous surface. The darker river tongue bends seaward while
+ // shallows wrap around the banks. Breakers fade out over the channel.
+ float surf=0.;
+ if(coast > -220.){
+   vec2 flow=noiseAt(p*.022+vec2(.018,-.035)*clock)-.5;
+   float lateral=p.x-outlet.x+.24*coast+flow.x*14.;
+   float across=abs(lateral)/outlet.y;
+   float edge=coast+min(across*across,2.)*146.+flow.y*24.;
+   float salt=smoothstep(-120.,205.,edge)*smoothstep(-220.,-60.,coast);
+   float depth=smoothstep(0.,300.,coast+flow.x*27.+(1.-smoothstep(.15,1.1,across))*82.);
+   vec3 marine=mix(vec3(.022,.46,.39),vec3(.006,.085,.177),depth);
+   marine*=(.075+day)*(.94+.055*w.x+.12*flow.y);
+   water=mix(water,marine,salt);
+   float beach=smoothstep(.74,1.18,across)*smoothstep(-14.,1.,coast);
+   float run=coast+7.*(1.-smoothstep(.68,1.56,across));
+   float phase=run*.54+clock*1.2+flow.x*3.+.31*sin(p.x*.19)+.12*swell.x;
+   float crests=smoothstep(.73,1.,sin(phase)+.42*flow.y+.13*w.y);
+   surf=beach*(1.-smoothstep(2.,34.,run))*(.10+.72*crests);
+ }
  vec3 color=mix(water,reflected,.22+.64*f);
+ color=mix(color,vec3(.75,.96,.94)*(.09+day),surf);
  if(impact.z>=0.){
    float edge=length(p-impact.xy)-1.1-impact.z*3.45+.23*swell.x+.13*w.y;
    float ring=exp(-abs(edge)*3.6)+.53*exp(-abs(edge+1.12)*5.);
@@ -321,7 +363,8 @@ export function riverSurface(scene, gpu) {
  }`,
     }),
   );
-  scene.add(surface);
+  const ocean = new T.Mesh(oceanGeometry(), surface.material);
+  scene.add(surface, ocean);
   waterfallMist(scene, uniforms);
   let previous = -Infinity;
   // One pooled spray for the nearest impact, with ballistic droplets.
@@ -392,13 +435,16 @@ export function riverSurface(scene, gpu) {
     uniforms.cloud.value = sky.cloud.value;
     uniforms.density.value = scene.fog.density;
     const offset = camera.position.x - (bank(camera.position.z, -1) + bank(camera.position.z, 1)) / 2;
-    const distance = Math.abs(offset);
+    // Fade the extra reflection pass out in open water.
+    const distance = Math.hypot(offset, Math.max(0, camera.position.z - shore));
     uniforms.strength.value = enabled ? 1 - T.MathUtils.smoothstep(distance, 210 * res, 330 * res) : 0;
     // No second scene pass when looking away from the river. Reuse the
     // last projection for intermediate frames on adaptive graphics.
     camera.getWorldDirection(direction);
-    if (camera.position.z < -1775 || (distance > 96 && Math.sign(offset) * direction.x > 0.86))
-      uniforms.strength.value = 0;
+    if (camera.position.z < -1775) uniforms.strength.value = 0;
+    // Looking away from the channel can still mean looking out to sea.
+    if (distance > 96 && Math.sign(offset) * direction.x > 0.86)
+      uniforms.strength.value *= T.MathUtils.smoothstep(camera.position.z, shore - 450, shore - 200);
     if (!uniforms.strength.value) {
       previous = -Infinity;
       return;
@@ -409,7 +455,7 @@ export function riverSurface(scene, gpu) {
     const width = high ? 1280 : res > 0.8 ? 768 : 448;
     target.setSize(width, Math.min(960, Math.round(width / camera.aspect)));
     mirror.position.copy(camera.position);
-    mirror.position.y = -5.8 - camera.position.y;
+    mirror.position.y = 2 * sea - camera.position.y;
     direction.y *= -1;
     mirror.up.set(0, 1, 0).applyQuaternion(camera.quaternion);
     mirror.up.y *= -1;
@@ -420,14 +466,14 @@ export function riverSurface(scene, gpu) {
     const auto = gpu.shadowMap.autoUpdate,
       saved = gpu.getRenderTarget();
     try {
-      surface.visible = false;
+      surface.visible = ocean.visible = false;
       gpu.shadowMap.autoUpdate = false;
       gpu.setRenderTarget(target);
       gpu.render(scene, mirror);
     } finally {
       gpu.shadowMap.autoUpdate = auto;
       gpu.setRenderTarget(saved);
-      surface.visible = true;
+      surface.visible = ocean.visible = true;
     }
   };
 }

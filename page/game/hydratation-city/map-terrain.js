@@ -70,7 +70,7 @@ function terrain() {
   return image;
 }
 
-function trace(lines) {
+export function trace(lines) {
   const path = new Path2D();
   for (const pts of lines) {
     path.moveTo(pts[0].x, pts[0].z);
@@ -79,8 +79,13 @@ function trace(lines) {
   return path;
 }
 
-function atlas(banks) {
-  const water = trace([banks]);
+export const riverOutline = [
+  ...channel.map(({ left: x, z }) => ({ x, z })),
+  ...channel.map(({ right: x, z }) => ({ x, z })).reverse(),
+];
+
+function atlas() {
+  const water = trace([riverOutline]);
   water.closePath();
   const roads = new Map();
   for (const p of paths) {
@@ -107,8 +112,8 @@ function atlas(banks) {
 }
 
 let tiles;
-export function drawTerrain(ctx, center, scale, rotation, banks) {
-  tiles ??= atlas(banks);
+export function drawTerrain(ctx, center, scale, rotation) {
+  tiles ??= atlas();
   const { width, height } = ctx.canvas;
   const radius = Math.hypot(width, height) / (2 * scale) + 65;
   const visible = (o) => Math.abs(o.x - center.x) < radius && Math.abs(o.z - center.z) < radius;

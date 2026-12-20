@@ -27,7 +27,11 @@ export const halfLength = (c) =>
               ? 2.82
               : c.type === 'hilux'
                 ? 2.68
-                : 2.39;
+                : c.type === 'modely'
+                  ? 2.46
+                  : c.type === 'vezel'
+                    ? 2.22
+                    : 2.39;
 export const halfWidth = (c) =>
   c.type === 'plane' || c.type === 'trike'
     ? 0.83
@@ -39,7 +43,9 @@ export const halfWidth = (c) =>
           ? 0.4
           : c.type === 'cybertruck' || c.type === 'hilux'
             ? 1.07
-            : 1.01;
+            : c.type === 'vezel'
+              ? 0.96
+              : 1.01;
 
 // Project both vehicles onto the two axes of each footprint. Positive
 // overlap on all four axes is required, even when driving in opposite lanes.
@@ -108,7 +114,12 @@ export function walkers(w) {
     if (c.driver) seated.add(c.driver);
     if (c.passenger) seated.add(c.passenger);
   }
-  return [...w.people, ...Object.values(w.players).filter((p) => p.online && !liftRide(w, p) && !seated.has(p.id))];
+  return [
+    ...w.people,
+    ...Object.values(w.players).filter(
+      (p) => p.online && !p.boat && !p.rescue && !liftRide(w, p) && !seated.has(p.id),
+    ),
+  ];
 }
 
 // Each occupied disc is tested separately, so someone lying down still

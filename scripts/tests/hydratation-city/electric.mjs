@@ -27,7 +27,7 @@ import {
   stopLine,
 } from '../../../page/game/hydratation-city/world.js';
 
-const types = ['tesla', 'cybertruck'];
+const types = ['tesla', 'cybertruck', 'modely'];
 const save = world();
 save.cars = save.cars.filter((c) => !isTesla(c));
 delete save.electricParking;
@@ -39,7 +39,7 @@ assert.deepEqual(
 );
 save.cars = save.cars.filter((c) => c.type !== 'tesla');
 restoreCrowd(save);
-assert.equal(save.cars.filter(isTesla).length, 1);
+assert.deepEqual(save.cars.filter(isTesla).map((c) => c.type), ['cybertruck', 'modely']);
 assert.equal(createPilot().start(vehicle('c', 'car', -240, 3), drop), false);
 
 function scene(type, quick = false) {

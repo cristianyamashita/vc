@@ -19,7 +19,7 @@ try {
       p = join(w, 'local', 'Sol');
     Object.assign(p, pose(-325, -10.5));
     w.cars = w.cars.filter(
-      (c) => !c.type.startsWith('tesla') && c.type !== 'cybertruck' && c.type !== 'model3',
+      (c) => !c.type.startsWith('tesla') && c.type !== 'cybertruck' && c.type !== 'model3' && c.type !== 'modely',
     );
     delete w.electricParking;
     delete w.sedanParking;
@@ -37,7 +37,7 @@ try {
   await page.goto(url);
   await page.waitForSelector('#use:not(:empty)');
   await page.click('#map');
-  for (const type of ['tesla', 'cybertruck', 'model3'])
+  for (const type of ['tesla', 'cybertruck', 'model3', 'modely'])
     assert.equal(await page.locator('.map-cars option[value=' + type + ']').count(), 1);
   await snap('map');
   await page.selectOption('.map-cars', 'tesla');

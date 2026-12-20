@@ -38,6 +38,7 @@ try {
   await expect('#backpack', 'Mochila');
   await key('m');
   await expect('.map-places', 'Aeródromo DUNA');
+  assert.equal(await page.locator('.map-places button').filter({ hasText: 'BRUMA' }).count(), 0);
   await page.getByRole('slider').fill('0');
   await key('s');
   await page.waitForTimeout(500);
@@ -177,8 +178,59 @@ try {
   await expect('#use', 'Aeródromo');
   await snap('air-ticket-arrival');
   assert.equal(await page.evaluate(() => window.game().w.aircraft[0].ticket.to), 'mira');
-  assert.deepEqual(errors, []);
   console.log('PASS rental branches, ticket menu, passenger boarding, reload and arrival');
+
+  // Step ashore, then check that both the map and the ticket desk unlock.
+  await page.evaluate(async () => {
+    const { p } = window.game();
+    const { strip } = await import('./shore.js');
+    const { pose } = await import('./core.js');
+    Object.assign(p, pose(strip.runway.x, strip.z + 95), { cash: 600 });
+  });
+  await page.waitForFunction(() => window.game().p.found?.includes('bruma'));
+  await key('m');
+  await expect('.map-places', 'Aeródromo BRUMA');
+  await page.getByRole('slider').fill('55');
+  const bruma = page.locator('.map-places button').filter({ hasText: 'BRUMA' });
+  await bruma.scrollIntoViewIfNeeded();
+  await snap('bruma-map');
+  await bruma.tap();
+  await expect('#goal', 'BRUMA');
+  await page.evaluate(async () => {
+    const { p } = window.game();
+    const { fieldById } = await import('./airfields.js');
+    const { pose } = await import('./core.js');
+    const { x, z } = fieldById('duna').office;
+    Object.assign(p, pose(x, z));
+  });
+  await page.reload();
+  await expect('#use', 'Aeródromo');
+  await key('f');
+  await key('3');
+  await expect('#content', 'Ilha da Bruma');
+  await snap('bruma-tickets');
+  await page.getByRole('button', { name: /BRUMA/ }).tap();
+  await expect('#goal', 'DUNA → BRUMA');
+  await page.evaluate(async () => {
+    const { w, p } = window.game();
+    const { step } = await import('./core.js');
+    const { aboard } = await import('./aviation.js');
+    w.cars = [];
+    w.people = [];
+    for (let i = 0; i < 10000 && aboard(w, p); i++) step(w);
+  });
+  await expect('#notice', 'Chegada ao terminal · BRUMA');
+  await expect('#use', 'Aeródromo');
+  await snap('bruma-arrival');
+  await key('f');
+  await expect('#content', 'Comprar passagem aérea');
+  assert.equal(await page.getByText('Alugar para pilotar').count(), 0);
+  await key('1');
+  await page.getByRole('button', { name: /MIRA/ }).tap();
+  await expect('#goal', 'BRUMA → MIRA');
+  assert.equal(await page.evaluate(() => window.game().p.cash), 0);
+  assert.deepEqual(errors, []);
+  console.log('PASS Bruma discovery, map shortcut, saved access, outbound and return tickets');
 } finally {
   await browser.close();
 }

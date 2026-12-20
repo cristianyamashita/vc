@@ -155,6 +155,7 @@ for (const [id, model, slow, fast] of [
   ['park0', 'car', 80, 210],
   ['park1', 'moto', 80, 172.8],
   ['park8', 'suv', 70, 180],
+  ['vezel-red', 'vezel', 80, 180],
   ['cab0', 'taxi', 75, 190],
   ['park3', 'sport', 80, 250],
 ]) {

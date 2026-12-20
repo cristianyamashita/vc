@@ -1,6 +1,7 @@
 import { skiClearing, onPiste } from './yuki.js';
 import { trackOffset, inWorkshop } from './speedway.js';
 import { airfields, clearForFlight } from './airfields.js';
+import { fireStation } from './shore.js';
 import { districtAt, roadWidth } from './districts.js';
 // Shared by the renderer and the headless simulation. Coordinates in metres,
 // independent of draw distance, quality and the order blocks are visited.
@@ -277,6 +278,7 @@ export function blockProps(i, j) {
     const { x, z } = list[k];
     if (
       inWorkshop({ x, z }) ||
+      (Math.abs(x - fireStation.x) < 6.6 && z > fireStation.z && z < fireStation.z + 13) ||
       clearForFlight(x, z) ||
       onAccess(x, z, 9) ||
       onLocalStreet(x, z, 6) ||

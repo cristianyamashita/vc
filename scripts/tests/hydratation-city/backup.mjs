@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
-import { airfields, branches } from '../../../page/game/hydratation-city/airfields.js';
+import { flightFields, branches } from '../../../page/game/hydratation-city/airfields.js';
 import { command, pose, rentalCar, rentalQuote } from '../../../page/game/hydratation-city/core.js';
 import { readFile } from 'node:fs/promises';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -43,18 +43,21 @@ try {
   const { skating, boards, aircraft } = orig.stores.saves[0].value.world;
   assert.deepEqual(
     aircraft.map((v) => v.type),
-    airfields.flatMap((f) => Object.keys(f.stands)),
+    flightFields.flatMap((f) => Object.keys(f.stands)),
   );
   // Exercise nested in-flight targets in both restore modes.
   aircraft[0].autopilot = { altitude: 120, airspeed: 150 };
   aircraft[1].autopilot = { home: true, final: true };
-  aircraft[2].ticket = { from: 'vale', to: 'kiri', departAt: 1234, taxi: 5 };
+  aircraft[2].ticket = { from: 'bruma', to: 'kiri', departAt: 1234, taxi: 5 };
   const world = orig.stores.saves[0].value.world;
   assert.deepEqual([world.hour, world.hourPaused, world.soloWeather], [21.25, true, 'rain']);
   const player = world.players.local,
     desk = branches.at(-1).desk;
   Object.assign(player, pose(desk.x, desk.z), { cash: 920 });
   assert.equal(command(world, player, rentalQuote('sedan', 3).key), 'carRented');
+  player.found = ['farol', 'bruma'];
+  player.homes = ['flat'];
+  world.decor = { h0: { couch: 123 } };
   player.missionReady = { theft: Date.now() + 3600000 };
   assert.equal(command(world, player, 'mission:haul'), 'missionStarted');
   const rental = rentalCar(world, player);
@@ -104,6 +107,9 @@ try {
         boards,
         job: players.local.job,
         missionReady: players.local.missionReady,
+        found: players.local.found,
+        homes: players.local.homes,
+        decor: solo.value.world.decor,
         owned: players.local.owned,
         skateFast: players.local.skateFast,
         transit,
@@ -121,6 +127,9 @@ try {
       boards,
       job: player.job,
       missionReady: player.missionReady,
+      found: player.found,
+      homes: player.homes,
+      decor: world.decor,
       owned: player.owned,
       skateFast: true,
       transit: true,

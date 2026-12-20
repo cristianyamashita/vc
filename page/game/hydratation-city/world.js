@@ -14,6 +14,7 @@ import { districtAt, subdivision, nearStreet } from './districts.js';
 import { mountainCuts, regionalRoadbed, station } from './roadbed.js';
 import { alignment, radials } from './alignments.js';
 // World coordinates in metres. +X east, +Z south, heading 0 east.
+import { outside, shore, isleAt, islandHeight, radial, strand, sea, coastalWall } from './shore.js';
 export const VERSION = 'hc-1',
   PI = Math.PI,
   TAU = 2 * PI,
@@ -127,7 +128,7 @@ export function signalColor(tick, group, east) {
 // tests interpolate the very same edges. Keep straight abutments at crossings.
 export const riverEnd = 4850;
 const spacing = 12.5;
-export const channel = Array.from({ length: (2 * riverEnd) / spacing + 1 }, (_, i) => {
+export const channel = Array.from({ length: (riverEnd + shore) / spacing + 1 }, (_, i) => {
   const z = i * spacing - riverEnd;
   const rural = smooth((Math.abs(z) - 1650) / 620);
   const crossing = Math.round(z / 200) * 200;
@@ -141,24 +142,27 @@ export const channel = Array.from({ length: (2 * riverEnd) / spacing + 1 }, (_, 
   // Round off the source, leaving room for the two bed vertices at its tip.
   const head = Math.max(0, 1 - (z + riverEnd) / 100);
   const radius = mix(urban, 72 + 22 * Math.cos(z / 146), rural) * Math.sqrt(1 - 0.99 * head * head);
-  return { z, left: center - radius, right: center + radius };
+  // Ease the last bend into a flared estuary, tangent to the coastline.
+  const outlet = Math.max(0, (z - riverEnd) / (shore - riverEnd));
+  const mouth = 72 * (1 - Math.sqrt(1 - outlet * outlet));
+  return { z, left: center - radius - mouth, right: center + radius + mouth };
 });
-// The mountain grid uses rows every 25 m.
+// The coarse terrain uses 25 m rows. Keep the finer samples at the estuary.
 for (let i = 1; i < channel.length - 1; i += 2) {
   const row = channel[i];
-  if (Math.abs(row.z) > 1700) {
+  if (Math.abs(row.z) > 1700 && row.z < riverEnd) {
     row.left = (channel[i - 1].left + channel[i + 1].left) / 2;
     row.right = (channel[i - 1].right + channel[i + 1].right) / 2;
   }
 }
 export function bank(z, side) {
-  const k = clamp(z, -riverEnd, riverEnd) / spacing + riverEnd / spacing;
+  const k = clamp(z, -riverEnd, shore) / spacing + riverEnd / spacing;
   const i = Math.min(Math.floor(k), channel.length - 2);
   const key = side < 0 ? 'left' : 'right';
   return mix(channel[i][key], channel[i + 1][key], k - i);
 }
 export const river = (x, z) =>
-  Math.abs(z) < riverEnd && Math.abs(x) < 190 && x > bank(z, -1) && x < bank(z, 1);
+  z > -riverEnd && z <= shore && Math.abs(x) < 240 && x > bank(z, -1) && x < bank(z, 1);
 export function bridgeEdge(z, side) {
   return z === 0 ? side * 86 : side * 4 * Math.ceil((side * bank(z, side) + 2) / 4);
 }
@@ -169,7 +173,6 @@ export const bridge = (x, z) =>
 
 // North to south, with each lip on a 25 m terrain row. A sheet leaving
 // the lip at 3 m/s follows a parabola until it meets the next pool.
-const cityWater = -2.9;
 export const waterfalls = [
   [-4650, 208, 0.37],
   [-3375, 181],
@@ -179,17 +182,17 @@ export const waterfalls = [
   [-2375, 32],
   [-2125, 14],
 ].map(([z, top, split], i, rows) => {
-  const bottom = rows[i + 1]?.[1] ?? cityWater;
+  const bottom = rows[i + 1]?.[1] ?? sea;
   return { z, top, bottom, split, run: 3 * Math.sqrt((2 * (top - bottom)) / 9.81) };
 });
 
 export function waterLevel(_x, z) {
-  if (z >= -1800) return cityWater;
+  if (z >= -1800) return sea;
   for (const fall of waterfalls) {
     if (z <= fall.z) return fall.top;
     if (z < fall.z + fall.run) return mix(fall.top, fall.bottom, ((z - fall.z) / fall.run) ** 2);
   }
-  return cityWater;
+  return sea;
 }
 
 // Shape the valley around the pools. The sides descend more gradually
@@ -252,7 +255,20 @@ export function snowCover(x, z) {
 
 // Level the two east-west approach roads too. The eastern desert
 // undulation fades out at the junction with the regional circuit.
+export function bridgeRise(x, z) {
+  const line = Math.round(z / 200) * 200;
+  if (Math.abs(line) > 1600 || Math.abs(z - line) > 15 || Math.abs(x) > 92) return 0;
+  const mid = (bank(line, -1) + bank(line, 1)) / 2;
+  const length = Math.min(54, 77 - Math.abs(mid));
+  return 2.7 * (1 - smooth((Math.abs(x - mid) - 12) / length)) * smooth((15 - Math.abs(z - line)) / 2);
+}
 export function height(x, z = 0) {
+  if (z >= shore) {
+    const i = isleAt(x, z);
+    return i ? islandHeight(i, radial(i, x, z)) : sea;
+  }
+  if (z > 4800) return strand(x, z, terrainHeight(x, z));
+  if (Math.abs(x) < 95 && Math.abs(z) < 1620) return terrainHeight(x, z) + bridgeRise(x, z);
   if (z < -3700 && x > 900 && x < 2300) return skiSurface(x, z, terrainHeight);
   return terrainHeight(x, z);
 }
@@ -332,7 +348,10 @@ function curve(n, f) {
 }
 function ring(id, rise) {
   const pts = alignment(id);
-  for (const p of pts) p.y = rise ? baseHeight(p.x) + rise : naturalHeight(p.x, p.z);
+  for (const p of pts)
+    p.y = rise
+      ? baseHeight(p.x) + rise
+      : naturalHeight(p.x, p.z) + (p.z > 3800 ? 3.6 * smooth((270 - Math.abs(p.x - 59)) / 175) : 0);
   return path(id, pts, rise ? 22 : 30, true);
 }
 export const inner = ring('I', 12),
@@ -657,7 +676,7 @@ export function floor(q, x, z, drive) {
   let g = height(x, z),
     old = q.y ?? g,
     opts = [];
-  if (!river(x, z) || bridge(x, z)) opts.push({ id: 'G', y: g });
+  if ((z < shore && (!river(x, z) || bridge(x, z))) || isleAt(x, z)) opts.push({ id: 'G', y: g });
   if (drive) opts.push(...nearby(x, z));
   // Only change surface within a continuous physical seam.
   let ok = opts.filter((v) => Math.abs(v.y - old) < 1.4);
@@ -818,15 +837,21 @@ export const yardWalls = yards.flatMap(({ x, z }) => [
     { x: x + s * 14.5, z: z - 21, w: 17, d: 0.7 },
   ]),
 ]);
-export const showroom = ['car', 'taxi', 'suv', 'sport', 'tesla', 'model3', 'cybertruck'].map((type, i) => ({
-  x: dealer.x + (i - 3) * 8.4,
-  z: 36,
-  type,
-  color: [0x476490, 0x15232f, 0x1a5953, 0xd02018, 0xf4f4ed, 0xc31121, 0xb9bdc0][i],
-}));
+// Keep the centre aisle and group the four electric models on the east side.
+export const showroom = [
+  ['car', -27.2, 0x476490],
+  ['taxi', -20.4, 0x15232f],
+  ['suv', -13.6, 0x1a5953],
+  ['vezel', -6.8, 0xbc0923],
+  ['sport', 0, 0xd02018],
+  ['tesla', 6.8, 0xf4f4ed],
+  ['model3', 13.6, 0xc31121],
+  ['modely', 20.4, 0x174379],
+  ['cybertruck', 27.2, 0xb9bdc0],
+].map(([type, offset, color]) => ({ x: dealer.x + offset, z: 36, type, color }));
 export const dealerOpen = (hour) => hour >= 8 && hour < 20;
 export const venues = [
-  { x: 112, name: 'TSUBOHASHI', color: 0xff9149 },
+  { x: 112, name: 'TSUBOHACHI', color: 0xff9149 },
   { x: 142, name: 'TORIKIZOKU', color: 0xff5687 },
   { x: 172, name: 'HYDRATATION DEPARTMENT', color: 0x54ece4 },
 ];
@@ -921,7 +946,7 @@ for (const b of walls) {
 // Use the same footprint index for the airframe and its chase camera.
 export function flightBlocked(x, y, z, r, rides) {
   if (hitsCable(x, y, z, r, rides)) return true;
-  if (Math.max(Math.abs(x), Math.abs(z)) > 4990 - r || y < height(x, z) + 0.3) return true;
+  if (outside(x, z, 10 + r) || y < height(x, z) + 0.3 || coastalWall(x, z, r, y - height(x, z))) return true;
   if (z < -1800 && Math.abs(x) < 220) {
     if (river(x, z) && y < waterLevel(x, z - r) + 0.3) return true;
     for (const fall of waterfalls) {
@@ -975,7 +1000,7 @@ export function wall(x, z, r = 0) {
   return fixtures.some(([X, Z, w, d]) => Math.abs(x - X) < w / 2 + r && Math.abs(z - Z) < d / 2 + r);
 }
 export function solid(x, z, r, drive) {
-  if (Math.max(Math.abs(x), Math.abs(z)) > 4990 - r) return true;
+  if (outside(x, z, 10 + r) || coastalWall(x, z, r)) return true;
   // The open door is for pedestrians only.
   if (drive && Math.abs(x - bars.x) < 45 + r && z > barFront - r && z < 47.5 + r) return true;
   // Vehicles collide with the individual breakable panels.
@@ -1033,6 +1058,10 @@ function intersectsBase(x, z, r, kind) {
 export const hitsBase = (x, z, r, drive) => intersectsBase(x, z, r, drive ? 'pier' : 'all');
 export const onMedian = (x, z) => intersectsBase(x, z, 0, 'bed');
 function pier(x, z, y, a, width, median = false) {
+  if (river(x, z)) {
+    const mid = (bank(z, -1) + bank(z, 1)) / 2;
+    if (Math.abs(x - mid) < 16) return;
+  }
   piers.push({ x, z, y, a, width, median });
   registerBase(true, z, x, x, median ? 1.52 : 1.55);
 }

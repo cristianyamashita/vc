@@ -1,4 +1,8 @@
-const messages = `legend|Map key|Legenda do mapa|地図の凡例
+import { translations } from './expansion-strings.js';
+const messages =
+  translations +
+  '\n' +
+  `legend|Map key|Legenda do mapa|地図の凡例
 satellite|Satellite|Satélite|衛星写真
 mark|Mark|Marcar|決定
 teleport|TelePort|TelePort|テレポート
@@ -79,12 +83,13 @@ showroom|Choose a model. Pick up your car outside the showroom.|Escolha o modelo
 purchased|Your car is parked outside.|Seu carro está estacionado em frente à loja.|購入した車は店の前にあります。
 sedan|Sedan|Sedã|セダン
 suv|SUV|SUV|SUV
+vezel|Honda Vezel RS 2026|Honda Vezel RS 2026|ホンダ ヴェゼル RS 2026
 sport|Sports car|Esportivo|スポーツカー
-lamborghini|Lamborghini|Lamborghini|ランボルギーニ
-ferrari|Ferrari|Ferrari|フェラーリ
+lamborghini|Lamborghini Huracán EVO|Lamborghini Huracán EVO|ランボルギーニ ウラカン EVO
+ferrari|Ferrari F40|Ferrari F40|フェラーリ F40
 hilux|Toyota Hilux|Toyota Hilux|トヨタ ハイラックス
 fordGT|Ford GT|Ford GT|フォード GT
-mustang|Mustang|Mustang|マスタング
+mustang|Mustang GT 2026|Mustang GT 2026|マスタング GT 2026
 cab|Taxi|Táxi|タクシー
 taxiOnly|Use a taxi for this job.|Este serviço exige um táxi.|タクシー専用の仕事です。
 armory|Gun shop|Loja de armas|ガンショップ
@@ -121,8 +126,11 @@ collectFood|Pick up at Maré|Retire o pedido na Maré|マレーで料理を受�
 loadFood|Collect food|Retirar pedido|料理を受け取る
 yard|Scrapyard|Ferro-velho|解体場
 districtHelp|Find the dealership, bars and shops on the map. At Aura Auto, buy a car from 08:00 to 20:00 or steal a display car at night. Stop a delivery bike with an orange box and select a delivery in Actions. Collect the order outside Maré. Taxi jobs require a taxi. After accepting an offer, park that vehicle in the yellow rectangle at any scrapyard and press F to complete the sale.|Encontre a concessionária, os bares e as lojas no mapa. Na Aura Auto, compre um carro das 8h às 20h ou roube um carro em exposição à noite. Pare uma moto com baú laranja e aceite uma entrega em Ações. Retire o pedido em frente à Maré. Só táxis fazem corridas de táxi. Após aceitar uma oferta, pare o mesmo veículo no retângulo amarelo de qualquer ferro-velho e pressione F para concluir a venda.|地図からディーラーやバー通り、店舗を探せます。Aura Autoでは8時から20時まで車を購入でき、夜間は展示車を盗めます。オレンジ色の箱付きバイクを停め、アクションから配達を受け、マレー前で料理を受け取ります。タクシー業務にはタクシーが必要です。買取を承諾したら、対象の車をいずれかの解体場の黄色い枠内に停めてFで売却を完了します。
-tesla|Tesla|Tesla|テスラ
+tesla|Tesla Model 3 Performance|Tesla Model 3 Performance|テスラ モデル3 パフォーマンス
 model3|Tesla Model 3|Tesla Model 3|テスラ モデル3
+modely|Tesla Model Y|Tesla Model Y|テスラ モデルY
+silver|Quicksilver|Prata|クイックシルバー
+blue|Deep Blue|Azul profundo|ディープブルー
 choosePaint|Choose a color|Escolha a cor|カラーを選択
 white|White|Branco|ホワイト
 red|Red|Vermelho|レッド
@@ -455,7 +463,7 @@ arrested|Arrested · Released at the police station|Você foi preso e liberado n
 fine|Fine|Multa|罰金
 escaped|You lost the police|Você despistou a polícia|警察を振り切った
 fatal|Fatality|Vítima fatal|死亡者発生
-respawning|Returning home|Voltando para casa|自宅に戻ります
+respawning|Waiting for help|Aguardando socorro|救助を待っています
 pursuits|Police arrive at the scene after 10 seconds. Vehicle theft brings one patrol car. Each fatal collision adds two per victim, up to ten. Get 500 m from the nearest patrol car to escape, or 1 km after a fatal collision. Stay stopped or nearly stopped within 7 m of a patrol for 2 seconds and you’ll be arrested, taken to the police station and fined up to $150.|A polícia chega ao local em 10 segundos. Roubar um veículo atrai uma viatura. Cada vítima fatal acrescenta duas viaturas, até dez. Para fugir, fique a 500 m da viatura mais próxima ou a 1 km após um atropelamento fatal. Se ficar parado ou quase parado por 2 segundos a até 7 m de uma viatura, você será preso, será levado à delegacia e pagará uma multa de até $150.|警察は10秒後に現場に到着します。車両を盗むと1台、死亡事故では犠牲者1人につき2台ずつ、最大10台まで追跡します。最も近いパトカーから500 m、死亡事故では1 km離れると逃げ切れます。パトカーから7 m以内で2秒間停止または徐行すると、逮捕されて警察署に連行され、最大150ドルの罰金が科されます。
 nickname|Nickname|Apelido|ニックネーム
 password|Room password|Senha da sala|ルームのパスワード

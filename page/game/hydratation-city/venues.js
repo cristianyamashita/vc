@@ -139,23 +139,24 @@ export function storefronts({
   }
   sign('A U R A   /   A U T O', dx, 5.43, 21.46, 19, 1.27, '#e4ffff', '#17262d');
   sign('A U R A', dx, 2.95, 45.7, 9, 1.7, '#ebffff', '#213038');
+  const badges = { car: 'SEDAN', vezel: 'VEZEL RS', model3: 'MODEL 3', modely: 'MODEL Y', tesla: 'MODEL 3 PERFORMANCE' };
   for (const { x, z, type } of showroom) {
     add(steel, x, 0.038, z, 5.2, 0.06, 6.8);
     for (const s of [-1, 1]) strip(x + 2.52 * s, 0.072, z, 0.055, 6.65, ice);
     add(steel, x + 2, 0.64, z - 3.2, 0.08, 1.16, 0.08);
     sign(
-      type === 'car' ? 'SEDAN' : type === 'model3' ? 'MODEL 3' : type.toUpperCase(),
+      badges[type] ?? type.toUpperCase(),
       x + 2,
       1.15,
       z - 3.31,
-      1.35,
+      type === 'tesla' ? 1.97 : 1.35,
       0.32,
       '#72ffeb',
       '#14242c',
     );
   }
-  for (let i = -3; i <= 3; i++) {
-    const x = dx + 8 * i;
+  for (const shift of [-24, -16, -12, -8, 0, 8, 12, 16, 24]) {
+    const x = dx + shift;
     for (const s of [-1, 1]) strip(x + s * 1.8, 0.026, 19, 0.09, 6, ivory);
     strip(x, 0.026, 22, 3.65, 0.09, ivory);
   }

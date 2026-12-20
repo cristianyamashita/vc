@@ -1,4 +1,4 @@
-import { airfields, fieldAt, fieldById, layout, onApron, onRunway, standOf } from './airfields.js';
+import { flightFields, fieldsFor, fieldAt, fieldById, layout, onApron, onRunway, standOf } from './airfields.js';
 import {
   bars,
   cafe,
@@ -95,7 +95,7 @@ function runwayApproach(c, spec) {
   // Near a map edge, turn inwards first. The shortest turn to the field
   // can sweep the wing through the boundary before pointing back inland.
   const radius = c.v ** 2 / (9.81 * Math.tan(spec.bank)) + c.v;
-  const edge = Math.max(Math.abs(c.x), Math.abs(c.z)) + 2 * radius > 4970;
+  const edge = Math.max(Math.abs(c.x), -c.z, c.z - 5000) + 2 * radius > 4970;
   if (edge && !ap.final) {
     if (Math.abs(c.x) > Math.abs(c.z) && c.x * Math.cos(c.a) > 0 && c.x * Math.cos(heading) < 0)
       heading = Math.atan2(0, -c.x);
@@ -152,14 +152,17 @@ export const pendingFlight = (w, p) => {
   return c && !c.visit ? c : null;
 };
 export const landingField = (c) =>
-  c.landed && !c.airborne && airfields.find((f) => onApron(f, c.x, c.z) || onRunway(f, c.x, c.z));
+  c.landed &&
+  !c.airborne &&
+  flightFields.find((f) => onApron(f, c.x, c.z) || onRunway(f, c.x, c.z));
 export const visitorField = (c) => {
   const f = landingField(c);
   return f && f.id !== c.field && c.v < 0.15 && dist(c, f.visitor) <= 6.5 ? f : null;
 };
-export const atVisitorBay = (c) => !c.airborne && c.v < 0.15 && airfields.some((f) => dist(c, f.visitor) < 1);
+export const atVisitorBay = (c) =>
+  !c.airborne && c.v < 0.15 && flightFields.some((f) => dist(c, f.visitor) < 1);
 export const atStand = (c) => !c.airborne && c.v < 0.15 && dist(c, standOf(c)) <= 6.5;
-export const nearOffice = (p) => p.floor === 'G' && airfields.find((f) => dist(p, f.office) < 4.5);
+export const nearOffice = (p) => p.floor === 'G' && fieldsFor(p).find((f) => dist(p, f.office) < 4.5);
 export const availableFlight = (w, p) =>
   p.floor === 'G' &&
   !p.job &&
@@ -289,7 +292,7 @@ function strikes(w, c, people, self = c) {
 export function teleportAircraft(w, c, x, z, people) {
   // Outside a runway or apron, arrive in level flight above the terrain.
   const ground = height(x, z);
-  const airborne = c.airborne || !airfields.some((f) => onRunway(f, x, z) || onApron(f, x, z));
+  const airborne = c.airborne || !flightFields.some((f) => onRunway(f, x, z) || onApron(f, x, z));
   const altitude = Math.max(150, c.y - height(c.x, c.z));
   const target = {
     x,
@@ -345,7 +348,7 @@ export function flyAircraft(w, c, input, dt, people) {
     const flare =
       c.v <= spec.rotate * 1.35 &&
       Math.abs(c.lean) < 0.24 &&
-      airfields.some((f) => onRunway(f, c.x, c.z) && c.y < f.y + 10);
+      flightFields.some((f) => onRunway(f, c.x, c.z) && c.y < f.y + 10);
     const pitch = hold ? hold.pitch : flare && elevator < 0 ? -2.1 / c.v : elevator * 0.245;
     c.pitch += (pitch * authority - 0.32 * (1 - authority) - c.pitch) * dt * 2.6;
     const lift = Math.min(pressure, 1 + (c.pitch - angle) * 5.5);
@@ -381,7 +384,7 @@ export function flyAircraft(w, c, input, dt, people) {
     c.y += (c.vy * dt) / steps;
     const ground = height(c.x, c.z);
     if (!c.airborne || c.y <= ground) {
-      const paved = airfields.some((f) => onRunway(f, c.x, c.z) || onApron(f, c.x, c.z));
+      const paved = flightFields.some((f) => onRunway(f, c.x, c.z) || onApron(f, c.x, c.z));
       if (
         !paved ||
         c.vy < -3.8 ||

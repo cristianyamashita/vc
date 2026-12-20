@@ -16,6 +16,27 @@ Com a Mochila aberta, use **3** para calçar ou guardar os patins e **4** para u
 
 Use **L** para salas, **K** para configurações, **U** para idioma, **T** para tema e **F1** ou **?** para ajuda. Ao abrir uma janela, escolha uma opção com a tecla indicada. Enquanto ela estiver aberta, os atalhos dos painéis ficam suspensos. **Esc** fecha a janela.
 
+### Vida na cidade
+
+Use **F3** ou o botão **Vida na cidade**. No mapa (**M**), o seletor de mesmo nome reúne as novas atividades e os lugares que você já descobriu. Para começar sem dinheiro, faça um plantão ou uma entrega no Maré.
+
+**Rio e litoral.** Ao sul dos 100 km² originais há uma faixa marítima de 10 × 5 km, com praia e seis ilhas. As marinas de Sora, Central e Laguna ficam na margem oeste do rio. A quarta fica na Praia do Sul. Aproxime-se a pé e pressione **F** para alugar um jet ski por $150 ou uma lancha de quatro lugares por $350. Outros jogadores podem embarcar na lancha parada.
+
+- Use **W/S** para acelerar ou reduzir e **A/D** para virar. Use **Espaço** para frear. Entre as colunas das pontes, siga o centro do canal.
+- Na marina de Sora, já embarcado, abra **F3 → Copa do Rio**. Passe entre as oito duplas de boias na ordem, de norte a sul. A chegada rende $1.200. Cada tipo de embarcação tem seu próprio recorde.
+- Continue pelo rio até o mar. A seta de terra à vista aponta em relação à proa. Pare perto da ponta do cais e pressione **F** para desembarcar. O retorno a partir de uma ilha é gratuito. A pista de Bruma tem uma vaga amarela para escala. Ao desembarcar na ilha pela primeira vez, você revela a pista no mapa e libera as passagens para Bruma.
+- As ilhas e três esconderijos no continente só aparecem no mapa depois da sua visita. Abra baús com **F** para ganhar $750 por baú. Com quatro baús, vá a pé à sua garagem, deixe a vaga livre e abra **F3 → Compras em casa** para retirar o Coral GT.
+
+**Compras em casa.** Dentro de um imóvel seu, abra **F3 → Compras em casa**. É possível comprar apartamento, mansão e cobertura, marcar a entrada no GPS e escolher a residência principal. Na torre da cobertura, use o elevador de **F3**. Escolha uma peça ou acabamento, confira a prévia e confirme a entrega instantânea. Uma opção que já comprou pode ser reaplicada de graça. A garagem original pode passar de uma para duas e depois quatro vagas. Estacione com **F**. Para retirar um veículo guardado, libere a vaga de saída e acesse a loja a pé junto à garagem.
+
+**Plantões e socorro.** Escolha paramédico, bombeiro ou policial em **F3 → Iniciar plantão**. Vá à base indicada e inicie a pé. Pare o veículo de serviço perto da ocorrência e use **F**. Volte à base e use **F** novamente para receber. Em acidentes graves, a ambulância recolhe os feridos na maca. Do embarque até a saída do hospital em Central, são no máximo 10 segundos. Um contador mostra o tempo restante. Jogando sozinho, use **F3 → Acelerar transporte** para reduzir a espera para até 3 segundos após o embarque.
+
+**Rachas de Laguna.** Entre 22h e 4h, pare um carro no encontro e escolha o percurso e a aposta em **F3**. Passe pelos pontos em ordem antes dos três rivais. A polícia pode aparecer. O piloto automático fica indisponível durante a prova.
+
+**Banco Central.** Em uma sala com dois a quatro jogadores, cada participante escolhe seu veículo ao entrar no plano pelo **F3**, já ao volante. O líder pode alternar as funções e mudar a divisão dos $12.000. Todos confirmam. O motorista aguarda no carro perto do banco e envia a sequência de símbolos ao operador pelo chat. Dentro do banco, o operador usa **F3 → Banco Central** para reproduzi-la. Todos, exceto o motorista, pegam uma bolsa e guardam no próprio carro com **F**. Despistem a polícia e confirmem a chegada juntos no ponto de encontro.
+
+**Rádio.** No veículo, o motorista escolhe uma das três emissoras com **F3 → Rádio**. O volume é individual. As músicas são sintetizadas no navegador. Os boletins têm legendas e usam uma voz local quando disponível no idioma selecionado.
+
 ### Missões
 
 Abra **Missões** com **F2** ou pelo botão ao lado de **Ações**. Escolha uma missão de **1** a **5**, confira as etapas e pressione **Enter** para aceitar. Siga o GPS e use **F** com o veículo parado para carregar ou entregar. Abra **Missões** novamente para consultar a etapa atual, retomar o GPS com **M** ou cancelar com **8**.
@@ -56,7 +77,7 @@ Ao alugar outro carro em qualquer locadora ou no Autódromo Oeste, o jogo devolv
 
 ### Passagens aéreas
 
-No balcão do aeródromo, use **F → 3 · Comprar passagem aérea** e escolha um dos outros quatro aeródromos. A passagem de ida custa **$300**. Você embarca automaticamente como passageiro e pode usar **C** para alternar entre a cabine e a câmera externa. O piloto pousa e deixa você no terminal de destino. O avião volta sozinho à vaga **A1** de origem e fica disponível para outro voo ou aluguel.
+No balcão do aeródromo, use **F → 3 · Comprar passagem aérea** e escolha o destino. Depois de descobrir a Ilha da Bruma, você pode ir até lá a partir dos cinco aeródromos do continente. Para voltar, procure o balcão no extremo oeste da pista de Bruma e pressione **F**. O balcão da ilha só vende passagens. A passagem de ida custa **$300**. Você embarca automaticamente como passageiro e pode usar **C** para alternar entre a cabine e a câmera externa. O piloto pousa e deixa você no terminal de destino. O avião volta sozinho à vaga **A1** de origem e fica disponível para outro voo ou aluguel.
 
 ### Aluguel de aeronaves
 
@@ -68,7 +89,7 @@ Selecione um aeródromo no mapa e siga o GPS até o escritório junto ao pátio.
 - **Retornar para casa** — em voo, pressione **P** e escolha **Retornar para casa**. O avião ou trike volta ao aeródromo do aluguel, mesmo após uma escala, alinha-se com a pista, pousa e freia. Para interromper o retorno, use **Espaço** ou os comandos de voo. Depois da parada, conduza a aeronave até a vaga para devolvê-la.
 - **Pouso** — para chegar de frente para as vagas, voe em direção ao pátio. Em Mira e Vale, aproxime-se pelo sul. Em Kiri, venha do oeste. Em Yuki e Duna, venha do leste. Alinhe as asas, reduza até a velocidade de aproximação indicada e use **Q** em toques curtos. Pouse suavemente na pista. Freie com **Espaço** ou **S**. No celular, use o manche à esquerda e os controles de altura e freio à direita.
 - **Escala** — em outro aeródromo, pare na vaga verde **V1** e use **F**. A aeronave fica reservada enquanto você visita a região ou aluga um carro. Retorne à aeronave e pressione **F** para continuar o voo.
-- **Devolução** — após pousar na pista de origem, use **W** em toques curtos e **A/D** para manobrar até a vaga de origem, **A1** para o avião ou **A2** para o trike. Pare e use **F**. Outro voo exige novo aluguel. Colisões e pousos violentos encerram o aluguel e levam todos a bordo ao hospital por cinco segundos, com cobrança de **$1.000** por pessoa.
+- **Devolução** — após pousar na pista de origem, use **W** em toques curtos e **A/D** para manobrar até a vaga de origem, **A1** para o avião ou **A2** para o trike. Pare e use **F**. Outro voo exige novo aluguel. Colisões e pousos violentos encerram o aluguel e acionam o resgate de todos a bordo, com cobrança de **$1.000** por pessoa.
 
 ### Bairros e circulação
 
@@ -153,7 +174,7 @@ A pé ou em um veículo, se o procurado ficar abaixo de 7,2 km/h a até 7 m de u
 
 Ao ser preso, o jogador é levado à delegacia no bairro Central. Ele sai pela porta e caminha automaticamente até a calçada. A missão em andamento é cancelada e a perseguição termina. A multa é de até $150, limitada ao saldo disponível, como ao usar a ação de voltar para casa durante uma perseguição. Um passageiro sem ocorrência não recebe multa.
 
-Como regra de jogo, um atropelamento por carro ou moto de um jogador a partir de 60 km/h no impacto é fatal. O personagem atingido fica caído por cinco segundos. Jogadores reaparecem em casa. No caso de um pedestre, outra pessoa entra na rota 30 segundos após o acidente.
+Como regra de jogo, um atropelamento por carro ou moto de um jogador a partir de 60 km/h no impacto é fatal. O personagem atingido fica caído por cinco segundos. A ambulância leva os jogadores atingidos ao hospital. No caso de um pedestre, outra pessoa entra na rota 30 segundos após o acidente.
 
 ### Centro e serviços
 
@@ -163,7 +184,7 @@ Das 20h até antes das 8h, a Aura Auto fica sem atendente. Aproxime-se do carro 
 
 Há um ferro-velho Motors em cada um dos bairros Porto, Nori, Delta e Nova. **Mapa → Ferro-velho** indica o mais próximo. Para escolher outro, selecione o quadrado dourado do pátio no mapa. Com o carro parado, escolha **Ações → Vender este veículo**. Aceite a oferta e leve o mesmo veículo ao retângulo amarelo em qualquer um dos quatro pátios. Se chegar sem oferta, pressione **F** ao volante dentro da marcação para consultar o preço. Quando o botão mostrar **Concluir venda** e o valor, pressione **F** ou toque nele. A entrega também funciona a pé dentro do pátio se o carro da oferta continuar estacionado no retângulo e sem outro motorista.
 
-Na outra margem, a **Rua dos bares** reúne **TSUBOHASHI**, **TORIKIZOKU** e **HYDRATATION DEPARTMENT**. Entre a pé pela porta iluminada entre os balcões ou pressione **F** no terraço. Lá dentro, pressione **F** para abrir o cardápio. No celular, toque no botão de ação.
+Na outra margem, a **Rua dos bares** reúne **TSUBOHACHI**, **TORIKIZOKU** e **HYDRATATION DEPARTMENT**. Entre a pé pela porta iluminada entre os balcões ou pressione **F** no terraço. Lá dentro, pressione **F** para abrir o cardápio. No celular, toque no botão de ação.
 
 Os três bares vendem **1 · Cerveja** por $8, **2 · Batatas fritas** por $6 e **3 · Frango frito** por $12. O valor sai do saldo na hora. Use **4** para fazer um brinde grátis ou **5** para sair do bar. Também dá para sair pela porta.
 
@@ -287,7 +308,7 @@ Os carros de NPCs freiam para pedestres. A frenagem é mais longa na chuva. Em u
 
 Árvores, postes e cercas usam as mesmas posições na cena e na simulação. Ao raspar em outro veículo, numa parede, cerca ou poste, o carro ou a moto ricocheteia conforme a velocidade e o ângulo de contato. A velocidade perpendicular ao obstáculo determina a força da batida. Abaixo de 6 m/s (21,6 km/h), o toque não causa danos. Acima disso, o impacto pode deformar a frente ou a traseira. O conserto restaura a carroceria. Postes cedem a partir de 12 m/s (43,2 km/h). Para derrubar um painel de cerca, a velocidade perpendicular à cerca precisa atingir 8 m/s (28,8 km/h). Os troncos e pórticos estruturais permanecem de pé. Os trechos derrubados ficam registrados no mundo. Um carro pode cair no rio pela margem ou ao romper a grade de uma ponte urbana. O reboque leva o carro e os ocupantes até uma margem livre após cerca de três segundos. A queda acrescenta 15 pontos percentuais de dano, além da batida.
 
-Se o carro bater **acima de 200 km/h** num ângulo de pelo menos 30° em relação à superfície, ele capota e fica destruído. Após cinco segundos, os ocupantes acordam na entrada do hospital em Central. A internação custa **$1.000 por pessoa**. Se faltar dinheiro, o saldo fica negativo e os próximos pagamentos reduzem a dívida automaticamente.
+Se o carro bater **acima de 200 km/h** num ângulo de pelo menos 30° em relação à superfície, ele capota e fica destruído. Uma ambulância recolhe os ocupantes e os leva ao hospital em Central. A internação custa **$1.000 por pessoa**. Se faltar dinheiro, o saldo fica negativo e os próximos pagamentos reduzem a dívida automaticamente.
 
 Os cruzamentos urbanos têm esquinas curvas, piso tátil e faixas de pedestres. Há 28 cruzamentos com semáforos. Os carros de trânsito usam os mesmos três ciclos das luzes para frear e retomar o percurso. As placas de velocidade são indicativas. As ruas sobem e descem entre quarteirões, com patamares junto a cruzamentos e garagens. A calçada passa por trás das 12 vagas das lojas. Na subida, o túnel tem calçadas internas e termina antes da rua transversal.
 
@@ -326,6 +347,8 @@ node scripts/tests/hydratation-city/contacts.mjs
 node scripts/tests/hydratation-city/passenger.mjs
 node scripts/tests/hydratation-city/impacts.mjs
 node scripts/tests/hydratation-city/hospital.mjs
+node scripts/tests/hydratation-city/expansions.mjs
+node scripts/tests/hydratation-city/expansions-ui.mjs
 node scripts/tests/hydratation-city/crash-ui.mjs
 node scripts/tests/hydratation-city/river.mjs
 node scripts/tests/hydratation-city/dealer.mjs

@@ -12,6 +12,8 @@ export const specs = {
   boxTruck: { corner: 8.1, pull: 5.2, brake: 12, wheelbase: 5.1, track: 2 },
   flatbed: { corner: 8.7, pull: 5.6, brake: 12, wheelbase: 5.1, track: 2 },
   bus: { corner: 8.4, pull: 4.6, brake: 11, wheelbase: 4.9, track: 2 },
+  vezel: { corner: 12.4, pull: 8.4, brake: 17, wheelbase: 2.61, track: 1.54 },
+  modely: { corner: 12.1, pull: 8.7, brake: 17, wheelbase: 2.89, track: 1.636 },
   model3: { corner: 13.2, pull: 9.1, brake: 18, wheelbase: 2.83, track: 1.676 },
   tesla: { corner: 13.8, pull: 9.3, brake: 18, wheelbase: 2.83, track: 1.676 },
   cybertruck: { corner: 11.7, pull: 8.1, brake: 16, wheelbase: 3.44, track: 1.75 },

@@ -76,7 +76,7 @@ export function showChoices(select, closeLabel) {
 }
 
 export function activate(scope, key, closeLabel) {
-  if (!/^[A-Z0-9]$|^(Enter|F1|F2|\+|-)$/.test(key)) return false;
+  if (!/^[A-Z0-9]$|^(Enter|F1|F2|F3|\+|-)$/.test(key)) return false;
   const code = (scope.dataset.prefix || '') + key;
   delete scope.dataset.prefix;
   const controls = scope.querySelectorAll('[data-shortcut]');

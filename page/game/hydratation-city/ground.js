@@ -153,6 +153,7 @@ export function terrainCoord(i) {
   return n * 12.5 + Math.sign(n) * Math.max(0, Math.abs(n) - 136) * 12.5;
 }
 export function groundOffset(x, z) {
+  if (z >= 4800) return 0.035;
   if (z < -3700 && x > 900 && x < 2300)
     // Leave a small depth bias under the western edge of the apron.
     return 0.35 * (1 - surfaceWeight(x, z) * (1 - 0.12 * smooth((x - 2225) / 25)));
@@ -238,6 +239,7 @@ export function cityGround(scene, grass, dirt, entries, canvas, add) {
       const x = x0 + tile * rng(),
         z = z0 + tile * rng();
       if (
+        z > 4800 ||
         inWorkshop({ x, z }) ||
         clearForFlight(x, z) ||
         onLocalStreet(x, z, 5) ||

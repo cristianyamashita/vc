@@ -109,7 +109,8 @@ for (const type of ['plane', 'trike']) {
   delete w.aircraft;
   restoreCrowd(w);
   restoreCrowd(w);
-  assert.equal(w.aircraft.length, airfields.length * 2);
+  assert.equal(w.aircraft.length, airfields.length * 2 + 1);
+  assert.deepEqual(w.aircraft.filter((c) => c.field === 'bruma').map((c) => c.type), ['plane']);
   assert.deepEqual(route(p, field.office).at(-2), { x: field.driveway.x, z: field.office.z });
   for (let z = field.z; z <= field.end.z; z += 5) assert.equal(height(field.x, z), field.y);
   for (const c of w.aircraft) {
@@ -149,11 +150,11 @@ for (const type of ['plane', 'trike']) {
   step(w);
   assert(!reserved(w, p));
   for (const person of [p, ...guests]) {
-    assert.equal(person.hospitalUntil, w.tick + respawnTicks);
+    assert(person.rescue && person.hospitalUntil > w.tick + respawnTicks);
     assert.equal(person.cash, (person === p ? 0 : 1500) - hospitalFee);
     assert(!aboard(w, person));
   }
-  for (let i = 0; i < respawnTicks; i++) step(w);
+  for (let i = 0; i < 6500 && p.rescue; i++) step(w);
   for (const person of [p, ...guests]) {
     assert(!person.hospitalUntil);
     assert(dist(person, hospital) < 5);

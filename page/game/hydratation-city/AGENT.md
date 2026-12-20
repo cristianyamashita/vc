@@ -29,6 +29,7 @@ A new solo player starts on foot outside lot 0 in Nova, near I-2, with a garage,
 | --- | --- |
 | General | WASD or arrows to move, Shift to run, drag to look, F for the displayed action, M for the map, ? for help, V for sound. Enter opens room chat. |
 | Vehicle | W accelerates, S or ↓ brakes and then reverses when held, X also reverses, A/D steer. Turn and press Space at 36 km/h or above for a handbrake drift. Q/E also drift. 1 and 2 select low and high gear. |
+| City life | F3 opens the marina, property, shift, night race and cooperative bank menus. Drivers can also change radio stations. |
 | Camera | C switches views. In the cabin, dragging turns the driver's or passenger's head independently of the dashboard. R or double-click recenters. |
 | Passenger | G boards an available front seat. F requests or cancels a stop while moving, then exits when stopped on a suitable road. |
 | Electric autopilot | P starts or cancels. Choose a destination on the map. Manual driving input takes over. The optional Hacked Bad Boy mode uses high gear, overtakes and may drift, cross the center line or use a clear sidewalk. |
@@ -40,7 +41,7 @@ The drone starts in precision mode (**1**, 10 m/s or 36 km/h). Fast mode (**2**)
 
 Coordinates are in meters. X increases east, Z increases south and Y is elevation. Heading `a` is in radians, with zero facing east. Forward on the map is `(cos(a), sin(a))`. Simulation velocity is in m/s. Multiply by 3.6 for km/h. `dist()` uses X/Z only. Check height and floor when two roads overlap.
 
-The world measures 10 × 10 km. The city extends from −1,600 to +1,600 m on each axis, with a 200 m main grid. District boundaries follow X and Z at ±600 m. Names stay the same in all three languages.
+The world measures 10 × 15 km. The original 10 × 10 km map keeps its origin. The sea extends from Z 5,000 to 10,000 m. The city extends from −1,600 to +1,600 m on each axis, with a 200 m main grid. District boundaries follow X and Z at ±600 m. Names stay the same in all three languages.
 
 | North to south | West | Center | East |
 | --- | --- | --- | --- |
@@ -52,7 +53,7 @@ The world measures 10 × 10 km. The city extends from −1,600 to +1,600 m on ea
 - **Sora and Laguna** have large villas, gardens, occasional pools, more trees and premium cars.
 - **Lima and Mira** have two- and three-story homes, gardens and some internal streets.
 - **Porto, Nori, Delta and Nova** have smaller homes, trailers, low-rise apartments, irregular side streets, inexpensive cars, motorcycles and one scrapyard each.
-- **Nova** contains all 42 player lots in its northwest. Lot 0 is at X 636, Z 766. Each player house has a living room, kitchen, bathroom, stairs and two upstairs bedrooms. Visiting another house grants no ownership. Other residential buildings are scenery.
+- **Nova** contains all 42 player lots in its northwest. Lot 0 is at X 636, Z 766. Each player house has a living room, kitchen, bathroom, stairs and two upstairs bedrooms. Visiting another house grants no ownership. Apartment, villa and penthouse addresses are assigned by lot in `properties.js`.
 
 Traffic drives **on the left**. Seven avenues have three lanes each way. The east–west road at Z 0 continues beyond the city. The other six segments form a rectangle at ±1,200 m plus north–south avenues at X ±600 m within it. The current generator produces 123 internal streets and 28 signalized junctions.
 
@@ -67,10 +68,10 @@ The full map is north-up. Drag to pan, use the slider or wheel to zoom, click to
 | Restaurant | Maré is near (−128, −26). Open the striped door, talk to the clerk, borrow a car, motorcycle or bicycle, then deliver to Alto 48 near (488, −6) for $600. The loan ends on completion or cancellation. |
 | Other jobs | A courier motorcycle with an orange box can collect food outside Maré and earn $600. Taxi jobs require a taxi and pay $500. The regional race pays $4,200 after four stages. The heist job pays $1,300 and targets a scrapyard. |
 | Vehicle sale | Stop, request and accept an offer, then bring that exact vehicle to a yellow bay. GPS suggests the nearest scrapyard. Any of the four accepts it. F completes the sale at the wheel or on foot inside the same yard with the driver's seat empty. Check `handoffCar()` and `credit()` before changing this flow. |
-| Shops and bars | Aura Auto sells seven models from 08:00 until 20:00. At night players may steal showroom cars. Stock replenishes at opening. TSUBOHASHI, TORIKIZOKU and HYDRATATION DEPARTMENT sell beer, fries and fried chicken. Players can also raise a glass for free. Central sells handguns. Delta sells a machine gun, sniper rifle and rocket launcher. Use I for the backpack, Space to fire, F to rob nearby civilians, H to holster and C to zoom. |
+| Shops and bars | Aura Auto sells nine models from 08:00 until 20:00. The Vezel RS in black and red is parked to the east of the entrance. The Model Y demonstrator is on the north side of the boulevard opposite the dealership, near X −305. At night players may steal showroom cars. Stock replenishes at opening. TSUBOHACHI, TORIKIZOKU and HYDRATATION DEPARTMENT sell beer, fries and fried chicken. Players can also raise a glass for free. Central sells handguns. Delta sells a machine gun, sniper rifle and rocket launcher. Use I for the backpack, Space to fire, F to rob nearby civilians, H to holster and C to zoom. |
 | Garage | The home destination leads to the porch on foot and the garage by vehicle. Parking stores a vehicle. Garage purchases include cars, an outfit, property and a business. The business earns $80 per 1,800 simulation ticks while online. Repairs cost $100. |
 | Police | Theft schedules one patrol after 10 s with a 500 m escape radius. Each fatal pedestrian impact schedules two after 10 s and raises the radius to 1 km. The cap is ten. Police can arrest on foot or in a vehicle within 7 m below 2 m/s for 2 s with a clear approach. Arrest takes the player to the police station in Central, cancels the job and deducts up to $150. The player walks out to the sidewalk automatically. |
-| Collisions | NPCs brake for pedestrians. Impacts can knock people down. Cars and motorcycles climb curbs and low medians, deflect on glancing impacts and take damage. Above 200 km/h, a car hitting at least 30° from the surface rolls and is destroyed. Occupants wake at the hospital after five seconds and pay $1,000 each, allowing negative balances. Severe impacts can break poles or fence panels. Falling into the river triggers sinking and recovery on a free bank. |
+| Collisions | NPCs brake for pedestrians. Impacts can knock people down. Cars and motorcycles climb curbs and low medians, deflect on glancing impacts and take damage. Above 200 km/h, a car hitting at least 30° from the surface rolls and is destroyed. An ambulance transports occupants to the hospital, with a $1,000 charge per person and negative balances allowed. Severe impacts can break poles or fence panels. Falling into the river triggers sinking and recovery on a free bank. |
 
 ## Where to change the code
 
@@ -80,6 +81,7 @@ Start with [app.js](app.js), [core.js](core.js), [world.js](world.js) and [view.
 | --- | --- |
 | UI and main loop | `index.html`, `styles.css`, `app.js`. Follow `launch()`, `input()`, `act()`, `after()`, `hud()`, `goal()` and `map()`. `strings.js` stores each message as key, English, Portuguese and Japanese separated by pipes. |
 | Rules and state | `core.js` creates worlds, joins players, simulates traffic, handles jobs, sales, seats, flight and recovery. `action(w,p)` chooses the F prompt. `command(w,p,key)` validates and executes it. Check both when an action appears but does nothing. |
+| City life | `city-menu.js`, `expansion-strings.js`, `events.js`, `properties.js`, `rescue.js` and `radio.js`. Coastal geometry and sailing use `shore.js`, `harbor.js` and `coast-view.js`. |
 | Roads and neighborhoods | `world.js`, `districts.js`, `alignments.js`, `roadbed.js`, `roadside.js`. Rendering lives in `streets.js`, `expressway.js`, `medians.js` and `boulevard.js`. Keep visible geometry, collisions, lane offsets, signals, traffic and route nodes aligned. |
 | Weapons | `weapons.js` defines the catalog, hit tests, damage and robbery. `core.js` owns purchases and wreck recovery. `weapon-view.js` draws the held model and effects. On foot while armed, negative brake triggers fire and lift carries normalized pitch. |
 | Movement and impacts | `handling.js` handles vehicle dynamics and suspension. `drivetrain.js` selects body variants, gear limits and instruments. `contacts.js` checks occupancy and damage. `damage.js` renders breakage and dents. `police.js` tracks incidents, escape and arrest. |
@@ -164,7 +166,7 @@ Choose additional checks in [scripts/tests/hydratation-city](../../../scripts/te
 | Change | Tests |
 | --- | --- |
 | Districts, roads, terrain and traffic | `district`, `districts`, `roads`, `regional`, `streets`, `relief`, `medians`, `river` |
-| Player, vehicles and collisions | `free-roam`, `houses`, `handling`, `contacts`, `impacts`, `hospital`, `crash-ui`, `motorcycle`, `passenger`, `passenger-ui`, `police` |
+| Player, vehicles and collisions | `expansions`, `expansions-ui`, `free-roam`, `houses`, `handling`, `contacts`, `impacts`, `hospital`, `crash-ui`, `motorcycle`, `passenger`, `passenger-ui`, `police` |
 | Jobs, shops and navigation | `weapons`, `weapons-ui`, `city-life`, `city-life-ui`, `dealer`, `access-map`, `electric`, `electric-ui` |
 | Rendering and performance | `graphics`, `lighting`, `drone-ui`. Use `scenes.cjs` for posed captures with the HUD hidden. |
 | Persistence and networking | `backup`, `room-motion`, `standalone`, `lan` |

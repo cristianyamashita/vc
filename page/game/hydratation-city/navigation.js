@@ -1,12 +1,16 @@
 import { lifts, runs, stations } from './yuki.js';
 import { outerLine, trackLine, oval, speedway, tuning } from './speedway.js';
-import { airfields, branches, fieldAt, fieldById } from './airfields.js';
+import { fieldsFor, branches, fieldAt, fieldById } from './airfields.js';
 import { aboard, pendingFlight } from './aviation.js';
 import { avenue, districtAt, districts } from './districts.js';
 import { selectKey } from './menus.js';
 import { escapeMeters, hasBoard, nearestBoard } from './skating.js';
 import { busGuide, busStops, lines } from './transit.js';
-import { drawTerrain } from './map-terrain.js';
+import { marinas, secrets, docks } from './harbor.js';
+import { meet, bases, bankFront } from './events.js';
+import { residence as mainResidence } from './properties.js';
+import { outside, shore } from './shore.js';
+import { drawTerrain, riverOutline } from './map-terrain.js';
 import { pilotRoute } from './pilot-route.js';
 import { doorX } from './house-plan.js';
 import { isTesla, premiumModels } from './drivetrain.js';
@@ -46,6 +50,7 @@ const snowRegion = [
   }),
   { x: 5000, z: -5000 },
 ];
+const estuary = channel.filter((row) => row.z >= shore - 150);
 const midpoints = paths
   .filter((p) => p.radial && !p.fork)
   .map((p) => ({
@@ -91,11 +96,6 @@ function headingMarker(ctx, type, x, y, angle, size, color) {
   ctx.fill(path);
   ctx.restore();
 }
-
-const riverOutline = [
-  ...channel.map(({ left: x, z }) => ({ x, z })),
-  ...channel.map(({ right: x, z }) => ({ x, z })).reverse(),
-];
 
 // The needle follows the map rotation. Keep the N legible at every heading.
 function compass(ctx, rotation) {
@@ -166,7 +166,7 @@ export function chart(
     for (const a of pts) ctx.lineTo(X(a), Z(a));
     ctx.stroke();
   };
-  if (satellite) drawTerrain(ctx, center, scale, rotation, riverOutline);
+  if (satellite) drawTerrain(ctx, center, scale, rotation);
   else {
     if (center.z - Math.hypot(W, H) / (2 * scale) < -3000) {
       ctx.beginPath();
@@ -190,6 +190,34 @@ export function chart(
     for (const a of accesses)
       for (const ramp of a.ramps) line(ramp.pts, ink[a.ring], Math.max(large ? 9 : 6, ramp.width * scale));
   }
+  ctx.save();
+  ctx.translate(X({ x: 0, z: 5000 }), Z({ x: 0, z: 5000 }));
+  ctx.rotate(rotation);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = '#195674';
+  ctx.fillRect(-5000, 0, 10000, 5000);
+  ctx.fillStyle = '#dbbf87';
+  // Follow the same curved banks as the channel, without painting over navigable water.
+  for (const side of [-1, 1]) {
+    const edge = side < 0 ? 'left' : 'right';
+    ctx.beginPath();
+    ctx.moveTo(side * 5000, 0);
+    ctx.lineTo(side * 5000, side < 0 ? -150 : -35);
+    if (side > 0) ctx.lineTo(210, -35);
+    for (const row of estuary) ctx.lineTo(row[edge], row.z - shore);
+    ctx.fill();
+  }
+  for (const island of secrets)
+    if (p.found?.includes(island.place) && island.z > 5000) {
+      ctx.beginPath();
+      ctx.arc(island.x, island.z - 5000, island.r, 0, Math.PI * 2);
+      ctx.fillStyle = '#789f62';
+      ctx.fill();
+      ctx.lineWidth = 12;
+      ctx.strokeStyle = '#ebca85';
+      ctx.stroke();
+    }
+  ctx.restore();
   if (large || center.x < -3650) {
     const width = Math.max(5, oval.half * 2 * scale);
     line(
@@ -225,13 +253,18 @@ export function chart(
       line([base, top], '#ff6366', Math.max(2, 5 * scale));
     }
   }
-  for (const field of airfields) {
+  const visibleFields = fieldsFor(p);
+  for (const field of visibleFields) {
     const { width, road, office } = field;
     const ends = [field, field.end];
     ctx.lineCap = 'butt';
-    line([...road, office], '#34434b', Math.max(4, 16 * scale));
-    line([...road, office], '#aab7bc', Math.max(2, 12 * scale));
-    line([fieldAt(field, -92, -34), fieldAt(field, 28, -34)], '#899195', 68 * scale);
+    if (road) {
+      line([...road, office], '#34434b', Math.max(4, 16 * scale));
+      line([...road, office], '#aab7bc', Math.max(2, 12 * scale));
+      line([fieldAt(field, -92, -34), fieldAt(field, 28, -34)], '#899195', 68 * scale);
+    } else {
+      line([fieldAt(field, 0, -field.apron.w), field], '#899195', field.apron.d * scale);
+    }
     line(ends, '#d3dad6', Math.max(6, width * scale + 2));
     line(ends, '#38434b', Math.max(4, width * scale));
     ctx.setLineDash([Math.max(4, scale * 24), Math.max(4, scale * 20)]);
@@ -241,7 +274,12 @@ export function chart(
   }
   if (d) {
     const path =
-      flight || pendingFlight(w, p) || d.rental || d.visit ||
+      p.boat ||
+      d.z > 5000 ||
+      flight ||
+      pendingFlight(w, p) ||
+      d.rental ||
+      d.visit ||
       (d.place === 'skiStation' && p.z < -3700 && p.x > 900 && p.x < 2400)
         ? [p, d]
         : guide
@@ -349,10 +387,39 @@ export function chart(
     ctx.restore();
   }
   for (const other of Object.values(w.players))
-    if (other.online && other !== p) circle(other, 7, markers.player);
+    if (
+      other.online &&
+      other !== p &&
+      !secrets.some((i) => dist(i, other) < i.r && !p.found?.includes(i.place))
+    )
+      circle(other, 7, markers.player);
   if (d) {
     if (preview || satellite) circle(d, large ? 14 : 9, '#17242c');
     circle(d, large ? 10 : 7, active);
+  }
+  for (const spot of [
+    ...marinas,
+    meet,
+    bankFront,
+    ...bases,
+    ...secrets.filter((s) => p.found?.includes(s.place)),
+  ]) {
+    circle(spot, large ? 5 : 3, '#f4c565');
+    if (large && scale > 0.12) {
+      ctx.save();
+      ctx.fillStyle = '#fff2bc';
+      ctx.font = 'bold 19px sans-serif';
+      ctx.textAlign = 'center';
+      const runway = fieldById(spot.place)?.runway;
+      const y = Z(spot) - 12 - (runway ? (runway.d * scale) / 2 + 7 : 0);
+      if (runway) {
+        ctx.strokeStyle = '#14332b';
+        ctx.lineWidth = 5;
+        ctx.strokeText(t(spot.place), X(spot), y);
+      }
+      ctx.fillText(t(spot.place), X(spot), y);
+      ctx.restore();
+    }
   }
   const placeLabelY = (o) => Z(o) + (o === armory || o === bars ? 139 : 76);
   ctx.textAlign = 'center';
@@ -384,7 +451,7 @@ export function chart(
     }
     if (scale > 0.2) {
       const labels = [
-        [t('home'), home(p.lot), -1],
+        [t('home'), mainResidence(p), -1],
         ['Maré', cafe, 1],
         ['Alto', drop, 1],
         ...yards.map((y) => [t('yard') + ' · ' + y.name, y, 1]),
@@ -435,7 +502,7 @@ export function chart(
     circle(station, r, '#d3374a');
     targets.push({ access: { ...station, place: 'skiStation', floor: 'G' }, x, z, cx: x, cz: z, radius: r + 7 });
   }
-  for (const { office } of airfields) {
+  for (const { office } of visibleFields) {
     const x = X(office),
       z = Z(office);
     circle(office, large ? 17 : 9, '#0c3044');
@@ -513,7 +580,8 @@ export function chart(
       targets.push({ access: place, x, z, cx: x, cz: scale > 1 ? placeLabelY(place) : z });
     }
   for (const craft of w.aircraft || []) {
-    if (craft === flight) continue;
+    if (craft === flight || secrets.some((i) => dist(i, craft) < i.r && !p.found?.includes(i.place)))
+      continue;
     const x = X(craft),
       y = Z(craft);
     if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
@@ -583,7 +651,7 @@ function savedPlaces(side, element, button, t, current, pick) {
           typeof item.savedName !== 'string' ||
           !item.savedName.trim() ||
           ![item.x, item.z, item.y].every(Number.isFinite) ||
-          Math.max(Math.abs(item.x), Math.abs(item.z)) > 5000
+          outside(item.x, item.z)
         )
           continue;
         const { x, y, z, floor, savedName } = item;
@@ -817,8 +885,10 @@ export function mapPanel({
       'tesla',
       'cybertruck',
       'model3',
+      'modely',
       'car',
       'suv',
+      'vezel',
       'sport',
       ...Object.keys(premiumModels),
       'taxi',
@@ -856,7 +926,12 @@ export function mapPanel({
     const limit = 5000 - span / 2;
     // Keep both rings in view at city scale, then follow the player.
     const margin = span * clamp((60 - level) / 80, 0, 0.36);
-    const axis = (k) => clamp(pan?.[k] ?? focus[k] - clamp(focus[k], -margin, margin), -limit, limit);
+    const axis = (k) =>
+      clamp(
+        pan?.[k] ?? (k === 'z' && focus.z > 3500 ? focus.z : focus[k] - clamp(focus[k], -margin, margin)),
+        -limit,
+        limit + (k === 'z' ? 5000 : 0),
+      );
     center = { x: axis('x'), z: axis('z') };
     if (pan) pan = center;
     const destination = preview ?? goal()[0];
@@ -958,10 +1033,32 @@ export function mapPanel({
   position.title = t('axes');
   position.setAttribute('aria-label', t('coordinates'));
   position.textContent = coordinates(p);
+  const life = element('select', '', side);
+  life.className = 'map-rentals';
+  life.setAttribute('aria-label', t('explore'));
+  selectKey(life, 'F3');
+  const hint = element('option', t('explore'), life);
+  hint.selected = hint.disabled = true;
+  const places = [
+    ...marinas,
+    meet,
+    ...bases,
+    bankFront,
+    ...secrets.filter((i) => p.found?.includes(i.place)),
+  ];
+  for (const s of places) element('option', t(s.place) + ' · ' + distance(dist(p, s)), life).value = s.place;
+  life.onchange = () => {
+    const s = places.find((q) => q.place === life.value),
+      dock = docks.find((m) => m.place === s.place);
+    pick(p.boat && dock ? { ...dock.berth, place: s.place } : s);
+  };
   const residence = home(p.lot);
-  const homeTarget = w.cars.some((c) => c.driver === p.id || c.passenger === p.id)
-    ? { ...garage(p), garage: true, floor: 'G' }
-    : { x: residence.x + doorX, z: residence.z + 8.8, floor: 'G', place: 'home' };
+  const homeTarget =
+    p.primary && p.primary !== 'home'
+      ? mainResidence(p)
+      : w.cars.some((c) => c.driver === p.id || c.passenger === p.id)
+        ? { ...garage(p), garage: true, floor: 'G' }
+        : { x: residence.x + doorX, z: residence.z + 8.8, floor: 'G', place: 'home' };
   const poi = element('div', '', side);
   poi.className = 'map-places';
   for (const [key, d] of [
@@ -997,15 +1094,20 @@ export function mapPanel({
   button(t('speedway'), () => pick(speedway), poi, 'G');
   button(t('tuning'), () => pick(tuning), poi, 'I');
   button(t('workshop'), () => pick(workshop), poi, 'W');
-  airfields.forEach((field, index) =>
+  fieldsFor(p).forEach((field, index) =>
     button(
       t('airfield') + ' ' + field.id.toUpperCase(),
       () => pick(field.office),
       poi,
-      ['V', 'H', 'J', 'N', 'Y'][index],
+      ['V', 'H', 'J', 'N', 'Y', 'U'][index],
     ),
   );
-  button(t('skiStation'), () => pick({ ...lifts[0].base, z: lifts[0].base.z + 8, floor: 'G', place: 'skiStation' }), poi);
+  button(
+    t('skiStation'),
+    () => pick({ ...lifts[0].base, z: lifts[0].base.z + 8, floor: 'G', place: 'skiStation' }),
+    poi,
+    'K',
+  );
   if (pin) button(t('clearPin'), () => select(null), side, 'X');
   draw();
   canvas.onpointerup = (e) => {

@@ -16,6 +16,7 @@ try {
       const w = world(),
         p = join(w, 'local', 'Sol');
       Object.assign(p, pose(dealer.x, dealer.z, -Math.PI / 2), { cash: 14000 });
+      if (scene === 'modely') p.cash = 15800;
       if (scene === 'porch' || scene === 'steps') {
         const h = home(scene === 'porch' ? 0 : 7);
         Object.assign(p, pose(h.x + 4, h.z + 9, -Math.PI / 2));
@@ -105,13 +106,33 @@ try {
   await prompt('Sleep');
   await page.setViewportSize({ width: 960, height: 640 });
   console.log('PASS backpack, sofa, kitchen, bed, reload and localized touch controls');
+  await load('modely');
+  await page.locator('#use').filter({ hasText: 'Concessionária' }).click();
+  await page.locator('.dealer-option').filter({ hasText: 'Tesla Model Y' }).click();
+  assert.equal(await page.locator('.paint-option').count(), 5);
+  await page.getByRole('button', { name: 'Azul profundo', exact: true }).click();
+  await page.locator('#notice').filter({ hasText: 'estacionado' }).waitFor();
+  await page.click('#map');
+  assert.equal(await page.locator('.map-cars option[value=modely]').count(), 1);
+  console.log('PASS Model Y purchase, paint and map');
+  await load();
+  await page.locator('#use').filter({ hasText: 'Concessionária' }).click();
+  await page.locator('.dealer-option').filter({ hasText: 'Honda Vezel RS 2026' }).click();
+  assert.equal(await page.locator('.paint-option').count(), 2);
+  await page.getByRole('button', { name: 'Preto', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Vermelho', exact: true }).click();
+  await page.locator('#notice').filter({ hasText: 'estacionado' }).waitFor();
+  await page.click('#map');
+  assert.equal(await page.locator('.map-cars option[value=vezel]').count(), 1);
+  console.log('PASS Vezel purchase, black and red finishes and map');
   await load();
   await page.locator('#use').filter({ hasText: 'Concessionária' }).click();
   const slots = page.locator('.dealer-option');
-  assert.equal(await slots.count(), 7);
+  assert.equal(await slots.count(), 9);
+  assert.equal(await slots.filter({ hasText: 'Tesla Model Y' }).isDisabled(), true);
   assert.equal(await slots.last().isDisabled(), true);
   if (process.env.HC_SHOTS) await page.screenshot({ path: process.env.HC_SHOTS + '/dealer-ui.png' });
-  await slots.filter({ hasText: 'Model 3' }).click();
+  await slots.filter({ hasText: 'Tesla Model 3' }).filter({ hasNotText: 'Performance' }).click();
   assert.deepEqual(await page.locator('.paint-option kbd').allTextContents(), ['1', '2', '3']);
   for (const name of ['Branco', 'Vermelho', 'Preto'])
     await page.getByRole('button', { name, exact: true }).waitFor();

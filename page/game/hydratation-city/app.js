@@ -1,3 +1,5 @@
+import { cityMenu, activityText, objective } from './city-menu.js';
+import { radio } from './radio.js';
 import { liftRide, lifts, snowGear, stationAt } from './yuki.js';
 import { brands, entranceAt, onFlight, visit, visitKeys } from './addresses.js';
 import { missions, missionHours, remainingSeconds } from './missions.js';
@@ -15,7 +17,7 @@ import {
   flightLimits,
   flightCeiling,
 } from './aviation.js';
-import { airfields, fieldById, standOf, carRent } from './airfields.js';
+import { fieldsFor, fieldById, standOf, carRent } from './airfields.js';
 import { isIndoors, roomName, packAction } from './house-plan.js';
 import { activate, choiceKey, keyName, shortcut, showChoices } from './menus.js';
 import { canSkate, equipment, escapeMeters, hasBoard } from './skating.js';
@@ -25,8 +27,9 @@ import { createPilot } from './pilot.js';
 import { steeringSpeed, stickTurn } from './handling.js';
 import { platformAction, truckingPay } from './trucks.js';
 import {
-  sedanColors,
+  paintOptions,
   premiumModels,
+  isModel3,
   isCar,
   isHeavy,
   isTruck,
@@ -241,6 +244,9 @@ function close() {
 $('close').onclick = close;
 modal.onclose = () => {
   if (modal.open) return;
+  delete cam.preview;
+  delete cam.previewSlot;
+  modal.classList.remove('previewing');
   clearMap();
   city.focus();
 };
@@ -250,6 +256,9 @@ function help() {
     'guide',
     'menuHelp',
     'missionHelp',
+    'lifeHelp',
+    'jobsHelp',
+    'bankHelp',
     'gunHelp',
     'skatingHelp',
     'skiHelp',
@@ -348,7 +357,38 @@ function environmentPanel() {
   };
 }
 $('time').onclick = environmentPanel;
+function explore(page) {
+  cityMenu(
+    w,
+    p,
+    cam,
+    {
+      dialog,
+      element,
+      button,
+      option,
+      close,
+      t,
+      setPin(d) {
+        pin = d;
+        notice(t(d.place));
+      },
+      settings,
+      savePrefs() {
+        localStorage.setItem(pref, JSON.stringify(settings));
+      },
+      room,
+    },
+    page,
+  );
+}
+$('explore').onclick = () => explore();
 function act(k) {
+  if (k === 'use' && ['vault', 'portMenu'].includes(action(w, p))) return explore(action(w, p));
+  if (k.startsWith('race') || k.startsWith('shift') || k === 'crewJoin' || k === 'cup') {
+    pin = null;
+    if (pilot.active) pilot.cancel('manual');
+  }
   // Keep the choice local. Only the selected action with the exact vehicle
   // ID crosses the network, where proximity and seat availability are checked.
   if (k === 'bus' || (k === 'use' && action(w, p) === 'bus')) return busMenu();
@@ -362,6 +402,20 @@ function act(k) {
     )
       k = primary;
     if (primary === 'speedway' || primary === 'tuning') k = primary;
+    if (
+      [
+        'salvage',
+        'landBoat',
+        'aid',
+        'detain',
+        'extinguish',
+        'handover',
+        'takeBag',
+        'loadBag',
+        'rally',
+      ].includes(primary)
+    )
+      k = primary;
     if (primary === 'rob' || (p.job?.mission && primary)) k = primary;
     if (['sit', 'standUp', 'sleep', 'wakeUp', 'eat', 'removePack', 'wearPack'].includes(primary)) k = primary;
     if (primary === 'takeBoard' || primary === 'stealBoard') k = primary;
@@ -486,13 +540,14 @@ function ticketMenu(field) {
   dialog('buyTicket');
   element('b', field.id.toUpperCase() + ' · ' + t('balance') + ' $' + p.cash);
   element('p', t('ticketHelp'));
-  for (const to of airfields) {
+  for (const to of fieldsFor(p)) {
     if (to === field) continue;
     const km = (dist(field.office, to.office) / 1000).toLocaleString(document.documentElement.lang, {
       minimumFractionDigits: 1,
       maximumFractionDigits: 1,
     });
-    const label = '→ ' + to.id.toUpperCase() + ' · ' + km + ' km · $' + ticketPrice;
+    const name = to.ticketsOnly ? t(to.id) + ' (' + to.id.toUpperCase() + ')' : to.id.toUpperCase();
+    const label = '→ ' + name + ' · ' + km + ' km · $' + ticketPrice;
     option('ticket:' + to.id, label).disabled = p.cash < ticketPrice;
   }
   if (p.cash < ticketPrice) element('p', t('poor'));
@@ -500,6 +555,7 @@ function ticketMenu(field) {
 }
 
 function after(key) {
+  if (['vault', 'portMenu'].includes(key)) return explore(key);
   if (key === 'skiStation' || key === 'chooseRun') {
     const station = stationAt(p);
     if (!station) return;
@@ -589,11 +645,13 @@ function after(key) {
     if (!field) return notice(t('busy'));
     dialog(key);
     element('b', field.id.toUpperCase() + ' · ' + t('balance') + ' $' + p.cash);
-    element('span', t('airRent'));
-    for (const [type, spec] of Object.entries(aircraftTypes)) {
-      const b = option(type, t(type) + ' · $' + spec.price);
-      b.disabled = !availableAircraft(w, field.id, type);
-      if (b.disabled) element('span', ' · ' + t('busy'), b);
+    if (!field.ticketsOnly) {
+      element('span', t('airRent'));
+      for (const [type, spec] of Object.entries(aircraftTypes)) {
+        const b = option(type, t(type) + ' · $' + spec.price);
+        b.disabled = !availableAircraft(w, field.id, type);
+        if (b.disabled) element('span', ' · ' + t('busy'), b);
+      }
     }
     element('span', t('airPassenger'));
     const ticket = button(t('buyTicket') + ' · $' + ticketPrice, () => ticketMenu(field));
@@ -649,18 +707,18 @@ function after(key) {
     const money = (n) => '$' + n.toLocaleString(document.documentElement.lang);
     element('b', t('balance') + ' · ' + money(p.cash));
     for (const [type, price] of Object.entries(catalog)) {
-      const entry =
-        type === 'model3'
-          ? button('', () => {
-              dialog('model3');
-              element('p', t('choosePaint') + ' · ' + money(price));
-              for (const [paint, color] of Object.entries(sedanColors)) {
-                const choice = option('buy-model3-' + paint, t(paint));
-                choice.className = 'paint-option';
-                choice.style.setProperty('--paint', '#' + color.toString(16).padStart(6, '0'));
-              }
-            })
-          : option('buy-' + type, '');
+      const paints = paintOptions(type);
+      const entry = paints
+        ? button('', () => {
+            dialog(type);
+            element('p', t('choosePaint') + ' · ' + money(price));
+            for (const [paint, color] of Object.entries(paints)) {
+              const choice = option('buy-' + type + '-' + paint, t(paint));
+              choice.className = 'paint-option';
+              choice.style.setProperty('--paint', '#' + color.toString(16).padStart(6, '0'));
+            }
+          })
+        : option('buy-' + type, '');
       entry.className = 'dealer-option';
       element('strong', t(type === 'car' ? 'sedan' : type === 'taxi' ? 'cab' : type), entry);
       element('small', gearLimits({ type }).fast + ' km/h', entry);
@@ -856,6 +914,7 @@ function flightPanel(craft) {
 }
 const canSetFlight = (craft) => craft && craft.renter === p.id && !craft.landed;
 function togglePilot() {
+  if (p.activity?.kind === 'nightRace') return;
   const craft = aboard(w, p);
   if (canSetFlight(craft)) return flightPanel(craft);
   if (pilot.active) {
@@ -1021,6 +1080,7 @@ function updatePanels(
   secondary = secondaryAction(vehicle),
 ) {
   const unavailable =
+    !!p.boat ||
     !!aboard(w, p) ||
     !!pendingFlight(w, p) ||
     !!liftRide(w, p) ||
@@ -1175,6 +1235,8 @@ function updatePanels(
 }
 const radar = $('radar').firstElementChild;
 function goal() {
+  const activity = objective(w, p);
+  if (activity) return [activity, activity.place];
   const craft = aboard(w, p) || pendingFlight(w, p);
   if (craft?.ticket) return [fieldById(craft.ticket.to).office, 'airfield'];
   if (craft?.autopilot?.home) return [standOf(craft), 'stand'];
@@ -1256,7 +1318,7 @@ function map() {
     select(d, auto) {
       pilot.cancel();
       pin = d;
-      if (auto && d) pilot.start(driver(w, p), d);
+      if (auto && d && p.activity?.kind !== 'nightRace') pilot.start(driver(w, p), d);
       close();
     },
   });
@@ -1370,7 +1432,7 @@ city.onpointermove = (e) => {
   if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 4) tap = null;
   const sensitivity = p.weapon && cam.zoom ? (p.weapon === 'sniper' ? 0.0008 : 0.002) : 0.004;
   let dx = e.movementX * sensitivity;
-  if (liftRide(w, p) || aboard(w, p) || (occupiedCar(w, p) && !p.drone)) cam.yaw += dx;
+  if (p.boat || p.rescue || liftRide(w, p) || aboard(w, p) || (occupiedCar(w, p) && !p.drone)) cam.yaw += dx;
   else yaw += dx;
   if (p.drone && cam.flight) cam.flight.pitch = clamp(cam.flight.pitch - e.movementY * 0.005, -1.56, 1.5);
   else if (p.weapon) cam.pitch = clamp(cam.pitch - e.movementY * sensitivity, -maxPitch, maxPitch);
@@ -1433,7 +1495,7 @@ function input() {
     const left = steer('KeyA') || steer('ArrowLeft');
     turn = right - left + stickTurn(sticks.x, speed);
   } else {
-    turn = held('ArrowRight') - held('ArrowLeft') + (car || aboard(w, p) ? side : 0) + sticks.x;
+    turn = held('ArrowRight') - held('ArrowLeft') + (car || p.boat || aboard(w, p) ? side : 0) + sticks.x;
   }
   steerTaps.clear();
   const handbrake = held('Space');
@@ -1487,6 +1549,9 @@ function ticketStatus(craft) {
   return t(craft.airborne ? 'airPassenger' : 'takeoff');
 }
 
+const playRadio = radio();
+let knownSites = 0,
+  lastWorld;
 let lastMissionResult, ticketDestination;
 function hud() {
   if (modal.open && $('mission-board')) {
@@ -1569,6 +1634,16 @@ function hud() {
   $('reverse').hidden = !c || !gearLimits(c);
   $('reverse').title = t('reverse');
   const status = [];
+  const eventLabel = activityText(w, p, t),
+    nowPlaying = playRadio(w, vehicle, settings, lang, t);
+  if (eventLabel) status.push(eventLabel);
+  if (nowPlaying) status.push(nowPlaying);
+  if (w.tick - p.cupResult?.at < 150)
+    status.push(t('cup') + ' · ' + (p.cupResult.ticks / 30).toFixed(2) + 's · +$1200');
+  if ((p.found?.length || 0) > knownSites && lastWorld === me) notice(t('found') + ' · ' + t(p.found.at(-1)));
+  knownSites = p.found?.length || 0;
+  lastWorld = me;
+
   if (p.damage) status.push(t('health') + ' · ' + Math.ceil((1 - p.damage) * 100) + '%');
   if (craft?.ticket) {
     const { from, to } = craft.ticket;
@@ -1668,6 +1743,7 @@ function hud() {
     pilotCar = c?.id;
   }
   $('fly').hidden =
+    !!p.boat ||
     !!craft ||
     !!pendingFlight(w, p) ||
     assisted ||
@@ -1758,12 +1834,17 @@ function hud() {
     );
   const remaining = p.hospitalUntil ? Math.max(0, (p.hospitalUntil - w.tick) * dt) : 0;
   const airCrash = p.airCrash + respawnTicks === p.hospitalUntil;
-  $('hospital').hidden = !p.hospitalUntil || (!airCrash && remaining > 3);
-  if (p.hospitalUntil) {
+  $('hospital').hidden = !!p.rescue || !p.hospitalUntil || (!airCrash && remaining > 3);
+  const unit = p.rescue && w.ambulances?.find((u) => u.id === p.rescue);
+  city.classList.toggle('transfer-cut', unit?.cut != null && Math.abs(w.tick - unit.cut) <= 13);
+  if (p.rescue) {
+    const countdown = unit?.end > w.tick ? ' · ' + Math.ceil((unit.end - w.tick) * dt) + ' s' : '';
+    $('goal').textContent = '✚ ' + t(unit?.phase || 'respond') + countdown + (p.noCharge ? '' : ' · −$' + hospitalFee);
+  } else if (p.hospitalUntil) {
     $('treatment').textContent = t('treatment') + ' · −$' + hospitalFee + ' · ' + Math.ceil(remaining) + ' s';
     $('goal').textContent = t(airCrash ? 'airCrash' : 'wreck');
   } else {
-    if (w.tick - p.dischargedAt < 120) status.unshift(t('awake') + ' · −$' + hospitalFee);
+    if (w.tick - p.dischargedAt < 120) status.unshift(t('awake') + (p.noCharge ? '' : ' · −$' + hospitalFee));
     $('goal').textContent = status.join('\n');
   }
   const cabin = !!seated(vehicle);
@@ -1787,6 +1868,10 @@ function hud() {
   document.querySelector('#touch [data-key="KeyQ"]').textContent = drift ? '↶' : '−';
   document.querySelector('#touch [data-key="KeyE"]').textContent = drift ? '↷' : '＋';
   city.parentElement.classList.toggle('driving', cabin);
+  const centreDisplay = cabin && (isModel3(vehicle.type) || vehicle.type === 'modely');
+  city.parentElement.classList.toggle('centre-display', centreDisplay);
+  // In portrait the centre display is outside the driver's field of view.
+  const dashboardSpeed = cabin && !isHeavy(vehicle) && (!centreDisplay || city.width > 1.22 * city.height);
   $('speed').textContent = craft
     ? ''
     : gear
@@ -1794,7 +1879,7 @@ function hud() {
       : riding
         ? Math.round(Math.abs(vehicle.v) * 3.6) + ' km/h'
         : c
-          ? (cabin && !isHeavy(c) ? '' : Math.round(Math.abs(c.v) * 3.6) + ' km/h   ·   ') +
+          ? (dashboardSpeed ? '' : Math.round(Math.abs(c.v) * 3.6) + ' km/h   ·   ') +
             (gearLimits(c) ? gearText(selectedGear(c)) + '   ·   ' : '') +
             Math.round(100 - c.damage * 100) +
             '%'
@@ -2195,6 +2280,7 @@ async function launch() {
             p.boardResult?.at === w.tick ||
             p.missionResult?.at === w.tick ||
             p.arrest?.at === w.tick ||
+            w.ambulances?.some((a) => a.at === w.tick) ||
             p.hospitalUntil === w.tick + respawnTicks ||
             p.dischargedAt === w.tick
           )
@@ -2221,7 +2307,8 @@ async function launch() {
     // Follow turns at the simulation rate without refreshing the entire HUD.
     const focus = p.drone || p;
     if (now - lastRadar > (focus.a === lastHeading ? 110 : 30)) {
-      chart(radar, 0.78, focus, w, p, goal()[0], t, false, pilot.route, { satellite: settings.satellite });
+      cam.pilotRoute = pilot.route;
+      chart(radar, 0.78, focus, w, p, goal()[0], t, false, cam.pilotRoute, { satellite: settings.satellite });
       lastRadar = now;
       lastHeading = focus.a;
     }

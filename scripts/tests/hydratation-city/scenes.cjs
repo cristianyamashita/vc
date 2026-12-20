@@ -321,7 +321,7 @@ window.show=(name)=>{
       console.log('PASS motorcycle tyre contact and rider transform');
       const { cockpit } = await import('./cockpit.js');
       const camera = new T.PerspectiveCamera();
-      for (const passenger of [true,false]) for (const type of ['car', 'sport', 'suv', 'taxi','tesla','model3','cybertruck']) {
+      for (const passenger of [true,false]) for (const type of ['car', 'sport', 'suv', 'taxi','tesla','model3','modely','vezel','cybertruck']) {
         const car = automobile(new T.Group(), 0x114488, 'HC 1234', type, true);
         const seat = cockpit(car, passenger);
         car.position.set(31, 7, -103);
@@ -349,7 +349,7 @@ window.show=(name)=>{
         disposeActor(car);
       }
     });
-    console.log('PASS driver and passenger viewpoints and fixed cabin geometry on seven body styles');
+    console.log('PASS driver and passenger viewpoints and fixed cabin geometry on nine body styles');
     for (let name of process.argv.length > 2
       ? process.argv.slice(2)
       : ['home', 'quay', 'cars', 'street', 'drive', 'cockpit', 'bikes', 'dark', 'rain', 'viaduct']) {

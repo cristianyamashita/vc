@@ -102,6 +102,11 @@ for (const b of shops) add(b, b.front === 1 ? 'racing' : 'mechanic', 0, b.front)
 for (const [i, b] of truckingSites.entries()) add(b, i ? 'mechanic' : 'cargo', 0, -1, i ? 4 : -4);
 add(deltaShop, 'contraband', 0, -1);
 
+for (const a of addresses
+  .filter((a) => a.type === 'office' && Math.abs(a.x) < 600 && Math.abs(a.z) < 600 && a.levels >= 5)
+  .sort((a, b) => b.levels - a.levels)
+  .slice(0, 42))
+  a.penthouse = true;
 export function entranceAt(p) {
   if (p.floor !== 'G') return;
   let nearest,
@@ -241,7 +246,12 @@ function layout(a, level) {
   const desk = (x, z) => put('desk', x, z, 2, 0.95, 1.4);
   const shelf = (x, z, w = 2.4) => put('shelf', x, z, w, 0.58, 2.2);
   const wall = (x, z, w, d) => put('partition', x, z, w, d, 3.1);
-  if (brand != null && level) {
+  if (a.penthouse && level === a.levels - 1) {
+    sofa(1.6 - L, -5);
+    bed(L - 2, -D + 2);
+    put('kitchen', L - 1, -4, 1.3, 3, 1.4);
+    put('table', 1.8 - L, -D + 1.6, 2.8, 1.6, 1);
+  } else if (brand != null && level) {
     for (const side of [-1, 1]) {
       desk(side * (L - 1.3), -3);
       shelf(side * (L - 1.45), -D + 0.5);

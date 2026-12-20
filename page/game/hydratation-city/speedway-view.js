@@ -156,7 +156,8 @@ let neon, pool;
 const haloGeometry = new T.PlaneGeometry(5.3, 3.1);
 export function addTuning(body, car, box, canvas) {
   const type = bodyType(car);
-  if (car.mods.wing) {
+  // Bespoke coupé bodies include the upgraded wing in their paint batch.
+  if (car.mods.wing && !body.userData.customWing) {
     const pickup = ['hilux', 'cybertruck'].includes(type);
     const tall = type === 'suv' || pickup;
     const x = pickup ? -2.28 : -1.89,

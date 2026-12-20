@@ -1,5 +1,7 @@
+import { strip } from '../../../page/game/hydratation-city/shore.js';
+import { discover } from '../../../page/game/hydratation-city/harbor.js';
 import assert from 'node:assert/strict';
-import { airfields } from '../../../page/game/hydratation-city/airfields.js';
+import { airfields, fieldsFor } from '../../../page/game/hydratation-city/airfields.js';
 import {
   aboard,
   availableAircraft,
@@ -30,6 +32,16 @@ walk(p, mira.office);
 assert.equal(command(w, p, 'ticket:kiri'), 'poor');
 assert.equal(p.cash, ticketPrice - 1);
 p.cash = q.cash = 1000;
+assert(!fieldsFor(p).includes(strip));
+assert.equal(command(w, p, 'ticket:bruma'), 'busy');
+walk(q, strip.office);
+discover(q);
+assert(fieldsFor(q).includes(strip));
+assert.equal(command(w, q, 'plane'), 'busy');
+assert.equal(command(w, q, 'ticket:bruma'), 'busy');
+assert.equal(command(w, p, 'ticket:bruma'), 'busy', 'Discovery must be personal');
+assert(!aboard(w, p));
+assert.equal(q.cash, 1000);
 for (const key of ['ticket:', 'ticket:mira', 'ticket:unknown', 'ticket:kiri:0'])
   assert.equal(command(w, p, key), 'busy');
 assert.equal(p.cash, 1000);
@@ -57,6 +69,7 @@ function checkSave() {
   restoreCrowd(copy);
   const player = join(copy, p.id, p.name);
   assert.deepEqual(copy.aircraft, w.aircraft);
+  assert.deepEqual(fieldsFor(player), fieldsFor(p));
   assert.equal(player.cash, p.cash);
   assert.deepEqual(aboard(copy, player), aboard(w, p));
 }
@@ -80,8 +93,12 @@ until(() => !w.aircraft.some((c) => c.ticket));
 assert.equal(nearOffice(p), mira);
 console.log('PASS ticket validation, passenger controls, save, exclusive plane and immediate connection');
 
-for (const from of airfields)
-  for (const to of airfields) {
+walk(p, strip.visitor);
+discover(p);
+assert(fieldsFor(p).includes(strip));
+checkSave();
+for (const from of fieldsFor(p))
+  for (const to of fieldsFor(p)) {
     if (from === to) continue;
     walk(p, from.office);
     p.cash = ticketPrice;
@@ -98,11 +115,11 @@ for (const from of airfields)
     assert(availableAircraft(w, to.id, 'plane'));
     until(() => c.airborne);
     assert.deepEqual(c.crew, []);
-    if (from === mira && to === kiri) checkSave();
+    if (from === mira && (to === kiri || to === strip)) checkSave();
     until(() => !w.aircraft.includes(c));
     assert.equal(nearOffice(p), to);
     assert.equal(p.cash, 0);
     assert(c.landed && !c.v);
     assert.deepEqual(availableAircraft(w, from.id, 'plane'), parked(from, 'plane'));
   }
-console.log('PASS all 20 passenger routes, automatic disembarkation, empty return flights and parking');
+console.log('PASS all 30 passenger routes including Bruma, automatic disembarkation, empty return flights and parking');

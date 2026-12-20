@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {
   world,
+  catalog,
   join,
   restoreCrowd,
   step,
@@ -12,6 +13,7 @@ import {
   availableSeat,
 } from '../../../page/game/hydratation-city/core.js';
 import { dealer, showroom, PI } from '../../../page/game/hydratation-city/world.js';
+import { modelYColors, vezelColors } from '../../../page/game/hydratation-city/drivetrain.js';
 import { responseTicks } from '../../../page/game/hydratation-city/police.js';
 const exhibits = (w) => w.cars.filter((c) => c.exhibit);
 const w = world(),
@@ -69,6 +71,71 @@ restoreCrowd(old);
 restoreCrowd(old);
 assert.equal(exhibits(old).length, showroom.length);
 
+// Stock migration must neither return a taken car nor duplicate the new EV.
+const prior = world();
+prior.dealerStock = true;
+delete prior.electricParking.modely;
+delete prior.vezelParking;
+prior.cars = prior.cars.filter((c) => !['modely', 'vezel'].includes(c.type) && !(c.exhibit && c.type === 'sport'));
+for (const car of exhibits(prior)) {
+  if (car.type === 'tesla') car.x = dealer.x + 8.4;
+  if (car.type === 'model3') car.x = dealer.x + 16.8;
+  if (car.type === 'cybertruck') car.x = dealer.x + 25.2;
+}
+restoreCrowd(prior);
+restoreCrowd(prior);
+assert.equal(prior.cars.filter((c) => c.type === 'modely' && !c.exhibit).length, 1);
+assert.equal(exhibits(prior).length, showroom.length - 1);
+for (const slot of showroom) {
+  const car = exhibits(prior).find((c) => c.type === slot.type);
+  if (slot.type === 'sport') assert(!car);
+  else assert.equal(car.x, slot.x);
+}
+
+const eight = world();
+eight.dealerStock = 8;
+delete eight.vezelParking;
+eight.cars = eight.cars.filter((c) => c.type !== 'vezel' && !(c.exhibit && c.type === 'taxi'));
+for (const car of exhibits(eight)) {
+  if (car.type === 'suv') car.x = dealer.x - 8.4;
+  if (car.type === 'car') car.x = dealer.x - 25.2;
+}
+restoreCrowd(eight);
+restoreCrowd(eight);
+assert.equal(eight.dealerStock, showroom.length);
+assert.equal(exhibits(eight).length, showroom.length - 1);
+assert(!exhibits(eight).some((c) => c.type === 'taxi'));
+assert.equal(exhibits(eight).filter((c) => c.type === 'vezel').length, 1);
+const parked = (w) => w.cars.filter((c) => c.id.startsWith('vezel-'));
+assert.deepEqual(parked(eight).map((c) => [c.paint, c.x, c.z]), [['black', -328, 19], ['red', -324, 19]]);
+eight.cars = eight.cars.filter((c) => c.id !== 'vezel-black');
+restoreCrowd(eight);
+assert.deepEqual(parked(eight).map((c) => c.paint), ['red']);
+
+for (const [type, paints] of [['modely', modelYColors], ['vezel', vezelColors]]) {
+  for (const paint of Object.keys(paints)) {
+    const w = world(),
+      p = join(w, 'local', 'Sol');
+    Object.assign(p, pose(dealer.x, dealer.z), { cash: catalog[type] });
+    for (const bad of [
+      'model3-blue', 'modely-orange', 'modely-blue-extra', 'modely-constructor',
+      'vezel-white', 'vezel-blue', 'vezel-constructor',
+    ]) {
+      assert.equal(command(w, p, 'buy-' + bad), 'busy');
+      assert.equal(p.cash, catalog[type]);
+    }
+    assert.equal(command(w, p, 'buy-' + type + '-' + paint), 'purchased');
+    assert.equal(p.cash, 0);
+    const saved = structuredClone(w);
+    restoreCrowd(saved);
+    const car = saved.cars.find((c) => c.id === p.purchase);
+    assert.equal(car.type, type);
+    assert.equal(car.paint, paint);
+    assert.equal(car.owner, p.id);
+  }
+}
+console.log('PASS Vezel and Model Y stand migration, paint selection, pricing and ownership after reload');
+
 // Pull off each stand, turn into the aisle, then drive through the glass storefront's central opening.
 for (const slot of showroom) {
   const w = world(),
@@ -94,5 +161,5 @@ for (const slot of showroom) {
   assert(c.z < 15 && c.v > 0 && !c.damage, c.type + ' exit');
 }
 console.log(
-  'PASS shop hours, stock locking, two players, pursuit, save/load, morning restock and all seven exit drives',
+  'PASS shop hours, stock locking, two players, pursuit, save/load, morning restock and all showroom exit drives',
 );

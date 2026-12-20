@@ -84,6 +84,8 @@ export function breakage() {
 // and repeated network snapshots never compound an existing dent.
 export function bodyDamage(root) {
   const panels = [...root.children.filter((m) => m.isMesh), ...root.userData.brake.children];
+  const hinge = root.userData.lampHinge;
+  if (hinge) panels.push(...hinge.children);
   let previous = '',
     base;
   return (dents) => {
@@ -94,14 +96,18 @@ export function bodyDamage(root) {
       position: g.attributes.position.array.slice(),
       normal: g.attributes.normal.array.slice(),
     }));
-    panels.forEach(({ geometry: g }, i) => {
+    panels.forEach(({ geometry: g, parent }, i) => {
+      // Moving lamp covers are built relative to their hinge. Apply the
+      // same dent as the bonnet in the closed pose, then return to local space.
+      const ox = hinge && parent === hinge ? hinge.position.x : 0;
+      const oy = hinge && parent === hinge ? hinge.position.y : 0;
       const { position, normal } = g.attributes;
       position.array.set(base[i].position);
       normal.array.set(base[i].normal);
       if (dents) {
         for (let j = 0; j < position.count; j++) {
-          const x = position.getX(j),
-            y = position.getY(j),
+          const x = position.getX(j) + ox,
+            y = position.getY(j) + oy,
             z = position.getZ(j);
           const hit = x > 0 ? dents.front : dents.rear;
           if (!hit || Math.abs(x) < 1.15) continue;
@@ -112,8 +118,8 @@ export function bodyDamage(root) {
           const buckle = fold * fold * clamp((y - 0.42) * 2.7, 0, 1);
           position.setXYZ(
             j,
-            x - Math.sign(x) * crush * (0.46 * along * along + 0.04 * fold),
-            y + crush * (0.25 * buckle - 0.105 * along + 0.037 * Math.sin(19 * x + z * 5) * along),
+            x - ox - Math.sign(x) * crush * (0.46 * along * along + 0.04 * fold),
+            y - oy + crush * (0.25 * buckle - 0.105 * along + 0.037 * Math.sin(19 * x + z * 5) * along),
             z + crush * (0.09 * lateral * along + 0.046 * z * fold),
           );
         }

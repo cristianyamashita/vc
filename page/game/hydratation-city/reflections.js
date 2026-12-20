@@ -18,6 +18,7 @@ export function cityReflections(scene, gpu) {
       tint: '.47+.41*fresnel',
       metal: '.32+.43*fresnel',
       paint: '.085+.50*fresnel',
+      lacquer: '.025+.33*fresnel',
     }[finish];
     material.onBeforeCompile = function (shader, renderer) {
       compile.call(this, shader, renderer);
