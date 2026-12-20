@@ -1009,7 +1009,8 @@ export function createView(canvasEl, settings) {
       cam.motion && c && !p.drone
         ? cam.motion.pose(c, c.driver === p.id, cam.previous)
         : renderPose(followed, cam.previous, cam.fraction);
-    let dir = q.a + cam.yaw - (cam.first ? 0 : (q.slip || 0) * 0.65);
+    // Follow the travel direction as the rear swings out.
+    let dir = q.a + cam.yaw - (cam.first ? 0 : q.slip || 0);
     const m = sky.uniforms;
     const day = lightCycle(scene, sky, sun, ambient, q, w, t, settings, res);
     white.color.set(0xffebc1).multiplyScalar(1.03 + 8 * (1 - day));

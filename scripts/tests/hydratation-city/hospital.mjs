@@ -106,7 +106,9 @@ for (const degrees of [29, 31]) {
   }
   taxi.type = 'sport';
   Object.assign(taxi, pose(-3200, 0), { fast: true, v: 61 });
-  step(saved);
+  // The parked car can be pushed forward by the first crash.
+  for (let i = 0; i < 3 && !taxi.wreck; i++) step(saved);
+  assert(taxi.wreck);
   assert.equal(driver.cash, -750);
 }
 console.log(

@@ -28,7 +28,7 @@ A new solo player starts on foot outside lot 0 in Nova, near I-2, with a garage,
 | Context | Controls |
 | --- | --- |
 | General | WASD or arrows to move, Shift to run, drag to look, F for the displayed action, M for the map, ? for help, V for sound. Enter opens room chat. |
-| Vehicle | W accelerates, S or ↓ brakes and then reverses when held, X also reverses, A/D steer. Turn and press Space at 36 km/h or above for a handbrake drift. Q/E also drift. 1 and 2 select low and high gear. |
+| Vehicle | W accelerates, S or ↓ brakes and then reverses when held, X also reverses, A/D steer. Turn and press Space at 30 km/h or above for a handbrake drift. Q/E also drift. 1 and 2 select low and high gear. |
 | Camera | C switches views. In the cabin, dragging turns the driver's or passenger's head independently of the dashboard. R or double-click recenters. |
 | Passenger | G boards an available front seat. F requests or cancels a stop while moving, then exits when stopped on a suitable road. |
 | Electric autopilot | P starts or cancels. Choose a destination on the map. Manual driving input takes over. The optional Hacked Bad Boy mode uses high gear, overtakes and may drift, cross the center line or use a clear sidewalk. |

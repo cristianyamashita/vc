@@ -48,29 +48,170 @@ for (const sign of [1, -1]) {
 }
 console.log('PASS curb ascent, descent, independent axle contact, suspension settling, bay and ramp entries');
 for (const sign of [-1, 1]) {
-  const c = start(-3200, 0, 0, 20);
-  run(15, { go: 1, lift: sign });
-  assert(c.slip * sign > 0.45 && c.a * sign > 0.35 && c.z * sign < 0);
-  run(16, { turn: -sign });
-  assert.equal(c.slip, 0);
   const normal = start(-3200, 0, 0, 20);
   run(20, { brake: true, turn: sign });
   assert(normal.v > 0 && normal.v < 10 && !normal.brakeSlide && !normal.slip);
   run(70, { brake: true, turn: sign });
   assert.equal(normal.v, 0);
   assert(Math.abs(normal.a) < 1.4);
-  const u = start(-3200, 0, 0, 20);
-  run(33, { turn: sign, brake: true, lift: sign });
-  run(10);
-  assert(Math.abs(Math.PI - u.a * sign) < 0.32);
-  assert(u.v > 0 && !u.damage);
+  const shortcut = start(-3200, 0, 0, 20);
+  run(30, { lift: sign, go: 1 });
+  assert(shortcut.slip * sign > 0.32 && shortcut.slip * sign < 0.37);
+  assert(shortcut.v > 15 && shortcut.v < 17);
+  assert(Math.abs((shortcut.a - shortcut.slip) * sign - 1.2) < 0.1);
+  const c = start(-3200, 0, 0, 20);
+  const drift = { lift: sign, brake: true, go: 1, turn: sign, steering: 1 };
+  run(6, drift);
+  assert(c.v < 19 && c.v > 17 && Math.abs(c.slip) < 0.14);
+  assert((c.a - c.slip) * sign < 0.2);
+  run(24, drift);
+  const settled = c.slip;
+  const sustainedSpeed = c.v;
+  assert(sustainedSpeed > 15 && sustainedSpeed < 17);
+  run(30, drift);
+  assert(c.brakeSlide && c.slip * sign > 0.32 && c.slip * sign < 0.37);
+  assert(Math.abs(c.slip - settled) < 0.01);
+  assert(Math.abs(c.v - sustainedSpeed) < 1);
+  assert(Math.abs((c.a - c.slip) * sign - 2.5) < 0.2);
+  run(8, { ...drift, turn: -sign });
+  assert.equal(c.slip, 0);
+  run(1);
+  assert(!c.brakeSlide && !c.slideSide && !c.slideTime);
+  const coast = start(-3200, 0, 0, 20);
+  run(30, { lift: sign, brake: true, turn: sign });
+  assert(coast.v > 12 && coast.v < sustainedSpeed - 2 && Math.abs(coast.a - coast.slip) < 1.3);
+  run(15);
+  assert.equal(coast.slip, 0);
 }
+// Enter at 72 km/h. The handbrake slows the car through the same arc,
+// so hold for about 1.27 s before releasing into the perpendicular street.
+for (const sign of [-1, 1]) {
+  for (const keys of [{ brake: 1, turn: sign, lift: sign }, { lift: sign }]) {
+    const car = start(-415, 3 * sign, 0, 20);
+    run(38, { ...keys, go: 1, steering: 1 });
+    run(16, { go: 1, steering: 1 });
+    assert(Math.abs(car.x + 400) < 5 && car.z * sign > 22);
+    assert(Math.abs(car.a * sign - Math.PI / 2) < 0.08);
+    assert(!car.damage && !car.slip && car.v > 18);
+  }
+}
+console.log('PASS 90-degree street exits with handbrake and shortcuts');
 const slow = start(-3200, 0, 0, 3);
-run(5, { lift: 1 });
+run(5, { turn: 1, lift: 1, brake: true });
 assert.equal(slow.slip, 0);
-console.log(
-  'PASS controlled drift, countersteering, service brake grip and left and right handbrake turns, low-speed grip',
-);
+assert(slow.v < 1);
+console.log('PASS sustained Space drift, countersteering, release and low-speed braking');
+
+// Flat, unobstructed road. Exercise the same 30 Hz inputs as the keyboard
+// and touch controls, including restored vehicles without slideSide.
+for (const type of [
+  'car', 'taxi', 'suv', 'sport', 'model3', 'tesla', 'cybertruck',
+  'lamborghini', 'ferrari', 'hilux', 'fordGT', 'mustang',
+]) {
+  function launch(speed) {
+    const car = start(-3200, 0, 0, speed / 3.6);
+    car.type = type;
+    car.sedan = type === 'car';
+    return car;
+  }
+  for (const sign of [-1, 1]) {
+    // From a straight start, neither input may displace the car outside
+    // the requested turn, including before the slip angle settles.
+    for (const speed of [50, 80, 120, 180, 240]) {
+      for (const rain of [0, 1]) {
+        w.rain = rain;
+        for (const keys of [{ brake: 1, turn: sign, lift: sign }, { lift: sign }]) {
+          const entry = launch(speed);
+          for (let frame = 0; frame < 30; frame++) {
+            const z = entry.z;
+            run(1, { ...keys, go: 1, steering: 1 });
+            assert((entry.z - z) * sign >= 0, type + ' drift pushed outwards at ' + speed);
+            assert(entry.slip * sign >= 0 && Math.abs(entry.slip) < 0.39);
+          }
+          assert(entry.z * sign > 1 && entry.brakeSlide);
+          assert(entry.v < speed / 3.6 * 0.94, type + ' handbrake failed to slow car');
+          run(20);
+          assert.equal(entry.slip, 0);
+        }
+      }
+    }
+    w.rain = 0;
+    const tap = launch(100);
+    run(3, { steering: 1, turn: sign });
+    run(6, { steering: 1 });
+    const degrees = (tap.a * sign * 180) / Math.PI;
+    assert(degrees > 1.4 && degrees < 2.6, type + ' highway correction');
+    assert.equal(tap.steer, 0);
+
+    const micro = launch(250);
+    run(1, { steering: 1, turn: sign });
+    run(6, { steering: 1 });
+    const correction = (micro.a * sign * 180) / Math.PI;
+    assert(correction > 0 && correction < 0.1 && !micro.steer, type + ' high-speed tap');
+
+    const lane = launch(180);
+    run(10, { steering: 1, turn: sign });
+    run(4, { steering: 1 });
+    run(10, { steering: 1, turn: -sign });
+    run(10, { steering: 1 });
+    assert(lane.z * sign > 3 && lane.z * sign < 5, type + ' lane change');
+    assert(Math.abs(lane.a) < 0.01 && Math.abs(lane.yawRate) < 0.001);
+    assert(!lane.damage && !lane.slip);
+
+    // Compare the actual digital control profiles at identical speed and throttle.
+    function keyboardArc(steering) {
+      const car = launch(180);
+      run(15, { steering, turn: sign, go: 1 });
+      return sign * car.a;
+    }
+    const soft = keyboardArc(0);
+    const quick = keyboardArc(1);
+    const sharp = keyboardArc(2);
+    assert(quick > 2 * soft && sharp > 1.15 * quick, type + ' keyboard response');
+    const digital = launch(180);
+    run(3, { steering: 1, turn: sign });
+    run(8, { steering: 1 });
+    assert(Math.abs(digital.z) < 0.8 && digital.steer === 0 && !digital.keyHold);
+    run(12, { steering: 1, turn: sign, go: -1 });
+    assert(!digital.brakeSlide && !digital.slip, type + ' foot brake');
+    run(3, { steering: 1, turn: -sign });
+    assert(digital.yawRate * sign < 0 && Math.abs(digital.keyHold) <= 0.11);
+    run(8, { steering: 1, turn: -sign, lift: -sign, brake: 1 });
+    assert(digital.brakeSlide, type + ' handbrake');
+
+    const corner = launch(80);
+    run(12, { turn: 0.45 * sign, go: -1 });
+    assert.equal(corner.slip, 0);
+    assert(corner.a * sign > 0.04 && corner.a * sign < 0.13, type + ' trail braking');
+
+    const swap = launch(80);
+    run(12, { lift: sign, turn: sign, brake: true, go: 1 });
+    assert(swap.slip * sign > 0.22 && swap.slip * sign < 0.27);
+    run(8, { lift: -sign, turn: -sign, brake: true, go: 1 });
+    assert.equal(swap.slip, 0);
+    run(1);
+    assert.equal(swap.slideSide, 0);
+
+    function recover(turn) {
+      const car = launch(72);
+      run(13, { lift: sign, go: 1, turn: sign, brake: true });
+      run(5, { turn });
+      return Math.abs(car.slip);
+    }
+    assert(recover(-sign) < recover(0), type + ' countersteer');
+  }
+  function stopDistance(rain) {
+    w.rain = rain;
+    const car = launch(100);
+    run(100, { brake: true });
+    assert.equal(car.v, 0);
+    return car.x + 3200;
+  }
+  const dry = stopDistance(0);
+  assert(stopDistance(1) > dry * 1.25, type + ' wet braking');
+  w.rain = 0;
+}
+console.log('PASS all twelve cars: steering taps, braking, slide intent, countersteer and rain');
 
 assert.equal(steeringSpeed(start(-3200, 0, 0, 120 / 3.6)), 0);
 assert.equal(steeringSpeed(start(-3200, 0, 0, 180 / 3.6)), 0.5);

@@ -67,7 +67,11 @@ try {
   await scene();
   await page.keyboard.down('a');
   await page.keyboard.down('Space');
-  await page.waitForFunction(() => window.game().car.slip < -0.4 && window.game().car.brakeSlide);
+  await page.waitForFunction(() => window.game().car.slip < -0.3 && window.game().car.brakeSlide);
+  assert(await page.evaluate(() => {
+    const { car } = window.game();
+    return car.slip >= -0.36 && car.v < 19 && car.z < 0;
+  }));
   await page.keyboard.up('Space');
   await page.keyboard.up('a');
   await scene(true);

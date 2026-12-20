@@ -82,6 +82,7 @@ const pref = 'vc.hydratationCity.prefs.v1',
     animation: true,
     shadows: true,
     reflections: true,
+    steering: 1,
     fps: true,
     sound: true,
     ...JSON.parse(localStorage.getItem(pref) || '{}'),
@@ -280,6 +281,16 @@ function change(k) {
 }
 $('config').onclick = () => {
   dialog('config');
+  const steeringRow = element('label', t('keyboardSteering'));
+  const steering = element('select', '', steeringRow);
+  steering.id = 'keyboard-steering';
+  for (const [value, key] of ['steerSoft', 'steerQuick', 'steerSharp'].entries())
+    element('option', t(key), steering).value = value;
+  steering.value = settings.steering;
+  steering.onchange = () => {
+    settings.steering = Number(steering.value);
+    localStorage.setItem(pref, JSON.stringify(settings));
+  };
   let row = element('label', t('quality')),
     select = element('select', '', row);
   select.id = 'quality';
@@ -1326,7 +1337,7 @@ function input() {
   const handbrake = held('Space');
   let lift = held('KeyE') - held('KeyQ');
   if (motor && reverse) lift = 0;
-  if (motor && handbrake) lift = Math.sign(turn || car.slip || car.steer || 0);
+  if (motor && handbrake && !reverse) lift = Math.sign(car.slideSide || turn || car.slip || car.steer || 0);
   let a = {
     yaw,
     go: forward - reverse - sticks.z,
@@ -1336,6 +1347,7 @@ function input() {
     brake: handbrake || (motor && forward ? reverse : 0),
     run: held('ShiftLeft') || held('ShiftRight') || sticks.z < -0.8,
   };
+  if (motor && isCar(car) && !sticks.x) a.steering = settings.steering;
   if (p.weapon && !car && !p.drone && !aboard(w, p)) {
     a.brake = handbrake || trigger ? -1 : 0;
     a.lift = cam.pitch / maxPitch;

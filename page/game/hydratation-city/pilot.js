@@ -452,7 +452,11 @@ export function createPilot(notify = () => {}) {
   return {
     start,
     cancel,
-    controls,
+    controls(w, c, input, dt) {
+      const command = controls(w, c, input, dt);
+      if (command !== input) command.pilot = 1;
+      return command;
+    },
     get active() {
       return !!path;
     },

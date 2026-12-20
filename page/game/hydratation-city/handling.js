@@ -77,7 +77,9 @@ export function suspension(c, dt) {
   if (Math.abs(c.spring) + Math.abs(c.heave) < 0.0001) c.spring = c.heave = 0;
 }
 
-export function resetHandling(c) {
+export function resetHandling(c, keepRecoil = false) {
+  if (!keepRecoil) delete c.recoil;
+  c.keyHold = c.slideTime = c.slideSide = c.yawRate = 0;
   c.slip = c.steer = c.lean = c.throttle = 0;
   if (c.type === 'moto') {
     c.wheelLift = c.hardBrakeTime = 0;
@@ -150,22 +152,33 @@ function bankedLimit(c, turn, base, gripLimit) {
   return Math.max(base + support, Math.min(Math.max(gripLimit, loaded), demand));
 }
 
-export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, dt, boost = false) {
+export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, dt, boost = false, input = {}) {
   const { corner, pull, wheelbase, brake = 16 } = drivingSpecs(c);
   const load = c.cargo ? 0.8 : 1;
   const old = c.v,
     v = Math.abs(old);
   const limit = ((c.fast ? gears.fast : gears.slow) * (boost ? 1.15 : 1)) / 3.6;
   // The service brake retains lateral grip even at full steering lock.
-  c.brakeSlide = !!(braking && drift && old >= (c.brakeSlide ? 5 : 10));
+  const manual = !input.pilot && !isHeavy(c);
+  const steering = input.steering;
+  const keyboard = manual && (steering === 1 || steering === 2) && !onTrack(c);
+  // Space supplies both brake and a side. S alone never initiates a slide.
+  const engaged = c.brakeSlide && c.slideSide;
+  const drifting = manual && go >= 0 && !!drift && old >= (engaged ? 5 : 30 / 3.6);
+  c.brakeSlide = manual ? drifting : !!(braking && drift && old >= (c.brakeSlide ? 5 : 10));
+  c.slideTime = drifting ? Math.min(1, (engaged ? c.slideTime || 0 : 0) + dt) : 0;
+  c.slideSide = drifting ? (braking && engaged ? engaged : Math.sign(drift)) : 0;
+  if (drifting && !turn && !braking) turn = c.slideSide;
+  if (drifting) braking = false;
+  if (manual) drift = c.slideSide;
   if (braking && !c.brakeSlide) drift = 0;
   c.throttle = braking || !go ? 0 : approach(c.throttle || 0, go, dt * 6);
   if (braking) c.v = approach(old, 0, dt * (c.brakeSlide ? 8 : brake) * grip * load);
   else {
     const ratio = c.fast && go > 0 ? 0.7 + 0.3 * clamp((v * 3.6) / gears.slow, 0, 1) : 1;
+    const power = drifting ? 0.19 : boost && go > 0 ? 1.5 : 1;
     c.v = go
-      ? old +
-        c.throttle * pull * (boost && go > 0 ? 1.5 : 1) * load * ratio * (1 - 0.55 * c.damage) * grip * dt
+      ? old + c.throttle * pull * power * load * ratio * (1 - 0.55 * c.damage) * grip * dt
       : approach(old, 0, dt * (1.5 + 0.0008 * v * v));
     if (v > 0.4 && c.v) c.v -= 9.81 * slope * dt;
     c.v = approach(c.v, 0, dt * count(c.wheelsUp || 0) * 0.25 * Math.min(5, 0.42 + 0.082 * v * v));
@@ -173,18 +186,85 @@ export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, 
   c.v = clamp(c.v, -9, Math.max(limit, old - 8 * grip * dt));
   if ((braking || !go) && Math.abs(c.v) < 0.14) c.v = 0;
 
+  // Keep taps precise. Holding a key asks for a progressively tighter arc.
+  // A direction change starts a fresh ramp, even without a neutral tick.
+  const sustained = keyboard && turn && !drift && old > 5;
+  const duration = (c.keyHold || 0) * turn > 0 ? Math.abs(c.keyHold) : 0;
+  c.keyHold = sustained ? Math.sign(turn) * Math.min(0.5, duration + dt) : 0;
+  const ramp = clamp((Math.abs(c.keyHold) - 0.07) / 0.28, 0, 1);
+  const effort = ramp * ramp * (3 - 2 * ramp);
+  // Scrub speed on hard turns so full throttle cannot keep building speed
+  // through a hairpin. Ease off the scrub as the car slows down.
+  if (effort && !braking) {
+    const scrub = effort * clamp((v - 10) / 20, 0, 1);
+    c.v = approach(c.v, 0, dt * scrub * (4 + Math.abs(c.throttle) * pull));
+  }
+
   const slide = clamp((old - 3.5) / 6, 0, 1);
-  const target = drift * slide * ((c.brakeSlide ? 0.93 : 0.51) + (1 - grip) * 0.39);
-  c.slip = approach(c.slip || 0, target, dt * (target ? 2.25 : 1.65 * grip + 1 - slide));
-  c.v = approach(c.v, 0, dt * Math.abs(c.slip) * (3 + 0.12 * v));
-  if (drift && slide) turn = clamp(turn * 0.72 + drift * 0.85, -1, 1);
+  const previousSlip = c.slip || 0;
+  const counter = (c.slip || 0) * turn < 0;
+  if (!manual) {
+    const target = drift * slide * ((c.brakeSlide ? 0.93 : 0.51) + (1 - grip) * 0.39);
+    c.slip = approach(c.slip || 0, target, dt * (target ? 2.25 : 1.65 * grip + 1 - slide));
+    c.v = approach(c.v, 0, dt * Math.abs(c.slip) * (3 + 0.12 * v));
+    if (drift && slide) turn = clamp(turn * 0.72 + drift * 0.85, -1, 1);
+  } else {
+    const angle = 0.19 + 0.16 * Math.abs(turn) + (1 - grip) * 0.09;
+    const target = turn * drift < 0 ? 0 : drift * slide * angle;
+    const rate = counter ? 1.65 : drifting ? 0.62 : 0.8 * grip;
+    c.slip = approach(previousSlip, target, dt * rate);
+    if (drifting) {
+      // The initial handbrake pull scrubs speed even under power. Ease
+      // the extra braking away as the slide settles and the tires roll.
+      const entry = Math.max(0, 1 - c.slideTime / 0.85);
+      const handbrakeDrag = Math.min(brake * 0.75, v * 0.42) * entry * grip;
+      const tireDrag = 0.3 + v * 0.12;
+      c.v = approach(c.v, 0, dt * (handbrakeDrag + tireDrag));
+      turn = clamp(turn * 0.82 + drift * 0.18, -1, 1);
+    }
+  }
   const base = corner * grip * (braking ? 0.78 : 1 - 0.08 * Math.abs(c.throttle));
   const speed = drift || c.slip ? 0 : steeringSpeed(c);
   const gripLimit = base * steeringGain(speed);
   const lateral = c.x < -4000 && turn ? bankedLimit(c, turn, base, gripLimit) : gripLimit;
   const lock = Math.min(0.7, Math.atan2(wheelbase * lateral, v * v));
-  c.steer = steerWheels(c.steer || 0, turn * lock, lock, speed, dt);
-  const omega = (c.v * Math.tan(c.steer)) / wheelbase;
+  // Use a speed-dependent turn rate for digital controls. With a pure
+  // lateral-force limit the turn radius grows as speed squared.
+  let available = lock;
+  if (drifting) {
+    // Aim for a street-corner radius at city speeds. Cap the turn rate
+    // on faster approaches so a sustained input stays controllable.
+    const radius = 13.5 * Math.sqrt(12.6 / corner) / Math.sqrt(grip);
+    const maxRate = 1.85 * Math.sqrt(grip) / Math.max(1, c.v / 32);
+    available = Math.atan2(wheelbase, Math.max(radius, c.v / maxRate));
+  } else if (effort) {
+    const rate = (steering === 2 ? 1.55 : 1.2) * Math.sqrt(corner / 12.6) * grip / Math.max(1, v / 45);
+    const tight = Math.atan2(wheelbase * rate, Math.max(1, Math.abs(c.v)));
+    available += effort * Math.max(0, Math.min(0.7, tight) - lock);
+  }
+  const desired = turn * available;
+  // Quick initial bite, then ease into the limit. A reversal unwinds the
+  // front wheels immediately, while body rotation settles over a few ticks.
+  const steer = c.steer || 0;
+  const highway = !keyboard && !drifting ? 0 : clamp((v - 12) / 25, 0, 1);
+  const reversing = steer * desired < 0;
+  let response = keyboard ? 17 : 13 - 3 * highway;
+  if (reversing) response = keyboard ? 32 : 19;
+  else if (drifting && !counter) response = 7 + 10 * c.slideTime;
+  const bounded = clamp(steer, -available, available);
+  // Preserve the small first step for a single high-speed key tap.
+  if (!drifting && (!keyboard || (speed && !steer))) c.steer = steerWheels(steer, desired, lock, speed, dt);
+  else if (desired) c.steer = desired + (bounded - desired) * Math.exp(-response * dt);
+  else {
+    const returnRate = keyboard ? Math.max(lock * 9, Math.abs(steer) * 18) : lock * 9;
+    c.steer = approach(keyboard ? steer : bounded, 0, dt * returnRate);
+  }
+  const requestedYaw = (c.v * Math.tan(c.steer)) / wheelbase;
+  const previousYaw = c.yawRate || 0;
+  const settling = highway * (keyboard ? 0.024 : requestedYaw * previousYaw < 0 ? 0.065 : 0.042);
+  const residual = settling > 0 ? Math.exp(-dt / settling) : 0;
+  const omega = requestedYaw + (previousYaw - requestedYaw) * residual;
+  c.yawRate = Math.abs(omega) < 0.0001 ? 0 : omega;
   c.lean = clamp((omega * c.v) / 15, -1, 1);
   c.pitch = (c.pitch || 0) * 0.75 + clamp(slope + (c.v - old) * 0.076, -0.27, 0.27) * 0.25;
 
@@ -203,8 +283,15 @@ export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, 
     c.a = tangent + (c.v < 0 ? Math.PI : 0);
     if (road.d < 0.45) delete c.recovery;
     else c.a += correction;
-    c.steer = c.slip = c.lean = 0;
+    c.steer = c.slip = c.lean = c.keyHold = c.slideSide = c.slideTime = c.yawRate = 0;
+    c.brakeSlide = false;
     return c.a;
+  }
+  if (manual) {
+    // Rotate the body relative to the path without kicking the car outwards.
+    const path = c.a - previousSlip;
+    c.a = path + dt * omega + c.slip;
+    return path + dt * omega * 0.5 + Math.atan(Math.tan(c.steer) * 0.5);
   }
   const yaw = dt * (omega + c.slip * slide * (c.brakeSlide ? 2.55 : 1.27));
   c.a += yaw;

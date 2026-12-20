@@ -256,7 +256,11 @@ Na **moto**, a marcha **1** limita a velocidade a 80 km/h e mantém as duas roda
 
 A roda traseira só levanta se você começar a frear a **120 km/h ou mais** e segurar **Espaço**, **S** ou **↓** por **mais de um segundo** sem interrupção. Ela volta ao chão ao soltar o freio ou quando a moto perde velocidade. O piloto acompanha a inclinação nas curvas. Para passar entre veículos, o jogo considera a orientação e as dimensões de cada um.
 
-Para fazer **drift com o freio de mão**, vire com **A/D** ou as setas e pressione **Espaço** a partir de 36 km/h. Solte para recuperar a aderência ou vire no sentido contrário para corrigir. **Q/E** e os botões **↶/↷** continuam disponíveis para drifts direcionais.
+Em **Configurações**, escolha a **Direção no teclado** entre **Suave**, **Ágil** (padrão) e **Muito ágil**. Nas ruas, dê toques curtos para corrigir a trajetória em alta velocidade. Nos dois modos ágeis, segure a tecla para fechar a curva aos poucos. A pista inclinada mantém a direção própria do autódromo.
+
+Nos carros, **S** ou **↓** freia sem iniciar o drift. Segure para engatar a ré. Para fazer **drift com o freio de mão**, vire com **A/D** ou as setas e pressione **Espaço** a partir de 30 km/h. O carro perde velocidade na entrada da curva, mesmo com o acelerador pressionado. Solte para recuperar a aderência ou vire no sentido contrário para corrigir. **Q/E** e os botões **↶/↷** continuam disponíveis para drifts direcionais.
+
+Em uma batida frontal, o carro recua um pouco se houver espaço atrás. Entre carros, a diferença de velocidade no ponto de contato e a massa de cada um influenciam o deslocamento após o impacto.
 
 O meio-fio tem 7 cm. Cada roda sobe separadamente e a suspensão absorve o desnível. Na Via Expressa, a grade desvia o carro para o centro da mesma pista. A força da batida depende da velocidade perpendicular à grade. O motorista pode retomar a direção assim que se afasta da lateral. O jogo também reposiciona os carros de partidas antigas que ficaram sobre a grade.
 
