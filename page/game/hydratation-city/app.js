@@ -36,7 +36,7 @@ import { mapPanel, chart, accessName } from './navigation.js';
 import { poseSample } from './motion.js';
 import { createRoomMotion } from './room-motion.js';
 import { preset, levels, switches } from './quality.js';
-import { VERSION, dist, height, clamp, dealerOpen, barAt, inYard, houseAt } from './world.js';
+import { VERSION, dist, height, snowCover, clamp, dealerOpen, barAt, inYard, houseAt } from './world.js';
 import {
   world,
   missionBlock,
@@ -52,6 +52,8 @@ import {
   atDealer,
   nearest,
   command,
+  teleportKey,
+  weatherModes,
   destination,
   driver,
   occupiedCar,
@@ -97,6 +99,7 @@ function translate() {
   document.documentElement.lang = lang === 'pt' ? 'pt-BR' : lang;
   $('lang-switcher').value = lang;
   $('latency').title = t('latency');
+  $('time').title = t('environment');
   for (let el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
   for (const id of [
     'flight',
@@ -267,6 +270,7 @@ function help() {
     'tips',
     'rampTip',
     'mapGuide',
+    'soloControlsGuide',
     'pilotHelp',
     'districtHelp',
     'soloGuide',
@@ -280,6 +284,9 @@ function change(k) {
 }
 $('config').onclick = () => {
   dialog('config');
+  const environment = button(t('environment'), environmentPanel, content, 'H');
+  environment.id = 'environment-settings';
+  environment.hidden = !w.soloControls;
   let row = element('label', t('quality')),
     select = element('select', '', row);
   select.id = 'quality';
@@ -302,6 +309,40 @@ $('config').onclick = () => {
     b.onchange = () => change(k);
   }
 };
+function clockText(hour) {
+  const minutes = Math.floor(hour * 60 + 1e-8) % 1440;
+  return [Math.floor(minutes / 60), minutes % 60].map((n) => String(n).padStart(2, '0')).join(':');
+}
+function environmentPanel() {
+  if (!w.soloControls) return;
+  dialog('environment');
+  const form = element('form');
+  form.id = 'environment';
+  const time = element('input', '', element('label', t('gameTime'), form));
+  const initial = clockText(w.hour);
+  Object.assign(time, { type: 'time', name: 'hour', required: true, value: initial });
+  const pauseRow = element('label', t('pauseClock'), form);
+  const pause = element('input', '', pauseRow);
+  Object.assign(pause, { type: 'checkbox', name: 'paused', checked: !!w.hourPaused });
+  shortcut(pause, 'P', pauseRow);
+  const row = element('label', t('weather'), form);
+  const weather = element('select', '', row);
+  weather.name = 'weather';
+  weather.setAttribute('aria-label', t('weather'));
+  shortcut(weather, 'W', row);
+  for (const mode of weatherModes) element('option', t('weather-' + mode), weather).value = mode;
+  weather.value = w.soloWeather ?? w.weather;
+  const apply = element('button', t('airUpdate'), form);
+  shortcut(apply, 'Enter');
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    if (!w.soloControls) return;
+    const minutes = time.value === initial && !pause.checked ? '-' : time.valueAsNumber / 60000;
+    close();
+    act(`sky:${minutes}:${Number(pause.checked)}:${weather.value}`);
+  };
+}
+$('time').onclick = environmentPanel;
 function act(k) {
   // Keep the choice local. Only the selected action with the exact vehicle
   // ID crosses the network, where proximity and seat availability are checked.
@@ -437,11 +478,19 @@ function rentalOptions(model) {
 }
 
 function after(key) {
+  if (key === 'environmentSet' || key === 'soloOnly') return notice(t(key));
+  if (key === 'teleported') {
+    pilot.cancel();
+    pin = null;
+    cam.previous = null;
+    cam.yaw = cam.pitch = 0;
+    return notice(t(key));
+  }
   if (key === 'missionStarted' || key === 'goodsLoaded' || key === 'mailLoaded' || key === 'mailDelivered') {
     pilot.cancel();
     pin = null;
   }
-  if (['airHold', 'airArmed', 'airManual'].includes(key)) {
+  if (['airHold', 'airArmed', 'airManual', 'airReturning'].includes(key)) {
     notice(t(key));
     return;
   }
@@ -731,7 +780,16 @@ function flightPanel(craft) {
   }
   const altitude = control('altitude', 'm');
   const speed = control('airspeed', 'km/h');
-  element('p', t(craft.airborne ? 'airSteer' : 'airStart'), form);
+  element('p', t(hold?.home ? 'airHomeControl' : craft.airborne ? 'airSteer' : 'airStart'), form);
+  if (craft.airborne) {
+    const home = element('button', t('airHome') + ' · ' + craft.field.toUpperCase(), form);
+    home.type = 'button';
+    home.disabled = !!hold?.home;
+    home.onclick = () => {
+      close();
+      act('ap-home');
+    };
+  }
   const row = element('div', '', form);
   row.className = 'line';
   if (hold) {
@@ -1069,6 +1127,7 @@ function updatePanels(
 const radar = $('radar').firstElementChild;
 function goal() {
   const craft = aboard(w, p) || pendingFlight(w, p);
+  if (craft?.autopilot?.home) return [standOf(craft), 'stand'];
   if (craft && p.job?.mission === 'airlift' && (!pin || craft.landed)) {
     const field = landingField(craft);
     if (field && field.id !== craft.field && dist(field.visitor, p.job.goal) > 10)
@@ -1140,6 +1199,10 @@ function map() {
     pilot: assisted ? pilot : null,
     quickButton,
     job: p.job?.parked ?? destination(p),
+    teleport(d) {
+      close();
+      act(teleportKey(d));
+    },
     select(d, auto) {
       pilot.cancel();
       pin = d;
@@ -1380,6 +1443,11 @@ function hud() {
     notice(reward ? t('missionDone') + ' · +' + missionPay(reward) : t('missionFailed'));
   }
   if (modal.open && refreshMap) refreshMap(w, p);
+  if (modal.open && $('environment-settings')) $('environment-settings').hidden = !w.soloControls;
+  if (modal.open && $('environment') && !w.soloControls) {
+    close();
+    notice(t('soloOnly'));
+  }
   if (!pilot.active && pin?.ramps?.some((r) => r.id === p.floor) && dist(p, pin) > 13) {
     notice(accessName(pin, t));
     pin = null;
@@ -1437,7 +1505,10 @@ function hud() {
   if (p.damage) status.push(t('health') + ' · ' + Math.ceil((1 - p.damage) * 100) + '%');
   if (craft) {
     const spec = aircraftTypes[craft.type];
-    if (craft.autopilot) {
+    if (craft.autopilot?.home) {
+      const stage = craft.landed ? 'airBraking' : craft.autopilot.final ? 'airLanding' : 'airReturning';
+      status.push('AP · ' + t(stage) + ' · ' + craft.field.toUpperCase());
+    } else if (craft.autopilot) {
       const { altitude, airspeed } = craft.autopilot;
       status.push((craft.airborne ? 'AP' : t('airArmed')) + ' · ' + altitude + ' m · ' + airspeed + ' km/h');
       if (altitude + height(craft.x, craft.z) > flightCeiling)
@@ -1656,9 +1727,11 @@ function hud() {
             Math.round(100 - c.damage * 100) +
             '%'
           : '';
-  $('time').textContent =
-    (w.rain > 0.3 ? '☂ ' : w.hour < 6 || w.hour > 18 ? '☾ ' : '☀ ') +
-    [Math.floor(w.hour), Math.floor(w.hour * 60) % 60].map((n) => String(n).padStart(2, '0')).join(':');
+  $('time').disabled = !w.soloControls;
+  const observer = p.drone || p;
+  const precipitation = snowCover(observer.x, observer.z) > 0.5 ? '❄ ' : '☂ ';
+  const sky = w.rain > 0.3 ? precipitation : w.hour < 6 || w.hour > 18 ? '☾ ' : '☀ ';
+  $('time').textContent = (w.hourPaused ? 'Ⅱ ' : sky) + clockText(w.hour);
   $('cash').textContent = '$ ' + p.cash;
   $('cash').classList.toggle('debt', p.cash < 0);
   $('fps').textContent = settings.fps ? Math.round(cam.fps) + ' FPS' : '';

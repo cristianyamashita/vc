@@ -11,6 +11,7 @@ import { doorX } from './house-plan.js';
 import { isTesla, premiumModels } from './drivetrain.js';
 import {
   channel,
+  snowLine,
   accesses,
   streets,
   paths,
@@ -36,6 +37,14 @@ export const ringColor = { I: '#008666', II: '#1265b5', link: '#7352ac' };
 const accessLabel = (a, t) => t(a.name);
 export const accessName = (a, t) => t('express') + ' ' + a.ring + ' · ' + accessLabel(a, t);
 const ink = { I: '#3ad7a3', II: '#61baff', R: '#abc2c1', link: '#cbadff' };
+const snowRegion = [
+  { x: -5000, z: -5000 },
+  ...Array.from({ length: 201 }, (_, i) => {
+    const x = i * 50 - 5000;
+    return { x, z: snowLine(x) };
+  }),
+  { x: 5000, z: -5000 },
+];
 const midpoints = paths
   .filter((p) => p.radial && !p.fork)
   .map((p) => ({
@@ -158,6 +167,12 @@ export function chart(
   };
   if (satellite) drawTerrain(ctx, center, scale, rotation, riverOutline);
   else {
+    if (center.z - Math.hypot(W, H) / (2 * scale) < -3000) {
+      ctx.beginPath();
+      for (const row of snowRegion) ctx.lineTo(X(row), Z(row));
+      ctx.fillStyle = '#365364';
+      ctx.fill();
+    }
     ctx.beginPath();
     for (const row of riverOutline) ctx.lineTo(X(row), Z(row));
     ctx.fillStyle = '#205572';
@@ -694,6 +709,7 @@ export function mapPanel({
   garage,
   pin,
   select,
+  teleport,
   pilot,
   quickButton,
   job,
@@ -709,6 +725,12 @@ export function mapPanel({
   side.className = 'map-options';
   let auto = !!pilot;
   let preview;
+  const jump = button(t('teleport'), () => teleport(preview ?? goal()[0]), side, 'Z');
+  jump.id = 'map-teleport';
+  function updateTeleport() {
+    jump.hidden = !w.soloControls;
+    jump.disabled = !(preview ?? goal()[0]);
+  }
   layer.setAttribute('aria-pressed', String(!!settings.satellite));
   layer.onclick = () => {
     saveSetting('satellite', !settings.satellite);
@@ -815,6 +837,7 @@ export function mapPanel({
     center = { x: axis('x'), z: axis('z') };
     if (pan) pan = center;
     const destination = preview ?? goal()[0];
+    updateTeleport();
     target.hidden = !destination;
     target.textContent = destination ? coordinates(destination) : '';
     target.title = t(preview ? 'previewRoute' : 'markedPoint');
@@ -990,6 +1013,7 @@ export function mapPanel({
   return (world, player) => {
     w = world;
     p = player;
+    updateTeleport();
     const value = coordinates(p);
     const aircraft = aircraftState();
     if (value !== last || aircraft !== lastAircraft) {

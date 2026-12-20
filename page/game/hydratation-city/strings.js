@@ -1,6 +1,20 @@
 const messages = `legend|Map key|Legenda do mapa|地図の凡例
 satellite|Satellite|Satélite|衛星写真
 mark|Mark|Marcar|決定
+teleport|TelePort|TelePort|テレポート
+teleported|Teleported|Teleporte concluído|テレポートしました
+environment|Time and weather|Hora e clima|時刻と天気
+gameTime|Time of day|Hora do jogo|ゲーム内時刻
+pauseClock|Pause clock|Pausar relógio|時計を止める
+weather|Weather|Clima|天気
+weather-auto|Automatic|Automático|自動
+weather-clear|Clear|Céu limpo|晴れ
+weather-cloud|Cloudy|Nublado|曇り
+weather-rain|Rain / snow|Chuva / neve|雨・雪
+weather-fog|Fog|Neblina|霧
+environmentSet|Time and weather updated|Hora e clima atualizados|時刻と天気を変更しました
+soloOnly|Only available when playing alone|Disponível só quando você joga sozinho|一人でプレイ中のみ利用できます
+soloControlsGuide|When playing alone, select a point on the map and use TelePort (Z) to travel with your vehicle to a nearby clear spot. Click the clock to set the time, pause it or change the weather. When someone joins, the clock runs and room weather resumes.|Quando estiver sozinho, escolha um ponto no mapa e use TelePort (Z) para ir com seu veículo até um local livre próximo. Clique no relógio para ajustar a hora, pausá-la ou mudar o clima. Quando alguém entrar, o relógio volta a andar e o clima segue a configuração da sala.|一人のときは地図で地点を選び、テレポート（Z）で乗り物ごと近くの空き場所に移動できます。時計を押すと時刻の変更や停止、天気の設定ができます。他の人が参加すると時計が動き、ルームの天気に戻ります。
 markedPoint|Destination|Destino|目的地
 previewRoute|Route preview|Prévia da rota|ルートのプレビュー
 mapGuide|Click the map to preview a dotted route. Mark confirms the destination. Closing discards the preview. Satellite changes both the map and GPS.|Clique no mapa para ver a rota pontilhada. Marcar confirma o destino. Fechar descarta a prévia. Satélite muda a visualização do mapa e do GPS.|地図を押すと点線でルートを表示します。「決定」で目的地を設定し、閉じると選択を取り消します。「衛星写真」で地図とGPSの表示が切り替わります。
@@ -223,13 +237,18 @@ airPilot|Autopilot|Piloto automático|自動操縦
 airArmed|AP ready|AP pronto|AP待機
 airCeiling|Altitude limit|Teto de voo|上限高度
 airHold|Autopilot on|Piloto automático ligado|自動操縦オン
+airHome|Return home|Retornar para casa|出発地に戻る
+airReturning|Returning home|Voltando para casa|帰投中
+airLanding|Automatic landing|Pouso automático|自動着陸中
+airBraking|Braking|Freando|制動中
+airHomeControl|Returning to the original airfield. Steer or press Space to take over. Apply switches to altitude and speed hold.|Voltando ao aeródromo de origem. Vire ou use Espaço para assumir o controle. Aplicar muda para o controle de altura e velocidade.|出発した飛行場に戻ります。旋回操作またはスペースで手動に戻ります。「適用」で高度・速度の維持に切り替わります。
 airManual|Manual flight|Voo manual|手動操縦
 airOff|AP off|Desligar AP|AP解除
 airUpdate|Apply|Aplicar|適用
 airEnable|Enable|Ativar|有効にする
 airStart|Take off with W + E. The autopilot takes over after liftoff. Steer with A/D.|Decole com W + E. O piloto automático assume após sair do chão. Vire com A/D.|WとEで離陸すると自動操縦が始まります。旋回はA/Dです。
 airSteer|Steer with A/D. Space, W/S or E/Q returns control to you.|Vire com A/D. Use Espaço, W/S ou E/Q para voltar ao voo manual.|A/Dで旋回。スペース、W/S、E/Qのいずれかで手動に戻ります。
-airPilotHelp|Plane and trike · Press P to set height above ground and speed. Take off with W + E and steer with A/D. Press P to adjust or Space to disengage before landing. The autopilot follows terrain within climb limits and a 550 m altitude ceiling. Watch for obstacles and steep terrain.|Avião e trike · Use P para definir altura sobre o solo e velocidade. Decole com W + E e vire com A/D. Use P para ajustar ou Espaço para desligar antes de pousar. O piloto automático acompanha o relevo dentro dos limites de subida e do teto de 550 m de altitude. Fique atento a obstáculos e encostas íngremes.|飛行機とトライクではPで対地高度と速度を設定します。WとEで離陸し、A/Dで旋回します。Pで再設定し、着陸前にスペースで解除します。上昇性能と高度550 mの上限の範囲で地形に追従します。障害物や急斜面に注意してください。
+airPilotHelp|Plane and trike · Press P to set height above ground and speed. Take off with W + E and steer with A/D. In flight, press P and select Return home to fly back, land and brake at the original airfield. Steer or press Space to cancel the return. The autopilot follows terrain within climb limits and a 550 m altitude ceiling. Watch for obstacles and steep terrain.|Avião e trike · Use P para definir altura sobre o solo e velocidade. Decole com W + E e vire com A/D. Em voo, use P e escolha Retornar para casa para voltar, pousar e frear no aeródromo de origem. Vire ou use Espaço para cancelar o retorno. O piloto automático acompanha o relevo dentro dos limites de subida e do teto de 550 m de altitude. Fique atento a obstáculos e encostas íngremes.|飛行機とトライクではPで対地高度と速度を設定します。WとEで離陸し、A/Dで旋回します。飛行中にPで「出発地に戻る」を選ぶと、元の飛行場まで飛行し、自動で着陸・停止します。旋回操作またはスペースで帰投を解除できます。上昇性能と高度550 mの上限の範囲で地形に追従します。障害物や急斜面に注意してください。
 airControls|Aircraft controls|Controles da aeronave|航空機の操作
 flightBlocked|Move to an open area to launch.|Vá para um local aberto para decolar.|開けた場所で離陸してください。
 flight|Flight controls|Controles do drone|ドローンの操作

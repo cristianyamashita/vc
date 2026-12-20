@@ -11,6 +11,11 @@ try {
   p.on('dialog', (d) => d.accept());
   await p.goto(base + '/game/hydratation-city/');
   await p.waitForSelector('#time:not(:empty)');
+  await p.click('#time');
+  await p.fill('#environment [name=hour]', '21:15');
+  await p.check('#environment [name=paused]');
+  await p.selectOption('#environment [name=weather]', 'rain');
+  await p.click('#environment button');
   await p.evaluate(async () => {
     await (await import('./identity.js')).exportKey('sample');
   });
@@ -42,7 +47,9 @@ try {
   );
   // Exercise nested in-flight targets in both restore modes.
   aircraft[0].autopilot = { altitude: 120, airspeed: 150 };
+  aircraft[1].autopilot = { home: true, final: true };
   const world = orig.stores.saves[0].value.world;
+  assert.deepEqual([world.hour, world.hourPaused, world.soloWeather], [21.25, true, 'rain']);
   const player = world.players.local,
     desk = branches.at(-1).desk;
   Object.assign(player, pose(desk.x, desk.z), { cash: 920 });
@@ -88,6 +95,7 @@ try {
       const { houseDoors, skating, boards, players, transit, cars } = solo.value.world;
       return {
         houseDoors,
+        environment: [solo.value.world.hour, solo.value.world.hourPaused, solo.value.world.soloWeather],
         aircraft: solo.value.world.aircraft,
         tuned: cars.find((c) => c.type === 'mustang'),
         rental: cars.find((c) => c.rental),
@@ -104,6 +112,7 @@ try {
     });
     assert.deepEqual(restored, {
       houseDoors: doors,
+      environment: [21.25, true, 'rain'],
       aircraft,
       rental,
       tuned,

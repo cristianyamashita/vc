@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { channel, bank, waterLevel, random, PI, TAU } from './world.js';
+import { channel, bank, waterLevel, waterfalls, random, PI, TAU, snowCover } from './world.js';
 
 // A crown is a set of overlapping branch sprays. A cutout also casts
 // dappled shadows through the gaps, including in the reflected view.
@@ -8,6 +8,13 @@ export function nursery(add, canvas) {
     plane = new T.PlaneGeometry(),
     branch = new T.CylinderGeometry(0.32, 0.54, 1, 8);
   const up = new T.Vector3(0, 1, 0);
+  const bough = new T.ConeGeometry(1, 1, 14, 1, true);
+  const vertices = bough.attributes.position;
+  for (let i = 0; i < vertices.count; i++) {
+    if (vertices.getY(i) > 0 || i % 2) continue;
+    vertices.setXYZ(i, vertices.getX(i) * 0.76, -0.36, vertices.getZ(i) * 0.76);
+  }
+  bough.computeVertexNormals();
   const foliage = [
     ['#21381a', '#426323', '#548229', '#739931', '#a8bb4d'],
     ['#152b22', '#254b2b', '#376930', '#6b9030', '#a6b64c'],
@@ -52,6 +59,17 @@ export function nursery(add, canvas) {
     }
   }
   function tree(x, z, y, k = 1, flower = false, distant = false, rng = nurseryRandom) {
+    if (distant && snowCover(x, z) > 0.45) {
+      add(0x493b32, x, y + 1.6 * k, z, 0.44 * k, 5 * k, 0.44 * k, branch);
+      for (let i = 0; i < 3; i++) {
+        const h = y + (3.4 + i * 1.65) * k,
+          r = (2.3 - 0.48 * i) * k;
+        const angle = x + z + i * 1.7;
+        add(0x173f3c, x, h, z, r, 3.8 * k, r, bough, angle);
+        add(0xd7e6f2, x, h + 0.45 * k, z, r * 0.96, 3.4 * k, r * 0.96, bough, angle);
+      }
+      return;
+    }
     let type = flower ? 2 : rng() > 0.52 ? 0 : 1;
     add(0x48342a, x, y + 2 * k - 0.13, z, 0.41 * k, 4.5 * k, 0.41 * k, branch);
     if (distant) {
@@ -83,9 +101,124 @@ export function nursery(add, canvas) {
   return { tree, spray };
 }
 
+// Keep a continuous strip from bank to bank. Only the short arcs over
+// the lips need extra rows. UVs measure metres from the lip and the run
+// to impact, with a repeated row to end the foam without a texture seam.
+function riverGeometry() {
+  const rows = [];
+  for (const { z } of channel) {
+    const fall = waterfalls.find((f) => z >= f.z - 12.5 && z <= f.z + 50);
+    rows.push({ z, fall });
+    if (z === fall?.z) {
+      for (let i = 1; i <= 16; i++) rows.push({ z: z + (fall.run * i) / 16, fall });
+    }
+    if (fall && z === fall.z + 50) rows.push({ z });
+  }
+  const geometry = new T.PlaneGeometry(1, 1, 1, rows.length - 1);
+  const { position, uv } = geometry.attributes;
+  rows.forEach(({ z, fall }, i) => {
+    const y = waterLevel(0, z);
+    for (const side of [-1, 1]) {
+      const j = 2 * i + (side > 0 ? 1 : 0);
+      position.setXYZ(j, bank(z, side) + side * 0.4, y, z);
+      uv.setXY(j, fall ? z - fall.z : -12.5, fall?.run ?? 0);
+    }
+  });
+  return geometry;
+}
+
+// Batch all the ledges and loose stones of each cascade into one draw.
+function waterfallRocks(scene) {
+  const stone = new T.DodecahedronGeometry(1);
+  const material = new T.MeshStandardMaterial({ flatShading: true, roughness: 0.9 });
+  const pose = new T.Object3D();
+  for (const fall of waterfalls) {
+    const rng = random(57821 - fall.z);
+    const rocks = new T.InstancedMesh(stone, material, fall.rocks.length);
+    fall.rocks.forEach(({ x, y, z, radius, rise }, i) => {
+      pose.position.set(x, y, z);
+      pose.scale.set(radius, rise, radius);
+      pose.rotation.y = rng() * PI;
+      pose.updateMatrix();
+      const color = new T.Color(rng() > 0.6 ? 0x625f52 : 0x4b5150).multiplyScalar(0.6 + rng() * 0.66);
+      rocks.setColorAt(i, color);
+      rocks.setMatrixAt(i, pose.matrix);
+    });
+    rocks.receiveShadow = true;
+    scene.add(rocks);
+  }
+}
+
+// Short-lived, camera-facing wisps rise from the impact line. Animate
+// them on the GPU, sharing the surface noise, daylight and fog.
+function waterfallMist(scene, uniforms) {
+  const quad = new T.PlaneGeometry();
+  const mist = new T.ShaderMaterial({
+    uniforms,
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `
+      uniform float clock,density;
+      varying vec2 coord;
+      varying float opacity,age;
+      void main(){
+        vec3 base=instanceMatrix[3].xyz;
+        age=fract(clock*.43+base.x*.73);
+        base.y+=age*instanceMatrix[1].y*.6;
+        base.z+=age*3.;
+        vec4 center=viewMatrix*vec4(base,1.);
+        center.xy+=position.xy*instanceMatrix[0].x*(.65+age);
+        gl_Position=projectionMatrix*center;
+        coord=uv-.5;
+        float d=length(cameraPosition-base);
+        opacity=sin(age*3.14159)*smoothstep(1.,8.,d)*exp(-density*density*d*d);
+      }`,
+    fragmentShader: `
+      uniform sampler2D noiseMap;
+      uniform float day,cloud;
+      varying vec2 coord;
+      varying float opacity,age;
+      void main(){
+        vec2 uv=coord-vec2(0.,age*.35);
+        float n=texture2D(noiseMap,uv*.035).r+.48*texture2D(noiseMap,uv*.12).g;
+        float alpha=opacity*(1.-smoothstep(.05,.5,length(coord)))*n;
+        gl_FragColor=vec4(vec3(.8,.94,1.)*(.065+day*(1.-.32*cloud)),alpha*.57);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const matrix = new T.Matrix4();
+  const rng = random(7213);
+  for (const fall of waterfalls) {
+    const z = fall.z + fall.run;
+    const left = bank(z, -1),
+      right = bank(z, 1);
+    const count = Math.round((right - left) / 1.6);
+    const spray = new T.InstancedMesh(quad, mist, count);
+    for (let i = 0; i < count; i++) {
+      const size = fall.run * (0.75 + rng() * 1.25);
+      matrix.makeScale(size, size, 1);
+      matrix.setPosition(left + (right - left) * rng(), fall.bottom, z + rng() * 5);
+      spray.setMatrixAt(i, matrix);
+    }
+    scene.add(spray);
+  }
+}
+
+function waterNoise() {
+  const rng = random(3781);
+  const data = Uint8Array.from({ length: 256 * 256 * 2 }, () => 256 * rng());
+  const map = new T.DataTexture(data, 256, 256, T.RGFormat);
+  map.wrapS = map.wrapT = T.RepeatWrapping;
+  map.minFilter = T.LinearMipmapLinearFilter;
+  map.magFilter = T.LinearFilter;
+  map.generateMipmaps = map.needsUpdate = true;
+  return map;
+}
+
 // Reflection coordinates come from the actual reflected camera, including
 // its handedness. The waterline lies below the decks and the quay paths.
 export function riverSurface(scene, gpu) {
+  waterfallRocks(scene);
   const target = new T.WebGLRenderTarget(640, 360, {
     type: gpu.extensions.has('EXT_color_buffer_float') ? T.HalfFloatType : T.UnsignedByteType,
     minFilter: T.LinearMipmapLinearFilter,
@@ -97,6 +230,7 @@ export function riverSurface(scene, gpu) {
     impact: { value: new T.Vector3(0, 0, -1) },
     projection: { value: new T.Matrix4() },
     reflection: { value: target.texture },
+    noiseMap: { value: waterNoise() },
     clock: { value: 0 },
     strength: { value: 0 },
     cloud: { value: 0 },
@@ -106,20 +240,44 @@ export function riverSurface(scene, gpu) {
     density: { value: 0 },
     sun: { value: new T.Vector3() },
   };
-  const geometry = new T.PlaneGeometry(1, 1, 1, channel.length - 1);
-  const vertices = geometry.attributes.position;
-  channel.forEach(({ z, left, right }, i) => {
-    vertices.setXYZ(2 * i, left - 0.4, waterLevel(left, z), z);
-    vertices.setXYZ(2 * i + 1, right + 0.4, waterLevel(right, z), z);
-  });
   const surface = new T.Mesh(
-    geometry,
+    riverGeometry(),
     new T.ShaderMaterial({
       uniforms,
-      vertexShader: `varying vec3 world;varying vec4 projected;uniform mat4 projection;
- void main(){vec4 p=modelMatrix*vec4(position,1.);world=p.xyz;projected=projection*p;gl_Position=projectionMatrix*viewMatrix*p;}`,
-      fragmentShader: `uniform vec3 impact;uniform sampler2D reflection;uniform float clock,strength,day,density,cloud,dusk;uniform vec3 haze,sun;
- varying vec3 world;varying vec4 projected;
+      vertexShader: `varying vec3 world;varying vec4 projected;varying vec2 fall;uniform mat4 projection;
+ void main(){vec4 p=modelMatrix*vec4(position,1.);world=p.xyz;fall=uv;projected=projection*p;gl_Position=projectionMatrix*viewMatrix*p;}`,
+      fragmentShader: `uniform vec3 impact;uniform sampler2D reflection,noiseMap;uniform float clock,strength,day,density,cloud,dusk;uniform vec3 haze,sun;
+ varying vec3 world;varying vec4 projected;varying vec2 fall;
+ vec2 noiseAt(vec2 p){return texture2D(noiseMap,p/256.).rg;}
+ vec3 cascade(vec3 water){
+   float along=fall.x, run=fall.y;
+   float u=clamp(along/run,0.,1.);
+   float x=world.x;
+   float t=clock;
+   vec3 white=vec3(.74,.94,1.)*(.065+day*(1.-.32*cloud));
+   if(along<=run){
+     // The same time interval covers more vertical distance near the foot.
+     float travel=along-3.*t;
+     float bend=noiseAt(vec2(x*.23,travel*.7)).x;
+     float spray=noiseAt(vec2(x*.87+bend,travel*1.7)).x;
+     float fine=noiseAt(vec2(x*4.1+spray,travel*4.7)).x;
+     float stream=noiseAt(vec2(.104*x,run)).x*.45+noiseAt(vec2(x*.95,run)).y*.55;
+     float froth=stream*.54+.25*spray+.21*fine+.13*u;
+     vec3 sheet=mix(vec3(.028,.225,.295)*(.08+day),white,smoothstep(.35,.86,froth));
+     sheet=mix(sheet,white,.87*smoothstep(.78,1.05,u+.12*(bend-.5)));
+     return mix(water,sheet,smoothstep(-7.,.55,along+1.6*(spray+bend-1.)));
+   }
+   // Aerated water spreads into irregular patches across the plunge pool.
+   float d=along-run;
+   vec2 p=vec2(x,d);
+   vec2 eddy=noiseAt(.16*p-vec2(.07,.35)*t);
+   vec2 bubbles=noiseAt(p*.78+eddy*2.-vec2(.27,1.3)*t);
+   float lace=noiseAt(3.7*p+2.*bubbles-vec2(0.,t*4.)).x;
+   float foam=.46*eddy.x+.29*bubbles.y+.25*lace;
+   float zone=1.-smoothstep(0.,run*(2.1+1.9*eddy.y),d);
+   vec3 pool=mix(water,vec3(.032,.34,.37)*(.07+day),zone*(.65+.35*eddy.y));
+   return mix(pool,white,zone*smoothstep(.62,.88,foam+zone*.56));
+ }
  vec2 waves(vec2 p){
  float t=clock;
  return vec2(sin(dot(p,vec2(.72,1.4))+t)+.5*cos(dot(p,vec2(3.7,-2.3))+t*1.3),
@@ -133,11 +291,17 @@ export function riverSurface(scene, gpu) {
  float fine=1.-smoothstep(.035,.28,max(footprint.x,footprint.y));
  vec2 swell=waves(p*.62+waves(p*.24)*.38);
  vec2 w=swell+.61*waves(p*2.8+waves(p*.6))+.32*fine*waves(p*10.+swell);
+ if(p.y < -1800.){
+   vec2 broad=noiseAt(p*vec2(.17,.34)+clock*vec2(.09,.12));
+   vec2 ripple=noiseAt(p*vec2(.68,1.8)+broad-clock*vec2(.12,.54));
+   vec2 chop=noiseAt(p*vec2(1.9,4.4)+ripple+clock*vec2(.23,.71));
+   w=mix(w,1.5*(broad-.5)+1.48*(ripple-.5)+1.2*(chop-.5),smoothstep(1800.,1950.,-p.y));
+ }
  w*=1.+.26*cloud;
  vec3 n=normalize(vec3(w.x*.042,1.,w.y*.049));
  vec2 uv=projected.xy/projected.w*.5+.5+w*vec2(.0025,.0088);
  vec3 sky=mix(vec3(.037,.065,.14),mix(vec3(.21,.42,.63),vec3(1.25,.49,.18),dusk),day);
- vec3 reflected=mix(sky,textureLod(reflection,clamp(uv,.002,.998),.35+1.15*(1.-fine)).rgb,strength);
+ vec3 reflected=mix(sky,textureLod(reflection,clamp(uv,.002,.998),.35+1.15*(1.-fine)).rgb,strength*smoothstep(-1950.,-1800.,p.y));
  float f=pow(1.-clamp(dot(view,n),0.,1.),4.);
  vec3 water=vec3(.008,.103,.105)*(.036+day)*(.83+.09*w.x);
  vec3 color=mix(water,reflected,.22+.64*f);
@@ -150,6 +314,7 @@ export function riverSurface(scene, gpu) {
  float glint=max(0.,dot(reflect(-view,n),sun));
  color+=mix(vec3(1.,.89,.69),vec3(1.,.45,.105),dusk)*day*(1.-cloud)*smoothstep(0.,.12,sun.y)
    *(.33*pow(glint,105.)+4.8*pow(glint,1180.));
+ if(fall.x > -12.5 && fall.y > 0.) color=cascade(color);
  float hazeAmount=1.-exp(-density*density*d*d);
  gl_FragColor=vec4(mix(color,haze,hazeAmount),1.);
  #include <colorspace_fragment>
@@ -157,6 +322,7 @@ export function riverSurface(scene, gpu) {
     }),
   );
   scene.add(surface);
+  waterfallMist(scene, uniforms);
   let previous = -Infinity;
   // One pooled spray for the nearest impact, with ballistic droplets.
   const rng = random(614);

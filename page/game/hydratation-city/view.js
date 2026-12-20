@@ -69,6 +69,7 @@ import {
   random,
   clamp,
   smooth,
+  snowCover,
   mix,
   dist,
   PI,
@@ -467,6 +468,7 @@ export function createView(canvasEl, settings) {
   earth.rotateX(-PI / 2);
   let pos = earth.attributes.position,
     colors = [];
+  const snow = new Float32Array(pos.count);
   for (let i = 0; i < pos.count; i++) {
     let x = terrainCoord(i % (terrainSegments + 1));
     const z = terrainCoord(Math.floor(i / (terrainSegments + 1)));
@@ -481,13 +483,20 @@ export function createView(canvasEl, settings) {
     }
     pos.setX(i, x);
     pos.setZ(i, z);
-    pos.setY(i, cut ? waterLevel(x, z) - 4 : (onOvalGround(x, z) ? 0 : height(x, z)) - groundOffset(x, z));
+    snow[i] = snowCover(x, z);
+    // Lower the bed one mountain row before each lip, so no terrain
+    // triangle can cut through the foot of a waterfall.
+    pos.setY(
+      i,
+      cut ? waterLevel(x, z + 25) - 4 : (onOvalGround(x, z) ? 0 : height(x, z)) - groundOffset(x, z),
+    );
     let c = new T.Color(z < -2000 ? 0x69715c : x > 2000 ? 0xc79e68 : 0x648652).multiplyScalar(
       0.87 + 0.16 * rng(),
     );
     colors.push(c.r, c.g, c.b);
   }
   earth.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+  earth.setAttribute('snow', new T.BufferAttribute(snow, 1));
   earth.computeVertexNormals();
   const terrain = mesh(scene, earth, ground.material, 0, 0, 0);
   terrain.castShadow = false;
@@ -923,7 +932,7 @@ export function createView(canvasEl, settings) {
             if (Math.abs(x) > 1700 || Math.abs(z) > 1700) {
               let size = 1 + r() * 3;
               add(
-                x > 1700 ? 0xaa8057 : 0x596942,
+                snowCover(x, z) > 0.45 ? 0xb6ccdf : x > 1700 ? 0xaa8057 : 0x596942,
                 x,
                 height(x, z),
                 z,

@@ -10,6 +10,7 @@ import {
   atVisitorBay,
   availableFlight,
   flyAircraft,
+  teleportAircraft,
   nearOffice,
   parked,
   pendingFlight,
@@ -625,6 +626,7 @@ function restoreAircraft(w) {
     }
 }
 export function restoreCrowd(w) {
+  updateSoloControls(w);
   restoreAircraft(w);
   // A room restart returns rented aircraft and drops guest identities.
   for (const p of Object.values(w.players)) if (!p.online && p.job?.mission) cancel(w, p);
@@ -756,6 +758,16 @@ export function restoreCrowd(w) {
   footPatrols(w);
 }
 
+// Room snapshots only include nearby players. Publish eligibility from the
+// full roster and drop temporary overrides as soon as play is shared.
+function updateSoloControls(w) {
+  w.soloControls = Object.values(w.players).filter((p) => p.online).length === 1;
+  if (!w.soloControls) {
+    delete w.hourPaused;
+    delete w.soloWeather;
+  }
+}
+
 export function join(w, id, name) {
   let p = w.players[id];
   if (!p) {
@@ -783,6 +795,7 @@ export function join(w, id, name) {
   } else if (equipment(w, p)) p.v = speed;
   p.name = name;
   p.online = true;
+  updateSoloControls(w);
   return p;
 }
 export const driver = (w, p) => w.cars.find((c) => c.driver === p.id);
@@ -827,6 +840,7 @@ export function leave(w, p) {
   }
   endPursuit(w, p);
   p.online = false;
+  updateSoloControls(w);
   p.v = 0;
   p.drone = null;
   p.offer = null;
@@ -1435,8 +1449,97 @@ function rentalCommand(w, p, key) {
   return 'busy';
 }
 
+export const weatherModes = ['auto', 'clear', 'cloud', 'rain', 'fog'];
+function setEnvironment(w, key) {
+  const match = /^sky:(\d{1,4}|-):([01]):([a-z]+)$/.exec(key);
+  if (!match || +match[1] >= 1440 || !weatherModes.includes(match[3])) return 'busy';
+  // A weather-only change must not roll back a live room clock.
+  if (match[1] !== '-') {
+    const wasOpen = dealerOpen(w.hour);
+    w.hour = +match[1] / 60;
+    if (!wasOpen && dealerOpen(w.hour)) restock(w);
+  }
+  w.hourPaused = match[2] === '1';
+  if (match[3] !== (w.soloWeather ?? w.weather)) {
+    w.soloWeather = match[3];
+    updateWeather(w, 1);
+  }
+  return 'environmentSet';
+}
+
+// Decimetres and a road index fit in the room's 18-character action key.
+export function teleportKey({ x, z, floor }) {
+  const road = paths.findIndex((path) => path.id === floor) + 1;
+  return `t:${Math.round(x * 10)}:${Math.round(z * 10)}:${road}`;
+}
+
+function teleport(w, p, c, key) {
+  const match = /^t:(-?\d{1,5}):(-?\d{1,5}):(\d{1,2})$/.exec(key);
+  if (!match || +match[3] > paths.length) return 'busy';
+  const x = +match[1] / 10,
+    z = +match[2] / 10;
+  if (Math.max(Math.abs(x), Math.abs(z)) > 5000) return 'busy';
+  const flight = aboard(w, p);
+  if (flight) {
+    if (!teleportAircraft(w, flight, x, z, walkers(w))) return 'unsafe';
+    syncPose(p, flight);
+    return 'teleported';
+  }
+  const motor = c && c.type !== 'bike';
+  const deck = motor && !c.passenger && paths[+match[3] - 1];
+  const people = walkers(w).filter((q) => q !== p);
+  // Try the requested point first, then look for open space around buildings,
+  // parked vehicles and water. Never move the player on a failed attempt.
+  for (let r = 0; r <= 48; r++) {
+    const samples = r ? Math.min(32, r * 8) : 1;
+    for (let i = 0; i < samples; i++) {
+      const angle = (TAU * i) / samples;
+      const q = pose(x + r * Math.cos(angle), z + r * Math.sin(angle), p.a);
+      if (!c) {
+        const f = clearStep(w, q, q.x, q.z, people);
+        if (!f) continue;
+        Object.assign(p, q, { y: f.y, floor: f.id });
+        delete p.rest;
+        delete p.packOff;
+        p.drone = null;
+        return 'teleported';
+      }
+      const road = deck
+        ? nearby(q.x, q.z).find((hit) => hit.id === deck.id)
+        : floor(q, q.x, q.z, motor);
+      if (!road || (c.passenger && road.id !== 'G' && road.id !== 'R')) continue;
+      Object.assign(q, { floor: road.id, y: road.y });
+      const next = { ...c, ...q };
+      if (
+        !clearBody(w, next, people, q.x, q.z, q.a) ||
+        w.aircraft.some((craft) => vehiclesTouch(next, craft))
+      )
+        continue;
+      // Scripted traffic would otherwise jump back to its original route.
+      Object.assign(c, q, { ai: false, braking: false, pitch: 0, heave: 0, spring: 0 });
+      delete c.stopRequested;
+      delete c.wheelsUp;
+      delete c.lap;
+      resetHandling(c);
+      if (c.cargo) updateLoad(w, c);
+      syncPose(p, c);
+      return 'teleported';
+    }
+  }
+  return 'unsafe';
+}
+
 export function command(w, p, key) {
-  if (!p.online || recovering(w, p) || p.fall || typeof key !== 'string') return '';
+  if (!p.online || typeof key !== 'string') return '';
+  if (key.startsWith('sky:') || key.startsWith('t:')) {
+    updateSoloControls(w);
+    if (!w.soloControls) return 'soloOnly';
+    if (key.startsWith('sky:')) return setEnvironment(w, key);
+    const c = occupiedCar(w, p);
+    if (recovering(w, p) || p.fall || c?.sinking || c?.ramp) return 'busy';
+    return teleport(w, p, c, key);
+  }
+  if (recovering(w, p) || p.fall) return '';
   let c = occupiedCar(w, p);
   if (c?.sinking || c?.ramp) return '';
   if (key === 'use') key = action(w, p);
@@ -2617,6 +2720,14 @@ function recoverWalkers(w, people) {
   return changed ? walkers(w) : people;
 }
 
+function updateWeather(w, rate) {
+  const mode = w.soloWeather ?? w.weather;
+  const cycle = Math.floor(w.tick / 3600) % (weatherModes.length - 1);
+  const weather = mode === 'auto' ? weatherModes[1 + cycle] : mode;
+  for (const k of ['rain', 'cloud', 'fog'])
+    w[k] += ((weather === k || (k === 'cloud' && weather === 'rain') ? 1 : 0) - w[k]) * rate;
+}
+
 export function step(w, inputs = {}) {
   w.tick++;
   if (w.shots?.length) w.shots = w.shots.filter((shot) => w.tick - shot.tick < 15);
@@ -2627,12 +2738,9 @@ export function step(w, inputs = {}) {
       return false;
     });
   const wasOpen = dealerOpen(w.hour);
-  w.hour = (w.hour + (24 * dt) / (60 * w.day)) % 24;
+  if (!w.hourPaused) w.hour = (w.hour + (24 * dt) / (60 * w.day)) % 24;
   if (dealerOpen(w.hour) && (!wasOpen || (w.awaitingStock && w.tick % 150 === 0))) restock(w);
-  let weather =
-    w.weather === 'auto' ? ['clear', 'cloud', 'rain', 'fog'][Math.floor(w.tick / 3600) % 4] : w.weather;
-  for (let k of ['rain', 'cloud', 'fog'])
-    w[k] += ((weather === k || (k === 'cloud' && weather === 'rain') ? 1 : 0) - w[k]) * 0.004;
+  updateWeather(w, 0.004);
   w.red = signalColor(w.tick, 0, true) === 'red';
   for (const p of Object.values(w.players)) if (p.hospitalUntil && w.tick >= p.hospitalUntil) discharge(w, p);
   for (let i = w.cars.length - 1; i >= 0; i--) {

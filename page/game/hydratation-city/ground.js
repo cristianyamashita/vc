@@ -51,13 +51,13 @@ function soil(grass, dirt, mask) {
       coverMap: { value: mask },
     });
     shader.vertexShader =
-      'varying vec2 groundXZ;\n' +
+      'attribute float snow; varying vec2 snowSlope; varying vec2 groundXZ;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\ngroundXZ=position.xz;',
+        '#include <begin_vertex>\ngroundXZ=position.xz; snowSlope=vec2(snow,normal.y);',
       );
     shader.fragmentShader =
-      'varying vec2 groundXZ; uniform sampler2D lawnPhoto,soilPhoto,coverMap;\n' +
+      'varying vec2 snowSlope; varying vec2 groundXZ; uniform sampler2D lawnPhoto,soilPhoto,coverMap;\n' +
       shader.fragmentShader.replace(
         '#include <color_fragment>',
         `
@@ -76,6 +76,14 @@ function soil(grass, dirt, mask) {
         vec3 turf=mix(grass,broad,.34)*tint*(.79+.48*cover);
         vec3 ground=mix(dirt*vec3(1.02,.95,.8),turf,smoothstep(.255,.425,cover));
         diffuseColor.rgb=mix(diffuseColor.rgb,ground,meadow);
+      }else if(snowSlope.x>0.){
+        // Break up the snow line and expose rock on steep cuts.
+        float drift=texture2D(coverMap,uvG/184.).r-.5;
+        float grain=texture2D(coverMap,uvG/9.).r-.5;
+        float slope=smoothstep(.55,.93,snowSlope.y);
+        float blanket=smoothstep(.16,.84,snowSlope.x+drift*.74+grain*.12);
+        vec3 powder=vec3(.73,.83,.94)*(.94+drift*.26+grain*.17);
+        diffuseColor.rgb=mix(diffuseColor.rgb,powder,blanket*(.25+.75*slope));
       }`,
       );
   };

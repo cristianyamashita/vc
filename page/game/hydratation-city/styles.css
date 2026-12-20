@@ -102,6 +102,50 @@ main > *:not(#city) {
   font-variant-numeric: tabular-nums;
   padding: 7px 11px;
 }
+#time {
+  min-height: 30px;
+  margin: -5px;
+  padding: 3px 5px;
+  background: transparent;
+  border-color: transparent;
+}
+#time:enabled {
+  background: #ffffff14;
+  border-color: #ffffff38;
+}
+#time:enabled:hover {
+  background: #007465;
+}
+#time:disabled {
+  cursor: default;
+}
+#environment {
+  display: grid;
+  gap: 12px;
+}
+#environment input {
+  accent-color: #008f7d;
+}
+body:not(.light) #environment input {
+  color-scheme: dark;
+}
+#environment button,
+#map-teleport:enabled {
+  justify-content: center;
+  background: #007465;
+  color: white;
+}
+#environment button:hover,
+#map-teleport:enabled:hover {
+  background: #008f7d;
+}
+#map-teleport:disabled {
+  justify-content: center;
+  cursor: default;
+  opacity: 0.65;
+  background: var(--control);
+  color: var(--fg);
+}
 #cash {
   color: #87ebc5;
 }

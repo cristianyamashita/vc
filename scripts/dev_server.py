@@ -9,7 +9,7 @@ already fixed.
 
 import sys
 from pathlib import Path
-from http.server import HTTPServer, SimpleHTTPRequestHandler
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 
 class NoCacheHandler(SimpleHTTPRequestHandler):
@@ -33,4 +33,6 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8777
-    HTTPServer(("127.0.0.1", port), NoCacheHandler).serve_forever()
+    # Browsers can preconnect and leave a socket idle while requesting
+    # modules on other connections. Accept those requests concurrently.
+    ThreadingHTTPServer(("127.0.0.1", port), NoCacheHandler).serve_forever()

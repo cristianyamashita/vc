@@ -137,7 +137,9 @@ export const channel = Array.from({ length: (2 * riverEnd) / spacing + 1 }, (_, 
   // Ease into the setback instead of clipping long sections into straight walls.
   const spare = 79 - Math.abs(bend) - span;
   const urban = span - (spare > 8 ? 0 : spare < -8 ? -spare : (8 - spare) ** 2 / 32);
-  const radius = mix(urban, 72 + 22 * Math.cos(z / 146), rural);
+  // Round off the source, leaving room for the two bed vertices at its tip.
+  const head = Math.max(0, 1 - (z + riverEnd) / 100);
+  const radius = mix(urban, 72 + 22 * Math.cos(z / 146), rural) * Math.sqrt(1 - 0.99 * head * head);
   return { z, left: center - radius, right: center + radius };
 });
 // The mountain grid uses rows every 25 m.
@@ -163,6 +165,50 @@ export const bridge = (x, z) =>
   Math.abs(z) <= 12.6 ||
   (Math.abs(z) > 3800 && Math.abs(Math.abs(z) - 3900) < 17) ||
   (Math.abs(z) < 1700 && street(z) < 12.6);
+
+// North to south, with each lip on a 25 m terrain row. A sheet leaving
+// the lip at 3 m/s follows a parabola until it meets the next pool.
+const cityWater = -2.9;
+export const waterfalls = [
+  [-4650, 208, 0.37],
+  [-3375, 181],
+  [-3075, 155],
+  [-2850, 104, 0.64],
+  [-2725, 66],
+  [-2375, 32],
+  [-2125, 14],
+].map(([z, top, split], i, rows) => {
+  const bottom = rows[i + 1]?.[1] ?? cityWater;
+  return { z, top, bottom, split, run: 3 * Math.sqrt((2 * (top - bottom)) / 9.81) };
+});
+
+export function waterLevel(_x, z) {
+  if (z >= -1800) return cityWater;
+  for (const fall of waterfalls) {
+    if (z <= fall.z) return fall.top;
+    if (z < fall.z + fall.run) return mix(fall.top, fall.bottom, ((z - fall.z) / fall.run) ** 2);
+  }
+  return cityWater;
+}
+
+// Shape the valley around the pools. The sides descend more gradually
+// than the water, leaving rock faces beside each fall. The regional
+// roadbed is applied afterwards to preserve the bridge and its approaches.
+function valleyHeight(x, z, land) {
+  if (Math.abs(x) > 650 || z >= -1800) return land;
+  const distance = Math.max(bank(z, -1) - x, x - bank(z, 1));
+  const blend = (1 - smooth(distance / 450)) * smooth((-z - 1800) / 180);
+  if (!blend) return land;
+  if (distance < 0 && z > -riverEnd) return mix(land, waterLevel(x, z), blend);
+  const length = 85 + 0.6 * Math.max(0, distance);
+  let shore = 0;
+  for (const fall of waterfalls) {
+    const slope = smooth((z - fall.z) / length);
+    shore += (fall.top - fall.bottom) * (1 - slope);
+  }
+  return mix(land, shore + clamp((land - shore) * 0.16, 0, 10), blend);
+}
+
 // Heights at 200 m junctions. The flat shelves leave space for a
 // crossing, and on the north side of each block for the row of garages.
 const west = [0, 0, 0, 0, 5.8, 1.2, -2.4, 3, 0, 0];
@@ -196,13 +242,20 @@ function naturalHeight(x, z) {
     smooth((x - 1900) / 1750) * (26 + 18 * Math.sin(z / 340) * smooth((Z - 48) / 112))
   );
 }
+// The same irregular snow line drives the terrain, maps and local weather.
+export const snowLine = (x) => -3260 - 145 * Math.sin(x / 390) - 65 * Math.cos(x / 117);
+export function snowCover(x, z) {
+  if (z >= -2800) return 0;
+  return smooth(0.5 + (snowLine(x) - z) / 440);
+}
+
 // Level the two east-west approach roads too. The eastern desert
 // undulation fades out at the junction with the regional circuit.
 export function height(x, z = 0) {
   if (onOvalGround(x, z)) return bankHeight(x, z);
   let y = naturalHeight(x, z);
   if (Math.max(Math.abs(x), Math.abs(z)) < 1800) return urbanGrade(x, z, y);
-  const land = roadbed(x, z, y);
+  const land = roadbed(x, z, valleyHeight(x, z, y));
   if (z >= -1800) return land;
   const lowered = cut(x, z, land);
   if (lowered === land) return land;
@@ -283,12 +336,6 @@ export const inner = ring('I', 12),
 const roadbed = regionalRoadbed(regional, airfieldGrade);
 connectFields((s) => point(regional, s));
 for (const b of cityBranches) b.kiosk.y = b.lot.y = naturalHeight(b.kiosk.x, b.kiosk.z);
-// The headwaters follow the mountain grade. The urban reach is level.
-export function waterLevel(x, z) {
-  const l = bank(z, -1),
-    r = bank(z, 1);
-  return mix(height(l, z), height(r, z), clamp((x - l) / (r - l), 0, 1)) - 2.9;
-}
 // A single street junction serves both directions of each raised ring.
 export const accesses = [];
 for (let side of [-1, 1])
@@ -474,6 +521,45 @@ for (const [id, city, region, controls] of radials) {
   fork(id, main.to, regional, region);
 }
 const cut = mountainCuts(paths.filter((p) => p.radial));
+
+// Share the rock volumes with the drone and its chase camera. Each
+// outcrop follows the bank as it bends away from the lip.
+for (const fall of waterfalls) {
+  const rng = random(57821 - fall.z);
+  fall.rocks = [];
+  const rock = (x, y, z, radius, rise) => fall.rocks.push({ x, y, z, radius, rise });
+  for (const side of [-1, 1]) {
+    const spur = 3 + rng() * 13;
+    for (let i = 0; i < 24; i++) {
+      const dz = i * 4 - 13 + rng() * 4;
+      const z = fall.z + dz;
+      const edge = bank(z, side);
+      const wall = height(edge, z) - fall.bottom;
+      const reach = spur * Math.exp(-((dz - 4) ** 2) / 320);
+      const w = 3 + rng() * 6 + reach * 0.65;
+      const x = edge - side * (reach * 0.55 - 2);
+      const h = wall * (0.38 + rng() * 0.24);
+      rock(x, fall.bottom + wall * 0.46, z, w, h);
+      rock(x - side * w * 0.32, fall.bottom, z + 3, w * 1.2, h * 1.26);
+      for (let j = 0; j < 2; j++) {
+        const r = 0.8 + rng() ** 2 * Math.min(7, wall * 0.43);
+        rock(x - side * (w * 1.25 + rng() * r * 1.8), fall.bottom, z + rng() * 4, r, r * 0.72);
+      }
+    }
+  }
+  // A spine of harder rock splits the sheet on two wider reaches.
+  if (fall.split) {
+    const x = mix(bank(fall.z, -1), bank(fall.z, 1), fall.split);
+    const h = fall.top - fall.bottom;
+    rock(x, fall.bottom + h * 0.5, fall.z, 8, h * 0.65);
+    for (let i = 0; i < 15; i++) {
+      const z = fall.z - 9 + i * 2;
+      const scale = 1 - smooth((i - 4) / 12);
+      const y = fall.bottom + h * scale * 0.42;
+      rock(x + rng() * 10 - 5, y, z, 4 + rng() * 7, h * scale * (0.47 + rng() * 0.23));
+    }
+  }
+}
 
 // Stable map codes follow each ring clockwise from the eastern avenue.
 for (const [ring, order] of [
@@ -826,6 +912,16 @@ for (const b of walls) {
 // Use the same footprint index for the airframe and its chase camera.
 export function flightBlocked(x, y, z, r) {
   if (Math.max(Math.abs(x), Math.abs(z)) > 4990 - r || y < height(x, z) + 0.3) return true;
+  if (z < -1800 && Math.abs(x) < 220) {
+    if (river(x, z) && y < waterLevel(x, z - r) + 0.3) return true;
+    for (const fall of waterfalls) {
+      if (z < fall.z - 40 || z > fall.z + 110) continue;
+      for (const rock of fall.rocks) {
+        const horizontal = ((x - rock.x) ** 2 + (z - rock.z) ** 2) / (rock.radius + r) ** 2;
+        if (horizontal + ((y - rock.y) / (rock.rise + r)) ** 2 < 1) return true;
+      }
+    }
+  }
   for (let i = Math.floor((x - r) / 50); i <= Math.floor((x + r) / 50); i++)
     for (let j = Math.floor((z - r) / 50); j <= Math.floor((z + r) / 50); j++) {
       const list = wallCells.get(i * 1000 + j);

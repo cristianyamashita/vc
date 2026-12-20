@@ -12,6 +12,7 @@ import {
   paths,
   random,
   smooth,
+  snowCover,
   streets,
   venues,
 } from './world.js';
@@ -43,6 +44,7 @@ function terrain() {
     return mix(mix(texture[k], texture[k + 1], u), mix(texture[k + stride], texture[k + stride + 1], u), v);
   };
   const grass = [100, 134, 82],
+    snow = [211, 228, 241],
     rock = [105, 113, 92],
     sand = [199, 158, 104];
   for (let j = 0; j < size; j++)
@@ -55,11 +57,12 @@ function terrain() {
       const grain = field(x / 6, z / 6) * 30 + field(x, z) * 25 + (noise() - 0.5) * 22;
       const desert = smooth((i / size - 0.68) * 25);
       const ridge = smooth((0.32 - j / size) * 25);
+      const cover = snowCover((i / size - 0.5) * 10000, (j / size - 0.5) * 10000);
       const light = 1 + Math.tanh((dx + dz) * 0.04) * 0.52;
       const offset = (j * size + i) * 4;
       for (let c = 0; c < 3; c++) {
         const base = mix(mix(grass[c], sand[c], desert), rock[c], ridge);
-        pixels.data[offset + c] = base * light + grain;
+        pixels.data[offset + c] = mix(base, snow[c], cover) * mix(light, 1, cover * 0.55) + grain;
       }
       pixels.data[offset + 3] = 255;
     }
@@ -174,6 +177,11 @@ export function drawTerrain(ctx, center, scale, rotation, banks) {
       ctx.fill();
     };
     disc(r * 0.48, '#20382299');
+    if (snowCover(o.x, o.z) > 0.45) {
+      disc(0, '#335b5d');
+      disc(-r * 0.33, '#a2beca');
+      return;
+    }
     disc(0, o.flower ? '#a48175' : '#345c36');
     disc(-r * 0.33, o.flower ? '#c19583' : '#477342');
   }

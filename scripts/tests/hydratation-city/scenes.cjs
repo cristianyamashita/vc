@@ -171,6 +171,14 @@ window.show=(name)=>{
    for(let i=0;i<4;i++)draw(w,p,{first:true,yaw:driving?-1.31:name==='passengerSide'?1.28:0,pitch:0,fps:60},10+i*.017,.017)
    return
  }
+ if(name==='snow' || name==='snowfall'){
+   w.hour=13
+   w.cloud=w.rain=Number(name==='snowfall')
+   const q=point(regional,18650)
+   p.drone=name==='snow'?{x:2230,z:-4260,a:-.55,y:385}:{...q,y:q.y+3}
+   for(let i=0;i<4;i++)draw(w,p,{first:true,yaw:0,pitch:name==='snow'?-.07:.38,fps:60},10+i*.017,.017)
+   return
+ }
  const mountainStation={crossGrade:22951,ridge:16150,riverHigh:20100,eastAccess:0,highBend:16810,approachEast:3890}[name]
  if(mountainStation!==undefined){
    const q=point(regional,mountainStation)
@@ -263,6 +271,7 @@ window.show=(name)=>{
  const street=(x,z,a,pitch=0)=>[x,z,a,height(x,z)+1.59,pitch]
  const deck=(path,s,h=1.64,pitch=-.035)=>{const p=point(path,s);return [p.x-2.7*Math.sin(p.a),p.z+2.7*Math.cos(p.a),p.a,p.y+h,pitch]}
  let [x,z,a,y=0,pitch=0,hour=16]=name==='islandDriver'?[-604.6,7,Math.PI/2]:views?[-228,3,0,0,views[2],name==='night'?22:16]:{
+ waterfalls:[-20,-2570,-1.52,113,-.32,15], waterfallPool:[53,-2935,-Math.PI/2,121,.1,15],
  nova:[643,781.5,0],localRoad:[680,752,.7,58,-.63],mills:[1100,995,1.57,26,-.29],sora:[-203,-990,.38,54,-.55],lima:[-810,180,2.25,25,-.42],central:[0,256,-1.57,78,-.41],sixLanes:[-276,1,-.08,14,-.42],
  gold:[-76,101,2.88,1.82,.031,17.58],quaySun:[74,64,2.91,1.97,-.036,17.48],quayDusk:[74,64,2.91,1.97,-.036,18.41],blue:[-224,5,-.13,1.73,-.05,18.38],dusk:[-78,-3,2.96,1.63,-.02,17.57],midday:[-314,-16.5,0,1.74,-.033,12],wetBlue:[-224,5,-.13,1.73,-.05,18.32],wetCars:[-157,8,2.48,1.56,-.13,21],paintCar:[-157,8,2.53,1.37,-.086,16],glazing:[-216,-7,0.31,1.65,.29],wetStreets:[-256,-3,0,1.8,-.06,21],
  avenueGrade:[-402,52,Math.PI/2,6.8,-.14],signalWest:[-366,-2.9,Math.PI,2.45,-.052],trafficGrade:[-261,-197,0,8.7,-.175],slopeView:[-804,-3,Math.PI,11.34,-.132],newRoad:deck(inner,1108,5.6,-.136),westGrade:[-1189,203,0,7.63,-.11],riverBend:deck(inner,1395,73,-.56),

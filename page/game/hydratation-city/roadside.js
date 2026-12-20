@@ -25,6 +25,7 @@ import {
   nearby,
   PI,
   random,
+  snowCover,
   street,
 } from './world.js';
 
@@ -77,6 +78,22 @@ for (let i = 0; i < 1100; i++) {
     const size = 1 + rng() * 1.55;
     if (!clearForFlight(x, z) && Math.abs(trackOffset(x, z)) > 110 && !(x < -4000 && Math.abs(z) < 140))
       landmarks.push(trunk(x, z, size, false, { distant: true }));
+  }
+}
+// Keep the mountain groves out of the river, roads and runway approaches.
+const frost = random(5369);
+for (let i = 0; i < 210; i++) {
+  const cx = frost() * 9600 - 4800,
+    cz = -3190 - frost() * 1670;
+  for (let j = 0; j < 10; j++) {
+    const x = cx + 140 * (frost() - frost()),
+      z = cz + 140 * (frost() - frost());
+    const size = 0.85 + frost() * 1.3;
+    if (snowCover(x, z) < 0.5 || Math.abs(x) < 195 || nearby(x, z, 11).length || clearForFlight(x, z))
+      continue;
+    // Leave a clear climb corridor beyond the graded ends of the mountain strips.
+    if (airfields.some((f) => (x - f.end.x) * f.dx > 0 && Math.abs(z - f.z) < 50)) continue;
+    landmarks.push(trunk(x, z, size, false, { distant: true }));
   }
 }
 for (let z = -390; z < 380; z += 14)

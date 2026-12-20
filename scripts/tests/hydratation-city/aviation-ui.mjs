@@ -71,6 +71,8 @@ try {
   await key('c');
   await key('p');
   const ap = page.locator('#air-pilot');
+  const home = ap.getByRole('button', { name: /Retornar para casa · MIRA/ });
+  assert.equal(await home.count(), 0);
   const alt = ap.locator('[name=altitude]'),
     speed = ap.locator('[name=airspeed]');
   await alt.fill('100');
@@ -101,6 +103,17 @@ try {
   await snap('air-ap-mobile');
   await ap.locator('[type=submit]').tap();
   await expect('#goal', 'AP · 55 m · 125 km/h');
+  await page.tap('#pilot');
+  await home.tap();
+  await expect('#goal', 'Voltando para casa · MIRA');
+  await page.tap('#pilot');
+  assert(await home.isDisabled());
+  await page.tap('#close');
+  await page.keyboard.press('Space');
+  await page.waitForSelector('#pilot[aria-pressed=false]');
+  await page.tap('#pilot');
+  await home.tap();
+  await expect('#goal', 'Voltando para casa · MIRA');
   const joystick = await page.locator('#stick').boundingBox(),
     flight = await page.locator('#flight').boundingBox();
   assert(joystick.x + joystick.width <= flight.x);

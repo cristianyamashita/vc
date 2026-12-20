@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { airfields, branches, fieldAt, standOf } from '../../../page/game/hydratation-city/airfields.js';
+import { airfields, branches, fieldAt, onRunway, standOf } from '../../../page/game/hydratation-city/airfields.js';
 import {
   action,
   command,
@@ -14,7 +14,7 @@ import {
   dt,
 } from '../../../page/game/hydratation-city/core.js';
 import { aboard, reserved } from '../../../page/game/hydratation-city/aviation.js';
-import { dist, height, route, regional, point } from '../../../page/game/hydratation-city/world.js';
+import { dist, height, route, regional, point, snowCover } from '../../../page/game/hydratation-city/world.js';
 import { blockedGround, roadsideHits } from '../../../page/game/hydratation-city/contacts.js';
 import { createPilot } from '../../../page/game/hydratation-city/pilot.js';
 import { districtAt } from '../../../page/game/hydratation-city/districts.js';
@@ -37,6 +37,8 @@ function meshHeight(x, z) {
   );
 }
 for (const f of airfields) {
+  const snow = f.id === 'kiri' || f.id === 'yuki' ? 1 : 0;
+  for (const location of [f.office, f.end]) assert.equal(snowCover(location.x, location.z), snow);
   const w = world();
   for (let v = -68; v <= f.length; v += 4)
     for (const u of v < 0 ? [-92, 28] : [-23, 0, 23]) {
@@ -125,7 +127,18 @@ for (const f of airfields)
     assert.equal(command(w, p, 'use'), 'boardedAircraft');
     for (let i = 0; i < 600 && c.y < target.y + 50; i++) move(w, p, { go: 1, lift: 1 });
     assert(c.airborne && !p.hospitalUntil);
-    Object.assign(c, standOf(c), { v: 0, airborne: false, landed: true });
+    // Return from the stopover without steering, changing power or braking.
+    assert.equal(command(w, p, 'ap-home'), 'airReturning');
+    for (let i = 0; i < 18000 && c.autopilot; i++) {
+      move(w, p, {});
+      assert(!p.hospitalUntil, JSON.stringify(c));
+      if (c.landed) assert(onRunway(f, c.x, c.z));
+    }
+    assert(!c.autopilot && c.landed && !c.airborne && !c.v, JSON.stringify(c));
+    assert.equal(c.y, f.y);
+    assert.equal(command(w, p, 'ap-home'), 'busy');
+    assert.equal(aboard(w, p), c);
+    Object.assign(c, standOf(c));
     assert.equal(command(w, p, 'use'), 'returned');
     assert.equal(p.cash, type === 'plane' ? 0 : 200);
   }
