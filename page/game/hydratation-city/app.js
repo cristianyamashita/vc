@@ -22,6 +22,7 @@ import { createPilot } from './pilot.js';
 import { steeringSpeed, stickTurn } from './handling.js';
 import { platformAction, truckingPay } from './trucks.js';
 import {
+  axleLayout,
   sedanColors,
   premiumModels,
   isCar,
@@ -1337,7 +1338,7 @@ function input() {
   const handbrake = held('Space');
   let lift = held('KeyE') - held('KeyQ');
   if (motor && reverse) lift = 0;
-  if (motor && handbrake && !reverse) lift = Math.sign(car.slideSide || turn || car.slip || car.steer || 0);
+  if (motor && handbrake && !reverse) lift = Math.sign(car.slideSide || turn || car.steer || 0);
   let a = {
     yaw,
     go: forward - reverse - sticks.z,
@@ -1656,6 +1657,8 @@ function hud() {
   document.querySelector('#touch [data-key="KeyQ"]').textContent = drift ? '↶' : '−';
   document.querySelector('#touch [data-key="KeyE"]').textContent = drift ? '↷' : '＋';
   city.parentElement.classList.toggle('driving', cabin);
+  const drive = drift && !isHeavy(c) ? axleLayout(c).drive : '';
+  $('speed').classList.toggle('axles', !!drive);
   $('speed').textContent = craft
     ? ''
     : gear
@@ -1665,6 +1668,7 @@ function hud() {
         : c
           ? (cabin && !isHeavy(c) ? '' : Math.round(Math.abs(c.v) * 3.6) + ' km/h   ·   ') +
             (gearLimits(c) ? gearText(selectedGear(c)) + '   ·   ' : '') +
+            (drive ? drive + '   ·   ' : '') +
             Math.round(100 - c.damage * 100) +
             '%'
           : '';

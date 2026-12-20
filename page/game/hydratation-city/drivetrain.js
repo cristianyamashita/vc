@@ -42,6 +42,23 @@ export function bodyType(car) {
   return car.type === 'car' && car.id && vehicleHash(car.id) % 3 === 0 ? 'suv' : car.type;
 }
 
+// Gameplay configurations, not specifications for a particular production year.
+// front is the static front axle load, bias the fraction of drive torque sent there.
+const layouts = {
+  fwd: { drive: 'FWD', front: 0.62, bias: 1, height: 0.52 },
+  rwd: { drive: 'RWD', front: 0.46, bias: 0, height: 0.46 },
+  awd: { drive: 'AWD', front: 0.51, bias: 0.43, height: 0.5 },
+  utility: { drive: 'AWD', front: 0.54, bias: 0.48, height: 0.71 },
+};
+
+export function axleLayout(c) {
+  const type = bodyType(c);
+  if (type === 'car' || type === 'taxi') return layouts.fwd;
+  if (type === 'suv' || type === 'hilux' || type === 'cybertruck') return layouts.utility;
+  if (type === 'tesla' || type === 'lamborghini') return layouts.awd;
+  return layouts.rwd;
+}
+
 export function gearLimits(car) {
   const gears = speeds[bodyType(car)];
   if (!gears || !car.mods?.turbo) return gears;

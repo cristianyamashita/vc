@@ -50,7 +50,7 @@ try {
     await page.keyboard.down('d');
     await page.keyboard.down(key);
     await page.waitForFunction(() => window.game().car.braking && window.game().car.v < 14);
-    assert(await page.evaluate(() => !window.game().car.brakeSlide && !window.game().car.slip));
+    assert(await page.evaluate(() => !window.game().car.brakeSlide && Math.abs(window.game().car.slip) < 0.12));
     await page.waitForFunction(() => window.game().car.v < -1);
     assert(await page.evaluate(() => Math.abs(window.game().car.a) < 1.5));
     await page

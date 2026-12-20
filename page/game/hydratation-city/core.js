@@ -43,6 +43,7 @@ import {
 import { report, endPursuit, updatePursuit, fatalSpeed } from './police.js';
 import {
   balanceMotorcycle,
+  steerMotorcycle,
   barrierContact,
   driveCar,
   resetHandling,
@@ -2302,6 +2303,12 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
     let a = braking
       ? -Math.sign(c.v) * (bike ? 7 : 16) * grip
       : throttle * (bike ? 3 : 10) * (1 - 0.55 * c.damage) * grip;
+    if (!bike) {
+      // A leaned motorcycle shares its contact patches between cornering
+      // and drive/brake force. Leave the upright launch and stoppie intact.
+      const used = clamp(Math.abs(Math.tan((c.lean || 0) * 0.88)) * 9.81 / (12.8 * grip), 0, 0.92);
+      a *= Math.sqrt(1 - used ** 2);
+    }
     if (Math.abs(c.v) > 0.4 && !braking) a -= 9.81 * slope;
     c.v += a * step;
     if (braking && Math.abs(c.v) < 0.62) c.v = 0;
@@ -2315,12 +2322,13 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
       if (!throttle && Math.abs(c.v) < 0.05) c.v = 0;
       c.pitch = Math.atan(slope);
     }
-    c.steer = (c.steer || 0) * 0.77 + turn * 0.23;
-    let omega =
-      c.steer * Math.min(1.65, Math.abs(c.v) * 0.23, (15 * grip) / (Math.abs(c.v) || 1)) * Math.sign(c.v);
-    c.a += omega * step;
-    c.lean = (omega * c.v) / 15;
-    travel = c.a;
+    if (bike) {
+      c.steer = (c.steer || 0) * 0.77 + turn * 0.23;
+      const omega = c.steer * Math.min(1.65, c.v * 0.23, (15 * grip) / (c.v || 1));
+      c.a += omega * step;
+      c.lean = (omega * c.v) / 15;
+      travel = c.a;
+    } else travel = steerMotorcycle(c, turn, grip, braking, step);
   }
   if (!c.v) delete c.bounce;
   if (c.bounce !== undefined) {

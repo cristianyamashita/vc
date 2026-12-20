@@ -403,6 +403,20 @@ main #passenger:has(+ #use:not(:empty)) {
     top: 54px;
   }
 }
+@media (max-width: 540px) {
+  /* Centre the extended car readout between the touch controls. */
+  main:not(.driving) #speed.axles {
+    left: 128px;
+    right: 68px;
+    width: fit-content;
+    max-width: calc(100% - 196px);
+    transform: none;
+    margin-inline: auto;
+    padding: 6px 8px;
+    font-size: 13px;
+    text-wrap: balance;
+  }
+}
 @media (max-width: 470px) {
   main #passenger,
   main #use {
