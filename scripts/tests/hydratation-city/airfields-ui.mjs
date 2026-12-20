@@ -136,8 +136,49 @@ try {
   await expect('#notice', 'Carro devolvido');
   assert.equal(await page.evaluate(() => window.game().p.cash), 0);
   assert(!(await page.evaluate(() => window.game().w.cars.some((c) => c.rental))));
+  await page.evaluate(async () => {
+    const { p } = window.game();
+    const { airfields } = await import('./airfields.js');
+    const { pose } = await import('./core.js');
+    const { x, z } = airfields[0].office;
+    Object.assign(p, pose(x, z));
+  });
+  await expect('#use', 'Aeródromo');
+  await key('f');
+  await key('3');
+  await expect('#title', 'Comprar passagem aérea');
+  await expect('#content', 'Saldo insuficiente');
+  assert.equal(await page.locator('#content button:disabled').count(), 4);
+  await key('0');
+  await expect('#title', 'Aeródromo');
+  await page.evaluate(() => (window.game().p.cash = 300));
+  await key('3');
+  await snap('air-tickets');
+  assert.equal(await page.locator('#content button').filter({ hasText: '$300' }).count(), 4);
+  await page.getByRole('button', { name: /YUKI/ }).tap();
+  await expect('#goal', 'MIRA → YUKI');
+  assert.equal(await page.evaluate(() => window.game().p.cash), 0);
+  for (const id of ['pilot', 'airBrake', 'ascend', 'descend', 'pad'])
+    assert(await page.locator('#' + id).isHidden(), id);
+  await key('c');
+  await snap('air-ticket-cabin');
+  await page.reload();
+  await expect('#goal', 'MIRA → YUKI');
+  // Advance the real simulation without rendering each intermediate frame.
+  await page.evaluate(async () => {
+    const { w } = window.game();
+    const { step } = await import('./core.js');
+    w.cars = [];
+    w.people = [];
+    w.hourPaused = true;
+    for (let i = 0; i < 12000 && w.aircraft[0].crew.length; i++) step(w);
+  });
+  await expect('#notice', 'Chegada ao terminal · YUKI');
+  await expect('#use', 'Aeródromo');
+  await snap('air-ticket-arrival');
+  assert.equal(await page.evaluate(() => window.game().w.aircraft[0].ticket.to), 'mira');
   assert.deepEqual(errors, []);
-  console.log('PASS selecting a branch, renting, boarding, reload and returning downtown');
+  console.log('PASS rental branches, ticket menu, passenger boarding, reload and arrival');
 } finally {
   await browser.close();
 }

@@ -1,9 +1,12 @@
+import { liftRide, lifts, snowGear, stationAt } from './yuki.js';
 import { brands, entranceAt, onFlight, visit, visitKeys } from './addresses.js';
 import { missions, missionHours, remainingSeconds } from './missions.js';
 import { fleet, services, rentalExtras, onTrack } from './speedway.js';
 import { weapons, maxPitch } from './weapons.js';
 import {
   aircraftTypes,
+  availableAircraft,
+  ticketPrice,
   aboard,
   reserved,
   nearOffice,
@@ -12,7 +15,7 @@ import {
   flightLimits,
   flightCeiling,
 } from './aviation.js';
-import { standOf, carRent } from './airfields.js';
+import { airfields, fieldById, standOf, carRent } from './airfields.js';
 import { isIndoors, roomName, packAction } from './house-plan.js';
 import { activate, choiceKey, keyName, shortcut, showChoices } from './menus.js';
 import { canSkate, equipment, escapeMeters, hasBoard } from './skating.js';
@@ -249,6 +252,7 @@ function help() {
     'missionHelp',
     'gunHelp',
     'skatingHelp',
+    'skiHelp',
     'houseGuide',
     'buildingGuide',
     'homeGuide',
@@ -256,6 +260,7 @@ function help() {
     'crashHelp',
     'motoHelp',
     'flightHelp',
+    'ticketHelp',
     'airHelp',
     'airPilotHelp',
     'airOffer',
@@ -477,7 +482,40 @@ function rentalOptions(model) {
   update();
 }
 
+function ticketMenu(field) {
+  dialog('buyTicket');
+  element('b', field.id.toUpperCase() + ' · ' + t('balance') + ' $' + p.cash);
+  element('p', t('ticketHelp'));
+  for (const to of airfields) {
+    if (to === field) continue;
+    const km = (dist(field.office, to.office) / 1000).toLocaleString(document.documentElement.lang, {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    });
+    const label = '→ ' + to.id.toUpperCase() + ' · ' + km + ' km · $' + ticketPrice;
+    option('ticket:' + to.id, label).disabled = p.cash < ticketPrice;
+  }
+  if (p.cash < ticketPrice) element('p', t('poor'));
+  button(t('rentalBack'), () => after('airfield'), content, '0');
+}
+
 function after(key) {
+  if (key === 'skiStation' || key === 'chooseRun') {
+    const station = stationAt(p);
+    if (!station) return;
+    const base = lifts.some((line) => line.base === station);
+    dialog(key);
+    if (key === 'skiStation') {
+      if (base) option('takeLift');
+      for (const item of ['skis', 'snowboard'])
+        option(item, t(item) + (equipment(w, p) === item ? ' · ' + t('putAway') : ''));
+    }
+    if (!base && snowGear(equipment(w, p))) {
+      if (key === 'skiStation') element('p', t('chooseRun'));
+      for (const run of ['run1', 'run2', 'run3']) option(run);
+    }
+    return;
+  }
   if (key === 'environmentSet' || key === 'soloOnly') return notice(t(key));
   if (key === 'teleported') {
     pilot.cancel();
@@ -547,22 +585,28 @@ function after(key) {
     return;
   }
   if (key === 'airfield') {
+    const field = nearOffice(p);
+    if (!field) return notice(t('busy'));
     dialog(key);
-    element('p', t('airOffer'));
+    element('b', field.id.toUpperCase() + ' · ' + t('balance') + ' $' + p.cash);
+    element('span', t('airRent'));
     for (const [type, spec] of Object.entries(aircraftTypes)) {
-      const craft = w.aircraft.find((v) => v.field === nearOffice(p)?.id && v.type === type);
       const b = option(type, t(type) + ' · $' + spec.price);
-      b.disabled = !craft || !!craft.renter || !!craft.mission;
+      b.disabled = !availableAircraft(w, field.id, type);
       if (b.disabled) element('span', ' · ' + t('busy'), b);
     }
-    element('p', t('airHelp'));
+    element('span', t('airPassenger'));
+    const ticket = button(t('buyTicket') + ' · $' + ticketPrice, () => ticketMenu(field));
+    ticket.disabled = !availableAircraft(w, field.id, 'plane');
+    if (ticket.disabled) element('span', ' · ' + t('busy'), ticket);
     return;
   }
-  if (['rentedAircraft', 'boardedAircraft', 'returned'].includes(key)) {
+  if (['rentedAircraft', 'boardedAircraft', 'returned', 'ticketBought'].includes(key)) {
     pin = null;
     cam.yaw = cam.pitch = 0;
     cam.first = cam.cinema = false;
     if (key === 'returned') notice(t(key));
+    if (key === 'ticketBought') notice(t(key) + ' · −$' + ticketPrice);
     if (key === 'rentedAircraft') {
       const craft = reserved(w, p);
       if (craft) notice(t(craft.type) + ' · −$' + aircraftTypes[craft.type].price);
@@ -957,6 +1001,7 @@ function refreshMissions(board) {
 $('missions').onclick = () => missionMenu();
 
 function switchGear(fast) {
+  if (liftRide(w, p) || snowGear(equipment(w, p))) return;
   if (p.drone || occupiedCar(w, p) || equipment(w, p)) act(fast ? 'fast' : 'slow');
   else if (w.skating) act(fast ? 'skate' : 'roller');
 }
@@ -978,6 +1023,7 @@ function updatePanels(
   const unavailable =
     !!aboard(w, p) ||
     !!pendingFlight(w, p) ||
+    !!liftRide(w, p) ||
     !w.skating ||
     !!vehicle ||
     !!p.drone ||
@@ -995,6 +1041,7 @@ function updatePanels(
   const guns = unavailable ? [] : Object.keys(weapons).filter((key) => p.owned.includes(key));
   const pack = !unavailable && isIndoors(p) && packAction(houseAt(p.x, p.z, 0, 2), p);
   if (panelChanged(bag, [gear, owned, outside, unavailable, !!p.boardChase, guns, p.weapon, p.floor, pack])) {
+    if (snowGear(gear)) button(t('putAway') + ' · ' + t(gear), () => act(gear), bag, '0');
     if (pack) button(t(pack), () => act(pack), bag, '5');
     if (p.boardChase) {
       element('p', t('finishEscape'), bag);
@@ -1060,6 +1107,7 @@ function updatePanels(
       p.drone?.fast,
       pilot.active,
       !!canSetFlight(aboard(w, p)),
+      aboard(w, p)?.ticket?.to,
       pilot.quick,
       cam.cinema,
     ])
@@ -1074,6 +1122,7 @@ function updatePanels(
   if (secondary) row('G', secondary);
   if (aboard(w, p) || pendingFlight(w, p)) {
     const flight = aboard(w, p);
+    if (flight?.ticket) return element('p', t('airPassenger') + ' · ' + flight.ticket.to.toUpperCase(), actions);
     if (canSetFlight(flight)) row('P', 'airPilot', undefined, togglePilot);
     if (!primary && p.job?.mission === 'airlift') element('p', t(goal()[1]), actions);
     else if (!primary) {
@@ -1127,6 +1176,7 @@ function updatePanels(
 const radar = $('radar').firstElementChild;
 function goal() {
   const craft = aboard(w, p) || pendingFlight(w, p);
+  if (craft?.ticket) return [fieldById(craft.ticket.to).office, 'airfield'];
   if (craft?.autopilot?.home) return [standOf(craft), 'stand'];
   if (craft && p.job?.mission === 'airlift' && (!pin || craft.landed)) {
     const field = landingField(craft);
@@ -1320,7 +1370,7 @@ city.onpointermove = (e) => {
   if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 4) tap = null;
   const sensitivity = p.weapon && cam.zoom ? (p.weapon === 'sniper' ? 0.0008 : 0.002) : 0.004;
   let dx = e.movementX * sensitivity;
-  if (aboard(w, p) || (occupiedCar(w, p) && !p.drone)) cam.yaw += dx;
+  if (liftRide(w, p) || aboard(w, p) || (occupiedCar(w, p) && !p.drone)) cam.yaw += dx;
   else yaw += dx;
   if (p.drone && cam.flight) cam.flight.pitch = clamp(cam.flight.pitch - e.movementY * 0.005, -1.56, 1.5);
   else if (p.weapon) cam.pitch = clamp(cam.pitch - e.movementY * sensitivity, -maxPitch, maxPitch);
@@ -1429,7 +1479,15 @@ function updateLatency() {
   });
 }
 
-let lastMissionResult;
+function ticketStatus(craft) {
+  const wait = craft.ticket.departAt - w.tick;
+  if (wait > 0) return t('airWaiting') + ' · ' + Math.ceil(wait * dt) + ' s';
+  if (craft.landed) return t(craft.autopilot ? 'airBraking' : 'airTaxi');
+  if (craft.autopilot?.final) return t('airLanding');
+  return t(craft.airborne ? 'airPassenger' : 'takeoff');
+}
+
+let lastMissionResult, ticketDestination;
 function hud() {
   if (modal.open && $('mission-board')) {
     const board = $('mission-board');
@@ -1457,18 +1515,27 @@ function hud() {
   $('backpack').classList.toggle('equipped', !!gear || !!p.weapon);
   $('backpack').lastElementChild.textContent = t(p.weapon || gear || 'backpack');
   city.parentElement.classList.toggle('skating', !!gear);
-  $('skate-modes').hidden = !gear;
+  $('skate-modes').hidden = !gear || snowGear(gear);
   if (gear) {
     $('skate-normal').setAttribute('aria-pressed', String(!p.skateFast));
     $('skate-fast').setAttribute('aria-pressed', String(!!p.skateFast));
   }
   const craft = aboard(w, p);
+  if (ticketDestination && !craft && nearOffice(p)?.id === ticketDestination) {
+    cam.yaw = cam.pitch = 0;
+    notice(t('airArrived') + ' · ' + ticketDestination.toUpperCase());
+  }
+  ticketDestination = craft?.ticket?.to;
   const riding = craft ? craft.renter !== p.id : vehicle?.passenger === p.id;
   if (
     pin &&
     !pin.ramps &&
     dist(p, pin) <
-      (vehicle || pin.place === 'busStop' || ['airfield', 'carRental'].includes(pin.place) ? 4 : 1) &&
+      (pin.place === 'skiStation'
+        ? 12
+        : vehicle || ['busStop', 'airfield', 'carRental'].includes(pin.place)
+          ? 4
+          : 1) &&
     (!pin.savedName || Math.abs(p.y - pin.y) < 2)
   )
     pin = null;
@@ -1498,12 +1565,15 @@ function hud() {
   const secondary = secondaryAction(vehicle);
   $('passenger').textContent = secondary ? 'G · ' + t(secondary) : '';
   updatePanels(vehicle ?? null, a, secondary ?? null);
-  $('pad').hidden = riding || recovering(w, p);
+  $('pad').hidden = !!liftRide(w, p) || riding || recovering(w, p);
   $('reverse').hidden = !c || !gearLimits(c);
   $('reverse').title = t('reverse');
   const status = [];
   if (p.damage) status.push(t('health') + ' · ' + Math.ceil((1 - p.damage) * 100) + '%');
-  if (craft) {
+  if (craft?.ticket) {
+    const { from, to } = craft.ticket;
+    status.push(ticketStatus(craft) + ' · ' + from.toUpperCase() + ' → ' + to.toUpperCase());
+  } else if (craft) {
     const spec = aircraftTypes[craft.type];
     if (craft.autopilot?.home) {
       const stage = craft.landed ? 'airBraking' : craft.autopilot.final ? 'airLanding' : 'airReturning';
@@ -1628,7 +1698,9 @@ function hud() {
   }
   $('goal').classList.toggle('wrong-way', pilot.wrongWay);
   if (pilot.wrongWay) status.push(t('wrongWay'));
-  if (pilot.active) status.push(t('pilot') + ' · ' + Math.round(pilot.remaining) + ' m');
+  const ride = liftRide(w, p);
+  if (ride) status.push(t('takeLift') + ' · ' + Math.ceil(lifts[ride.index].length - ride.s) + ' m');
+  else if (pilot.active) status.push(t('pilot') + ' · ' + Math.round(pilot.remaining) + ' m');
   else if (k === 'nextStop')
     status.push(
       t(k) + ' · ' + d.name + ' · ' + Math.round(vehicle.ai ? stopDistance(vehicle) : dist(p, d)) + ' m',

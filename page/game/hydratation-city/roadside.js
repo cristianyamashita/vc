@@ -1,3 +1,4 @@
+import { skiClearing, onPiste } from './yuki.js';
 import { trackOffset, inWorkshop } from './speedway.js';
 import { airfields, clearForFlight } from './airfields.js';
 import { districtAt, roadWidth } from './districts.js';
@@ -89,12 +90,18 @@ for (let i = 0; i < 210; i++) {
     const x = cx + 140 * (frost() - frost()),
       z = cz + 140 * (frost() - frost());
     const size = 0.85 + frost() * 1.3;
-    if (snowCover(x, z) < 0.5 || Math.abs(x) < 195 || nearby(x, z, 11).length || clearForFlight(x, z))
+    if (snowCover(x, z) < 0.5 || Math.abs(x) < 195 || nearby(x, z, 11).length || clearForFlight(x, z) || skiClearing(x, z))
       continue;
     // Leave a clear climb corridor beyond the graded ends of the mountain strips.
     if (airfields.some((f) => (x - f.end.x) * f.dx > 0 && Math.abs(z - f.z) < 50)) continue;
     landmarks.push(trunk(x, z, size, false, { distant: true }));
   }
+}
+// Fir fringes frame the runs, with open sightlines around the lifts.
+for (let i = 0; i < 3800; i++) {
+  const x = 1000 + frost() * 1200, z = -4920 + frost() * 1150;
+  if (onPiste(x, z, 37) && !skiClearing(x, z) && !clearForFlight(x, z))
+    landmarks.push(trunk(x, z, 0.8 + frost() * 0.85, false, { distant: true }));
 }
 for (let z = -390; z < 380; z += 14)
   if (street(z) > 17)

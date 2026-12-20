@@ -1,4 +1,4 @@
-import { airfields, fieldById, onApron, onRunway, standOf } from './airfields.js';
+import { airfields, fieldAt, fieldById, layout, onApron, onRunway, standOf } from './airfields.js';
 import {
   bars,
   cafe,
@@ -21,6 +21,9 @@ export const aircraftTypes = {
   trike: { price: 800, seats: 2, stall: 11, rotate: 14, top: 34, thrust: 3.3, bank: 0.69, span: 9.6 },
 };
 export const flightCeiling = 550;
+export const ticketPrice = 300;
+export const availableAircraft = (w, field, type) =>
+  w.aircraft?.find((c) => c.field === field && c.type === type && !c.renter && !c.mission && !c.ticket);
 export function flightLimits(type) {
   const spec = aircraftTypes[type];
   return {
@@ -77,8 +80,8 @@ function terrainTarget(c, altitude) {
 
 // Approach from beyond the far threshold so the rollout faces the apron.
 // Keep turning around the approach point until slow and low enough to join.
-function homeApproach(c, spec) {
-  const f = fieldById(c.field);
+function runwayApproach(c, spec) {
+  const f = fieldById(c.ticket?.to ?? c.field);
   const along = (c.x - f.x) * f.dx + (c.z - f.z) * f.dz;
   const across = (c.z - f.z) * f.dx - (c.x - f.x) * f.dz;
   const ahead = f.length + 220 - along;
@@ -165,6 +168,7 @@ export const availableFlight = (w, p) =>
   !reserved(w, p) &&
   w.aircraft?.find(
     (c) =>
+      !c.ticket &&
       c.crew.length &&
       c.crew.length < aircraftTypes[c.type].seats &&
       (atStand(c) || atVisitorBay(c)) &&
@@ -179,7 +183,7 @@ const roofs = [
   { x: bars.x, z: 36.8, w: 90, d: 22, h: 4.8 },
 ];
 function obstacle(w, x, y, z, r) {
-  if (flightBlocked(x, y, z, r)) return true;
+  if (flightBlocked(x, y, z, r, w.liftRides)) return true;
   const h = y - height(x, z);
   if (h > 45) return false;
   if (
@@ -323,7 +327,7 @@ export function flyAircraft(w, c, input, dt, people) {
       if (input.brake || (!ap.takeoffPower && Math.abs(go) > 0.15) || (!ap.takeoffLift && elevator))
         delete c.autopilot;
     }
-    const approach = c.autopilot?.home && homeApproach(c, spec);
+    const approach = c.autopilot?.home && runwayApproach(c, spec);
     // Coordinated turn. Bank redirects lift, so tight turns need more airspeed.
     c.lean += ((approach?.turn ?? turn) * spec.bank - c.lean) * dt * 2.6;
     c.a += ((g * Math.tan(c.lean)) / Math.max(9, c.v)) * dt;
@@ -395,7 +399,44 @@ export function flyAircraft(w, c, input, dt, people) {
       c.airborne = false;
     }
     const impact = strikes(w, c, people);
-    if (impact) return impact.crew?.length ? [c, impact] : [c];
+    if (impact) return impact.crew?.length || impact.ticket ? [c, impact] : [c];
   }
   return [];
+}
+
+// After braking on the centreline, turn around just inside the apron at
+// the destination. Only use A1 at home, keeping the other field's bays free.
+export function taxiToApron(w, c, dt, people) {
+  const trip = c.ticket;
+  const f = fieldById(trip.to);
+  const home = f.id === c.field;
+  const bay = layout.stands[0];
+  const turnAt = home ? bay.z : -5;
+  const radius = -bay.x / 2;
+  const arc = Math.PI * radius;
+  // Distance along the taxi path, zero at the start of the semicircle.
+  const s = trip.taxi ?? turnAt - (c.x - f.x) * f.dx - (c.z - f.z) * f.dz;
+  const speed = Math.min(4, c.v + 2 * dt, Math.sqrt(4 * Math.max(0, arc - s)));
+  const next = Math.min(arc, s + speed * dt);
+  const angle = Math.max(0, next) / radius;
+  const v = turnAt - Math.min(0, next) - radius * Math.sin(angle);
+  // Give the trike's wing extra clearance on the way to A1.
+  const offset = home && next < 0 ? 3.5 * Math.sin(Math.PI * clamp(v / bay.z, 0, 1)) ** 2 : 0;
+  const point = fieldAt(f, radius * (Math.cos(angle) - 1) - offset, v);
+  const a = offset
+    ? Math.atan2(point.z - c.z, point.x - c.x)
+    : f.stands.plane.a + f.side * (Math.PI - angle);
+  if (strikes(w, { ...c, ...point, a }, people, c)) {
+    c.v = 0;
+    return false;
+  }
+  Object.assign(c, point, { a, v: next === arc ? 0 : speed, pitch: 0, lean: 0 });
+  trip.taxi = next;
+  return next === arc;
+}
+
+export function flyTicket(w, c, dt, people) {
+  // Climb straight out before banking, also on the empty leg home.
+  if (!c.autopilot && c.y >= fieldById(c.ticket.from).y + 50) c.autopilot = { home: true };
+  return flyAircraft(w, c, c.autopilot ? {} : { go: 1, lift: 1 }, dt, people);
 }

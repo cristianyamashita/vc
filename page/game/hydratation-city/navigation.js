@@ -1,3 +1,4 @@
+import { lifts, runs, stations } from './yuki.js';
 import { outerLine, trackLine, oval, speedway, tuning } from './speedway.js';
 import { airfields, branches, fieldAt, fieldById } from './airfields.js';
 import { aboard, pendingFlight } from './aviation.js';
@@ -213,6 +214,17 @@ export function chart(
     line(trackLine, '#ffffff', Math.max(1.6, scale * 0.4));
     ctx.setLineDash([]);
   }
+  if (center.z - Math.hypot(W, H) / (2 * scale) < -3750) {
+    for (const [i, run] of runs.entries()) {
+      const width = Math.max(3, 14 * scale);
+      line(run, '#184655', width + 2);
+      line(run, i === 2 ? '#708bff' : '#28d5a2', width);
+    }
+    for (const { base, top } of lifts) {
+      line([base, top], '#722c39', Math.max(4, 5 * scale + 2));
+      line([base, top], '#ff6366', Math.max(2, 5 * scale));
+    }
+  }
   for (const field of airfields) {
     const { width, road, office } = field;
     const ends = [field, field.end];
@@ -229,7 +241,8 @@ export function chart(
   }
   if (d) {
     const path =
-      flight || pendingFlight(w, p) || d.rental || d.visit
+      flight || pendingFlight(w, p) || d.rental || d.visit ||
+      (d.place === 'skiStation' && p.z < -3700 && p.x > 900 && p.x < 2400)
         ? [p, d]
         : guide
           ? [p, ...guide]
@@ -415,6 +428,13 @@ export function chart(
     ctx.restore();
     targets.push({ access, x, z, cx: x, cz: z });
   }
+  for (const station of stations) {
+    const x = X(station), z = Z(station);
+    const r = large ? 9 : 5;
+    circle(station, r + 2, '#fff');
+    circle(station, r, '#d3374a');
+    targets.push({ access: { ...station, place: 'skiStation', floor: 'G' }, x, z, cx: x, cz: z, radius: r + 7 });
+  }
   for (const { office } of airfields) {
     const x = X(office),
       z = Z(office);
@@ -502,7 +522,7 @@ export function chart(
       cy = y;
     // Fan out the two parked aircraft along the runway when their stands
     // would overlap each other and the rental office at city scale.
-    const parked = large && !craft.crew.length && !craft.visit && !craft.airborne;
+    const parked = large && !craft.crew.length && !craft.ticket && !craft.visit && !craft.airborne;
     const field = parked && fieldById(craft.field);
     if (field && scale < 1.4) {
       const spread = Math.min(1, (1.4 - scale) / 0.8);
@@ -662,6 +682,9 @@ function mapKey(pane, help, element, t) {
     ['skate', markers.skate],
     ['busStop', markers.busStop, '■'],
     ['airfield', '#8eeaff', '✈'],
+    ['takeLift', '#ff6366', '●━'],
+    ['skiRuns', '#28d5a2', '━━'],
+    ['run3', '#708bff', '━━'],
     ['planeOnMap', markers.aircraft, '✈'],
     ['trike', markers.aircraft, '➤'],
     ['carRental', '#07529c', 'P'],
@@ -982,6 +1005,7 @@ export function mapPanel({
       ['V', 'H', 'J', 'N', 'Y'][index],
     ),
   );
+  button(t('skiStation'), () => pick({ ...lifts[0].base, z: lifts[0].base.z + 8, floor: 'G', place: 'skiStation' }), poi);
   if (pin) button(t('clearPin'), () => select(null), side, 'X');
   draw();
   canvas.onpointerup = (e) => {

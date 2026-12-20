@@ -54,6 +54,10 @@ O mapa **M** mostra cinco pistas. Use **V** para Mira, **H** para Kiri no noroes
 
 Ao alugar outro carro em qualquer locadora ou no Autódromo Oeste, o jogo devolve automaticamente o aluguel anterior, mesmo que tenha ficado longe. O carro deve estar vazio. Se faltar saldo ou vaga, você mantém o aluguel anterior e não paga pela tentativa. Seu carro próprio permanece onde foi estacionado.
 
+### Passagens aéreas
+
+No balcão do aeródromo, use **F → 3 · Comprar passagem aérea** e escolha um dos outros quatro aeródromos. A passagem de ida custa **$300**. Você embarca automaticamente como passageiro e pode usar **C** para alternar entre a cabine e a câmera externa. O piloto pousa e deixa você no terminal de destino. O avião volta sozinho à vaga **A1** de origem e fica disponível para outro voo ou aluguel.
+
 ### Aluguel de aeronaves
 
 Selecione um aeródromo no mapa e siga o GPS até o escritório junto ao pátio. Pare o carro fora das vagas amarelas e vá a pé até o balcão. Use **F** e escolha **1 · Avião** por **$1.000** ou **2 · Trike duplo** por **$800**. O aluguel termina na vaga de origem. Vá à vaga indicada e pressione **F** para embarcar. Com o piloto parado na vaga, outros jogadores da sala podem usar **G** para embarcar. O avião leva dois passageiros além do piloto. O trike leva um.
@@ -310,6 +314,8 @@ Com Node, Playwright e o canal Chrome disponíveis, use os comandos abaixo. Os t
 ```sh
 node scripts/tests/hydratation-city/drone.mjs
 node scripts/tests/hydratation-city/drone-ui.mjs
+node scripts/tests/hydratation-city/tickets.mjs
+node scripts/tests/hydratation-city/airfields-ui.mjs
 node scripts/tests/hydratation-city/districts.mjs
 node scripts/tests/hydratation-city/houses.mjs
 node scripts/tests/hydratation-city/building-visits.mjs

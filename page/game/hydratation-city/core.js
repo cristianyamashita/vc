@@ -1,3 +1,4 @@
+import { lifts, liftRide, cabinAt, stationAt, snowGear, runs } from './yuki.js';
 import { floorY, visitPose, entranceAt, visit, visitAction, visitKeys } from './addresses.js';
 import { missions, remainingSeconds, missionHours, advanceMission } from './missions.js';
 import { fleet, services, rentalExtras, speedway, tuning, inPaddock, timeLap } from './speedway.js';
@@ -8,8 +9,12 @@ import {
   aircraftTypes,
   atStand,
   atVisitorBay,
+  availableAircraft,
   availableFlight,
   flyAircraft,
+  flyTicket,
+  taxiToApron,
+  ticketPrice,
   teleportAircraft,
   nearOffice,
   parked,
@@ -28,6 +33,7 @@ import {
   moveSkater,
   populateSkating,
   roll,
+  ski,
   skateCommand,
   skaterSpawn,
   stow,
@@ -623,6 +629,7 @@ function restoreAircraft(w) {
       if (w.airRepairs?.some((r) => r.field === f.id && r.type === type)) continue;
       if (!c) w.aircraft.push(parked(f, type));
       else if (c.renter && !w.players[c.renter]?.online) returnAircraft(w, c);
+      else if (c.ticket && c.crew.some((id) => !w.players[id]?.online)) returnAircraft(w, c);
     }
 }
 export function restoreCrowd(w) {
@@ -642,6 +649,7 @@ export function restoreCrowd(w) {
   for (const p of Object.values(w.players))
     if (!p.online) {
       endPursuit(w, p);
+      leaveLift(w, p);
       stow(w, p);
     }
   for (const p of [...w.people, ...Object.values(w.players)]) {
@@ -649,7 +657,7 @@ export function restoreCrowd(w) {
     // Older saves placed each floor on a separate, descending plane.
     if (room && p.y === -100 - 6 * room.level) p.y = floorY(room.level);
     if (p.floor === 'HS') restoreStair(houseAt(p.x, p.z), p);
-    if (!isIndoors(p) && !aboard(w, p)) p.y = height(p.x, p.z);
+    if (!isIndoors(p) && !aboard(w, p) && !liftRide(w, p)) p.y = height(p.x, p.z);
     if (p.job?.kind === 'heist' && p.job.goal?.streetZ == null) p.job.goal = closestYard(p);
     if (p.offer) {
       // Early premium offers used the standard rate, even after acceptance.
@@ -776,6 +784,7 @@ export function join(w, id, name) {
     if (i >= 42) throw Error('lots');
     // A guest's lot can be reused after a room restart.
     if (w.skating) delete w.skating[i];
+    if (w.liftRides) delete w.liftRides[i];
     let h = home(i);
     p = w.players[id] = {
       ...pose(h.x + 7, h.z + 15.5, 0),
@@ -788,7 +797,7 @@ export function join(w, id, name) {
     };
   }
   const speed = p.v;
-  if (!p.rest && !aboard(w, p) && !occupiedCar(w, p) && !placeWalker(w, p, p)) {
+  if (!liftRide(w, p) && !p.rest && !aboard(w, p) && !occupiedCar(w, p) && !placeWalker(w, p, p)) {
     stow(w, p);
     const h = home(p.lot);
     placeWalker(w, p, pose(h.x + 7, h.z + 15.5));
@@ -818,6 +827,7 @@ function returnAircraft(w, craft) {
   }
 }
 export function leave(w, p) {
+  leaveLift(w, p);
   const rental = reserved(w, p);
   if (rental) returnAircraft(w, rental);
   const flight = aboard(w, p);
@@ -959,11 +969,12 @@ const counterAt = (p) => p.floor === 'G' && branches.find((b) => close(p, b.desk
 export const rentalCar = (w, p) => w.cars.find((c) => c.rental && c.loan === p.id);
 const inBay = (c, b) => c.floor === 'G' && Math.abs(c.v) < 0.15 && b.bays.some((bay) => close(c, bay, 3.5));
 export function action(w, p) {
-  if (recovering(w, p) || p.fall || p.boardChase) return '';
+  if (recovering(w, p) || p.fall || p.boardChase || liftRide(w, p)) return '';
   let c = occupiedCar(w, p);
   if (c?.sinking || c?.ramp) return '';
   if (p.drone) return 'recall';
   const flight = aboard(w, p);
+  if (flight?.ticket) return '';
   if (flight?.renter === p.id && p.job?.mission === 'airlift') return missionFlightAction(flight, p.job);
   if (flight?.renter === p.id && visitorField(flight)) return 'stopover';
   if (flight) {
@@ -971,6 +982,7 @@ export function action(w, p) {
     return atStand(flight) || atVisitorBay(flight) ? 'exit' : '';
   }
   if (p.rest) return p.rest.kind === 'sit' ? 'standUp' : 'wakeUp';
+  if (!c && stationAt(p) && !pendingFlight(w, p) && Math.abs(p.v) < 2) return 'skiStation';
   const room = visit(p.floor);
   if (room && !c) return visitAction(room, p);
   const rental = reserved(w, p);
@@ -1130,8 +1142,7 @@ export function missionBlock(w, p, key) {
   if (key === 'airlift' && !mailPlane(w)) return 'planeBusy';
 }
 
-const mailPlane = (w) =>
-  w.aircraft?.find((c) => c.type === 'plane' && c.field === 'mira' && !c.renter && !c.mission);
+const mailPlane = (w) => availableAircraft(w, 'mira', 'plane');
 
 function startMission(w, p, key) {
   const blocked = missionBlock(w, p, key);
@@ -1288,6 +1299,7 @@ function truckingAction(w, p, truck, key) {
 }
 
 function relocatePlayer(w, p, destination) {
+  leaveLift(w, p);
   delete p.weapon;
   stow(w, p);
   let fine = 0;
@@ -1319,6 +1331,7 @@ export function flightSeat(w, p) {
 function flightCommand(w, p, key) {
   const flight = aboard(w, p);
   if (flight) {
+    if (flight.ticket) return 'busy';
     if (key.startsWith('ap-')) return flight.renter === p.id ? setAutopilot(flight, key) : 'busy';
     if (key === 'stopover' && flight.renter === p.id) {
       const field = visitorField(flight);
@@ -1363,12 +1376,26 @@ function flightCommand(w, p, key) {
   if (rental || action(w, p) !== 'airfield' || p.job || p.offer || p.pursuit) return 'busy';
   if (key === 'airfield') return key;
   const field = nearOffice(p);
-  const craft = w.aircraft.find((v) => v.type === key && v.field === field.id);
-  if (!craft || craft.renter || craft.mission) return 'busy';
-  const price = aircraftTypes[key].price;
+  const ticket = key.startsWith('ticket:');
+  const destination = ticket && fieldById(key.slice(7));
+  if (ticket && (!destination || destination === field)) return 'busy';
+  const craft = availableAircraft(w, field.id, ticket ? 'plane' : key);
+  if (!craft) return 'busy';
+  const price = ticket ? ticketPrice : aircraftTypes[key].price;
   if (p.cash < price) return 'poor';
   stow(w, p);
   p.cash -= price;
+  if (ticket) {
+    // A passenger can buy the next flight immediately after disembarking.
+    // Leave room for the previous plane to take off and clear the approach.
+    let departAt = w.tick;
+    for (const other of w.aircraft)
+      if (other.ticket?.from === field.id) departAt = Math.max(departAt, other.ticket.departAt + 30 / dt);
+    craft.ticket = { from: field.id, to: destination.id, departAt };
+    craft.crew.push(p.id);
+    syncPose(p, craft);
+    return 'ticketBought';
+  }
   craft.renter = p.id;
   p.a = Math.atan2(craft.z - p.z, craft.x - p.x);
   return 'rentedAircraft';
@@ -1481,6 +1508,7 @@ function teleport(w, p, c, key) {
   if (Math.max(Math.abs(x), Math.abs(z)) > 5000) return 'busy';
   const flight = aboard(w, p);
   if (flight) {
+    if (flight.ticket) return 'busy';
     if (!teleportAircraft(w, flight, x, z, walkers(w))) return 'unsafe';
     syncPose(p, flight);
     return 'teleported';
@@ -1502,6 +1530,7 @@ function teleport(w, p, c, key) {
         delete p.rest;
         delete p.packOff;
         p.drone = null;
+        if (snowGear(equipment(w, p))) stow(w, p);
         return 'teleported';
       }
       const road = deck
@@ -1531,6 +1560,7 @@ function teleport(w, p, c, key) {
 
 export function command(w, p, key) {
   if (!p.online || typeof key !== 'string') return '';
+  if (liftRide(w, p) && key !== 'reset') return 'busy';
   if (key.startsWith('sky:') || key.startsWith('t:')) {
     updateSoloControls(w);
     if (!w.soloControls) return 'soloOnly';
@@ -1544,6 +1574,8 @@ export function command(w, p, key) {
   if (c?.sinking || c?.ramp) return '';
   if (key === 'use') key = action(w, p);
   if (!key) return '';
+  if (snowGear(key) || key === 'takeLift' || key === 'skiStation' || /^run[123]$/.test(key))
+    return skiCommand(w, p, key);
   if (visitKeys.includes(key)) {
     if (action(w, p) !== key) return 'busy';
     const room = visit(p.floor);
@@ -1581,6 +1613,7 @@ export function command(w, p, key) {
   if (
     aboard(w, p) ||
     pendingFlight(w, p) ||
+    key.startsWith('ticket:') ||
     Object.hasOwn(aircraftTypes, key) ||
     ['airfield', 'boardAircraft', 'returnAircraft', 'flightSeat', 'stopover'].includes(key)
   )
@@ -1623,7 +1656,8 @@ export function command(w, p, key) {
     relocatePlayer(w, p, pose(h.x + 7, h.z + 15.5));
     return 'ok';
   }
-  if (!c && equipment(w, p) && (key === 'slow' || key === 'fast')) {
+  if (snowGear(equipment(w, p)) && p.v > 2 && (key === 'roller' || key === 'skate')) return 'skiStop';
+  if (!c && equipment(w, p) && !snowGear(equipment(w, p)) && (key === 'slow' || key === 'fast')) {
     p.skateFast = key === 'fast';
     return 'skateSpeed';
   }
@@ -1769,7 +1803,7 @@ export function command(w, p, key) {
   ) {
     // Launch below low overpasses. Do not place a rotor inside a facade.
     let altitude = 5;
-    while (altitude >= 2 && flightBlocked(p.x, p.y + altitude, p.z, 0.55)) altitude -= 0.5;
+    while (altitude >= 2 && flightBlocked(p.x, p.y + altitude, p.z, 0.55, w.liftRides)) altitude -= 0.5;
     if (altitude < 2) return 'flightBlocked';
     stow(w, p);
     p.drone = { ...pose(p.x, p.z, p.a), y: p.y + altitude, fast: false };
@@ -2247,7 +2281,7 @@ function plunge(w, c, p, step) {
 
 // Horizontal and vertical speeds are in m/s. Keep inertia in world space
 // so a yaw change alone cannot instantly redirect the aircraft.
-function fly(q, go, side, lift, step) {
+function fly(q, go, side, lift, step, rides) {
   const speed = q.fast ? 32 : 10;
   const scale = speed / Math.max(1, Math.hypot(go, side));
   const c = Math.cos(q.a),
@@ -2262,11 +2296,11 @@ function fly(q, go, side, lift, step) {
   // possible to climb out or slide sideways along the facade.
   const ground = height(q.x, q.z);
   const y = clamp(q.y + vy * step, ground + 2, ground + 200);
-  if (y !== q.y && !flightBlocked(q.x, y, q.z, 0.55)) q.y = y;
+  if (y !== q.y && !flightBlocked(q.x, y, q.z, 0.55, rides)) q.y = y;
   else vy = 0;
-  if (vx && !flightBlocked(q.x + vx * step, q.y, q.z, 0.55)) q.x += vx * step;
+  if (vx && !flightBlocked(q.x + vx * step, q.y, q.z, 0.55, rides)) q.x += vx * step;
   else vx = 0;
-  if (vz && !flightBlocked(q.x, q.y, q.z + vz * step, 0.55)) q.z += vz * step;
+  if (vz && !flightBlocked(q.x, q.y, q.z + vz * step, 0.55, rides)) q.z += vz * step;
   else vz = 0;
   const base = height(q.x, q.z);
   q.y = clamp(q.y, base + 2, base + 200);
@@ -2277,6 +2311,7 @@ function fly(q, go, side, lift, step) {
 
 export function move(w, p, input, step = dt, people = walkers(w)) {
   if (p.fall || p.hospitalUntil || p.rest) return;
+  if (liftRide(w, p)) return rideLift(w, p, step);
   if (leavingStation(w, p)) {
     // Walk to the sidewalk, respecting other players and parked vehicles.
     const dz = clamp(policeStation.z + 4.5 - p.z, 0, step * 2);
@@ -2289,22 +2324,17 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
   const flight = aboard(w, p);
   if (flight) {
     if (flight.renter !== p.id) return;
-    const crashed = flyAircraft(w, flight, input, step, people);
-    for (const id of flight.crew) if (w.players[id]) syncPose(w.players[id], flight);
-    for (const craft of crashed) {
-      crashAircraft(w, craft);
-      w.aircraft[w.aircraft.indexOf(craft)] = parked(fieldById(craft.field), craft.type);
-    }
-    return;
+    return finishFlightStep(w, flight, flyAircraft(w, flight, input, step, people));
   }
   const q = p.drone || c || p;
   let throttle = clamp(+input.go || 0, -1, 1),
     turn = clamp(+input.turn || 0, -1, 1);
   if (!c) {
+    if (!p.drone && snowGear(equipment(w, p))) return ski(w, p, input, throttle, turn, step, people);
     if (!p.drone && equipment(w, p)) return roll(w, p, input, throttle, turn, step, people);
     q.a += turn * step * 2.2 + clamp(+input.yaw || 0, -1, 1);
     const side = clamp(+input.side || 0, -1, 1);
-    if (p.drone) return fly(q, throttle, side, clamp(+input.lift || 0, -1, 1), step);
+    if (p.drone) return fly(q, throttle, side, clamp(+input.lift || 0, -1, 1), step, w.liftRides);
     const ox = q.x,
       oz = q.z;
     const forward = throttle * (input.run ? 6.4 : 2.5);
@@ -2720,6 +2750,29 @@ function recoverWalkers(w, people) {
   return changed ? walkers(w) : people;
 }
 
+function finishFlightStep(w, flight, crashed) {
+  for (const id of flight.crew) if (w.players[id]) syncPose(w.players[id], flight);
+  for (const craft of crashed) {
+    crashAircraft(w, craft);
+    w.aircraft[w.aircraft.indexOf(craft)] = parked(fieldById(craft.field), craft.type);
+  }
+}
+
+function ticketStep(w, c, people) {
+  if (w.tick < c.ticket.departAt) return;
+  if (!c.landed || c.autopilot) return finishFlightStep(w, c, flyTicket(w, c, dt, people));
+  const ready = taxiToApron(w, c, dt, people);
+  const passenger = w.players[c.crew[0]];
+  if (passenger) syncPose(passenger, c);
+  if (!ready) return;
+  if (c.ticket.to === c.field) return returnAircraft(w, c);
+  const { x, z } = fieldById(c.ticket.to).office;
+  if (passenger && !placeWalker(w, passenger, pose(x, z, Math.atan2(c.z - z, c.x - x)))) return;
+  c.crew = [];
+  c.landed = false;
+  c.ticket = { from: c.ticket.to, to: c.field, departAt: w.tick + 3 / dt };
+}
+
 function updateWeather(w, rate) {
   const mode = w.soloWeather ?? w.weather;
   const cycle = Math.floor(w.tick / 3600) % (weatherModes.length - 1);
@@ -2755,6 +2808,8 @@ export function step(w, inputs = {}) {
       p.wanted = Math.max(0, p.wanted - dt);
       if (p.owned.includes('shop') && w.tick % 1800 === 0) p.cash += 80;
     }
+  // The pilot keeps flying after the passenger has disembarked.
+  for (const c of w.aircraft) if (c.ticket) ticketStep(w, c, people);
   // Resolve damage only on the authoritative step, never during input replay.
   for (const p of people)
     if (w.tick >= p.healAt) {
@@ -2818,4 +2873,61 @@ export function step(w, inputs = {}) {
       p.arrest = { at: w.tick, fine, exitUntil: w.tick + stationExitTicks };
     }
   }
+}
+
+function skiCommand(w, p, key) {
+  const gear = equipment(w, p);
+  if (snowGear(key) && key === gear) {
+    if (p.v > 2) return 'skiStop';
+    stow(w, p);
+    return 'ok';
+  }
+  if (action(w, p) !== 'skiStation') return 'busy';
+  if (key === 'skiStation') return key;
+  const station = stationAt(p);
+  const index = lifts.findIndex((line) => line.base === station);
+  if (key === 'takeLift') {
+    if (index < 0) return 'busy';
+    w.liftRides ??= {};
+    if (Object.values(w.liftRides).some((r) => r.index === index && r.s < 14)) return 'busy';
+    stow(w, p);
+    delete p.weapon;
+    delete p.aim;
+    w.liftRides[p.lot] = { index, s: 0, gear: snowGear(gear) ? gear : null };
+    Object.assign(p, cabinAt(lifts[index], 0), { v: 0 });
+    return 'ok';
+  }
+  if (snowGear(key)) {
+    stow(w, p);
+    delete p.weapon;
+    delete p.aim;
+    w.skating[p.lot] = key;
+    p.v = 0;
+    return index < 0 ? 'chooseRun' : 'ok';
+  }
+  if (index >= 0 || !snowGear(gear)) return 'busy';
+  const target = runs[Number(key.at(-1)) - 1][1];
+  p.a = Math.atan2(target.z - p.z, target.x - p.x);
+  return 'ok';
+}
+
+function leaveLift(w, p) {
+  const ride = liftRide(w, p);
+  if (!ride) return;
+  const line = lifts[ride.index];
+  const end = ride.s > line.length / 2 ? line.top : line.base;
+  delete w.liftRides[p.lot];
+  const at = pose(end.x, end.z + 8, 2.2);
+  if (!placeWalker(w, p, at, 14)) Object.assign(p, at);
+  if (ride.gear) w.skating[p.lot] = ride.gear;
+}
+
+function rideLift(w, p, step) {
+  const ride = liftRide(w, p), line = lifts[ride.index];
+  // Accelerate out of the bay, then slow over the same stopping distance.
+  const remaining = line.length - ride.s;
+  p.v = Math.min(p.v + 2.4 * step, 15, Math.sqrt(4.8 * remaining));
+  ride.s = Math.min(line.length, ride.s + p.v * step);
+  Object.assign(p, cabinAt(line, ride.s));
+  if (ride.s >= line.length) leaveLift(w, p);
 }

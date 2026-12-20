@@ -1,3 +1,4 @@
+import { liftRide } from './yuki.js';
 import { visitStep, visit } from './addresses.js';
 import { visitProps } from './roadside.js';
 import { isHeavy, resistance } from './drivetrain.js';
@@ -107,7 +108,7 @@ export function walkers(w) {
     if (c.driver) seated.add(c.driver);
     if (c.passenger) seated.add(c.passenger);
   }
-  return [...w.people, ...Object.values(w.players).filter((p) => p.online && !seated.has(p.id))];
+  return [...w.people, ...Object.values(w.players).filter((p) => p.online && !liftRide(w, p) && !seated.has(p.id))];
 }
 
 // Each occupied disc is tested separately, so someone lying down still

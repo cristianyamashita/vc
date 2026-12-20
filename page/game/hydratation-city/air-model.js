@@ -374,13 +374,15 @@ export function aircraftView(scene) {
       if (!obj) fleet.set(key, (obj = model(scene, craft.type)));
       const { body, prop, occupants } = obj;
       const local = craft === flight;
-      const seat = local ? craft.crew.indexOf(playerId) : -1;
+      // Ticket flights have a pilot even on the empty return leg.
+      const pilot = craft.ticket ? 1 : 0;
+      const seat = local ? pilot + craft.crew.indexOf(playerId) : -1;
       const pose = local ? q : craft;
       body.visible = true;
       body.position.set(pose.x, pose.y + 0.02, pose.z);
       body.rotation.set(pose.lean, -pose.a, pose.pitch, 'YZX');
-      occupants.forEach((o, i) => (o.visible = i < craft.crew.length && !(cam.first && i === seat)));
-      if (craft.crew.length) prop.rotation.x += delta * (27 + craft.v * 1.7);
+      occupants.forEach((o, i) => (o.visible = i < pilot + craft.crew.length && !(cam.first && i === seat)));
+      if (pilot || craft.crew.length) prop.rotation.x += delta * (27 + craft.v * 1.7);
       if (!local) continue;
       if (cam.first) {
         const { x, z } = occupants[seat].position;

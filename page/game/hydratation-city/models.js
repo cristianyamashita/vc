@@ -1,3 +1,4 @@
+import { snowGear } from './yuki.js';
 import { isCoupe, isSport } from './drivetrain.js';
 import { roadWheel, fastback, roadFront, coupeTrim } from './coachwork.js';
 import { pickup, truckWheel, hilux } from './pickup.js';
@@ -1098,6 +1099,23 @@ function sneakers(foot, shoe, s) {
 }
 // Local +X points along the deck. The same mesh sits on the pavement,
 // under the rider's feet or vertically against the daypack.
+export function snowDeck(parent, board) {
+  const b = new Batch();
+  const width = board ? 0.305 : 0.117, tip = board ? 0.71 : 0.8;
+  for (const z of board ? [0] : [-0.152, 0.152]) {
+    const color = board ? 0x124b89 : 0xdf273e;
+    b.box(0, 0.025, z, 2 * tip, 0.04, width, color);
+    b.box(0, 0.048, z, 2 * tip, 0.008, width * 0.34, 0xffb934);
+    for (const s of [-1, 1]) {
+      b.box(s * (tip + 0.058), 0.048, z, 0.147, 0.038, width, color, 0, '', null, 0, 0, s * 0.31);
+      b.ball(s * (tip + 0.122), 0.072, z, 0.062, 0.021, width / 2, color, 0, s * 0.31);
+      b.box(s * tip * 0.78, 0.054, z, 0.072, 0.012, width, 0xffffff);
+      b.box(s * (board ? 0.24 : 0.115), 0.076, z, board ? 0.164 : 0.086, 0.058, board ? 0.24 : width, 0x203147);
+    }
+  }
+  return b.build(parent);
+}
+
 export function skateboard(parent) {
   const b = new Batch();
   const grip = 0x222633,
@@ -1285,8 +1303,10 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
       b.box(0.147, 0.406, 0.041, 0.028, 0.225, 0.073, accent);
     }
   }
+  if (snowGear(gear)) b.ball(0, -0.036, 0, 0.135, 0.104, 0.182, pants);
   const torso = b.build(root, 0, 0.91, 0);
-  if (gear === 'skate') skateboard(root);
+  if (snowGear(gear)) snowDeck(root, gear === 'snowboard');
+  else if (gear === 'skate') skateboard(root);
   else if (packed) {
     const deck = skateboard(torso);
     deck.position.set(-0.403, 0.24, 0);
@@ -1515,6 +1535,22 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     held;
   root.userData.pose = (v, t, ride, dt, rain, detail, down = 0, item, lean = 0, surrender = false) => {
     if (held) held.visible = false;
+    if (snowGear(gear)) {
+      const board = gear === 'snowboard';
+      const tuck = Math.min(1, v / 16);
+      const y = 0.91 - tuck * 0.135 - 0.045 * Math.abs(lean);
+      torso.position.set(-0.055, y, 0.09 * lean);
+      torso.rotation.set(0.42 * lean, board ? -1.05 : 0, -0.18 - tuck * 0.32);
+      face.rotation.set(0, board ? 0.94 : 0, 0.17 + tuck * 0.26);
+      for (const leg of limbs) {
+        const { s, hip, shoulder, elbow } = leg;
+        hip.position.set(board ? -s * 0.087 : -0.055, y, (board ? 0 : s * 0.086) + 0.09 * lean);
+        skateLeg(leg, board ? -s * 0.24 : 0, 0.18, board ? -0.036 : s * 0.152, board ? -1.53 - 0.23 * s : 0);
+        shoulder.rotation.set(-s * (board ? 0.92 : 0.35) - lean * 0.25, 0, board ? -0.1 : -0.28);
+        elbow.rotation.z = board ? 0.24 : 0.91;
+      }
+      return;
+    }
     if (gear) {
       const pushing = detail && v > 0.25 && v >= lastSpeed - 0.001;
       effort += ((pushing ? 1 : 0) - effort) * (1 - Math.exp(-dt * 8));

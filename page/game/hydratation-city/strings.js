@@ -204,6 +204,17 @@ boardEscape|Get away|Fuja de skate|ボードで逃走
 finishEscape|Ride 100 m away from the theft to keep the board.|Afaste-se 100 m do local do roubo para ficar com o skate.|奪った場所からボードで100 m離れると自分のものになります。
 boardLost|The owner got the board back.|O dono recuperou o skate.|持ち主がボードを取り戻しました。
 boardWon|You escaped! The skateboard is yours.|Você escapou! O skate é seu.|逃げ切りました！ボードを手に入れました。
+skiStop|Brake before changing gear|Freie antes de trocar de equipamento|装備の変更前に停止してください
+skiStation|YUKI ski station|Estação de esqui YUKI|YUKI スキー場
+takeLift|Lift to the summit|Teleférico até o topo|山頂行きリフト
+skis|Skis|Esquis|スキー
+snowboard|Snowboard|Snowboard|スノーボード
+chooseRun|Face a trail|Virar para uma pista|コースの方向を選ぶ
+run1|01 · West ridge|01 · Crista oeste|01 · 西尾根
+run2|02 · Valley|02 · Vale|02 · 谷
+run3|03 · Back to YUKI airfield|03 · Volta ao aeródromo YUKI|03 · YUKI 飛行場へ
+skiRuns|Ski runs|Pistas de esqui|ゲレンデ
+skiHelp|At YUKI, follow the red lifts on the map. Stop at either end and press F to borrow skis or a snowboard. Board at the bottom. At the summit, choose a direction and push off with W. Steer with A/D and brake with S or Space. The green trails lead to the valley lift and the blue one returns to the airfield. Stop and press 0 to take off your gear.|No YUKI, siga os teleféricos em vermelho no mapa. Pare em uma das extremidades e use F para pegar esquis ou snowboard. Embarque na base. No topo, escolha a direção e dê impulso com W. Vire com A/D e freie com S ou Espaço. As pistas verdes levam ao teleférico do vale e a azul volta ao aeródromo. Pare e use 0 para tirar o equipamento.|YUKI の赤い線はリフトです。山麓と山頂の乗り場で止まり、F でスキーかスノーボードを借ります。山麓からリフトに乗り、山頂でコースの方向を選んで W で滑り出します。A/D で曲がり、S またはスペースでブレーキ。緑の2コースは谷のリフトへ、青のコースは飛行場に戻ります。停止して 0 で装備を外します。
 skatingHelp|Your inline skates are always in your backpack. On foot, use 1 for skates or 2 for a skateboard. While skating, use 1 for normal speed, 2 for double speed and 0 to put your gear away. Push with W, turn with A/D, hold Shift for speed and brake with S or Space. Use F to pick up a board in your entrance hall or at a purple dot on the map. If you steal one from a skater, ride beyond the 100 m circle before the owner catches you.|Os patins ficam sempre na mochila. A pé, use 1 para patins ou 2 para skate. Com o equipamento em uso, 1 seleciona a velocidade normal, 2 dobra a velocidade e 0 guarda o equipamento. W dá impulso, A/D viram, Shift aumenta a velocidade e S ou Espaço freiam. Use F para pegar um skate no hall de casa ou nos pontos roxos do mapa. Se roubar de um skatista, saia do círculo de 100 m antes que ele alcance você.|インラインスケートはいつもリュックに入っています。徒歩のときは1でインラインスケート、2でスケートボードを装備します。装備中は1で通常速度、2で2倍速に切り替え、0でしまいます。Wで加速、A/Dで旋回、Shiftでスピードアップ、Sかスペースでブレーキ。自宅の玄関や地図の紫の点でFを押すとボードを拾えます。スケーターから奪った場合は、追いつかれる前に半径100 mの円の外へ逃げましょう。
 drone|Drone|Drone|ドローン
 carRental|Car rental|Locadora|レンタカー
@@ -219,6 +230,14 @@ stopover|Stopover|Fazer escala|途中降機
 visited|Aircraft parked in V1|Aeronave estacionada em V1|V1に駐機しました
 rentalHelp|Use M → B to find a rental desk at any airfield or either Central branch. Pay at the desk and walk to the blue car. Press F to get in. To return it, stop in a blue bay at any branch and press F after passengers exit.|Use M → B para achar um balcão em qualquer aeródromo ou nas duas locadoras de Central. Pague no balcão, vá até o carro azul e entre com F. Para devolver, pare em uma vaga azul de qualquer unidade, espere os passageiros saírem e use F.|M → Bで各飛行場またはセントラルの2店舗を検索できます。窓口で支払い、青い車まで歩いてFで乗ります。返却はどの店舗でも可能です。青い枠に停車し、同乗者が降りてからFを押します。
 airfield|Airfield|Aeródromo|飛行場
+airRent|Rent and fly|Alugar para pilotar|機体を借りて操縦
+airPassenger|Passenger flight|Voo com piloto|パイロット付きフライト
+airWaiting|Waiting for takeoff|Aguardando decolagem|離陸待ち
+airTaxi|Taxiing to the terminal|Indo ao terminal|ターミナルへ移動中
+buyTicket|Buy a plane ticket|Comprar passagem aérea|航空券を購入
+ticketHelp|Choose a destination to pay and board. The pilot drops you off at the terminal and flies back to the departure airfield.|Escolha o destino para pagar e embarcar. O piloto deixa você no terminal e volta ao aeródromo de origem.|行き先を選ぶと支払いと搭乗が完了します。到着後はターミナルで降り、飛行機は出発地に戻ります。
+ticketBought|Ticket purchased|Passagem comprada|航空券を購入しました
+airArrived|Arrived at the terminal|Chegada ao terminal|ターミナルに到着しました
 plane|Plane · 2 passengers|Avião · 2 passageiros|小型機・同乗者2名
 trike|Tandem trike|Trike duplo|二人乗りトライク
 airOffer|At another airfield, stop in V1 and press F for a stopover. Press F again by the aircraft to resume. Walk to the marked aircraft and press F to board. Stop in the same yellow bay and press F to return it.|Em outro aeródromo, pare em V1 e use F para fazer escala. Volte à aeronave e use F para continuar. Vá até a aeronave marcada e use F para embarcar. Para devolver, pare na mesma vaga amarela e use F.|別の飛行場ではV1に停止し、Fで途中降機できます。機体に戻りFで再搭乗します。印のある機体まで歩き、Fで搭乗します。元の黄色い駐機枠に停止し、Fで返却します。

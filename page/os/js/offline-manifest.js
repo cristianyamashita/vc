@@ -1227,6 +1227,7 @@
     "game/grapple-arena/engine.js",
     "game/grapple-arena/game.js",
     "game/grapple-arena/styles.css",
+    "game/hydratation-city/addresses.js",
     "game/hydratation-city/air-model.js",
     "game/hydratation-city/airfields.js",
     "game/hydratation-city/alignments.js",
@@ -1273,6 +1274,7 @@
     "game/hydratation-city/roadside.js",
     "game/hydratation-city/room-motion.js",
     "game/hydratation-city/skating.js",
+    "game/hydratation-city/ski-view.js",
     "game/hydratation-city/speedway-view.js",
     "game/hydratation-city/speedway.js",
     "game/hydratation-city/streets.js",
@@ -1284,10 +1286,12 @@
     "game/hydratation-city/vehicle-parts.js",
     "game/hydratation-city/venues.js",
     "game/hydratation-city/view.js",
+    "game/hydratation-city/visit-view.js",
     "game/hydratation-city/weapon-view.js",
     "game/hydratation-city/weapons.js",
     "game/hydratation-city/weather.js",
     "game/hydratation-city/world.js",
+    "game/hydratation-city/yuki.js",
     "game/mercer-st/assets/interiors.webp",
     "game/mercer-st/block.js",
     "game/mercer-st/cars.js",
@@ -2173,6 +2177,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "c8502f2c34ff"
+  "version": "d71e8124c653"
 };
 })(typeof self !== "undefined" ? self : window);

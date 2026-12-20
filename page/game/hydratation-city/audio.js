@@ -1,3 +1,4 @@
+import { liftRide } from './yuki.js';
 import { aboard } from './aviation.js';
 import { instruments, isTesla } from './drivetrain.js';
 import { equipment } from './skating.js';
@@ -140,7 +141,7 @@ export function sound() {
       0.04,
     );
     wind.gain.setTargetAtTime(0.035 + v * 0.009 + w.rain * 0.6, t, 0.15);
-    if (!craft && !c && !gear && v > 0.5 && t - last > (v > 3 ? 0.25 : 0.42)) {
+    if (!craft && !c && !gear && !liftRide(w, p) && v > 0.5 && t - last > (v > 3 ? 0.25 : 0.42)) {
       last = t;
       let osc = ctx.createOscillator(),
         g = ctx.createGain();

@@ -1,3 +1,4 @@
+import { buildLifts, hitsCable, skiGrade, skiSurface } from './yuki.js';
 import {
   oval,
   bankHeight,
@@ -252,6 +253,10 @@ export function snowCover(x, z) {
 // Level the two east-west approach roads too. The eastern desert
 // undulation fades out at the junction with the regional circuit.
 export function height(x, z = 0) {
+  if (z < -3700 && x > 900 && x < 2300) return skiSurface(x, z, terrainHeight);
+  return terrainHeight(x, z);
+}
+function terrainHeight(x, z) {
   if (onOvalGround(x, z)) return bankHeight(x, z);
   let y = naturalHeight(x, z);
   if (Math.max(Math.abs(x), Math.abs(z)) < 1800) return urbanGrade(x, z, y);
@@ -333,7 +338,9 @@ function ring(id, rise) {
 export const inner = ring('I', 12),
   outer = ring('II', 24),
   regional = ring('R', 0);
-const roadbed = regionalRoadbed(regional, airfieldGrade);
+const roadbed = regionalRoadbed(regional, (x, z, y, d = Infinity, profile) =>
+  skiGrade(x, z, airfieldGrade(x, z, y, d, profile), d),
+);
 connectFields((s) => point(regional, s));
 for (const b of cityBranches) b.kiosk.y = b.lot.y = naturalHeight(b.kiosk.x, b.kiosk.z);
 // A single street junction serves both directions of each raised ring.
@@ -894,6 +901,8 @@ for (let x of [-135, -121]) for (let z of [-22, -30]) fixtures.push([x, z, 1.7, 
 export const inside = (q) => Math.abs(q.x + 128) < 10 && q.z < -18 && q.z > -34;
 // Index static footprints once. A pedestrian step or a parking probe
 // only visits the 50 m cells actually covered by its collision radius.
+export const liftSolids = buildLifts(height);
+walls.push(...liftSolids);
 for (const field of airfields) walls.push(field.terminal, field.mast);
 for (const b of branches) walls.push(b.kiosk);
 for (const side of [-1, 1])
@@ -910,7 +919,8 @@ for (const b of walls) {
     }
 }
 // Use the same footprint index for the airframe and its chase camera.
-export function flightBlocked(x, y, z, r) {
+export function flightBlocked(x, y, z, r, rides) {
+  if (hitsCable(x, y, z, r, rides)) return true;
   if (Math.max(Math.abs(x), Math.abs(z)) > 4990 - r || y < height(x, z) + 0.3) return true;
   if (z < -1800 && Math.abs(x) < 220) {
     if (river(x, z) && y < waterLevel(x, z - r) + 0.3) return true;

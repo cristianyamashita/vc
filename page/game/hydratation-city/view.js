@@ -1,3 +1,5 @@
+import { skiArea } from './ski-view.js';
+import { liftRide, skiClearing, snowGear } from './yuki.js';
 import { stairCamera, visitCameraBlocked, visit } from './addresses.js';
 import { visitView } from './visit-view.js';
 import { trackRoll, trackOffset, onOvalGround, displayCars, grandstand, shops } from './speedway.js';
@@ -58,6 +60,7 @@ import * as T from 'three';
 import kit from './kit.js';
 import {
   buildings,
+  liftSolids,
   hospital,
   policeStation,
   houseAt,
@@ -643,6 +646,7 @@ export function createView(canvasEl, settings) {
     names: strings.carRental,
   });
   const drawAircraft = aircraftView(scene);
+  const drawLifts = skiArea(scene, label);
   const hospitalSigns = strings.hospital.map((name) =>
     label(scene, name.toUpperCase(), hospital.x, 3.68, -17.8, 4.6, 0.9, '#0d5358', '#ffffff'),
   );
@@ -921,7 +925,7 @@ export function createView(canvasEl, settings) {
               z = j * 100 + r() * 100;
             if (
               (x < -4000 && (Math.abs(trackOffset(x, z)) < 110 || Math.abs(z) < 125)) ||
-              clearForFlight(x, z) ||
+              clearForFlight(x, z) || skiClearing(x, z) ||
               river(x, z) ||
               street(x) < 16 ||
               street(z) < 18 ||
@@ -1018,6 +1022,7 @@ export function createView(canvasEl, settings) {
       cam.motion && c && !p.drone
         ? cam.motion.pose(c, c.driver === p.id, cam.previous)
         : renderPose(followed, cam.previous, cam.fraction);
+    drawLifts(w, p, q, cam.motion);
     let dir = q.a + cam.yaw - (cam.first ? 0 : (q.slip || 0) * 0.65);
     const m = sky.uniforms;
     const day = lightCycle(scene, sky, sun, ambient, q, w, t, settings, res);
@@ -1085,6 +1090,7 @@ export function createView(canvasEl, settings) {
       let offset = 0.032;
       if (g.userData.skating || g.userData.loose)
         offset = item.floor === 'H0' ? 0.005 : onPavement(item.x, item.z) ? 0.04 : -0.018;
+      if (snowGear(g.userData.skating)) offset = 0.008 - groundOffset(item.x, item.z);
       if (carBody) offset = item.floor === 'G' ? -0.015 : 0.075;
       if (atDealer(item)) offset = item.exhibit ? 0.08 : 0.02;
       const tyres = g.userData.frame && wheelHeights(item);
@@ -1098,6 +1104,14 @@ export function createView(canvasEl, settings) {
         g.position.copy(target);
         g.rotation.y = -item.a;
       }
+      if (snowGear(g.userData.skating)) {
+        const { x, z, a } = item;
+        const dx = cos(a), dz = sin(a);
+        const grade = (u, v) => (height(x + u, z + v) - height(x - u, z - v)) / 2;
+        g.rotation.order = 'YZX';
+        g.rotation.z = Math.atan(grade(dx, dz));
+        g.rotation.x = -Math.atan(grade(-dz, dx) * cos(g.rotation.z));
+      }
       if (g.userData.pose) {
         const bend = fallPose(item);
         if (item.fall) {
@@ -1105,7 +1119,7 @@ export function createView(canvasEl, settings) {
           g.rotation.y = -item.a - Math.atan2(sin(turn), cos(turn)) * bend;
         }
         g.userData.pose(
-          item.v,
+          liftRide(w, item) ? 0 : item.v,
           t,
           false,
           delta,
@@ -1350,6 +1364,23 @@ export function createView(canvasEl, settings) {
         }
       }
       if (!first && equipment(w, p)) pitch -= 0.095;
+      if (snowGear(equipment(w, p))) {
+        // Look across the crest instead of pitching at each terrain triangle.
+        const along = (d) => height(q.x + cos(dir) * d, q.z + sin(dir) * d);
+        const span = 5 + Math.min(12, q.v * 0.4);
+        const grade = (along(span) - along(-span)) / (2 * span);
+        if (!first) {
+          back = 5.2;
+          y += 0.35 + Math.max(-back * grade, along(-back) - q.y - 0.5);
+        } else y -= 0.19;
+        pitch += Math.atan(grade);
+      }
+      if (!first && liftRide(w, p)) {
+        dir += 0.62;
+        back = 8.6;
+        y += 1.05;
+        pitch = cam.pitch - 0.21;
+      }
       if (!first && !c) {
         // Lift and pull back smoothly while walking under a high wing.
         const nearWing = (w.aircraft || []).reduce(
@@ -1397,6 +1428,7 @@ export function createView(canvasEl, settings) {
           .concat(
             deltaShop,
             airfields.map((f) => f.terminal),
+            liftSolids,
             grandstand,
             shops.map((b) => ({ ...b, y: height(b.x, b.z) })),
             branches.map((b) => b.kiosk),

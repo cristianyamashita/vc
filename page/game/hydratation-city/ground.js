@@ -1,3 +1,4 @@
+import { runs, halfPiste, surfaceWeight } from './yuki.js';
 import { inWorkshop } from './speedway.js';
 import { clearForFlight } from './airfields.js';
 import { yards, onLocalStreet } from './world.js';
@@ -42,13 +43,37 @@ function coverage() {
   return { map, at: (x, z) => data[(Math.floor(2 * x) & 255) + size * (Math.floor(2 * z) & 255)] / 255 };
 }
 
+// Paint the groomed snow directly onto the terrain, so a curved run never
+// floats above the mesh or disappears into it. Red stores the packed lane,
+// green and blue mark the two kinds of boundary dye.
+function pistes() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 1536;
+  const ctx = c.getContext('2d');
+  ctx.translate(-850, 5100);
+  ctx.lineJoin = ctx.lineCap = 'round';
+  for (const edge of [true, false])
+    runs.forEach((run, i) => {
+      ctx.strokeStyle = edge ? (i === 2 ? '#0000ff' : '#00ff00') : '#ff0000';
+      ctx.lineWidth = 2 * (halfPiste + (edge ? 1.2 : 0));
+      ctx.beginPath();
+      for (const p of run) ctx.lineTo(p.x, p.z);
+      ctx.stroke();
+    });
+  const tex = new T.CanvasTexture(c);
+  tex.flipY = false;
+  return tex;
+}
+
 function soil(grass, dirt, mask) {
+  const pisteMap = pistes();
   const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       lawnPhoto: { value: grass },
       soilPhoto: { value: dirt },
       coverMap: { value: mask },
+      pisteMap: { value: pisteMap },
     });
     shader.vertexShader =
       'attribute float snow; varying vec2 snowSlope; varying vec2 groundXZ;\n' +
@@ -57,7 +82,7 @@ function soil(grass, dirt, mask) {
         '#include <begin_vertex>\ngroundXZ=position.xz; snowSlope=vec2(snow,normal.y);',
       );
     shader.fragmentShader =
-      'varying vec2 snowSlope; varying vec2 groundXZ; uniform sampler2D lawnPhoto,soilPhoto,coverMap;\n' +
+      'varying vec2 snowSlope; varying vec2 groundXZ; uniform sampler2D lawnPhoto,soilPhoto,coverMap,pisteMap;\n' +
       shader.fragmentShader.replace(
         '#include <color_fragment>',
         `
@@ -84,6 +109,12 @@ function soil(grass, dirt, mask) {
         float blanket=smoothstep(.16,.84,snowSlope.x+drift*.74+grain*.12);
         vec3 powder=vec3(.73,.83,.94)*(.94+drift*.26+grain*.17);
         diffuseColor.rgb=mix(diffuseColor.rgb,powder,blanket*(.25+.75*slope));
+        vec3 lane=texture2D(pisteMap,(uvG-vec2(850.,-5100.))/1536.).rgb;
+        float resort = smoothstep(0.,140.,min(min(uvG.x-825.,2440.-uvG.x),-3620.-uvG.y));
+        diffuseColor.rgb *= 1.-.53*resort;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.46,.525,.59)*(.98+grain*.13),lane.r);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012,.32,.18),lane.g*.78);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.025,.14,.6),lane.b*.78);
       }`,
       );
   };
@@ -122,6 +153,9 @@ export function terrainCoord(i) {
   return n * 12.5 + Math.sign(n) * Math.max(0, Math.abs(n) - 136) * 12.5;
 }
 export function groundOffset(x, z) {
+  if (z < -3700 && x > 900 && x < 2300)
+    // Leave a small depth bias under the western edge of the apron.
+    return 0.35 * (1 - surfaceWeight(x, z) * (1 - 0.12 * smooth((x - 2225) / 25)));
   if (Math.max(Math.abs(x), Math.abs(z)) > 1700) return 0.35;
   if (Math.abs(z) < 60 && x >= -600 && x <= 175) return 0.065;
   return 0.145;

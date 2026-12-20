@@ -48,6 +48,7 @@ try {
   // Exercise nested in-flight targets in both restore modes.
   aircraft[0].autopilot = { altitude: 120, airspeed: 150 };
   aircraft[1].autopilot = { home: true, final: true };
+  aircraft[2].ticket = { from: 'vale', to: 'kiri', departAt: 1234, taxi: 5 };
   const world = orig.stores.saves[0].value.world;
   assert.deepEqual([world.hour, world.hourPaused, world.soloWeather], [21.25, true, 'rain']);
   const player = world.players.local,
