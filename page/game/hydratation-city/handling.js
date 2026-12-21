@@ -105,6 +105,27 @@ export function drivingSpecs(c) {
   };
 }
 
+// Follow a point on the rear bumper at constant steering lock. The result
+// is in metres to the right and behind the current centre of the vehicle.
+export function reversePath(c) {
+  const steer = Math.tan(c.steer || 0);
+  const curvature = steer / drivingSpecs(c).wheelbase;
+  const offset = Math.atan(steer * 0.5) - (c.slip || 0);
+  const rear = halfLength(c);
+  return (distance, lateral) => {
+    // Integrate driveCar's travel direction along the arc, then rotate the bumper.
+    const turn = distance * curvature;
+    const chord = curvature ? (2 * Math.sin(turn / 2)) / curvature : distance;
+    const heading = turn / 2 - offset;
+    const sin = Math.sin(turn),
+      cos = Math.cos(turn);
+    return [
+      chord * Math.sin(heading) + rear * sin + lateral * cos,
+      chord * Math.cos(heading) + rear * cos - lateral * sin,
+    ];
+  };
+}
+
 // Blend in the high-speed steering rack from 120 to 240 km/h. The
 // service vehicles keep their original wheel travel and load limits.
 export function steeringSpeed(c) {

@@ -245,6 +245,10 @@ Dentro do carro, C alterna entre a câmera externa e o banco do motorista à dir
 
 Use **1** para a marcha lenta e **2** para a rápida. Em **Ações**, os botões mostram os limites do carro atual. A primeira marcha dá mais força na arrancada. Ao reduzir acima do limite, o carro desacelera gradualmente até alcançá-lo. Nos carros e nas motos, **S** ou **↓** freiam até parar, inclusive nas curvas. Continue segurando **S** ou **↓** para dar ré. Também é possível usar **X** ou o botão **R** na tela de toque.
 
+Para estacionar, pressione **B** ou toque em **Vista de cima** na barra superior. A câmera mantém a frente do veículo no topo da tela para você ver a distância até a guia, a vaga e os outros carros. Ela fica disponível com o veículo parado, em marcha à ré ou em movimento para a frente até **20 km/h**. Pressione **B** ou **C** para voltar à câmera anterior. Ela volta automaticamente ao passar de 20 km/h para a frente.
+
+Ao dar ré na **Vista de cima**, duas linhas mostram a trajetória dos cantos do para-choque traseiro se você mantiver o volante na posição atual. Elas se curvam conforme você vira. As marcas indicam o avanço em marcha à ré, com **vermelho** em 0,60 m, **amarelo** em 1,35 m e **verde** em 2,25 m. As cores são referências de distância e não detectam obstáculos.
+
 | Carro | 1 · Lenta | 2 · Rápida |
 | --- | ---: | ---: |
 | SUV | 70 km/h | 180 km/h |

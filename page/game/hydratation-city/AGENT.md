@@ -31,6 +31,7 @@ A new solo player starts on foot outside lot 0 in Nova, near I-2, with a garage,
 | Vehicle | W accelerates, S or ↓ brakes and then reverses when held, X also reverses, A/D steer. Turn and press Space at 36 km/h or above for a handbrake drift. Q/E also drift. 1 and 2 select low and high gear. |
 | City life | F3 opens the marina, property, shift, night race and cooperative bank menus. Drivers can also change radio stations. |
 | Camera | C switches views. In the cabin, dragging turns the driver's or passenger's head independently of the dashboard. R or double-click recenters. |
+| Parking | B or Top view gives drivers an overhead view when stopped, reversing or driving forward at up to 20 km/h. In reverse, colored guides trace both rear corners at the current steering angle. B, C or exceeding 20 km/h forward restores the previous camera. |
 | Passenger | G boards an available front seat. F requests or cancels a stop while moving, then exits when stopped on a suitable road. |
 | Electric autopilot | P starts or cancels. Choose a destination on the map. Manual driving input takes over. The optional Hacked Bad Boy mode uses high gear, overtakes and may drift, cross the center line or use a clear sidewalk. |
 | Drone | B launches outdoors on foot. W/S move forward and back, A/D strafe, left/right arrows turn, E climbs and Q descends. Drag to turn and tilt. C toggles chase and onboard views. R or the center button resets the angle. B, H or F recalls. |
@@ -168,7 +169,7 @@ Choose additional checks in [scripts/tests/hydratation-city](../../../scripts/te
 | Districts, roads, terrain and traffic | `district`, `districts`, `roads`, `regional`, `streets`, `relief`, `medians`, `river` |
 | Player, vehicles and collisions | `expansions`, `expansions-ui`, `free-roam`, `houses`, `handling`, `contacts`, `impacts`, `hospital`, `crash-ui`, `motorcycle`, `passenger`, `passenger-ui`, `police` |
 | Jobs, shops and navigation | `weapons`, `weapons-ui`, `city-life`, `city-life-ui`, `dealer`, `access-map`, `electric`, `electric-ui` |
-| Rendering and performance | `graphics`, `lighting`, `drone-ui`. Use `scenes.cjs` for posed captures with the HUD hidden. |
+| Rendering and performance | `graphics`, `lighting`, `drone-ui`, `parking-ui`. Use `scenes.cjs` for posed captures with the HUD hidden. |
 | Persistence and networking | `backup`, `room-motion`, `standalone`, `lan` |
 
 `standalone.mjs` launches a temporary sibling server on 19887/19888 and simulates outages. Run `HC_SERVER=http://127.0.0.1:18787 node scripts/tests/hydratation-city/lan.mjs` against an isolated running instance for two-browser tests. Use disposable browser profiles for save, identity and purchase tests.

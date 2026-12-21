@@ -204,6 +204,9 @@ nearestRamp|Nearest|Mais próximo|最寄り
 clearPin|Clear marker|Remover marcação|マーカーを消す
 rampTip|Drag the map to pan. Adjust zoom with the slider or mouse wheel. Choose an expressway entrance or exit by name or shield. The previous objective returns on the ramp.|Arraste o mapa para explorar. Ajuste o zoom pela barra ou roda do mouse. Escolha a entrada ou saída pelo nome ou pelo símbolo. O objetivo anterior volta na rampa.|地図をドラッグして移動し、スライダーかマウスホイールで拡大・縮小します。名前か標識から出入口を選べます。ランプに入ると元の目的地に戻ります。
 camera|Camera|Câmera|カメラ
+parking|Top view|Vista de cima|真上から
+parkingHelp|Press B or tap Top view while stopped, reversing or driving forward at up to 20 km/h. Press B or C to restore the previous view. It returns automatically above 20 km/h going forward.|Para estacionar, pressione B ou toque em Vista de cima. Use com o carro parado, de ré ou avançando até 20 km/h. Volte à câmera anterior com B ou C. Ao passar de 20 km/h para a frente, ela volta sozinha.|停車中、バック中、または20 km/h以下で前進中に、Bキーか「真上から」で車の周りを見渡せます。BキーかCキーを押すか、前進で20 km/hを超えると元の視点に戻ります。
+reverseHelp|In reverse, the lines in Top view follow the path of the rear bumper as you steer. Red marks the nearest stretch, then yellow, then green. The colors indicate distance only.|Na ré, as linhas da Vista de cima mostram por onde vão passar os cantos do para-choque traseiro conforme você vira o volante. O vermelho fica mais perto do carro, seguido do amarelo e do verde. As cores indicam apenas distância.|バック中は「真上から」のガイド線がハンドルに合わせて曲がり、後ろのバンパーの両端が通る位置を示します。色は距離だけを表し、車に近い方から赤、黄、緑の順です。
 skate-modes|Skating speed|Velocidade do skate ou dos patins|滑走速度
 skate-normal|Normal speed (1)|Velocidade normal (1)|通常速度（1）
 skate-fast|Double speed (2)|Velocidade dobrada (2)|2倍速（2）

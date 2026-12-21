@@ -126,6 +126,7 @@ function translate() {
   }
   for (let k of ['help', 'config', 'backpack', 'missions', 'map']) $(k).title = t(k);
   $('view').title = t('camera');
+  $('parking').title = t('parking');
   $('lan').title = t('rooms');
   $('lang-switcher').setAttribute('aria-label', t('language'));
   $('theme-switcher').title = t('theme');
@@ -167,7 +168,7 @@ const pilot = createPilot((key) => {
   notice(t(key));
 });
 let pilotCar;
-let cam = { yaw: 0, pitch: 0, fps: 0, first: false, cinema: false };
+let cam = { yaw: 0, pitch: 0, fps: 0, first: false, cinema: false, parking: null };
 function save() {
   if (!db || room) return;
   let tx = db.transaction('saves', 'readwrite');
@@ -267,6 +268,8 @@ function help() {
     'buildingGuide',
     'homeGuide',
     'keys',
+    'parkingHelp',
+    'reverseHelp',
     'crashHelp',
     'motoHelp',
     'flightHelp',
@@ -833,6 +836,23 @@ $('passenger').onclick = () => {
 function seated(car) {
   return cam.first && car && !car.wreck && !p.drone && !['bike', 'moto'].includes(car.type);
 }
+function canUseParking(car) {
+  // Speed is signed. Keep the full reverse range available.
+  return (
+    car?.driver === p.id &&
+    isCar(car) &&
+    car.v <= 20 / 3.6 &&
+    !car.wreck &&
+    !car.sinking &&
+    !car.ramp &&
+    !p.drone &&
+    !recovering(w, p)
+  );
+}
+$('parking').onclick = () => {
+  const car = driver(w, p);
+  cam.parking = !cam.parking && canUseParking(car) ? car.id : null;
+};
 const levelPitch = -0.34;
 function faceRoad() {
   if (p.weapon) cam.pitch = 0;
@@ -845,6 +865,10 @@ $('cruise').onclick = () => act('fast');
 $('skate-normal').onclick = () => act('slow');
 $('skate-fast').onclick = () => act('fast');
 function camera() {
+  if (cam.parking) {
+    cam.parking = null;
+    return;
+  }
   if (p.weapon) {
     cam.zoom = !cam.zoom;
     return;
@@ -1246,6 +1270,7 @@ function updatePanels(
   }
   if ((p.job || p.offer) && vehicle?.passenger !== p.id) row('8', 'cancel');
   row('Z', 'cinema', t('cinema'), () => {
+    cam.parking = null;
     cam.first = false;
     cam.cinema = !cam.cinema;
     updatePanels();
@@ -1447,7 +1472,7 @@ city.onpointerdown = (e) => {
   if (p.weapon && e.pointerType === 'mouse' && e.button === 0) tap = { x: e.clientX, y: e.clientY };
 };
 city.onpointermove = (e) => {
-  if (e.pointerId !== drag) return;
+  if (e.pointerId !== drag || cam.parking) return;
   if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 4) tap = null;
   const sensitivity = p.weapon && cam.zoom ? (p.weapon === 'sniper' ? 0.0008 : 0.002) : 0.004;
   let dx = e.movementX * sensitivity;
@@ -1572,7 +1597,7 @@ const playRadio = radio();
 let knownSites = 0,
   lastWorld;
 let lastMissionResult, ticketDestination;
-function hud() {
+function hud(vehicle) {
   if (modal.open && $('mission-board')) {
     const board = $('mission-board');
     if (board.dataset.job !== (p.job?.id || '')) missionMenu();
@@ -1594,7 +1619,6 @@ function hud() {
     notice(accessName(pin, t));
     pin = null;
   }
-  const vehicle = occupiedCar(w, p);
   const gear = equipment(w, p);
   $('backpack').classList.toggle('equipped', !!gear || !!p.weapon);
   $('backpack').lastElementChild.textContent = t(p.weapon || gear || 'backpack');
@@ -1761,12 +1785,13 @@ function hud() {
     }
     pilotCar = c?.id;
   }
+  $('parking').hidden = !canUseParking(c);
+  $('parking').setAttribute('aria-pressed', String(!!cam.parking));
   $('fly').hidden =
     !!p.boat ||
     !!craft ||
     !!pendingFlight(w, p) ||
-    assisted ||
-    riding ||
+    !!vehicle ||
     recovering(w, p) ||
     a === 'barMenu' ||
     !!house ||
@@ -1866,7 +1891,7 @@ function hud() {
     if (w.tick - p.dischargedAt < 120) status.unshift(t('awake') + (p.noCharge ? '' : ' · −$' + hospitalFee));
     $('goal').textContent = status.join('\n');
   }
-  const cabin = !!seated(vehicle);
+  const cabin = !cam.parking && !!seated(vehicle);
   const flying = p.drone || craft;
   $('flight').hidden = !flying;
   $('flight').title = t(craft ? 'airControls' : 'flight');
@@ -1886,7 +1911,8 @@ function hud() {
   const drift = c && isCar(c) && !p.drone;
   document.querySelector('#touch [data-key="KeyQ"]').textContent = drift ? '↶' : '−';
   document.querySelector('#touch [data-key="KeyE"]').textContent = drift ? '↷' : '＋';
-  city.parentElement.classList.toggle('driving', cabin);
+  city.parentElement.classList.toggle('driving', cabin || !!cam.parking);
+  city.parentElement.classList.toggle('parking', !!cam.parking);
   const centreDisplay = cabin && (isModel3(vehicle.type) || vehicle.type === 'modely');
   city.parentElement.classList.toggle('centre-display', centreDisplay);
   // In portrait the centre display is outside the driver's field of view.
@@ -1949,7 +1975,7 @@ function soloMode(r, disconnected = false) {
   pilot.cancel();
   pilot.quick = false;
   room = null;
-  cam.motion = cam.previous = null;
+  cam.parking = cam.motion = cam.previous = null;
   updateLatency();
   rememberRoom(null);
   w = solo;
@@ -2041,7 +2067,7 @@ function attachRoom(r) {
   pilot.quick = false;
   room = r;
   lastState = performance.now();
-  cam.motion = cam.previous = null;
+  cam.parking = cam.motion = cam.previous = null;
   rememberRoom(r);
   pending = [];
   pin = null;
@@ -2262,6 +2288,7 @@ async function launch() {
   if (failedToResume) notice(t('standalone'));
   let last = performance.now(),
     lastHud = 0,
+    lastParking = null,
     lastRadar = 0,
     lastHeading,
     acc = 0,
@@ -2319,8 +2346,11 @@ async function launch() {
     }
     if (p.drone) cam.flight ??= { first: false, pitch: levelPitch };
     else cam.flight = null;
-    if (now - lastHud > 110) {
-      hud();
+    const vehicle = occupiedCar(w, p);
+    if (cam.parking && (cam.parking !== vehicle?.id || !canUseParking(vehicle))) cam.parking = null;
+    if (now - lastHud > 110 || cam.parking !== lastParking) {
+      hud(vehicle);
+      lastParking = cam.parking;
       lastHud = now;
     }
     // Follow turns at the simulation rate without refreshing the entire HUD.
@@ -2331,11 +2361,11 @@ async function launch() {
       lastRadar = now;
       lastHeading = focus.a;
     }
-    if (drag === null && !seated(occupiedCar(w, p))) cam.yaw *= Math.exp(-delta * 2.5);
+    if (drag === null && !cam.parking && !seated(vehicle)) cam.yaw *= Math.exp(-delta * 2.5);
     cam.fraction = paused ? 1 : acc / dt;
     cam.motion?.frame(w.tick, pending.length, cam.fraction, delta);
     const armed =
-      !!p.weapon && !p.fall && !recovering(w, p) && !p.drone && !occupiedCar(w, p) && !aboard(w, p);
+      !!p.weapon && !p.fall && !recovering(w, p) && !p.drone && !vehicle && !aboard(w, p);
     $('combat').hidden = $('reticle').hidden = !armed;
     if (armed) {
       const shot = w.shots?.findLast((s) => s.by === p.id);
@@ -2350,7 +2380,7 @@ async function launch() {
     } else cam.zoom = false;
     cam.auto = pilot.active;
     draw(w, p, cam, now / 1000, delta, goal()[0]);
-    audio(p, occupiedCar(w, p), w, settings.sound && !modal.open && !$('choices')?.open);
+    audio(p, vehicle, w, settings.sound && !modal.open && !$('choices')?.open);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

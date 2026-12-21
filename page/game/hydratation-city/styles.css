@@ -90,13 +90,32 @@ main {
 #city.transfer-cut {
   opacity: 0;
 }
-main > *:not(#city) {
+main > *:not(#city, #parking-guides) {
   position: absolute;
   background: #0b1b24da;
   color: white;
   border: 1px solid #ffffff33;
   border-radius: 10px;
   backdrop-filter: blur(10px);
+}
+#parking-guides {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  --line-width: clamp(2.5px, 0.56vh, 5px);
+}
+#parking-guides path {
+  vector-effect: non-scaling-stroke;
+  stroke-width: var(--line-width);
+}
+#parking-guides .outline {
+  stroke: #101b26bf;
+  stroke-width: calc(var(--line-width) + 2px);
 }
 #status {
   top: 12px;
@@ -825,7 +844,8 @@ main #goal.air-hold {
   background: #007465;
   font-weight: 600;
 }
-#pilot[aria-pressed='true'] {
+#pilot[aria-pressed='true'],
+#parking[aria-pressed='true'] {
   background: #007465;
   color: white;
 }
@@ -1218,6 +1238,19 @@ nav svg {
     display: none;
   }
 }
+/* The parking and autopilot buttons can appear together. */
+@media (max-width: 780px) {
+  nav svg {
+    display: block;
+  }
+  nav span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+}
 @media (max-width: 650px) {
   header img {
     display: none;
@@ -1228,16 +1261,6 @@ nav svg {
   }
   header {
     padding-inline: 4px;
-  }
-  nav svg {
-    display: block;
-  }
-  nav span {
-    position: absolute;
-    clip-path: inset(50%);
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
   }
   header button[data-shortcut],
   #map-tools button[data-shortcut],
@@ -1874,5 +1897,61 @@ main:has(#combat:not([hidden])) #touch :is([data-key='Space'], [data-key='KeyE']
   }
   .panel-switches {
     flex-wrap: wrap;
+  }
+}
+@media (max-width: 540px) and (orientation: portrait) {
+  main.parking #radar {
+    top: 33%;
+    bottom: auto;
+  }
+  main.parking #radar canvas {
+    width: min(23vw, 100px);
+    height: auto;
+  }
+}
+@media (max-width: 390px) {
+  main.parking #use {
+    left: calc(50% + 30px);
+    max-width: calc(100% - 192px);
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+}
+/* Leave the centre of a landscape phone clear for both bumpers. */
+@media (orientation: landscape) and (max-height: 540px) {
+  main.parking #panels {
+    width: min(24vw, 200px);
+  }
+  main.parking .panel-switches {
+    flex-wrap: wrap;
+  }
+  main.parking .panel-switches :is(svg, kbd) {
+    display: none;
+  }
+  main.parking .panel-switches button {
+    min-height: 32px;
+    padding-inline: 5px;
+    font-size: 11px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) and (pointer: coarse),
+  (orientation: landscape) and (max-height: 540px) and (max-width: 700px) {
+  main.parking #speed {
+    top: 51px;
+    right: 72px;
+  }
+  main.parking #panels {
+    top: 87px;
+    right: 72px;
+  }
+  main.parking #use {
+    left: auto;
+    right: 72px;
+    transform: none;
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  main.parking:has(#chat:not([hidden])) #use {
+    bottom: 52px;
   }
 }

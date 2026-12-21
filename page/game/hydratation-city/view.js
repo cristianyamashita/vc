@@ -28,7 +28,7 @@ import { equipment, hasBoard, homeBoard } from './skating.js';
 import { storefronts } from './venues.js';
 import { deltaShop, barWalls, bars, dealer, dealerOpen, shopWalls } from './world.js';
 import { strings } from './strings.js';
-import { pavement as onPavement, wheelHeights } from './handling.js';
+import { pavement as onPavement, reversePath, wheelHeights } from './handling.js';
 import {
   paintOptions,
   sportsPaints,
@@ -36,6 +36,7 @@ import {
   isModel3,
   bodyType,
   vehicleHash,
+  selectedGear,
   isTruck,
   isHeavy,
 } from './drivetrain.js';
@@ -48,7 +49,7 @@ import { atmosphere, lightCycle, localLights } from './lighting.js';
 import { roadDeck, accessSigns } from './expressway.js';
 import { renderPose } from './motion.js';
 import { cockpit } from './cockpit.js';
-import { fallTicks } from './contacts.js';
+import { fallTicks, halfLength, halfWidth } from './contacts.js';
 import { adaptiveQuality } from './quality.js';
 import { underpasses } from './medians.js';
 import { cityStreets } from './streets.js';
@@ -375,11 +376,68 @@ function strip(g, pts, left, right, lift, color, thickness = 0) {
   o.castShadow = false;
   return o;
 }
+
+function parkingFrame(car, width, height) {
+  const side = halfWidth(car),
+    rear = halfLength(car);
+  let x = side + 2.2,
+    y = rear + 3;
+  if (width <= 540 && height > width) {
+    // Leave space for the pedals on the right and the steering stick below.
+    x = Math.max(x, (side + 1.3) / Math.max(0.5, 1 - 136 / width));
+    y = Math.max(y, (rear + 2.55) / Math.max(0.5, 1 - 252 / height));
+  }
+  // A long lens keeps the rear edge of a tall roof close to its bumper.
+  const altitude = isHeavy(car) ? 54 : 24;
+  const fov = 2 * T.MathUtils.radToDeg(Math.atan(Math.max(y, (x * height) / width) / altitude));
+  return { x, y, altitude, fov };
+}
+
+function parkingGuides(svg) {
+  const [outline, ...bands] = svg.children;
+  const distances = [0.6, 1.35, 2.25];
+  let previous;
+  return (car, frame) => {
+    if (!frame || selectedGear(car) !== 'R') {
+      if (previous) svg.setAttribute('hidden', '');
+      previous = null;
+      return;
+    }
+    // SVG's centred fit uses the same ground rectangle as the camera, in metres.
+    const { x, y } = frame;
+    if (!previous || previous.x !== x || previous.y !== y) {
+      svg.setAttribute('viewBox', [-x, -y, 2 * x, 2 * y].join(' '));
+      svg.removeAttribute('hidden');
+    } else if (previous.id === car.id && previous.steer === car.steer && previous.slip === car.slip) return;
+    previous = { x, y, id: car.id, steer: car.steer, slip: car.slip };
+    const point = reversePath(car);
+    const width = halfWidth(car);
+    let start = 0.14,
+      border = '';
+    for (const [i, end] of distances.entries()) {
+      let path = '';
+      for (const side of [-1, 1]) {
+        for (let j = 0; j <= 8; j++) {
+          const [u, v] = point(mix(start, end, j / 8), side * width);
+          path += (j ? 'L' : 'M') + u.toFixed(4) + ',' + v.toFixed(4);
+        }
+        // Short inward ticks mark each distance without covering the middle of the bay.
+        path += 'L' + point(end, side * (width - 0.35)).join(',');
+      }
+      bands[i].setAttribute('d', path);
+      border += path;
+      start = end + 0.07;
+    }
+    outline.setAttribute('d', border);
+  };
+}
+
 export function createView(canvasEl, settings) {
   const gpu = new T.WebGLRenderer({ canvas: canvasEl, antialias: true, powerPreference: 'high-performance' });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(63, 1, 0.08, 4200);
   const skids = skidMarks(scene);
+  const guides = parkingGuides(document.getElementById('parking-guides'));
   gpu.shadowMap.type = T.PCFSoftShadowMap;
   scene.environment = skyline(gpu, canvas);
   let sun = new T.DirectionalLight(0xffe6c2, 3),
@@ -1081,17 +1139,22 @@ export function createView(canvasEl, settings) {
     const { scale: res, ratio, ultra, shadowSize, far: worldFar } = quality(settings, cam.fps, delta);
     const room = !p.drone && visit(p.floor);
     const far = room ? 36 : worldFar;
-    // Preserve depth precision between the road and underlying bridge slab
-    // when the drone climbs far above the street.
-    const external = p.drone && cam.flight && !cam.flight.first;
     const flight = aboard(w, p);
-    const near = flight
-      ? cam.first
-        ? 0.08
-        : 0.55
-      : p.drone
-        ? clamp((p.drone.y - height(p.drone.x, p.drone.z)) * 0.012, 0.08, external ? 0.27 : 2)
-        : 0.08;
+    const c = occupiedCar(w, p);
+    const W = canvasEl.clientWidth,
+      H = canvasEl.clientHeight;
+    if (!W || !H) return;
+    const parking = c && cam.parking === c.id && parkingFrame(c, W, H);
+    let near = 0.08;
+    if (parking) {
+      // Cut away tree canopies, roofs and elevated roads above the vehicle.
+      near = parking.altitude - (isHeavy(c) ? 4.5 : 2.9);
+    } else if (flight && !cam.first) near = 0.55;
+    else if (p.drone) {
+      // Preserve depth precision between the road and underlying bridge slab at altitude.
+      const external = cam.flight && !cam.flight.first;
+      near = clamp((p.drone.y - height(p.drone.x, p.drone.z)) * 0.012, 0.08, external ? 0.27 : 2);
+    }
     if (camera.far !== far || camera.near !== near) {
       camera.near = near;
       camera.far = far;
@@ -1102,7 +1165,6 @@ export function createView(canvasEl, settings) {
       sun.shadow.map = null;
       sun.shadow.mapSize.setScalar(shadowSize);
     }
-    const c = occupiedCar(w, p);
     const gun = !p.drone && !flight && !c && !p.fall && !p.hospitalUntil && !exiting && p.weapon;
     const followed = p.drone || flight || c || p;
     const q =
@@ -1129,9 +1191,6 @@ export function createView(canvasEl, settings) {
         amber.color.set(state === 'amber' ? 0xffbd14 : 0x49371c).multiplyScalar(state === 'amber' ? 4 : 1);
         red.color.set(state === 'red' ? 0xff2e15 : 0x431e1c).multiplyScalar(state === 'red' ? 4.5 : 1);
       }
-    let W = canvasEl.clientWidth,
-      H = canvasEl.clientHeight;
-    if (!W || !H) return;
     if (Math.abs(canvasEl.width - W * ratio) >= 1 || Math.abs(canvasEl.height - H * ratio) >= 1) {
       gpu.setPixelRatio(ratio);
       gpu.setSize(W, H, false);
@@ -1273,7 +1332,8 @@ export function createView(canvasEl, settings) {
     const transports = new Map();
     for (let car of w.cars) {
       let two = ['bike', 'moto'].includes(car.type);
-      const seated = car === c && !car.sinking && !car.wreck && !car.ramp && cam.first && !two && !p.drone;
+      const seated =
+        car === c && !parking && !car.sinking && !car.wreck && !car.ramp && cam.first && !two && !p.drone;
       // Eight additional display and street cars share the same city block.
       const detailRange = sportsPaints[car.type] ? (ultra ? 84 : 62) : (ultra ? 156 : 104);
       const distant = car.type !== 'bike' && !car.wreck && car !== c && dist(car, q) > detailRange * res;
@@ -1450,14 +1510,21 @@ export function createView(canvasEl, settings) {
       cone.rotation.y = t;
     } else marker.visible = false;
     const inCabin = seat || ((vessel || flight?.type === 'plane') && cam.first);
-    const fov = gun && cam.zoom ? (gun === 'sniper' ? 15 : 41) : inCabin ? 71 : 63;
+    let fov = inCabin ? 71 : 63;
+    if (parking) fov = parking.fov;
+    else if (gun && cam.zoom) fov = gun === 'sniper' ? 15 : 41;
     if (camera.fov !== fov) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
     if (aircraft) aircraft.body.visible = false;
     drawAircraft(w, flight, q, camera, cam, delta, p.id);
-    if (p.drone && cam.flight) {
+    guides(q, parking);
+    if (parking) {
+      // Use the same interpolated pose as the body, with its nose pointing up the screen.
+      camera.position.set(q.x, q.y + parking.altitude, q.z);
+      camera.rotation.set(-PI / 2, -q.a - PI / 2, 0, 'YXZ');
+    } else if (p.drone && cam.flight) {
       aircraft ??= quadcopter(scene);
       aircraft.update(q, t, cam.flight, camera);
     } else if (cam.previewSlot && house) {
@@ -1689,7 +1756,7 @@ export function createView(canvasEl, settings) {
         camera.position.z + sin(dir),
       );
     }
-    if (c?.impact && !p.drone) {
+    if (c?.impact && !p.drone && !parking) {
       const age = w.tick - c.impact.tick;
       if (age >= 0 && age < 10)
         camera.rotateX(
