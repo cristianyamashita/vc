@@ -29,6 +29,7 @@ try {
   });
   await page.addInitScript(() => {
     localStorage.setItem('app_lang', 'pt');
+    if (localStorage.getItem('vc.hydratationCity.prefs.v1')) return;
     localStorage.setItem(
       'vc.hydratationCity.prefs.v1',
       JSON.stringify({ quality: 'balanced', sound: false }),
@@ -70,6 +71,18 @@ try {
   await page.goto((process.env.VC_URL || 'http://127.0.0.1:8914') + '/game/hydratation-city/');
   await page.waitForSelector('#time:not(:empty)');
   assert(await parking.isHidden());
+  const steering = page.locator('#keyboard-steering');
+  await page.click('#config');
+  assert.equal(await steering.inputValue(), '1');
+  await key('s');
+  await page.locator('#choices .choice-list button').nth(2).click();
+  assert.equal(await steering.inputValue(), '2');
+  await page.reload();
+  await page.waitForSelector('#time:not(:empty)');
+  await page.click('#config');
+  assert.equal(await steering.inputValue(), '2');
+  await steering.selectOption('1');
+  await key('Escape');
   const drive = (type) =>
     page.evaluate(async (type) => {
       const { w, p } = window.game();
@@ -113,6 +126,7 @@ try {
   await key('c');
   await drive('modely');
   await parking.waitFor();
+  await page.locator('#speed').filter({ hasText: 'AWD' }).waitFor();
   await page.tap('#parking');
   await page.tap('#theme-switcher');
   await page.keyboard.down('s');
@@ -125,6 +139,11 @@ try {
   ]) {
     await page.setViewportSize({ width, height });
     await page.selectOption('#lang-switcher', lang);
+    // Wait until the camera and its SVG have rendered at the new viewport size.
+    await page.waitForFunction(() => {
+      const canvas = document.getElementById('city');
+      return window.shot.camera.aspect === canvas.clientWidth / canvas.clientHeight;
+    });
     await overhead();
     assert.equal(await parking.getAttribute('title'), label);
     assert(await page.locator('nav').evaluate((el) => el.scrollWidth <= el.clientWidth + 1));

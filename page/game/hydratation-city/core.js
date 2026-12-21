@@ -1,5 +1,6 @@
 import { boatOf, boatAction, boatCommand, steerBoat, detachBoat, discover } from './harbor.js';
 import { rescue, updateRescues } from './rescue.js';
+import { travelHeading } from './motion.js';
 import { abandon, eventAction, eventCommand, updateEvents } from './events.js';
 import { housing, address } from './properties.js';
 import { outside } from './shore.js';
@@ -55,13 +56,17 @@ import {
 import { report, endPursuit, updatePursuit, fatalSpeed } from './police.js';
 import {
   balanceMotorcycle,
+  steerMotorcycle,
   barrierContact,
   driveCar,
   resetHandling,
   rebound,
   suspension,
 } from './handling.js';
-import { hasPilot, gearLimits, isCar, isHeavy, isTruck, premiumModels, sportsPaints, sedanColors, vezelColors, paintOptions } from './drivetrain.js';
+import {
+  bodyType, hasPilot, gearLimits, isCar, isHeavy, isSport, isTruck, premiumModels,
+  sportsPaints, sedanColors, vezelColors, paintOptions,
+} from './drivetrain.js';
 import {
   roadsideHits,
   dent,
@@ -551,11 +556,11 @@ function truckParking(w) {
   if (w.trucks) return;
   w.trucks = true;
   const people = walkers(w);
-  for (const [i, [x, z, a]] of [
-    [665, 806.4, PI],
-    [-417, -8.45, 0],
-    [-354, -806.4, 0],
-    [438, 993.6, 0],
+  for (const [i, [x, z, a, boxX, boxZ = z]] of [
+    [665, 806.4, PI, 690, 793.6],
+    [-417, -8.45, 0, -436], // West of the intersection, clear of the Lancer.
+    [-354, -806.4, 0, -320],
+    [438, 993.6, 0, 472],
   ].entries()) {
     const add = (c) => {
       if (blockedGround(c) || !free(w, c, c.x, c.z) || roadsideHits(w, c).length || contact(c, people))
@@ -565,7 +570,7 @@ function truckParking(w) {
     };
     if (add(vehicle('flatbed' + i, 'flatbed', x, z, a)) && i === 0)
       add({ ...vehicle('platform-car', 'car', x + winchGap, z, a), sedan: true, bodyColor: 0xba2538 });
-    add(vehicle('box' + i, 'boxTruck', i === 0 ? 690 : x + 34, i === 0 ? 793.6 : z));
+    add(vehicle('box' + i, 'boxTruck', boxX, boxZ));
   }
 }
 
@@ -2271,10 +2276,42 @@ function cornerContact(w, c, people, incoming, normal, blocked, step) {
   return normal;
 }
 
-function collide(w, c, travel, normal, hits) {
+function bodyMass(c) {
+  if (c.type === 'cybertruck') return 2.9;
+  if (bodyType(c) === 'suv' || c.type === 'hilux' || c.type === 'modely') return 2.1;
+  return isSport(c.type) ? 1.35 : 1.65;
+}
+
+// Integrate a short impact impulse independently of throttle and gear.
+function settleImpact(w, c, people, step) {
+  const { x: dx, z: dz } = c.recoil;
+  const decay = Math.exp(-6 * step);
+  const x = c.x + (dx * (1 - decay)) / 6;
+  const z = c.z + (dz * (1 - decay)) / 6;
+  const road = clearBody(w, c, people, x, z, c.a);
+  if (!road || w.aircraft?.some((o) => !o.crew.length && vehicleBlocks(c, o, x, z, road.y, c.a))) {
+    delete c.recoil;
+    return;
+  }
+  c.x = x;
+  c.z = z;
+  c.y = road.y;
+  if (Math.hypot(dx, dz) * decay < 0.08) delete c.recoil;
+  else c.recoil = { x: dx * decay, z: dz * decay };
+}
+
+function collide(w, c, travel, normal, hits, other) {
   const speed = Math.abs(c.v);
   const fraction = clamp(Math.cos(normal - travel) * Math.sign(c.v), 0, 1);
-  const impact = speed * fraction;
+  const light = isCar(c) && !isHeavy(c);
+  const movable =
+    light && other && isCar(other) && !isHeavy(other) &&
+    !other.exhibit && !other.sinking && !other.wreck && !other.loop && !other.police;
+  const otherTravel = movable ? travelHeading(other) : 0;
+  const alignment = movable ? Math.cos(otherTravel - normal) : 0;
+  const otherSpeed = movable ? other.v * alignment : 0;
+  const impact = Math.max(0, speed * fraction - otherSpeed);
+  const share = movable ? bodyMass(c) / (bodyMass(c) + bodyMass(other)) : 0;
   const side = Math.sin(normal - c.a);
   if (hits) strike(w, c, hits, impact);
   else {
@@ -2282,13 +2319,30 @@ function collide(w, c, travel, normal, hits) {
     if (impact >= 6) dent(c, impact, Math.sign(c.v), side * 0.88);
   }
   resetHandling(c);
-  if (wreck(w, c, speed, fraction, normal, travel)) return;
+  if (movable && impact >= 3) {
+    other.impact = { speed: impact, tick: w.tick, metal: true };
+    // Resolve both cars from their incoming velocities. Otherwise the first
+    // driver's step can stop the oncoming car before its own wreck check.
+    const oncoming = otherSpeed < 0;
+    if (!oncoming || !wreck(w, other, Math.abs(other.v), Math.abs(alignment), normal + PI, otherTravel)) {
+      const push = Math.min(10, impact * share * 0.85);
+      other.recoil = { x: Math.cos(normal) * push, z: Math.sin(normal) * push };
+      if (oncoming) other.v *= 1 - Math.abs(alignment);
+      if (impact >= 6) dent(other, impact * share, -Math.cos(other.a - normal), Math.sin(other.a - normal));
+    }
+  }
+  if (wreck(w, c, speed - Math.max(0, otherSpeed), fraction, normal, travel)) return;
   if (hits?.every((o) => (o.kind === 'bridge' || o.kind === 'riverfront') && w.broken[o.id])) {
     c.v *= 0.6;
     return;
   }
   if (c.type === 'bike' || fraction > 0.98 || speed < 0.6) {
-    c.v = 0;
+    const following = otherSpeed > 0 && Math.abs(alignment) > 0.9;
+    c.v = following ? Math.sign(c.v) * Math.min(speed, otherSpeed) * 0.95 : 0;
+    if (light && impact >= 3) {
+      const bounce = Math.min(5, impact * (0.18 - share * 0.1));
+      c.recoil = { x: -Math.cos(normal) * bounce, z: -Math.sin(normal) * bounce };
+    }
     c.braking = true;
     return;
   }
@@ -2538,6 +2592,17 @@ function fly(q, go, side, lift, step, rides) {
   Object.assign(q, { vx, vy, vz, v: Math.hypot(vx, vz) });
 }
 
+// The room server shares this allowlist with the simulation. Steering
+// profiles are discrete choices, not axes that can be clamped to [-1, 1].
+const inputAxes = ['go', 'side', 'lift', 'turn', 'yaw', 'brake', 'run'];
+export function roomInput(message) {
+  const input = {};
+  for (const key of inputAxes) input[key] = clamp(Number(message[key]) || 0, -1, 1);
+  if ([0, 1, 2].includes(message.steering)) input.steering = message.steering;
+  if (message.pilot === 1) input.pilot = 1;
+  return input;
+}
+
 export function move(w, p, input, step = dt, people = walkers(w)) {
   if (p.fall || p.hospitalUntil || p.rest) return;
   if (p.boat) return steerBoat(w, p, input, step, credit);
@@ -2583,6 +2648,7 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
   const bike = c.type === 'bike';
   const car = isCar(c);
   const gears = gearLimits(c);
+  if (car && c.recoil) settleImpact(w, c, people, step);
   const previousZ = c.z;
   const oldV = c.v;
   const heading = c.a;
@@ -2614,11 +2680,18 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
       surface,
       step,
       c.nitroUntil > w.tick,
+      input,
     );
   } else {
     let a = braking
       ? -Math.sign(c.v) * (bike ? 7 : 16) * grip
       : throttle * (bike ? 3 : 10) * (1 - 0.55 * c.damage) * grip;
+    if (!bike) {
+      // A leaned motorcycle shares its contact patches between cornering
+      // and drive/brake force. Leave the upright launch and stoppie intact.
+      const used = clamp(Math.abs(Math.tan((c.lean || 0) * 0.88)) * 9.81 / (12.8 * grip), 0, 0.92);
+      a *= Math.sqrt(1 - used ** 2);
+    }
     if (Math.abs(c.v) > 0.4 && !braking) a -= 9.81 * slope;
     c.v += a * step;
     if (braking && Math.abs(c.v) < 0.62) c.v = 0;
@@ -2632,12 +2705,13 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
       if (!throttle && Math.abs(c.v) < 0.05) c.v = 0;
       c.pitch = Math.atan(slope);
     }
-    c.steer = (c.steer || 0) * 0.77 + turn * 0.23;
-    let omega =
-      c.steer * Math.min(1.65, Math.abs(c.v) * 0.23, (15 * grip) / (Math.abs(c.v) || 1)) * Math.sign(c.v);
-    c.a += omega * step;
-    c.lean = (omega * c.v) / 15;
-    travel = c.a;
+    if (bike) {
+      c.steer = (c.steer || 0) * 0.77 + turn * 0.23;
+      const omega = c.steer * Math.min(1.65, c.v * 0.23, (15 * grip) / (c.v || 1));
+      c.a += omega * step;
+      c.lean = (omega * c.v) / 15;
+      travel = c.a;
+    } else travel = steerMotorcycle(c, turn, grip, braking, step);
   }
   if (!c.v) delete c.bounce;
   if (c.bounce !== undefined) {
@@ -2695,7 +2769,7 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
       if (!blocked(c.x, c.z)) stopAtContact(c, x, z, blocked);
       const angle = contactAngle(c, incoming, blocked);
       const normal = cornerContact(w, c, people, incoming, angle, blocked, step);
-      collide(w, c, travel, normal, hits.length ? hits : null);
+      collide(w, c, travel, normal, hits.length ? hits : null, ground || hits.length ? null : other);
       break;
     }
     const next = { ...c, x, z, y: f.y };
@@ -2718,7 +2792,7 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
   if (c.bounce !== undefined && c.v) alignBounce(w, c, people, step);
   if (car) {
     if (c.lap || c.x < -4000) timeLap(w, c, previousZ);
-    if (!c.v) resetHandling(c);
+    if (!c.v) resetHandling(c, true);
     suspension(c, step);
   } else if (!bike) balanceMotorcycle(c, oldV, throttle, braking, step);
   sync(p, c);
@@ -3262,6 +3336,7 @@ export function step(w, inputs = {}) {
         job.goal = workshop;
       }
     }
+    if (!c.driver && c.recoil) settleImpact(w, c, people, dt);
     if (c.wreck) slideWreck(w, c, people);
     else if (c.ai && !c.police) traffic(w, c, people, orders);
     else if (c.type === 'bus' && w.tick % 30 === 0) recoverBus(w, c, people);

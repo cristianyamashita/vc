@@ -201,6 +201,64 @@ for (const a of [0, Math.PI / 4, 1.45, Math.PI]) {
     assert(!vehiclesTouch(taxi, other));
   }
 }
+// The test strip ends at x = 4989 for a car with a one-metre clearance.
+function wallStrike(angle, speed) {
+  const w = world(), p = join(w, 'driver', 'Sol');
+  const car = vehicle('test', 'sport', 4987, 0, angle);
+  Object.assign(car, { v: speed, fast: true, driver: p.id });
+  w.cars = [car];
+  w.people = [];
+  for (let i = 0; i < 60 && !car.impact; i++) step(w);
+  assert(car.impact && car.x <= 4989);
+  const { x, z } = car;
+  play(w, 25);
+  assert(!car.recoil && p.x === car.x && car.x <= 4989);
+  return { distance: x - car.x, travel: car.z - z, damage: car.damage };
+}
+const front = wallStrike(0, 20);
+const scrape = wallStrike(1.2, 20);
+assert(front.distance > 0.4 && front.distance < 0.8);
+assert(wallStrike(0, 10).distance < front.distance);
+assert(scrape.travel > 8 && scrape.damage < front.damage && scrape.distance > 0);
+
+function vehicleStrike(type, angle, boxed = false) {
+  const w = world(), p = join(w, 'driver', 'Sol');
+  const car = vehicle('test', 'sport', -3200, 0);
+  Object.assign(car, { driver: p.id, v: 20, fast: true });
+  const target = vehicle('b', type, -3193, 0, angle);
+  const backstop = vehicle('stop', 'sport', -3188, 0);
+  w.cars = boxed ? [car, target, backstop] : [car, target];
+  w.people = [];
+  for (let i = 0; i < 30 && !car.impact; i++) step(w);
+  const x = car.x;
+  assert(car.damage && target.damage && target.impact);
+  for (let i = 0; i < 30; i++) {
+    step(w);
+    assert(!vehiclesTouch(car, target));
+    if (boxed) assert(!vehiclesTouch(target, backstop));
+  }
+  assert(car.x < x && !car.recoil && !target.recoil);
+  return target.x + 3193;
+}
+// A small closing speed should not stop or wreck cars travelling together.
+for (const speed of [15, 60]) {
+  const w = world(), p = join(w, 'driver', 'Sol');
+  const car = vehicle('test', 'sport', -3200, 0);
+  const lead = vehicle('lead', 'taxi', -3195.1, 0);
+  Object.assign(car, { driver: p.id, v: speed + 1, fast: true });
+  lead.v = speed;
+  w.people = [];
+  w.cars = [car, lead];
+  move(w, p, {});
+  assert(car.v > speed * 0.9 && car.v <= lead.v && !car.damage && !lead.damage && !car.wreck);
+}
+const pushed = vehicleStrike('car', 0);
+assert(pushed > 0.8 && pushed < 1.7);
+assert(vehicleStrike('cybertruck', 0) < pushed);
+assert(vehicleStrike('sport', Math.PI / 2) > 0.8);
+assert(vehicleStrike('car', 0, true) < 0.23);
+console.log('PASS frontal recoil, glancing scrape, rear and side impacts, mass and blocked motion');
+
 for (const gap of [9, 3.6]) {
   // Full-speed contact and recovery from an old save with overlapping bumpers.
   const w = world(),
@@ -210,8 +268,14 @@ for (const gap of [9, 3.6]) {
   w.people = [];
   w.cars = [c, other];
   play(w, 18, { local: { go: 1 } });
-  assert.equal(c.v, 0);
-  assert(Math.abs(other.x - c.x - Math.min(gap, 4.78)) < 0.002);
+  if (gap === 9) {
+    assert(other.x > -247 && other.x < -245);
+    assert(c.damage && other.damage && c.dents.front && other.dents.front);
+    assert(!vehiclesTouch(c, other) && c.v < 4);
+  } else {
+    assert.equal(c.v, 0);
+    assert(Math.abs(other.x - c.x - gap) < 0.002);
+  }
   play(w, 24, { local: { go: -1 } });
   assert(c.v < 0 && !vehiclesTouch(c, other));
 }

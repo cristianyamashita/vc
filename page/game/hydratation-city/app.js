@@ -27,6 +27,7 @@ import { createPilot } from './pilot.js';
 import { steeringSpeed, stickTurn } from './handling.js';
 import { platformAction, truckingPay } from './trucks.js';
 import {
+  axleLayout,
   paintOptions,
   sportsPaints,
   premiumModels,
@@ -91,6 +92,7 @@ const pref = 'vc.hydratationCity.prefs.v1',
     animation: true,
     shadows: true,
     reflections: true,
+    steering: 1,
     fps: true,
     sound: true,
     ...JSON.parse(localStorage.getItem(pref) || '{}'),
@@ -305,6 +307,18 @@ $('config').onclick = () => {
   const environment = button(t('environment'), environmentPanel, content, 'H');
   environment.id = 'environment-settings';
   environment.hidden = !w.soloControls;
+  const steeringRow = element('label', t('keyboardSteering'));
+  const steering = element('select', '', steeringRow);
+  steering.id = 'keyboard-steering';
+  steering.setAttribute('aria-label', t('keyboardSteering'));
+  shortcut(steering, 'S', steeringRow);
+  for (const [value, key] of ['steerSoft', 'steerQuick', 'steerSharp'].entries())
+    element('option', t(key), steering).value = value;
+  steering.value = settings.steering;
+  steering.onchange = () => {
+    settings.steering = Number(steering.value);
+    localStorage.setItem(pref, JSON.stringify(settings));
+  };
   let row = element('label', t('quality')),
     select = element('select', '', row);
   select.id = 'quality';
@@ -1545,7 +1559,7 @@ function input() {
   const handbrake = held('Space');
   let lift = held('KeyE') - held('KeyQ');
   if (motor && reverse) lift = 0;
-  if (motor && handbrake) lift = Math.sign(turn || car.slip || car.steer || 0);
+  if (motor && handbrake && !reverse) lift = Math.sign(car.slideSide || turn || car.steer || 0);
   let a = {
     yaw,
     go: forward - reverse - sticks.z,
@@ -1555,6 +1569,7 @@ function input() {
     brake: handbrake || (motor && forward ? reverse : 0),
     run: held('ShiftLeft') || held('ShiftRight') || sticks.z < -0.8,
   };
+  if (motor && isCar(car) && !sticks.x) a.steering = settings.steering;
   if (p.weapon && !car && !p.drone && !aboard(w, p)) {
     a.brake = handbrake || trigger ? -1 : 0;
     a.lift = cam.pitch / maxPitch;
@@ -1917,6 +1932,8 @@ function hud(vehicle) {
   city.parentElement.classList.toggle('centre-display', centreDisplay);
   // In portrait the centre display is outside the driver's field of view.
   const dashboardSpeed = cabin && !isHeavy(vehicle) && (!centreDisplay || city.width > 1.22 * city.height);
+  const drive = drift && !isHeavy(c) ? axleLayout(c).drive : '';
+  $('speed').classList.toggle('axles', !!drive);
   $('speed').textContent = craft
     ? ''
     : gear
@@ -1926,6 +1943,7 @@ function hud(vehicle) {
         : c
           ? (dashboardSpeed ? '' : Math.round(Math.abs(c.v) * 3.6) + ' km/h   ·   ') +
             (gearLimits(c) ? gearText(selectedGear(c)) + '   ·   ' : '') +
+            (drive ? drive + '   ·   ' : '') +
             Math.round(100 - c.damage * 100) +
             '%'
           : '';

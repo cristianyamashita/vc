@@ -116,6 +116,31 @@ for (const sign of [-1, 1]) {
   run(7, { go: -1 });
   assert(c.v < 0);
 }
+// Roll must build before full cornering, then cross upright on reversal.
+for (const sign of [-1, 1]) {
+  const { c, run } = ride(20);
+  run(1, { turn: sign });
+  const first = c.a;
+  assert(c.lean * sign > 0 && c.lean * sign < 0.2);
+  run(12, { turn: sign });
+  assert(c.a * sign > first * sign * 20 && c.lean * sign > 0.8);
+  const heading = c.a;
+  run(1, { turn: -sign });
+  assert(c.lean * sign > 0 && (c.a - heading) * sign > 0);
+  run(11, { turn: -sign });
+  assert(c.lean * sign < -0.6 && c.steer * sign < 0);
+  run(30);
+  assert(Math.abs(c.lean) < 0.01 && Math.abs(c.rollRate) < 0.1);
+}
+{
+  const normal = ride(18), wet = ride(18), lifted = ride(18);
+  wet.w.rain = 1;
+  Object.assign(lifted.c, { fast: true, wheelie: true, wheelLift: 0.62, throttle: 1 });
+  for (const rider of [normal, wet, lifted]) rider.run(10, { go: 1, turn: 1 });
+  assert(normal.c.a > wet.c.a && wet.c.a > lifted.c.a);
+  assert(lifted.c.wheelLift > 0.5 && normal.c.lean > lifted.c.lean);
+}
+console.log('PASS roll transition, opposing steering, reduced wet and wheelie cornering');
 for (const a of [0, Math.PI / 4, Math.PI / 2, 2.51]) {
   const c = vehicle('m', 'moto', 0, 0, a);
   for (const [along, across, turn, hit] of [

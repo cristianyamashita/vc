@@ -28,7 +28,7 @@ import { equipment, hasBoard, homeBoard } from './skating.js';
 import { storefronts } from './venues.js';
 import { deltaShop, barWalls, bars, dealer, dealerOpen, shopWalls } from './world.js';
 import { strings } from './strings.js';
-import { pavement as onPavement, reversePath, wheelHeights } from './handling.js';
+import { pavement as onPavement, reversePath, roadSteer, wheelHeights } from './handling.js';
 import {
   paintOptions,
   sportsPaints,
@@ -220,7 +220,8 @@ function settleWheels(g, car, dt) {
   g.userData.lift = lift;
   g.rotation.z += pitch;
   g.rotation.x += roll;
-  const steer = Math.tan(car.steer || 0);
+  const delta = car.steer || 0;
+  const steer = Math.tan(car.axleMotion && car.v >= 7 ? roadSteer(delta, car.slip, car.brakeSlide) : delta);
   for (let i = 0; i < 4; i++) {
     const w = wheels[i],
       { x, z } = w.position;
@@ -260,7 +261,8 @@ function skidMarks(scene) {
       index = 0;
     }
     material.opacity = 0.46 * clamp((last + 8 - time) / 3, 0, 1);
-    if (!body || Math.abs(car.slip || 0) < 0.21 || Math.abs(car.v) < 4) {
+    const rolling = car.axleMotion && !car.brakeSlide && car.v < 7;
+    if (!body || rolling || Math.abs(car.slip || 0) < 0.21 || Math.abs(car.v) < 4) {
       previous = null;
       return;
     }
@@ -408,8 +410,11 @@ function parkingGuides(svg) {
     if (!previous || previous.x !== x || previous.y !== y) {
       svg.setAttribute('viewBox', [-x, -y, 2 * x, 2 * y].join(' '));
       svg.removeAttribute('hidden');
-    } else if (previous.id === car.id && previous.steer === car.steer && previous.slip === car.slip) return;
-    previous = { x, y, id: car.id, steer: car.steer, slip: car.slip };
+    } else if (
+      previous.id === car.id && previous.steer === car.steer &&
+      previous.slip === car.slip && previous.axleMotion === car.axleMotion
+    ) return;
+    previous = { x, y, id: car.id, steer: car.steer, slip: car.slip, axleMotion: car.axleMotion };
     const point = reversePath(car);
     const width = halfWidth(car);
     let start = 0.14,
@@ -1172,7 +1177,9 @@ export function createView(canvasEl, settings) {
         ? cam.motion.pose(c, c.driver === p.id, cam.previous)
         : renderPose(followed, cam.previous, cam.fraction);
     drawLifts(w, p, q, cam.motion);
-    let dir = q.a + cam.yaw - (cam.first ? 0 : (q.slip || 0) * 0.65);
+    // Follow the travel direction as the rear swings out.
+    const follow = q.axleMotion && !q.brakeSlide ? Math.min(1, Math.abs(q.v) / 12) : 1;
+    let dir = q.a + cam.yaw - (cam.first ? 0 : (q.slip || 0) * follow);
     const m = sky.uniforms;
     const day = lightCycle(scene, sky, sun, ambient, q, w, t, settings, res);
     white.color.set(0xffebc1).multiplyScalar(1.03 + 8 * (1 - day));
@@ -1307,7 +1314,8 @@ export function createView(canvasEl, settings) {
           }
         } else {
           g.rotation.z += Math.atan2(tyres[1] - tyres[0], item.type === 'moto' ? 1.42 : 1.194);
-          g.userData.balance((item.lean || 0) * (item.type === 'moto' ? 0.56 : 0.28), item.wheelLift || 0);
+          g.userData.balance((item.lean || 0) * (item.type === 'moto' ? 0.88 : 0.28), item.wheelLift || 0);
+          if (item.type === 'moto') g.userData.wheels[1].rotation.y = -(item.steer || 0);
           for (let wheel of g.userData.wheels) wheel.rotation.z -= (item.v * delta) / 0.34;
         }
       }

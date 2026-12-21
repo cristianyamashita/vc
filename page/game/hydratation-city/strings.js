@@ -345,6 +345,10 @@ menuHelp|Press I for Backpack or O for Actions. Each panel stays open as you pla
 rooms|Rooms|Salas|ルーム
 help|Help|Ajuda|ヘルプ
 config|Settings|Configurações|設定
+keyboardSteering|Keyboard steering|Direção no teclado|キーボード操舵
+steerSoft|Soft|Suave|穏やか
+steerQuick|Quick|Ágil|クイック
+steerSharp|Very quick|Muito ágil|超クイック
 quality|Graphics|Qualidade gráfica|画質
 auto|Automatic|Automática|自動
 low|Low|Baixa|低
@@ -510,7 +514,7 @@ treatment|Emergency care|Atendimento de emergência|救急治療中
 wreck|Vehicle destroyed|Veículo destruído|車が大破しました
 awake|You woke up at the hospital|Você acordou no hospital|病院で目を覚ましました
 crashHelp|Cars and motorcycles can cross curbs and low medians. Glancing blows deflect the vehicle. Above 200 km/h, a hard impact can roll and destroy a car. Each occupant pays $1,000 for hospital care. Future earnings pay off any negative balance.|Carros e motos sobem em meios-fios e canteiros baixos. Batidas de raspão desviam o veículo. Acima de 200 km/h, uma batida forte pode capotar e destruir o carro. Cada ocupante paga $1.000 pela internação. Se o saldo ficar negativo, os próximos ganhos abatem a dívida.|車とバイクは縁石や低い中央分離帯を乗り越えられます。接触すると角度に応じて跳ね返ります。時速200 kmを超えて激しく衝突すると車が横転し、大破することがあります。入院費は1人につき1,000ドルです。残高がマイナスになると、以後の収入で返済します。
-keys|WASD / arrows · move, Shift · run, drag · look, F · interact, S / ↓ · brake, hold to reverse, X · reverse, Space + turn from 36 km/h · handbrake drift, Q/E · drift left/right, C · camera, R or double-click · face the road, M · map, 1/2 · low/high gear, B · drone, Q/E · altitude, H · return, V · audio. On touch, drag the left stick, swipe to look and tap the action.|WASD / setas · mover, Shift · correr, arraste · olhar, F · interagir, S / ↓ · frear, segure para dar ré, X · ré, espaço + direção a partir de 36 km/h · drift com freio de mão, Q/E · drift à esquerda/direita, C · câmera, R ou clique duplo · olhar para a frente no carro, M · mapa, 1/2 · marcha lenta/rápida, B · drone, Q/E · altitude, H · voltar, V · som. No toque, use o direcional, deslize para olhar e toque na ação.|WASD・矢印で移動、Shiftで走る、ドラッグで視点、Fで操作、S・↓でブレーキ、押し続けるかXでバック、36 km/h以上で旋回中にスペースでドリフト、Q/Eで左右にドリフト、Cでカメラ、Rまたはダブルクリックで車内の視点を正面に戻す、Mで地図、1/2で低速・高速ギアに切り替え、Bでドローン、Q/Eで高度、Hで帰還、Vで音。タッチは左スティックとスワイプで操作。
+keys|WASD / arrows · move, Shift · run, drag · look, F · interact, S / ↓ · brake, hold to reverse, X · reverse, Space + turn from 30 km/h · handbrake drift, Q/E · drift left/right, C · camera, R or double-click · face the road, M · map, 1/2 · low/high gear, B · drone, Q/E · altitude, H · return, V · audio. On touch, drag the left stick, swipe to look and tap the action.|WASD / setas · mover, Shift · correr, arraste · olhar, F · interagir, S / ↓ · frear, segure para dar ré, X · ré, espaço + direção a partir de 30 km/h · drift com freio de mão, Q/E · drift à esquerda/direita, C · câmera, R ou clique duplo · olhar para a frente no carro, M · mapa, 1/2 · marcha lenta/rápida, B · drone, Q/E · altitude, H · voltar, V · som. No toque, use o direcional, deslize para olhar e toque na ação.|WASD・矢印で移動、Shiftで走る、ドラッグで視点、Fで操作、S・↓でブレーキ、押し続けるかXでバック、30 km/h以上で旋回中にスペースでドリフト、Q/Eで左右にドリフト、Cでカメラ、Rまたはダブルクリックで車内の視点を正面に戻す、Mで地図、1/2で低速・高速ギアに切り替え、Bでドローン、Q/Eで高度、Hで帰還、Vで音。タッチは左スティックとスワイプで操作。
 tips|Choose a gear in Actions while driving. Stop to park or sell. Park near your garage or accept an offer and bring the same car to a scrapyard. Avoid returning home while wanted to prevent a fine. Select a map point to navigate. Chat · Enter.|Troque de marcha em Ações enquanto dirige. Pare para estacionar ou vender. Estacione na garagem ou aceite uma oferta e entregue o mesmo carro a um ferro-velho. Voltar para casa procurado gera multa. Marque um ponto no mapa. Chat · Enter.|運転中は行動メニューでギアを切り替えられます。車庫に駐車するか、買取を承諾して同じ車を納車。手配中に帰宅すると罰金。地図で目的地を選択。チャットはEnter。`;
 export const strings = Object.fromEntries(
   messages.split('\n').map((line) => {

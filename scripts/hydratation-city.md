@@ -292,11 +292,23 @@ Ative **Hacked Bad Boy** no mapa ou em **Ações**. O piloto engata a marcha rá
 
 ### Manobras
 
+O velocímetro mostra a tração dos carros. As configurações são escolhas de jogabilidade. Em condução manual nas ruas, a aceleração transfere carga para o eixo traseiro e a frenagem para o dianteiro. Quanto mais força um pneu usa para acelerar ou frear, menos aderência sobra para mudar de direção.
+
+- **FWD** (dianteira) no sedã comum, táxi e Vezel. Acelerar forte na curva tende a abrir a trajetória.
+- **RWD** (traseira) no esportivo, Model 3, Mustang, Ferrari, Ford GT, Supra e RX-7. A traseira pode escapar sob potência.
+- **AWD** (integral) no SUV, Hilux, Cybertruck, Tesla, Model Y, Lamborghini, Lancer Evo e GT-R. Os dois eixos dividem a força de tração.
+
+Na moto, o guidão define as manobras lentas. Em velocidade, a moto precisa se inclinar para fazer a curva e voltar à vertical antes de virar para o outro lado. A inclinação reduz a força disponível para acelerar e frear. Com uma roda no ar a capacidade de virar também cai.
+
 Na **moto**, a marcha **1** limita a velocidade a 80 km/h e mantém as duas rodas no chão na arrancada. Para empinar, selecione **2** com a moto parada e segure **W** ou **↑**. A roda dianteira baixa quando você solta o acelerador. Trocar de marcha ou voltar a acelerar em movimento não inicia outra empinada.
 
 A roda traseira só levanta se você começar a frear a **120 km/h ou mais** e segurar **Espaço**, **S** ou **↓** por **mais de um segundo** sem interrupção. Ela volta ao chão ao soltar o freio ou quando a moto perde velocidade. O piloto acompanha a inclinação nas curvas. Para passar entre veículos, o jogo considera a orientação e as dimensões de cada um.
 
-Para fazer **drift com o freio de mão**, vire com **A/D** ou as setas e pressione **Espaço** a partir de 36 km/h. Solte para recuperar a aderência ou vire no sentido contrário para corrigir. **Q/E** e os botões **↶/↷** continuam disponíveis para drifts direcionais.
+Em **Configurações**, escolha a **Direção no teclado** entre **Suave**, **Ágil** (padrão) e **Muito ágil**. Nas ruas, dê toques curtos para corrigir a trajetória em alta velocidade. Nos dois modos ágeis, segure a tecla para fechar a curva aos poucos. A pista inclinada mantém a direção própria do autódromo.
+
+Nos carros, **S** ou **↓** freia sem iniciar o drift. Segure para engatar a ré. Para fazer **drift com o freio de mão**, vire com **A/D** ou as setas e pressione **Espaço** a partir de 30 km/h. O carro perde velocidade na entrada da curva, mesmo com o acelerador pressionado. Solte para recuperar a aderência ou vire no sentido contrário para corrigir. **Q/E** e os botões **↶/↷** continuam disponíveis para drifts direcionais.
+
+Em uma batida frontal, o carro recua um pouco se houver espaço atrás. Entre carros, a diferença de velocidade no ponto de contato e a massa de cada um influenciam o deslocamento após o impacto.
 
 O meio-fio tem 7 cm. Cada roda sobe separadamente e a suspensão absorve o desnível. Na Via Expressa, a grade desvia o carro para o centro da mesma pista. A força da batida depende da velocidade perpendicular à grade. O motorista pode retomar a direção assim que se afasta da lateral. O jogo também reposiciona os carros de partidas antigas que ficaram sobre a grade.
 

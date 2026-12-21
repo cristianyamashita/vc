@@ -16,6 +16,13 @@ const lit = 1,
 
 // Vehicle axes are +X forward, +Z right. The instrument and wheel groups
 // have local +Z pointing back towards the driver and local +X to the right.
+// Show driver input in the cabin even when road-wheel lock is tiny at speed.
+function wheelAngle(car) {
+  const speed = Math.abs(car.v);
+  const ratio = 2.35 + 0.015 * speed * speed;
+  return T.MathUtils.clamp(-(car.steer || 0) * ratio, -1.65, 1.65);
+}
+
 function mount(parent, x, y, z, rake) {
   const g = new T.Group();
   g.position.set(x, y, z);
@@ -171,7 +178,7 @@ function electricPanel(parent, cabin) {
   let last;
   return {
     update(car) {
-      wheel.rotation.z = -(car.steer || 0) * 2.35;
+      wheel.rotation.z = wheelAngle(car);
       const speed = Math.round(Math.abs(car.v) * 3.6),
         gear = gearText(car.v < -0.05 ? 'R' : car.fast ? 2 : 1);
       const status = car.auto ? 'AUTO' : gear;
@@ -555,7 +562,7 @@ function mustangPanel(parent, cabin, station) {
   let last;
   return {
     update(car) {
-      wheel.rotation.z = -(car.steer || 0) * 2.35;
+      wheel.rotation.z = wheelAngle(car);
       const { speed, rpm, gear } = instruments(car);
       const k = Math.round(speed),
         tick = Math.round(rpm / 40);
@@ -802,7 +809,7 @@ function evoDashboard(parent, cabin, station) {
   let last;
   return {
     update(car) {
-      wheel.rotation.z = -(car.steer || 0) * 2.35;
+      wheel.rotation.z = wheelAngle(car);
       const { speed, rpm, gear } = instruments(car);
       const km = Math.round(speed),
         tick = Math.round(rpm / 50);
@@ -951,7 +958,7 @@ function fordPanel(parent, { driverSide }, station) {
   let time = 0;
   return {
     update(car, dt) {
-      wheel.rotation.z = -(car.steer || 0) * 2.35;
+      wheel.rotation.z = wheelAngle(car);
       time += dt;
       lcd.update(instruments(car), time * 60);
     },
@@ -1076,7 +1083,7 @@ function panel(parent, cabin, station) {
       const reading = instruments(car);
       time += dt;
       monitor?.update(reading, time * 60);
-      wheel.rotation.z = -(car.steer || 0) * 2.35;
+      wheel.rotation.z = wheelAngle(car);
       rpm = T.MathUtils.damp(rpm ?? reading.rpm, reading.rpm, 16, dt);
       speed(reading.speed);
       revs(rpm / 1000);
