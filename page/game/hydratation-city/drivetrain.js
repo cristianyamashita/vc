@@ -82,12 +82,15 @@ const layouts = {
   utility: { drive: 'AWD', front: 0.54, bias: 0.48, height: 0.71 },
 };
 
+const driveByBody = {
+  car: 'fwd', taxi: 'fwd', vezel: 'fwd',
+  sport: 'rwd', model3: 'rwd', mustang: 'rwd', ferrari: 'rwd', fordGT: 'rwd', supra: 'rwd', rx7: 'rwd',
+  tesla: 'awd', lamborghini: 'awd', lancer: 'awd', gtr: 'awd',
+  suv: 'utility', hilux: 'utility', cybertruck: 'utility', modely: 'utility',
+};
+
 export function axleLayout(c) {
-  const type = bodyType(c);
-  if (type === 'car' || type === 'taxi') return layouts.fwd;
-  if (type === 'suv' || type === 'hilux' || type === 'cybertruck') return layouts.utility;
-  if (type === 'tesla' || type === 'lamborghini') return layouts.awd;
-  return layouts.rwd;
+  return layouts[driveByBody[bodyType(c)]];
 }
 
 export function gearLimits(car) {

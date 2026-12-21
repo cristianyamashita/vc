@@ -410,8 +410,11 @@ function parkingGuides(svg) {
     if (!previous || previous.x !== x || previous.y !== y) {
       svg.setAttribute('viewBox', [-x, -y, 2 * x, 2 * y].join(' '));
       svg.removeAttribute('hidden');
-    } else if (previous.id === car.id && previous.steer === car.steer && previous.slip === car.slip) return;
-    previous = { x, y, id: car.id, steer: car.steer, slip: car.slip };
+    } else if (
+      previous.id === car.id && previous.steer === car.steer &&
+      previous.slip === car.slip && previous.axleMotion === car.axleMotion
+    ) return;
+    previous = { x, y, id: car.id, steer: car.steer, slip: car.slip, axleMotion: car.axleMotion };
     const point = reversePath(car);
     const width = halfWidth(car);
     let start = 0.14,

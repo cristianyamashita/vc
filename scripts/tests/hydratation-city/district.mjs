@@ -18,7 +18,9 @@ for (let i = 0; i < 42; i++) {
 }
 // Existing saves gain street parking once. Cars sold or driven away stay gone.
 const district = world();
-const streetCars = district.cars.filter((c) => c.id.startsWith('street'));
+// Dealer demonstrators have separate migration flags and IDs like street-lancer.
+const streetParking = (c) => /^street\d/.test(c.id);
+const streetCars = district.cars.filter(streetParking);
 assert.equal(streetCars.length, 14);
 delete district.streetParking;
 district.cars = district.cars.filter((c) => !streetCars.includes(c));
@@ -27,7 +29,7 @@ const car = district.cars.find((c) => c.id === streetCars[0].id);
 assert(car && !car.loan && !car.owner && !car.driver);
 district.cars = district.cars.filter((c) => c !== car);
 restoreCrowd(district);
-assert.equal(district.cars.filter((c) => c.id.startsWith('street')).length, 13);
+assert.equal(district.cars.filter(streetParking).length, 13);
 
 const save = world();
 delete save.returnCircuit;

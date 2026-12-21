@@ -1,7 +1,7 @@
 // Render on the same timeline as the locally predicted driver. A snapshot
 // carries simulation ticks, not the wall time at which its packet arrived.
 import { clamp, dist, mix } from './world.js';
-import { renderPose } from './motion.js';
+import { renderPose, travelHeading } from './motion.js';
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const horizon = 0.2;
@@ -14,8 +14,7 @@ function project(q, rate, seconds) {
   if (q.type && (q.v + rate.accel * seconds) * q.v < 0) seconds = -q.v / rate.accel;
   const yaw = rate.yaw * seconds;
   // Match driveCar's travel direction, including reverse and lateral slip.
-  const steer = q.type === 'bike' || q.axleMotion ? 0 : Math.atan(Math.tan(q.steer || 0) * 0.5);
-  const heading = q.a + yaw / 2 + steer - (q.slip || 0);
+  const heading = travelHeading(q) + yaw / 2;
   const distance = seconds * (q.v + 0.5 * rate.accel * seconds);
   return {
     ...q,

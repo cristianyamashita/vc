@@ -1,5 +1,12 @@
 import { dist, mix, clamp } from './world.js';
 
+// The axle model already includes the rolling angle in slip.
+export function travelHeading(q) {
+  if (q.bounce !== undefined) return q.bounce;
+  const steer = q.type === 'bike' || q.axleMotion ? 0 : Math.atan(Math.tan(q.steer || 0) * 0.5);
+  return q.a + steer - (q.slip || 0);
+}
+
 // Interpolate only what is drawn. A save, a collision or a network packet
 // must always see the exact fixed-step state.
 export function poseSample(item) {

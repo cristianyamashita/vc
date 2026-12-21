@@ -16,7 +16,7 @@ import {
   steeringSpeed,
   stickTurn,
 } from '../../../page/game/hydratation-city/handling.js';
-import { axleLayout } from '../../../page/game/hydratation-city/drivetrain.js';
+import { axleLayout, isHeavy } from '../../../page/game/hydratation-city/drivetrain.js';
 import { halfLength, halfWidth } from '../../../page/game/hydratation-city/contacts.js';
 
 const w = world(),
@@ -108,10 +108,8 @@ console.log('PASS sustained Space drift, countersteering, release and low-speed 
 
 // Flat, unobstructed road. Exercise the same 30 Hz inputs as the keyboard
 // and touch controls, including restored vehicles without slideSide.
-for (const type of [
-  'car', 'taxi', 'suv', 'sport', 'model3', 'tesla', 'cybertruck',
-  'lamborghini', 'ferrari', 'hilux', 'fordGT', 'mustang',
-]) {
+const cars = Object.keys(specs).filter((type) => !isHeavy({ type }));
+for (const type of cars) {
   function launch(speed) {
     const car = start(-3200, 0, 0, speed / 3.6);
     car.type = type;
@@ -221,7 +219,14 @@ for (const type of [
   assert(stopDistance(1) > dry * 1.25, type + ' wet braking');
   w.rain = 0;
 }
-console.log('PASS all twelve cars: steering taps, braking, slide intent, countersteer and rain');
+console.log('PASS steering taps, braking, slide intent, countersteer and rain on', cars.length, 'cars');
+for (const [drive, models] of Object.entries({
+  FWD: ['car', 'taxi', 'vezel'],
+  RWD: ['sport', 'model3', 'mustang', 'ferrari', 'fordGT', 'supra', 'rx7'],
+  AWD: ['suv', 'hilux', 'cybertruck', 'tesla', 'modely', 'lamborghini', 'lancer', 'gtr'],
+})) {
+  for (const type of models) assert.equal(axleLayout({ type }).drive, drive, type);
+}
 
 // Give all three layouts the same road, speed and keyboard input.
 function poweredTurn(type) {
@@ -279,12 +284,16 @@ for (const type of Object.keys(specs)) {
     c.type = type;
     c.steer = turn * 0.7;
     const predict = reversePath(c);
+    let rolling;
     let distance = 0;
     for (let i = 0; i < 30; i++) {
       move(w, p, { turn });
       distance -= c.v * dt;
+      if (!i) rolling = reversePath(c);
       for (const side of [-halfWidth(c), halfWidth(c)]) {
         const [right, back] = predict(distance, side);
+        // The rolling angle in slip must not be counted again on later frames.
+        assert.deepEqual(rolling(distance, side), [right, back]);
         const x = c.x - halfLength(c) * Math.cos(c.a) - side * Math.sin(c.a);
         const z = c.z - halfLength(c) * Math.sin(c.a) + side * Math.cos(c.a);
         assert(Math.hypot(x + 3200 + back, z - right) < 0.001, type + ' reverse turn ' + turn);

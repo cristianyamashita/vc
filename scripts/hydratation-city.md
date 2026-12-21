@@ -294,9 +294,9 @@ Ative **Hacked Bad Boy** no mapa ou em **Ações**. O piloto engata a marcha rá
 
 O velocímetro mostra a tração dos carros. As configurações são escolhas de jogabilidade. Em condução manual nas ruas, a aceleração transfere carga para o eixo traseiro e a frenagem para o dianteiro. Quanto mais força um pneu usa para acelerar ou frear, menos aderência sobra para mudar de direção.
 
-- **FWD** (dianteira) no sedã comum e táxi. Acelerar forte na curva tende a abrir a trajetória.
-- **RWD** (traseira) no esportivo, Model 3, Mustang, Ferrari e Ford GT. A traseira pode escapar sob potência.
-- **AWD** (integral) no SUV, Hilux, Cybertruck, Tesla e Lamborghini. Os dois eixos dividem a força de tração.
+- **FWD** (dianteira) no sedã comum, táxi e Vezel. Acelerar forte na curva tende a abrir a trajetória.
+- **RWD** (traseira) no esportivo, Model 3, Mustang, Ferrari, Ford GT, Supra e RX-7. A traseira pode escapar sob potência.
+- **AWD** (integral) no SUV, Hilux, Cybertruck, Tesla, Model Y, Lamborghini, Lancer Evo e GT-R. Os dois eixos dividem a força de tração.
 
 Na moto, o guidão define as manobras lentas. Em velocidade, a moto precisa se inclinar para fazer a curva e voltar à vertical antes de virar para o outro lado. A inclinação reduz a força disponível para acelerar e frear. Com uma roda no ar a capacidade de virar também cai.
 

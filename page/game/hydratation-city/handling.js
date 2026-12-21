@@ -4,7 +4,7 @@ import { onLocalStreet, onMedian } from './world.js';
 // Adapted from Tokyo Stroll's driving.js. All motion, including slide and
 // suspension, runs on the same fixed clock in solo play and in shared rooms.
 import { dent, halfWidth, halfLength } from './contacts.js';
-import { axleLayout, bodyType, isCar, isHeavy } from './drivetrain.js';
+import { axleLayout, bodyType, hasPilot, isCar, isHeavy } from './drivetrain.js';
 import { street, onAccess, bayOffset, clamp, point, nearby, hasBarrier } from './world.js';
 
 const approach = (value, target, amount) => value + clamp(target - value, -amount, amount);
@@ -109,12 +109,23 @@ export function drivingSpecs(c) {
   };
 }
 
+// At low speed the centre follows an arc offset from the rear axle.
+// Share its heading and curvature with the parking camera.
+function rollingArc(steer, wheelbase, front) {
+  const tangent = Math.tan(steer);
+  const offset = Math.atan(front * tangent);
+  return { offset, curvature: (Math.cos(offset) * tangent) / wheelbase };
+}
+
 // Follow a point on the rear bumper at constant steering lock. The result
 // is in metres to the right and behind the current centre of the vehicle.
 export function reversePath(c) {
-  const steer = Math.tan(c.steer || 0);
-  const curvature = steer / drivingSpecs(c).wheelbase;
-  const offset = Math.atan(steer * 0.5) - (c.slip || 0);
+  const { wheelbase } = drivingSpecs(c);
+  const steer = c.steer || 0;
+  const axles = c.axleMotion ?? (!isHeavy(c) && !onTrack(c));
+  const { offset, curvature } = axles
+    ? rollingArc(steer, wheelbase, axleLayout(c).front)
+    : { offset: Math.atan(Math.tan(steer) * 0.5) - (c.slip || 0), curvature: Math.tan(steer) / wheelbase };
   const rear = halfLength(c);
   return (distance, lateral) => {
     // Integrate driveCar's travel direction along the arc, then rotate the bumper.
@@ -225,8 +236,8 @@ function driveAxles(c, layout, wheelbase, grip, corner, acceleration, braking, d
   let slip = before, yaw = c.yawRate || 0;
   // At walking speed use the rolling constraint. The rear axle follows
   // the front through a smaller radius and reverse keeps its correct sign.
-  const low = Math.atan(front * Math.tan(delta));
-  const rolling = (v * Math.cos(low) * Math.tan(delta)) / wheelbase;
+  const { offset: low, curvature } = rollingArc(delta, wheelbase, front);
+  const rolling = v * curvature;
   const blend = clamp((v - 3) / 4, 0, 1);
   let lateral = v * rolling, loss = 0;
   if (!blend) {
@@ -278,7 +289,8 @@ function driveAxles(c, layout, wheelbase, grip, corner, acceleration, braking, d
   c.slip = slip;
   const roll = -clamp((lateral * height) / 7.5, -1, 1);
   c.lean = roll + ((c.lean || 0) - roll) * Math.exp(-dt * 8);
-  return (start + c.a - before - slip) / 2;
+  // Rolling constrains the entire step, including the first tick in reverse.
+  return !blend ? (start + c.a) / 2 + low : (start + c.a - before - slip) / 2;
 }
 
 export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, dt, boost = false, input = {}) {
@@ -288,7 +300,7 @@ export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, 
     v = Math.abs(old);
   const limit = driveLimit(c, gears, boost);
   // Keep the calibrated banked track, service vehicles and autopilot on their own controls.
-  const manual = !input.pilot && !isHeavy(c);
+  const manual = !isHeavy(c) && !(input.pilot === 1 && hasPilot(c));
   const layout = manual && (drift || !onTrack(c)) ? axleLayout(c) : null;
   const steering = input.steering;
   const keyboard = layout && (steering === 1 || steering === 2);
@@ -341,8 +353,8 @@ export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, 
       // Changing to the banked track or autopilot must not turn a
       // small rolling angle into a drift request.
       c.slip = c.loadShift = 0;
-      delete c.axleMotion;
     }
+    c.axleMotion = false;
     const target = drift * slide * ((c.brakeSlide ? 0.93 : 0.51) + (1 - grip) * 0.39);
     c.slip = approach(c.slip || 0, target, dt * (target ? 2.25 : 1.65 * grip + 1 - slide));
     c.v = approach(c.v, 0, dt * Math.abs(c.slip) * (3 + 0.12 * v));

@@ -1,10 +1,34 @@
 import assert from 'node:assert/strict';
 import { createRoomMotion } from '../../../page/game/hydratation-city/room-motion.js';
-import { dt, vehicle } from '../../../page/game/hydratation-city/core.js';
+import { dt, join, move, roomInput, vehicle, world } from '../../../page/game/hydratation-city/core.js';
 import { poseSample } from '../../../page/game/hydratation-city/motion.js';
 const car = (id, x, z, v, a = 0) => ({ ...vehicle(id, 'tesla', x, z, a), y: 1, v, driver: id });
 const state = (tick, ...cars) => ({ tick, cars, players: {} });
 const near = (a, b, tolerance = 1e-6) => assert(Math.abs(a - b) < tolerance, a + ' vs ' + b);
+
+// Replay the same steering through local prediction and the room's allowlist.
+{
+  const w = world(), p = join(w, 'driver', 'Sol');
+  w.people = [];
+  const drive = (input, type = 'tesla') => {
+    const c = { ...vehicle('test', type, -3200, 0), v: 50, fast: true, driver: p.id };
+    w.cars = [c];
+    for (let i = 0; i < 30; i++) move(w, p, input);
+    return c;
+  };
+  for (const mode of [{ steering: 0 }, { steering: 1 }, { steering: 2 }, { pilot: 1 }]) {
+    const raw = { go: 1, turn: 0.8, ...mode };
+    const filtered = roomInput(raw);
+    assert.deepEqual(drive(filtered), drive(raw));
+    for (const key of Object.keys(mode)) assert.equal(filtered[key], mode[key]);
+  }
+  const invalid = roomInput({ steering: 1.5, pilot: '1', turn: -2, go: 3, fast: true });
+  assert.equal(invalid.turn, -1);
+  assert.equal(invalid.go, 1);
+  for (const key of ['steering', 'pilot', 'fast']) assert(!(key in invalid));
+  assert(drive({ pilot: 1 }, 'sport').axleMotion);
+  console.log('PASS room input matches manual steering and autopilot prediction');
+}
 
 // Two simulated clients racing abreast. Alternate 1 and 2 server ticks,
 // add bursts, variable input acknowledgement and occasional skipped packets.

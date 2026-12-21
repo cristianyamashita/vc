@@ -137,7 +137,7 @@ Open [the isolated server](http://127.0.0.1:18787/game/hydratation-city/). The u
 
 The default room capacity is ten concurrent players. Disconnected persistent identities still occupy their lots. The server pauses empty rooms and normally sends state on two of every three simulation ticks. An explicit leave releases the seat and cancels active work.
 
-The server imports shared modules at startup. Restart the test process after simulation edits. Coordinate any restart of an occupied server and back up its world first. Keep admin tokens and server logs private. If adding input fields or networked state, check the input allowlist, action validation, per-recipient filtering and static file routes in `server.mjs`. The server project has a separate deployment lifecycle.
+The server imports shared modules at startup. Restart the test process after simulation edits. Coordinate any restart of an occupied server and back up its world first. Keep admin tokens and server logs private. The input handler in `server.mjs` must pass messages through `roomInput` from `core.js` after checking the sequence number. It preserves the keyboard profile (`steering` 0, 1 or 2) and autopilot flag (`pilot` 1). If adding networked state, check action validation, per-recipient filtering and static file routes in `server.mjs`. The server project has a separate deployment lifecycle.
 
 A same-tab reload tries to resume the room. The server reserves a disconnected seat for 15 seconds. The client allows 5 seconds to join and falls back to solo after 8 seconds without state updates. A closed connection can trigger fallback sooner. Use Rooms to return to multiplayer.
 

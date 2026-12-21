@@ -34,6 +34,32 @@ for (const speed of [199, 200, 201]) {
   assert.equal(!!c.wreck, speed > 200);
   assert.equal(p.cash, speed > 200 ? -1000 : 0);
 }
+// A head-on crash must evaluate each car before either loses its speed.
+// Reverse the join order, including when only one car exceeds 200 km/h.
+for (const order of [['west', 'east'], ['east', 'west']]) {
+  for (const eastSpeed of [61, 35]) {
+    const w = world();
+    for (const id of order) join(w, id, id);
+    w.people = [];
+    w.cars = ['west', 'east'].map((id, i) =>
+      Object.assign(vehicle(id, 'sport', -3200 + i * 5, 0, i * PI), {
+        driver: id, fast: true, v: i ? eastSpeed : 61,
+      }),
+    );
+    step(w);
+    step(w);
+    for (const c of w.cars) {
+      const p = w.players[c.driver];
+      const severe = c.id === 'west' || eastSpeed === 61;
+      assert.equal(!!c.wreck, severe);
+      assert.equal(!!p.hospitalUntil, severe);
+      assert.equal(p.cash, severe ? -1000 : 0);
+      assert(!c.wreck || !c.recoil);
+    }
+    assert.equal(w.ambulances.length, eastSpeed === 61 ? 2 : 1);
+  }
+}
+console.log('PASS head-on crashes and independent hospital fees in both join orders');
 for (const degrees of [29, 31]) {
   const { w, c, p } = scene(64);
   Object.assign(c, pose(-130, -16.5, (-degrees * PI) / 180), { v: 64 });

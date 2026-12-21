@@ -562,7 +562,7 @@ function mustangPanel(parent, cabin, station) {
   let last;
   return {
     update(car) {
-      wheel.rotation.z = -(car.steer || 0) * 2.35;
+      wheel.rotation.z = wheelAngle(car);
       const { speed, rpm, gear } = instruments(car);
       const k = Math.round(speed),
         tick = Math.round(rpm / 40);
@@ -809,7 +809,7 @@ function evoDashboard(parent, cabin, station) {
   let last;
   return {
     update(car) {
-      wheel.rotation.z = -(car.steer || 0) * 2.35;
+      wheel.rotation.z = wheelAngle(car);
       const { speed, rpm, gear } = instruments(car);
       const km = Math.round(speed),
         tick = Math.round(rpm / 50);
@@ -958,7 +958,7 @@ function fordPanel(parent, { driverSide }, station) {
   let time = 0;
   return {
     update(car, dt) {
-      wheel.rotation.z = -(car.steer || 0) * 2.35;
+      wheel.rotation.z = wheelAngle(car);
       time += dt;
       lcd.update(instruments(car), time * 60);
     },

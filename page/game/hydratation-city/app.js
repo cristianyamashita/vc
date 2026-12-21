@@ -310,6 +310,8 @@ $('config').onclick = () => {
   const steeringRow = element('label', t('keyboardSteering'));
   const steering = element('select', '', steeringRow);
   steering.id = 'keyboard-steering';
+  steering.setAttribute('aria-label', t('keyboardSteering'));
+  shortcut(steering, 'S', steeringRow);
   for (const [value, key] of ['steerSoft', 'steerQuick', 'steerSharp'].entries())
     element('option', t(key), steering).value = value;
   steering.value = settings.steering;

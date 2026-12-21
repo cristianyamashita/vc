@@ -1,5 +1,6 @@
 import { boatOf, boatAction, boatCommand, steerBoat, detachBoat, discover } from './harbor.js';
 import { rescue, updateRescues } from './rescue.js';
+import { travelHeading } from './motion.js';
 import { abandon, eventAction, eventCommand, updateEvents } from './events.js';
 import { housing, address } from './properties.js';
 import { outside } from './shore.js';
@@ -555,11 +556,11 @@ function truckParking(w) {
   if (w.trucks) return;
   w.trucks = true;
   const people = walkers(w);
-  for (const [i, [x, z, a]] of [
-    [665, 806.4, PI],
-    [-417, -8.45, 0],
-    [-354, -806.4, 0],
-    [438, 993.6, 0],
+  for (const [i, [x, z, a, boxX, boxZ = z]] of [
+    [665, 806.4, PI, 690, 793.6],
+    [-417, -8.45, 0, -436], // West of the intersection, clear of the Lancer.
+    [-354, -806.4, 0, -320],
+    [438, 993.6, 0, 472],
   ].entries()) {
     const add = (c) => {
       if (blockedGround(c) || !free(w, c, c.x, c.z) || roadsideHits(w, c).length || contact(c, people))
@@ -569,7 +570,7 @@ function truckParking(w) {
     };
     if (add(vehicle('flatbed' + i, 'flatbed', x, z, a)) && i === 0)
       add({ ...vehicle('platform-car', 'car', x + winchGap, z, a), sedan: true, bodyColor: 0xba2538 });
-    add(vehicle('box' + i, 'boxTruck', i === 0 ? 690 : x + 34, i === 0 ? 793.6 : z));
+    add(vehicle('box' + i, 'boxTruck', boxX, boxZ));
   }
 }
 
@@ -2277,7 +2278,7 @@ function cornerContact(w, c, people, incoming, normal, blocked, step) {
 
 function bodyMass(c) {
   if (c.type === 'cybertruck') return 2.9;
-  if (bodyType(c) === 'suv' || c.type === 'hilux') return 2.1;
+  if (bodyType(c) === 'suv' || c.type === 'hilux' || c.type === 'modely') return 2.1;
   return isSport(c.type) ? 1.35 : 1.65;
 }
 
@@ -2306,7 +2307,8 @@ function collide(w, c, travel, normal, hits, other) {
   const movable =
     light && other && isCar(other) && !isHeavy(other) &&
     !other.exhibit && !other.sinking && !other.wreck && !other.loop && !other.police;
-  const alignment = movable ? Math.cos(other.a - normal) : 0;
+  const otherTravel = movable ? travelHeading(other) : 0;
+  const alignment = movable ? Math.cos(otherTravel - normal) : 0;
   const otherSpeed = movable ? other.v * alignment : 0;
   const impact = Math.max(0, speed * fraction - otherSpeed);
   const share = movable ? bodyMass(c) / (bodyMass(c) + bodyMass(other)) : 0;
@@ -2318,11 +2320,16 @@ function collide(w, c, travel, normal, hits, other) {
   }
   resetHandling(c);
   if (movable && impact >= 3) {
-    const push = Math.min(10, impact * share * 0.85);
-    other.recoil = { x: Math.cos(normal) * push, z: Math.sin(normal) * push };
-    if (otherSpeed < 0) other.v *= 1 - Math.abs(alignment);
     other.impact = { speed: impact, tick: w.tick, metal: true };
-    if (impact >= 6) dent(other, impact * share, -alignment, Math.sin(other.a - normal));
+    // Resolve both cars from their incoming velocities. Otherwise the first
+    // driver's step can stop the oncoming car before its own wreck check.
+    const oncoming = otherSpeed < 0;
+    if (!oncoming || !wreck(w, other, Math.abs(other.v), Math.abs(alignment), normal + PI, otherTravel)) {
+      const push = Math.min(10, impact * share * 0.85);
+      other.recoil = { x: Math.cos(normal) * push, z: Math.sin(normal) * push };
+      if (oncoming) other.v *= 1 - Math.abs(alignment);
+      if (impact >= 6) dent(other, impact * share, -Math.cos(other.a - normal), Math.sin(other.a - normal));
+    }
   }
   if (wreck(w, c, speed - Math.max(0, otherSpeed), fraction, normal, travel)) return;
   if (hits?.every((o) => (o.kind === 'bridge' || o.kind === 'riverfront') && w.broken[o.id])) {
@@ -2583,6 +2590,17 @@ function fly(q, go, side, lift, step, rides) {
   q.pitch = (-0.26 * (vx * c + vz * s)) / 32;
   q.lean = (0.3 * (vz * c - vx * s)) / 32;
   Object.assign(q, { vx, vy, vz, v: Math.hypot(vx, vz) });
+}
+
+// The room server shares this allowlist with the simulation. Steering
+// profiles are discrete choices, not axes that can be clamped to [-1, 1].
+const inputAxes = ['go', 'side', 'lift', 'turn', 'yaw', 'brake', 'run'];
+export function roomInput(message) {
+  const input = {};
+  for (const key of inputAxes) input[key] = clamp(Number(message[key]) || 0, -1, 1);
+  if ([0, 1, 2].includes(message.steering)) input.steering = message.steering;
+  if (message.pilot === 1) input.pilot = 1;
+  return input;
 }
 
 export function move(w, p, input, step = dt, people = walkers(w)) {
