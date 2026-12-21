@@ -1,6 +1,20 @@
-import { stairCamera, visitCameraBlocked, visit } from './addresses.js';
+import { skiArea } from './ski-view.js';
+import { liftRide, skiClearing, snowGear } from './yuki.js';
+import { palettes, wallUnit } from './properties.js';
+import { floorY, stairCamera, visitCameraBlocked, visit } from './addresses.js';
+import { coast } from './coast-view.js';
+import { ambulance, serviceName } from './emergency.js';
+import { watercraft, updateCraft } from './watercraft.js';
 import { visitView } from './visit-view.js';
 import { trackRoll, trackOffset, onOvalGround, displayCars, grandstand, shops } from './speedway.js';
+import { distantRoadCar } from './road-cars.js';
+import { distantMotorcycle, riderPanel } from './motorcycle.js';
+import { distantVezel } from './vezel.js';
+import { distantModelY } from './model-y.js';
+import { distantModel3 } from './tesla.js';
+import { distantEvo } from './huracan.js';
+import { distantMustang } from './mustang.js';
+import { distantF40 } from './ferrari.js';
 import { buildSpeedway, addTuning } from './speedway-view.js';
 import { weaponView } from './weapon-view.js';
 import { sightHeight } from './weapons.js';
@@ -14,13 +28,15 @@ import { equipment, hasBoard, homeBoard } from './skating.js';
 import { storefronts } from './venues.js';
 import { deltaShop, barWalls, bars, dealer, dealerOpen, shopWalls } from './world.js';
 import { strings } from './strings.js';
-import { pavement as onPavement, roadSteer, wheelHeights } from './handling.js';
+import { pavement as onPavement, reversePath, roadSteer, wheelHeights } from './handling.js';
 import {
-  sedanColors,
+  paintOptions,
+  sportsPaints,
   premiumModels,
-  isCoupe,
+  isModel3,
   bodyType,
   vehicleHash,
+  selectedGear,
   isTruck,
   isHeavy,
 } from './drivetrain.js';
@@ -28,11 +44,12 @@ import { destinations } from './roadside.js';
 import { breakage, bodyDamage } from './damage.js';
 import { cityReflections } from './reflections.js';
 import { finish } from './finish.js';
+import { passages, strip as islandField } from './shore.js';
 import { atmosphere, lightCycle, localLights } from './lighting.js';
 import { roadDeck, accessSigns } from './expressway.js';
 import { renderPose } from './motion.js';
 import { cockpit } from './cockpit.js';
-import { fallTicks } from './contacts.js';
+import { fallTicks, halfLength, halfWidth } from './contacts.js';
 import { adaptiveQuality } from './quality.js';
 import { underpasses } from './medians.js';
 import { cityStreets } from './streets.js';
@@ -46,6 +63,7 @@ import { houseCameraBlocked, isIndoors } from './house-plan.js';
 import { district } from './architecture.js';
 import { nursery, riverSurface, skyline } from './landscape.js';
 import {
+  Batch,
   patrolKit,
   automobile,
   frontOccupant,
@@ -58,6 +76,7 @@ import * as T from 'three';
 import kit from './kit.js';
 import {
   buildings,
+  liftSolids,
   hospital,
   policeStation,
   houseAt,
@@ -69,6 +88,7 @@ import {
   random,
   clamp,
   smooth,
+  snowCover,
   mix,
   dist,
   PI,
@@ -77,6 +97,7 @@ import {
   nearby,
   river,
   bank,
+  channel,
   riverEnd,
   waterLevel,
   street,
@@ -113,9 +134,8 @@ const group = (g, x = 0, y = 0, z = 0) => {
   g.add(o);
   return o;
 };
-const parts = {};
-for (let [name, data] of Object.entries(kit)) {
-  let buf = Uint8Array.from(atob(data), (c) => c.charCodeAt(0)).buffer;
+const stool = (() => {
+  let buf = Uint8Array.from(atob(kit.stool), (c) => c.charCodeAt(0)).buffer;
   let n = new DataView(buf).getUint16(0, true),
     g = new T.BufferGeometry();
   g.setAttribute(
@@ -126,10 +146,9 @@ for (let [name, data] of Object.entries(kit)) {
     ),
   );
   g.setIndex(new T.BufferAttribute(new Uint16Array(buf, 2 + 2 * n), 1));
-  if (name !== 'stool') g.rotateX(PI / 2);
   g.computeVertexNormals();
-  parts[name] = g;
-}
+  return g;
+})();
 function canvas(w, h, paint) {
   let c = document.createElement('canvas');
   c.width = w;
@@ -165,7 +184,19 @@ function rollover(g, car, age) {
   const t = clamp(time / rollSeconds, 0, 1);
   const angle = sign * 3 * PI * (1 - (1 - t) ** 1.55);
   const half =
-    car.type === 'cybertruck' || car.type === 'hilux' ? 0.89 : bodyType(car) === 'suv' ? 0.84 : 0.74;
+    car.service === 0
+      ? 1.41
+      : car.service === 1
+        ? 1.53
+        : car.type === 'cybertruck' || car.type === 'hilux'
+          ? 0.89
+          : car.type === 'modely'
+            ? 0.812
+            : car.type === 'vezel'
+              ? 0.773
+              : bodyType(car) === 'suv'
+                ? 0.84
+                : 0.74;
   const hop = Math.max(0, time * (Math.min(5.6, speed * 0.08) - 4.905 * time));
   const rise = half * (Math.abs(cos(angle)) - cos(angle)) + 0.91 * Math.abs(sin(angle)) + hop;
   g.rotation.x = angle;
@@ -181,7 +212,7 @@ function settleWheels(g, car, dt) {
   const wheels = g.userData.wheels;
   const base = wheels[1].position.x - wheels[0].position.x;
   const track = wheels[2].position.z - wheels[0].position.z;
-  const h = wheelHeights(car);
+  const h = wheelHeights(car, { wheelbase: base, track });
   const lift = (h[0] + h[1] + h[2] + h[3]) * 0.25 + (car.heave || 0);
   const pitch = (h[1] + h[3] - h[0] - h[2]) / (2 * base);
   const roll = (h[0] + h[1] - h[2] - h[3]) / (2 * track);
@@ -199,6 +230,7 @@ function settleWheels(g, car, dt) {
     const angle = x > 0 ? Math.atan2(steer, ratio) : 0;
     w.rotation.y = (z < 0 ? PI : 0) - angle;
     w.rotation.z -= ((car.v * dt * ratio) / (w.userData.radius * cos(angle))) * (z < 0 ? -1 : 1);
+    if (w.userData.caliper) w.userData.caliper.rotation.z = -w.rotation.z;
   }
 }
 // A bounded strip for the two rear tyres, updated only during a slide.
@@ -263,52 +295,54 @@ function skidMarks(scene) {
     previous = pair;
   };
 }
-function model(scene, c, distant, seated, badge, passenger, nickname) {
+function model(scene, c, distant, seated, badge, passenger, nickname, shirt) {
+  if (c.service === 0) return ambulance(scene, c, seated, passenger);
+  if (c.service === 2) c = { ...c, police: true };
   if (c.type === 'bus') return cityBus(scene, c, distant, seated, passenger);
   if (isTruck(c)) return truckModel(scene, c, distant, seated, passenger);
   let two = ['bike', 'moto'].includes(c.type);
   const hash = vehicleHash(c.id);
   if (!two) {
     const type = bodyType(c);
-    let color =
-      c.type === 'model3'
-        ? (sedanColors[c.paint] ?? sedanColors.white)
-        : c.type === 'tesla'
-          ? 0xf5f6f8
-          : c.type === 'cybertruck'
-            ? 0xb9bdc0
-            : c.police
-              ? 0xf0f2f6
-              : type === 'taxi'
-                ? 0x15232f
-                : c.loan
-                  ? 0x246895
-                  : [0x10404b, 0xb82118, 0xdedfd9, 0x284f80, 0x28323f, 0xdca137][hash % 6];
-    color = c.bodyColor ?? premiumModels[type]?.color ?? color;
+    const paints = paintOptions(type);
+    const paint = paints && paints[Object.hasOwn(paints, c.paint) ? c.paint : Object.keys(paints)[0]];
+    const color =
+      c.bodyColor ??
+      paint ??
+      premiumModels[type]?.color ??
+      (c.type === 'tesla'
+        ? 0xf5f6f8
+        : c.type === 'cybertruck'
+          ? 0xb9bdc0
+          : c.police
+            ? 0xf0f2f6
+            : type === 'taxi'
+              ? 0x15232f
+              : c.loan
+                ? 0x246895
+                : [0x10404b, 0xb82118, 0xdedfd9, 0x284f80, 0x28323f, 0xdca137][hash % 6]);
     if (distant) {
-      const g = group(scene);
-      mesh(g, parts.hull, color, 0, 0, 0);
-      mesh(g, parts.glass, 0x32414b, 0, 0, 0);
-      for (let side of [-1, 1]) {
-        for (let axle of [-1, 1]) mesh(g, parts.wheel, 0x151923, axle * 1.36, 0.34, side * 0.845);
-        box(g, white, 2.06, 0.69, 0.63 * side, 0.11, 0.13, 0.4);
-        box(g, 0xb71d19, -2.02, 0.69, 0.63 * side, 0.13, 0.14, 0.42);
-      }
-      if (isCoupe(type)) g.scale.y = 0.88;
-      if (type === 'hilux') {
-        g.scale.set(1.23, 1.24, 1.09);
-        box(g, color, -1.41, 0.88, 0, 1.33, 0.12, 1.72);
-      }
+      if (type === 'ferrari') return distantF40(scene, new Batch(), color);
+      if (type === 'lamborghini') return distantEvo(scene, new Batch(), color, c.mods?.wing);
+      if (type === 'vezel') return distantVezel(scene, new Batch(), color, c.mods?.wing);
+      if (type === 'modely') return distantModelY(scene, new Batch(), color, c.mods?.wing);
+      if (isModel3(type)) return distantModel3(scene, new Batch(), color, type === 'tesla', c.mods?.wing);
+      if (type === 'mustang') return distantMustang(scene, new Batch(), color, c.mods?.wing);
+      const g = distantRoadCar(scene, new Batch(), type, color);
       if (c.police) patrolKit(g, true, badge);
       return g;
     }
-    const body = automobile(scene, color, nickname || 'HC ' + (1000 + (hash % 9000)), type, seated);
+    const plate = nickname || 'HC ' + (1000 + (hash % 9000));
+    const body = automobile(scene, color, plate, type, seated, c.mods?.wing);
+    if (c.race && c.mods) addTuning(body, c, box, canvas);
     if (c.police) patrolKit(body, false, badge);
     else body.userData.deform = bodyDamage(body);
-    if (seated) body.userData.cockpit = cockpit(body, passenger);
+    if (seated) body.userData.cockpit = cockpit(body, passenger, c.fm);
     return body;
   }
-  return twoWheeler(scene, c.type === 'moto', [0x9f312d, 0xcb8516, 0x195c60, 0x224a6b][hash % 4], c.courier);
+  const color = [0x9f312d, 0xcb8516, 0x195c60, 0x224a6b][hash % 4];
+  if (distant && c.type === 'moto') return distantMotorcycle(scene, new Batch(), color, c.courier, shirt);
+  return twoWheeler(scene, c.type === 'moto', color, c.courier);
 }
 // Build a strip with a continuous edge on each sampled cross section.
 function strip(g, pts, left, right, lift, color, thickness = 0) {
@@ -344,11 +378,68 @@ function strip(g, pts, left, right, lift, color, thickness = 0) {
   o.castShadow = false;
   return o;
 }
+
+function parkingFrame(car, width, height) {
+  const side = halfWidth(car),
+    rear = halfLength(car);
+  let x = side + 2.2,
+    y = rear + 3;
+  if (width <= 540 && height > width) {
+    // Leave space for the pedals on the right and the steering stick below.
+    x = Math.max(x, (side + 1.3) / Math.max(0.5, 1 - 136 / width));
+    y = Math.max(y, (rear + 2.55) / Math.max(0.5, 1 - 252 / height));
+  }
+  // A long lens keeps the rear edge of a tall roof close to its bumper.
+  const altitude = isHeavy(car) ? 54 : 24;
+  const fov = 2 * T.MathUtils.radToDeg(Math.atan(Math.max(y, (x * height) / width) / altitude));
+  return { x, y, altitude, fov };
+}
+
+function parkingGuides(svg) {
+  const [outline, ...bands] = svg.children;
+  const distances = [0.6, 1.35, 2.25];
+  let previous;
+  return (car, frame) => {
+    if (!frame || selectedGear(car) !== 'R') {
+      if (previous) svg.setAttribute('hidden', '');
+      previous = null;
+      return;
+    }
+    // SVG's centred fit uses the same ground rectangle as the camera, in metres.
+    const { x, y } = frame;
+    if (!previous || previous.x !== x || previous.y !== y) {
+      svg.setAttribute('viewBox', [-x, -y, 2 * x, 2 * y].join(' '));
+      svg.removeAttribute('hidden');
+    } else if (previous.id === car.id && previous.steer === car.steer && previous.slip === car.slip) return;
+    previous = { x, y, id: car.id, steer: car.steer, slip: car.slip };
+    const point = reversePath(car);
+    const width = halfWidth(car);
+    let start = 0.14,
+      border = '';
+    for (const [i, end] of distances.entries()) {
+      let path = '';
+      for (const side of [-1, 1]) {
+        for (let j = 0; j <= 8; j++) {
+          const [u, v] = point(mix(start, end, j / 8), side * width);
+          path += (j ? 'L' : 'M') + u.toFixed(4) + ',' + v.toFixed(4);
+        }
+        // Short inward ticks mark each distance without covering the middle of the bay.
+        path += 'L' + point(end, side * (width - 0.35)).join(',');
+      }
+      bands[i].setAttribute('d', path);
+      border += path;
+      start = end + 0.07;
+    }
+    outline.setAttribute('d', border);
+  };
+}
+
 export function createView(canvasEl, settings) {
   const gpu = new T.WebGLRenderer({ canvas: canvasEl, antialias: true, powerPreference: 'high-performance' });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(63, 1, 0.08, 4200);
   const skids = skidMarks(scene);
+  const guides = parkingGuides(document.getElementById('parking-guides'));
   gpu.shadowMap.type = T.PCFSoftShadowMap;
   scene.environment = skyline(gpu, canvas);
   let sun = new T.DirectionalLight(0xffe6c2, 3),
@@ -465,31 +556,52 @@ export function createView(canvasEl, settings) {
   const lawn = new T.MeshStandardMaterial({ map: tex('grass', 9) });
   const ground = cityGround(scene, lawn.map, tex('dirt', 1), entries, canvas, add);
   // Terrain patches are separate from the drivable bridge decks.
-  let earth = new T.PlaneGeometry(10000, 10000, terrainSegments, terrainSegments);
+  // Match every water row on the final bend instead of cutting across the banks.
+  const rows = Array.from({ length: terrainSegments + 1 }, (_, i) => terrainCoord(i)).filter(
+    (z) => z <= riverEnd,
+  );
+  for (const { z } of channel) if (z > riverEnd) rows.push(z);
+  const earth = new T.PlaneGeometry(10000, 10000, terrainSegments, rows.length - 1);
   earth.rotateX(-PI / 2);
   let pos = earth.attributes.position,
     colors = [];
+  const sandColor = new T.Color(0xf5ce90),
+    sandRandom = random(6458);
+  const snow = new Float32Array(pos.count);
   for (let i = 0; i < pos.count; i++) {
     let x = terrainCoord(i % (terrainSegments + 1));
-    const z = terrainCoord(Math.floor(i / (terrainSegments + 1)));
+    const z = rows[Math.floor(i / (terrainSegments + 1))];
     // Pin two adjacent columns to each bank for a steep cut. Fade the
     // displacement out on land so the grid never folds over itself.
-    const cut = Math.abs(z) <= riverEnd && Math.abs(x) < 75;
+    const cut = z >= -riverEnd && z <= 5000 && Math.abs(x) < 75;
     const blendEnd = Math.abs(z) < 1700 ? 100 : 300;
-    if (Math.abs(z) <= riverEnd && Math.abs(x) < blendEnd) {
+    if (z >= -riverEnd && z <= 5000 && Math.abs(x) < blendEnd) {
       const edge = bank(z, x);
       if (cut) x = mix(bank(z, -1) + 0.35, bank(z, 1) - 0.35, (x + 62.5) / 125);
       else x = mix(edge, Math.sign(x) * blendEnd, (Math.abs(x) - 75) / (blendEnd - 75));
     }
     pos.setX(i, x);
     pos.setZ(i, z);
-    pos.setY(i, cut ? waterLevel(x, z) - 4 : (onOvalGround(x, z) ? 0 : height(x, z)) - groundOffset(x, z));
-    let c = new T.Color(z < -2000 ? 0x69715c : x > 2000 ? 0xc79e68 : 0x648652).multiplyScalar(
-      0.87 + 0.16 * rng(),
+    snow[i] = snowCover(x, z);
+    // Lower the bed one mountain row before each lip, so no terrain
+    // triangle can cut through the foot of a waterfall.
+    pos.setY(
+      i,
+      cut ? waterLevel(x, z + 25) - 4 : (onOvalGround(x, z) ? 0 : height(x, z)) - groundOffset(x, z),
     );
+    const c = new T.Color(z < -2000 ? 0x69715c : x > 2000 ? 0xc79e68 : 0x648652);
+    if (z > 4775) {
+      // Let the beach turn upstream along both banks before it gives way to grass.
+      const edge = x < 0 ? bank(z, -1) : bank(z, 1);
+      const inland = Math.abs(x - edge);
+      const beach = 4810 + 125 * smooth(x / 200) - 48 * Math.exp(-inland / 35) + 14 * sin(x / 40);
+      c.lerp(sandColor, smooth((z - beach) / 65));
+    }
+    c.multiplyScalar(0.87 + 0.16 * (z > riverEnd && z % 25 ? sandRandom() : rng()));
     colors.push(c.r, c.g, c.b);
   }
   earth.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+  earth.setAttribute('snow', new T.BufferAttribute(snow, 1));
   earth.computeVertexNormals();
   const terrain = mesh(scene, earth, ground.material, 0, 0, 0);
   terrain.castShadow = false;
@@ -604,10 +716,51 @@ export function createView(canvasEl, settings) {
   }
   flush();
 
+  const renderCoast = coast(scene, { add, flush, cylinder, label, group });
   const drawVisit = visitView(scene, label);
   const furniture = group(scene);
   const floorboards = furnish({ add, canvas, cylinder, sphere });
   flush(furniture);
+  const swatches = [];
+  for (const batch of furniture.children) {
+    if (!batch.isInstancedMesh || !batch.material.color) continue;
+    const m = new T.Matrix4();
+    for (let i = 0; i < batch.count; i++) {
+      batch.getMatrixAt(i, m);
+      const x = m.elements[12],
+        y = m.elements[13],
+        z = m.elements[14];
+      const slot =
+        Math.abs(x + 2.35) < 0.61 && Math.abs(z - 2.46) < 2 && y < 2
+          ? 'couch'
+          : Math.abs(Math.abs(x) - 4.96) < 1.35 && y > 4 && y < 5
+            ? 'duvet'
+            : Math.abs(x + 4.85) < 0.7 && Math.abs(z - 2.46) < 1.2 && y < 1
+              ? 'oak'
+              : Math.abs(x - 8.19) < 0.2 && y > 1.6
+                ? 'artwork'
+                : null;
+      if (slot) {
+        if (!batch.instanceColor) {
+          batch.material = batch.material.clone();
+          batch.userData.orig = batch.material.color.clone();
+          batch.material.color.set(0xffffff);
+          for (let j = 0; j < batch.count; j++) batch.setColorAt(j, batch.userData.orig);
+        }
+        swatches.push({ batch, i, slot });
+      }
+    }
+  }
+  const shelving = palettes.map((color) => {
+    const rack = group(furniture);
+    wallUnit(color, (c, x, y, z, w, h, d, shape) => {
+      const geo = shape === 'cylinder' ? cylinder : shape === 'round' ? sphere : cube;
+      add(c, 8.01 + x, 2.15 + y, 4.92 + z, w, h, d, geo);
+    });
+    flush(rack);
+    return rack;
+  });
+  let lastFinish;
   const homes = residences({
     breakable,
     add,
@@ -636,6 +789,7 @@ export function createView(canvasEl, settings) {
     names: strings.carRental,
   });
   const drawAircraft = aircraftView(scene);
+  const drawLifts = skiArea(scene, label);
   const hospitalSigns = strings.hospital.map((name) =>
     label(scene, name.toUpperCase(), hospital.x, 3.68, -17.8, 4.6, 0.9, '#0d5358', '#ffffff'),
   );
@@ -711,7 +865,7 @@ export function createView(canvasEl, settings) {
       for (let z of [-22, -30]) {
         box(scene, 0xc59260, x, 0.83, z, 1.7, 0.13, 1.6);
         box(scene, 0x403730, x, 0.41, z, 0.21, 0.82, 0.23);
-        mesh(scene, parts.stool, 0xcd613f, x + s * 1.26, 0, z);
+        mesh(scene, stool, 0xcd613f, x + s * 1.26, 0, z);
       }
   }
   for (let x = -136; x <= -120; x += 2) {
@@ -915,6 +1069,8 @@ export function createView(canvasEl, settings) {
             if (
               (x < -4000 && (Math.abs(trackOffset(x, z)) < 110 || Math.abs(z) < 125)) ||
               clearForFlight(x, z) ||
+              skiClearing(x, z) ||
+              z > 4800 ||
               river(x, z) ||
               street(x) < 16 ||
               street(z) < 18 ||
@@ -923,9 +1079,11 @@ export function createView(canvasEl, settings) {
             )
               continue;
             if (Math.abs(x) > 1700 || Math.abs(z) > 1700) {
-              let size = 1 + r() * 3;
+              const size = 1 + r() * 3,
+                angle = r() * PI;
+              if (passages.some((s) => Math.abs(x - s.x) < 7 && Math.abs(z - s.z) < 14)) continue;
               add(
-                x > 1700 ? 0xaa8057 : 0x596942,
+                snowCover(x, z) > 0.45 ? 0xb6ccdf : x > 1700 ? 0xaa8057 : 0x596942,
                 x,
                 height(x, z),
                 z,
@@ -933,7 +1091,7 @@ export function createView(canvasEl, settings) {
                 size * 0.78,
                 size,
                 foliage,
-                r() * PI,
+                angle,
               );
             }
           }
@@ -983,17 +1141,22 @@ export function createView(canvasEl, settings) {
     const { scale: res, ratio, ultra, shadowSize, far: worldFar } = quality(settings, cam.fps, delta);
     const room = !p.drone && visit(p.floor);
     const far = room ? 36 : worldFar;
-    // Preserve depth precision between the road and underlying bridge slab
-    // when the drone climbs far above the street.
-    const external = p.drone && cam.flight && !cam.flight.first;
     const flight = aboard(w, p);
-    const near = flight
-      ? cam.first
-        ? 0.08
-        : 0.55
-      : p.drone
-        ? clamp((p.drone.y - height(p.drone.x, p.drone.z)) * 0.012, 0.08, external ? 0.27 : 2)
-        : 0.08;
+    const c = occupiedCar(w, p);
+    const W = canvasEl.clientWidth,
+      H = canvasEl.clientHeight;
+    if (!W || !H) return;
+    const parking = c && cam.parking === c.id && parkingFrame(c, W, H);
+    let near = 0.08;
+    if (parking) {
+      // Cut away tree canopies, roofs and elevated roads above the vehicle.
+      near = parking.altitude - (isHeavy(c) ? 4.5 : 2.9);
+    } else if (flight && !cam.first) near = 0.55;
+    else if (p.drone) {
+      // Preserve depth precision between the road and underlying bridge slab at altitude.
+      const external = cam.flight && !cam.flight.first;
+      near = clamp((p.drone.y - height(p.drone.x, p.drone.z)) * 0.012, 0.08, external ? 0.27 : 2);
+    }
     if (camera.far !== far || camera.near !== near) {
       camera.near = near;
       camera.far = far;
@@ -1004,13 +1167,13 @@ export function createView(canvasEl, settings) {
       sun.shadow.map = null;
       sun.shadow.mapSize.setScalar(shadowSize);
     }
-    const c = occupiedCar(w, p);
     const gun = !p.drone && !flight && !c && !p.fall && !p.hospitalUntil && !exiting && p.weapon;
     const followed = p.drone || flight || c || p;
     const q =
       cam.motion && c && !p.drone
         ? cam.motion.pose(c, c.driver === p.id, cam.previous)
         : renderPose(followed, cam.previous, cam.fraction);
+    drawLifts(w, p, q, cam.motion);
     // Follow the travel direction as the rear swings out.
     const follow = q.axleMotion && !q.brakeSlide ? Math.min(1, Math.abs(q.v) / 12) : 1;
     let dir = q.a + cam.yaw - (cam.first ? 0 : (q.slip || 0) * follow);
@@ -1032,9 +1195,6 @@ export function createView(canvasEl, settings) {
         amber.color.set(state === 'amber' ? 0xffbd14 : 0x49371c).multiplyScalar(state === 'amber' ? 4 : 1);
         red.color.set(state === 'red' ? 0xff2e15 : 0x431e1c).multiplyScalar(state === 'red' ? 4.5 : 1);
       }
-    let W = canvasEl.clientWidth,
-      H = canvasEl.clientHeight;
-    if (!W || !H) return;
     if (Math.abs(canvasEl.width - W * ratio) >= 1 || Math.abs(canvasEl.height - H * ratio) >= 1) {
       gpu.setPixelRatio(ratio);
       gpu.setSize(W, H, false);
@@ -1046,9 +1206,19 @@ export function createView(canvasEl, settings) {
     for (const stop of stations.children)
       stop.visible = dist(stop.userData.stop, q) < (ultra ? 390 : 230) * res;
     debris.update(w);
-    drawVisit(room);
+    drawVisit(room, cam.preview ?? w.decor);
     const house = !room && houseAt(q.x, q.z, 4.4, 16);
     furniture.visible = !!house;
+    const palette = JSON.stringify((cam.preview ?? w.decor)?.['h' + house?.lot] ?? {});
+    if (house && palette !== lastFinish) {
+      const colors = JSON.parse(palette);
+      lastFinish = palette;
+      shelving.forEach((rack, i) => (rack.visible = colors.wallUnit === palettes[i]));
+      for (const { batch, i, slot } of swatches) {
+        batch.setColorAt(i, colors[slot] ? new T.Color(colors[slot]) : batch.userData.orig);
+        batch.instanceColor.needsUpdate = true;
+      }
+    }
     if (house) furniture.position.set(house.x, house.y, house.z);
     const indoors = !c && !p.drone && isIndoors(p);
     streetLamps.update(q, day, res, settings, w.broken, house, indoors);
@@ -1080,6 +1250,7 @@ export function createView(canvasEl, settings) {
       let offset = 0.032;
       if (g.userData.skating || g.userData.loose)
         offset = item.floor === 'H0' ? 0.005 : onPavement(item.x, item.z) ? 0.04 : -0.018;
+      if (snowGear(g.userData.skating)) offset = 0.008 - groundOffset(item.x, item.z);
       if (carBody) offset = item.floor === 'G' ? -0.015 : 0.075;
       if (atDealer(item)) offset = item.exhibit ? 0.08 : 0.02;
       const tyres = g.userData.frame && wheelHeights(item);
@@ -1093,6 +1264,14 @@ export function createView(canvasEl, settings) {
         g.position.copy(target);
         g.rotation.y = -item.a;
       }
+      if (snowGear(g.userData.skating)) {
+        const { x, z, a } = item;
+        const dx = cos(a), dz = sin(a);
+        const grade = (u, v) => (height(x + u, z + v) - height(x - u, z - v)) / 2;
+        g.rotation.order = 'YZX';
+        g.rotation.z = Math.atan(grade(dx, dz));
+        g.rotation.x = -Math.atan(grade(-dz, dx) * cos(g.rotation.z));
+      }
       if (g.userData.pose) {
         const bend = fallPose(item);
         if (item.fall) {
@@ -1100,7 +1279,7 @@ export function createView(canvasEl, settings) {
           g.rotation.y = -item.a - Math.atan2(sin(turn), cos(turn)) * bend;
         }
         g.userData.pose(
-          item.v,
+          liftRide(w, item) ? 0 : item.v,
           t,
           false,
           delta,
@@ -1140,6 +1319,17 @@ export function createView(canvasEl, settings) {
       return g;
     }
     const clothing = (player) => (player?.owned.includes('outfit') ? 0xa93635 : 0xc4c5b7);
+    const loading = renderCoast(w, t, actor, model, delta, p.rescue, q);
+    let vessel;
+    for (const b of w.boats ?? []) {
+      const local = b.id === p.boat && !p.drone;
+      const key = `craft-${b.id}-${b.jet}-${b.crew.length}`;
+      const g = actor(local ? p : b, key, () => watercraft(scene, b));
+      if (!g) continue;
+      const index = local ? b.crew.indexOf(p.id) : -1;
+      updateCraft(g, b, t, delta, day, cam.first ? index : -1);
+      if (index >= 0) vessel = { jet: b.jet, rider: g.userData.riders[index] };
+    }
     if (dealerOpen(w.hour) && dist(clerk, q) < 90)
       actor(clerk, 'aura-clerk', () => person(scene, 9, 0x287979));
     if (q.x < -3800 && Math.abs(q.z) < 240)
@@ -1147,11 +1337,12 @@ export function createView(canvasEl, settings) {
     const transports = new Map();
     for (let car of w.cars) {
       let two = ['bike', 'moto'].includes(car.type);
-      const seated = car === c && !car.sinking && !car.wreck && !car.ramp && cam.first && !two && !p.drone;
-      const distant = !two && !car.wreck && car !== c && dist(car, q) > (ultra ? 156 : 104) * res;
-      const badge = car.police
-        ? strings.police[['en', 'pt', 'ja'].indexOf(document.documentElement.lang)] || strings.police[0]
-        : '';
+      const seated =
+        car === c && !parking && !car.sinking && !car.wreck && !car.ramp && cam.first && !two && !p.drone;
+      // Eight additional display and street cars share the same city block.
+      const detailRange = sportsPaints[car.type] ? (ultra ? 84 : 62) : (ultra ? 156 : 104);
+      const distant = car.type !== 'bike' && !car.wreck && car !== c && dist(car, q) > detailRange * res;
+      const badge = car.service != null ? serviceName(car.service) : car.police ? serviceName(2) : '';
       const nickname = cam.motion && !distant && !two && car.driver ? w.players[car.driver]?.name : '';
       const shirt =
         two && (car.driver || car.ai) ? (car.ai ? 0xf47627 : clothing(w.players[car.driver])) : null;
@@ -1171,11 +1362,14 @@ export function createView(canvasEl, settings) {
           ':' +
           car.type +
           (isHeavy(car) && !car.driver && !car.ai ? '-empty' : '') +
+          (car.courier ? '-courier' : '') +
           (car.mods?.wing ? '-wing' : '') +
           (car.mods?.neon ? '-neon' : '') +
+          (car.service === 0 && car.driver ? 'staffed' : '') +
+          (car.bodyColor || '') +
           (car.paint || '') +
           ':' +
-          (passengerView ? 'passenger' : seated ? 'interior' : distant) +
+          (passengerView ? 'passenger' : seated ? 'interior' + (car.fm || 0) : distant) +
           badge +
           (shirt || '') +
           ':' +
@@ -1183,33 +1377,42 @@ export function createView(canvasEl, settings) {
           ':' +
           (nickname || ''),
         () => {
-          const body = model(scene, car, distant, seated, badge, passengerView, nickname);
+          const body = model(scene, car, distant, seated, badge, passengerView, nickname, shirt);
           if (car.mods && !distant) addTuning(body, car, box, canvas);
-          if (!isHeavy(car) && (passengerShirt || driverShirt))
+          if (car.service !== 0 && !isHeavy(car) && (passengerShirt || driverShirt))
             frontOccupant(body, bodyType(car), passengerShirt || driverShirt, passengerView);
-          if (shirt) {
-            const rider = person(body.userData.frame, 2, shirt);
+          if (shirt && !distant) {
+            const rider = person(body.userData.frame, 2, shirt, null, false, false, car.type === 'moto' ? 'helmet' : '');
             rider.userData.pose(0, 0, true);
             body.userData.rider = rider;
           }
           return body;
         },
       );
-      g?.userData.flash?.((w.tick + car.slot * 4) % 18 < 9);
+      g?.userData.flash?.((w.tick + (car.slot || 0) * 4) % 18 < 9);
+      g?.userData.updateBus?.(car, w.tick, delta);
       g?.userData.deform?.(car.dents);
       if (g?.userData.contactShadow) g.userData.contactShadow.visible = !car.sinking && !car.wreck;
       if (g?.userData.bulbs) {
         const active = car.ai || car.driver;
-        g.userData.bulbs.material =
-          active && (day < 0.84 || w.rain > 0.15 || hills(car.x, car.z)) ? runningLights : parkingLights;
+        const lightsOn = active && (day < 0.84 || w.rain > 0.15 || hills(car.x, car.z));
+        g.userData.bulbs.material = lightsOn ? runningLights : parkingLights;
+        g.userData.popUp?.(lightsOn, delta);
       }
       if (g?.userData.brake)
         g.userData.brake.visible = !!car.braking || (!!car.breakdown && !car.carrier && w.tick % 24 < 12);
-      if (g?.userData.driver) g.userData.driver.visible = !seated && !!(car.driver || car.ai);
+      if (g?.userData.driver)
+        g.userData.driver.visible = (!seated || (passengerView && car.service === 0)) && !!(car.driver || car.ai);
       if (car === c && !two && !p.drone) driven = g;
       if (seated) seat = g?.userData.cockpit;
       if (g?.userData.rider) g.userData.rider.visible = car !== c || !cam.first;
-      if (car === c && car.type === 'moto' && !p.drone) motorcycle = g?.userData.frame;
+      if (car === c && car.type === 'moto' && !p.drone && g) {
+        motorcycle = g.userData.frame;
+        if (cam.first) {
+          g.userData.cockpit ??= riderPanel(motorcycle, car.courier);
+          g.userData.cockpit.update(car, w.tick);
+        }
+      }
       if (g && (car.carrier || car.cargo)) transports.set(car.id, { car, g });
     }
     for (const { car, g } of transports.values()) {
@@ -1247,7 +1450,14 @@ export function createView(canvasEl, settings) {
       );
     }
     for (let other of Object.values(w.players))
-      if (other.online && (!room || visit(other.floor)?.a === room.a) && !occupiedCar(w, other) && !aboard(w, other)) {
+      if (
+        !other.boat &&
+        !other.rescue &&
+        other.online &&
+        (!room || visit(other.floor)?.a === room.a) &&
+        !occupiedCar(w, other) &&
+        !aboard(w, other)
+      ) {
         const gear = other.fall ? '' : equipment(w, other);
         const homePose = other.rest?.kind || (other.packOff ? 'unpacked' : '');
         const packed = !homePose && gear !== 'skate' && hasBoard(other);
@@ -1278,7 +1488,12 @@ export function createView(canvasEl, settings) {
           o.userData.tag.material.dispose();
         }
         o.userData.cockpit?.dispose?.();
-        if (o.userData.pose || o.userData.wheels || o.userData.bus || o.userData.truck) disposeActor(o);
+        for (const mat of o.userData.localMaterials ?? []) mat.dispose();
+        if (
+          o.userData.coastal || o.userData.pose || o.userData.wheels ||
+          o.userData.bus || o.userData.truck || o.userData.disposeGeometry
+        )
+          disposeActor(o);
         else if (o.userData.flash) for (const part of o.children) if (part.isGroup) disposeActor(part);
         scene.remove(o);
         actors.delete(k);
@@ -1299,16 +1514,47 @@ export function createView(canvasEl, settings) {
         (goal.place === 'stand' || goal.task === 'collectTruck' ? 4.25 : 2.45) + 0.21 * sin(t * 3);
       cone.rotation.y = t;
     } else marker.visible = false;
-    const fov = gun && cam.zoom ? (gun === 'sniper' ? 15 : 41) : seat ? 71 : 63;
+    const inCabin = seat || ((vessel || flight?.type === 'plane') && cam.first);
+    let fov = inCabin ? 71 : 63;
+    if (parking) fov = parking.fov;
+    else if (gun && cam.zoom) fov = gun === 'sniper' ? 15 : 41;
     if (camera.fov !== fov) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
     if (aircraft) aircraft.body.visible = false;
     drawAircraft(w, flight, q, camera, cam, delta, p.id);
-    if (p.drone && cam.flight) {
+    guides(q, parking);
+    if (parking) {
+      // Use the same interpolated pose as the body, with its nose pointing up the screen.
+      camera.position.set(q.x, q.y + parking.altitude, q.z);
+      camera.rotation.set(-PI / 2, -q.a - PI / 2, 0, 'YXZ');
+    } else if (p.drone && cam.flight) {
       aircraft ??= quadcopter(scene);
       aircraft.update(q, t, cam.flight, camera);
+    } else if (cam.previewSlot && house) {
+      const [x, y, z, u, v, f] = {
+        couch: [-5, 2.27, -0.35, -2.35, 0.83, 2.46],
+        duvet: [-3.8, 6.45, 2.1, -4.96, 4.4, -0.76],
+        oak: [-3.22, 2.46, 0.56, -4.85, 0.65, 2.46],
+        artwork: [5, 2.2, 4.5, 8.15, 2.05, 4.92],
+        wallUnit: [5, 2.2, 4.5, 8.15, 2.05, 4.92],
+      }[cam.previewSlot];
+      camera.position.set(house.x + x, house.y + y, house.z + z);
+      camera.lookAt(house.x + u, house.y + v, house.z + f);
+    } else if (cam.previewSlot && room) {
+      const { a, width, depth } = room;
+      const item = room.items.find(
+        (o) => o.kind === { duvet: 'bed', couch: 'sofa', oak: 'table' }[cam.previewSlot],
+      );
+      const x = item?.x ?? width / 2 - 0.22,
+        z = item?.z ?? -depth * 0.36;
+      const angle = Math.atan2(-depth / 2 - z, -x);
+      const y = floorY(room.level);
+      const u = x + 3.32 * Math.cos(angle),
+        v = z + 3.32 * Math.sin(angle);
+      camera.position.set(a.x + u * a.nz + v * a.nx, y + 2.17, a.z + v * a.nz - u * a.nx);
+      camera.lookAt(a.x + x * a.nz + z * a.nx, y + (item ? 1 : 1.85), a.z + z * a.nz - x * a.nx);
     } else if (p.rest) {
       // Frame the occupied cushion or mattress from the clear side of the room.
       const asleep = p.rest.kind === 'sleep';
@@ -1324,7 +1570,8 @@ export function createView(canvasEl, settings) {
       camera.position.set(q.x, q.y + sightHeight, q.z);
       camera.lookAt(q.x + cos(q.a), q.y + sightHeight + Math.tan(cam.pitch), q.z + sin(q.a));
     } else if (seat) {
-      seat.update(camera, cam.auto ? { ...q, auto: true } : q, cam.yaw, cam.pitch, delta);
+      const car = cam.auto ? { ...q, auto: true, pilotRoute: cam.pilotRoute } : q;
+      seat.update(camera, car, cam.yaw, cam.pitch, delta, day);
     } else if (!flight) {
       let first = (cam.first && !c?.sinking && !c?.wreck && !c?.ramp && !p.fall && !exiting) || !!p.drone,
         eye = p.drone ? 0 : c ? 1.33 : 1.69;
@@ -1346,6 +1593,23 @@ export function createView(canvasEl, settings) {
         }
       }
       if (!first && equipment(w, p)) pitch -= 0.095;
+      if (snowGear(equipment(w, p))) {
+        // Look across the crest instead of pitching at each terrain triangle.
+        const along = (d) => height(q.x + cos(dir) * d, q.z + sin(dir) * d);
+        const span = 5 + Math.min(12, q.v * 0.4);
+        const grade = (along(span) - along(-span)) / (2 * span);
+        if (!first) {
+          back = 5.2;
+          y += 0.35 + Math.max(-back * grade, along(-back) - q.y - 0.5);
+        } else y -= 0.19;
+        pitch += Math.atan(grade);
+      }
+      if (!first && liftRide(w, p)) {
+        dir += 0.62;
+        back = 8.6;
+        y += 1.05;
+        pitch = cam.pitch - 0.21;
+      }
       if (!first && !c) {
         // Lift and pull back smoothly while walking under a high wing.
         const nearWing = (w.aircraft || []).reduce(
@@ -1393,6 +1657,8 @@ export function createView(canvasEl, settings) {
           .concat(
             deltaShop,
             airfields.map((f) => f.terminal),
+            islandField.kiosk,
+            liftSolids,
             grandstand,
             shops.map((b) => ({ ...b, y: height(b.x, b.z) })),
             branches.map((b) => b.kiosk),
@@ -1449,14 +1715,44 @@ export function createView(canvasEl, settings) {
         pitch = cam.pitch + Math.atan2(-0.62 - offset, Math.max(1.4, back));
       }
       if (back < (indoors ? 0.92 : 0.45) && playerActor && !p.drone) playerActor.visible = false;
+      if (c?.service === 0 && !first) {
+        back = 9.25;
+        y = q.y + 4.1;
+        pitch = cam.pitch - 0.223;
+      }
+      if (vessel) {
+        // Keep the stern clear of the minimap and touch controls in portrait.
+        const portrait = clamp((1 - camera.aspect) * 2.1, 0, 1);
+        back = first ? 0 : (vessel.jet ? 4.32 : 6.98) * (1 + 0.25 * portrait);
+        y = q.y + (vessel.jet ? 2.29 : 3.14);
+        pitch = cam.pitch - (first ? 0.164 : 0.26 + 0.052 * portrait);
+      }
+      if (p.rescue) {
+        back = 11;
+        y = q.y + 5;
+        pitch = -0.32;
+      }
       const focus = c?.ramp ? 4.6 : 0;
       camera.position.set(
         q.x - cos(dir) * back - cos(q.a) * focus,
         y,
         q.z - sin(dir) * back - sin(q.a) * focus,
       );
+      if (loading) {
+        const { unit, team } = loading;
+        const target = team.getWorldPosition(new T.Vector3());
+        const side = Math.sign((unit.site.z - unit.z) * cos(unit.a) - (unit.site.x - unit.x) * sin(unit.a)) || 1;
+        dir = unit.a - side * 0.86 + cam.yaw;
+        const span = Math.max(6.7, 5 / camera.aspect);
+        camera.position.set(target.x - cos(dir) * span, target.y + 3.65, target.z - sin(dir) * span);
+        pitch = cam.pitch - Math.atan2(2.54, span);
+      }
+      if (first && vessel) {
+        vessel.rider.localToWorld(camera.position.set(vessel.jet ? 0.149 : 0.006, 0.695, 0));
+      }
       if (first && motorcycle) {
-        motorcycle.localToWorld(camera.position.set(0.11, 1.64, 0));
+        motorcycle.localToWorld(camera.position.set(-0.041, 1.59, 0));
+        pitch -= 0.291;
         pitch += ((q.pitch || 0) + (q.wheelLift || 0) * 0.32) * cos(cam.yaw);
       }
       camera.lookAt(
@@ -1465,7 +1761,7 @@ export function createView(canvasEl, settings) {
         camera.position.z + sin(dir),
       );
     }
-    if (c?.impact && !p.drone) {
+    if (c?.impact && !p.drone && !parking) {
       const age = w.tick - c.impact.tick;
       if (age >= 0 && age < 10)
         camera.rotateX(

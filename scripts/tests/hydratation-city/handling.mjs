@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { world, join, vehicle, move, restoreCrowd } from '../../../page/game/hydratation-city/core.js';
+import { world, join, vehicle, move, restoreCrowd, dt } from '../../../page/game/hydratation-city/core.js';
 import {
   inner,
   outer,
@@ -11,6 +11,8 @@ import {
 import {
   contactMask,
   pavement,
+  reversePath,
+  specs,
   steeringSpeed,
   stickTurn,
 } from '../../../page/game/hydratation-city/handling.js';
@@ -269,6 +271,29 @@ for (const turn of [-1, 1]) {
   assert.equal(c.steer, 0);
 }
 console.log('PASS high-speed taps, sustained turns, reversals, centering and touch steering');
+
+// Compare both projected bumper corners with the actual motion on a clear road.
+for (const type of Object.keys(specs)) {
+  for (const turn of [-1, -0.4, 0, 0.4, 1]) {
+    const c = start(-3200, 0, 0, -3.5);
+    c.type = type;
+    c.steer = turn * 0.7;
+    const predict = reversePath(c);
+    let distance = 0;
+    for (let i = 0; i < 30; i++) {
+      move(w, p, { turn });
+      distance -= c.v * dt;
+      for (const side of [-halfWidth(c), halfWidth(c)]) {
+        const [right, back] = predict(distance, side);
+        const x = c.x - halfLength(c) * Math.cos(c.a) - side * Math.sin(c.a);
+        const z = c.z - halfLength(c) * Math.sin(c.a) + side * Math.cos(c.a);
+        assert(Math.hypot(x + 3200 + back, z - right) < 0.001, type + ' reverse turn ' + turn);
+      }
+    }
+    assert(distance >= 2.25);
+  }
+}
+console.log('PASS reverse guides match both bumper corners across the fleet');
 
 let cases = 0;
 for (const path of [inner, outer]) {

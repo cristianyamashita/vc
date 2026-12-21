@@ -16,6 +16,27 @@ Com a Mochila aberta, use **3** para calçar ou guardar os patins e **4** para u
 
 Use **L** para salas, **K** para configurações, **U** para idioma, **T** para tema e **F1** ou **?** para ajuda. Ao abrir uma janela, escolha uma opção com a tecla indicada. Enquanto ela estiver aberta, os atalhos dos painéis ficam suspensos. **Esc** fecha a janela.
 
+### Vida na cidade
+
+Use **F3** ou o botão **Vida na cidade**. No mapa (**M**), o seletor de mesmo nome reúne as novas atividades e os lugares que você já descobriu. Para começar sem dinheiro, faça um plantão ou uma entrega no Maré.
+
+**Rio e litoral.** Ao sul dos 100 km² originais há uma faixa marítima de 10 × 5 km, com praia e seis ilhas. As marinas de Sora, Central e Laguna ficam na margem oeste do rio. A quarta fica na Praia do Sul. Aproxime-se a pé e pressione **F** para alugar um jet ski por $150 ou uma lancha de quatro lugares por $350. Outros jogadores podem embarcar na lancha parada.
+
+- Use **W/S** para acelerar ou reduzir e **A/D** para virar. Use **Espaço** para frear. Entre as colunas das pontes, siga o centro do canal.
+- Na marina de Sora, já embarcado, abra **F3 → Copa do Rio**. Passe entre as oito duplas de boias na ordem, de norte a sul. A chegada rende $1.200. Cada tipo de embarcação tem seu próprio recorde.
+- Continue pelo rio até o mar. A seta de terra à vista aponta em relação à proa. Pare perto da ponta do cais e pressione **F** para desembarcar. O retorno a partir de uma ilha é gratuito. A pista de Bruma tem uma vaga amarela para escala. Ao desembarcar na ilha pela primeira vez, você revela a pista no mapa e libera as passagens para Bruma.
+- As ilhas e três esconderijos no continente só aparecem no mapa depois da sua visita. Abra baús com **F** para ganhar $750 por baú. Com quatro baús, vá a pé à sua garagem, deixe a vaga livre e abra **F3 → Compras em casa** para retirar o Coral GT.
+
+**Compras em casa.** Dentro de um imóvel seu, abra **F3 → Compras em casa**. É possível comprar apartamento, mansão e cobertura, marcar a entrada no GPS e escolher a residência principal. Na torre da cobertura, use o elevador de **F3**. Escolha uma peça ou acabamento, confira a prévia e confirme a entrega instantânea. Uma opção que já comprou pode ser reaplicada de graça. A garagem original pode passar de uma para duas e depois quatro vagas. Estacione com **F**. Para retirar um veículo guardado, libere a vaga de saída e acesse a loja a pé junto à garagem.
+
+**Plantões e socorro.** Escolha paramédico, bombeiro ou policial em **F3 → Iniciar plantão**. Vá à base indicada e inicie a pé. Pare o veículo de serviço perto da ocorrência e use **F**. Volte à base e use **F** novamente para receber. Em acidentes graves, a ambulância recolhe os feridos na maca. Do embarque até a saída do hospital em Central, são no máximo 10 segundos. Um contador mostra o tempo restante. Jogando sozinho, use **F3 → Acelerar transporte** para reduzir a espera para até 3 segundos após o embarque.
+
+**Rachas de Laguna.** Entre 22h e 4h, pare um carro no encontro e escolha o percurso e a aposta em **F3**. Passe pelos pontos em ordem antes dos três rivais. A polícia pode aparecer. O piloto automático fica indisponível durante a prova.
+
+**Banco Central.** Em uma sala com dois a quatro jogadores, cada participante escolhe seu veículo ao entrar no plano pelo **F3**, já ao volante. O líder pode alternar as funções e mudar a divisão dos $12.000. Todos confirmam. O motorista aguarda no carro perto do banco e envia a sequência de símbolos ao operador pelo chat. Dentro do banco, o operador usa **F3 → Banco Central** para reproduzi-la. Todos, exceto o motorista, pegam uma bolsa e guardam no próprio carro com **F**. Despistem a polícia e confirmem a chegada juntos no ponto de encontro.
+
+**Rádio.** No veículo, o motorista escolhe uma das três emissoras com **F3 → Rádio**. O volume é individual. As músicas são sintetizadas no navegador. Os boletins têm legendas e usam uma voz local quando disponível no idioma selecionado.
+
 ### Missões
 
 Abra **Missões** com **F2** ou pelo botão ao lado de **Ações**. Escolha uma missão de **1** a **5**, confira as etapas e pressione **Enter** para aceitar. Siga o GPS e use **F** com o veículo parado para carregar ou entregar. Abra **Missões** novamente para consultar a etapa atual, retomar o GPS com **M** ou cancelar com **8**.
@@ -54,16 +75,21 @@ O mapa **M** mostra cinco pistas. Use **V** para Mira, **H** para Kiri no noroes
 
 Ao alugar outro carro em qualquer locadora ou no Autódromo Oeste, o jogo devolve automaticamente o aluguel anterior, mesmo que tenha ficado longe. O carro deve estar vazio. Se faltar saldo ou vaga, você mantém o aluguel anterior e não paga pela tentativa. Seu carro próprio permanece onde foi estacionado.
 
+### Passagens aéreas
+
+No balcão do aeródromo, use **F → 3 · Comprar passagem aérea** e escolha o destino. Depois de descobrir a Ilha da Bruma, você pode ir até lá a partir dos cinco aeródromos do continente. Para voltar, procure o balcão no extremo oeste da pista de Bruma e pressione **F**. O balcão da ilha só vende passagens. A passagem de ida custa **$300**. Você embarca automaticamente como passageiro e pode usar **C** para alternar entre a cabine e a câmera externa. O piloto pousa e deixa você no terminal de destino. O avião volta sozinho à vaga **A1** de origem e fica disponível para outro voo ou aluguel.
+
 ### Aluguel de aeronaves
 
 Selecione um aeródromo no mapa e siga o GPS até o escritório junto ao pátio. Pare o carro fora das vagas amarelas e vá a pé até o balcão. Use **F** e escolha **1 · Avião** por **$1.000** ou **2 · Trike duplo** por **$800**. O aluguel termina na vaga de origem. Vá à vaga indicada e pressione **F** para embarcar. Com o piloto parado na vaga, outros jogadores da sala podem usar **G** para embarcar. O avião leva dois passageiros além do piloto. O trike leva um.
 
 - **Decolagem** — mantenha **W** para acelerar e **E** para levantar o nariz. O avião sai do chão a cerca de 80 km/h e o trike a 51 km/h. Solte **E** para nivelar. **C** alterna entre a cabine e a câmera externa.
 - **Voo** — use **A/D** para inclinar as asas e virar, **W/S** para ajustar a potência e **E/Q** para subir e descer. O painel mostra a altura sobre o terreno, a velocidade, a razão de subida ou descida, o rumo e a curva até o destino. Se aparecer **Estol**, solte **E** e acelere para recuperar velocidade.
-- **Piloto automático** — na pista ou em voo, pressione **P** e defina a altura sobre o solo em metros e a velocidade em km/h. Confirme com **Enter** ou **Ativar**. Se ainda estiver na pista, decole com **W + E**. Solte as teclas depois de sair do chão. Use **A/D** para virar e **P** para ajustar os valores. **Espaço**, **W/S** ou **E/Q** devolvem o controle manual em voo. Desligue antes de pousar. O sistema tenta acompanhar o relevo, respeitando a capacidade de subida e o teto de 550 m de altitude. Cabe ao piloto evitar obstáculos e encostas íngremes.
+- **Piloto automático** — na pista ou em voo, pressione **P** e defina a altura sobre o solo em metros e a velocidade em km/h. Confirme com **Enter** ou **Ativar**. Se ainda estiver na pista, decole com **W + E**. Solte as teclas depois de sair do chão. Use **A/D** para virar e **P** para ajustar os valores. **Espaço**, **W/S** ou **E/Q** devolvem o controle manual em voo. Desligue antes de pousar manualmente. O sistema tenta acompanhar o relevo, respeitando a capacidade de subida e o teto de 550 m de altitude. Cabe ao piloto evitar obstáculos e encostas íngremes.
+- **Retornar para casa** — em voo, pressione **P** e escolha **Retornar para casa**. O avião ou trike volta ao aeródromo do aluguel, mesmo após uma escala, alinha-se com a pista, pousa e freia. Para interromper o retorno, use **Espaço** ou os comandos de voo. Depois da parada, conduza a aeronave até a vaga para devolvê-la.
 - **Pouso** — para chegar de frente para as vagas, voe em direção ao pátio. Em Mira e Vale, aproxime-se pelo sul. Em Kiri, venha do oeste. Em Yuki e Duna, venha do leste. Alinhe as asas, reduza até a velocidade de aproximação indicada e use **Q** em toques curtos. Pouse suavemente na pista. Freie com **Espaço** ou **S**. No celular, use o manche à esquerda e os controles de altura e freio à direita.
 - **Escala** — em outro aeródromo, pare na vaga verde **V1** e use **F**. A aeronave fica reservada enquanto você visita a região ou aluga um carro. Retorne à aeronave e pressione **F** para continuar o voo.
-- **Devolução** — após pousar na pista de origem, use **W** em toques curtos e **A/D** para manobrar até a vaga de origem, **A1** para o avião ou **A2** para o trike. Pare e use **F**. Outro voo exige novo aluguel. Colisões e pousos violentos encerram o aluguel e levam todos a bordo ao hospital por cinco segundos, com cobrança de **$1.000** por pessoa.
+- **Devolução** — após pousar na pista de origem, use **W** em toques curtos e **A/D** para manobrar até a vaga de origem, **A1** para o avião ou **A2** para o trike. Pare e use **F**. Outro voo exige novo aluguel. Colisões e pousos violentos encerram o aluguel e acionam o resgate de todos a bordo, com cobrança de **$1.000** por pessoa.
 
 ### Bairros e circulação
 
@@ -148,17 +174,19 @@ A pé ou em um veículo, se o procurado ficar abaixo de 7,2 km/h a até 7 m de u
 
 Ao ser preso, o jogador é levado à delegacia no bairro Central. Ele sai pela porta e caminha automaticamente até a calçada. A missão em andamento é cancelada e a perseguição termina. A multa é de até $150, limitada ao saldo disponível, como ao usar a ação de voltar para casa durante uma perseguição. Um passageiro sem ocorrência não recebe multa.
 
-Como regra de jogo, um atropelamento por carro ou moto de um jogador a partir de 60 km/h no impacto é fatal. O personagem atingido fica caído por cinco segundos. Jogadores reaparecem em casa. No caso de um pedestre, outra pessoa entra na rota 30 segundos após o acidente.
+Como regra de jogo, um atropelamento por carro ou moto de um jogador a partir de 60 km/h no impacto é fatal. O personagem atingido fica caído por cinco segundos. A ambulância leva os jogadores atingidos ao hospital. No caso de um pedestre, outra pessoa entra na rota 30 segundos após o acidente.
 
 ### Centro e serviços
 
-No mapa, escolha **Concessionária** para visitar a Aura Auto. Das 8h às 20h, entre a pé pela porta central e pressione **F**. A loja exibe os sete modelos de carro, com a velocidade máxima e o preço. A compra reserva uma vaga na frente da loja e marca seu carro no mapa. Se as vagas estiverem ocupadas, o saldo fica intacto.
+No mapa, escolha **Concessionária** para visitar a Aura Auto. Das 8h às 20h, entre a pé pela porta central e pressione **F**. A loja exibe 13 modelos de carro, com a velocidade máxima e o preço. A compra reserva uma vaga na frente da loja e marca seu carro no mapa. Se as vagas estiverem ocupadas, o saldo fica intacto.
+
+O Mitsubishi Lancer Evo IX, o Toyota Supra Mk4, o Nissan GT-R R35 e o Mazda RX-7 FD têm seis opções de pintura cada. Escolha a cor na compra ou use **Trocar pintura** na **Oficina Laguna** de graça. Há também um exemplar de cada modelo estacionado do outro lado da avenida. Para achar um disponível, abra o mapa com **M** e use **Localizar carro**.
 
 Das 20h até antes das 8h, a Aura Auto fica sem atendente. Aproxime-se do carro desejado dentro da loja e pressione **F** quando aparecer **Roubar veículo**. Você assume a direção ali mesmo. Saia pela porta central. Uma viatura chega em dez segundos e a distância de fuga é de 500 m. Ao abrir, a loja repõe as vagas desocupadas. Cada carro está disponível apenas uma vez por noite para toda a sala.
 
 Há um ferro-velho Motors em cada um dos bairros Porto, Nori, Delta e Nova. **Mapa → Ferro-velho** indica o mais próximo. Para escolher outro, selecione o quadrado dourado do pátio no mapa. Com o carro parado, escolha **Ações → Vender este veículo**. Aceite a oferta e leve o mesmo veículo ao retângulo amarelo em qualquer um dos quatro pátios. Se chegar sem oferta, pressione **F** ao volante dentro da marcação para consultar o preço. Quando o botão mostrar **Concluir venda** e o valor, pressione **F** ou toque nele. A entrega também funciona a pé dentro do pátio se o carro da oferta continuar estacionado no retângulo e sem outro motorista.
 
-Na outra margem, a **Rua dos bares** reúne **TSUBOHASHI**, **TORIKIZOKU** e **HYDRATATION DEPARTMENT**. Entre a pé pela porta iluminada entre os balcões ou pressione **F** no terraço. Lá dentro, pressione **F** para abrir o cardápio. No celular, toque no botão de ação.
+Na outra margem, a **Rua dos bares** reúne **TSUBOHACHI**, **TORIKIZOKU** e **HYDRATATION DEPARTMENT**. Entre a pé pela porta iluminada entre os balcões ou pressione **F** no terraço. Lá dentro, pressione **F** para abrir o cardápio. No celular, toque no botão de ação.
 
 Os três bares vendem **1 · Cerveja** por $8, **2 · Batatas fritas** por $6 e **3 · Frango frito** por $12. O valor sai do saldo na hora. Use **4** para fazer um brinde grátis ou **5** para sair do bar. Também dá para sair pela porta.
 
@@ -186,6 +214,10 @@ Ative **Satélite** para ver o relevo, o rio, as ruas, as árvores e os telhados
 
 Clique ou toque no mapa para ver a rota pontilhada. O ícone amarelo no topo mostra as coordenadas do destino. Clique em outro ponto para ajustar a prévia, em **Marcar** para confirmar e fechar, ou em **×** para manter o destino anterior. Arrastar move o mapa sem marcar. Os atalhos laterais continuam selecionando o destino diretamente.
 
+No modo solo ou quando você é a única pessoa na sala, selecione um ponto no mapa e use **TelePort (Z)**. Sem uma nova seleção, o botão usa o destino indicado no mapa. Você chega em um espaço livre próximo, com o veículo que estiver usando, inclusive como passageiro. Veículos terrestres chegam parados. Fora de uma pista ou pátio, aeronaves chegam em voo.
+
+Clique no relógio ou abra **Configurações → Hora e clima**. Ajuste a hora, marque **Pausar relógio** para manter o horário fixo e escolha entre clima automático, céu limpo, nublado, chuva e neblina. Pressione **Aplicar**. A pausa afeta apenas a hora do dia. Quando outra pessoa entra na sala, o relógio volta a andar a partir da hora atual e o clima volta à configuração do servidor.
+
 No topo, a posição do jogador aparece em metros, com o centro do mundo em **0 / 0**. A primeira coordenada cresce para leste e a segunda para sul. O visor arredonda a cada 3 m. Use **?** para consultar a legenda. Em **Registrar local atual**, dê um nome à posição e salve. **Locais salvos** marca a posição original no GPS, com a altura da pista. Os locais ficam neste navegador, disponíveis no modo solo e nas salas, e entram no backup.
 
 Reduza o zoom para ver as quatro expressas regionais em lilás. **NW** (noroeste), **NE** (nordeste), **SW** (sudoeste) e **SE** (sudeste) ligam a Via Expressa II ao circuito regional. Há bifurcações nos dois extremos e placas de aproximação. Selecionar o símbolo lilás ou o nome no seletor de acessos marca o meio da ligação como destino.
@@ -203,6 +235,8 @@ Os anéis I e II têm cerca de 4,8 e 10,8 km. As ligações entre eles passam em
 
 ### Estradas nas montanhas
 
+No extremo norte, em Kiri e Yuki, a neve cobre as montanhas e os pinheiros o ano todo. Quando chove no resto do mapa, neva nessa região. As estradas e pistas de pouso ficam livres de neve.
+
 Na visão de 10 km, a pista regional de 30 m tem a mesma altura nas duas bordas em cada seção transversal. O traçado acompanha as subidas e descidas com inclinação longitudinal máxima de 8%. Cortes e aterros ligam o acostamento ao relevo. Os dois acessos vindos da cidade chegam a trechos planos. A simulação usa o mesmo perfil do asfalto para a altura dos veículos, as marcações e os postes.
 
 ## Condução e gráficos
@@ -210,6 +244,10 @@ Na visão de 10 km, a pista regional de 30 m tem a mesma altura nas duas bordas 
 Dentro do carro, C alterna entre a câmera externa e o banco do motorista à direita. Arraste para olhar em volta. A direção do olhar fica mantida quando você solta o mouse. Use R ou clique duas vezes para voltar a olhar a estrada. O velocímetro e o conta-giros têm ponteiros físicos. O painel indica D1, D2 ou R. O conta-giros e o som do motor acompanham a velocidade e a marcha selecionada. Os três retrovisores usam recortes de uma câmera traseira compartilhada, atualizada em frequência reduzida quando Reflexos está ligado.
 
 Use **1** para a marcha lenta e **2** para a rápida. Em **Ações**, os botões mostram os limites do carro atual. A primeira marcha dá mais força na arrancada. Ao reduzir acima do limite, o carro desacelera gradualmente até alcançá-lo. Nos carros e nas motos, **S** ou **↓** freiam até parar, inclusive nas curvas. Continue segurando **S** ou **↓** para dar ré. Também é possível usar **X** ou o botão **R** na tela de toque.
+
+Para estacionar, pressione **B** ou toque em **Vista de cima** na barra superior. A câmera mantém a frente do veículo no topo da tela para você ver a distância até a guia, a vaga e os outros carros. Ela fica disponível com o veículo parado, em marcha à ré ou em movimento para a frente até **20 km/h**. Pressione **B** ou **C** para voltar à câmera anterior. Ela volta automaticamente ao passar de 20 km/h para a frente.
+
+Ao dar ré na **Vista de cima**, duas linhas mostram a trajetória dos cantos do para-choque traseiro se você mantiver o volante na posição atual. Elas se curvam conforme você vira. As marcas indicam o avanço em marcha à ré, com **vermelho** em 0,60 m, **amarelo** em 1,35 m e **verde** em 2,25 m. As cores são referências de distância e não detectam obstáculos.
 
 | Carro | 1 · Lenta | 2 · Rápida |
 | --- | ---: | ---: |
@@ -248,7 +286,9 @@ A pé, abra **Mapa** e escolha **Tesla**, **Tesla Model 3** ou **Cybertruck** pa
 
 Ao volante, pressione **P** ou abra o mapa. O botão **Piloto automático** indica se a seleção vai iniciar a viagem. Para marcar apenas o caminho, desative o botão antes de selecionar o ponto. O radar mostra a rota do piloto. **Minha casa** leva à garagem e um acesso à Via Expressa leva à pista elevada. Para destinos fora da rede viária, o piloto procura uma via próxima. Use **Ir ao objetivo** para navegar até uma missão ativa.
 
-No modo normal, o piloto freia nos sinais, acompanha o trânsito e reduz a velocidade na chuva. Ative **Hacked Bad Boy** no mapa ou em **Ações**. O piloto engata a marcha rápida, avança o sinal vermelho e busca a velocidade máxima nas retas livres (250 km/h no Tesla, 230 km/h no Model 3 e 210 km/h no Cybertruck). Mantém a mão certa e tenta ultrapassar pela faixa ao lado. Se o trânsito fechar a passagem, usa a contramão em trechos sem canteiro e retorna depois de passar a fila. A calçada livre é o último recurso nas ruas da cidade. Nas curvas fechadas, pode iniciar um drift e reacelerar na saída. O painel indica **Contramão** quando o carro cruza para o lado oposto. As colisões continuam valendo. Se a via continuar bloqueada, o piloto solicita intervenção. **P**, direção, acelerador, freio ou drift devolvem o controle. **1** desliga o modo rápido. O piloto envia comandos de direção durante a sessão. Uma viagem interrompida ao fechar a página precisa ser selecionada de novo.
+No modo normal, o piloto freia nos sinais, acompanha o trânsito e reduz a velocidade na chuva. Ao entrar na Via Expressa ou nas ligações regionais, engata a segunda marcha e busca a velocidade máxima do carro nas retas livres. Ultrapassa pela faixa ao lado quando há espaço no mesmo sentido e reduz antes de curvas e saídas. Pressione **1** para reduzir a marcha sem desligar o piloto.
+
+Ative **Hacked Bad Boy** no mapa ou em **Ações**. O piloto engata a marcha rápida, avança o sinal vermelho e busca a velocidade máxima nas retas livres (250 km/h no Tesla, 230 km/h no Model 3 e 210 km/h no Cybertruck). Mantém a mão certa e tenta ultrapassar pela faixa ao lado. Se o trânsito fechar a passagem, usa a contramão em trechos sem canteiro e retorna depois de passar a fila. A calçada livre é o último recurso nas ruas da cidade. Nas curvas fechadas, pode iniciar um drift e reacelerar na saída. O painel indica **Contramão** quando o carro cruza para o lado oposto. As colisões continuam valendo. Se a via continuar bloqueada, o piloto solicita intervenção. **P**, direção, acelerador, freio ou drift devolvem o controle. **1** desliga o modo rápido. O piloto envia comandos de direção durante a sessão. Uma viagem interrompida ao fechar a página precisa ser selecionada de novo.
 
 ### Manobras
 
@@ -288,7 +328,7 @@ Os carros de NPCs freiam para pedestres. A frenagem é mais longa na chuva. Em u
 
 Árvores, postes e cercas usam as mesmas posições na cena e na simulação. Ao raspar em outro veículo, numa parede, cerca ou poste, o carro ou a moto ricocheteia conforme a velocidade e o ângulo de contato. A velocidade perpendicular ao obstáculo determina a força da batida. Abaixo de 6 m/s (21,6 km/h), o toque não causa danos. Acima disso, o impacto pode deformar a frente ou a traseira. O conserto restaura a carroceria. Postes cedem a partir de 12 m/s (43,2 km/h). Para derrubar um painel de cerca, a velocidade perpendicular à cerca precisa atingir 8 m/s (28,8 km/h). Os troncos e pórticos estruturais permanecem de pé. Os trechos derrubados ficam registrados no mundo. Um carro pode cair no rio pela margem ou ao romper a grade de uma ponte urbana. O reboque leva o carro e os ocupantes até uma margem livre após cerca de três segundos. A queda acrescenta 15 pontos percentuais de dano, além da batida.
 
-Se o carro bater **acima de 200 km/h** num ângulo de pelo menos 30° em relação à superfície, ele capota e fica destruído. Após cinco segundos, os ocupantes acordam na entrada do hospital em Central. A internação custa **$1.000 por pessoa**. Se faltar dinheiro, o saldo fica negativo e os próximos pagamentos reduzem a dívida automaticamente.
+Se o carro bater **acima de 200 km/h** num ângulo de pelo menos 30° em relação à superfície, ele capota e fica destruído. Uma ambulância recolhe os ocupantes e os leva ao hospital em Central. A internação custa **$1.000 por pessoa**. Se faltar dinheiro, o saldo fica negativo e os próximos pagamentos reduzem a dívida automaticamente.
 
 Os cruzamentos urbanos têm esquinas curvas, piso tátil e faixas de pedestres. Há 28 cruzamentos com semáforos. Os carros de trânsito usam os mesmos três ciclos das luzes para frear e retomar o percurso. As placas de velocidade são indicativas. As ruas sobem e descem entre quarteirões, com patamares junto a cruzamentos e garagens. A calçada passa por trás das 12 vagas das lojas. Na subida, o túnel tem calçadas internas e termina antes da rua transversal.
 
@@ -315,6 +355,8 @@ Com Node, Playwright e o canal Chrome disponíveis, use os comandos abaixo. Os t
 ```sh
 node scripts/tests/hydratation-city/drone.mjs
 node scripts/tests/hydratation-city/drone-ui.mjs
+node scripts/tests/hydratation-city/tickets.mjs
+node scripts/tests/hydratation-city/airfields-ui.mjs
 node scripts/tests/hydratation-city/districts.mjs
 node scripts/tests/hydratation-city/houses.mjs
 node scripts/tests/hydratation-city/building-visits.mjs
@@ -325,6 +367,8 @@ node scripts/tests/hydratation-city/contacts.mjs
 node scripts/tests/hydratation-city/passenger.mjs
 node scripts/tests/hydratation-city/impacts.mjs
 node scripts/tests/hydratation-city/hospital.mjs
+node scripts/tests/hydratation-city/expansions.mjs
+node scripts/tests/hydratation-city/expansions-ui.mjs
 node scripts/tests/hydratation-city/crash-ui.mjs
 node scripts/tests/hydratation-city/river.mjs
 node scripts/tests/hydratation-city/dealer.mjs

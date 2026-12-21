@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { Batch } from './models.js';
+import { fireBody } from './emergency.js';
 import { heavyWheel, steeringWheel } from './bus-model.js';
 import { deckHeight, loadPose, rampLength, tail } from './trucks.js';
 
@@ -77,7 +78,8 @@ function ramps(body) {
 // Both trucks share a cab-over chassis. Local +X is the front bumper.
 export function truckModel(scene, car, distant, seated, passenger) {
   const closed = car.type === 'boxTruck',
-    color = closed ? teal : amber;
+    fire = car.service === 1,
+    color = fire ? 0xd81e27 : closed ? teal : amber;
   const b = new Batch(),
     stops = new Batch();
   b.box(0, 0.58, 0, 7.96, 0.37, 1.53, black);
@@ -123,8 +125,9 @@ export function truckModel(scene, car, distant, seated, passenger) {
         b.bar([2.77, 1.92, s * 0.56 + a * 0.21], [3.15, 1.87, s * 0.56 + a * 0.18], 0.061, 0xc48361);
     }
   }
-  if (closed) closedBox(b, !distant);
-  else platform(b, !distant);
+  const rig = fire && fireBody(b, !distant);
+  if (!closed) platform(b, !distant);
+  else if (!fire) closedBox(b, !distant);
   if (!distant) {
     b.shade(0, 0, 0, 8.6, 2.65);
     for (let i = 0; i < 5; i++) b.box(4.09, 0.9 + i * 0.11, 0, 0.029, 0.037, 1.27, steel, 3);
@@ -137,6 +140,7 @@ export function truckModel(scene, car, distant, seated, passenger) {
   }
   const body = b.build(scene);
   body.userData.truck = true;
+  if (rig) rig(body);
   if (distant) return body;
   body.userData.wheels = [];
   for (const s of [-1, 1]) for (const x of [-2.55, 2.55]) body.userData.wheels.push(heavyWheel(body, x, s));

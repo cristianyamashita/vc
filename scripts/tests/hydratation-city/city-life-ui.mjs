@@ -16,6 +16,8 @@ try {
       const w = world(),
         p = join(w, 'local', 'Sol');
       Object.assign(p, pose(dealer.x, dealer.z, -Math.PI / 2), { cash: 14000 });
+      if (scene === 'modely') p.cash = 15800;
+      if (scene === 'sports') p.cash = 31500;
       if (scene === 'porch' || scene === 'steps') {
         const h = home(scene === 'porch' ? 0 : 7);
         Object.assign(p, pose(h.x + 4, h.z + 9, -Math.PI / 2));
@@ -35,6 +37,11 @@ try {
       } else if (scene === 'bedroom') {
         const h = home(0);
         Object.assign(p, pose(h.x - 4, h.z + 4.4, Math.PI / 2), { floor: 'H1', y: height(h.x, h.z) + 3.72 });
+      } else if (scene === 'hilux') {
+        const { tuning } = await import('./speedway.js');
+        const car = w.cars.find((c) => c.type === 'hilux');
+        Object.assign(car, pose(tuning.x, tuning.z, Math.PI / 2), { driver: p.id, owner: p.id });
+        Object.assign(p, pose(car.x, car.z, car.a), { cash: 0 });
       } else if (scene === 'sale') {
         w.hour = 22;
         const car = vehicle('offer-car', 'car', buyer.x + 1, buyer.z, Math.PI / 2);
@@ -105,13 +112,66 @@ try {
   await prompt('Sleep');
   await page.setViewportSize({ width: 960, height: 640 });
   console.log('PASS backpack, sofa, kitchen, bed, reload and localized touch controls');
+  await load('hilux');
+  await prompt('Oficina Laguna');
+  await page.keyboard.press('f');
+  await page.locator('.service').filter({ hasText: 'Trocar pintura' }).click();
+  assert.equal(await page.locator('.paint-option').count(), 9);
+  assert.equal(await page.getByRole('button', { name: 'Grafite', exact: true }).isDisabled(), true);
+  await capture('hilux-paints');
+  await page.keyboard.press('4');
+  await page.locator('#notice').filter({ hasText: 'Pintura alterada' }).waitFor();
+  await page.reload();
+  await prompt('Oficina Laguna');
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.tap('#use');
+  await page.locator('.service').filter({ hasText: 'Trocar pintura' }).tap();
+  assert(await page.getByRole('button', { name: 'Vermelho', exact: true }).isDisabled());
+  await capture('hilux-paints-mobile');
+  await page.getByRole('button', { name: 'Verde-floresta', exact: true }).tap();
+  await page.locator('#notice').filter({ hasText: 'Pintura alterada' }).waitFor();
+  await page.setViewportSize({ width: 960, height: 640 });
+  console.log('PASS free Hilux repaint by keyboard and touch, current colour after reload');
+  await load('sports');
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.tap('#use');
+  await page.locator('.dealer-option').filter({ hasText: 'Mazda RX-7 FD' }).tap();
+  assert.equal(await page.locator('.paint-option').count(), 6);
+  await capture('rx7-paints');
+  await page.getByRole('button', { name: 'Amarelo', exact: true }).tap();
+  await page.locator('#notice').filter({ hasText: 'estacionado' }).waitFor();
+  await page.tap('#map');
+  for (const type of ['lancer', 'supra', 'gtr', 'rx7'])
+    assert.equal(await page.locator('.map-cars option[value=' + type + ']').count(), 1);
+  await page.setViewportSize({ width: 960, height: 640 });
+  console.log('PASS mobile RX-7 purchase and four sports cars on the map');
+  await load('modely');
+  await page.locator('#use').filter({ hasText: 'Concessionária' }).click();
+  await page.locator('.dealer-option').filter({ hasText: 'Tesla Model Y' }).click();
+  assert.equal(await page.locator('.paint-option').count(), 5);
+  await page.getByRole('button', { name: 'Azul profundo', exact: true }).click();
+  await page.locator('#notice').filter({ hasText: 'estacionado' }).waitFor();
+  await page.click('#map');
+  assert.equal(await page.locator('.map-cars option[value=modely]').count(), 1);
+  console.log('PASS Model Y purchase, paint and map');
+  await load();
+  await page.locator('#use').filter({ hasText: 'Concessionária' }).click();
+  await page.locator('.dealer-option').filter({ hasText: 'Honda Vezel RS 2026' }).click();
+  assert.equal(await page.locator('.paint-option').count(), 2);
+  await page.getByRole('button', { name: 'Preto', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Vermelho', exact: true }).click();
+  await page.locator('#notice').filter({ hasText: 'estacionado' }).waitFor();
+  await page.click('#map');
+  assert.equal(await page.locator('.map-cars option[value=vezel]').count(), 1);
+  console.log('PASS Vezel purchase, black and red finishes and map');
   await load();
   await page.locator('#use').filter({ hasText: 'Concessionária' }).click();
   const slots = page.locator('.dealer-option');
-  assert.equal(await slots.count(), 7);
+  assert.equal(await slots.count(), 13);
+  assert.equal(await slots.filter({ hasText: 'Tesla Model Y' }).isDisabled(), true);
   assert.equal(await slots.last().isDisabled(), true);
   if (process.env.HC_SHOTS) await page.screenshot({ path: process.env.HC_SHOTS + '/dealer-ui.png' });
-  await slots.filter({ hasText: 'Model 3' }).click();
+  await slots.filter({ hasText: 'Tesla Model 3' }).filter({ hasNotText: 'Performance' }).click();
   assert.deepEqual(await page.locator('.paint-option kbd').allTextContents(), ['1', '2', '3']);
   for (const name of ['Branco', 'Vermelho', 'Preto'])
     await page.getByRole('button', { name, exact: true }).waitFor();

@@ -170,7 +170,8 @@ for (const speed of [8, 24]) {
   assert(other.fall.fatal);
   assert(p.pursuit && !other.pursuit);
   ticks(w, 150);
-  assert(!other.fall && dist(other, p) > 1000);
+  assert(!other.fall && other.rescue && !other.cash);
+  assert.equal(w.ambulances[0].patients[0], other.id);
   const deck = point(inner, 1000);
   Object.assign(p, deck, { floor: inner.id });
   delete p.pursuit;

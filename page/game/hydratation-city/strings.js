@@ -1,6 +1,24 @@
-const messages = `legend|Map key|Legenda do mapa|地図の凡例
+import { translations } from './expansion-strings.js';
+const messages =
+  translations +
+  '\n' +
+  `legend|Map key|Legenda do mapa|地図の凡例
 satellite|Satellite|Satélite|衛星写真
 mark|Mark|Marcar|決定
+teleport|TelePort|TelePort|テレポート
+teleported|Teleported|Teleporte concluído|テレポートしました
+environment|Time and weather|Hora e clima|時刻と天気
+gameTime|Time of day|Hora do jogo|ゲーム内時刻
+pauseClock|Pause clock|Pausar relógio|時計を止める
+weather|Weather|Clima|天気
+weather-auto|Automatic|Automático|自動
+weather-clear|Clear|Céu limpo|晴れ
+weather-cloud|Cloudy|Nublado|曇り
+weather-rain|Rain / snow|Chuva / neve|雨・雪
+weather-fog|Fog|Neblina|霧
+environmentSet|Time and weather updated|Hora e clima atualizados|時刻と天気を変更しました
+soloOnly|Only available when playing alone|Disponível só quando você joga sozinho|一人でプレイ中のみ利用できます
+soloControlsGuide|When playing alone, select a point on the map and use TelePort (Z) to travel with your vehicle to a nearby clear spot. Click the clock to set the time, pause it or change the weather. When someone joins, the clock runs and room weather resumes.|Quando estiver sozinho, escolha um ponto no mapa e use TelePort (Z) para ir com seu veículo até um local livre próximo. Clique no relógio para ajustar a hora, pausá-la ou mudar o clima. Quando alguém entrar, o relógio volta a andar e o clima segue a configuração da sala.|一人のときは地図で地点を選び、テレポート（Z）で乗り物ごと近くの空き場所に移動できます。時計を押すと時刻の変更や停止、天気の設定ができます。他の人が参加すると時計が動き、ルームの天気に戻ります。
 markedPoint|Destination|Destino|目的地
 previewRoute|Route preview|Prévia da rota|ルートのプレビュー
 mapGuide|Click the map to preview a dotted route. Mark confirms the destination. Closing discards the preview. Satellite changes both the map and GPS.|Clique no mapa para ver a rota pontilhada. Marcar confirma o destino. Fechar descarta a prévia. Satélite muda a visualização do mapa e do GPS.|地図を押すと点線でルートを表示します。「決定」で目的地を設定し、閉じると選択を取り消します。「衛星写真」で地図とGPSの表示が切り替わります。
@@ -41,7 +59,7 @@ trackRented|Rental ready · Return with F at the office|Carro alugado · Devolva
 lap|Lap|Volta|ラップ
 lastLap|Last|Última|前回
 bestLap|Best|Melhor|ベスト
-tuningHelp|Stop at Laguna Tuning and press F for permanent upgrades. Choose rental extras at the rental desk instead. Press H for nitro, then wait 15 s to recharge.|Pare em frente à Oficina Laguna e aperte F para instalar peças permanentes. Em carros alugados, escolha os extras no balcão antes de pagar. Use H para o nitro e aguarde 15 s para recarregar.|ラグーナ改造工房前に停車し、Fでパーツを装着します。レンタカーのオプションは貸出時に窓口で選びます。Hでニトロ発動、再充填は15秒です。
+tuningHelp|Stop at Laguna Tuning and press F for permanent upgrades or a free repaint on selected cars. Choose rental extras at the rental desk instead. Press H for nitro, then wait 15 s to recharge.|Pare em frente à Oficina Laguna e aperte F para instalar peças permanentes ou trocar a pintura de alguns modelos de graça. Em carros alugados, escolha os extras no balcão antes de pagar. Use H para o nitro e aguarde 15 s para recarregar.|ラグーナ改造工房前に停車してFを押すと、パーツを装着したり、一部の車種のボディカラーを無料で変更したりできます。レンタカーのオプションは貸出時に窓口で選びます。Hでニトロ発動、再充填は15秒です。
 installed|Installed|Instalado|装着済み
 turbo|Turbo|Turbo|ターボ
 turboEffect|+20% acceleration and top speed|+20% de aceleração e velocidade máxima|加速と最高速度 +20%
@@ -65,12 +83,18 @@ showroom|Choose a model. Pick up your car outside the showroom.|Escolha o modelo
 purchased|Your car is parked outside.|Seu carro está estacionado em frente à loja.|購入した車は店の前にあります。
 sedan|Sedan|Sedã|セダン
 suv|SUV|SUV|SUV
+vezel|Honda Vezel RS 2026|Honda Vezel RS 2026|ホンダ ヴェゼル RS 2026
 sport|Sports car|Esportivo|スポーツカー
-lamborghini|Lamborghini|Lamborghini|ランボルギーニ
-ferrari|Ferrari|Ferrari|フェラーリ
+lancer|Mitsubishi Lancer Evo IX|Mitsubishi Lancer Evo IX|三菱 ランサーエボリューション IX
+supra|Toyota Supra Mk4|Toyota Supra Mk4|トヨタ スープラ A80
+gtr|Nissan GT-R R35|Nissan GT-R R35|日産 GT-R R35
+rx7|Mazda RX-7 FD|Mazda RX-7 FD|マツダ RX-7 FD
+yellow|Yellow|Amarelo|イエロー
+lamborghini|Lamborghini Huracán EVO|Lamborghini Huracán EVO|ランボルギーニ ウラカン EVO
+ferrari|Ferrari F40|Ferrari F40|フェラーリ F40
 hilux|Toyota Hilux|Toyota Hilux|トヨタ ハイラックス
 fordGT|Ford GT|Ford GT|フォード GT
-mustang|Mustang|Mustang|マスタング
+mustang|Mustang GT 2026|Mustang GT 2026|マスタング GT 2026
 cab|Taxi|Táxi|タクシー
 taxiOnly|Use a taxi for this job.|Este serviço exige um táxi.|タクシー専用の仕事です。
 armory|Gun shop|Loja de armas|ガンショップ
@@ -107,9 +131,19 @@ collectFood|Pick up at Maré|Retire o pedido na Maré|マレーで料理を受�
 loadFood|Collect food|Retirar pedido|料理を受け取る
 yard|Scrapyard|Ferro-velho|解体場
 districtHelp|Find the dealership, bars and shops on the map. At Aura Auto, buy a car from 08:00 to 20:00 or steal a display car at night. Stop a delivery bike with an orange box and select a delivery in Actions. Collect the order outside Maré. Taxi jobs require a taxi. After accepting an offer, park that vehicle in the yellow rectangle at any scrapyard and press F to complete the sale.|Encontre a concessionária, os bares e as lojas no mapa. Na Aura Auto, compre um carro das 8h às 20h ou roube um carro em exposição à noite. Pare uma moto com baú laranja e aceite uma entrega em Ações. Retire o pedido em frente à Maré. Só táxis fazem corridas de táxi. Após aceitar uma oferta, pare o mesmo veículo no retângulo amarelo de qualquer ferro-velho e pressione F para concluir a venda.|地図からディーラーやバー通り、店舗を探せます。Aura Autoでは8時から20時まで車を購入でき、夜間は展示車を盗めます。オレンジ色の箱付きバイクを停め、アクションから配達を受け、マレー前で料理を受け取ります。タクシー業務にはタクシーが必要です。買取を承諾したら、対象の車をいずれかの解体場の黄色い枠内に停めてFで売却を完了します。
-tesla|Tesla|Tesla|テスラ
+tesla|Tesla Model 3 Performance|Tesla Model 3 Performance|テスラ モデル3 パフォーマンス
 model3|Tesla Model 3|Tesla Model 3|テスラ モデル3
+modely|Tesla Model Y|Tesla Model Y|テスラ モデルY
+silver|Quicksilver|Prata|クイックシルバー
+blue|Deep Blue|Azul profundo|ディープブルー
 choosePaint|Choose a color|Escolha a cor|カラーを選択
+repaint|Change paint|Trocar pintura|ボディカラー変更
+repainted|Paint updated|Pintura alterada|ボディカラーを変更しました
+noCharge|Free|Grátis|無料
+graphite|Graphite|Grafite|グラファイト
+green|Forest green|Verde-floresta|フォレストグリーン
+sand|Sand|Areia|サンド
+orange|Orange|Laranja|オレンジ
 white|White|Branco|ホワイト
 red|Red|Vermelho|レッド
 black|Black|Preto|ブラック
@@ -142,7 +176,7 @@ arrived|Arrived at the nearest road|Chegada na via mais próxima|目的地付近
 takeOver|Route blocked. Take over.|Caminho bloqueado. Assuma a direção.|通行できません。手動運転に切り替えてください。
 noRoute|No route from here|Sem rota a partir daqui|ここからの経路がありません
 wrongWay|Wrong way|Contramão|逆走中
-pilotHelp|Cars with autopilot · Press P or open the map and pick a destination. Select an expressway entrance to drive up the ramp. Press P again, steer, accelerate or brake to take over. In Actions or on the map, Hacked Bad Boy runs red lights, reaches top speed on clear straights and drifts through tight turns. It uses oncoming lanes to pass congestion and the sidewalk only as a last resort. Gear 1 restores normal mode.|Carros com piloto automático · Pressione P ou abra o mapa e escolha um destino. Selecione um acesso à Via Expressa para subir a rampa. Para assumir a direção, pressione P novamente, vire, acelere ou freie. Em Ações ou no mapa, Hacked Bad Boy avança o sinal vermelho, atinge a velocidade máxima nas retas livres e faz drift em curvas fechadas. Usa a contramão para ultrapassar em congestionamentos e a calçada só em último caso. A marcha 1 restaura o modo normal.|自動運転対応車では P キーまたは地図で目的地を指定。高速道路の入口を選ぶとランプを上ります。P キー、ハンドル、加速、ブレーキで手動に戻ります。アクションまたは地図で Hacked Bad Boy を選ぶと、赤信号を無視し、空いた直線では最高速で走り、急カーブではドリフトします。渋滞時の追い越しには対向車線を使い、ほかに通り道がない場合のみ歩道に乗り上げます。ギア 1 で通常モードに戻ります。
+pilotHelp|Cars with autopilot · Press P or open the map and pick a destination. Select an expressway entrance to drive up the ramp. On the expressway, normal mode shifts into high gear and aims for top speed on clear straights. Press P again, steer, accelerate or brake to take over. In Actions or on the map, Hacked Bad Boy runs red lights, reaches top speed on clear straights and drifts through tight turns. It uses oncoming lanes to pass congestion and the sidewalk only as a last resort. Press 1 to downshift and return to normal mode.|Carros com piloto automático · Pressione P ou abra o mapa e escolha um destino. Selecione um acesso à Via Expressa para subir a rampa. Na expressa, o piloto normal engata a segunda marcha e busca a velocidade máxima nas retas livres. Para assumir a direção, pressione P novamente, vire, acelere ou freie. Em Ações ou no mapa, Hacked Bad Boy avança o sinal vermelho, atinge a velocidade máxima nas retas livres e faz drift em curvas fechadas. Usa a contramão para ultrapassar em congestionamentos e a calçada só em último caso. Pressione 1 para reduzir a marcha e voltar ao modo normal.|自動運転対応車では P キーまたは地図で目的地を指定。高速道路の入口を選ぶとランプを上ります。本線では通常モードでも自動で2速に入り、空いた直線では最高速を目指します。P キー、ハンドル、加速、ブレーキで手動に戻ります。アクションまたは地図で Hacked Bad Boy を選ぶと、赤信号を無視し、空いた直線では最高速で走り、急カーブではドリフトします。渋滞時の追い越しには対向車線を使い、ほかに通り道がない場合のみ歩道に乗り上げます。1キーで低速ギアに切り替わり、通常モードに戻ります。
 express|Expressway|Via Expressa|高速道路
 west|West|Oeste|西
 east|East|Leste|東
@@ -170,6 +204,9 @@ nearestRamp|Nearest|Mais próximo|最寄り
 clearPin|Clear marker|Remover marcação|マーカーを消す
 rampTip|Drag the map to pan. Adjust zoom with the slider or mouse wheel. Choose an expressway entrance or exit by name or shield. The previous objective returns on the ramp.|Arraste o mapa para explorar. Ajuste o zoom pela barra ou roda do mouse. Escolha a entrada ou saída pelo nome ou pelo símbolo. O objetivo anterior volta na rampa.|地図をドラッグして移動し、スライダーかマウスホイールで拡大・縮小します。名前か標識から出入口を選べます。ランプに入ると元の目的地に戻ります。
 camera|Camera|Câmera|カメラ
+parking|Top view|Vista de cima|真上から
+parkingHelp|Press B or tap Top view while stopped, reversing or driving forward at up to 20 km/h. Press B or C to restore the previous view. It returns automatically above 20 km/h going forward.|Para estacionar, pressione B ou toque em Vista de cima. Use com o carro parado, de ré ou avançando até 20 km/h. Volte à câmera anterior com B ou C. Ao passar de 20 km/h para a frente, ela volta sozinha.|停車中、バック中、または20 km/h以下で前進中に、Bキーか「真上から」で車の周りを見渡せます。BキーかCキーを押すか、前進で20 km/hを超えると元の視点に戻ります。
+reverseHelp|In reverse, the lines in Top view follow the path of the rear bumper as you steer. Red marks the nearest stretch, then yellow, then green. The colors indicate distance only.|Na ré, as linhas da Vista de cima mostram por onde vão passar os cantos do para-choque traseiro conforme você vira o volante. O vermelho fica mais perto do carro, seguido do amarelo e do verde. As cores indicam apenas distância.|バック中は「真上から」のガイド線がハンドルに合わせて曲がり、後ろのバンパーの両端が通る位置を示します。色は距離だけを表し、車に近い方から赤、黄、緑の順です。
 skate-modes|Skating speed|Velocidade do skate ou dos patins|滑走速度
 skate-normal|Normal speed (1)|Velocidade normal (1)|通常速度（1）
 skate-fast|Double speed (2)|Velocidade dobrada (2)|2倍速（2）
@@ -190,6 +227,17 @@ boardEscape|Get away|Fuja de skate|ボードで逃走
 finishEscape|Ride 100 m away from the theft to keep the board.|Afaste-se 100 m do local do roubo para ficar com o skate.|奪った場所からボードで100 m離れると自分のものになります。
 boardLost|The owner got the board back.|O dono recuperou o skate.|持ち主がボードを取り戻しました。
 boardWon|You escaped! The skateboard is yours.|Você escapou! O skate é seu.|逃げ切りました！ボードを手に入れました。
+skiStop|Brake before changing gear|Freie antes de trocar de equipamento|装備の変更前に停止してください
+skiStation|YUKI ski station|Estação de esqui YUKI|YUKI スキー場
+takeLift|Lift to the summit|Teleférico até o topo|山頂行きリフト
+skis|Skis|Esquis|スキー
+snowboard|Snowboard|Snowboard|スノーボード
+chooseRun|Face a trail|Virar para uma pista|コースの方向を選ぶ
+run1|01 · West ridge|01 · Crista oeste|01 · 西尾根
+run2|02 · Valley|02 · Vale|02 · 谷
+run3|03 · Back to YUKI airfield|03 · Volta ao aeródromo YUKI|03 · YUKI 飛行場へ
+skiRuns|Ski runs|Pistas de esqui|ゲレンデ
+skiHelp|At YUKI, follow the red lifts on the map. Stop at either end and press F to borrow skis or a snowboard. Board at the bottom. At the summit, choose a direction and push off with W. Steer with A/D and brake with S or Space. The green trails lead to the valley lift and the blue one returns to the airfield. Stop and press 0 to take off your gear.|No YUKI, siga os teleféricos em vermelho no mapa. Pare em uma das extremidades e use F para pegar esquis ou snowboard. Embarque na base. No topo, escolha a direção e dê impulso com W. Vire com A/D e freie com S ou Espaço. As pistas verdes levam ao teleférico do vale e a azul volta ao aeródromo. Pare e use 0 para tirar o equipamento.|YUKI の赤い線はリフトです。山麓と山頂の乗り場で止まり、F でスキーかスノーボードを借ります。山麓からリフトに乗り、山頂でコースの方向を選んで W で滑り出します。A/D で曲がり、S またはスペースでブレーキ。緑の2コースは谷のリフトへ、青のコースは飛行場に戻ります。停止して 0 で装備を外します。
 skatingHelp|Your inline skates are always in your backpack. On foot, use 1 for skates or 2 for a skateboard. While skating, use 1 for normal speed, 2 for double speed and 0 to put your gear away. Push with W, turn with A/D, hold Shift for speed and brake with S or Space. Use F to pick up a board in your entrance hall or at a purple dot on the map. If you steal one from a skater, ride beyond the 100 m circle before the owner catches you.|Os patins ficam sempre na mochila. A pé, use 1 para patins ou 2 para skate. Com o equipamento em uso, 1 seleciona a velocidade normal, 2 dobra a velocidade e 0 guarda o equipamento. W dá impulso, A/D viram, Shift aumenta a velocidade e S ou Espaço freiam. Use F para pegar um skate no hall de casa ou nos pontos roxos do mapa. Se roubar de um skatista, saia do círculo de 100 m antes que ele alcance você.|インラインスケートはいつもリュックに入っています。徒歩のときは1でインラインスケート、2でスケートボードを装備します。装備中は1で通常速度、2で2倍速に切り替え、0でしまいます。Wで加速、A/Dで旋回、Shiftでスピードアップ、Sかスペースでブレーキ。自宅の玄関や地図の紫の点でFを押すとボードを拾えます。スケーターから奪った場合は、追いつかれる前に半径100 mの円の外へ逃げましょう。
 drone|Drone|Drone|ドローン
 carRental|Car rental|Locadora|レンタカー
@@ -205,6 +253,14 @@ stopover|Stopover|Fazer escala|途中降機
 visited|Aircraft parked in V1|Aeronave estacionada em V1|V1に駐機しました
 rentalHelp|Use M → B to find a rental desk at any airfield or either Central branch. Pay at the desk and walk to the blue car. Press F to get in. To return it, stop in a blue bay at any branch and press F after passengers exit.|Use M → B para achar um balcão em qualquer aeródromo ou nas duas locadoras de Central. Pague no balcão, vá até o carro azul e entre com F. Para devolver, pare em uma vaga azul de qualquer unidade, espere os passageiros saírem e use F.|M → Bで各飛行場またはセントラルの2店舗を検索できます。窓口で支払い、青い車まで歩いてFで乗ります。返却はどの店舗でも可能です。青い枠に停車し、同乗者が降りてからFを押します。
 airfield|Airfield|Aeródromo|飛行場
+airRent|Rent and fly|Alugar para pilotar|機体を借りて操縦
+airPassenger|Passenger flight|Voo com piloto|パイロット付きフライト
+airWaiting|Waiting for takeoff|Aguardando decolagem|離陸待ち
+airTaxi|Taxiing to the terminal|Indo ao terminal|ターミナルへ移動中
+buyTicket|Buy a plane ticket|Comprar passagem aérea|航空券を購入
+ticketHelp|Choose a destination to pay and board. The pilot drops you off at the terminal and flies back to the departure airfield.|Escolha o destino para pagar e embarcar. O piloto deixa você no terminal e volta ao aeródromo de origem.|行き先を選ぶと支払いと搭乗が完了します。到着後はターミナルで降り、飛行機は出発地に戻ります。
+ticketBought|Ticket purchased|Passagem comprada|航空券を購入しました
+airArrived|Arrived at the terminal|Chegada ao terminal|ターミナルに到着しました
 plane|Plane · 2 passengers|Avião · 2 passageiros|小型機・同乗者2名
 trike|Tandem trike|Trike duplo|二人乗りトライク
 airOffer|At another airfield, stop in V1 and press F for a stopover. Press F again by the aircraft to resume. Walk to the marked aircraft and press F to board. Stop in the same yellow bay and press F to return it.|Em outro aeródromo, pare em V1 e use F para fazer escala. Volte à aeronave e use F para continuar. Vá até a aeronave marcada e use F para embarcar. Para devolver, pare na mesma vaga amarela e use F.|別の飛行場ではV1に停止し、Fで途中降機できます。機体に戻りFで再搭乗します。印のある機体まで歩き、Fで搭乗します。元の黄色い駐機枠に停止し、Fで返却します。
@@ -223,13 +279,18 @@ airPilot|Autopilot|Piloto automático|自動操縦
 airArmed|AP ready|AP pronto|AP待機
 airCeiling|Altitude limit|Teto de voo|上限高度
 airHold|Autopilot on|Piloto automático ligado|自動操縦オン
+airHome|Return home|Retornar para casa|出発地に戻る
+airReturning|Returning home|Voltando para casa|帰投中
+airLanding|Automatic landing|Pouso automático|自動着陸中
+airBraking|Braking|Freando|制動中
+airHomeControl|Returning to the original airfield. Steer or press Space to take over. Apply switches to altitude and speed hold.|Voltando ao aeródromo de origem. Vire ou use Espaço para assumir o controle. Aplicar muda para o controle de altura e velocidade.|出発した飛行場に戻ります。旋回操作またはスペースで手動に戻ります。「適用」で高度・速度の維持に切り替わります。
 airManual|Manual flight|Voo manual|手動操縦
 airOff|AP off|Desligar AP|AP解除
 airUpdate|Apply|Aplicar|適用
 airEnable|Enable|Ativar|有効にする
 airStart|Take off with W + E. The autopilot takes over after liftoff. Steer with A/D.|Decole com W + E. O piloto automático assume após sair do chão. Vire com A/D.|WとEで離陸すると自動操縦が始まります。旋回はA/Dです。
 airSteer|Steer with A/D. Space, W/S or E/Q returns control to you.|Vire com A/D. Use Espaço, W/S ou E/Q para voltar ao voo manual.|A/Dで旋回。スペース、W/S、E/Qのいずれかで手動に戻ります。
-airPilotHelp|Plane and trike · Press P to set height above ground and speed. Take off with W + E and steer with A/D. Press P to adjust or Space to disengage before landing. The autopilot follows terrain within climb limits and a 550 m altitude ceiling. Watch for obstacles and steep terrain.|Avião e trike · Use P para definir altura sobre o solo e velocidade. Decole com W + E e vire com A/D. Use P para ajustar ou Espaço para desligar antes de pousar. O piloto automático acompanha o relevo dentro dos limites de subida e do teto de 550 m de altitude. Fique atento a obstáculos e encostas íngremes.|飛行機とトライクではPで対地高度と速度を設定します。WとEで離陸し、A/Dで旋回します。Pで再設定し、着陸前にスペースで解除します。上昇性能と高度550 mの上限の範囲で地形に追従します。障害物や急斜面に注意してください。
+airPilotHelp|Plane and trike · Press P to set height above ground and speed. Take off with W + E and steer with A/D. In flight, press P and select Return home to fly back, land and brake at the original airfield. Steer or press Space to cancel the return. The autopilot follows terrain within climb limits and a 550 m altitude ceiling. Watch for obstacles and steep terrain.|Avião e trike · Use P para definir altura sobre o solo e velocidade. Decole com W + E e vire com A/D. Em voo, use P e escolha Retornar para casa para voltar, pousar e frear no aeródromo de origem. Vire ou use Espaço para cancelar o retorno. O piloto automático acompanha o relevo dentro dos limites de subida e do teto de 550 m de altitude. Fique atento a obstáculos e encostas íngremes.|飛行機とトライクではPで対地高度と速度を設定します。WとEで離陸し、A/Dで旋回します。飛行中にPで「出発地に戻る」を選ぶと、元の飛行場まで飛行し、自動で着陸・停止します。旋回操作またはスペースで帰投を解除できます。上昇性能と高度550 mの上限の範囲で地形に追従します。障害物や急斜面に注意してください。
 airControls|Aircraft controls|Controles da aeronave|航空機の操作
 flightBlocked|Move to an open area to launch.|Vá para um local aberto para decolar.|開けた場所で離陸してください。
 flight|Flight controls|Controles do drone|ドローンの操作
@@ -421,7 +482,7 @@ arrested|Arrested · Released at the police station|Você foi preso e liberado n
 fine|Fine|Multa|罰金
 escaped|You lost the police|Você despistou a polícia|警察を振り切った
 fatal|Fatality|Vítima fatal|死亡者発生
-respawning|Returning home|Voltando para casa|自宅に戻ります
+respawning|Waiting for help|Aguardando socorro|救助を待っています
 pursuits|Police arrive at the scene after 10 seconds. Vehicle theft brings one patrol car. Each fatal collision adds two per victim, up to ten. Get 500 m from the nearest patrol car to escape, or 1 km after a fatal collision. Stay stopped or nearly stopped within 7 m of a patrol for 2 seconds and you’ll be arrested, taken to the police station and fined up to $150.|A polícia chega ao local em 10 segundos. Roubar um veículo atrai uma viatura. Cada vítima fatal acrescenta duas viaturas, até dez. Para fugir, fique a 500 m da viatura mais próxima ou a 1 km após um atropelamento fatal. Se ficar parado ou quase parado por 2 segundos a até 7 m de uma viatura, você será preso, será levado à delegacia e pagará uma multa de até $150.|警察は10秒後に現場に到着します。車両を盗むと1台、死亡事故では犠牲者1人につき2台ずつ、最大10台まで追跡します。最も近いパトカーから500 m、死亡事故では1 km離れると逃げ切れます。パトカーから7 m以内で2秒間停止または徐行すると、逮捕されて警察署に連行され、最大150ドルの罰金が科されます。
 nickname|Nickname|Apelido|ニックネーム
 password|Room password|Senha da sala|ルームのパスワード

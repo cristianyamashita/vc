@@ -60,7 +60,7 @@ for (const degrees of [29, 31]) {
   step(w);
   assert(c.wreck && p.cash === -1000);
   leave(w, p);
-  for (let i = 0; i < 155; i++) step(w);
+  for (let i = 0; i < 1800 && p.rescue; i++) step(w);
   join(w, p.id, p.name);
   assert.equal(p.cash, -1000);
   assert(dist(p, hospital) < 1 && !occupiedCar(w, p));
@@ -87,7 +87,34 @@ for (const degrees of [29, 31]) {
   const wreck = occupiedCar(saved, driver);
   for (let i = 0; i < 149; i++) step(saved, { driver: { go: 1 } });
   assert(driver.hospitalUntil && occupiedCar(saved, driver) === wreck && !wreck.v && wreck.x < c.x);
-  step(saved);
+  const phases = new Set();
+  let departure, cuts = 0;
+  for (let i = 0; i < 1000 && driver.rescue; i++) {
+    const unit = saved.ambulances[0];
+    phases.add(unit.phase);
+    if (unit.phase === 'stretcher') {
+      assert(dist(unit.site, wreck) < 0.01, 'Responders should find the wreck after it finished sliding');
+      assert(dist(unit, wreck) >= 5.99, 'Leave space to unload the stretcher');
+    }
+    if (unit.phase === 'transport') {
+      departure ??= saved.tick;
+      const before = { x: unit.x, z: unit.z };
+      step(saved);
+      if (dist(unit, before) > 1.11) {
+        assert.equal(saved.tick, unit.cut);
+        cuts++;
+      }
+      assert.equal(dist(driver, unit), 0);
+      assert.equal(dist(passenger, unit), 0);
+    } else {
+      if (unit.phase === 'admit') assert(dist(unit, hospital) < 0.01);
+      step(saved);
+    }
+  }
+  assert.deepEqual([...phases], ['respond', 'stretcher', 'transport', 'admit']);
+  assert.equal(cuts, 1);
+  assert.equal((driver.dischargedAt - departure) * dt, 10);
+  assert.equal(passenger.dischargedAt, driver.dischargedAt);
   assert(!occupiedCar(saved, driver) && !occupiedCar(saved, passenger) && !saved.cars.includes(wreck));
   assert(dist(driver, hospital) < 1 && dist(passenger, hospital) < 1 && dist(driver, passenger) >= 0.68);
   assert.equal(driver.cash, -750);
@@ -112,5 +139,5 @@ for (const degrees of [29, 31]) {
   assert.equal(driver.cash, -750);
 }
 console.log(
-  'PASS high-speed scrapes, severe wall, car and rail collisions, five-second hospital stay, save, reconnect, passenger, debt, income and readmission',
+  'PASS high-speed scrapes, severe wall, car and rail collisions, ambulance dispatch and transport, save, reconnect, passenger, debt, income and readmission',
 );

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { lightPlane } from './light-plane.js';
 import { Batch } from './models.js';
 import { airfields, fieldAt, layout, branches, carRent } from './airfields.js';
 import { aircraftTypes } from './aviation.js';
@@ -210,71 +211,6 @@ export function buildAirfields({ scene, add: put, cylinder, label: sign, canvas,
   });
 }
 
-function planeBody(b) {
-  // Elliptical cross sections taper from the tail cone to the propeller hub.
-  const sections = [
-    [-4.45, 1.52, 0.08, 0.09],
-    [-3.9, 1.45, 0.19, 0.21],
-    [-1.52, 1.31, 0.56, 0.56],
-    [-0.8, 1.16, 0.72, 0.57],
-    [0.82, 1.13, 0.72, 0.54],
-    [1.52, 1.18, 0.59, 0.51],
-    [2.42, 1.25, 0.44, 0.43],
-  ];
-  b.surface(
-    24,
-    sections.length - 1,
-    (u, v, i, j) => {
-      const [x, y, w, h] = sections[j];
-      return [x, y + Math.cos(u * 2 * PI) * h, Math.sin(u * 2 * PI) * w];
-    },
-    ivory,
-    2,
-  );
-  b.ball(2.33, 1.26, 0, 0.34, 0.46, 0.47, coral, 2);
-  b.box(-0.04, 1.71, 0, 2.17, 0.94, 1.35, 0, 0, 'tint');
-  b.box(0.31, 2.25, 0, 1.78, 0.17, 10.35, ivory, 2);
-  b.box(-3.8, 1.57, 0, 1.03, 0.106, 3.75, ivory, 2);
-  b.box(-4.01, 2.14, 0, 0.9, 1.6, 0.125, navy, 2, '', null, 0, 0, 0.32);
-  b.box(-4.23, 2.83, 0, 0.92, 0.3, 0.14, coral, 2, '', null, 0, 0, 0.32);
-  for (const s of [-1, 1]) {
-    b.box(0.31, 2.25, s * 5.31, 1.78, 0.19, 0.39, coral, 2);
-    b.box(0.31, 2.25, s * 4.82, 1.79, 0.184, 0.23, navy, 2);
-    b.box(-0.44, 2.24, s * 3.29, 0.023, 0.18, 3.52, 0x949ca5);
-    b.box(-3.8, 1.57, s * 1.71, 1.04, 0.117, 0.36, coral, 2);
-    b.ball(0.55, 2.28, s * 5.49, 0.1, 0.07, 0.06, s > 0 ? 0x36ff81 : 0xff2d21, 1);
-    b.bar([0, 0.89, s * 0.53], [0.38, 2.22, s * 3.19], 0.051, ivory);
-    b.tube(
-      [
-        [-4.2, 1.55, s * 0.12],
-        [-0.83, 1.23, s * 0.72],
-        [0.84, 1.18, s * 0.72],
-        [2.45, 1.3, s * 0.45],
-      ],
-      0.081,
-      navy,
-    );
-    b.tube(
-      [
-        [-4.15, 1.44, s * 0.14],
-        [-0.83, 1.07, s * 0.71],
-        [0.84, 1.02, s * 0.72],
-        [2.4, 1.17, s * 0.47],
-      ],
-      0.043,
-      coral,
-    );
-    for (const X of [-1.1, -0.13, 1.04]) b.bar([X, 1.21, s * 0.68], [X, 2.22, s * 0.68], 0.052, ivory);
-    b.box(-0.05, 1.3, s * 0.676, 2.15, 0.33, 0.08, ivory);
-  }
-  b.box(1.12, 1.53, 0, 0.42, 0.36, 1.3, navy);
-  for (const z of [-0.48, -0.32, -0.16, 0.16, 0.32, 0.48]) {
-    b.cylinder(0.9, 1.61, z, 0.071, 0.028, metal, 3, 1, 18, 0, PI / 2);
-    b.cylinder(0.88, 1.61, z, 0.06, 0.02, rubber, 0, 1, 18, 0, PI / 2);
-    b.bar([0.865, 1.61, z], [0.865, 1.65, z + 0.024], 0.006, gold, 1);
-  }
-}
-
 function trikeBody(b) {
   b.ball(0.27, 0.55, 0, 1.19, 0.36, 0.43, gold, 2);
   b.ball(1.04, 0.76, 0, 0.47, 0.44, 0.42, teal, 2, -0.38);
@@ -305,30 +241,27 @@ function trikeBody(b) {
   b.bar([0.84, 1.25, -0.62], [0.84, 1.25, 0.62], 0.038, navy);
 }
 
-function model(scene, type) {
-  const b = new Batch(),
-    plane = type === 'plane';
-  if (plane) planeBody(b);
-  else trikeBody(b);
+function trikeModel(scene) {
+  const b = new Batch();
+  trikeBody(b);
   for (const s of [-1, 0, 1]) {
-    const x = s ? -0.56 : plane ? 1.86 : 1.13,
-      z = s * (plane ? 1.32 : 1.08);
-    b.bar([x, 0.235, z], [x, plane ? 1.02 : 0.64, 0], 0.06, metal, 3);
+    const x = s ? -0.56 : 1.13,
+      z = s * 1.08;
+    b.bar([x, 0.235, z], [x, 0.64, 0], 0.06, metal, 3);
     b.cylinder(x, 0.23, z, 0.226, 0.16, rubber, 0, 1, 20, PI / 2);
     b.cylinder(x, 0.23, z, 0.106, 0.17, ivory, 0, 1, 16, PI / 2);
   }
   const body = b.build(scene);
-  const rotorX = plane ? 2.69 : -1.44;
-  b.ball(0, 0, 0, 0.26, 0.19, 0.19, plane ? navy : gold, 2);
+  b.ball(0, 0, 0, 0.26, 0.19, 0.19, gold, 2);
   for (const s of [-1, 1]) {
     b.ball(0, s * 0.49, 0, 0.041, 0.53, 0.083, rubber);
     b.ball(0, s * 0.98, 0, 0.042, 0.085, 0.044, gold);
   }
-  const prop = b.build(body, rotorX, 1.25, 0);
+  const prop = b.build(body, -1.44, 1.25, 0);
   const occupants = [];
-  for (let i = 0; i < aircraftTypes[type].seats; i++) {
-    const x = plane ? (i === 2 ? -0.59 : 0.35) : 0.4 - i * 0.73;
-    const z = plane && i !== 2 ? (i ? 0.32 : -0.32) : 0;
+  for (let i = 0; i < aircraftTypes.trike.seats; i++) {
+    const x = 0.4 - i * 0.73;
+    const z = 0;
     b.box(x - 0.18, 1.16, z, 0.12, 0.58, 0.44, navy);
     b.box(x, 0.89, z, 0.48, 0.12, 0.46, rubber);
     b.build(body);
@@ -365,35 +298,42 @@ export function aircraftView(scene) {
   return (w, flight, q, camera, cam, delta, playerId) => {
     for (const obj of fleet.values()) obj.body.visible = false;
     for (const craft of w.aircraft || []) {
-      const key = craft.field + ':' + craft.type;
-      let obj = fleet.get(key);
-      if (dist(q, craft) > 850) {
-        if (obj) obj.body.visible = false;
-        continue;
-      }
-      if (!obj) fleet.set(key, (obj = model(scene, craft.type)));
-      const { body, prop, occupants } = obj;
       const local = craft === flight;
-      const seat = local ? craft.crew.indexOf(playerId) : -1;
+      const range = dist(q, craft);
+      if (!local && range > 850) continue;
+      const plane = craft.type === 'plane';
+      const near = !plane || local || range < 140;
+      const key = craft.field + ':' + craft.type + ':' + near;
+      let obj = fleet.get(key);
+      if (!obj) {
+        obj = plane ? lightPlane(scene, craft.field, near) : trikeModel(scene);
+        fleet.set(key, obj);
+      }
+      const { body, prop, occupants } = obj;
+      // Ticket flights have a pilot even on the empty return leg.
+      const pilot = craft.ticket ? 1 : 0;
+      const seat = local ? pilot + craft.crew.indexOf(playerId) : -1;
       const pose = local ? q : craft;
       body.visible = true;
       body.position.set(pose.x, pose.y + 0.02, pose.z);
       body.rotation.set(pose.lean, -pose.a, pose.pitch, 'YZX');
-      occupants.forEach((o, i) => (o.visible = i < craft.crew.length && !(cam.first && i === seat)));
-      if (craft.crew.length) prop.rotation.x += delta * (27 + craft.v * 1.7);
+      occupants.forEach((o, i) => (o.visible = i < pilot + craft.crew.length && !(cam.first && i === seat)));
+      const running = !!(pilot || craft.crew.length);
+      obj.update?.(pose, w.tick, local && cam.first, running);
+      if (running && prop.visible) prop.rotation.x += delta * (27 + craft.v * 1.7);
       if (!local) continue;
       if (cam.first) {
         const { x, z } = occupants[seat].position;
         camera.position
-          .set(x + 0.11, craft.type === 'plane' ? 1.91 : 1.67, z)
+          .set(x + (plane ? 0.035 : 0.11), plane ? 1.88 : 1.67, z)
           .applyQuaternion(body.quaternion)
           .add(body.position);
         camera.quaternion.copy(body.quaternion);
         camera.rotateY(-PI / 2 - cam.yaw);
-        camera.rotateX(cam.pitch - 0.18);
+        camera.rotateX(cam.pitch - (plane ? 0.27 : 0.18));
       } else {
         const a = q.a + cam.yaw;
-        const boom = 14 * Math.max(1, 1.1 / camera.aspect);
+        const boom = (plane ? 10.6 : 14) * Math.max(1, 1.1 / camera.aspect);
         const elevation = clamp(0.27 - cam.pitch, -0.12, 1.35);
         const dx = Math.cos(a) * Math.cos(elevation),
           dz = Math.sin(a) * Math.cos(elevation);

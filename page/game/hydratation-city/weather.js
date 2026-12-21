@@ -9,6 +9,7 @@ import {
   paths,
   point,
   regional,
+  snowCover,
   nearby,
 } from './world.js';
 
@@ -222,10 +223,48 @@ export function weather(scene, gpu, asphalt) {
   );
   drops.frustumCulled = false;
   scene.add(drops);
+  // Use the same precipitation intensity, with slower drifting flakes
+  // replacing rain progressively across the northern snow line.
+  const flakes = new T.BufferGeometry();
+  flakes.setAttribute(
+    'position',
+    new T.InterleavedBufferAttribute(new T.InterleavedBuffer(geometry.attributes.position.array, 6), 3, 0),
+  );
+  const snow = new T.Points(
+    flakes,
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { clock, mist, near },
+      vertexShader: `
+      uniform float clock,mist,near;
+      varying float strength;
+      void main(){
+        vec3 size=vec3(26.,18.,26.);
+        vec3 p=position*size/vec3(36.,22.,36.)+clock*vec3(.65,-1.35-.04*position.y,.23);
+        p.xz+=.35*sin(position.zx+clock*1.4);
+        vec3 offset=mod(p-cameraPosition+size*.5,size)-size*.5;
+        float d=length(offset);
+        strength=mist*smoothstep(near,near+1.5,d)*(1.-smoothstep(8.,13.,d));
+        gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+offset,1.);
+        gl_PointSize=clamp((20.+position.x*.8)/d,2.,8.);
+      }`,
+      fragmentShader: `
+      varying float strength;
+      void main(){
+        float fade=1.-smoothstep(.18,.5,length(gl_PointCoord-.5));
+        gl_FragColor=vec4(.89,.95,1.,fade*strength);
+        #include <colorspace_fragment>
+      }`,
+    }),
+  );
+  snow.frustumCulled = false;
+  scene.add(snow);
   return (camera, w, t, settings, res, ultra, seated, day, floor) => {
     clock.value = t;
-    wet.value = settings.wet ? w.rain : 0;
     const { x, y, z } = camera.position;
+    const cover = snowCover(x, z);
+    wet.value = settings.wet ? w.rain * (1 - cover) : 0;
     let strength = 0;
     if (settings.reflections && wet.value > 0.07 && res >= 0.8) {
       const deck = floor && floor !== 'G' ? nearby(x, z).find((h) => h.id === floor) : null;
@@ -241,13 +280,16 @@ export function weather(scene, gpu, asphalt) {
       clip.set(up, -(up.x * x + up.y * surface + up.z * z));
       if (y > surface + 0.1 && y < surface + 14) strength = 1;
     }
-    drops.visible = false;
+    drops.visible = snow.visible = false;
     if (strength > 0 && (!live.value || t <= last || t - last >= (ultra ? 0.024 : 0.047)))
       reflect(camera, res, ultra, t);
     live.value = strength;
-    drops.visible = w.rain > 0.04;
-    if (drops.visible) {
-      geometry.setDrawRange(0, 2 * Math.floor((res < 0.8 ? 1320 : 3400) * w.rain));
+    if (w.rain > 0.04) {
+      const count = (res < 0.8 ? 1320 : 3400) * w.rain;
+      drops.visible = cover < 1;
+      snow.visible = cover > 0;
+      geometry.setDrawRange(0, 2 * Math.floor(count * (1 - cover)));
+      flakes.setDrawRange(0, Math.floor(count * cover));
       mist.value = 0.55 + 0.45 * day;
       near.value = seated ? 2.2 : 0.55;
     }

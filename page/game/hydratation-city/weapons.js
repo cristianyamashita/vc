@@ -128,7 +128,7 @@ function strength(o) {
   if (o.police) return 420;
   if (o.type === 'bike') return 75;
   if (o.type === 'moto') return 155;
-  if (['cybertruck', 'hilux', 'suv'].includes(o.type)) return 400;
+  if (['cybertruck', 'modely', 'vezel', 'hilux', 'suv'].includes(o.type)) return 400;
   return 310;
 }
 

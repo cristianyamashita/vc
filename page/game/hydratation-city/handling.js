@@ -12,12 +12,18 @@ export const specs = {
   boxTruck: { corner: 8.1, pull: 5.2, brake: 12, wheelbase: 5.1, track: 2 },
   flatbed: { corner: 8.7, pull: 5.6, brake: 12, wheelbase: 5.1, track: 2 },
   bus: { corner: 8.4, pull: 4.6, brake: 11, wheelbase: 4.9, track: 2 },
+  vezel: { corner: 12.4, pull: 8.4, brake: 17, wheelbase: 2.61, track: 1.54 },
+  modely: { corner: 12.1, pull: 8.7, brake: 17, wheelbase: 2.89, track: 1.636 },
   model3: { corner: 13.2, pull: 9.1, brake: 18, wheelbase: 2.83, track: 1.676 },
   tesla: { corner: 13.8, pull: 9.3, brake: 18, wheelbase: 2.83, track: 1.676 },
   cybertruck: { corner: 11.7, pull: 8.1, brake: 16, wheelbase: 3.44, track: 1.75 },
   car: { corner: 12.6, pull: 10.4, wheelbase: 2.83, track: 1.676 },
   taxi: { corner: 11.8, pull: 9.8, wheelbase: 2.7, track: 1.526 },
   suv: { corner: 10.9, pull: 9.2, wheelbase: 2.83, track: 1.676 },
+  lancer: { corner: 14.8, pull: 12.6, brake: 16.8, wheelbase: 2.625, track: 1.515 },
+  supra: { corner: 13.7, pull: 13.5, brake: 17, wheelbase: 2.55, track: 1.53 },
+  gtr: { corner: 15.5, pull: 15.6, brake: 19, wheelbase: 2.78, track: 1.6 },
+  rx7: { corner: 15, pull: 12.9, brake: 17.4, wheelbase: 2.425, track: 1.46 },
   sport: { corner: 14.2, pull: 12.2, wheelbase: 2.83, track: 1.676 },
   lamborghini: { corner: 15.6, pull: 15.2, brake: 21, wheelbase: 2.83, track: 1.676 },
   ferrari: { corner: 15.9, pull: 14.7, brake: 21, wheelbase: 2.83, track: 1.676 },
@@ -44,8 +50,8 @@ export function pavement(x, z) {
 }
 
 // Wheel order matches the models, rear then front on each side.
-export function wheelHeights(c) {
-  const { wheelbase, track } = specs[bodyType(c)] ?? {
+export function wheelHeights(c, dimensions = specs[bodyType(c)]) {
+  const { wheelbase, track } = dimensions ?? {
     wheelbase: c.type === 'moto' ? 1.42 : 1.194,
     track: 0,
   };
@@ -103,6 +109,27 @@ export function drivingSpecs(c) {
   };
 }
 
+// Follow a point on the rear bumper at constant steering lock. The result
+// is in metres to the right and behind the current centre of the vehicle.
+export function reversePath(c) {
+  const steer = Math.tan(c.steer || 0);
+  const curvature = steer / drivingSpecs(c).wheelbase;
+  const offset = Math.atan(steer * 0.5) - (c.slip || 0);
+  const rear = halfLength(c);
+  return (distance, lateral) => {
+    // Integrate driveCar's travel direction along the arc, then rotate the bumper.
+    const turn = distance * curvature;
+    const chord = curvature ? (2 * Math.sin(turn / 2)) / curvature : distance;
+    const heading = turn / 2 - offset;
+    const sin = Math.sin(turn),
+      cos = Math.cos(turn);
+    return [
+      chord * Math.sin(heading) + rear * sin + lateral * cos,
+      chord * Math.cos(heading) + rear * cos - lateral * sin,
+    ];
+  };
+}
+
 // Blend in the high-speed steering rack from 120 to 240 km/h. The
 // service vehicles keep their original wheel travel and load limits.
 export function steeringSpeed(c) {
@@ -152,6 +179,10 @@ function bankedLimit(c, turn, base, gripLimit) {
   const slope = Math.tan(roll);
   const loaded = (base + 9.81 * slope) / Math.max(0.18, 1 - (0.8 * base * slope) / 9.81);
   return Math.max(base + support, Math.min(Math.max(gripLimit, loaded), demand));
+}
+
+export function driveLimit(c, gears, boost) {
+  return ((c.fast ? gears.fast : gears.slow) * (boost ? 1.15 : 1)) / 3.6;
 }
 
 // Use the same countersteer on the physical tyres and the visible wheels.
@@ -255,7 +286,7 @@ export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, 
   const load = c.cargo ? 0.8 : 1;
   const old = c.v,
     v = Math.abs(old);
-  const limit = ((c.fast ? gears.fast : gears.slow) * (boost ? 1.15 : 1)) / 3.6;
+  const limit = driveLimit(c, gears, boost);
   // Keep the calibrated banked track, service vehicles and autopilot on their own controls.
   const manual = !input.pilot && !isHeavy(c);
   const layout = manual && (drift || !onTrack(c)) ? axleLayout(c) : null;

@@ -1,3 +1,5 @@
+import { agency } from './events.js';
+import { wallUnit } from './properties.js';
 import * as T from 'three';
 import { brands, branding, visit, floorY, storey, stairwell } from './addresses.js';
 
@@ -16,19 +18,22 @@ export function visitView(scene, label) {
     scene.add(group);
     return { group, light };
   });
-  return (room) => {
+  return (room, decor) => {
     for (const slot of slots) slot.group.visible = false;
     if (!room) return;
     for (let i = Math.max(0, room.level - 1); i <= Math.min(room.level + 1, room.a.levels - 1); i++) {
       const slot = slots[i % 3];
       const plan = visit('I:' + room.a.id + ':' + i);
       slot.group.visible = true;
-      if (slot.current?.a === plan.a && slot.current.level === i) continue;
+      const colors = decor?.['a' + plan.a.id + (plan.a.penthouse ? '-' + i : '')] || {};
+      const finishKey = JSON.stringify(colors);
+      if (slot.current?.a === plan.a && slot.current.level === i && slot.finishKey === finishKey) continue;
+      slot.finishKey = finishKey;
       slot.current = plan;
-      build(slot, plan);
+      build(slot, plan, colors);
     }
   };
-  function build({ group, light }, room) {
+  function build({ group, light }, room, colors) {
     for (const child of [...group.children]) {
       if (child === light) continue;
       group.remove(child);
@@ -47,11 +52,12 @@ export function visitView(scene, label) {
     light.position.set(0, 2.62, -D * 0.45);
     light.intensity = D < 8 ? 8 : 19;
     const dark = 0x25333c,
-      oak = 0xa76c45,
+      oak = colors.oak ?? 0xa76c45,
       brass = 0xd3a463,
       cream = 0xfff1d3,
       white = 0xf7f4e9;
     const accent =
+      colors.artwork ??
       branding[brand] ??
       (type === 'clinic'
         ? 0x147571
@@ -196,11 +202,31 @@ export function visitView(scene, label) {
         }
       }
     }
+    if (a === agency && !level) {
+      // The vault sits flush against the lobby wall, leaving the stairs clear.
+      const z = -Math.min(4.8, D * 0.44);
+      part(dark, L - 0.16, 1.4, z, 0.26, 2.8, 3.8);
+      part(0x78848a, L - 0.32, 1.33, z, 0.08, 2.34, 2.45);
+      part(0x374752, L - 0.38, 1.33, z, 0.05, 2.14, 2.23);
+      sign('◈  CENTRAL BANK', L - 0.34, 2.68, z, 3.45, 0.36, '#16413f', -Math.PI / 2);
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI) / 6;
+        part(brass, L - 0.47, 1.32 + Math.cos(a) * 0.86, z + Math.sin(a) * 0.86, 0.12, 0.107, 0.107, ball);
+      }
+      for (const s of [-1, 1])
+        part(brass, L - 0.49, 1.33, z, 0.14, s === 1 ? 1.3 : 0.105, s === 1 ? 0.105 : 1.3);
+      part(0xbabec0, L - 0.55, 1.33, z, 0.29, 0.48, 0.48, ball);
+      for (let i = 0; i < 3; i++) glow(0x6ceacc, L - 0.42, 1.12 + 0.2 * i, z + 1.42, 0.07, 0.1, 0.26);
+    }
     if (type === 'terminal') {
       for (let i = 0; i < 3; i++)
         sign(['A1', 'A2', 'V1'][i], (i - 1) * 1.35, 2.44, -D + 0.2, 1.25, 0.58, '#173043');
     }
 
+    wallUnit(colors.wallUnit, (c, x, y, z, w, h, d, shape) => {
+      const geo = shape === 'cylinder' ? round : shape === 'round' ? ball : box;
+      part(c, L - 0.2 + x, 1.97 + y, -D * 0.36 + z, w, h, d, geo);
+    });
     for (const { kind, x, z, w, d, h } of room.items) {
       const item = (color, u, v, f, ...size) => part(color, x + u, v, z + f, ...size);
       const slab = (color, v, t) => item(color, 0, v, 0, w, t, d);
@@ -229,19 +255,21 @@ export function visitView(scene, label) {
         case 'bed':
           slab(oak, 0.22, 0.44);
           slab(white, 0.56, 0.28);
-          item(accent, 0, 0.71, 0.36, w, 0.15, d - 0.72);
+          item(colors.duvet ?? accent, 0, 0.71, 0.36, w, 0.15, d - 0.72);
           item(oak, 0, 0.56, -d / 2, w, 1.12, 0.09);
           for (const s of [-1, 1]) item(cream, s * 0.49, 0.8, -0.94, 0.86, 0.22, 0.49);
           break;
-        case 'sofa':
+        case 'sofa': {
+          const seatColor = colors.couch ?? accent;
           slab(dark, 0.19, 0.25);
-          item(accent, 0, 0.64, -0.4, w, 0.88, 0.25);
+          item(seatColor, 0, 0.64, -0.4, w, 0.88, 0.25);
           for (const s of [-1, 1]) {
-            item(accent, s * w * 0.22, 0.42, 0.1, w * 0.43, 0.27, 0.78);
-            item(accent, s * (w / 2 - 0.09), 0.5, 0, 0.18, 0.54, 1);
+            item(seatColor, s * w * 0.22, 0.42, 0.1, w * 0.43, 0.27, 0.78);
+            item(seatColor, s * (w / 2 - 0.09), 0.5, 0, 0.18, 0.54, 1);
             item(brass, s * w * 0.32, 0.73, -0.12, 0.4, 0.38, 0.19);
           }
           break;
+        }
         case 'bistro':
           item(dark, 0, 0.38, 0, 0.12, 0.76, 0.12, round);
           item(oak, 0, 0.8, 0, 1, 0.09, 1, round);

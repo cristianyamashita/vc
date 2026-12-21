@@ -75,11 +75,13 @@ try {
   await page.keyboard.up('Space');
   await page.keyboard.up('a');
   await scene(true);
-  await page.locator('#goal').filter({ hasText: 'Veículo destruído' }).waitFor();
+  await page.locator('#goal').filter({ hasText: 'Ambulância a caminho' }).waitFor();
   await snap('roll');
-  await page.waitForFunction(() => window.game().p.hospitalUntil - window.game().w.tick < 108);
+  await page.locator('#goal').filter({ hasText: 'Resgate com maca' }).waitFor();
   await snap('wreck');
-  await page.waitForSelector('#hospital:not([hidden])');
+  await page.locator('#goal').filter({ hasText: 'A caminho do hospital' }).waitFor();
+  await page.click('#explore');
+  await page.getByText('Acelerar transporte').click();
   await page.setViewportSize({ width: 390, height: 780 });
   await snap('care');
   await page.reload();

@@ -1,4 +1,4 @@
-import { airfields, onApron, onRunway, standOf } from './airfields.js';
+import { flightFields, fieldsFor, fieldAt, fieldById, layout, onApron, onRunway, standOf } from './airfields.js';
 import {
   bars,
   cafe,
@@ -21,6 +21,9 @@ export const aircraftTypes = {
   trike: { price: 800, seats: 2, stall: 11, rotate: 14, top: 34, thrust: 3.3, bank: 0.69, span: 9.6 },
 };
 export const flightCeiling = 550;
+export const ticketPrice = 300;
+export const availableAircraft = (w, field, type) =>
+  w.aircraft?.find((c) => c.field === field && c.type === type && !c.renter && !c.mission && !c.ticket);
 export function flightLimits(type) {
   const spec = aircraftTypes[type];
   return {
@@ -34,6 +37,11 @@ export function setAutopilot(c, key) {
   if (key === 'ap-off') {
     delete c.autopilot;
     return 'airManual';
+  }
+  if (key === 'ap-home') {
+    if (!c.airborne || !fieldById(c.field)) return 'busy';
+    c.autopilot = { home: true };
+    return 'airReturning';
   }
   const match = /^ap-(\d{1,3})-(\d{1,3})$/.exec(key);
   if (!match || c.landed) return 'busy';
@@ -53,22 +61,77 @@ export function setAutopilot(c, key) {
 
 // Track height above ground, as shown by the cockpit instrument. Look ahead
 // along the current heading and allow time to climb before rising terrain.
-function cruise(c, spec, drag, g) {
-  const ap = c.autopilot;
-  const speed = ap.airspeed / 3.6;
+function terrainTarget(c, altitude) {
   const v = Math.max(c.v, 10);
   const climb = Math.min(9, v * 0.2);
   // Start easing down on falling terrain, keeping a margin over the
   // current ground when the terrain drops faster than the aircraft can.
-  let target = height(c.x, c.z) + 0.8 * ap.altitude;
+  let target = height(c.x, c.z) + 0.8 * altitude;
   const vx = v * Math.cos(c.a),
     vz = v * Math.sin(c.a);
   // Allow for pitch response and leave some climb authority in reserve.
   const lead = 3.1;
   for (const seconds of [lead, 5, 8, 12, 16]) {
     const ahead = height(c.x + vx * seconds, c.z + vz * seconds);
-    target = Math.max(target, ahead + ap.altitude - climb * 0.75 * (seconds - lead));
+    target = Math.max(target, ahead + altitude - climb * 0.75 * (seconds - lead));
   }
+  return target;
+}
+
+// Approach from beyond the far threshold so the rollout faces the apron.
+// Keep turning around the approach point until slow and low enough to join.
+function runwayApproach(c, spec) {
+  const f = fieldById(c.ticket?.to ?? c.field);
+  const along = (c.x - f.x) * f.dx + (c.z - f.z) * f.dz;
+  const across = (c.z - f.z) * f.dx - (c.x - f.x) * f.dz;
+  const ahead = f.length + 220 - along;
+  const distance = Math.hypot(ahead, across);
+  const altitude = c.y - f.y;
+  const ap = c.autopilot;
+  if (distance < 110 && c.v < spec.rotate * 1.22 && altitude > 80 && altitude < 165) ap.final = true;
+
+  // Intercept the centreline, then follow it with a short lookahead.
+  let heading = Math.atan2(f.dz, f.dx) + Math.atan2(-across, ap.final ? -80 : ahead);
+  // Near a map edge, turn inwards first. The shortest turn to the field
+  // can sweep the wing through the boundary before pointing back inland.
+  const radius = c.v ** 2 / (9.81 * Math.tan(spec.bank)) + c.v;
+  const edge = Math.max(Math.abs(c.x), -c.z, c.z - 5000) + 2 * radius > 4970;
+  if (edge && !ap.final) {
+    if (Math.abs(c.x) > Math.abs(c.z) && c.x * Math.cos(c.a) > 0 && c.x * Math.cos(heading) < 0)
+      heading = Math.atan2(0, -c.x);
+    else if (Math.abs(c.z) > Math.abs(c.x) && c.z * Math.sin(c.a) > 0 && c.z * Math.sin(heading) < 0)
+      heading = Math.atan2(-c.z, 0);
+  }
+  const error = heading - c.a;
+  const turn = clamp(Math.atan2(Math.sin(error), Math.cos(error)) * 1.8, -1, 1);
+  if (ap.final) {
+    // Shallow the descent over the last 300 m. Aim short of the apron
+    // to leave room for pitch response and wheel braking after touchdown.
+    const remaining = along - 135;
+    const glide = Math.max(remaining * 0.075, remaining * 0.17 - 28);
+    const target = Math.abs(across) > 45 ? 130 : Math.min(130, glide);
+    return { turn, target: f.y + target, speed: spec.rotate * 1.1 };
+  }
+  const clearance = clamp(distance * 0.24, 40, 180);
+  let target = Math.max(f.y + Math.min(220, 115 + distance * 0.14), terrainTarget(c, clearance));
+  // If already below a viaduct, clear its underside before climbing.
+  if (c.y < 200 && target > c.y) {
+    for (let s = 0; s <= c.v * 4; s += 15) {
+      for (const deck of nearby(c.x + s * Math.cos(c.a), c.z + s * Math.sin(c.a), 9))
+        if (deck.y > c.y + 5) target = Math.min(target, deck.y - 12);
+    }
+  }
+  const speed = edge
+    ? spec.rotate * 1.1
+    : Math.min(spec.top * 0.82, spec.rotate * 1.1 + Math.max(0, distance - 200) * 0.035);
+  return { turn, target, speed };
+}
+
+function cruise(c, spec, drag, g, approach) {
+  const speed = approach?.speed ?? c.autopilot.airspeed / 3.6;
+  const target = approach?.target ?? terrainTarget(c, c.autopilot.altitude);
+  const v = Math.max(c.v, 10);
+  const climb = Math.min(9, v * 0.2);
   // Avoid spending the last margin above stall on a climb. Compensate
   // for the loss of vertical lift in a bank and the energy used to climb.
   const safe = clamp((c.v - spec.stall) / (spec.rotate - spec.stall), 0, 1);
@@ -89,14 +152,17 @@ export const pendingFlight = (w, p) => {
   return c && !c.visit ? c : null;
 };
 export const landingField = (c) =>
-  c.landed && !c.airborne && airfields.find((f) => onApron(f, c.x, c.z) || onRunway(f, c.x, c.z));
+  c.landed &&
+  !c.airborne &&
+  flightFields.find((f) => onApron(f, c.x, c.z) || onRunway(f, c.x, c.z));
 export const visitorField = (c) => {
   const f = landingField(c);
   return f && f.id !== c.field && c.v < 0.15 && dist(c, f.visitor) <= 6.5 ? f : null;
 };
-export const atVisitorBay = (c) => !c.airborne && c.v < 0.15 && airfields.some((f) => dist(c, f.visitor) < 1);
+export const atVisitorBay = (c) =>
+  !c.airborne && c.v < 0.15 && flightFields.some((f) => dist(c, f.visitor) < 1);
 export const atStand = (c) => !c.airborne && c.v < 0.15 && dist(c, standOf(c)) <= 6.5;
-export const nearOffice = (p) => p.floor === 'G' && airfields.find((f) => dist(p, f.office) < 4.5);
+export const nearOffice = (p) => p.floor === 'G' && fieldsFor(p).find((f) => dist(p, f.office) < 4.5);
 export const availableFlight = (w, p) =>
   p.floor === 'G' &&
   !p.job &&
@@ -105,6 +171,7 @@ export const availableFlight = (w, p) =>
   !reserved(w, p) &&
   w.aircraft?.find(
     (c) =>
+      !c.ticket &&
       c.crew.length &&
       c.crew.length < aircraftTypes[c.type].seats &&
       (atStand(c) || atVisitorBay(c)) &&
@@ -119,7 +186,7 @@ const roofs = [
   { x: bars.x, z: 36.8, w: 90, d: 22, h: 4.8 },
 ];
 function obstacle(w, x, y, z, r) {
-  if (flightBlocked(x, y, z, r)) return true;
+  if (flightBlocked(x, y, z, r, w.liftRides)) return true;
   const h = y - height(x, z);
   if (h > 45) return false;
   if (
@@ -146,7 +213,7 @@ function obstacle(w, x, y, z, r) {
 }
 
 // Probe the fuselage, tail and both wings, including the low tip in a bank.
-function strikes(w, c, people) {
+function strikes(w, c, people, self = c) {
   const cos = Math.cos(c.a),
     sin = Math.sin(c.a);
   const plane = c.type === 'plane';
@@ -155,7 +222,7 @@ function strikes(w, c, people) {
     (v) => !v.stored && Math.abs(v.x - c.x) < 11 && Math.abs(v.z - c.z) < 11 && Math.abs(v.y - c.y) < 8,
   );
   const pedestrians =
-    c.v < 0.1
+    c.v < 0.1 && self === c
       ? []
       : people.filter(
           (o) =>
@@ -164,7 +231,7 @@ function strikes(w, c, people) {
             Math.abs(o.y - c.y) < 6 &&
             !c.crew.includes(o.id),
         );
-  const others = w.aircraft.filter((o) => o !== c && dist(o, c) < 12 && Math.abs(c.y - o.y) < 8);
+  const others = w.aircraft.filter((o) => o !== self && dist(o, c) < 12 && Math.abs(c.y - o.y) < 8);
   function hit(along, across, up, r) {
     const side = across * Math.cos(c.lean);
     const x = c.x + along * cos - side * sin,
@@ -222,6 +289,28 @@ function strikes(w, c, people) {
   return false;
 }
 
+export function teleportAircraft(w, c, x, z, people) {
+  // Outside a runway or apron, arrive in level flight above the terrain.
+  const ground = height(x, z);
+  const airborne = c.airborne || !flightFields.some((f) => onRunway(f, x, z) || onApron(f, x, z));
+  const altitude = Math.max(150, c.y - height(c.x, c.z));
+  const target = {
+    x,
+    z,
+    airborne,
+    y: airborne ? Math.min(flightCeiling, ground + altitude) : ground,
+    v: airborne ? Math.max(c.v, aircraftTypes[c.type].rotate * 1.3) : 0,
+    vy: 0,
+    pitch: 0,
+    lean: 0,
+  };
+  if (strikes(w, { ...c, ...target }, people, c)) return false;
+  Object.assign(c, target);
+  if (c.autopilot?.home) delete c.autopilot.final;
+  if (airborne) delete c.landed;
+  return true;
+}
+
 export function flyAircraft(w, c, input, dt, people) {
   const spec = aircraftTypes[c.type];
   const go = clamp(+input.go || 0, -1, 1),
@@ -229,12 +318,11 @@ export function flyAircraft(w, c, input, dt, people) {
   const elevator = clamp(+input.lift || 0, -1, 1);
   const g = 9.81;
   const drag = spec.thrust * (c.v / spec.top) ** 2;
+  if (c.autopilot?.home && (Math.abs(turn) > 0.15 || Math.abs(go) > 0.15 || elevator || input.brake))
+    delete c.autopilot;
   if (c.airborne) {
-    // Coordinated turn. Bank redirects lift, so tight turns need more airspeed.
-    c.lean += (turn * spec.bank - c.lean) * dt * 2.6;
-    c.a += ((g * Math.tan(c.lean)) / Math.max(9, c.v)) * dt;
     const ap = c.autopilot;
-    if (ap) {
+    if (ap && !ap.home) {
       // W and E can still be held from the manual takeoff. Once released,
       // a fresh power or elevator input gives the controls back to the pilot.
       if (go <= 0.15) delete ap.takeoffPower;
@@ -242,7 +330,11 @@ export function flyAircraft(w, c, input, dt, people) {
       if (input.brake || (!ap.takeoffPower && Math.abs(go) > 0.15) || (!ap.takeoffLift && elevator))
         delete c.autopilot;
     }
-    const hold = c.autopilot && cruise(c, spec, drag, g);
+    const approach = c.autopilot?.home && runwayApproach(c, spec);
+    // Coordinated turn. Bank redirects lift, so tight turns need more airspeed.
+    c.lean += ((approach?.turn ?? turn) * spec.bank - c.lean) * dt * 2.6;
+    c.a += ((g * Math.tan(c.lean)) / Math.max(9, c.v)) * dt;
+    const hold = c.autopilot && cruise(c, spec, drag, g, approach);
     const power = hold ? hold.power : go < 0 ? go * 2.3 : (0.42 + 0.58 * go) * spec.thrust;
     const climbCost = (g * c.vy) / Math.max(c.v, 10);
     c.v = clamp(c.v + (power - drag - climbCost) * dt, 3, spec.top * 1.2);
@@ -256,7 +348,7 @@ export function flyAircraft(w, c, input, dt, people) {
     const flare =
       c.v <= spec.rotate * 1.35 &&
       Math.abs(c.lean) < 0.24 &&
-      airfields.some((f) => onRunway(f, c.x, c.z) && c.y < f.y + 10);
+      flightFields.some((f) => onRunway(f, c.x, c.z) && c.y < f.y + 10);
     const pitch = hold ? hold.pitch : flare && elevator < 0 ? -2.1 / c.v : elevator * 0.245;
     c.pitch += (pitch * authority - 0.32 * (1 - authority) - c.pitch) * dt * 2.6;
     const lift = Math.min(pressure, 1 + (c.pitch - angle) * 5.5);
@@ -264,12 +356,14 @@ export function flyAircraft(w, c, input, dt, people) {
     c.vy = Math.min(c.vy, Math.max(0, flightCeiling - c.y));
   } else {
     const taxi = c.landed && c.v >= 10;
-    const force = input.brake
-      ? -7
-      : go > 0 && !taxi
-        ? spec.thrust * go - drag
-        : -0.75 + 5 * Math.min(go, 0) - drag;
+    const force =
+      input.brake || c.autopilot?.home
+        ? -7
+        : go > 0 && !taxi
+          ? spec.thrust * go - drag
+          : -0.75 + 5 * Math.min(go, 0) - drag;
     c.v = Math.max(0, c.v + force * dt);
+    if (!c.v && c.autopilot?.home) delete c.autopilot;
     c.a += turn * Math.min(c.v / 4.2, 0.95, 6 / Math.max(1, c.v)) * dt;
     c.pitch += ((!c.landed && c.v >= spec.rotate ? Math.max(0, elevator) * 0.2 : 0) - c.pitch) * dt * 4;
     c.lean *= Math.exp(-dt * 6);
@@ -290,7 +384,7 @@ export function flyAircraft(w, c, input, dt, people) {
     c.y += (c.vy * dt) / steps;
     const ground = height(c.x, c.z);
     if (!c.airborne || c.y <= ground) {
-      const paved = airfields.some((f) => onRunway(f, c.x, c.z) || onApron(f, c.x, c.z));
+      const paved = flightFields.some((f) => onRunway(f, c.x, c.z) || onApron(f, c.x, c.z));
       if (
         !paved ||
         c.vy < -3.8 ||
@@ -301,14 +395,51 @@ export function flyAircraft(w, c, input, dt, people) {
         return [c];
       if (c.airborne) {
         c.landed = true;
-        delete c.autopilot;
+        if (!c.autopilot?.home) delete c.autopilot;
       }
       c.y = ground;
       c.vy = 0;
       c.airborne = false;
     }
     const impact = strikes(w, c, people);
-    if (impact) return impact.crew?.length ? [c, impact] : [c];
+    if (impact) return impact.crew?.length || impact.ticket ? [c, impact] : [c];
   }
   return [];
+}
+
+// After braking on the centreline, turn around just inside the apron at
+// the destination. Only use A1 at home, keeping the other field's bays free.
+export function taxiToApron(w, c, dt, people) {
+  const trip = c.ticket;
+  const f = fieldById(trip.to);
+  const home = f.id === c.field;
+  const bay = layout.stands[0];
+  const turnAt = home ? bay.z : -5;
+  const radius = -bay.x / 2;
+  const arc = Math.PI * radius;
+  // Distance along the taxi path, zero at the start of the semicircle.
+  const s = trip.taxi ?? turnAt - (c.x - f.x) * f.dx - (c.z - f.z) * f.dz;
+  const speed = Math.min(4, c.v + 2 * dt, Math.sqrt(4 * Math.max(0, arc - s)));
+  const next = Math.min(arc, s + speed * dt);
+  const angle = Math.max(0, next) / radius;
+  const v = turnAt - Math.min(0, next) - radius * Math.sin(angle);
+  // Give the trike's wing extra clearance on the way to A1.
+  const offset = home && next < 0 ? 3.5 * Math.sin(Math.PI * clamp(v / bay.z, 0, 1)) ** 2 : 0;
+  const point = fieldAt(f, radius * (Math.cos(angle) - 1) - offset, v);
+  const a = offset
+    ? Math.atan2(point.z - c.z, point.x - c.x)
+    : f.stands.plane.a + f.side * (Math.PI - angle);
+  if (strikes(w, { ...c, ...point, a }, people, c)) {
+    c.v = 0;
+    return false;
+  }
+  Object.assign(c, point, { a, v: next === arc ? 0 : speed, pitch: 0, lean: 0 });
+  trip.taxi = next;
+  return next === arc;
+}
+
+export function flyTicket(w, c, dt, people) {
+  // Climb straight out before banking, also on the empty leg home.
+  if (!c.autopilot && c.y >= fieldById(c.ticket.from).y + 50) c.autopilot = { home: true };
+  return flyAircraft(w, c, c.autopilot ? {} : { go: 1, lift: 1 }, dt, people);
 }

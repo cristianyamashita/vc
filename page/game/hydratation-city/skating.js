@@ -1,6 +1,8 @@
-import { barAt, barFront, clamp, dist, height, home, inside, interiors, PI } from './world.js';
+import { barAt, barFront, clamp, dist, height, home, inside, interiors, PI, snowCover } from './world.js';
 import { groundLevel } from './house-plan.js';
-import { walk } from './contacts.js';
+import { onPiste, runs } from './yuki.js';
+import { visitProps } from './roadside.js';
+import { radius, walk } from './contacts.js';
 
 export const escapeMeters = 100;
 export const hasBoard = (p) => !!p.owned?.includes('skate');
@@ -226,4 +228,45 @@ export function checkEscape(w, p) {
   delete p.boardChase;
   p.owned.push('skate');
   p.boardResult = { at: w.tick, key: 'boardWon' };
+}
+
+// Speed is measured along the surface. Project gravity onto the direction
+// of the edges and convert travel back to horizontal distance for contact tests.
+export function ski(w, p, input, throttle, turn, step, people) {
+  const board = equipment(w, p) === 'snowboard';
+  const steer = clamp(turn + (+input.side || 0), -1, 1);
+  const v = p.v;
+  const maxTurn = Math.min(2.3, (board ? 8.4 : 7.4) / Math.max(1, v)) * step;
+  const yaw = clamp(steer * maxTurn + (+input.yaw || 0), -maxTurn, maxTurn);
+  p.a += yaw;
+  p.lean ??= 0;
+  p.lean += (yaw / maxTurn * Math.min(1, v / 9) - p.lean) * (1 - Math.exp(-step * 7));
+  const dx = Math.cos(p.a), dz = Math.sin(p.a);
+  const slope = (height(p.x + dx, p.z + dz) - height(p.x - dx, p.z - dz)) / 2;
+  const scale = Math.hypot(1, slope);
+  const groomed = onPiste(p.x, p.z);
+  const brake = input.brake || throttle < 0;
+  const push = brake ? 0 : Math.max(0, throttle) * Math.max(0, 1 - v / 6) * (board ? 3 : 4);
+  const friction = (groomed ? 0.22 : 0.85) + Math.abs(yaw / maxTurn) * v * 0.055;
+  const drag = (board ? 0.0036 : 0.003) * v * v * (groomed ? 1 : 2);
+  // Deeper snow in the runouts dissipates speed before the lift and apron.
+  let finish = Infinity;
+  for (const run of runs) finish = Math.min(finish, dist(p, run.at(-1)));
+  // The faster riders start ploughing through loose snow farther out.
+  const runout = clamp((52 - finish) / 25, 0, 1) * Math.min(5, v * 0.65)
+    + clamp((95 - finish) / 30, 0, 1) * Math.max(0, v - 18) * 0.48;
+  const accel = push - 9.81 * slope / scale - friction - drag - runout - (brake ? 8 : 0);
+  const speed = clamp(v + accel * step, 0, board ? 29 : 32);
+  const travel = (v + speed) * 0.5 * step / scale;
+  const n = Math.ceil(travel / 0.25);
+  for (let i = 0; i < n; i++) {
+    const x = p.x + dx * travel / n, z = p.z + dz * travel / n;
+    if (snowCover(x, z) < 0.45) return stow(w, p);
+    if (visitProps(x, z, (o) => o.kind === 'tree' && Math.hypot(x - o.x, z - o.z) < radius + o.r) ||
+        !walk(w, p, x - p.x, z - p.z, people) || p.x !== x || p.z !== z) {
+      p.v = 0;
+      return;
+    }
+  }
+  p.v = speed;
 }

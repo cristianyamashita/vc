@@ -156,13 +156,15 @@ let neon, pool;
 const haloGeometry = new T.PlaneGeometry(5.3, 3.1);
 export function addTuning(body, car, box, canvas) {
   const type = bodyType(car);
-  if (car.mods.wing) {
+  // Bespoke coupé bodies include the upgraded wing in their paint batch.
+  if (car.mods.wing && !body.userData.customWing) {
     const pickup = ['hilux', 'cybertruck'].includes(type);
     const tall = type === 'suv' || pickup;
     const x = pickup ? -2.28 : -1.89,
       y = tall ? 1.79 : isCoupe(type) ? 1.2 : 1.39;
+    const mount = type === 'hilux' ? 0.806 : 0.55;
     for (const side of [-1, 1]) {
-      box(body, ink, x, y - 0.27, side * 0.55, 0.13, 0.56, 0.055);
+      box(body, ink, x, y - 0.27, side * mount, 0.13, 0.56, 0.055);
       box(body, ink, x, y, side * 0.97, 0.47, 0.21, 0.05);
     }
     box(body, ink, x, y, 0, 0.4, 0.085, 1.94).rotation.z = -0.14;

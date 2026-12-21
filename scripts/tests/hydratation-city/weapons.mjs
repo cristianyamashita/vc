@@ -1,3 +1,4 @@
+import { endPursuit } from '../../../page/game/hydratation-city/police.js';
 import assert from 'node:assert/strict';
 import {
   action,
@@ -114,7 +115,12 @@ function scene(gun = 'pistol') {
   w.people.push(npc);
   shoot(w);
   assert(npc.fall.fatal && car.wreck && driver.hospitalUntil);
-  w.tick += respawnTicks;
+  // Run the transport separately so the next two targets stay in position.
+  endPursuit(w, p);
+  w.cars = [car];
+  driver.hurry = true;
+  for (let i = 0; i < 6000 && driver.rescue; i++) step(w);
+  w.cars.push(police, truck);
   shoot(w);
   assert(!w.cars.includes(car) && !driver.hospitalUntil);
   assert(police.wreck && !police.police);

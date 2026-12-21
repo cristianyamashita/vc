@@ -1,10 +1,10 @@
 // Only public game files belong here. Never cache room lists, identity or SDK requests.
 const cacheName = 'vc-hydratation-city-static-v1';
 const three = 'https://cdn.jsdelivr.net/npm/three@0.164.1/';
-const modules = `airfields air-model alignments app architecture audio aviation boulevard bus-model cab coachwork cockpit contacts core damage districts
-  drivetrain drone expressway finish ground handling homes house-plan identity interior kit landscape
-  lighting map-terrain medians menus missions models motion navigation pickup pilot-route pilot police quality reflections
-  roadbed roadside room-motion skating speedway speedway-view streets strings transit truck-model trucks vehicle-parts venues view weapon-view weapons weather world`;
+const modules = `city-menu coast-view emergency events expansion-strings harbor properties radio rescue shore shore-models addresses airfields air-model light-plane transport-detail alignments app architecture audio aviation body-panels boulevard bus-model cab coachwork cockpit contacts core damage districts
+  drivetrain drone expressway ferrari finish ground handling hilux homes house-plan huracan identity interior kit landscape
+  lighting map-terrain medians menus missions model-y models motion motorcycle mustang navigation pickup pilot-route pilot police quality reflections
+  road-cars roadbed roadside room-motion skating ski-view speedway speedway-view sports-cars sports-details streets strings tesla tesla-cabin transit truck-model trucks vehicle-parts venues vezel vezel-cabin view visit-view watercraft weapon-view weapons weather world yuki`;
 const files = [
   'index.html',
   'styles.css',

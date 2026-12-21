@@ -109,7 +109,8 @@ for (const type of ['plane', 'trike']) {
   delete w.aircraft;
   restoreCrowd(w);
   restoreCrowd(w);
-  assert.equal(w.aircraft.length, airfields.length * 2);
+  assert.equal(w.aircraft.length, airfields.length * 2 + 1);
+  assert.deepEqual(w.aircraft.filter((c) => c.field === 'bruma').map((c) => c.type), ['plane']);
   assert.deepEqual(route(p, field.office).at(-2), { x: field.driveway.x, z: field.office.z });
   for (let z = field.z; z <= field.end.z; z += 5) assert.equal(height(field.x, z), field.y);
   for (const c of w.aircraft) {
@@ -149,11 +150,11 @@ for (const type of ['plane', 'trike']) {
   step(w);
   assert(!reserved(w, p));
   for (const person of [p, ...guests]) {
-    assert.equal(person.hospitalUntil, w.tick + respawnTicks);
+    assert(person.rescue && person.hospitalUntil > w.tick + respawnTicks);
     assert.equal(person.cash, (person === p ? 0 : 1500) - hospitalFee);
     assert(!aboard(w, person));
   }
-  for (let i = 0; i < respawnTicks; i++) step(w);
+  for (let i = 0; i < 6500 && p.rescue; i++) step(w);
   for (const person of [p, ...guests]) {
     assert(!person.hospitalUntil);
     assert(dist(person, hospital) < 5);
@@ -225,6 +226,7 @@ for (const type of ['plane', 'trike']) {
     assert(!c.autopilot);
   }
   const preset = 'ap-110-' + speed;
+  assert.equal(command(w, p, 'ap-home'), 'busy');
   assert.equal(command(w, guest, preset), 'busy');
   assert.equal(command(w, p, preset), 'airArmed');
   assert.equal(command(w, guest, 'ap-off'), 'busy');
@@ -248,6 +250,7 @@ for (const type of ['plane', 'trike']) {
   restoreCrowd(save);
   assert.deepEqual(aboard(save, save.players[p.id]).autopilot, { altitude: 110, airspeed: speed });
   const heading = c.a;
+  assert.equal(command(w, guest, 'ap-home'), 'busy');
   run(240, { turn: 1 });
   assert(c.a - heading > 1);
   reached(110, speed);
@@ -259,6 +262,11 @@ for (const type of ['plane', 'trike']) {
   reached(125, high);
   assert.equal(command(w, p, 'ap-off'), 'airManual');
   assert(!c.autopilot);
+  for (const input of [{ turn: 1 }, { go: 1 }, { lift: -1 }, { brake: 1 }]) {
+    assert.equal(command(w, p, 'ap-home'), 'airReturning');
+    move(w, p, input);
+    assert(!c.autopilot);
+  }
   for (const input of [{ go: 1 }, { go: -1 }, { lift: 1 }, { lift: -1 }, { brake: 1 }]) {
     assert.equal(command(w, p, preset), 'airHold');
     move(w, p, input);

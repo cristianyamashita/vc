@@ -1,3 +1,5 @@
+import { strip as islandField } from './shore.js';
+
 // Local coordinates: v points down the runway from the threshold, u across it.
 // Mirror the terminal side where the regional highway approaches from the right.
 export function fieldAt(f, u, v) {
@@ -81,7 +83,11 @@ export const cityBranches = [
   ['central-se', 490, 164],
 ].map(([id, x, z]) => branch({ id, x, z, dx: 0, dz: 1, side: 1 }, 0, 0, true));
 export const branches = [...airfields.map((f) => f.branch), ...cityBranches];
-export const fieldById = (id) => airfields.find((f) => f.id === id);
+// Only mainland airports have road connections, rentals and car branches.
+// Physics needs all runways, but charts and ticket sales are per player.
+export const flightFields = [...airfields, islandField];
+export const fieldsFor = (p) => p.found?.includes(islandField.id) ? flightFields : airfields;
+export const fieldById = (id) => flightFields.find((f) => f.id === id);
 export const standOf = (craft) => fieldById(craft.field).stands[craft.type];
 const distance = (b, x, z) => Math.max(Math.abs(x - b.x) - b.w / 2, Math.abs(z - b.z) - b.d / 2);
 export const onRunway = (f, x, z) => distance(f.runway, x, z) <= 0;
