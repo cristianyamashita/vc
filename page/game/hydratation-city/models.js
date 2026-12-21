@@ -1,7 +1,9 @@
+import { motorcycle, bikeRims, helmet } from './motorcycle.js';
 import { snowGear } from './yuki.js';
 import { isCoupe, isSport } from './drivetrain.js';
-import { roadWheel, fastback, roadFront, coupeTrim } from './coachwork.js';
-import { pickup, truckWheel, hilux } from './pickup.js';
+import { roadModels } from './road-cars.js';
+import { roadWheel } from './coachwork.js';
+import { pickup, truckWheel } from './pickup.js';
 import { cabBody } from './cab.js';
 import { vezelBadges, vezelBody, vezelWheel } from './vezel.js';
 import { modelYBody, modelYWheel } from './model-y.js';
@@ -37,6 +39,7 @@ function material(key) {
     key === 'cab' ||
     key.startsWith('unit-air-') ||
     key.startsWith('unit-line-') ||
+    key.startsWith('unit-road-') ||
     key.startsWith('unit-rs-') ||
     key.startsWith('unit-m3-decal') ||
     key.startsWith('unit-f40-decal') ||
@@ -222,27 +225,8 @@ canvasMap('shade', 128, 128, (c) => {
   c.fillRect(0, 0, 128, 128);
 });
 const driverSide = 0.382;
-const tire = 0x16151a,
-  trim = 0x21212a,
-  silver = 0xc2c7cf,
-  satin = 0x85858b,
-  rubber = 0x111016;
-const wheelbase = 1.415,
-  radius = 0.352,
-  arch = 0.395;
+const wheelbase = 1.415;
 
-// Cross-sections are listed counterclockwise as seen from the nose.
-function coachwork(b, sections, color, mode, key = '', cap = true, openFront = false) {
-  const last = sections.length - 1,
-    edges = sections[0].length;
-  b.surface(edges, last, (_, __, i, j) => sections[j][i % edges], color, mode, key);
-  if (!cap) return;
-  for (const j of openFront ? [0] : [0, last]) {
-    const ring = sections[j];
-    const center = [ring[0][0], (ring[0][1] + ring[Math.floor(edges / 2)][1]) * 0.5, 0];
-    b.surface(edges, 1, (_, __, i, k) => (k ? center : ring[i % edges]), color, mode, key, j === 0);
-  }
-}
 function plate(id) {
   return canvasMap('plate' + id, 384, 172, (ctx, w, h) => {
     ctx.fillStyle = '#e6e3d3';
@@ -260,11 +244,11 @@ function plate(id) {
   });
 }
 const pickupWheel = truckWheel(Batch);
-const masterWheel = roadWheel(Batch, false),
-  taxiWheel = roadWheel(Batch, true);
+const taxiWheel = roadWheel(Batch);
 // Shared wheel prototypes are built on first use and cloned per axle.
 const model3 = { body: model3Body, wheel: model3Wheel, belt: 0.93, roof: 1.479 };
 const customModels = {
+  ...roadModels,
   model3,
   vezel: { body: vezelBody, wheel: vezelWheel, decals: vezelBadges, belt: 1.039, roof: 1.545, axle: 1.305, track: 1.54 },
   modely: { body: modelYBody, wheel: modelYWheel, belt: 1.042, roof: 1.624, axle: 1.445, track: 1.636 },
@@ -274,7 +258,7 @@ const customModels = {
   lamborghini: { body: evoBody, wheel: evoWheel, belt: 0.781, roof: 1.231, staggered: true },
 };
 const sharedWheels = new Set(
-  [...masterWheel.children, ...taxiWheel.children, ...pickupWheel.children].map(
+  [...taxiWheel.children, ...pickupWheel.children].map(
     (w) => w.geometry,
   ),
 );
@@ -286,7 +270,7 @@ export function frontOccupant(body, type, shirt, driving) {
     hair = 0x292329;
   const z = driving ? driverSide : -driverSide;
   const sport = isSport(type);
-  const h = sport ? 0.24 : ['taxi', 'suv', 'cybertruck', 'hilux', 'modely', 'vezel'].includes(type) ? 0.34 : 0.29;
+  const h = type === 'fordGT' ? 0.173 : sport ? 0.24 : ['taxi', 'suv', 'cybertruck', 'hilux', 'modely', 'vezel'].includes(type) ? 0.34 : 0.29;
   b.ball(-0.046, h - 0.28, z, 0.137, 0.244, 0.183, shirt);
   b.ball(-0.045, h - 0.098, z, 0.068, 0.098, 0.067, skin);
   b.ball(-0.023, h - 0.018, z, 0.108, 0.141, 0.098, skin);
@@ -312,13 +296,12 @@ function beltHeight(type) {
   if (customModels[type]) return customModels[type].belt;
   if (type === 'cybertruck' || type === 'hilux') return 1.135;
   if (type === 'taxi') return 0.975;
-  if (type === 'suv') return 1.046;
   if (isCoupe(type)) return 0.865;
   return isSport(type) ? 0.91 : 0.96;
 }
 
 export function automobile(street, color, id, type, interior = false, wing = false) {
-  const spec = customModels[type];
+  const spec = customModels[type] ?? (type === 'taxi' || type === 'cybertruck' ? null : roadModels.car);
   if (spec) {
     if (!spec.rims) {
       spec.decals?.(canvasMap);
@@ -329,7 +312,7 @@ export function automobile(street, color, id, type, interior = false, wing = fal
           if (mesh.isMesh) sharedWheels.add(mesh.geometry);
         });
     }
-    const body = new Batch('lacquer'),
+    const body = new Batch(spec.finish ?? 'lacquer'),
       brake = new Batch(),
       tag = plate(id);
     spec.body(body, brake, canvasMap, tag, color, interior, wing, spec.performance);
@@ -338,6 +321,15 @@ export function automobile(street, color, id, type, interior = false, wing = fal
           belt: spec.belt,
           roof: spec.roof,
           driverSide,
+          profile: spec.rails,
+          gaugeStyle: spec.gaugeStyle,
+          mirrorX: spec.mirrorX,
+          badge: spec.badge,
+          accent: spec.accent,
+          upholstery: spec.upholstery,
+          suv: spec.suv,
+          fordGT: type === 'fordGT',
+          hilux: type === 'hilux',
           sport: isSport(type),
           coupe: isCoupe(type),
           model3: spec.body === model3Body,
@@ -351,335 +343,43 @@ export function automobile(street, color, id, type, interior = false, wing = fal
         }
       : null;
     const car = assemble(street, body, null, brake, tag, cabin, spec);
-    car.userData.customWing = true;
+    car.userData.customWing = spec.customWing ?? true;
     car.userData.driver = frontOccupant(car, type, 0x43536c, true);
     car.userData.driver.visible = car.userData.brake.visible = false;
+    if (spec.popUp) car.userData.popUp = spec.popUp(car, Batch, color);
     if (type === 'ferrari') car.userData.popUp = popUpLamps(car, Batch, color);
     return car;
   }
 
-  const b = new Batch(),
-    taxi = type === 'taxi',
-    suv = type === 'suv',
-    sport = isSport(type),
-    coupe = isCoupe(type);
-  if (type === 'cybertruck' || type === 'hilux') {
+  const b = new Batch();
+  if (type === 'cybertruck') {
     const driver = new Batch(),
       brake = new Batch(),
       tag = plate(id);
-    const toyota = type === 'hilux';
-    const profile = toyota
-      ? hilux(b, driver, brake, tag, interior, color)
-      : pickup(b, driver, brake, tag, interior);
+    const profile = pickup(b, driver, brake, tag, interior);
     const cabin = interior
-      ? { belt: 1.135, roof: 1.845, profile, driverSide, upholstery: 0x29313a, suv: true, electric: !toyota }
+      ? { belt: 1.135, roof: 1.845, profile, driverSide, upholstery: 0x29313a, suv: true, electric: true }
       : null;
-    return assemble(street, b, driver, brake, tag, cabin, { truckAxle: toyota ? 1.54 : 1.72 });
+    return assemble(street, b, driver, brake, tag, cabin, { truckAxle: 1.72 });
   }
-  if (taxi) {
-    const driver = new Batch(),
-      brake = new Batch(),
-      tag = plate(id);
-    const profile = cabBody(b, driver, canvasMap, tag, interior);
-    for (const side of [-1, 1]) brake.box(-2.267, 0.902, side * 0.686, 0.018, 0.088, 0.156, 0xff4334, glow);
-    const cabin = interior
-      ? {
-          belt: 0.975,
-          roof: 1.748,
-          profile,
-          driverSide,
-          upholstery: 0x32333b,
-          sport: false,
-          taxi: true,
-          suv: true,
-        }
-      : null;
-    return assemble(street, b, driver, brake, tag, cabin, { taxi: true });
-  }
-
-  const midEngine = coupe;
-  const roof = midEngine ? 1.317 : suv ? 1.694 : sport ? 1.373 : 1.478,
-    belt = beltHeight(type);
-  const nose = suv ? 2.265 : 2.315,
-    tail = suv ? -2.282 : -2.325;
-  const end = (u) => Math.min(nose - u, u - tail);
-  const hw = (u) => 0.918 - 0.015 * (u / 2) ** 2 - 0.131 * (1 - T.MathUtils.smoothstep(end(u), -0.08, 0.455));
-  const heights = (u) =>
-    belt - 0.16 * (1 - T.MathUtils.smoothstep(end(u), -0.035, 0.852)) * (u > 0 ? 1 : 0.6);
-  const sections = [];
-  function section(u, base) {
-    const h = heights(u),
-      w = hw(u),
-      low = base ?? 0.206 + 0.046 * (1 - T.MathUtils.smoothstep(end(u), 0, 0.5));
-    const side = [
-      [low, w - 0.14],
-      [low + 0.017, w - 0.069],
-      [low + 0.041, w - 0.033],
-      [Math.max(low + 0.052, 0.42), w - 0.016],
-      [Math.max(low + 0.055, 0.6), w],
-      [Math.max(low + 0.063, h - 0.142), w + 0.003],
-      [h - 0.079, w - 0.006],
-      [h - 0.045, w - 0.018],
-      [h - 0.02, w - 0.062],
-      [h - 0.006, w - 0.121],
-      [h + 0.008, w * 0.6],
-      [h + 0.017, w * 0.44],
-    ];
-    // Open the passenger cell below the window sills for the full interior.
-    // Keep the same outer panels, fenders and bonnet in both views.
-    const open = interior && u >= -1.804 && u < 1.02;
-    if (open) side.splice(-2, 2, [h - 0.016, 0.788], [0.325, 0.782]);
-    const ring = side.map(([y, v]) => [u, y, -v]);
-    ring.push([u, open ? 0.325 : h + 0.025, 0]);
-    for (const [y, v] of side.reverse()) ring.push([u, y, v]);
-    sections.push(ring);
-  }
-  for (const u of [tail, tail + 0.022, tail + 0.083, tail + 0.165, tail + 0.305, -1.89]) section(u);
-  for (const axle of [-wheelbase, wheelbase]) {
-    if (axle > 0) for (const u of [-0.92, -0.76, -0.35, 0.13, 0.66, 0.918]) section(u);
-    for (let j = 0; j <= 20; j++) {
-      const a = (PI * j) / 20;
-      section(axle - arch * Math.cos(a), radius + arch * Math.sin(a));
-    }
-    for (const s of [-1, 1]) {
-      const lip = [];
-      for (let i = 0; i <= 24; i++) {
-        const a = (PI * i) / 24,
-          u = axle - arch * Math.cos(a);
-        lip.push([u, radius + arch * Math.sin(a), (hw(u) + 0.002) * s]);
+  const driver = new Batch(),
+    brake = new Batch(),
+    tag = plate(id);
+  const profile = cabBody(b, driver, canvasMap, tag, interior);
+  for (const side of [-1, 1]) brake.box(-2.267, 0.902, side * 0.686, 0.018, 0.088, 0.156, 0xff4334, glow);
+  const cabin = interior
+    ? {
+        belt: 0.975,
+        roof: 1.748,
+        profile,
+        driverSide,
+        upholstery: 0x32333b,
+        sport: false,
+        taxi: true,
+        suv: true,
       }
-      b.tube(lip, suv ? 0.035 : 0.017, suv ? trim : color, paint);
-      b.cylinder(axle, radius, s * 0.784, 0.38, 0.11, rubber, 0, 1, 32, PI / 2);
-    }
-  }
-  section(1.89);
-  if (!sport)
-    for (const u of [1.98, nose - 0.24, nose - 0.154, nose - 0.072, nose - 0.021, nose]) section(u);
-  coachwork(b, sections, color, paint, '', true, sport);
-  b.box(0, 0.258, 0, 4.23, 0.11, 1.47, rubber);
-  // Curved windshields, narrow pillars and a floating rim of brightwork.
-  const gt = type === 'fordGT';
-  const rear = gt ? -0.78 : midEngine ? -0.89 : suv ? -1.753 : sport ? -1.11 : -1.023;
-  const start = gt ? -1.34 : midEngine ? -1.54 : suv ? -2.104 : -1.817;
-  const roofStart = gt ? -0.67 : midEngine ? -0.735 : suv ? -1.64 : -0.904,
-    roofEnd = midEngine ? 0.18 : sport ? 0.092 : 0.184;
-  const topFront = roofEnd + 0.13,
-    foot = gt ? 1.18 : 1.054;
-  const profile = [
-    [start, belt + 0.037, 0.824],
-    [start + 0.065, belt + 0.092, 0.811],
-    [rear, roof - 0.097, 0.728],
-    [roofStart, roof - 0.057, 0.708],
-    [-0.53, roof - 0.015, 0.699],
-    [roofEnd, roof - 0.036, 0.718],
-    [topFront, roof - 0.087, 0.721],
-  ];
-  // One continuous rake from the roof header to the cowl. The other
-  // models retain the taller, two-slope cabin of the original car.
-  if (!sport) profile.push([0.751, belt + 0.226, 0.771]);
-  profile.push([foot, belt + 0.033, 0.812]);
-  if (gt) {
-    // Taper the greenhouse between the GT's rear buttresses.
-    for (const section of profile) section[2] -= 0.094;
-  }
-  const cabin = profile.map(([u, h, w]) => [
-    [u, belt - 0.039, -0.845],
-    [u, belt + 0.004, -0.845],
-    [u, h - 0.028, -w],
-    [u, h, -w + 0.024],
-    [u, h + 0.021, -w * 0.72],
-    [u, h + 0.034, 0],
-    [u, h + 0.021, w * 0.72],
-    [u, h, w - 0.024],
-    [u, h - 0.028, w],
-    [u, belt + 0.004, 0.845],
-    [u, belt - 0.039, 0.845],
-  ]);
-  if (!interior) coachwork(b, cabin, trim, 0, 'tint', false);
-  const roofSections = profile.slice(2, 7).map(([u, h, w]) => [
-    [u, h - 0.021, -w - 0.007],
-    [u, h + 0.004, -w - 0.003],
-    [u, h + 0.032, -w + 0.053],
-    [u, h + 0.055, -0.434],
-    [u, h + 0.071, 0],
-    [u, h + 0.055, 0.434],
-    [u, h + 0.032, w - 0.053],
-    [u, h + 0.004, w + 0.003],
-    [u, h - 0.021, w + 0.007],
-  ]);
-  coachwork(b, roofSections, color, paint);
-  const cockpit = 0x222028,
-    upholstery = suv ? 0x855344 : 0x594b42;
-  if (!interior) {
-    b.box((start + foot) / 2, belt + 0.012, 0, foot - start, 0.037, 1.644, cockpit);
-    b.box(0.76, belt + 0.025, 0, 0.48, 0.079, 1.51, cockpit);
-    b.box(start + 0.22, belt + 0.03, 0, 0.42, 0.046, 1.46, cockpit);
-    const mirror = sport ? 0.246 : 0.47;
-    b.box(mirror, roof - 0.105, 0, 0.04, 0.075, 0.266, trim);
-    b.bar([mirror - 0.03, roof - 0.1, 0], [mirror - 0.129, roof - 0.01, 0], 0.012, trim);
-    b.shape(
-      new T.TorusGeometry(0.144, 0.018, 6, 20),
-      0.444,
-      belt + 0.109,
-      driverSide,
-      1,
-      1,
-      1,
-      trim,
-      0,
-      '',
-      0,
-      1.18,
-    );
-  }
-  for (const s of [-1, 1]) {
-    if (!interior)
-      for (const back of coupe ? [-0.291] : [-1.053, -0.291]) {
-        b.ball(back, belt + 0.039, 0.399 * s, 0.115, 0.24, 0.239, upholstery, 0, 0.17);
-        b.ball(back - 0.056, belt + 0.273, 0.399 * s, 0.075, 0.101, 0.121, upholstery);
-      }
-    const arc = profile.map(([u, h, w]) => [u, h - 0.007, s * (w + 0.007)]);
-    b.tube(arc, 0.025, trim);
-    b.tube(arc.slice(0, 3), suv ? 0.063 : 0.058, color, paint);
-    b.tube(arc.slice(6), 0.04, color, paint);
-    b.tube(arc.slice(2, 7), 0.022, coupe ? trim : silver, coupe ? paint : chrome);
-    b.bar([-0.46, belt, s * 0.844], [-0.54, roof - 0.016, s * profile[4][2]], 0.047, trim);
-    b.bar([start, belt + 0.01, 0.85 * s], [foot, belt + 0.01, 0.85 * s], 0.021, trim);
-    b.bar(
-      [start, belt + 0.02, 0.863 * s],
-      [foot, belt + 0.02, 0.863 * s],
-      0.009,
-      coupe ? trim : silver,
-      chrome,
-    );
-    if (suv) {
-      b.bar([-1.29, belt, s * 0.844], [-1.36, roof - 0.044, s * 0.743], 0.043, trim);
-      b.tube(
-        [
-          [-1.629, roof, 0.58 * s],
-          [-1.485, roof + 0.11, 0.58 * s],
-          [0.021, roof + 0.11, 0.58 * s],
-          [0.192, roof, 0.58 * s],
-        ],
-        0.022,
-        satin,
-        chrome,
-      );
-    }
-    // Door cut lines meet the sill and the rear wheel arch.
-    for (const u of [-0.431, 0.958]) {
-      b.tube(
-        [
-          [u, belt - 0.034, 0.889 * s],
-          [u, belt - 0.089, 0.916 * s],
-          [u, 0.701, 0.923 * s],
-          [u, 0.48, 0.914 * s],
-          [u - 0.035, 0.311, 0.885 * s],
-        ],
-        0.007,
-        trim,
-        0,
-        5,
-      );
-    }
-    b.tube(
-      [
-        [-1.332, belt - 0.059, 0.905 * s],
-        [-1.164, 0.776, 0.924 * s],
-        [-1.019, 0.618, 0.925 * s],
-        [-0.94, 0.352, 0.901 * s],
-        [-0.901, 0.292, 0.89 * s],
-        [0.957, 0.292, 0.89 * s],
-      ],
-      0.007,
-      trim,
-    );
-    b.box(0, 0.245, s * 0.889, 2.026, 0.057, 0.063, suv ? trim : color, paint);
-    b.bar([-0.99, 0.243, 0.925 * s], [0.991, 0.243, 0.925 * s], 0.012, satin, chrome);
-    for (const u of coupe ? [-0.231] : [-1.093, -0.231]) {
-      b.ball(u, belt - 0.128, s * 0.916, 0.112, 0.036, 0.012, trim);
-      b.ball(u, belt - 0.122, s * 0.932, 0.102, 0.022, 0.02, silver, chrome);
-    }
-    b.bar([0.69, belt + 0.035, s * 0.81], [0.625, belt + 0.116, s * 1.002], 0.031, trim);
-    b.shape(sphere, 0.625, belt + 0.128, s * 1.011, 0.089, 0.063, 0.136, color, paint, '', 0, -s * 0.42);
-    if (!interior) b.ball(0.568, belt + 0.131, s * 1.013, 0.038, 0.046, 0.107, silver, chrome);
-    b.bar([foot - 0.015, belt + 0.027, 0.714 * s], [foot - 0.044, belt + 0.045, 0.382 * s], 0.006, trim);
-    b.bar([foot - 0.025, belt + 0.043, 0.65 * s], [foot - 0.063, belt + 0.054, 0.09 * s], 0.007, rubber);
-    const ridge = [];
-    for (let i = 0; i <= 16; i++) {
-      const u = 1.07 + i * 0.057;
-      ridge.push([u, heights(u) + 0.009, s * (0.54 - i * (sport ? 0.006 : 0.001))]);
-    }
-    b.tube(ridge, suv ? 0.015 : 0.006, color, paint);
-    if (type === 'sport')
-      for (let i = 0; i < 5; i++) b.box(1.22 + 0.044 * i, belt + 0.024, 0.32 * s, 0.026, 0.01, 0.187, rubber);
-  }
-  // Driver is visible through both the side glass and windscreen.
-  const driver = new Batch();
-  driver.ball(-0.035, belt + 0.068, driverSide, 0.133, 0.188, 0.187, 0x394961);
-  driver.ball(-0.008, belt + 0.271, driverSide, 0.112, 0.137, 0.102, 0xad6e4a);
-  driver.ball(-0.034, belt + 0.332, driverSide, 0.117, 0.095, 0.106, 0x261e21);
-  driver.ball(0.097, belt + 0.257, driverSide, 0.02, 0.022, 0.019, 0xad6e4a);
-  for (const s of [-1, 1]) {
-    driver.ball(0.094, belt + 0.28, driverSide + 0.04 * s, 0.009, 0.012, 0.008, trim);
-    driver.ball(0.424, belt + 0.139, driverSide + 0.103 * s, 0.055, 0.036, 0.036, 0xad6e4a);
-    driver.bar(
-      [0.018, belt + 0.082, driverSide + 0.141 * s],
-      [0.421, belt + 0.139, driverSide + 0.103 * s],
-      0.041,
-      0x394961,
-    );
-  }
-  if (sport) fastback(b, sections.at(-1), nose, color, type);
-  else roadFront(b, nose, type, color);
-  const brake = new Batch();
-  if (coupe) coupeTrim(b, brake, type, tail, color, sections, roofSections);
-  b.box(tail - 0.015, 0.347, 0, 0.035, 0.083, 1.444, trim);
-  b.box(tail - 0.034, 0.411, 0, 0.026, 0.022, 1.489, silver, chrome);
-  if (!coupe) b.box(tail - 0.022, 0.671, 0, 0.027, 0.025, 0.929, silver, chrome);
-  if (!coupe) b.ball(tail - 0.029, 0.75, 0, 0.021, 0.034, 0.067, silver, chrome);
-  const plateKey = plate(id);
-  const plateX = nose + (sport ? 0.022 : 0.083);
-  for (const s of [-1, 1]) {
-    b.box(s === 1 ? plateX : tail - 0.035, s === 1 ? 0.433 : 0.561, 0, 0.022, 0.156, 0.335, trim);
-    b.face(
-      s === 1 ? plateX + 0.015 : tail - 0.05,
-      s === 1 ? 0.433 : 0.561,
-      0,
-      0.313,
-      0.135,
-      plateKey,
-      0xc8bdba,
-      glow,
-      0,
-      (s * PI) / 2,
-    );
-    if (coupe) continue;
-    b.ball(tail + 0.029, 0.663, s * 0.621, 0.093, 0.122, 0.235, 0x711a24, paint);
-    for (const y of [0.626, 0.692]) {
-      b.tube(
-        [
-          [tail - 0.064, y, s * 0.442],
-          [tail - 0.073, y, s * 0.633],
-          [tail - 0.026, y + 0.012, s * 0.758],
-          [tail + 0.092, y + 0.034, s * 0.803],
-        ],
-        0.022,
-        0xff2720,
-        glow,
-      );
-    }
-    b.cylinder(tail, 0.26, 0.578 * s, 0.049, 0.13, silver, chrome, 1, 14, 0, PI / 2);
-    b.cylinder(tail - 0.069, 0.26, 0.578 * s, 0.037, 0.012, rubber, 0, 1, 12, 0, PI / 2);
-  }
-  brake.box(start + 0.172, belt + 0.105, 0, 0.073, 0.034, 0.511, 0xff3028, glow);
-  if (!coupe)
-    for (const side of [-1, 1])
-      brake.box(tail - 0.071, 0.659, side * 0.54, 0.027, 0.092, 0.229, 0xff4334, glow);
-  const interiorSpec = interior
-    ? { belt, roof, profile, driverSide, upholstery, sport, coupe, suv, taxi }
     : null;
-  return assemble(street, b, driver, brake, plateKey, interiorSpec, {});
+  return assemble(street, b, driver, brake, tag, cabin, { taxi: true });
 }
 function assemble(street, b, driver, brake, plateKey, cabin, options) {
   const { taxi, truckAxle, rims, axle: offset = wheelbase, track = 1.676 } = options;
@@ -690,9 +390,9 @@ function assemble(street, b, driver, brake, plateKey, cabin, options) {
     for (const axle of truck ? [-truckAxle, truckAxle] : taxi ? [-1.355, 1.345] : [-offset, offset]) {
       const rim = rims
         ? rims[axle < 0 ? 0 : 1]
-        : truck ? pickupWheel : taxi ? taxiWheel : masterWheel;
+        : truck ? pickupWheel : taxiWheel;
       const w = rim.clone();
-      w.userData.radius ??= truck ? 0.432 : taxi ? 0.322 : radius;
+      w.userData.radius ??= truck ? 0.432 : taxi ? 0.322 : 0.352;
       w.position.set(axle, w.userData.radius, s * (truck ? 0.875 : taxi ? 0.763 : track / 2));
       if (rims) w.userData.caliper = w.getObjectByName('caliper');
       w.rotation.order = 'YXZ';
@@ -722,7 +422,7 @@ function assemble(street, b, driver, brake, plateKey, cabin, options) {
 // materials across the fleet, including the simplified highway models.
 export function patrolKit(root, distant, word) {
   const b = new Batch();
-  const roof = distant ? 1.55 : 1.51;
+  const roof = 1.461;
   const dark = 0x111c30;
   b.box(-0.24, roof + 0.047, 0, 0.235, 0.073, 1.23, dark);
   b.box(-0.24, roof + 0.118, 0, 0.214, 0.07, 1.15, 0x242c41);
@@ -752,11 +452,20 @@ export function patrolKit(root, distant, word) {
       ctx.fillText(word, 302, 85, 380);
     });
     for (const side of [-1, 1]) {
-      b.face(0.01, 0.594, side * 0.934, 1.75, 0.39, sign, 0xffffff, glow, 0, side > 0 ? 0 : PI);
-      b.box(0, 0.323, side * 0.916, 1.76, 0.049, 0.014, dark);
+      b.face(0.01, 0.594, side * 0.901, 1.685, 0.352, sign, 0xffffff, glow, 0, side > 0 ? 0 : PI);
+      b.box(0, 0.346, side * 0.868, 1.68, 0.043, 0.012, dark);
+      for (let i = 0; i < 9; i++) {
+        const x = -0.74 + i * 0.183;
+        b.box(x, 0.393, side * 0.884, 0.083, 0.044, 0.01, 0xffcd51);
+        b.box(x + 0.088, 0.393, side * 0.884, 0.086, 0.044, 0.01, dark);
+      }
+      b.bar([1.834, 0.754, 0.433 * side], [2.326, 0.628, 0.321 * side], 0.018, dark);
+      b.bar([2.361, 0.309, 0.463 * side], [2.361, 0.645, 0.463 * side], 0.027, dark);
       b.bar([-0.24, roof - 0.026, side * 0.4], [-0.24, roof + 0.04, side * 0.4], 0.035, dark);
     }
-    b.face(-2.362, 0.79, 0, 0.85, 0.19, sign, 0xffffff, glow, 0, -PI / 2);
+    b.bar([2.361, 0.631, -0.462], [2.361, 0.631, 0.462], 0.018, dark);
+    b.bar([2.361, 0.316, -0.462], [2.361, 0.316, 0.462], 0.019, dark);
+    b.face(-2.368, 0.819, 0, 0.66, 0.139, sign, 0xffffff, glow, 0, -PI / 2);
     b.bar([-0.7, roof - 0.03, 0], [-0.82, roof + 0.34, 0], 0.009, dark);
   }
   b.build(root);
@@ -837,6 +546,7 @@ function form(b, profile, color, n = 14) {
   }
 }
 function head(parent, id, skin, hair, cropped, fixedPose) {
+  if (fixedPose === 'helmet') return helmet(new Batch(), parent);
   const asleep = fixedPose === 'sleep';
   const b = new Batch(),
     cut = id % 7;
@@ -1678,6 +1388,7 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
 
 // Spoked wheels and steering fork share the same axle positions as the
 // rider's pedalling rig. Only the two wheel batches rotate.
+const motorRims = new Map();
 export function twoWheeler(parent, motor, color, courier = false) {
   const b = new Batch(),
     gap = motor ? 0.71 : 0.597,
@@ -1688,43 +1399,29 @@ export function twoWheeler(parent, motor, color, courier = false) {
     neck = [0.392, 0.921, 0],
     crank = [-0.035, 0.325, 0],
     seat = [-0.214, 0.898, 0];
-  b.tube([rear, seat, neck, crank, rear], motor ? 0.051 : 0.025, color, paint, 10);
-  b.bar(crank, seat, 0.025, black);
-  b.ball(...seat, 0.216, 0.067, motor ? 0.168 : 0.097, black);
-  b.bar([0.394, 0.926, 0], [0.358, 1.103, 0], 0.029, rim, chrome);
-  b.bar([0.36, 1.103, -0.345], [0.36, 1.103, 0.345], 0.022, rim, chrome);
-  for (let s of [-1, 1]) {
-    b.bar([0.36, 1.103, 0.19 * s], [0.36, 1.103, 0.36 * s], 0.034, black);
-    b.bar([gap, 0.34, s * 0.081], [0.39, 0.97, s * 0.081], 0.024, rim, chrome);
-    if (motor) {
-      b.bar([-0.058, 0.301, s * 0.12], [-0.058, 0.301, s * 0.28], 0.024, black);
-    } else {
+  const brake = new Batch();
+  if (motor) {
+    motorcycle(b, brake, color, courier, label);
+    if (!motorRims.has(courier)) {
+      const rims = bikeRims(Batch, courier);
+      for (const w of rims)
+        w.traverse((o) => {
+          if (o.isMesh) sharedWheels.add(o.geometry);
+        });
+      motorRims.set(courier, rims);
+    }
+  } else {
+    b.tube([rear, seat, neck, crank, rear], 0.025, color, paint, 10);
+    b.bar(crank, seat, 0.025, black);
+    b.ball(...seat, 0.216, 0.067, 0.097, black);
+    b.bar([0.394, 0.926, 0], [0.358, 1.103, 0], 0.029, rim, chrome);
+    b.bar([0.36, 1.103, -0.345], [0.36, 1.103, 0.345], 0.022, rim, chrome);
+    for (const s of [-1, 1]) {
+      b.bar([0.36, 1.103, 0.19 * s], [0.36, 1.103, 0.36 * s], 0.034, black);
+      b.bar([gap, 0.34, s * 0.081], [0.39, 0.97, s * 0.081], 0.024, rim, chrome);
       b.bar([-0.035, 0.325, s * 0.09], [-0.035, 0.325 + 0.153 * s, s * 0.09], 0.014, rim, chrome);
       b.box(-0.035, 0.325 + 0.153 * s, s * 0.149, 0.091, 0.029, 0.099, black);
     }
-    if (motor) {
-      b.bar([0.358, 1.103, 0.216 * s], [0.416, 1.276, 0.398 * s], 0.014, rim, chrome);
-      b.ball(0.416, 1.276, 0.398 * s, 0.039, 0.055, 0.09, black);
-      b.bar([-0.74, 0.384, 0.21 * s], [-0.08, 0.277, 0.21 * s], 0.058, rim, chrome, 16);
-    }
-  }
-  if (motor) {
-    if (courier) {
-      b.box(-0.77, 0.94, 0, 0.48, 0.052, 0.47, black);
-      b.box(-0.77, 1.18, 0, 0.47, 0.45, 0.51, 0xeb5118);
-      b.box(-0.77, 1.395, 0, 0.5, 0.055, 0.54, 0xff922d);
-      b.box(-0.77, 1.3, 0, 0.48, 0.038, 0.52, 0xfff1b9, glow);
-      const icon = label('delivery-box', 'MARÉ', '#e54c1f', '#ffffff', 'bold 97px Arial');
-      b.face(-1.01, 1.15, 0, 0.43, 0.13, icon, 0xffffff, glow, 0, -PI / 2);
-    }
-    b.ball(0.147, 0.835, 0, 0.362, 0.212, 0.209, color, paint);
-    b.ball(-0.451, 0.808, 0, 0.342, 0.118, 0.171, color, paint);
-    b.box(0, 0.469, 0, 0.428, 0.34, 0.306, black);
-    for (let j = 0; j < 6; j++) b.box(0.01, 0.405 + j * 0.047, 0, 0.419, 0.014, 0.33, 0x8c9296, chrome);
-    b.cylinder(0.537, 0.95, 0, 0.137, 0.158, black, 0, 1, 22, 0, PI / 2);
-    b.cylinder(0.621, 0.95, 0, 0.112, 0.021, 0xfff2c9, glow, 1, 22, 0, PI / 2);
-    b.box(-0.787, 0.83, 0, 0.043, 0.062, 0.268, 0xda2817, glow);
-  } else {
     b.bar([-0.035, 0.325, 0.09], [-gap, 0.4, 0.09], 0.008, black);
     b.bar([-0.035, 0.294, 0.09], [-gap, 0.31, 0.09], 0.008, black);
     b.box(-0.33, 0.793, 0, 0.085, 0.047, 0.082, 0xff3b20, glow);
@@ -1734,6 +1431,11 @@ export function twoWheeler(parent, motor, color, courier = false) {
   const g = shadow.build(parent);
   const frame = b.build(g);
   g.userData.frame = frame;
+  if (motor) {
+    g.userData.bulbs = frame.children.find((o) => o.material === materials.lit);
+    g.userData.brake = brake.build(frame);
+    g.userData.brake.visible = false;
+  }
   g.userData.balance = (lean, lift) => {
     // Roll around the tyre contact line. Centre the projected wheelbase
     // and keep the lower tyre tangent to the road throughout the lift.
@@ -1746,15 +1448,21 @@ export function twoWheeler(parent, motor, color, courier = false) {
       rise * Math.sin(lean),
     );
   };
-  g.userData.wheels = [rear, front].map((axle) => {
+  g.userData.wheels = [rear, front].map((axle, i) => {
+    if (motor) {
+      const part = motorRims.get(courier)[i].clone();
+      part.position.set(...axle);
+      frame.add(part);
+      return part;
+    }
     const w = new Batch();
-    w.shape(new T.TorusGeometry(motor ? 0.27 : 0.316, motor ? 0.07 : 0.024, 10, 36), 0, 0, 0, 1, 1, 1, black);
-    w.shape(new T.TorusGeometry(motor ? 0.212 : 0.29, 0.014, 6, 32), 0, 0, 0, 1, 1, 1, rim, chrome);
-    w.cylinder(0, 0, 0, motor ? 0.124 : 0.044, 0.148, rim, chrome, 1, 20, PI / 2);
-    let count = motor ? 10 : 24;
+    w.shape(new T.TorusGeometry(0.316, 0.024, 10, 36), 0, 0, 0, 1, 1, 1, black);
+    w.shape(new T.TorusGeometry(0.29, 0.014, 6, 32), 0, 0, 0, 1, 1, 1, rim, chrome);
+    w.cylinder(0, 0, 0, 0.044, 0.148, rim, chrome, 1, 20, PI / 2);
+    const count = 24;
     for (let j = 0; j < count; j++) {
       let a = (j * 2 * PI) / count;
-      w.bar([0, 0, 0], [0.296 * Math.cos(a), 0.296 * Math.sin(a), 0], motor ? 0.015 : 0.003, rim, chrome);
+      w.bar([0, 0, 0], [0.296 * Math.cos(a), 0.296 * Math.sin(a), 0], 0.003, rim, chrome);
     }
     return w.build(frame, ...axle);
   });

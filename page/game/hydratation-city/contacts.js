@@ -12,6 +12,8 @@ export const fallTicks = 72;
 const dentSpeed = 6,
   fenceSpeed = 8,
   poleSpeed = 12; // m/s
+const sportLength = { lancer: 2.32, supra: 2.33, gtr: 2.4, rx7: 2.22 };
+const sportWidth = { lancer: 0.96, supra: 0.97, gtr: 1.01, rx7: 0.94 };
 export const halfLength = (c) =>
   c.type === 'plane'
     ? 3.15
@@ -31,7 +33,7 @@ export const halfLength = (c) =>
                   ? 2.46
                   : c.type === 'vezel'
                     ? 2.22
-                    : 2.39;
+                    : (sportLength[c.type] ?? 2.39);
 export const halfWidth = (c) =>
   c.type === 'plane' || c.type === 'trike'
     ? 0.83
@@ -45,7 +47,7 @@ export const halfWidth = (c) =>
             ? 1.07
             : c.type === 'vezel'
               ? 0.96
-              : 1.01;
+              : (sportWidth[c.type] ?? 1.01);
 
 // Project both vehicles onto the two axes of each footprint. Positive
 // overlap on all four axes is required, even when driving in opposite lanes.

@@ -1,3 +1,4 @@
+import { sportsPaints } from './drivetrain.js';
 import { buildLifts, hitsCable, skiGrade, skiSurface } from './yuki.js';
 import {
   oval,
@@ -837,17 +838,20 @@ export const yardWalls = yards.flatMap(({ x, z }) => [
     { x: x + s * 14.5, z: z - 21, w: 17, d: 0.7 },
   ]),
 ]);
-// Keep the centre aisle and group the four electric models on the east side.
+// Keep a clear path straight from the centre platform through the doors.
 export const showroom = [
-  ['car', -27.2, 0x476490],
-  ['taxi', -20.4, 0x15232f],
-  ['suv', -13.6, 0x1a5953],
-  ['vezel', -6.8, 0xbc0923],
+  ['car', -27.6, 0x476490],
+  ['taxi', -23, 0x15232f],
+  ['suv', -18.4, 0x1a5953],
+  ['vezel', -13.8, 0xbc0923],
   ['sport', 0, 0xd02018],
-  ['tesla', 6.8, 0xf4f4ed],
-  ['model3', 13.6, 0xc31121],
-  ['modely', 20.4, 0x174379],
-  ['cybertruck', 27.2, 0xb9bdc0],
+  ['tesla', 13.8, 0xf4f4ed],
+  ['model3', 18.4, 0xc31121],
+  ['modely', 23, 0x174379],
+  ['cybertruck', 27.6, 0xb9bdc0],
+  ...Object.entries({ lancer: -9.2, supra: -4.6, gtr: 4.6, rx7: 9.2 }).map(([type, offset]) => [
+    type, offset, Object.values(sportsPaints[type])[0],
+  ]),
 ].map(([type, offset, color]) => ({ x: dealer.x + offset, z: 36, type, color }));
 export const dealerOpen = (hour) => hour >= 8 && hour < 20;
 export const venues = [

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { trim as pad, display, readout } from './transport-detail.js';
 import { Batch, canvasMap } from './models.js';
 import { vezelPanel } from './vezel-cabin.js';
 import { teslaPanel } from './tesla-cabin.js';
@@ -29,15 +30,17 @@ function disc(b, x, y, z, r, depth, color, mode = 0) {
   b.cylinder(x, y, z, r, depth, color, mode, 1, 64, pi / 2);
 }
 
-function dial(parent, x, tach, sport, coupe, classic = false) {
+function dial(parent, x, tach, sport, coupe, classic = false, style = '') {
   const radius = 0.074;
   const max = tach ? (sport ? 9 : 8) : coupe ? 360 : sport ? 280 : 240;
   const count = tach ? max : max / (coupe ? 40 : 20);
-  const key = canvasMap((classic ? 'classic-dial-' : 'dial-') + max, 512, 512, (ctx) => {
+  const amber = classic || style === 'supra';
+  const ink = amber ? '#ffd785' : style === 'lancer' ? '#ff764c' : '#ffffff';
+  const key = canvasMap(style + (classic ? 'classic-dial-' : 'dial-') + max, 512, 512, (ctx) => {
     ctx.translate(256, 256);
     const grad = ctx.createRadialGradient(0, 0, 12, 0, 0, 255);
     grad.addColorStop(0, '#131820');
-    grad.addColorStop(0.8, classic ? '#101011' : '#25313f');
+    grad.addColorStop(0.8, style === 'gtr' && tach ? '#851712' : amber || style ? '#101011' : '#25313f');
     grad.addColorStop(1, '#070a0f');
     ctx.fillStyle = grad;
     ctx.fillRect(-256, -256, 512, 512);
@@ -49,12 +52,12 @@ function dial(parent, x, tach, sport, coupe, classic = false) {
       const red = tach && i / 5 >= (sport ? 7.8 : 6.4);
       ctx.save();
       ctx.rotate(a);
-      ctx.fillStyle = red ? '#ff4c3c' : classic ? '#ffcd6c' : major ? '#fcfcff' : '#9cbacf';
+      ctx.fillStyle = red ? '#ff4c3c' : amber ? '#ffcd6c' : major ? ink : '#9cbacf';
       ctx.fillRect(major ? -4 : -2, -242, major ? 8 : 4, major ? 32 : 16);
       ctx.restore();
       if (major) {
         ctx.font = 'bold 38px Arial';
-        ctx.fillStyle = red ? '#ff6544' : classic ? '#ffd785' : '#ffffff';
+        ctx.fillStyle = red ? '#ff6544' : ink;
         ctx.fillText(((i / 5) * max) / count, Math.sin(a) * 169, -Math.cos(a) * 169);
       }
     }
@@ -80,7 +83,7 @@ function dial(parent, x, tach, sport, coupe, classic = false) {
   };
 }
 
-function steering(parent, accent, sport) {
+function steering(parent, accent, sport, badge) {
   const pivot = mount(parent, 0.39, -0.088, 0, 0.34);
   const b = new Batch();
   ring(b, 0, 0, 0, 0.177, 0.019, rubber);
@@ -95,9 +98,13 @@ function steering(parent, accent, sport) {
     for (let i = -1; i <= 1; i++) b.box(s * 0.104 + i * 0.014, 0.003, 0.024, 0.007, 0.002, 0.001, steel, lit);
   }
   b.ball(0, -0.018, 0.003, 0.066, 0.051, 0.039, charcoal);
-  disc(b, 0, -0.006, 0.049, 0.021, 0.005, black);
-  ring(b, 0, -0.006, 0.052, 0.02, 0.0018, steel, metal);
-  for (const s of [-1, 1]) b.bar([0, 0.005, 0.053], [s * 0.013, -0.013, 0.053], 0.0025, steel, metal);
+  if (badge) {
+    b.face(0, -0.01, 0.044, badge === 'unit-road-gt' ? 0.043 : 0.061, 0.041, badge);
+  } else {
+    disc(b, 0, -0.006, 0.049, 0.021, 0.005, black);
+    ring(b, 0, -0.006, 0.052, 0.02, 0.0018, steel, metal);
+    for (const s of [-1, 1]) b.bar([0, 0.005, 0.053], [s * 0.013, -0.013, 0.053], 0.0025, steel, metal);
+  }
   if (sport) b.box(0, 0.177, 0, 0.014, 0.039, 0.039, accent);
   const wheel = b.build(pivot);
   wheel.scale.set(1.23, 1.23, 1);
@@ -114,8 +121,40 @@ function electricPanel(parent, cabin) {
   const column = new T.Group();
   column.position.z = cabin.driverSide;
   parent.add(column);
-  const wheel = steering(column, 0x9fbebe, false);
-  wheel.scale.set(1.06, 1.06, 1);
+  const wheel = mount(column, 0.391, -0.087, 0, 0.33);
+  // Squared rim and paired touch pads on the stainless pickup.
+  for (const s of [-1, 1]) {
+    b.tube(
+      [
+        [0, 0.132, 0],
+        [s * 0.101, 0.132, 0],
+        [s * 0.156, 0.108, 0],
+        [s * 0.185, 0.055, 0],
+        [s * 0.185, -0.063, 0],
+        [s * 0.148, -0.118, 0],
+        [s * 0.097, -0.131, 0],
+        [0, -0.131, 0],
+      ],
+      0.02,
+      rubber,
+      0,
+      12,
+    );
+    b.box(s * 0.116, 0, 0, 0.129, 0.049, 0.029, black);
+    b.box(s * 0.126, 0, 0.017, 0.036, 0.025, 0.006, charcoal);
+    b.bar([s * 0.059, -0.019, 0.014], [s * 0.16, -0.019, 0.014], 0.003, steel, metal);
+    b.bar([s * 0.064, -0.027, 0], [s * 0.08, -0.131, 0], 0.012, charcoal);
+  }
+  b.box(0, -0.013, 0.004, 0.153, 0.089, 0.053, charcoal);
+  const word = canvasMap('cyber-wheel', 384, 72, (g) => {
+    g.fillStyle = '#15191f';
+    g.fillRect(0, 0, 384, 72);
+    g.font = 'bold 47px Arial';
+    g.fillStyle = '#c4d3df';
+    g.fillText('T  E  S  L  A', 59, 54);
+  });
+  b.face(0, 0, 0.032, 0.105, 0.021, word);
+  b.build(wheel);
   const tablet = mount(parent, 0.478, 0.002, -0.066, 0.25);
   const frame = new Batch();
   frame.box(0, 0, 0, 0.396, 0.249, 0.02, black);
@@ -294,7 +333,7 @@ function classicInterior(parent, cabin, station) {
   };
 }
 
-function standardDashboard(parent, driverSide, accent, station) {
+function standardDashboard(parent, driverSide, accent, station, style) {
   const dash = new Batch();
   dash.box(0.87, -0.225, 0, 0.42, 0.46, 1.56, charcoal);
   dash.box(0.737, -0.106, -0.332, 0.403, 0.19, 0.886, rubber);
@@ -310,12 +349,27 @@ function standardDashboard(parent, driverSide, accent, station) {
   dash.box(0.554, -0.246, -0.456, 0.012, 0.027, 0.107, black);
   dash.box(0.547, -0.24, -0.456, 0.011, 0.009, 0.099, steel, metal);
   for (const z of [-0.67, -0.087, 0.087, 0.7]) {
+    if (style === 'gtr' && Math.abs(z) < 0.2) continue;
+    if (style === 'rx7' || (style === 'supra' && Math.abs(z) < 0.2)) {
+      const rim = style === 'rx7' ? steel : charcoal;
+      dash.cylinder(0.498, -0.074, z, 0.065, 0.124, rim, metal, 1, 32, 0, pi / 2);
+      dash.cylinder(0.437, -0.074, z, 0.058, 0.014, black, 0, 1, 32, 0, pi / 2);
+      for (let i = -2; i <= 2; i++)
+        dash.box(0.428, -0.074 + i * 0.018, z, 0.009, 0.005, 0.107 - 0.007 * i ** 2, charcoal);
+      continue;
+    }
     const w = Math.abs(z) < 0.2 ? 0.148 : 0.106;
     dash.box(0.5, -0.074, z, 0.08, 0.098, w + 0.014, steel, metal);
     dash.box(0.457, -0.074, z, 0.011, 0.092, w, black);
     for (let i = -2; i <= 2; i++) dash.box(0.449, -0.074 + i * 0.016, z, 0.014, 0.006, w - 0.006, 0x3c4249);
     dash.box(0.441, -0.074, z, 0.009, 0.012, 0.033, steel, metal);
   }
+  if (style === 'supra') {
+    // Continuous rounded surround from the binnacle to the shifter.
+    dash.tube([[0.465, 0.014, 0.166], [0.445, 0.012, -0.128], [0.439, -0.023, -0.175],
+      [0.423, -0.356, -0.175], [0.339, -0.441, -0.159]], 0.023, rubber, 0, 16);
+  }
+  if (style === 'gtr') pad(dash, 0.479, -0.045, 0, 0.101, 0.211, 0.36, black);
   dash.box(0.539, -0.29, 0, 0.198, 0.325, 0.368, rubber);
   dash.box(0.494, -0.074, 0, 0.082, 0.122, 0.346, black);
   dash.box(0.435, -0.219, 0, 0.019, 0.139, 0.326, black);
@@ -805,7 +859,153 @@ function evoDashboard(parent, cabin, station) {
 }
 
 
+function fordPanel(parent, { driverSide }, station) {
+  const b = new Batch();
+  pad(b, 0.861, -0.151, 0, 0.556, 0.258, 1.515, rubber);
+  pad(b, 0.601, -0.082, 0, 0.174, 0.107, 1.504, charcoal);
+  pad(b, 0.539, -0.121, 0, 0.048, 0.019, 1.497, steel, metal);
+  pad(b, 0.532, -0.127, 0, 0.051, 0.007, 1.501, 0x4186e2, lit);
+  b.bar([0.39, -0.098, driverSide], [0.66, -0.226, driverSide], 0.034, black, 0, 24);
+  pad(b, 0.584, -0.177, -0.039, 0.219, 0.212, 0.289, black);
+  pad(b, 0.31, -0.332, -0.018, 0.485, 0.146, 0.18, charcoal, 0, 0.244);
+  for (const z of [-0.655, -0.202, 0.125, 0.676]) {
+    b.bar([0.506, -0.08, z], [0.554, -0.08, z], 0.051, steel, metal, 24);
+    b.bar([0.499, -0.08, z], [0.512, -0.08, z], 0.044, black, 0, 24);
+    for (let j = -2; j <= 2; j++) b.box(0.498, -0.08 + j * 0.013, z, 0.011, 0.005, 0.077, charcoal);
+  }
+  for (const s of [-1, 1]) {
+    b.bar([0.093, -0.292, s * 0.089], [0.472, -0.197, s * 0.089], 0.008, steel, metal);
+    b.cylinder(0.288, -0.23, s * 0.043, 0.036, 0.044, rubber, 0, 1, 24);
+    b.cylinder(0.288, -0.205, s * 0.043, 0.031, 0.012, steel, metal, 1, 24);
+  }
+  b.build(parent);
+  const displayMount = mount(parent, 0.483, -0.093, -0.042, 0.193);
+  const fm = canvasMap('ford-screen-' + station, 540, 348, (g) => {
+    g.fillStyle = '#081729';
+    g.fillRect(0, 0, 540, 348);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    readout(g, 'FM', 71, 53, 39, '#60c1fa');
+    readout(g, ['—', '89.7', '96.4', '103.2'][station], 355, 77, 76);
+    for (let i = 0; i < 53; i++) {
+      const h = station ? 21 + Math.sin(0.75 * i) ** 2 * 118 : 6;
+      g.fillStyle = '#518bff';
+      g.fillRect(11 + i * 9.8, 220 - h / 2, 6, h);
+    }
+    readout(g, 'GT', 65, 307, 46);
+  });
+  pad(b, 0, 0, 0, 0.241, 0.165, 0.042, black);
+  b.face(0, 0, 0.022, 0.215, 0.139, fm);
+  for (const s of [-1, 1]) disc(b, s * 0.073, -0.117, 0.029, 0.026, 0.029, steel, metal);
+  b.build(displayMount);
+  const cluster = mount(parent, 0.492, -0.052, driverSide, 0.265);
+  pad(b, 0, 0, -0.014, 0.411, 0.158, 0.074, black);
+  pad(b, 0, 0.074, 0.003, 0.426, 0.017, 0.093, rubber);
+  b.build(cluster);
+  const screen = new T.Group();
+  screen.rotation.y = pi / 2;
+  cluster.add(screen);
+  const lcd = display(screen, -0.025, 0, 0, 0.379, 0.137, 820, 296, (g, { speed, rpm, gear }) => {
+    const progress = Math.min(1, rpm / 8000);
+    for (let i = 0; i < 40; i++) {
+      const x = 31 + i * 19.4;
+      g.fillStyle = i / 40 < progress ? (i >= 34 ? '#fe3721' : '#60befc') : '#203348';
+      g.fillRect(x, 35, 15, 39);
+      if (i % 5 === 0) readout(g, i / 5, x, 19, 24);
+    }
+    readout(g, gearText(gear), 224, 145, 58, '#70c7ff');
+    readout(g, Math.round(speed), 406, 141, 106);
+    readout(g, 'km/h', 591, 148, 32, '#bdcedc');
+  });
+  const wheel = mount(parent, 0.389, -0.092, driverSide, 0.294);
+  for (const s of [-1, 1]) {
+    b.tube(
+      [
+        [0, 0.146, 0],
+        [0.091 * s, 0.146, 0],
+        [0.146 * s, 0.116, 0],
+        [0.176 * s, 0.066, 0],
+        [0.176 * s, -0.056, 0],
+        [0.142 * s, -0.117, 0],
+        [0.104 * s, -0.143, 0],
+        [0, -0.143, 0],
+      ],
+      0.021,
+      rubber,
+      0,
+      12,
+    );
+    pad(b, 0.116 * s, -0.008, 0, 0.103, 0.073, 0.039, black, 0, -s * 0.163);
+    pad(b, 0.127 * s, 0.028, -0.049, 0.036, 0.166, 0.012, steel, metal, -s * 0.125);
+    b.bar([s * 0.073, -0.014, 0.008], [s * 0.04, -0.127, 0.008], 0.013, charcoal);
+    b.bar([s * 0.068, -0.019, 0.018], [s * 0.037, -0.128, 0.018], 0.004, steel, metal);
+    for (let j = 0; j < 3; j++)
+      disc(b, (0.082 + j * 0.028) * s, 0.002, 0.024, 0.01, 0.009, [0x1582ea, 0xff5136, steel][j]);
+    disc(b, 0.106 * s, -0.031, 0.023, 0.017, 0.015, steel, metal);
+    disc(b, 0.106 * s, -0.031, 0.031, 0.013, 0.006, black);
+  }
+  pad(b, 0, -0.008, 0.004, 0.154, 0.124, 0.063, charcoal);
+  b.face(0, 0, 0.037, 0.074, 0.031, 'unit-road-oval');
+  b.box(0, 0.146, 0, 0.018, 0.043, 0.043, 0x429aff);
+  b.build(wheel);
+  let time = 0;
+  return {
+    update(car, dt) {
+      wheel.rotation.z = -(car.steer || 0) * 2.35;
+      time += dt;
+      lcd.update(instruments(car), time * 60);
+    },
+    dispose: lcd.dispose,
+  };
+}
+
+// Centre tachometer with a separate speedometer and gear display.
+// Both needles use the same drivetrain readings as the HUD.
+function sportDials(cluster, cabin) {
+  const style = cabin.gaugeStyle;
+  const side = style === 'rx7' || style === 'gtr' ? -1 : 1;
+  const b = new Batch();
+  disc(b, -side * 0.166, 0, 0, 0.072, 0.015, black);
+  ring(b, -side * 0.166, 0, 0.01, 0.071, 0.004, steel, metal);
+  b.build(cluster);
+  function gauge(x, scale, tach) {
+    const group = new T.Group();
+    group.position.x = x;
+    group.scale.setScalar(scale);
+    cluster.add(group);
+    return dial(group, 0, tach, true, cabin.coupe, false, style);
+  }
+  return {
+    speed: gauge(side * 0.166, 0.856, false),
+    revs: gauge(0, style === 'lancer' ? 1 : 1.102, true),
+    displayX: -side * 0.166,
+  };
+}
+
+function performanceMonitor(parent) {
+  return display(parent, 0.427, -0.045, 0, 0.314, 0.16, 640, 320, (ctx, reading) => {
+    ctx.fillStyle = '#171820';
+    ctx.fillRect(0, 0, 640, 320);
+    for (const [x, label, value, limit] of [
+      [164, 'RPM', Math.round(reading.rpm), 9000],
+      [476, 'km/h', Math.round(reading.speed), 360],
+    ]) {
+      for (let i = 0; i < 40; i++) {
+        const angle = pi * (0.75 + 1.5 * i / 40);
+        ctx.beginPath();
+        ctx.arc(x, 155, 114, angle, angle + 0.09);
+        ctx.lineWidth = 19;
+        ctx.strokeStyle = i / 40 < value / limit ? (i > 31 ? '#fa4425' : '#ecf6ff') : '#454952';
+        ctx.stroke();
+      }
+      readout(ctx, value, x, 154, 64);
+      readout(ctx, label, x, 240, 32, '#ffa448');
+    }
+  });
+}
+
 function panel(parent, cabin, station) {
+  if (cabin.fordGT) return fordPanel(parent, cabin, station);
   if (cabin.vezel) return vezelPanel(parent, cabin, station, mount);
   if (cabin.evo) return evoDashboard(parent, cabin, station);
   if (cabin.mustang) return mustangPanel(parent, cabin, station);
@@ -813,8 +1013,9 @@ function panel(parent, cabin, station) {
   if (cabin.electric) return electricPanel(parent, cabin);
   const { sport, driverSide, suv, f40 } = cabin;
   const shift = f40 && classicInterior(parent, cabin, station);
-  const accent = sport ? 0xd23726 : suv ? 0x9e6544 : 0x5c849a;
-  if (!f40) standardDashboard(parent, driverSide, accent, station);
+  const accent = cabin.accent ?? (sport ? 0xd23726 : suv ? 0x9e6544 : 0x5c849a);
+  if (!f40) standardDashboard(parent, driverSide, accent, station, cabin.gaugeStyle);
+  const monitor = cabin.gaugeStyle === 'gtr' ? performanceMonitor(parent) : null;
   // Wrap the instrument binnacle around the two dials.
   const cluster = mount(parent, f40 ? 0.559 : 0.586, -0.08, driverSide, 0.32);
   const hood = new Batch();
@@ -826,9 +1027,14 @@ function panel(parent, cabin, station) {
   if (f40) hood.box(0, -0.116, -0.017, 0.493, 0.044, 0.09, black);
   hood.build(cluster);
   const spacing = f40 ? 0.116 : 0.121;
-  const speed = dial(cluster, spacing, false, sport, cabin.coupe, f40),
-    revs = dial(cluster, -spacing, true, sport, cabin.coupe, f40);
-  // The digital inset is mounted between the mechanical instruments.
+  const { speed, revs, displayX } = cabin.gaugeStyle
+    ? sportDials(cluster, cabin)
+    : {
+        speed: dial(cluster, spacing, false, sport, cabin.coupe, f40),
+        revs: dial(cluster, -spacing, true, sport, cabin.coupe, f40),
+        displayX: 0,
+      };
+  // Digital speed and gear.
   const screen = document.createElement('canvas');
   screen.width = 144;
   screen.height = 256;
@@ -836,7 +1042,8 @@ function panel(parent, cabin, station) {
   const map = new T.CanvasTexture(screen);
   map.colorSpace = T.SRGBColorSpace;
   const readout = new T.Mesh(new T.PlaneGeometry(0.071, 0.126), new T.MeshBasicMaterial({ map }));
-  readout.position.z = 0.005;
+  readout.position.set(displayX, 0, displayX ? 0.012 : 0.005);
+  if (displayX) readout.scale.setScalar(0.87);
   cluster.add(readout);
   let last;
   function digital(speed, gear) {
@@ -861,11 +1068,14 @@ function panel(parent, cabin, station) {
   const column = new T.Group();
   column.position.z = driverSide;
   parent.add(column);
-  const wheel = f40 ? classicSteering(column) : steering(column, accent, sport);
-  let rpm;
+  const badge = cabin.badge ?? (cabin.profile && !cabin.taxi ? (sport ? 'unit-road-gt' : 'unit-road-tri') : null);
+  const wheel = f40 ? classicSteering(column) : steering(column, accent, sport, badge);
+  let rpm, time = 0;
   return {
     update(car, dt) {
       const reading = instruments(car);
+      time += dt;
+      monitor?.update(reading, time * 60);
       wheel.rotation.z = -(car.steer || 0) * 2.35;
       rpm = T.MathUtils.damp(rpm ?? reading.rpm, reading.rpm, 16, dt);
       speed(reading.speed);
@@ -874,6 +1084,7 @@ function panel(parent, cabin, station) {
       if (shift) shift(reading.gear);
     },
     dispose() {
+      monitor?.dispose();
       map.dispose();
       readout.material.dispose();
     },
@@ -886,12 +1097,16 @@ function interior(parent, cabin, side) {
   const lining = sport ? 0x252731 : 0x706d65;
   const top = roof - belt;
   const seat = sport ? 0x3e3238 : upholstery;
-  const piping = sport ? 0xad3026 : 0x9c8c7b;
-  const rear = suv ? -1.33 : -1.12;
+  const piping = cabin.accent ?? (sport ? 0xad3026 : 0x9c8c7b);
+  const rear = cabin.fordGT ? -0.772 : cabin.hilux ? -0.873 : suv ? -1.33 : -1.12;
   b.box(-0.28, -0.565, 0, 2.37, 0.061, 1.59, black);
-  b.box(rear - 0.24, 0, 0, 0.55, 0.051, 1.59, rubber);
-  b.box(-0.86, -0.324, 0, 0.49, 0.157, 1.48, seat);
-  b.box(rear, -0.145, 0, 0.13, 0.39, 1.5, seat, 0, '', null, 0, 0, 0.17);
+  if (cabin.hilux) {
+    // Bridge the wide cowl and stop the parcel shelf at the cab wall.
+    b.box(1.112, -0.033, 0, 0.375, 0.078, 1.704, charcoal);
+    b.box(-0.943, 0.013, 0, 0.192, 0.084, 1.625, rubber);
+  } else b.box(rear - 0.24, 0, 0, 0.55, 0.051, 1.59, rubber);
+  if (!cabin.fordGT) b.box(-0.86, -0.324, 0, 0.49, 0.157, 1.48, seat);
+  b.box(rear, -0.145, 0, 0.13, 0.39, cabin.fordGT ? 1.109 : 1.5, seat, 0, '', null, 0, 0, 0.17);
   b.box(0.01, -0.418, 0, 0.82, 0.19, 0.307, rubber);
   b.box(-0.19, -0.302, 0, 0.432, 0.11, 0.288, seat);
   b.box(0.206, -0.311, 0, 0.291, 0.025, 0.201, steel, metal);
@@ -899,7 +1114,12 @@ function interior(parent, cabin, side) {
   b.bar([0.213, -0.29, 0], [0.194, -0.165, 0], 0.022, steel, metal);
   b.ball(0.194, -0.162, 0, 0.06, 0.038, 0.044, rubber);
   const edge = profile.slice(2, cabin.taxi ? 10 : 7).map(([x, y, w]) => [x, y - belt - 0.025, w]);
-  b.surface(1, edge.length - 1, (u, v, i, j) => [edge[j][0], edge[j][1], (1 - 2 * u) * edge[j][2]], lining);
+  // Follow the curved roof above the low seats so the headliner stays clear of the windscreen.
+  const crown = cabin.gaugeStyle ? roof - profile[4][1] : 0;
+  b.surface(crown ? 10 : 1, edge.length - 1, (u, v, i, j) => {
+    const q = 1 - 2 * u;
+    return [edge[j][0], edge[j][1] + crown * (1 - q * q), q * edge[j][2]];
+  }, lining);
   for (const s of [-1, 1]) {
     const frame = profile.map(([x, y, w]) => [x, y - belt - 0.022, s * (w - 0.017)]);
     b.tube(frame, 0.027, lining, 0, 12);
@@ -924,9 +1144,11 @@ function interior(parent, cabin, side) {
       b.ball(-0.194, -0.126, z + 0.19 * side, 0.089, 0.29, 0.061, seat, 0, 0.18);
       b.bar([-0.135, -0.29, z + 0.151 * side], [-0.215, 0.107, z + 0.151 * side], 0.004, piping);
     }
-    for (const x of s !== side ? [-0.33, rear - 0.054] : [rear - 0.054]) {
+    const headrests = cabin.fordGT ? [] : [rear - 0.054];
+    if (s !== side) headrests.push(-0.33);
+    for (const x of headrests) {
       const front = x > -0.5;
-      const y = front ? 0.272 : 0.153;
+      const y = front ? (cabin.fordGT ? 0.154 : 0.272) : 0.153;
       const mid = front ? z : 0.471 * s;
       for (const k of [-1, 1])
         b.bar([x + 0.021, y - 0.173, mid + 0.06 * k], [x, y, mid + 0.06 * k], 0.009, steel, metal);
@@ -1007,9 +1229,9 @@ function mirrors(root, cabin) {
   for (const s of [-1, 1])
     mirror(
       s,
-      cabin.taxi ? 1.533 : cabin.f40 ? 0.611 : 0.537,
-      cabin.taxi ? 0.15 : cabin.f40 ? 0.084 : 0.13,
-      (cabin.taxi ? 0.87 : 0.971) * s,
+      cabin.mirrorX ? cabin.mirrorX - 0.075 : cabin.taxi ? 1.533 : cabin.hilux ? 0.693 : cabin.f40 ? 0.611 : 0.537,
+      cabin.mirrorX ? 0.099 : cabin.taxi ? 0.15 : cabin.f40 ? 0.084 : 0.13,
+      (cabin.taxi ? 0.87 : cabin.hilux ? 1.021 : 0.971) * s,
       0.212,
       0.107,
       -pi / 2 - s * 0.42,
@@ -1028,7 +1250,12 @@ export function cockpit(vehicle, passenger = false, station = 0) {
   const rearView = mirrors(root, cabin);
   const eye = new T.Vector3();
   const head = new T.Euler();
-  const eyeHeight = cabin.suv ? 0.35 : cabin.modelY ? 0.306 : cabin.vezel ? 0.272 : cabin.sport ? 0.254 : 0.29;
+  const eyeHeight = cabin.fordGT ? 0.189
+    : cabin.gaugeStyle && cabin.coupe ? 0.237
+    : cabin.suv ? 0.35
+    : cabin.modelY ? 0.306
+    : cabin.vezel ? 0.272
+    : cabin.sport ? 0.254 : 0.29;
   return {
     dispose() {
       cluster.dispose();

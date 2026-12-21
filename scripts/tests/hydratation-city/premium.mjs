@@ -12,13 +12,50 @@ import {
 } from '../../../page/game/hydratation-city/core.js';
 import { districtAt, roadWidth } from '../../../page/game/hydratation-city/districts.js';
 import { buildings } from '../../../page/game/hydratation-city/world.js';
-import { instruments } from '../../../page/game/hydratation-city/drivetrain.js';
+import { hiluxColors, instruments } from '../../../page/game/hydratation-city/drivetrain.js';
+import { tuning } from '../../../page/game/hydratation-city/speedway.js';
 import { blockedGround, roadsideHits, vehiclesTouch } from '../../../page/game/hydratation-city/contacts.js';
 
 const speeds = { lamborghini: 355, ferrari: 340, hilux: 220, fordGT: 347, mustang: 320 };
 const resale = { lamborghini: 35000, ferrari: 32000, hilux: 12000, fordGT: 30000, mustang: 18000 };
 const w = world();
 const fleet = w.cars.filter((c) => Object.hasOwn(speeds, c.type));
+const pickups = fleet.filter((c) => c.type === 'hilux');
+assert.deepEqual(new Set(pickups.map((c) => c.paint)), new Set(Object.keys(hiluxColors)));
+assert.equal(new Set(Object.values(hiluxColors)).size, 9);
+{
+  const game = world();
+  const owner = join(game, 'local', 'Aki');
+  const cars = game.cars.filter((c) => c.type === 'hilux');
+  for (const c of cars) delete c.paint;
+  const car = cars[1];
+  car.owner = owner.id;
+  cars[2].bodyColor = 0x667788;
+  restoreCrowd(game);
+  assert.equal(car.paint, 'graphite');
+  assert.equal(cars[2].bodyColor, 0x667788);
+  assert.equal(cars[3].paint, pickups[3].paint);
+  car.driver = owner.id;
+  assert.equal(command(game, owner, 'fit-paint-blue'), 'busy');
+  Object.assign(car, pose(tuning.x, tuning.z), { mods: { wing: true } });
+  Object.assign(owner, pose(tuning.x, tuning.z));
+  assert.equal(command(game, owner, 'fit-paint-unknown'), 'busy');
+  assert.equal(car.paint, 'graphite');
+  for (const color of Object.keys(hiluxColors)) {
+    const key = 'fit-paint-' + color;
+    assert(key.length <= 18);
+    assert.equal(command(game, owner, key), 'repainted');
+    assert.equal(car.paint, color);
+  }
+  const saved = structuredClone(game);
+  restoreCrowd(saved);
+  const restored = saved.cars.find((c) => c.id === car.id);
+  assert.equal(restored.paint, 'orange');
+  assert.equal(restored.owner, owner.id);
+  assert.deepEqual(restored.mods, { wing: true });
+  assert.equal(owner.cash, 0);
+  console.log('PASS Hilux street colours, legacy saves, workshop and repaint persistence');
+}
 const p = join(w, 'local', 'Sol');
 for (const name of ['Central', 'Sora', 'Laguna']) {
   const local = fleet.filter((c) => districtAt(c.x, c.z)?.name === name);

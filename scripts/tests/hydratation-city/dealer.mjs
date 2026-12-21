@@ -13,7 +13,8 @@ import {
   availableSeat,
 } from '../../../page/game/hydratation-city/core.js';
 import { dealer, showroom, PI } from '../../../page/game/hydratation-city/world.js';
-import { modelYColors, vezelColors } from '../../../page/game/hydratation-city/drivetrain.js';
+import { tuning } from '../../../page/game/hydratation-city/speedway.js';
+import { modelYColors, vezelColors, sportsPaints } from '../../../page/game/hydratation-city/drivetrain.js';
 import { responseTicks } from '../../../page/game/hydratation-city/police.js';
 const exhibits = (w) => w.cars.filter((c) => c.exhibit);
 const w = world(),
@@ -112,7 +113,31 @@ eight.cars = eight.cars.filter((c) => c.id !== 'vezel-black');
 restoreCrowd(eight);
 assert.deepEqual(parked(eight).map((c) => c.paint), ['red']);
 
-for (const [type, paints] of [['modely', modelYColors], ['vezel', vezelColors]]) {
+// Migrate a nine-stand save once, preserving an empty spot overnight.
+const nine = world();
+nine.dealerStock = 9;
+delete nine.sportsParking;
+nine.cars = nine.cars.filter(c => !sportsPaints[c.type] && !(c.exhibit && c.type === 'taxi'));
+const former = ['car', 'taxi', 'suv', 'vezel', 'sport', 'tesla', 'model3', 'modely', 'cybertruck'];
+for (const c of exhibits(nine)) c.x = dealer.x + 6.8 * (former.indexOf(c.type) - 4);
+restoreCrowd(nine);
+restoreCrowd(nine);
+assert.equal(exhibits(nine).length, showroom.length - 1);
+for (const slot of showroom) {
+  const demo = exhibits(nine).find(c => c.type === slot.type);
+  if (slot.type === 'taxi') assert(!demo);
+  else assert.equal(demo.x, slot.x);
+}
+for (const type of Object.keys(sportsPaints)) {
+  const parked = nine.cars.filter(c => !c.exhibit && c.type === type);
+  assert.equal(parked.length, 1);
+  assert.equal(parked[0].id, 'street-' + type);
+  nine.cars.splice(nine.cars.indexOf(parked[0]), 1);
+}
+restoreCrowd(nine);
+assert(!nine.cars.some(c => !c.exhibit && sportsPaints[c.type]));
+
+for (const [type, paints] of Object.entries({ modely: modelYColors, vezel: vezelColors, ...sportsPaints })) {
   for (const paint of Object.keys(paints)) {
     const w = world(),
       p = join(w, 'local', 'Sol');
@@ -124,7 +149,9 @@ for (const [type, paints] of [['modely', modelYColors], ['vezel', vezelColors]])
       assert.equal(command(w, p, 'buy-' + bad), 'busy');
       assert.equal(p.cash, catalog[type]);
     }
-    assert.equal(command(w, p, 'buy-' + type + '-' + paint), 'purchased');
+    const buy = 'buy-' + type + '-' + paint;
+    assert(buy.length <= 18);
+    assert.equal(command(w, p, buy), 'purchased');
     assert.equal(p.cash, 0);
     const saved = structuredClone(w);
     restoreCrowd(saved);
@@ -132,9 +159,20 @@ for (const [type, paints] of [['modely', modelYColors], ['vezel', vezelColors]])
     assert.equal(car.type, type);
     assert.equal(car.paint, paint);
     assert.equal(car.owner, p.id);
+    if (sportsPaints[type]) {
+      const owner = saved.players.local;
+      Object.assign(car, pose(tuning.x, tuning.z), { driver: owner.id });
+      Object.assign(owner, pose(tuning.x, tuning.z));
+      const repaint = paint === 'black' ? 'white' : 'black';
+      assert.equal(command(saved, owner, 'fit-paint-unknown'), 'busy');
+      assert.equal(command(saved, owner, 'fit-paint-' + repaint), 'repainted');
+      restoreCrowd(saved);
+      assert.equal(saved.cars.find(c => c.id === car.id).paint, repaint);
+      assert.equal(owner.cash, 0);
+    }
   }
 }
-console.log('PASS Vezel and Model Y stand migration, paint selection, pricing and ownership after reload');
+console.log('PASS showroom migrations, street cars, purchases, workshop and ownership after reload');
 
 // Pull off each stand, turn into the aisle, then drive through the glass storefront's central opening.
 for (const slot of showroom) {

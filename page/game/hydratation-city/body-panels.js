@@ -44,7 +44,7 @@ export function bodyPanels({ stations, rails, wrap, axle, wheelRadius, arch, cro
     for (const a of [-axle, axle]) xs.push(...points(24, (t) => a - arch * cos(t * PI)));
     const rows = [];
     for (const x of [...new Set(xs)].sort((a, b) => a - b)) {
-      const dx = x - axle * Math.sign(x);
+      const dx = x - (x < 0 ? -axle : axle);
       const atEnd = abs(abs(dx) - arch) < 0.00001;
       const bottom = abs(dx) > arch + 0.000001 ? 0.178 : wheelRadius + sqrt(max(0, arch * arch - dx * dx));
       if (atEnd && dx < 0) rows.push([x, 0.178]);

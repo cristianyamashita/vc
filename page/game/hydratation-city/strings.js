@@ -59,7 +59,7 @@ trackRented|Rental ready · Return with F at the office|Carro alugado · Devolva
 lap|Lap|Volta|ラップ
 lastLap|Last|Última|前回
 bestLap|Best|Melhor|ベスト
-tuningHelp|Stop at Laguna Tuning and press F for permanent upgrades. Choose rental extras at the rental desk instead. Press H for nitro, then wait 15 s to recharge.|Pare em frente à Oficina Laguna e aperte F para instalar peças permanentes. Em carros alugados, escolha os extras no balcão antes de pagar. Use H para o nitro e aguarde 15 s para recarregar.|ラグーナ改造工房前に停車し、Fでパーツを装着します。レンタカーのオプションは貸出時に窓口で選びます。Hでニトロ発動、再充填は15秒です。
+tuningHelp|Stop at Laguna Tuning and press F for permanent upgrades or a free repaint on selected cars. Choose rental extras at the rental desk instead. Press H for nitro, then wait 15 s to recharge.|Pare em frente à Oficina Laguna e aperte F para instalar peças permanentes ou trocar a pintura de alguns modelos de graça. Em carros alugados, escolha os extras no balcão antes de pagar. Use H para o nitro e aguarde 15 s para recarregar.|ラグーナ改造工房前に停車してFを押すと、パーツを装着したり、一部の車種のボディカラーを無料で変更したりできます。レンタカーのオプションは貸出時に窓口で選びます。Hでニトロ発動、再充填は15秒です。
 installed|Installed|Instalado|装着済み
 turbo|Turbo|Turbo|ターボ
 turboEffect|+20% acceleration and top speed|+20% de aceleração e velocidade máxima|加速と最高速度 +20%
@@ -85,6 +85,11 @@ sedan|Sedan|Sedã|セダン
 suv|SUV|SUV|SUV
 vezel|Honda Vezel RS 2026|Honda Vezel RS 2026|ホンダ ヴェゼル RS 2026
 sport|Sports car|Esportivo|スポーツカー
+lancer|Mitsubishi Lancer Evo IX|Mitsubishi Lancer Evo IX|三菱 ランサーエボリューション IX
+supra|Toyota Supra Mk4|Toyota Supra Mk4|トヨタ スープラ A80
+gtr|Nissan GT-R R35|Nissan GT-R R35|日産 GT-R R35
+rx7|Mazda RX-7 FD|Mazda RX-7 FD|マツダ RX-7 FD
+yellow|Yellow|Amarelo|イエロー
 lamborghini|Lamborghini Huracán EVO|Lamborghini Huracán EVO|ランボルギーニ ウラカン EVO
 ferrari|Ferrari F40|Ferrari F40|フェラーリ F40
 hilux|Toyota Hilux|Toyota Hilux|トヨタ ハイラックス
@@ -132,6 +137,13 @@ modely|Tesla Model Y|Tesla Model Y|テスラ モデルY
 silver|Quicksilver|Prata|クイックシルバー
 blue|Deep Blue|Azul profundo|ディープブルー
 choosePaint|Choose a color|Escolha a cor|カラーを選択
+repaint|Change paint|Trocar pintura|ボディカラー変更
+repainted|Paint updated|Pintura alterada|ボディカラーを変更しました
+noCharge|Free|Grátis|無料
+graphite|Graphite|Grafite|グラファイト
+green|Forest green|Verde-floresta|フォレストグリーン
+sand|Sand|Areia|サンド
+orange|Orange|Laranja|オレンジ
 white|White|Branco|ホワイト
 red|Red|Vermelho|レッド
 black|Black|Preto|ブラック

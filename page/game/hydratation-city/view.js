@@ -7,6 +7,8 @@ import { ambulance, serviceName } from './emergency.js';
 import { watercraft, updateCraft } from './watercraft.js';
 import { visitView } from './visit-view.js';
 import { trackRoll, trackOffset, onOvalGround, displayCars, grandstand, shops } from './speedway.js';
+import { distantRoadCar } from './road-cars.js';
+import { distantMotorcycle, riderPanel } from './motorcycle.js';
 import { distantVezel } from './vezel.js';
 import { distantModelY } from './model-y.js';
 import { distantModel3 } from './tesla.js';
@@ -29,9 +31,9 @@ import { strings } from './strings.js';
 import { pavement as onPavement, wheelHeights } from './handling.js';
 import {
   paintOptions,
+  sportsPaints,
   premiumModels,
   isModel3,
-  isCoupe,
   bodyType,
   vehicleHash,
   isTruck,
@@ -131,9 +133,8 @@ const group = (g, x = 0, y = 0, z = 0) => {
   g.add(o);
   return o;
 };
-const parts = {};
-for (let [name, data] of Object.entries(kit)) {
-  let buf = Uint8Array.from(atob(data), (c) => c.charCodeAt(0)).buffer;
+const stool = (() => {
+  let buf = Uint8Array.from(atob(kit.stool), (c) => c.charCodeAt(0)).buffer;
   let n = new DataView(buf).getUint16(0, true),
     g = new T.BufferGeometry();
   g.setAttribute(
@@ -144,10 +145,9 @@ for (let [name, data] of Object.entries(kit)) {
     ),
   );
   g.setIndex(new T.BufferAttribute(new Uint16Array(buf, 2 + 2 * n), 1));
-  if (name !== 'stool') g.rotateX(PI / 2);
   g.computeVertexNormals();
-  parts[name] = g;
-}
+  return g;
+})();
 function canvas(w, h, paint) {
   let c = document.createElement('canvas');
   c.width = w;
@@ -211,7 +211,7 @@ function settleWheels(g, car, dt) {
   const wheels = g.userData.wheels;
   const base = wheels[1].position.x - wheels[0].position.x;
   const track = wheels[2].position.z - wheels[0].position.z;
-  const h = wheelHeights(car);
+  const h = wheelHeights(car, { wheelbase: base, track });
   const lift = (h[0] + h[1] + h[2] + h[3]) * 0.25 + (car.heave || 0);
   const pitch = (h[1] + h[3] - h[0] - h[2]) / (2 * base);
   const roll = (h[0] + h[1] - h[2] - h[3]) / (2 * track);
@@ -292,7 +292,7 @@ function skidMarks(scene) {
     previous = pair;
   };
 }
-function model(scene, c, distant, seated, badge, passenger, nickname) {
+function model(scene, c, distant, seated, badge, passenger, nickname, shirt) {
   if (c.service === 0) return ambulance(scene, c, seated, passenger);
   if (c.service === 2) c = { ...c, police: true };
   if (c.type === 'bus') return cityBus(scene, c, distant, seated, passenger);
@@ -302,21 +302,22 @@ function model(scene, c, distant, seated, badge, passenger, nickname) {
   if (!two) {
     const type = bodyType(c);
     const paints = paintOptions(type);
-    let color =
-      paints
-        ? (paints[c.paint] ?? paints[Object.keys(paints)[0]])
-        : c.type === 'tesla'
-          ? 0xf5f6f8
-          : c.type === 'cybertruck'
-            ? 0xb9bdc0
-            : c.police
-              ? 0xf0f2f6
-              : type === 'taxi'
-                ? 0x15232f
-                : c.loan
-                  ? 0x246895
-                  : [0x10404b, 0xb82118, 0xdedfd9, 0x284f80, 0x28323f, 0xdca137][hash % 6];
-    color = c.bodyColor ?? premiumModels[type]?.color ?? color;
+    const paint = paints && paints[Object.hasOwn(paints, c.paint) ? c.paint : Object.keys(paints)[0]];
+    const color =
+      c.bodyColor ??
+      paint ??
+      premiumModels[type]?.color ??
+      (c.type === 'tesla'
+        ? 0xf5f6f8
+        : c.type === 'cybertruck'
+          ? 0xb9bdc0
+          : c.police
+            ? 0xf0f2f6
+            : type === 'taxi'
+              ? 0x15232f
+              : c.loan
+                ? 0x246895
+                : [0x10404b, 0xb82118, 0xdedfd9, 0x284f80, 0x28323f, 0xdca137][hash % 6]);
     if (distant) {
       if (type === 'ferrari') return distantF40(scene, new Batch(), color);
       if (type === 'lamborghini') return distantEvo(scene, new Batch(), color, c.mods?.wing);
@@ -324,19 +325,7 @@ function model(scene, c, distant, seated, badge, passenger, nickname) {
       if (type === 'modely') return distantModelY(scene, new Batch(), color, c.mods?.wing);
       if (isModel3(type)) return distantModel3(scene, new Batch(), color, type === 'tesla', c.mods?.wing);
       if (type === 'mustang') return distantMustang(scene, new Batch(), color, c.mods?.wing);
-      const g = group(scene);
-      mesh(g, parts.hull, color, 0, 0, 0);
-      mesh(g, parts.glass, 0x32414b, 0, 0, 0);
-      for (let side of [-1, 1]) {
-        for (let axle of [-1, 1]) mesh(g, parts.wheel, 0x151923, axle * 1.36, 0.34, side * 0.845);
-        box(g, white, 2.06, 0.69, 0.63 * side, 0.11, 0.13, 0.4);
-        box(g, 0xb71d19, -2.02, 0.69, 0.63 * side, 0.13, 0.14, 0.42);
-      }
-      if (isCoupe(type)) g.scale.y = 0.88;
-      if (type === 'hilux') {
-        g.scale.set(1.23, 1.24, 1.09);
-        box(g, color, -1.41, 0.88, 0, 1.33, 0.12, 1.72);
-      }
+      const g = distantRoadCar(scene, new Batch(), type, color);
       if (c.police) patrolKit(g, true, badge);
       return g;
     }
@@ -348,7 +337,9 @@ function model(scene, c, distant, seated, badge, passenger, nickname) {
     if (seated) body.userData.cockpit = cockpit(body, passenger, c.fm);
     return body;
   }
-  return twoWheeler(scene, c.type === 'moto', [0x9f312d, 0xcb8516, 0x195c60, 0x224a6b][hash % 4], c.courier);
+  const color = [0x9f312d, 0xcb8516, 0x195c60, 0x224a6b][hash % 4];
+  if (distant && c.type === 'moto') return distantMotorcycle(scene, new Batch(), color, c.courier, shirt);
+  return twoWheeler(scene, c.type === 'moto', color, c.courier);
 }
 // Build a strip with a continuous edge on each sampled cross section.
 function strip(g, pts, left, right, lift, color, thickness = 0) {
@@ -814,7 +805,7 @@ export function createView(canvasEl, settings) {
       for (let z of [-22, -30]) {
         box(scene, 0xc59260, x, 0.83, z, 1.7, 0.13, 1.6);
         box(scene, 0x403730, x, 0.41, z, 0.21, 0.82, 0.23);
-        mesh(scene, parts.stool, 0xcd613f, x + s * 1.26, 0, z);
+        mesh(scene, stool, 0xcd613f, x + s * 1.26, 0, z);
       }
   }
   for (let x = -136; x <= -120; x += 2) {
@@ -1283,7 +1274,9 @@ export function createView(canvasEl, settings) {
     for (let car of w.cars) {
       let two = ['bike', 'moto'].includes(car.type);
       const seated = car === c && !car.sinking && !car.wreck && !car.ramp && cam.first && !two && !p.drone;
-      const distant = !two && !car.wreck && car !== c && dist(car, q) > (ultra ? 156 : 104) * res;
+      // Eight additional display and street cars share the same city block.
+      const detailRange = sportsPaints[car.type] ? (ultra ? 84 : 62) : (ultra ? 156 : 104);
+      const distant = car.type !== 'bike' && !car.wreck && car !== c && dist(car, q) > detailRange * res;
       const badge = car.service != null ? serviceName(car.service) : car.police ? serviceName(2) : '';
       const nickname = cam.motion && !distant && !two && car.driver ? w.players[car.driver]?.name : '';
       const shirt =
@@ -1304,6 +1297,7 @@ export function createView(canvasEl, settings) {
           ':' +
           car.type +
           (isHeavy(car) && !car.driver && !car.ai ? '-empty' : '') +
+          (car.courier ? '-courier' : '') +
           (car.mods?.wing ? '-wing' : '') +
           (car.mods?.neon ? '-neon' : '') +
           (car.service === 0 && car.driver ? 'staffed' : '') +
@@ -1318,12 +1312,12 @@ export function createView(canvasEl, settings) {
           ':' +
           (nickname || ''),
         () => {
-          const body = model(scene, car, distant, seated, badge, passengerView, nickname);
+          const body = model(scene, car, distant, seated, badge, passengerView, nickname, shirt);
           if (car.mods && !distant) addTuning(body, car, box, canvas);
           if (car.service !== 0 && !isHeavy(car) && (passengerShirt || driverShirt))
             frontOccupant(body, bodyType(car), passengerShirt || driverShirt, passengerView);
-          if (shirt) {
-            const rider = person(body.userData.frame, 2, shirt);
+          if (shirt && !distant) {
+            const rider = person(body.userData.frame, 2, shirt, null, false, false, car.type === 'moto' ? 'helmet' : '');
             rider.userData.pose(0, 0, true);
             body.userData.rider = rider;
           }
@@ -1347,7 +1341,13 @@ export function createView(canvasEl, settings) {
       if (car === c && !two && !p.drone) driven = g;
       if (seated) seat = g?.userData.cockpit;
       if (g?.userData.rider) g.userData.rider.visible = car !== c || !cam.first;
-      if (car === c && car.type === 'moto' && !p.drone) motorcycle = g?.userData.frame;
+      if (car === c && car.type === 'moto' && !p.drone && g) {
+        motorcycle = g.userData.frame;
+        if (cam.first) {
+          g.userData.cockpit ??= riderPanel(motorcycle, car.courier);
+          g.userData.cockpit.update(car, w.tick);
+        }
+      }
       if (g && (car.carrier || car.cargo)) transports.set(car.id, { car, g });
     }
     for (const { car, g } of transports.values()) {
@@ -1679,7 +1679,8 @@ export function createView(canvasEl, settings) {
         vessel.rider.localToWorld(camera.position.set(vessel.jet ? 0.149 : 0.006, 0.695, 0));
       }
       if (first && motorcycle) {
-        motorcycle.localToWorld(camera.position.set(0.11, 1.64, 0));
+        motorcycle.localToWorld(camera.position.set(-0.041, 1.59, 0));
+        pitch -= 0.291;
         pitch += ((q.pitch || 0) + (q.wheelLift || 0) * 0.32) * cos(cam.yaw);
       }
       camera.lookAt(

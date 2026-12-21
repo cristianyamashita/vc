@@ -20,6 +20,10 @@ export const specs = {
   car: { corner: 12.6, pull: 10.4, wheelbase: 2.83, track: 1.676 },
   taxi: { corner: 11.8, pull: 9.8, wheelbase: 2.7, track: 1.526 },
   suv: { corner: 10.9, pull: 9.2, wheelbase: 2.83, track: 1.676 },
+  lancer: { corner: 14.8, pull: 12.6, brake: 16.8, wheelbase: 2.625, track: 1.515 },
+  supra: { corner: 13.7, pull: 13.5, brake: 17, wheelbase: 2.55, track: 1.53 },
+  gtr: { corner: 15.5, pull: 15.6, brake: 19, wheelbase: 2.78, track: 1.6 },
+  rx7: { corner: 15, pull: 12.9, brake: 17.4, wheelbase: 2.425, track: 1.46 },
   sport: { corner: 14.2, pull: 12.2, wheelbase: 2.83, track: 1.676 },
   lamborghini: { corner: 15.6, pull: 15.2, brake: 21, wheelbase: 2.83, track: 1.676 },
   ferrari: { corner: 15.9, pull: 14.7, brake: 21, wheelbase: 2.83, track: 1.676 },
@@ -46,8 +50,8 @@ export function pavement(x, z) {
 }
 
 // Wheel order matches the models, rear then front on each side.
-export function wheelHeights(c) {
-  const { wheelbase, track } = specs[bodyType(c)] ?? {
+export function wheelHeights(c, dimensions = specs[bodyType(c)]) {
+  const { wheelbase, track } = dimensions ?? {
     wheelbase: c.type === 'moto' ? 1.42 : 1.194,
     track: 0,
   };

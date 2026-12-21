@@ -11,17 +11,38 @@ export function truckWheel(Batch) {
   const disc = (r, z, width, color, n = 32) => wheel.cylinder(0, 0, z, r, width, color, 0, 1, n, PI / 2);
   disc(0.412, 0, 0.272, 0x18191c);
   disc(0.339, 0.127, 0.03, black);
-  disc(0.279, 0.143, 0.023, 0x393e42, 14);
+  disc(0.302, 0.143, 0.023, 0x282c32, 14);
   disc(0.245, 0.151, 0.02, black, 14);
   for (let i = 0; i < 42; i++) {
     const a = (i * PI) / 21;
     const block = (r, z, w, h, d, color) =>
       wheel.box(r * Math.cos(a), r * Math.sin(a), z, w, h, d, color, 0, '', null, 0, 0, a);
     block(0.411, 0, 0.042, 0.051, 0.265, 0x222428);
-    if (i % 6 === 0) block(0.178, 0.164, 0.28, 0.094, 0.025, 0x30353b);
+    if (i % 6 !== 0) continue;
+    // Folded seven-point wheel cover, with two planes on each blade.
+    for (const s of [-1, 1]) {
+      wheel.surface(
+        1,
+        3,
+        (u, v, _, j) => {
+          const r = [0.067, 0.227, 0.311, 0.366][j];
+          const t = a + u * s * [0.438, 0.263, 0.172, 0.092][j];
+          return [r * Math.cos(t), r * Math.sin(t), 0.19 - 0.027 * u - 0.009 * v];
+        },
+        s > 0 ? 0x42474c : 0x22262d,
+        paint,
+        '',
+        s > 0,
+      );
+    }
+    block(0.286, 0.187, 0.061, 0.016, 0.008, 0x11141a);
   }
   disc(0.105, 0.173, 0.022, trim, 7);
-  disc(0.065, 0.185, 0.009, black, 7);
+  disc(0.066, 0.192, 0.013, black, 7);
+  for (let i = 0; i < 6; i++) {
+    const a = (i * PI) / 3;
+    wheel.cylinder(0.046 * Math.cos(a), 0.046 * Math.sin(a), 0.201, 0.008, 0.011, 0x9198a3, chrome, 1, 6, PI / 2);
+  }
   return wheel.build(new T.Group());
 }
 function fenders(b, side, edge, s, nose, axle, color) {
@@ -61,7 +82,7 @@ function pickupDriver(driver) {
 }
 
 export function pickup(b, driver, brake, plate, interior) {
-  const steel = 0xb9bdc0;
+  const steel = 0xa8aeb4;
   const led = 0xe4faff;
   const nose = 2.76,
     axle = 1.72;
@@ -89,7 +110,9 @@ export function pickup(b, driver, brake, plate, interior) {
   b.box(1.29, 1.166, 0, 0.82, 0.12, 1.81, black);
   b.box(1.789, 1.103, 0, 0.081, 0.417, 1.827, trim);
   b.bar([1.826, 1.325, -0.914], [1.826, 1.325, 0.914], 0.022, black);
-  b.bar([1.8, 1.341, -0.784], [1.74, 1.357, 0.825], 0.014, trim);
+  // Single long blade along the right edge of the windscreen.
+  b.bar([1.811, 1.346, 0.855], [0.307, 1.797, 0.724], 0.019, black);
+  b.bar([1.791, 1.334, 0.817], [1.083, 1.564, 0.765], 0.018, trim);
   b.box(-1.18, 1.35, 0, 0.09, 0.4, 1.73, black);
   for (const s of [-1, 1]) {
     const edge = (x) => [x, belt(x), s * 0.99];
@@ -108,6 +131,31 @@ export function pickup(b, driver, brake, plate, interior) {
     b.bar(edge(-0.212), [-0.212, 1.772, s * 0.784], 0.051, black);
     b.bar(rear, edge(-1.22), 0.051, black);
     b.bar(front, edge(1.83), 0.024, black);
+    b.bar([0.114, 1.844, s * 0.763], [1.825, 1.319, s * 0.925], 0.018, black);
+    b.bar([-1.217, 1.543, 0.878 * s], [0.09, 1.826, 0.758 * s], 0.024, black);
+    b.bar([-2.747, 1.236, s * 0.998], [-1.226, 1.565, s * 0.878], 0.016, trim);
+    b.bar([-1.155, 0.448, 0.998 * s], [1.165, 0.448, 0.998 * s], 0.017, black);
+    // Side camera, sail applique and the marker lamps in the overfenders.
+    b.box(1.139, 1.014, s * 0.994, 0.16, 0.044, 0.029, trim);
+    b.ball(1.075, 1.011, s * 1.011, 0.013, 0.014, 0.011, 0x3c5875, chrome);
+    for (const k of [-1, 1]) {
+      const x = k * 2.183;
+      b.box(
+        x,
+        0.74,
+        s * 1.048,
+        0.104,
+        0.022,
+        0.022,
+        k > 0 ? 0xff8c22 : 0xd41823,
+        glow,
+        '',
+        null,
+        0,
+        0,
+        -k * 0.762,
+      );
+    }
     for (const x of [-1.17, -0.212, 1.18]) {
       const y = Math.abs(x) < 1 ? 0.43 : 0.825;
       b.bar([x, y, s * 0.989], edge(x), 0.009, trim);
@@ -125,13 +173,44 @@ export function pickup(b, driver, brake, plate, interior) {
     b.face(2.806 * s, 0.48, 0, 0.339, 0.157, plate, 0xffffff, glow, 0, (s * PI) / 2);
     b.box(2.768 * s, h - 0.065, 0, 0.028, 0.088, 1.973, black);
     b.box(2.786 * s, s > 0 ? 0.977 : 1.152, 0, 0.012, 0.037, 1.918, s > 0 ? led : 0xe21e18, glow);
-    b.box(2.792, 0.55, 0.756 * s, 0.014, 0.038, 0.244, led, glow);
+    // Marker bar sits above the separate recessed driving lamps.
+    b.box(2.785, 0.858, 0.889 * s, 0.017, 0.211, 0.033, 0xbfc4c8, chrome);
+    b.box(2.789, 0.563, 0.773 * s, 0.019, 0.097, 0.336, black);
+    for (let i = 0; i < 5; i++) b.box(2.803, 0.567, (0.649 + 0.058 * i) * s, 0.014, 0.035, 0.047, led, glow);
+    b.box(2.794, 0.513, 0.771 * s, 0.018, 0.008, 0.321, 0x656972, chrome);
+    b.box(2.773, 0.981, 0.974 * s, 0.042, 0.031, 0.021, led, glow);
+    b.box(2.683, 0.98, 0.991 * s, 0.177, 0.033, 0.01, led, glow);
+    b.box(-2.746, 1.19, 0.974 * s, 0.133, 0.016, 0.018, black);
+    b.box(-2.771, 0.977, 0.938 * s, 0.017, 0.106, 0.058, 0x941012, paint);
+    for (const k of [-1, 1]) {
+      const x = k * 2.799;
+      quad(
+        [x, 0.376, 0.603 * s],
+        [x, 0.463, 0.569 * s],
+        [x, 0.492, 0.975 * s],
+        [x, 0.414, 0.975 * s],
+        0x42474d,
+        paint,
+        '',
+        s === k,
+      );
+      b.box(x, 0.413, 0.805 * s, 0.014, 0.037, 0.197, black);
+      b.ball(2.767 * k, 0.784, 0.678 * s, 0.009, 0.016, 0.016, 0x727782, chrome);
+    }
     b.box(-2.793, 0.54, 0.747 * s, 0.012, 0.044, 0.225, 0x951b15);
     b.box(-2.77, 1.07, 0.924 * s, 0.024, 0.151, 0.04, 0xcd1814, glow);
     if (!interior) b.box(-0.294, 1.139, s * 0.41, 0.18, 0.55, 0.509, trim);
     if (!interior) b.box(-0.294, 1.462, s * 0.41, 0.176, 0.19, 0.278, black);
   }
 
+  b.box(2.783, 0.626, 0, 0.043, 0.047, 1.982, black);
+  b.box(2.787, 0.957, 0, 0.026, 0.012, 1.943, 0xbfcad1, chrome);
+  b.box(-2.771, 0.596, 0, 0.039, 0.025, 1.956, black);
+  for (const k of [-1, 1]) {
+    b.box(2.772 * k, 0.786, 0, 0.021, 0.056, 0.088, black);
+    b.ball(2.785 * k, 0.788, 0, 0.013, 0.015, 0.015, 0x405d72, chrome);
+    for (let i = 0; i < 5; i++) b.box(k * 2.798, 0.397 + i * 0.037, 0, 0.012, 0.008, 1.112, 0x30333b);
+  }
   pickupDriver(driver);
   brake.box(-2.797, 1.153, 0, 0.014, 0.067, 1.935, 0xff4334, glow);
   return [
@@ -141,84 +220,4 @@ export function pickup(b, driver, brake, plate, interior) {
     windshield,
     [nose, belt(nose), 0.99],
   ];
-}
-
-// Double cab, open load bed and a shorter wheelbase than the electric pickup.
-export function hilux(b, driver, brake, plate, interior, color) {
-  const nose = 2.61,
-    belt = 1.135,
-    silver = 0xb9c1c9;
-  const profile = [
-    [-1.2, belt, 0.928],
-    [-1.17, 1.62, 0.845],
-    [-1.095, 1.784, 0.804],
-    [-0.98, 1.84, 0.799],
-    [-0.32, 1.855, 0.794],
-    [0.282, 1.838, 0.796],
-    [0.41, 1.786, 0.81],
-    [1.075, belt, 0.928],
-  ];
-  const span = ([x, y, w], [X, Y, W], tint, mode, key) => {
-    b.surface(1, 1, (u, v) => (v ? [X, Y, (2 * u - 1) * W] : [x, y, (2 * u - 1) * w]), tint, mode, key);
-  };
-  const hood = [2.38, 1.109, 0.96];
-  span(profile.at(-1), hood, color, paint);
-  span(hood, [nose, 1.028, 0.962], color, paint);
-  for (let i = 1; i < profile.length; i++) {
-    const glass = i < 3 || i === profile.length - 1;
-    if (!glass || !interior) span(profile[i - 1], profile[i], color, paint, glass ? 'tint' : '');
-  }
-  b.box(0, 0.59, 0, 5.2, 0.49, 1.38, black);
-  b.box(1.82, 0.89, 0, 1.55, 0.31, 1.9, color, paint);
-  if (!interior) b.box(-0.06, 0.93, 0, 2.26, 0.44, 1.824, trim);
-  b.box(-1.915, 0.85, 0, 1.368, 0.061, 1.832, trim);
-  for (let i = -7; i <= 7; i++) b.box(-1.912, 0.887, i * 0.108, 1.32, 0.016, 0.04, black);
-  b.box(-1.214, 0.978, 0, 0.086, 0.328, 1.916, color, paint);
-  b.box(-2.55, 0.835, 0, 0.12, 0.601, 1.946, color, paint);
-  b.box(-2.618, 1.022, 0, 0.028, 0.069, 0.352, trim);
-  b.box(2.587, 0.765, 0, 0.054, 0.55, 1.946, color, paint);
-  b.box(2.623, 0.79, 0, 0.05, 0.468, 1.058, black);
-  for (let i = 0; i < 5; i++)
-    b.box(2.654, 0.611 + i * 0.088, 0, 0.02, 0.027, 0.773 + i * 0.058, silver, chrome);
-  b.ball(2.67, 0.82, 0, 0.021, 0.077, 0.119, trim);
-  for (const s of [-1, 1]) {
-    const side = (a, p, q, r, tint, mode, key) =>
-      b.surface(1, 1, (u, v) => (v ? (u ? q : r) : u ? p : a), tint, mode, key, s < 0);
-    const edge = (x) => [x, belt, s * 0.99];
-    fenders(b, side, edge, s, nose, 1.54, color);
-    const frame = profile.map(([x, y, w]) => [x, y, w * s]);
-    if (!interior) {
-      for (let j = 1; j < frame.length; j++)
-        side(edge(frame[j - 1][0]), edge(frame[j][0]), frame[j], frame[j - 1], black, 0, 'tint');
-      for (const x of [-0.34, -1.01]) {
-        b.box(x, 1.17, s * 0.396, 0.167, 0.55, 0.516, trim);
-        b.box(x, 1.5, s * 0.396, 0.172, 0.18, 0.267, black);
-      }
-    }
-    b.tube(frame, 0.048, color, paint);
-    b.bar(frame[0], frame[2], 0.076, color, paint);
-    b.bar(edge(-0.456), [-0.45, 1.838, 0.8 * s], 0.049, black);
-    b.bar(edge(-1.2), edge(1.075), 0.027, trim);
-    b.box(-1.923, 1.004, 0.935 * s, 1.36, 0.271, 0.103, color, paint);
-    b.box(-1.923, 1.142, 0.939 * s, 1.36, 0.026, 0.116, black);
-    b.box(1.82, 1.085, 0.94 * s, 1.54, 0.111, 0.097, color, paint);
-    b.box(0, 0.315, 1.014 * s, 1.869, 0.077, 0.17, trim);
-    for (const x of [-1.207, -0.456, 0.943])
-      b.bar(edge(x), [x, Math.abs(x) > 0.9 ? 0.81 : 0.43, 0.979 * s], 0.009, trim);
-    for (const x of [-1.001, -0.26]) b.box(x, 1.036, s * 0.995, 0.186, 0.039, 0.032, silver, chrome);
-    b.bar(edge(0.847), [0.73, 1.258, 1.073 * s], 0.031, black);
-    b.box(0.726, 1.274, 1.112 * s, 0.136, 0.128, 0.232, trim);
-    b.box(0.654, 1.274, 1.112 * s, 0.009, 0.106, 0.208, silver, chrome);
-    b.box(2.626, 0.922, 0.736 * s, 0.055, 0.169, 0.42, trim);
-    b.box(2.663, 0.949, 0.739 * s, 0.026, 0.034, 0.391, 0xe2f6ff, glow);
-    b.cylinder(2.657, 0.895, 0.705 * s, 0.058, 0.036, 0xf1faff, glow, 1, 20, 0, PI / 2);
-    b.box(-2.593, 0.872, s * 0.885, 0.098, 0.421, 0.19, 0x8e1720, paint);
-    b.box(-2.648, 0.873, s * 0.885, 0.017, 0.069, 0.173, 0xf6ece5, glow);
-    brake.box(-2.651, 0.998, s * 0.885, 0.016, 0.111, 0.174, 0xff4334, glow);
-    b.box(2.574 * s, 0.49, 0, 0.189, 0.218, 1.96, trim);
-    b.box(2.673 * s, 0.437, 0, 0.02, 0.068, 1.44, silver, chrome);
-    b.face(2.687 * s, 0.521, 0, 0.351, 0.155, plate, 0xffffff, glow, 0, (s * PI) / 2);
-  }
-  pickupDriver(driver);
-  return profile;
 }

@@ -61,7 +61,7 @@ import {
   rebound,
   suspension,
 } from './handling.js';
-import { hasPilot, gearLimits, isCar, isHeavy, isTruck, premiumModels, sedanColors, vezelColors, paintOptions } from './drivetrain.js';
+import { hasPilot, gearLimits, isCar, isHeavy, isTruck, premiumModels, sportsPaints, sedanColors, vezelColors, paintOptions } from './drivetrain.js';
 import {
   roadsideHits,
   dent,
@@ -154,6 +154,10 @@ export const catalog = {
   model3: 13500,
   modely: prices.modely,
   cybertruck: prices.cybertruck,
+  lancer: 17500,
+  supra: 24000,
+  gtr: 31500,
+  rx7: 21000,
 };
 const standardResale = 1850;
 const resaleValues = {
@@ -168,6 +172,10 @@ const resaleValues = {
   modely: 6320,
   vezel: 5120,
   sport: 4800,
+  lancer: 7000,
+  supra: 9600,
+  gtr: 12600,
+  rx7: 8400,
 };
 function salePrice(car) {
   return Math.round((resaleValues[car.type] ?? standardResale) * (1 - car.damage * 0.75));
@@ -349,6 +357,20 @@ function restock(w, only) {
 }
 // Keep the showroom entrance and customer collection spaces clear.
 function dealerParking(w) {
+  // A second set is accessible even while the showroom is closed. A taken
+  // or sold example stays gone on subsequent visits and on save migration.
+  const parked = w.sportsParking ??= {};
+  for (const [type, offset] of Object.entries({ lancer: -42, supra: -24, gtr: 27, rx7: 42 })) {
+    if (parked[type]) continue;
+    for (const shift of [0, -42, 48]) {
+      const x = dealer.x + offset + shift;
+      const c = vehicle('street-' + type, type, x, -8.4, 0);
+      if (!clearParking(w, c)) continue;
+      w.cars.push(c);
+      parked[type] = true;
+      break;
+    }
+  }
   // Preserve the individual colour flags in existing Model 3 saves.
   for (const [type, paints, placed, side] of [
     ['model3', sedanColors, w.sedanParking ??= {}, -1],
@@ -474,10 +496,23 @@ function neighborhoodTraffic(w) {
   add(vehicle('nova-rider', 'moto', 682, 793.6));
 }
 
+function premiumParking(w) {
+  if (!w.premiumParking) placePremiumCars(w);
+  // Assign a colour only once, including street vehicles from older saves.
+  // A Hilux already in use or in a garage keeps its original graphite finish.
+  const paints = Object.keys(paintOptions('hilux'));
+  let i = 0;
+  for (const c of w.cars) {
+    if (c.type !== 'hilux' || !c.id.startsWith('premium-')) continue;
+    const paint = paints[i++ % paints.length];
+    if (c.paint == null && c.bodyColor == null)
+      c.paint = c.owner || c.driver || c.stolen || c.stored ? 'graphite' : paint;
+  }
+}
+
 // One car per street segment in front of a villa, plus both banks downtown.
 // Run once per save so a stolen, stored or sold vehicle stays that way.
-function premiumParking(w) {
-  if (w.premiumParking) return;
+function placePremiumCars(w) {
   w.premiumParking = true;
   const people = walkers(w);
   const models = Object.keys(premiumModels);
@@ -806,14 +841,19 @@ export function restoreCrowd(w) {
   if (!w.dealerStock) restock(w);
   // The original seven stands used a boolean. Later saves record a count.
   // Realign only unclaimed exhibits and do not replace cars taken overnight.
-  else if (w.dealerStock === true || w.dealerStock === 8) {
-    for (const slot of showroom) {
+  else if (w.dealerStock === true || w.dealerStock < showroom.length) {
+    // Move outside cars first so the adjacent stand is already clear.
+    const outsideFirst = [...showroom].sort((a, b) => Math.abs(b.x - dealer.x) - Math.abs(a.x - dealer.x));
+    for (const slot of outsideFirst) {
       const demo = w.cars.find((c) => c.exhibit && c.type === slot.type);
       if (!demo || demo.x === slot.x) continue;
       if (!free(w, demo, slot.x, slot.z) || contact({ ...demo, x: slot.x, z: slot.z }, walkers(w))) continue;
       demo.x = slot.x;
     }
-    restock(w, w.dealerStock === true ? ['modely', 'vezel'] : ['vezel']);
+    const additions = Object.keys(sportsPaints);
+    if (w.dealerStock === true) additions.push('modely');
+    if (w.dealerStock === true || w.dealerStock === 8) additions.push('vezel');
+    restock(w, additions);
   }
   truckParking(w);
   premiumParking(w);
@@ -944,7 +984,8 @@ export function nearest(w, p) {
   return w.cars
     .filter(
       (c) =>
-        (!c.exhibit || (!dealerOpen(w.hour) && atDealer(p) && close(p, c, 4))) &&
+        // At night, limit access to the stand in front of the player.
+        (!c.exhibit || (!dealerOpen(w.hour) && atDealer(p) && Math.abs(p.x - c.x) < 2.3 && close(p, c, 4))) &&
         !c.sinking &&
         !c.breakdown &&
         !c.wreck &&
@@ -1858,6 +1899,13 @@ export function command(w, p, key) {
     if (key === 'tuning') return key;
     if (!c) return 'busy';
     const part = key.slice(4);
+    if (part.startsWith('paint-') && (c.type === 'hilux' || Object.hasOwn(sportsPaints, c.type))) {
+      const paint = part.slice(6);
+      if (!Object.hasOwn(paintOptions(c.type), paint)) return 'busy';
+      c.paint = paint;
+      delete c.bodyColor;
+      return 'repainted';
+    }
     if (!Object.hasOwn(services, part) || c.mods?.[part] || (part === 'autopilot' && hasPilot(c)))
       return 'busy';
     if (p.cash < services[part]) return 'poor';

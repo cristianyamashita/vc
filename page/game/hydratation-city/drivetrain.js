@@ -3,8 +3,26 @@
 export const sedanColors = { white: 0xf8f9fc, red: 0xc31121, black: 0x10131a };
 export const modelYColors = { silver: 0x939ba3, blue: 0x174379, ...sedanColors };
 export const vezelColors = { black: 0x12141b, red: 0xbc0923 };
-const dealerPaints = { model3: sedanColors, modely: modelYColors, vezel: vezelColors };
-export const paintOptions = (type) => (Object.hasOwn(dealerPaints, type) ? dealerPaints[type] : null);
+export const hiluxColors = {
+  graphite: 0x50545c,
+  white: 0xf1f2ef,
+  black: 0x101218,
+  red: 0xc91623,
+  blue: 0x13589e,
+  silver: 0xaeb6be,
+  green: 0x21564a,
+  sand: 0xc8ac80,
+  orange: 0xe55a0e,
+};
+// The first paint of each model is also its showroom finish.
+export const sportsPaints = {
+  lancer: { ...sedanColors, blue: 0x143c94, silver: 0xa6acb3, yellow: 0xf9c51a },
+  supra: { red: 0xe10e15, white: 0xf3f0e9, black: 0x12141c, silver: 0xa6abb2, orange: 0xff610c, blue: 0x084da2 },
+  gtr: { blue: 0x154cae, silver: 0xa8aeb7, ...sedanColors, graphite: 0x555664 },
+  rx7: { yellow: 0xffbf02, ...sedanColors, blue: 0x204597, silver: 0xa9abad },
+};
+const palettes = { model3: sedanColors, modely: modelYColors, vezel: vezelColors, hilux: hiluxColors, ...sportsPaints };
+export const paintOptions = (type) => (Object.hasOwn(palettes, type) ? palettes[type] : null);
 export const isModel3 = (type) => type === 'tesla' || type === 'model3';
 export const isTesla = (c) => isModel3(c?.type) || c?.type === 'modely' || c?.type === 'cybertruck';
 export const hasPilot = (c) => isTesla(c) || !!c?.mods?.autopilot;
@@ -14,12 +32,14 @@ export const isHeavy = (c) => c.type === 'bus' || isTruck(c);
 export const premiumModels = {
   lamborghini: { color: 0xff7900, fast: 355 },
   ferrari: { color: 0xe41722, fast: 340 },
-  hilux: { color: 0xf1f2ef, fast: 220 },
+  hilux: { color: hiluxColors.graphite, fast: 220 },
   fordGT: { color: 0x095cce, fast: 347 },
   mustang: { color: 0xe9541e, fast: 320 },
 };
-export const isCoupe = (type) => type !== 'hilux' && Object.hasOwn(premiumModels, type);
-export const isSport = (type) => type === 'sport' || type === 'tesla' || isCoupe(type);
+export const isCoupe = (type) =>
+  (type !== 'hilux' && Object.hasOwn(premiumModels, type)) ||
+  (type !== 'lancer' && Object.hasOwn(sportsPaints, type));
+export const isSport = (type) => type === 'sport' || type === 'tesla' || type === 'lancer' || isCoupe(type);
 const speeds = {
   boxTruck: { slow: 55, fast: 115 },
   flatbed: { slow: 55, fast: 110 },
@@ -34,6 +54,10 @@ const speeds = {
   taxi: { slow: 75, fast: 190 },
   car: { slow: 80, fast: 210 },
   sport: { slow: 80, fast: 250 },
+  lancer: { slow: 80, fast: 255 },
+  supra: { slow: 80, fast: 285 },
+  gtr: { slow: 80, fast: 315 },
+  rx7: { slow: 80, fast: 270 },
 };
 for (const [type, { fast }] of Object.entries(premiumModels)) speeds[type] = { slow: 80, fast };
 

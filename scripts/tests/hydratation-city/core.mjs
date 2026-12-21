@@ -158,6 +158,10 @@ for (const [id, model, slow, fast] of [
   ['vezel-red', 'vezel', 80, 180],
   ['cab0', 'taxi', 75, 190],
   ['park3', 'sport', 80, 250],
+  ['street-lancer', 'lancer', 80, 255],
+  ['street-supra', 'supra', 80, 285],
+  ['street-gtr', 'gtr', 80, 315],
+  ['street-rx7', 'rx7', 80, 270],
 ]) {
   const track = world(),
     pilot = join(track, 'test', 'Test'),
@@ -185,7 +189,8 @@ for (const [id, model, slow, fast] of [
   const shifting = run(1);
   assert.equal(shifting.gear, 1);
   assert(shifting.speed < fast && shifting.speed > fast - 2);
-  assert.equal(run(185).speed, slow);
+  // Downshifting bleeds off 0.96 km/h per tick, even from the GT-R's top speed.
+  assert.equal(run(Math.max(185, Math.ceil((fast - slow) / 0.96))).speed, slow);
   assert.equal(run(60, { brake: true }).speed, 0);
   assert.equal(run(20, { go: -1 }).gear, 'R');
   assert.equal(car.damage, 0);

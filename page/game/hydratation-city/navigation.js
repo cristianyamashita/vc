@@ -13,7 +13,7 @@ import { outside, shore } from './shore.js';
 import { drawTerrain, riverOutline } from './map-terrain.js';
 import { pilotRoute } from './pilot-route.js';
 import { doorX } from './house-plan.js';
-import { isTesla, premiumModels } from './drivetrain.js';
+import { isTesla, premiumModels, sportsPaints } from './drivetrain.js';
 import {
   channel,
   snowLine,
@@ -890,6 +890,7 @@ export function mapPanel({
       'suv',
       'vezel',
       'sport',
+      ...Object.keys(sportsPaints),
       ...Object.keys(premiumModels),
       'taxi',
       'boxTruck',

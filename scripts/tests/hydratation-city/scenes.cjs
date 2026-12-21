@@ -27,6 +27,16 @@ window.show=(name)=>{
  settings.quality=['low','wetLow','junctionLow','gardenLow','lawnLow'].includes(name)?'low':'ultra';settings.shadows=settings.reflections=settings.quality!=='low'
  let w=world(),p=join(w,'local','Sol');step(w,{})
  document.documentElement.lang=${JSON.stringify(process.env.HC_LANG||'en')}
+ if(['hilux','hiluxRear','hiluxCab'].includes(name)){
+   const c=vehicle('park1','hilux',-422,197.4,0)
+   const rear=name==='hiluxRear'
+   w.cars=[c]
+   w.hour=rear?15.6:10
+   if(name==='hiluxCab')c.driver=p.id
+   else p.drone={x:c.x+(rear?-3.28:3.31),z:c.z+3.1,y:c.y+(rear?2.2:1.56),a:rear?-.76:-2.39}
+   for(let i=0;i<4;i++)draw(w,p,{first:true,yaw:0,pitch:name==='hiluxCab'?0:rear?.24:.37,fps:60},10+i*.017,.017)
+   return
+ }
  if (['ridgeFork','ridgeDrive','ridgeMerge'].includes(name)) {
    const path=paths.find(r=>r.id===(name==='ridgeMerge'?'NER1':'NE'))
    const q=point(path,path.len-(name==='ridgeDrive'?490:name==='ridgeMerge'?108:165))
@@ -302,26 +312,70 @@ window.show=(name)=>{
     if(errors.length) throw Error(errors.join("\n"));
     await p.evaluate(async () => {
       const T = await import('three');
-      const { automobile, disposeActor, twoWheeler, person } = await import('./models.js');
-      const moto = twoWheeler(new T.Group(), true, 0x224a6b);
-      const { frame, wheels, balance } = moto.userData;
-      const rider = person(frame, 2, 0xc4c5b7);
-      rider.userData.pose(0, 0, true);
-      for (const lean of [-0.56, 0, 0.56]) {
-        for (const lift of [-0.5, 0, 0.62]) {
-          balance(lean, lift);
-          const [rear, front] = wheels.map(w => w.getWorldPosition(new T.Vector3()).y - 0.27 * Math.cos(lean) - 0.07);
-          if (Math.abs(Math.min(rear, front)) > 1e-6 || Math.abs(front - rear - 1.42 * Math.sin(lift) * Math.cos(lean)) > 1e-6)
-            throw Error('Motorcycle tyre contact');
-          if (rider.getWorldQuaternion(new T.Quaternion()).angleTo(frame.getWorldQuaternion(new T.Quaternion())) > 1e-6)
-            throw Error('Rider detached');
+      const { automobile, disposeActor, twoWheeler, person, Batch } = await import('./models.js');
+      const { distantRoadCar } = await import('./road-cars.js');
+      const { distantMotorcycle } = await import('./motorcycle.js');
+      const checkGeometry = (actor, type) => {
+        let vertices = 0;
+        actor.traverse((mesh) => {
+          if (!mesh.isMesh) return;
+          vertices += mesh.geometry.attributes.position.count;
+          for (const attribute of Object.values(mesh.geometry.attributes)) {
+            if (!attribute.array.every(Number.isFinite)) throw Error(type + ' invalid geometry');
+          }
+        });
+        if (!vertices) throw Error(type + ' empty model');
+        return vertices;
+      };
+      const sportsCars = ['lancer', 'supra', 'gtr', 'rx7'];
+      for (const type of ['car', 'sport', 'suv', 'fordGT', 'hilux', 'cybertruck', 'taxi', ...sportsCars]) {
+        const parent = new T.Group();
+        const near = automobile(parent, 0x395c88, 'HC 7755', type);
+        const far = distantRoadCar(parent, new Batch(), type, 0x395c88);
+        if (checkGeometry(far, type) * 10 > checkGeometry(near, type)) throw Error(type + ' distant mesh');
+        if (!near.userData.bulbs || !near.userData.brake.children.length) throw Error(type + ' lights');
+        if (near.userData.wheels.length !== 4 || near.userData.wheels.some(w => w.position.y !== w.userData.radius))
+          throw Error(type + ' tyre contact');
+        if (type === 'rx7') {
+          const { popUp, lampHinge } = near.userData;
+          popUp(false, 0);
+          if (lampHinge.rotation.z !== 0) throw Error('RX-7 lights should be folded');
+          popUp(true, 0.1);
+          const opening = lampHinge.rotation.z;
+          popUp(true, 1);
+          if (!(opening > 0 && opening < lampHinge.rotation.z)) throw Error('RX-7 lights failed to rise');
+          popUp(false, 1);
+          if (lampHinge.rotation.z !== 0) throw Error('RX-7 lights did not retract');
         }
+        disposeActor(near);
+        disposeActor(far);
       }
-      disposeActor(moto);
+      console.log('PASS fleet geometry, lights and distant meshes');
+      for (const courier of [false, true]) {
+        const moto = twoWheeler(new T.Group(), true, 0x224a6b, courier);
+        const far = distantMotorcycle(new T.Group(), new Batch(), 0x224a6b, courier, 0xccdee7);
+        if (checkGeometry(far, 'moto') * 10 > checkGeometry(moto, 'moto')) throw Error('Distant motorcycle');
+        disposeActor(far);
+        if (!moto.userData.bulbs || !moto.userData.brake.children.length) throw Error('Motorcycle lights');
+        const { frame, wheels, balance } = moto.userData;
+        const rider = person(frame, 2, 0xc4c5b7, null, false, false, 'helmet');
+        rider.userData.pose(0, 0, true);
+        for (const lean of [-0.56, 0, 0.56]) {
+          for (const lift of [-0.5, 0, 0.62]) {
+            balance(lean, lift);
+            const [rear, front] = wheels.map(w => w.getWorldPosition(new T.Vector3()).y - 0.27 * Math.cos(lean) - 0.07);
+            if (Math.abs(Math.min(rear, front)) > 1e-6 || Math.abs(front - rear - 1.42 * Math.sin(lift) * Math.cos(lean)) > 1e-6)
+              throw Error('Motorcycle tyre contact');
+            if (rider.getWorldQuaternion(new T.Quaternion()).angleTo(frame.getWorldQuaternion(new T.Quaternion())) > 1e-6)
+              throw Error('Rider detached');
+          }
+        }
+        disposeActor(moto);
+      }
       console.log('PASS motorcycle tyre contact and rider transform');
       const { cockpit } = await import('./cockpit.js');
       const camera = new T.PerspectiveCamera();
-      for (const passenger of [true,false]) for (const type of ['car', 'sport', 'suv', 'taxi','tesla','model3','modely','vezel','cybertruck']) {
+      for (const passenger of [true,false]) for (const type of ['car', 'sport', 'suv', 'taxi','tesla','model3','modely','vezel','cybertruck','fordGT','hilux', ...sportsCars]) {
         const car = automobile(new T.Group(), 0x114488, 'HC 1234', type, true);
         const seat = cockpit(car, passenger);
         car.position.set(31, 7, -103);
@@ -349,7 +403,7 @@ window.show=(name)=>{
         disposeActor(car);
       }
     });
-    console.log('PASS driver and passenger viewpoints and fixed cabin geometry on nine body styles');
+    console.log('PASS driver and passenger viewpoints and fixed cabin geometry on all tested body styles');
     for (let name of process.argv.length > 2
       ? process.argv.slice(2)
       : ['home', 'quay', 'cars', 'street', 'drive', 'cockpit', 'bikes', 'dark', 'rain', 'viaduct']) {

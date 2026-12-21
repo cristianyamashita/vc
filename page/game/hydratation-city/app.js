@@ -28,6 +28,7 @@ import { steeringSpeed, stickTurn } from './handling.js';
 import { platformAction, truckingPay } from './trucks.js';
 import {
   paintOptions,
+  sportsPaints,
   premiumModels,
   isModel3,
   isCar,
@@ -490,6 +491,24 @@ function serviceRow(row, item, description, cost) {
   element('span', cost, row);
 }
 
+function choosePaint(type, prefix, price, current) {
+  dialog(type);
+  modal.scrollTop = 0;
+  element('p', t('choosePaint') + ' · ' + price);
+  const grid = current !== undefined ? element('div') : content;
+  if (grid !== content) grid.className = 'paint-grid';
+  for (const [paint, color] of Object.entries(paintOptions(type))) {
+    const choice = option(prefix + paint, t(paint), grid);
+    choice.className = 'paint-option';
+    choice.style.setProperty('--paint', '#' + color.toString(16).padStart(6, '0'));
+    if (paint === current) {
+      choice.setAttribute('aria-label', t(paint));
+      choice.setAttribute('aria-current', 'true');
+      choice.disabled = true;
+    }
+  }
+}
+
 function rentalOptions(model) {
   const { base, track } = rentalQuote(model);
   dialog('rentalExtras');
@@ -610,6 +629,14 @@ function after(key) {
       serviceRow(row, item, description, fitted ? '✓ ' + t('installed') : '$' + price);
       row.disabled = preview || fitted || p.cash < price;
     }
+    if (shop && c && (c.type === 'hilux' || Object.hasOwn(sportsPaints, c.type))) {
+      const paints = paintOptions(c.type);
+      const current = c.bodyColor == null
+        ? c.paint ?? Object.keys(paints)[0]
+        : Object.keys(paints).find((key) => paints[key] === c.bodyColor) ?? null;
+      const row = button('', () => choosePaint(c.type, 'fit-paint-', t('noCharge'), current));
+      serviceRow(row, 'repaint', current ? t(current) : t('choosePaint'), t('noCharge'));
+    }
     if (!shop && canReturnAtDesk(w, p, key)) option('returnCar');
     if (!shop && nearest(w, p)?.owner === p.id) option('enter', t('ownCar'));
     return;
@@ -709,15 +736,7 @@ function after(key) {
     for (const [type, price] of Object.entries(catalog)) {
       const paints = paintOptions(type);
       const entry = paints
-        ? button('', () => {
-            dialog(type);
-            element('p', t('choosePaint') + ' · ' + money(price));
-            for (const [paint, color] of Object.entries(paints)) {
-              const choice = option('buy-' + type + '-' + paint, t(paint));
-              choice.className = 'paint-option';
-              choice.style.setProperty('--paint', '#' + color.toString(16).padStart(6, '0'));
-            }
-          })
+        ? button('', () => choosePaint(type, 'buy-' + type + '-', money(price)))
         : option('buy-' + type, '');
       entry.className = 'dealer-option';
       element('strong', t(type === 'car' ? 'sedan' : type === 'taxi' ? 'cab' : type), entry);
@@ -1611,7 +1630,7 @@ function hud() {
   const closed = !craft && !p.drone && !p.fall && atDealer(p) && !dealerOpen(w.hour);
   const target = (a === 'steal' || a === 'enter') && nearest(w, p);
   const model =
-    target && (target.exhibit || premiumModels[target.type] || (p.job?.mission && target.id === p.job.car))
+    target && (target.exhibit || premiumModels[target.type] || sportsPaints[target.type] || (p.job?.mission && target.id === p.job.car))
       ? t(target.type === 'car' ? 'sedan' : target.type === 'taxi' ? 'cab' : target.type)
       : '';
   $('use').classList.toggle(
@@ -1760,7 +1779,7 @@ function hud() {
   $('pilot').classList.toggle('airborne', !!craft);
   $('goal').classList.toggle('air-hold', !!craft?.autopilot);
   if (assisted) status.push(t(c.type === 'taxi' ? 'cab' : c.type) + (pilot.quick ? ' · Hacked Bad Boy' : ''));
-  if (!assisted && premiumModels[vehicle?.type]) status.push(t(vehicle.type));
+  if (!assisted && (premiumModels[vehicle?.type] || sportsPaints[vehicle?.type])) status.push(t(vehicle.type));
   if (c?.mods?.nitro) {
     const active = c.nitroUntil > w.tick;
     const seconds = Math.ceil(((active ? c.nitroUntil : c.nitroReady) - w.tick) * dt);

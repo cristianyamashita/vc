@@ -1258,6 +1258,7 @@
     "game/hydratation-city/ground.js",
     "game/hydratation-city/handling.js",
     "game/hydratation-city/harbor.js",
+    "game/hydratation-city/hilux.js",
     "game/hydratation-city/homes.js",
     "game/hydratation-city/house-plan.js",
     "game/hydratation-city/huracan.js",
@@ -1274,6 +1275,7 @@
     "game/hydratation-city/model-y.js",
     "game/hydratation-city/models.js",
     "game/hydratation-city/motion.js",
+    "game/hydratation-city/motorcycle.js",
     "game/hydratation-city/mustang.js",
     "game/hydratation-city/navigation.js",
     "game/hydratation-city/pickup.js",
@@ -1285,6 +1287,7 @@
     "game/hydratation-city/radio.js",
     "game/hydratation-city/reflections.js",
     "game/hydratation-city/rescue.js",
+    "game/hydratation-city/road-cars.js",
     "game/hydratation-city/roadbed.js",
     "game/hydratation-city/roadside.js",
     "game/hydratation-city/room-motion.js",
@@ -1294,6 +1297,8 @@
     "game/hydratation-city/ski-view.js",
     "game/hydratation-city/speedway-view.js",
     "game/hydratation-city/speedway.js",
+    "game/hydratation-city/sports-cars.js",
+    "game/hydratation-city/sports-details.js",
     "game/hydratation-city/streets.js",
     "game/hydratation-city/strings.js",
     "game/hydratation-city/styles.css",
@@ -2200,6 +2205,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "19035f5293c3"
+  "version": "73942b0717e7"
 };
 })(typeof self !== "undefined" ? self : window);

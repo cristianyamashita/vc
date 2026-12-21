@@ -178,7 +178,9 @@ Como regra de jogo, um atropelamento por carro ou moto de um jogador a partir de
 
 ### Centro e serviços
 
-No mapa, escolha **Concessionária** para visitar a Aura Auto. Das 8h às 20h, entre a pé pela porta central e pressione **F**. A loja exibe os sete modelos de carro, com a velocidade máxima e o preço. A compra reserva uma vaga na frente da loja e marca seu carro no mapa. Se as vagas estiverem ocupadas, o saldo fica intacto.
+No mapa, escolha **Concessionária** para visitar a Aura Auto. Das 8h às 20h, entre a pé pela porta central e pressione **F**. A loja exibe 13 modelos de carro, com a velocidade máxima e o preço. A compra reserva uma vaga na frente da loja e marca seu carro no mapa. Se as vagas estiverem ocupadas, o saldo fica intacto.
+
+O Mitsubishi Lancer Evo IX, o Toyota Supra Mk4, o Nissan GT-R R35 e o Mazda RX-7 FD têm seis opções de pintura cada. Escolha a cor na compra ou use **Trocar pintura** na **Oficina Laguna** de graça. Há também um exemplar de cada modelo estacionado do outro lado da avenida. Para achar um disponível, abra o mapa com **M** e use **Localizar carro**.
 
 Das 20h até antes das 8h, a Aura Auto fica sem atendente. Aproxime-se do carro desejado dentro da loja e pressione **F** quando aparecer **Roubar veículo**. Você assume a direção ali mesmo. Saia pela porta central. Uma viatura chega em dez segundos e a distância de fuga é de 500 m. Ao abrir, a loja repõe as vagas desocupadas. Cada carro está disponível apenas uma vez por noite para toda a sala.
 

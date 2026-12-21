@@ -1,5 +1,6 @@
 // Adapted from the local Tokyo Stroll low-floor cab for the city fleet.
 import * as T from 'three';
+import { trim as pad } from './transport-detail.js';
 import { vehiclePart } from './coachwork.js';
 const { PI } = Math;
 const glow = 1,
@@ -438,7 +439,7 @@ export function cabBody(b, driver, canvasMap, tag, interior) {
       b.box(2.247 * s, s > 0 ? 0.412 : 0.554, 0, 0.045, 0.18, 0.361, seal);
       b.face(2.271 * s, s > 0 ? 0.412 : 0.554, 0, 0.342, 0.165, tag, 0xffffff, glow, 0, (s * PI) / 2);
     }
-    // Blue and white round lantern and the low silver rails.
+    // Low silver rails and an illuminated company lantern.
     for (const s of [-1, 1])
       b.tube(
         [
@@ -451,20 +452,56 @@ export function cabBody(b, driver, canvasMap, tag, interior) {
         nickel,
         chrome,
       );
-    b.cylinder(0.008, 1.799, 0, 0.104, 0.036, seal);
-    b.ball(0.008, 1.883, 0, 0.103, 0.095, 0.103, 0xf0f5ff, glow);
-    b.cylinder(0.008, 1.866, 0, 0.103, 0.019, 0x246cc2, paint, 1, 24);
-    for (let i = 0; i < 4; i++) {
-      const yaw = (i * PI) / 2;
-      decal(
-        b,
-        0.008 + Math.sin(yaw) * 0.104,
-        1.899,
-        Math.cos(yaw) * 0.104,
-        0.118,
-        0.054,
-        yaw,
-        [210, 846, 302, 148],
+    const beacon = canvasMap('taxi-lantern', 512, 144, (g) => {
+      g.fillStyle = '#ffe996';
+      g.fillRect(0, 0, 512, 144);
+      g.fillStyle = '#112237';
+      g.font = '900 118px Arial';
+      g.textAlign = 'center';
+      g.fillText('TAXI', 256, 115);
+      for (const x of [0, 456]) {
+        for (let i = 0; i < 5; i++) g.fillRect(x + (i % 2) * 28, i * 28, 28, 28);
+      }
+    });
+    pad(b, -0.32, 1.826, 0, 0.26, 0.05, 0.626, seal);
+    pad(b, -0.32, 1.919, 0, 0.206, 0.176, 0.576, 0xffe09b, glow);
+    for (const s of [-1, 1]) {
+      b.face(-0.32 + s * 0.104, 1.92, 0, 0.516, 0.143, beacon, 0xffffff, glow, 0, (s * PI) / 2);
+      b.tube(
+        [
+          [-1.939, 0.586, 0.852 * s],
+          [-1.637, 0.708, 0.889 * s],
+          [-1.12, 0.714, 0.893 * s],
+          [-0.905, 0.692, 0.894 * s],
+          [0.91, 0.692, 0.893 * s],
+          [1.17, 0.744, 0.893 * s],
+          [1.72, 0.748, 0.89 * s],
+        ],
+        0.012,
+        0xd3a75c,
+        chrome,
+      );
+      b.tube(
+        [
+          [-2.262, 0.727, s * 0.618],
+          [-2.262, 0.99, s * 0.618],
+          [-2.26, 0.991, s * 0.754],
+          [-2.209, 0.991, s * 0.799],
+          [-2.071, 0.998, s * 0.813],
+        ],
+        0.009,
+        0xf82126,
+        glow,
+      );
+      b.tube(
+        [
+          [2.259, 0.755, 0.455 * s],
+          [2.236, 0.755, 0.726 * s],
+          [2.233, 0.706, 0.746 * s],
+        ],
+        0.009,
+        0xecfaff,
+        glow,
       );
     }
   }

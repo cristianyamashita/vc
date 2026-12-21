@@ -829,6 +829,9 @@ main #goal.air-hold {
   background: #007465;
   color: white;
 }
+#content:has(> .dealer-option) {
+  row-gap: 4px;
+}
 #content .dealer-option {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto minmax(74px, auto);
@@ -865,6 +868,44 @@ main #goal.air-hold {
   border: 1px solid #8888;
   border-radius: 4px;
   background: linear-gradient(175deg, #fff6, transparent 55%, #0002), var(--paint);
+}
+.paint-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+#content .paint-grid .paint-option {
+  position: relative;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px;
+  text-align: center;
+  font-size: 13px;
+}
+.paint-grid .paint-option::before {
+  width: 100%;
+  height: 42px;
+}
+.paint-grid kbd {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  color: white;
+  background: #08171ecc;
+}
+.paint-grid [aria-current] {
+  box-shadow: inset 0 0 0 2px #008f7d;
+  cursor: default;
+}
+.paint-grid [aria-current]::after {
+  content: '✓';
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  width: 21px;
+  border-radius: 50%;
+  color: white;
+  background: #006056;
 }
 
 /* Flight controls stay clear of the radar and the touch joystick. */
