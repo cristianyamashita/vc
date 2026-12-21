@@ -23,6 +23,8 @@ import {
   dist,
   point,
   inner,
+  outer,
+  regional,
   PI,
   stopLine,
 } from '../../../page/game/hydratation-city/world.js';
@@ -50,7 +52,10 @@ function scene(type, quick = false) {
   w.people = [];
   Object.assign(c, { driver: p.id, fast: true });
   const messages = [];
-  const pilot = createPilot((k) => messages.push(k));
+  const pilot = createPilot(
+    (k) => messages.push(k),
+    (key) => command(w, p, key),
+  );
   pilot.quick = quick;
   const tick = (input = {}) => {
     const keys = pilot.controls(w, c, input, dt);
@@ -61,6 +66,47 @@ function scene(type, quick = false) {
   };
   return { w, p, c, pilot, messages, tick };
 }
+
+// The east straight of II ends at 780 m. The normal pilot should hold
+// top speed, brake into the bend and arrive without leaving its carriageway.
+for (const lanes of [0, 1, 2]) {
+  const { c, w, pilot, messages, tick } = scene('tesla');
+  const start = point(outer, 10);
+  Object.assign(c, start, { x: start.x + 3.6, floor: 'II', fast: false });
+  const obstacle = point(outer, 710);
+  for (let i = 0; i < lanes; i++) {
+    const car = vehicle('queue' + i, 'car', obstacle.x + 3.6 + i * 3, obstacle.z, obstacle.a);
+    w.cars.push(Object.assign(car, { y: obstacle.y, floor: 'II' }));
+  }
+  assert(pilot.start(c, { ...point(outer, 1250), floor: 'II' }));
+  let atLimit = 0;
+  for (let i = 0; i < 1200 && pilot.active; i++) {
+    const keys = tick();
+    assert(c.fast && !pilot.quick && !keys.lift && c.floor === 'II' && !c.damage && !c.recovery);
+    if (keys.go && c.v * 3.6 >= gearLimits(c).fast - 0.01) atLimit++;
+    if (c.z < 390) assert(c.x > start.x);
+    if (Math.abs(c.z - 390) < 2) assert(c.v * 3.6 < 200);
+  }
+  assert(atLimit > 30 && !c.v);
+  assert.equal(messages.at(-1), lanes === 2 ? 'takeOver' : 'arrived');
+  if (lanes === 2) assert(c.z < obstacle.z - halfLength(c));
+}
+{
+  const { c, w, p, pilot, tick } = scene('tesla');
+  Object.assign(c, point(regional, 1000), { fast: false, floor: 'R', mods: { turbo: true, nitro: true } });
+  assert(pilot.start(c, { ...point(regional, 5000), floor: 'R' }));
+  const limit = gearLimits(c).fast / 3.6;
+  for (let i = 0; i < 400 && c.v < limit; i++) tick();
+  assert.equal(c.v, limit);
+  assert.equal(command(w, p, 'boost'), 'ok');
+  for (let i = 0; i < 120 && c.v < limit * 1.15; i++) tick();
+  assert(Math.abs(c.v - limit * 1.15) < 0.01);
+  assert.equal(command(w, p, 'slow'), 'slow');
+  for (let i = 0; i < 240; i++) tick();
+  assert(pilot.active && !c.fast && c.v * 3.6 <= gearLimits(c).slow + 0.01);
+}
+console.log('PASS normal expressway top speed, passing, blocked lanes, bend, turbo and manual downshift');
+
 for (const type of types) {
   const w = world(),
     p = join(w, 'local', 'Sol'),
@@ -276,7 +322,7 @@ for (const type of [...types, 'model3']) {
   for (const quick of [false, true]) {
     for (const target of [buyer, drop, { ...g, garage: true, floor: 'G' }, ...accesses, 'exit']) {
       const { c, w, pilot, tick, messages } = scene(type, quick);
-      if (target === 'exit') Object.assign(c, point(inner, 25), { floor: 'I' });
+      if (target === 'exit') Object.assign(c, point(inner, 25), { floor: 'I', fast: quick });
       const d = target === 'exit' ? { x: -120, z: 0 } : target;
       assert(pilot.start(c, d));
       const floors = new Set();
@@ -290,7 +336,10 @@ for (const type of [...types, 'model3']) {
       assert(messages.at(-1) === 'arrived' && !c.v && !c.damage, label);
       if (d.ramps) assert(c.floor === d.ring && d.ramps.some((r) => floors.has(r.id)), label);
       else assert(dist(c, d) < 9, label);
-      if (target === 'exit') assert(c.floor === 'G' && [...floors].some((f) => f.startsWith('A')), label);
+      if (target === 'exit') {
+        assert(c.floor === 'G' && [...floors].some((f) => f.startsWith('A')), label);
+        assert.equal(c.fast, quick);
+      }
       if (quick && d === buyer) assert(drift);
     }
   }

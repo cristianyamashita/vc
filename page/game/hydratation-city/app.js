@@ -166,7 +166,7 @@ let solo = world(),
 const pilot = createPilot((key) => {
   if (key === 'arrived') pin = null;
   notice(t(key));
-});
+}, act);
 let pilotCar;
 let cam = { yaw: 0, pitch: 0, fps: 0, first: false, cinema: false, parking: null };
 function save() {

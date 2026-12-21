@@ -1,6 +1,6 @@
 // Client driver. Feed the same fixed-step inputs to solo physics, network
 // prediction and the room. No direct writes to the vehicle pose or speed.
-import { clamp, dist, nearby, point, junctions, signalColor, stopLine, PI } from './world.js';
+import { clamp, dist, nearby, paths, point, junctions, signalColor, stopLine, PI } from './world.js';
 import {
   halfLength,
   halfWidth,
@@ -11,9 +11,10 @@ import {
   contact,
 } from './contacts.js';
 import { gearLimits, hasPilot } from './drivetrain.js';
-import { drivingSpecs, pavement, steeringSpeed, steeringGain } from './handling.js';
+import { driveLimit, drivingSpecs, pavement, steeringSpeed, steeringGain } from './handling.js';
 import { pilotRoute } from './pilot-route.js';
 const { sin, cos, atan2, abs, min, max, sqrt } = Math;
+const expressways = new Set(paths.filter((p) => p.loop || p.id === p.radial).map((p) => p.id));
 const wrap = (a) => atan2(sin(a), cos(a));
 const brake = { brake: 1, go: 0, turn: 0 };
 const forward = (c, p, a) => (p.x - c.x) * cos(a) + (p.z - c.z) * sin(a);
@@ -35,24 +36,24 @@ function lights(w, c, v, grip) {
 }
 function traffic(w, c, people, heading, reach, quick) {
   const items = [];
-  const deck = quick && c.floor !== 'G' && nearby(c.x, c.z).find((h) => h.id === c.floor && h.p.loop);
+  const deck = expressways.has(c.floor) && nearby(c.x, c.z).find((h) => h.id === c.floor);
   const here = deck && point(deck.p, deck.s);
   const direction = deck && Math.sign(cos(heading - here.a));
   function add(o, width, length, pedestrian) {
     if (c === o) return;
-    const sameRoad = quick && c.floor === o.floor && (deck || c.floor === 'G');
+    const sameRoad = c.floor === o.floor && (deck || (quick && c.floor === 'G'));
     if (!sameRoad && abs(o.y - c.y) > 2.2) return;
     let d = forward(c, o, heading),
       side = forward(c, o, heading + PI / 2),
       angle = o.a - heading;
     // On a curved deck a straight projection puts traffic in the wrong
-    // lane. Measure longitudinal separation along the loop, including its seam.
+    // lane. Measure separation along the road and wrap only at a loop seam.
     if (deck && sameRoad && abs(d) < reach + 30 && abs(side) < reach + 30) {
       const hit = nearby(o.x, o.z).find((h) => h.p === deck.p);
       if (hit) {
         const there = point(hit.p, hit.s);
         d = direction * (hit.s - deck.s);
-        d -= Math.round(d / hit.p.len) * hit.p.len;
+        if (hit.p.loop) d -= Math.round(d / hit.p.len) * hit.p.len;
         side = direction * (forward(there, o, there.a + PI / 2) - forward(here, c, here.a + PI / 2));
         angle = o.a - there.a + (direction < 0 ? PI : 0);
       }
@@ -97,20 +98,21 @@ function clearRoad(w, c, a, shift, reach) {
 
 // All targets are relative to the route lane. Keep that lane by default,
 // including on an empty expressway. Only a slower vehicle triggers a pass.
-function fastLane(w, c, path, index, left, lateral, items, v, shift) {
+function fastLane(w, c, path, index, left, lateral, items, shift, quick, preview) {
   const node = path[index],
     a = path[index - 1].angle,
+    v = max(0, c.v),
     side = node.laneOffset;
   if (!side || node.floor !== c.floor || (!node.canCross && c.floor !== 'G')) return 0;
   let room = max(0, left);
-  for (let i = index; i + 1 < path.length && room < 200; i++) {
+  for (let i = index; i + 1 < path.length && room < preview + 7; i++) {
     const p = path[i],
       next = path[i + 1];
     if (next.laneOffset !== side || next.floor !== c.floor || abs(p.bend) > 0.24) break;
     room += dist(p, next);
   }
   if (room < 14) return 0;
-  const reach = min(room - 7, max(38, v * 2 + 15));
+  const reach = min(room - 7, preview);
   const jam = items.filter(
     (o) =>
       !o.pedestrian &&
@@ -130,7 +132,7 @@ function fastLane(w, c, path, index, left, lateral, items, v, shift) {
   const step = node.width > 8 ? node.width / 3 : 3;
   const options = node.width === 4 ? [] : [-step];
   if (node.width > 8) options.push(-2 * step);
-  if (node.canCross) {
+  if (quick && node.canCross) {
     options.push(-2 * side, -2 * side + step);
     if (node.width > 8) options.push(-2 * side + 2 * step);
   }
@@ -176,12 +178,13 @@ function fastLane(w, c, path, index, left, lateral, items, v, shift) {
   return 0;
 }
 
-export function createPilot(notify = () => {}) {
+export function createPilot(notify = () => {}, changeGear = () => {}) {
   let path,
     index,
     id,
     destination,
     quick = false,
+    entryGear,
     wrongWay = false,
     shift = 0,
     planIn = 0,
@@ -205,6 +208,7 @@ export function createPilot(notify = () => {}) {
       return false;
     }
     wrongWay = false;
+    entryGear = null;
     path = line;
     index = 1;
     id = c.id;
@@ -274,36 +278,48 @@ export function createPilot(notify = () => {}) {
         return { go: v < 6 ? 1 : 0, turn: turnAround, lift: v > 5 ? turnAround : 0, brake: v > 8 ? 1 : 0 };
       }
     }
+    const road = c.floor !== 'G',
+      expressway = expressways.has(c.floor),
+      connector = road && !expressway,
+      fullSpeed = quick || expressway;
+    // Request high gear once, so a manual downshift sticks across forks.
+    if (expressway && !entryGear) {
+      entryGear = c.fast ? 'fast' : 'slow';
+      if (!c.fast) changeGear('fast');
+    } else if (!road && entryGear) {
+      if (entryGear === 'slow' && c.fast && !quick) changeGear('slow');
+      entryGear = null;
+    }
+    const cap = driveLimit(c, gearLimits(c), expressway && c.nitroUntil > w.tick);
+    const decel = (expressway ? 8 : !quick ? 5 : connector ? 7 : 12.5) * grip;
+    // At top speed, even the start of a bend can be beyond the usual preview.
+    const reach = max(40, (v * v) / (2 * decel) + v + 12);
+    const horizon = expressway ? max(285, reach) : 285;
     let bend = max(0, left),
       j = index;
-    while (j < end && bend < 285 && abs(path[j].bend) < 0.38) {
+    while (j < end && bend < horizon && abs(path[j].bend) < 0.38) {
       bend += dist(path[j], path[j + 1]);
       j++;
     }
-    const road = c.floor !== 'G',
-      connector = road && c.floor.length > 2;
-    const limit = gearLimits(c);
-    const cap = (c.fast ? limit.fast : limit.slow) / 3.6;
-    let speed = quick ? cap : road ? (c.fast ? 23 : 11) : c.fast ? 13.5 : 8;
-    if (connector) speed = min(speed, 17);
+    let speed = fullSpeed ? cap : c.fast ? 13.5 : 8;
+    if (connector) speed = quick || c.fast ? 17 : 11;
     // Cap speed *before* a sweeping bend or a narrow link. Estimate
     // curvature from the change of heading per metre of deck.
     if (road) {
       let range = max(0, left);
-      for (let k = index; k < end && range < 240; k++) {
+      for (let k = index; k < end && range < horizon; k++) {
         const node = path[k],
           length = dist(node, path[k + 1]);
         const curvature = abs(wrap(node.angle - path[k - 1].angle)) / max(4, length);
         const safe = min(
-          node.floor.startsWith('A') || node.floor.startsWith('T') ? 16 : cap,
-          sqrt(((quick ? 7.5 : 5.3) * grip) / max(0.0001, curvature)),
+          expressways.has(node.floor) ? cap : 16,
+          sqrt(((fullSpeed ? 7.5 : 5.3) * grip) / max(0.0001, curvature)),
         );
-        speed = min(speed, sqrt(safe * safe + 14 * grip * max(0, range - 16)));
+        speed = min(speed, sqrt(safe * safe + 2 * decel * max(0, range - 16)));
         range += length;
       }
     }
     if (!quick) speed *= sqrt(grip);
-    const decel = (quick ? (road ? 7 : 12.5) : 5) * grip;
     const sharp =
       quick &&
       !road &&
@@ -319,17 +335,18 @@ export function createPilot(notify = () => {}) {
       speed = min(speed, sqrt(apexSpeedSquared + 2 * decel * max(0, bend - (sharp ? 11 : 8))));
     }
     speed = min(speed, sqrt(2 * decel * max(0, min(remaining - 1, signal))));
-    const reach = max(40, (v * v) / (2 * decel) + v + 12);
     const items = traffic(w, c, people, a, quick ? max(100, reach, 2.1 * v + 60) : reach, quick);
     const lateral = forward(c, q, a + PI / 2);
     const ahead = items
       .filter((o) => o.d > 0 && o.d < bend + 3 && abs(o.side - lateral) < o.width)
       .sort((u, v) => u.d - v.d)[0];
     wrongWay = quick && !!q.canCross && q.laneOffset < 0 && lateral < q.laneOffset - 0.75;
-    if (quick) {
+    if (fullSpeed) {
       planIn -= dt;
       if (planIn <= 0) {
-        shift = fastLane(w, c, path, index, left, lateral, items, v, shift);
+        // Check the adjacent lane before braking for slower traffic.
+        const preview = expressway ? reach : max(38, v * 2 + 15);
+        shift = fastLane(w, c, path, index, left, lateral, items, shift, quick, preview);
         planIn = 0.1;
       }
     } else {
@@ -378,7 +395,7 @@ export function createPilot(notify = () => {}) {
       if (gap < 0.25 && pace < 0.1) speed = 0;
     }
     // Look ahead from the rear axle so the front wheels lead into a bend.
-    const changing = quick && abs(lane) > 0.55 && bend > 14 && remaining > 36;
+    const changing = fullSpeed && abs(lane) > 0.55 && bend > 14 && remaining > 36;
     const look = changing ? max(8, 4.7 + v * 0.58) : 4.7 + v * 0.39;
     let aim = offset(q, a, min(0, look - along()), lane - lateral);
     let budget = look - along();
@@ -411,7 +428,10 @@ export function createPilot(notify = () => {}) {
     }
     const lift = slide > 0 ? Math.sign(path[lastSlide].bend) : 0;
     slide -= dt;
-    if (!changing && !lift) speed = min(speed, sqrt(((quick ? 10 : 6) * grip) / max(0.001, abs(curve))));
+    if (!changing && !lift) {
+      const curvature = max(expressway ? 0.0001 : 0.001, abs(curve));
+      speed = min(speed, sqrt(((fullSpeed ? 10 : 6) * grip) / curvature));
+    }
     if (!lift && abs(error) > 0.55) speed = min(speed, 4.2);
     // Short reverse to free a blocked nose, with the same collision probes
     // as the forward path. Never back away from a traffic light.
@@ -441,10 +461,10 @@ export function createPilot(notify = () => {}) {
       return { turn: -Math.sign(error), go: c.v > -2.5 ? -1 : 0 };
     }
     const slow = v > speed + 0.38 || speed < 0.18;
-    if (slow && v >= 9) turn = 0;
+    if (slow && v >= 9 && !expressway) turn = 0;
     return {
       turn,
-      go: !slow && (v < speed - 0.1 || (quick && speed >= cap)) ? 1 : 0,
+      go: !slow && (v < speed - 0.1 || (fullSpeed && speed >= cap)) ? 1 : 0,
       brake: slow ? 1 : 0,
       lift,
     };

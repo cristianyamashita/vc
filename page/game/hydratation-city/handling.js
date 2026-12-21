@@ -177,12 +177,16 @@ function bankedLimit(c, turn, base, gripLimit) {
   return Math.max(base + support, Math.min(Math.max(gripLimit, loaded), demand));
 }
 
+export function driveLimit(c, gears, boost) {
+  return ((c.fast ? gears.fast : gears.slow) * (boost ? 1.15 : 1)) / 3.6;
+}
+
 export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, dt, boost = false) {
   const { corner, pull, wheelbase, brake = 16 } = drivingSpecs(c);
   const load = c.cargo ? 0.8 : 1;
   const old = c.v,
     v = Math.abs(old);
-  const limit = ((c.fast ? gears.fast : gears.slow) * (boost ? 1.15 : 1)) / 3.6;
+  const limit = driveLimit(c, gears, boost);
   // The service brake retains lateral grip even at full steering lock.
   c.brakeSlide = !!(braking && drift && old >= (c.brakeSlide ? 5 : 10));
   if (braking && !c.brakeSlide) drift = 0;
