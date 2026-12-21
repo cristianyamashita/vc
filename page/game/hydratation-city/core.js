@@ -29,7 +29,7 @@ import {
   visitorField,
   reserved,
 } from './aviation.js';
-import { districts, roadWidth } from './districts.js';
+import { districtAt, districts, roadWidth } from './districts.js';
 import { startTransfer, beginTransfer, updateLoad, truckingPay, winchGap } from './trucks.js';
 import { busMove, busPose, busSpeed, following, lines, nearbyBus, nextStop, stopPay } from './transit.js';
 import {
@@ -64,6 +64,7 @@ import {
   suspension,
 } from './handling.js';
 import {
+  neighborhoodModels,
   bodyType, hasPilot, gearLimits, isCar, isHeavy, isSport, isTruck, premiumModels,
   sportsPaints, sedanColors, vezelColors, paintOptions,
 } from './drivetrain.js';
@@ -248,6 +249,7 @@ export function world() {
   restock(state);
   truckParking(state);
   premiumParking(state);
+  neighborhoodParking(state);
   footPatrols(state);
   return state;
 }
@@ -499,6 +501,55 @@ function neighborhoodTraffic(w) {
   }
   add(vehicle('nova-compact', 'car', 663, 793.6));
   add(vehicle('nova-rider', 'moto', 682, 793.6));
+}
+
+// Distribute the collection across the four compact districts. Remember
+// successful placements individually, so a blocked bay can be tried again
+// without replacing a car already moved, garaged or sold.
+function neighborhoodParking(w) {
+  const placed = w.classicParking ??= {};
+  const people = walkers(w);
+  const blocks = [
+    // District, street, preferred curb position, direction.
+    [1, -800, -934, 1, 'boss429'],
+    [1, -1000, -1270, -1, 'atlantic'],
+    [1, -1400, -850, 1, 'beetleBlack'],
+    [3, -800, 870, -1, 'singer'],
+    [3, -1000, 1350, 1, 'dawn'],
+    [3, -1400, 1080, -1, 'maverick'],
+    [7, 800, -870, 1, 'eType'],
+    [7, 1000, -1320, -1, 'deluxe'],
+    [7, 1400, -1080, 1, 'beetleGreen'],
+    [9, 800, 738, -1, 'opala'],
+    [9, 800, 712, 1, 'bentayga'],
+    [9, 800, 739, 1, 'cayenne'],
+    [9, 1000, 916, 1, 'willys'],
+    [9, 1000, 1280, -1, 'bmw507'],
+    [9, 1400, 1050, 1, 'zagato'],
+  ];
+  const drives = buildings.filter((b) => b.lot != null).map(garage);
+  for (const [district, street, start, facing, type] of blocks) {
+    if (placed[type]) continue;
+    const id = neighborhoodModels[type].id ?? 'classic-' + type;
+    if (w.cars.some((c) => c.id === id)) {
+      placed[type] = true;
+      continue;
+    }
+    for (const offset of [0, 9, -9, 18, -18, 27, -27, 36, -36, 45, -45]) {
+      const x = start + offset;
+      const z = street - facing * (roadWidth(true, street, x) - 1.6);
+      if (districtAt(x, z)?.id !== district || Math.abs(x - Math.round(x / 200) * 200) < 25) continue;
+      const car = vehicle(id, type, x, z, facing > 0 ? 0 : PI);
+      // Keep the full garage opening clear, including alternate bays in old saves.
+      if (drives.some((g) => z > g.z && z < g.z + 34 && Math.abs(g.x - x) < halfLength(car) + 3.2)) continue;
+      if (blockedGround(car) || roadsideHits(w, car).length || !free(w, car, x, z) || contact(car, people)) continue;
+      car.mods = { turbo: true };
+      car.bodyColor = neighborhoodModels[type].color;
+      w.cars.push(car);
+      placed[type] = true;
+      break;
+    }
+  }
 }
 
 function premiumParking(w) {
@@ -862,6 +913,7 @@ export function restoreCrowd(w) {
   }
   truckParking(w);
   premiumParking(w);
+  neighborhoodParking(w);
   footPatrols(w);
 }
 
@@ -2278,6 +2330,7 @@ function cornerContact(w, c, people, incoming, normal, blocked, step) {
 
 function bodyMass(c) {
   if (c.type === 'cybertruck') return 2.9;
+  if (neighborhoodModels[c.type]?.mass) return neighborhoodModels[c.type].mass;
   if (bodyType(c) === 'suv' || c.type === 'hilux' || c.type === 'modely') return 2.1;
   return isSport(c.type) ? 1.35 : 1.65;
 }

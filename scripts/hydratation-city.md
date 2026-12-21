@@ -105,6 +105,34 @@ Nos demais imóveis, aproxime-se a pé da porta e pressione **F** quando aparece
 
 Dirija pela esquerda. Há três faixas por sentido na avenida que atravessa a cidade de leste a oeste, no retângulo de avenidas a 1.200 m do centro e nas duas avenidas norte–sul a 600 m do centro. O GPS mostra o nome do bairro atual.
 
+### Carros turbinados nos bairros populares
+
+Abra **M → Localizar carro** a pé e selecione o modelo. Os dois Fuscas aparecem separadamente pela cor. Aproxime-se, pressione **F** para entrar, **C** para ver a cabine e **2** para usar a marcha rápida. Os carros já vêm com o turbo da oficina.
+
+Cada mundo recebe um exemplar de cada linha da tabela, inclusive ao carregar um jogo antigo. A tabela indica o bairro inicial. Se você guardar, mudar de lugar ou vender um carro, o jogo preserva essa alteração. Nas salas, o mapa só recebe do servidor os veículos nas proximidades.
+
+| Bairro | Modelo e referências de desenho | Detalhes para reconhecer | Máxima no jogo |
+| --- | --- | --- | ---: |
+| Nova | [Porsche Cayenne GTS Coupé](https://www.porsche.com/brazil/pt/models/cayenne/cayenne-coupe-models/cayenne-coupe-gts/) · [Medidas](https://newsroom.porsche.com/dam/jcr%3Aedd6154d-3289-4094-bad9-ed6f215c2ea0/pag-cayenne-gts-coupe-td-en.pdf.PDF#page=3) · [Aerofólio](https://newsroom.porsche.com/en_AU/2019/products/porsche-cayenne-turbo-coupe-suv-rear-section-spoiler-roof-concepts-17277.html) | Vermelho com teto preto, rodas de cinco raios, quatro ponteiras, aerofólio retrátil e painel de três mostradores | 275 km/h |
+| Nova | [Bentley Bentayga S Black Edition](https://cdn.bentleymotors.com/downloads/e-brochures/New_Bentayga_CustomerBook.pdf#page=61) · [Black Edition](https://www.autocarindia.com/car-news/bentley-bentayga-s-black-edition-revealed-431301) | SUV grafite com frisos laranja, grade preta em losangos, lanternas ovais e relógio entre as saídas de ar | 290 km/h |
+| Nova | [Chevrolet Opala SS 1978](https://retroauto.com.br/chevrolet-opala-safra-1975-a-1979-muitas-novidades-para-este-campeao-chevrolet/) · [Evolução das faixas](https://sistemabu.udesc.br/pergamumweb/vinculos/000000/000000000006/000006E5.pdf#page=82) | Cupê preto, faixas em dois tons, quatro lanternas redondas e volante perfurado | 252 km/h |
+| Nova | [Jeep Willys CJ-3A](https://www.jeepdatabase.com/cj3a) · [Carroceria](https://www.jeep-willys-world.de/en/Willys-Military-Jeep-Spare-Parts-Accessories/Jeep-CJ3A-49-53-Spare-Parts-and-Accessories/) | Vermelho, sete fendas, para-brisa inteiro, estepe externo e três alavancas | 210 km/h |
+| Nova | [BMW 507 1956](https://www.bmwgroup-classic.com/en/models/bmw-classics/product-description-page.ad-2771-1.bmw-507-roadster.html) · [Interior](https://supercarnostalgia.com/blog/bmw-507) | Roadster marfim com bancos vermelhos, grade dupla baixa, saídas de ar laterais e relógio entre os mostradores | 258 km/h |
+| Nova | [Aston Martin DB4 GT Zagato](https://astonmartinzagato.com/The-Cars/aston-martin-db4-gt-zagato/) · [Instrumentos](https://supercarnostalgia.com/blog/aston-martin-db4-gt-zagato) | Verde escuro, rodas raiadas, sete instrumentos e volante de madeira com raios pretos | 300 km/h |
+| Porto | [Ford Mustang Boss 429 1969](https://over-drive-magazine.com/wp-content/uploads/2023/04/1969-Boss-429-Mustang-Foldout-Brochure-1-4C.pdf#page=4) · [Acabamento](https://rmsothebys.com/auctions/fl14/lots/r0407-1969-ford-mustang-boss-429/) | Entrada de ar elevada, quatro faróis, lanternas triplas e bancos pretos altos | 294 km/h |
+| Porto | [Bugatti Type 57 SC Atlantic 1938](https://newsroom.bugatti.com/press-releases/bugatti-type-57-sc-atlantic-a-style-icon) · [Interior do chassi 57591](https://commons.wikimedia.org/wiki/File:RL_1938_Bugatti_57SC_Atlantic_interior.jpg) | Friso central rebitado, para-lamas separados, painel de madeira e volante à direita | 270 km/h |
+| Porto | [Volkswagen Fusca 1300 L 1975 preto](https://farolredondo.com.br/fusca-1973-1979-bizorrao-1300l-1600/) | Carroceria preta, estribos, calotas cromadas, interior marrom e velocímetro único | 216 km/h |
+| Nori | [Porsche 911 Singer Classic](https://singervehicledesign.com/ja/singer-in-the-world/classic-services/) · [Personalização](https://singervehicledesign.com/press/unique-hand-painted-porsche-911-reimagined-by-singer/) | Para-lamas largos, rodas de cinco pétalas, bancos com trama e conta-giros verde central | 318 km/h |
+| Nori | [Rolls-Royce Silver Dawn 1949](https://newsroom.rolls-roycemotorcars.com/models-of-the-marque---the-1940s-the-rolls-royce-silver-dawn) · [Drophead de referência](https://commons.wikimedia.org/wiki/File:Rolls-Royce_Silver_Dawn_Drophead_Coup%C3%A9_by_Park_Ward,_interior.jpg) | Conversível vinho, grade vertical, bancos claros, painel de madeira e pneus com faixa branca | 222 km/h |
+| Nori | [Ford Maverick GT V8 1975](https://quatrorodas.abril.com.br/carros-classicos/ford-maverick-v8-e-antigo-raro-e-seu-preco-ate-supera-os-r-300-000/) | Cupê brasileiro laranja, capô e faixas pretas, conta-giros sobre a coluna | 264 km/h |
+| Delta | [Jaguar E-Type Série 1](https://rmsothebys.com/auctions/mc16/lots/r220-1961-jaguar-etype-series-1-38litre-fixed-head-coupe/) · [Painel](https://jaguarrules.ru/wp-content/uploads/2018/11/Jaguar-E-Type-3.8-litre-Series-1-service-manual-4.2-supplementary-information.pdf#page=9) | Cupê 3.8, capô alongado com venezianas, faróis carenados e cinco instrumentos centrais | 288 km/h |
+| Delta | [Chevrolet Special DeLuxe 1940](https://xr793.com/wp-content/uploads/2017/08/1940-Chevrolet.pdf#page=6) · [Painel](https://xr793.com/wp-content/uploads/2017/08/1940-Chevrolet.pdf#page=9) | Cupê azul com grade bipartida, para-brisa dividido, banco dianteiro inteiriço e velocímetro semicircular | 216 km/h |
+| Delta | [Volkswagen Fusca 1300 L 1975 verde](https://farolredondo.com.br/fusca-1973-1979-bizorrao-1300l-1600/) | Carroceria verde, piscas no alto dos para-lamas, lanternas vermelhas e brancas e volante de dois raios | 216 km/h |
+
+Em Nova, o Cayenne fica na mesma rua do Bentley, 27 m à frente, em frente ao Opala. O aerofólio da tampa traseira sobe a partir de 90 km/h e volta a baixar ao reduzir a velocidade. Com a asa da oficina, ele permanece levantado.
+
+As velocidades foram medidas na simulação em reta seca, sem danos e sem nitro. A modelagem 3D adapta as referências ao estilo do jogo. As escalas dos instrumentos acompanham o desempenho modificado. Para o Silver Dawn, usei o ano de lançamento do modelo e o interior de um Drophead Park Ward de cerca de 1952 como referência de acabamento.
+
 ### Casas
 
 Em **Mapa → Minha casa**, o destino a pé é a entrada da casa. De veículo, o destino continua sendo a garagem. As portas começam fechadas. Aproxime-se e pressione **F** para abrir ou fechar. No celular, toque na ação indicada. Atravesse a pé e deixe a passagem livre para fechar a porta.

@@ -1,3 +1,6 @@
+import { distantCayenne } from './cayenne.js';
+import { distantBentayga } from './bentayga.js';
+import { distantClassic } from './classic-body.js';
 import { skiArea } from './ski-view.js';
 import { liftRide, skiClearing, snowGear } from './yuki.js';
 import { palettes, wallUnit } from './properties.js';
@@ -30,6 +33,7 @@ import { deltaShop, barWalls, bars, dealer, dealerOpen, shopWalls } from './worl
 import { strings } from './strings.js';
 import { pavement as onPavement, reversePath, roadSteer, wheelHeights } from './handling.js';
 import {
+  neighborhoodModels,
   paintOptions,
   sportsPaints,
   premiumModels,
@@ -194,9 +198,11 @@ function rollover(g, car, age) {
             ? 0.812
             : car.type === 'vezel'
               ? 0.773
-              : bodyType(car) === 'suv'
-                ? 0.84
-                : 0.74;
+              : neighborhoodModels[car.type]?.height
+                ? neighborhoodModels[car.type].height / 2
+                : bodyType(car) === 'suv'
+                  ? 0.84
+                  : 0.74;
   const hop = Math.max(0, time * (Math.min(5.6, speed * 0.08) - 4.905 * time));
   const rise = half * (Math.abs(cos(angle)) - cos(angle)) + 0.91 * Math.abs(sin(angle)) + hop;
   g.rotation.x = angle;
@@ -309,6 +315,7 @@ function model(scene, c, distant, seated, badge, passenger, nickname, shirt) {
     const color =
       c.bodyColor ??
       paint ??
+      neighborhoodModels[type]?.color ??
       premiumModels[type]?.color ??
       (c.type === 'tesla'
         ? 0xf5f6f8
@@ -322,6 +329,9 @@ function model(scene, c, distant, seated, badge, passenger, nickname, shirt) {
                 ? 0x246895
                 : [0x10404b, 0xb82118, 0xdedfd9, 0x284f80, 0x28323f, 0xdca137][hash % 6]);
     if (distant) {
+      if (type === 'cayenne') return distantCayenne(scene, new Batch(), color);
+      if (type === 'bentayga') return distantBentayga(scene, new Batch(), color, c.mods?.wing);
+      if (neighborhoodModels[type]) return distantClassic(scene, new Batch(), type, color, c.mods?.wing);
       if (type === 'ferrari') return distantF40(scene, new Batch(), color);
       if (type === 'lamborghini') return distantEvo(scene, new Batch(), color, c.mods?.wing);
       if (type === 'vezel') return distantVezel(scene, new Batch(), color, c.mods?.wing);
@@ -1395,6 +1405,7 @@ export function createView(canvasEl, settings) {
       g?.userData.flash?.((w.tick + (car.slot || 0) * 4) % 18 < 9);
       g?.userData.updateBus?.(car, w.tick, delta);
       g?.userData.deform?.(car.dents);
+      g?.userData.spoiler?.(car.v, delta);
       if (g?.userData.contactShadow) g.userData.contactShadow.visible = !car.sinking && !car.wreck;
       if (g?.userData.bulbs) {
         const active = car.ai || car.driver;

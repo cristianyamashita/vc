@@ -1235,11 +1235,19 @@
     "game/hydratation-city/architecture.js",
     "game/hydratation-city/audio.js",
     "game/hydratation-city/aviation.js",
+    "game/hydratation-city/bentayga-cabin.js",
+    "game/hydratation-city/bentayga.js",
     "game/hydratation-city/body-panels.js",
     "game/hydratation-city/boulevard.js",
     "game/hydratation-city/bus-model.js",
     "game/hydratation-city/cab.js",
+    "game/hydratation-city/cayenne-cabin.js",
+    "game/hydratation-city/cayenne.js",
     "game/hydratation-city/city-menu.js",
+    "game/hydratation-city/classic-body.js",
+    "game/hydratation-city/classic-cabin.js",
+    "game/hydratation-city/classic-trim.js",
+    "game/hydratation-city/classics.js",
     "game/hydratation-city/coachwork.js",
     "game/hydratation-city/coast-view.js",
     "game/hydratation-city/cockpit.js",
@@ -2205,6 +2213,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "73942b0717e7"
+  "version": "f63093b17103"
 };
 })(typeof self !== "undefined" ? self : window);

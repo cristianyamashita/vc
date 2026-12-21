@@ -27,6 +27,7 @@ import { createPilot } from './pilot.js';
 import { steeringSpeed, stickTurn } from './handling.js';
 import { platformAction, truckingPay } from './trucks.js';
 import {
+  neighborhoodModels,
   axleLayout,
   paintOptions,
   sportsPaints,
@@ -94,12 +95,14 @@ const pref = 'vc.hydratationCity.prefs.v1',
     reflections: true,
     steering: 1,
     fps: true,
+    showKeys: false,
     sound: true,
     ...JSON.parse(localStorage.getItem(pref) || '{}'),
   };
 settings.quality ??= settings.auto === false ? 'high' : 'auto';
 delete settings.auto;
 settings.bloom ??= !['low', 'balanced'].includes(settings.quality);
+city.parentElement.classList.toggle('show-keys', settings.showKeys);
 let lang = localStorage.getItem('app_lang') || 'en';
 const t = (k) => strings[k]?.[['en', 'pt', 'ja'].indexOf(lang)] || strings[k]?.[0] || k;
 for (const control of document.querySelectorAll('[data-shortcut]'))
@@ -300,6 +303,7 @@ function help() {
 $('help').onclick = help;
 function change(k) {
   settings[k] = !settings[k];
+  if (k === 'showKeys') city.parentElement.classList.toggle('show-keys', settings.showKeys);
   localStorage.setItem(pref, JSON.stringify(settings));
 }
 $('config').onclick = () => {
@@ -331,7 +335,7 @@ $('config').onclick = () => {
     localStorage.setItem(pref, JSON.stringify(settings));
     for (let k of switches) document.getElementById('hc-' + k).checked = settings[k];
   };
-  for (let k of [...switches, 'fps', 'sound']) {
+  for (let k of [...switches, 'fps', 'showKeys', 'sound']) {
     let l = element('label', t(k)),
       b = element('input', '', l);
     b.id = 'hc-' + k;
@@ -1382,6 +1386,18 @@ function map() {
   });
 }
 $('map').onclick = $('radar').onclick = map;
+const pressedKeys = $('pressed-keys');
+const keySymbols = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Escape: 'Esc' };
+function showKey(code, key) {
+  const id = 'pressed-' + code;
+  const cap = $(id) || element('kbd', '', pressedKeys);
+  cap.id = id;
+  cap.textContent = code === 'Space' ? t('spaceKey') : keySymbols[key] || key;
+  cap.classList.remove('released');
+}
+pressedKeys.onanimationend = (e) => {
+  if (e.target.classList.contains('released')) e.target.remove();
+};
 const keys = new Set(),
   steerTaps = new Set(),
   sticks = { x: 0, z: 0 },
@@ -1396,6 +1412,7 @@ function release() {
 }
 function resetKeys() {
   keys.clear();
+  if (pressedKeys.childElementCount) pressedKeys.replaceChildren();
   steerTaps.clear();
   trigger = false;
   tap = null;
@@ -1458,6 +1475,7 @@ addEventListener('keydown', (e) => {
     pilot.cancel('manual');
   keys.add(e.code);
   if (e.repeat) return;
+  if (settings.showKeys) showKey(e.code, key);
   // A quick correction can start and end between two 30 Hz physics ticks.
   if (['KeyA', 'KeyD', 'ArrowLeft', 'ArrowRight'].includes(e.code) && !p.drone && steeringSpeed(driver(w, p)))
     steerTaps.add(e.code);
@@ -1477,7 +1495,10 @@ addEventListener('keydown', (e) => {
     if ($('choices')?.open) resetKeys();
   }
 });
-addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('keyup', (e) => {
+  keys.delete(e.code);
+  if (settings.showKeys) $('pressed-' + e.code)?.classList.add('released');
+});
 city.tabIndex = -1;
 city.ondblclick = faceRoad;
 city.onpointerdown = (e) => {
@@ -1612,6 +1633,7 @@ const playRadio = radio();
 let knownSites = 0,
   lastWorld;
 let lastMissionResult, ticketDestination;
+const namedModel = (type) => premiumModels[type] || neighborhoodModels[type] || sportsPaints[type];
 function hud(vehicle) {
   if (modal.open && $('mission-board')) {
     const board = $('mission-board');
@@ -1669,7 +1691,7 @@ function hud(vehicle) {
   const closed = !craft && !p.drone && !p.fall && atDealer(p) && !dealerOpen(w.hour);
   const target = (a === 'steal' || a === 'enter') && nearest(w, p);
   const model =
-    target && (target.exhibit || premiumModels[target.type] || sportsPaints[target.type] || (p.job?.mission && target.id === p.job.car))
+    target && (target.exhibit || namedModel(target.type) || (p.job?.mission && target.id === p.job.car))
       ? t(target.type === 'car' ? 'sedan' : target.type === 'taxi' ? 'cab' : target.type)
       : '';
   $('use').classList.toggle(
@@ -1819,7 +1841,7 @@ function hud(vehicle) {
   $('pilot').classList.toggle('airborne', !!craft);
   $('goal').classList.toggle('air-hold', !!craft?.autopilot);
   if (assisted) status.push(t(c.type === 'taxi' ? 'cab' : c.type) + (pilot.quick ? ' · Hacked Bad Boy' : ''));
-  if (!assisted && (premiumModels[vehicle?.type] || sportsPaints[vehicle?.type])) status.push(t(vehicle.type));
+  if (!assisted && namedModel(vehicle?.type)) status.push(t(vehicle.type));
   if (c?.mods?.nitro) {
     const active = c.nitroUntil > w.tick;
     const seconds = Math.ceil(((active ? c.nitroUntil : c.nitroReady) - w.tick) * dt);

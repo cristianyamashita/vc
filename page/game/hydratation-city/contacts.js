@@ -1,7 +1,7 @@
 import { liftRide } from './yuki.js';
 import { visitStep, visit } from './addresses.js';
 import { visitProps } from './roadside.js';
-import { isHeavy, resistance } from './drivetrain.js';
+import { neighborhoodModels, isHeavy, resistance } from './drivetrain.js';
 import { houseStep } from './house-plan.js';
 import { clamp, floor, solid, PI, hitsBase, houseAt } from './world.js';
 
@@ -33,7 +33,7 @@ export const halfLength = (c) =>
                   ? 2.46
                   : c.type === 'vezel'
                     ? 2.22
-                    : (sportLength[c.type] ?? 2.39);
+                    : (neighborhoodModels[c.type] ? neighborhoodModels[c.type].length / 2 : sportLength[c.type] ?? 2.39);
 export const halfWidth = (c) =>
   c.type === 'plane' || c.type === 'trike'
     ? 0.83
@@ -47,7 +47,7 @@ export const halfWidth = (c) =>
             ? 1.07
             : c.type === 'vezel'
               ? 0.96
-              : (sportWidth[c.type] ?? 1.01);
+              : (neighborhoodModels[c.type] ? neighborhoodModels[c.type].width / 2 + 0.045 : sportWidth[c.type] ?? 1.01);
 
 // Project both vehicles onto the two axes of each footprint. Positive
 // overlap on all four axes is required, even when driving in opposite lanes.

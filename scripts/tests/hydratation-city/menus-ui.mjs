@@ -57,8 +57,10 @@ try {
   await key('2');
   await page.waitForSelector('#skate-fast[aria-pressed=true]');
   await both();
+  const caps = page.locator('#pressed-keys kbd');
   await page.keyboard.down('w');
   await expect('#speed', '50,5 km/h');
+  assert.equal(await caps.count(), 0);
   await page.keyboard.up('w');
   assert((await page.evaluate(() => window.game().w.tick)) > tick);
   await key('3');
@@ -78,6 +80,10 @@ try {
   await key('i');
   await key('k');
   await expect('#title', 'Configurações');
+  const showKeys = page.locator('#hc-showKeys');
+  assert.equal(await showKeys.isChecked(), false);
+  await key('9');
+  assert.equal(await showKeys.isChecked(), true);
   const shadow = page.locator('#hc-shadows');
   const checked = await shadow.isChecked();
   await key('1');
@@ -89,7 +95,16 @@ try {
   assert(!(await page.evaluate(() => window.game().w.skating[0])));
   await key('Escape');
   await both();
+  await page.keyboard.down('Shift');
+  await page.keyboard.down('w');
+  await page.keyboard.down('w');
+  assert.deepEqual(await caps.allTextContents(), ['Shift', 'W']);
+  await page.keyboard.up('w');
+  await page.locator('#pressed-KeyW').waitFor({ state: 'detached' });
+  assert.deepEqual(await caps.allTextContents(), ['Shift']);
   await key('m');
+  await page.keyboard.up('Shift');
+  assert.equal(await caps.count(), 0);
   await page.waitForSelector('.map-places');
   const shortcuts = await page
     .locator('#modal [data-shortcut]:visible')
@@ -99,6 +114,7 @@ try {
   const name = page.locator('.map-editor input');
   await name.pressSequentially('iom1234sf');
   assert.equal(await name.inputValue(), 'iom1234sf');
+  assert.equal(await caps.count(), 0);
   await key('Enter');
   await key('l');
   await expect('#choices', 'iom1234sf');

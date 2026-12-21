@@ -11,6 +11,9 @@ try {
   p.on('dialog', (d) => d.accept());
   await p.goto(base + '/game/hydratation-city/');
   await p.waitForSelector('#time:not(:empty)');
+  await p.click('#config');
+  await p.check('#hc-showKeys');
+  await p.keyboard.press('Escape');
   await p.click('#time');
   await p.fill('#environment [name=hour]', '21:15');
   await p.check('#environment [name=paused]');
@@ -37,6 +40,7 @@ try {
   assert.equal(data.localStorage[key], saved);
   assert.equal(JSON.parse(data.localStorage[prefs]).mapZoom, 64);
   assert.equal(JSON.parse(data.localStorage[prefs]).satellite, true);
+  assert.equal(JSON.parse(data.localStorage[prefs]).showKeys, true);
   let orig = data.indexedDB.HydratationCityDB;
   assert.ok(orig.stores.saves.length === 1);
   assert.deepEqual(orig.stores.saves[0].value.world.houseDoors, {});

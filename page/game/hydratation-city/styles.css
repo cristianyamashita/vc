@@ -232,6 +232,7 @@ main #goal {
 #speed:empty,
 #passenger:empty,
 #use:empty,
+#pressed-keys:empty,
 [hidden] {
   display: none !important;
 }
@@ -324,6 +325,9 @@ dialog::backdrop {
   padding: 12px;
   display: grid;
   gap: 9px;
+}
+#content:has(#quality) input {
+  margin-block: 0;
 }
 #content p {
   margin: 0;
@@ -1202,6 +1206,79 @@ header select {
   left: 4px;
   color: white;
   background: #102128cb;
+}
+main.show-keys {
+  --keys-bottom: max(14px, env(safe-area-inset-bottom));
+  --keys-offset: calc(-28px - var(--keys-bottom));
+}
+main #pressed-keys {
+  left: 50%;
+  bottom: var(--keys-bottom);
+  transform: translateX(-50%);
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap-reverse;
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  pointer-events: none;
+  background: none;
+  backdrop-filter: none;
+  border: 0;
+}
+#pressed-keys kbd {
+  min-width: 36px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border-color: #ffffff52;
+  border-bottom-color: #8bf4d9b3;
+  background: linear-gradient(#1c3946a8, #081a26b8);
+  backdrop-filter: blur(7px);
+  box-shadow: 0 3px 9px #00141f38;
+  font: 650 15px/1 system-ui, sans-serif;
+  text-shadow: 0 1px 2px #00141f80;
+}
+#pressed-keys .released {
+  animation: key-release 200ms ease-out forwards;
+}
+@keyframes key-release {
+  to {
+    opacity: 0;
+  }
+}
+/* Reserve a steady row below the instruments so they never jump as keys change. */
+main.show-keys #flight,
+main.show-keys:not(.driving, .skating) #speed,
+main.show-keys.flying #use {
+  translate: 0 var(--keys-offset);
+}
+@media (pointer: fine) and (min-width: 701px) {
+  main.show-keys #combat,
+  main.show-keys:not(.driving, .skating):has(#combat:not([hidden]), #speed:not(:empty)) :is(#use, #passenger) {
+    translate: 0 var(--keys-offset);
+  }
+}
+@media (pointer: coarse), (max-width: 700px) {
+  main.show-keys.driving #use {
+    translate: 0 var(--keys-offset);
+  }
+}
+@media (max-width: 540px) {
+  main #pressed-keys {
+    left: 128px;
+    right: 68px;
+    transform: none;
+    margin-inline: auto;
+    max-width: calc(100% - 196px);
+    gap: 4px;
+  }
+  #pressed-keys kbd {
+    min-width: 26px;
+    height: 29px;
+    padding: 0 4px;
+    font-size: 12px;
+  }
 }
 #choices .bar {
   z-index: 1;

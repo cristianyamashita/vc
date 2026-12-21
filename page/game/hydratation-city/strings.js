@@ -95,6 +95,21 @@ ferrari|Ferrari F40|Ferrari F40|フェラーリ F40
 hilux|Toyota Hilux|Toyota Hilux|トヨタ ハイラックス
 fordGT|Ford GT|Ford GT|フォード GT
 mustang|Mustang GT 2026|Mustang GT 2026|マスタング GT 2026
+cayenne|Porsche Cayenne GTS Coupé|Porsche Cayenne GTS Coupé|ポルシェ カイエン GTS クーペ
+bentayga|Bentley Bentayga S Black Edition|Bentley Bentayga S Black Edition|ベントレー ベンテイガ S ブラックエディション
+boss429|Ford Mustang Boss 429 1969|Ford Mustang Boss 429 1969|フォード マスタング ボス429 1969
+singer|Porsche 911 Singer Classic|Porsche 911 Singer Classic|ポルシェ 911 シンガー クラシック
+atlantic|Bugatti 57SC Atlantic 1938|Bugatti 57SC Atlantic 1938|ブガッティ 57SC アトランティック 1938
+bmw507|BMW 507 1956|BMW 507 1956|BMW 507 1956
+zagato|Aston Martin DB4 GT Zagato|Aston Martin DB4 GT Zagato|アストンマーティン DB4 GT ザガート
+dawn|Rolls-Royce Silver Dawn Drophead 1949|Rolls-Royce Silver Dawn Drophead 1949|ロールス・ロイス シルヴァードーン ドロップヘッド 1949
+eType|Jaguar E-Type Series 1|Jaguar E-Type Série 1|ジャガー Eタイプ シリーズ1
+deluxe|Chevrolet Special DeLuxe 1940|Chevrolet Special DeLuxe 1940|シボレー スペシャル デラックス 1940
+willys|Jeep Willys CJ-3A|Jeep Willys CJ-3A|ジープ ウィリス CJ-3A
+opala|Chevrolet Opala SS 1978|Chevrolet Opala SS 1978|シボレー オパラ SS 1978
+maverick|Ford Maverick GT V8 1975|Ford Maverick GT V8 1975|フォード マーベリック GT V8 1975
+beetleBlack|Volkswagen Beetle 1975 · Black|Volkswagen Fusca 1975 · Preto|フォルクスワーゲン ビートル 1975・黒
+beetleGreen|Volkswagen Beetle 1975 · Green|Volkswagen Fusca 1975 · Verde|フォルクスワーゲン ビートル 1975・緑
 cab|Taxi|Táxi|タクシー
 taxiOnly|Use a taxi for this job.|Este serviço exige um táxi.|タクシー専用の仕事です。
 armory|Gun shop|Loja de armas|ガンショップ
@@ -358,6 +373,8 @@ ultra|Ultra|Ultra|最高
 shadows|Dynamic shadows|Sombras dinâmicas|動的な影
 bloom|Light bloom|Brilho das luzes|光のにじみ
 fps|FPS and server latency|FPS e latência do servidor|FPS とサーバー遅延
+showKeys|Show pressed keys|Mostrar teclas pressionadas|押しているキーを表示
+spaceKey|Space|Espaço|スペース
 latency|Server round-trip time|Latência de ida e volta ao servidor|サーバーとの往復時間
 wet|Wet asphalt|Asfalto molhado|濡れた路面
 wind|Vegetation motion|Vegetação em movimento|木の揺れ

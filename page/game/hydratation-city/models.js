@@ -1,3 +1,7 @@
+import { cayenneModel } from './cayenne.js';
+import { bentaygaModel } from './bentayga.js';
+import { upholstery } from './classic-cabin.js';
+import { classicModels } from './classic-body.js';
 import { motorcycle, bikeRims, helmet } from './motorcycle.js';
 import { snowGear } from './yuki.js';
 import { isCoupe, isSport } from './drivetrain.js';
@@ -64,6 +68,8 @@ function material(key) {
   else if (key.startsWith('unit-') || key === 'rescue-chevrons')
     m = new T.MeshStandardMaterial({ ...o, roughness: 0.5, emissive: 0x272727, emissiveMap: o.map });
   else if (key === 'lit' || maps[key]) m = new T.MeshBasicMaterial(o);
+  else if (key === 'satin')
+    m = new T.MeshPhysicalMaterial({ ...o, roughness: 0.39, metalness: 0.54, clearcoat: 0.42, clearcoatRoughness: 0.28 });
   else if (key === 'paint' || key === 'lacquer')
     m = new T.MeshPhysicalMaterial({
       ...o,
@@ -76,6 +82,7 @@ function material(key) {
   else if (key === 'metal') m = new T.MeshStandardMaterial({ ...o, metalness: 0.78, roughness: 0.19 });
   else m = new T.MeshStandardMaterial({ ...o, roughness: 0.78 });
   if (['paint', 'lacquer', 'metal', 'tint'].includes(key)) m.userData.cityFinish = key;
+  if (key === 'satin') m.userData.cityFinish = 'lacquer';
   if (key === 'panorama') m.userData.cityFinish = 'tint';
   return (materials[key] = m);
 }
@@ -249,6 +256,9 @@ const taxiWheel = roadWheel(Batch);
 const model3 = { body: model3Body, wheel: model3Wheel, belt: 0.93, roof: 1.479 };
 const customModels = {
   ...roadModels,
+  ...classicModels,
+  bentayga: bentaygaModel,
+  cayenne: cayenneModel,
   model3,
   vezel: { body: vezelBody, wheel: vezelWheel, decals: vezelBadges, belt: 1.039, roof: 1.545, axle: 1.305, track: 1.54 },
   modely: { body: modelYBody, wheel: modelYWheel, belt: 1.042, roof: 1.624, axle: 1.445, track: 1.636 },
@@ -268,9 +278,13 @@ export function frontOccupant(body, type, shirt, driving) {
   const b = new Batch();
   const skin = 0xb77952,
     hair = 0x292329;
-  const z = driving ? driverSide : -driverSide;
+  const classic = classicModels[type]?.classic;
+  const z = (driving ? 1 : -1) * (classic?.driverSide ?? customModels[type]?.driverSide ?? driverSide);
   const sport = isSport(type);
-  const h = type === 'fordGT' ? 0.173 : sport ? 0.24 : ['taxi', 'suv', 'cybertruck', 'hilux', 'modely', 'vezel'].includes(type) ? 0.34 : 0.29;
+  const h = classic ? Math.min(0.278, classic.roof - classic.belt - 0.19)
+    : type === 'fordGT' ? 0.173
+    : sport ? 0.24
+    : ['taxi', 'suv', 'cybertruck', 'hilux', 'modely', 'vezel', 'bentayga', 'cayenne'].includes(type) ? 0.34 : 0.29;
   b.ball(-0.046, h - 0.28, z, 0.137, 0.244, 0.183, shirt);
   b.ball(-0.045, h - 0.098, z, 0.068, 0.098, 0.067, skin);
   b.ball(-0.023, h - 0.018, z, 0.108, 0.141, 0.098, skin);
@@ -289,6 +303,7 @@ export function frontOccupant(body, type, shirt, driving) {
   }
   const g = b.build(body);
   g.position.y = beltHeight(type);
+  if (classic) g.position.x = classic.seat;
   return g;
 }
 
@@ -316,11 +331,13 @@ export function automobile(street, color, id, type, interior = false, wing = fal
       brake = new Batch(),
       tag = plate(id);
     spec.body(body, brake, canvasMap, tag, color, interior, wing, spec.performance);
+    if (spec.classic) upholstery(body, spec.classic, interior, canvasMap);
     const cabin = interior
       ? {
           belt: spec.belt,
           roof: spec.roof,
-          driverSide,
+          driverSide: spec.classic?.driverSide ?? spec.driverSide ?? driverSide,
+          classic: spec.classic,
           profile: spec.rails,
           gaugeStyle: spec.gaugeStyle,
           mirrorX: spec.mirrorX,
@@ -334,6 +351,8 @@ export function automobile(street, color, id, type, interior = false, wing = fal
           coupe: isCoupe(type),
           model3: spec.body === model3Body,
           modelY: type === 'modely',
+          bentayga: type === 'bentayga',
+          cayenne: type === 'cayenne',
           vezel: type === 'vezel',
           performance: spec.performance,
           color,
@@ -346,6 +365,7 @@ export function automobile(street, color, id, type, interior = false, wing = fal
     car.userData.customWing = spec.customWing ?? true;
     car.userData.driver = frontOccupant(car, type, 0x43536c, true);
     car.userData.driver.visible = car.userData.brake.visible = false;
+    if (spec.spoiler) car.userData.spoiler = spec.spoiler(car, Batch, color, wing);
     if (spec.popUp) car.userData.popUp = spec.popUp(car, Batch, color);
     if (type === 'ferrari') car.userData.popUp = popUpLamps(car, Batch, color);
     return car;

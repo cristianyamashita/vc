@@ -84,6 +84,8 @@ export function breakage() {
 // and repeated network snapshots never compound an existing dent.
 export function bodyDamage(root) {
   const panels = [...root.children.filter((m) => m.isMesh), ...root.userData.brake.children];
+  // The sliding spoiler uses the same body coordinates as the tailgate.
+  if (root.userData.spoilerBlade) panels.push(...root.userData.spoilerBlade.children);
   const hinge = root.userData.lampHinge;
   if (hinge) panels.push(...hinge.children);
   let previous = '',

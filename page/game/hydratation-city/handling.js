@@ -4,11 +4,12 @@ import { onLocalStreet, onMedian, novaParking } from './world.js';
 // Adapted from Tokyo Stroll's driving.js. All motion, including slide and
 // suspension, runs on the same fixed clock in solo play and in shared rooms.
 import { dent, halfWidth, halfLength } from './contacts.js';
-import { axleLayout, bodyType, hasPilot, isCar, isHeavy } from './drivetrain.js';
+import { neighborhoodModels, axleLayout, bodyType, hasPilot, isCar, isHeavy } from './drivetrain.js';
 import { street, onAccess, bayOffset, clamp, point, nearby, hasBarrier } from './world.js';
 
 const approach = (value, target, amount) => value + clamp(target - value, -amount, amount);
 export const specs = {
+  ...neighborhoodModels,
   boxTruck: { corner: 8.1, pull: 5.2, brake: 12, wheelbase: 5.1, track: 2 },
   flatbed: { corner: 8.7, pull: 5.6, brake: 12, wheelbase: 5.1, track: 2 },
   bus: { corner: 8.4, pull: 4.6, brake: 11, wheelbase: 4.9, track: 2 },
@@ -214,7 +215,8 @@ function driveAxles(c, layout, wheelbase, grip, corner, acceleration, braking, d
   const v = c.v;
   const { front, height, bias } = layout;
   const a = wheelbase * (1 - front), b = wheelbase * front;
-  const inertia = 0.23 * wheelbase ** 2;
+  // A short wheelbase still carries the engine and spare beyond the axles.
+  const inertia = 0.23 * Math.max(2.35, wheelbase) ** 2;
   const shift = clamp(((drift ? 0.45 : 1) * acceleration * height) / (9.81 * wheelbase), -0.2, 0.19);
   c.loadShift = shift + ((c.loadShift || 0) - shift) * Math.exp(-dt * 9);
   const weight = front - c.loadShift;

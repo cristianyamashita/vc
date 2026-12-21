@@ -1,3 +1,4 @@
+import { classics } from './classics.js';
 // Road speeds in km/h. Use the same body variant in the renderer, the
 // local simulation and a headless room, including for existing saves.
 export const sedanColors = { white: 0xf8f9fc, red: 0xc31121, black: 0x10131a };
@@ -29,6 +30,22 @@ export const hasPilot = (c) => isTesla(c) || !!c?.mods?.autopilot;
 export const resistance = (c) => (c.mods?.armor ? 1.5 : 1);
 export const isTruck = (c) => c?.type === 'boxTruck' || c?.type === 'flatbed';
 export const isHeavy = (c) => c.type === 'bus' || isTruck(c);
+// One parked example of each special model in the compact districts.
+// The factory twin turbos use the workshop boost, already fitted at spawn.
+export const neighborhoodModels = {
+  ...classics,
+  bentayga: {
+    id: 'bentayga-s', mass: 2.415,
+    color: 0x393a41, length: 5.144, width: 2.01, height: 1.728, wheelbase: 2.995, track: 1.695,
+    fast: 290 / 1.2, pull: 6.2, corner: 12.8, brake: 18.5, layout: 'sportUtility',
+  },
+  cayenne: {
+    id: 'cayenne-gts', mass: 2.22,
+    color: 0xdb001d, length: 4.93, width: 1.989, height: 1.654, wheelbase: 2.895, track: 1.689,
+    fast: 275 / 1.2, pull: 6.35, corner: 13.7, brake: 19.5, layout: 'sportUtility',
+  },
+};
+
 export const premiumModels = {
   lamborghini: { color: 0xff7900, fast: 355 },
   ferrari: { color: 0xe41722, fast: 340 },
@@ -59,7 +76,7 @@ const speeds = {
   gtr: { slow: 80, fast: 315 },
   rx7: { slow: 80, fast: 270 },
 };
-for (const [type, { fast }] of Object.entries(premiumModels)) speeds[type] = { slow: 80, fast };
+for (const [type, { fast }] of Object.entries({ ...premiumModels, ...neighborhoodModels })) speeds[type] = { slow: 80, fast };
 
 export function vehicleHash(id) {
   let hash = 0;
@@ -77,8 +94,10 @@ export function bodyType(car) {
 // front is the static front axle load, bias the fraction of drive torque sent there.
 const layouts = {
   fwd: { drive: 'FWD', front: 0.62, bias: 1, height: 0.52 },
+  rearEngine: { drive: 'RWD', front: 0.39, bias: 0, height: 0.47 },
   rwd: { drive: 'RWD', front: 0.46, bias: 0, height: 0.46 },
   awd: { drive: 'AWD', front: 0.51, bias: 0.43, height: 0.5 },
+  sportUtility: { drive: 'AWD', front: 0.54, bias: 0.4, height: 0.65 },
   utility: { drive: 'AWD', front: 0.54, bias: 0.48, height: 0.71 },
 };
 
@@ -90,7 +109,8 @@ const driveByBody = {
 };
 
 export function axleLayout(c) {
-  return layouts[driveByBody[bodyType(c)]];
+  const type = bodyType(c);
+  return layouts[neighborhoodModels[type]?.layout ?? driveByBody[type]];
 }
 
 export function gearLimits(car) {

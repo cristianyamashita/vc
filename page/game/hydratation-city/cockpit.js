@@ -1,3 +1,6 @@
+import { cayennePanel } from './cayenne-cabin.js';
+import { bentaygaPanel } from './bentayga-cabin.js';
+import { classicPanel } from './classic-cabin.js';
 import * as T from 'three';
 import { trim as pad, display, readout } from './transport-detail.js';
 import { Batch, canvasMap } from './models.js';
@@ -1012,6 +1015,10 @@ function performanceMonitor(parent) {
 }
 
 function panel(parent, cabin, station) {
+  if (cabin.classic)
+    return classicPanel(parent, cabin.classic, station, { Batch, map: canvasMap, mount, ring, disc, wheelAngle });
+  if (cabin.cayenne) return cayennePanel(parent, cabin, station, { mount, wheelAngle, ring, disc });
+  if (cabin.bentayga) return bentaygaPanel(parent, cabin, station, mount, wheelAngle);
   if (cabin.fordGT) return fordPanel(parent, cabin, station);
   if (cabin.vezel) return vezelPanel(parent, cabin, station, mount);
   if (cabin.evo) return evoDashboard(parent, cabin, station);
@@ -1207,7 +1214,8 @@ function mirrors(root, cabin) {
   const monitor = rearMonitor(root.parent, new T.Vector3(-1.53, root.position.y + 0.268, 0));
   const { glass } = monitor;
   const backing = new Batch();
-  const y = cabin.roof - cabin.belt - (cabin.suv ? 0.184 : 0.143);
+  const classic = cabin.classic;
+  const y = cabin.roof - cabin.belt - (classic ? (classic.open ? 0.161 : 0.129) : cabin.suv ? 0.184 : 0.143);
   function mirror(side, x, y, z, w, h, angle) {
     const frame = new T.Group();
     frame.rotation.y = angle;
@@ -1218,7 +1226,7 @@ function mirrors(root, cabin) {
     if (side) rim.cylinder(0, 0, -0.021, 0.061, 0.042, rubber, 0, 1, 48, pi / 2);
     else rim.box(0, 0, -0.012, w + 0.021, h + 0.016, 0.025, black);
     const housing = rim.build(frame);
-    if (side) housing.scale.x = 1.85;
+    if (side) housing.scale.x = classic ? 1.19 : 1.85;
     const uv = shape.attributes.uv;
     for (let i = 0; i < uv.count; i++) {
       const u = uv.getX(i) - 0.5,
@@ -1230,19 +1238,27 @@ function mirrors(root, cabin) {
     face.scale.set(w, h, 1);
     frame.add(face);
   }
-  backing.bar([0.363, y + 0.172, 0], [0.463, y + 0.015, 0], 0.012, rubber);
+  const mountX = classic ? classic.glass[2] - classic.seat : 0.363;
+  backing.bar([mountX, y + (classic ? 0.099 : 0.172), 0], [0.463, y + 0.015, 0], 0.012, rubber);
   backing.build(root);
-  mirror(0, 0.426, y, 0, 0.24, 0.066, -pi / 2 + 0.3);
-  for (const s of [-1, 1])
+  const angle = -pi / 2 + Math.sign(cabin.driverSide) * 0.3;
+  mirror(0, classic ? 0.367 : 0.426, y, 0, classic ? 0.213 : 0.24, 0.066, angle);
+  for (const s of [-1, 1]) {
+    if (classic) {
+      const jeep = classic.kind === 'willys';
+      mirror(s, jeep ? 0.59 : 0.561, jeep ? 0.266 : 0.103, (classic.width / 2 + 0.061) * s, 0.132, 0.107, -pi / 2 - s * 0.42);
+      continue;
+    }
     mirror(
       s,
       cabin.mirrorX ? cabin.mirrorX - 0.075 : cabin.taxi ? 1.533 : cabin.hilux ? 0.693 : cabin.f40 ? 0.611 : 0.537,
       cabin.mirrorX ? 0.099 : cabin.taxi ? 0.15 : cabin.f40 ? 0.084 : 0.13,
-      (cabin.taxi ? 0.87 : cabin.hilux ? 1.021 : 0.971) * s,
+      (cabin.taxi ? 0.87 : cabin.hilux || cabin.bentayga || cabin.cayenne ? 1.021 : 0.971) * s,
       0.212,
       0.107,
       -pi / 2 - s * 0.42,
     );
+  }
   return monitor;
 }
 
@@ -1251,13 +1267,15 @@ export function cockpit(vehicle, passenger = false, station = 0) {
   const cabin = vehicle.userData.cabin;
   const root = new T.Group();
   root.position.y = cabin.belt;
+  root.position.x = cabin.classic?.seat ?? 0;
   vehicle.add(root);
   if (cabin.profile) interior(root, cabin, side);
   const cluster = panel(root, cabin, station);
   const rearView = mirrors(root, cabin);
   const eye = new T.Vector3();
   const head = new T.Euler();
-  const eyeHeight = cabin.fordGT ? 0.189
+  const eyeHeight = cabin.classic ? Math.min(0.28, cabin.roof - cabin.belt - 0.166)
+    : cabin.fordGT ? 0.189
     : cabin.gaugeStyle && cabin.coupe ? 0.237
     : cabin.suv ? 0.35
     : cabin.modelY ? 0.306
@@ -1275,9 +1293,9 @@ export function cockpit(vehicle, passenger = false, station = 0) {
       // shoulder check, never orbit the car or rotate the instrument panel.
       const shoulder = T.MathUtils.smoothstep(-Math.cos(yaw), -0.1, 1);
       eye.set(
-        -0.074 + 0.035 * Math.cos(yaw),
+        (cabin.classic ? -0.111 : -0.074) + 0.035 * Math.cos(yaw),
         eyeHeight,
-        side * (cabin.driverSide - 0.32 * shoulder) + 0.035 * Math.sin(yaw),
+        side * (cabin.driverSide - Math.sign(cabin.driverSide) * 0.32 * shoulder) + 0.035 * Math.sin(yaw),
       );
       root.localToWorld(eye);
       camera.position.copy(eye);
