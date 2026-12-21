@@ -1,5 +1,5 @@
 import { roadWidth } from './districts.js';
-import { localStreets } from './world.js';
+import { localStreets, novaParking } from './world.js';
 import * as T from 'three';
 import { mix, height, streetAccess, medians, streets, PI, random, bayOffset, stopLine } from './world.js';
 
@@ -61,6 +61,8 @@ export function cityStreets(scene, asphalt, pavement, canvas) {
       panel(paint, color, a(u, y), b(u, y), b(v, h), a(v, h));
   }
   const nodes = new Set();
+  // Cut both sidewalks at the parking entrances without routing traffic through the lot.
+  const openings = [...localStreets, novaParking.access];
   for (const [a, b] of streets) {
     if (Math.abs(a.x) > 1600 || Math.abs(b.x) > 1600) continue;
     nodes.add(a);
@@ -83,7 +85,7 @@ export function cityStreets(scene, asphalt, pavement, canvas) {
       finish = end - roadWidth(!east, end, axis) - 2;
     const cuts = new Set([begin, start + 15, end - 15, finish]);
     const mouths = [];
-    for (const line of localStreets)
+    for (const line of openings)
       for (const p of [line[0], line.at(-1)]) {
         const u = east ? p.x : p.z;
         if ((east ? p.z : p.x) !== axis || u < start || u > end) continue;
@@ -257,6 +259,42 @@ export function cityStreets(scene, asphalt, pavement, canvas) {
       }
     }
   }
+  const { aisle, rows, surfaces, bayWidth, bayDepth, count } = novaParking;
+  for (const { x, z, w, d } of surfaces)
+    rect(asphalt, 0, x - w / 2, z - d / 2, x + w / 2, z + d / 2, -0.032);
+
+  function parkingCurb(a, b) {
+    border(a, b);
+    panel(paint, 0x908980, a(0.22, 0.041), b(0.22, 0.041), b(0.22, -0.16), a(0.22, -0.16));
+  }
+  // White end lines and short T tips leave each bay open towards the aisle.
+  const halfRow = (count * bayWidth) / 2;
+  const stripe = (u, v, U, V) => rect(paint, white, u, v, U, V, 0.002);
+  for (const { x, z, w, d, side } of rows) {
+    const front = z - (side * bayDepth) / 2,
+      back = z + (side * bayDepth) / 2;
+    stripe(x - halfRow - 0.07, back - 0.07, x + halfRow + 0.07, back + 0.07);
+    for (let i = 0; i <= count; i++) {
+      const u = x - halfRow + i * bayWidth;
+      stripe(u - 0.07, front, u + 0.07, back);
+      stripe(u - (i ? 0.48 : 0.07), front, u + (i < count ? 0.48 : 0.07), front + side * 0.14);
+    }
+    // The gaps in the north row are planted. The south gaps lead to garages.
+    const corner = (s) => (v, h) => [x + s * (w / 2 + (side < 0 ? v : 0)), z + side * (d / 2 + v), h];
+    parkingCurb(corner(-1), corner(1));
+    if (side < 0)
+      for (const s of [-1, 1])
+        parkingCurb(corner(s), (v, h) => [x + s * (w / 2 + v), z + d / 2, h]);
+  }
+  // Two-way aisle, with the same left-hand circulation as the streets.
+  for (const end of [-1, 1])
+    for (const dir of [-1, 1]) {
+      const x = aisle.x + end * (aisle.w / 2 - 8),
+        z = aisle.z - (dir * aisle.d) / 4;
+      stripe(x - dir * 1.8, z - 0.12, x + dir * 0.4, z + 0.12);
+      const arrow = (u, v) => [x + dir * u, z + v, 0.002];
+      panel(paint, white, arrow(0.4, -0.72), arrow(0.4, 0.72), arrow(1.8, 0.03), arrow(1.8, -0.03));
+    }
   for (const { mat, p, uv, rgb, index } of batches.values()) {
     const geo = new T.BufferGeometry();
     geo.setAttribute('position', new T.Float32BufferAttribute(p, 3));

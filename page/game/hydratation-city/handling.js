@@ -1,6 +1,6 @@
 import { oval, onTrack, trackRoll } from './speedway.js';
 import { roadWidth } from './districts.js';
-import { onLocalStreet, onMedian } from './world.js';
+import { onLocalStreet, onMedian, novaParking } from './world.js';
 // Adapted from Tokyo Stroll's driving.js. All motion, including slide and
 // suspension, runs on the same fixed clock in solo play and in shared rooms.
 import { dent, halfWidth, halfLength } from './contacts.js';
@@ -40,6 +40,8 @@ export function pavement(x, z) {
   const rx = roadWidth(false, Math.round(x / 200) * 200, z),
     rz = roadWidth(true, Math.round(z / 200) * 200, x);
   if (dx < rx || dz < rz || onAccess(x, z) || onLocalStreet(x, z, 4)) return false;
+  const { aisle } = novaParking;
+  if (Math.abs(z - aisle.z) < aisle.d / 2 && Math.abs(x - aisle.x) <= aisle.w / 2) return false;
   if (dx < rx + 2 && dz < rz + 2) return (rx + 2 - dx) ** 2 + (rz + 2 - dz) ** 2 <= 4;
   if (dx < rx + 2 || (dz >= 15 && dx < 15 && Math.abs(z) < 1590)) return true;
   if (Math.abs(x) > 1590) return false;

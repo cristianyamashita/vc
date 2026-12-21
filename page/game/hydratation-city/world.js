@@ -11,7 +11,7 @@ import {
   tuning,
 } from './speedway.js';
 import { airfields, branches, cityBranches, connectFields, urbanGrade, airfieldGrade } from './airfields.js';
-import { districtAt, subdivision, nearStreet } from './districts.js';
+import { districtAt, subdivision, nearStreet, roadWidth } from './districts.js';
 import { mountainCuts, regionalRoadbed, station } from './roadbed.js';
 import { alignment, radials } from './alignments.js';
 // World coordinates in metres. +X east, +Z south, heading 0 east.
@@ -80,6 +80,34 @@ const lots = [766, 966, 1166].flatMap((z) =>
 );
 
 export const home = (i) => ({ ...lots[i] });
+
+// The common green behind Nova's first six houses runs between two streets.
+// Leave room for the 2.4 m dismount step even between two parked pickups.
+function residentialParking() {
+  const z = lots[0].z - 31;
+  const access = [{ x: 600, z }, { x: 800, z }];
+  const west = access[0].x + roadWidth(false, access[0].x, z);
+  const east = access[1].x - roadWidth(false, access[1].x, z);
+  const aisle = { x: (west + east) / 2, z, w: east - west, d: 9 };
+  const bayWidth = 4.2,
+    bayDepth = 6.8,
+    count = 4;
+  const w = count * bayWidth + 2,
+    d = bayDepth + 0.7;
+  const rows = [],
+    drives = [];
+  const start = z + aisle.d / 2;
+  for (const house of lots.slice(0, 6)) {
+    for (const side of [-1, 1])
+      rows.push({ x: house.x, z: z + (side * (aisle.d + d)) / 2, w, d, side });
+    // Meet the back edge of the existing drive-through garage slab.
+    const end = house.z - 5.5;
+    drives.push({ x: house.x + 13, z: (start + end) / 2, w: 7.2, d: end - start });
+  }
+  return { access, aisle, rows, drives, bayWidth, bayDepth, count, surfaces: [aisle, ...rows, ...drives] };
+}
+export const novaParking = residentialParking();
+
 export const street = (x) => Math.abs(x - Math.round(x / 200) * 200);
 // Set the footway back behind the twelve parallel bays on the south side.
 export const bayOffset = (x) => 6.2 * clamp(Math.min((x + 184) / 8, (-81 - x) / 6), 0, 1);

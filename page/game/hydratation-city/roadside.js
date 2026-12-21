@@ -15,6 +15,7 @@ import {
   point,
   drop,
   yards,
+  novaParking,
   onLocalStreet,
   office,
   accesses,
@@ -110,6 +111,15 @@ for (let z = -390; z < 380; z += 14)
 for (const x of [-146, -110, -174, -90]) landmarks.push(trunk(x, -23, 1.1));
 for (let x = -288; x < -218; x += 12) landmarks.push(trunk(x, -25, 1.3));
 landmarks.push(trunk(-298, -25, 1.07, true), prop('parking', -177, 16.8, 0.065));
+for (const side of [-1, 1]) {
+  const { x, z, w, d } = novaParking.aisle;
+  landmarks.push(prop('parking', x + side * (w / 2 - 5), z + side * (d / 2 + 1), 0.065, { yaw: (side * PI) / 2 }));
+}
+for (const [i, { x }] of novaParking.drives.entries()) {
+  const z = novaParking.aisle.z - novaParking.aisle.d / 2;
+  landmarks.push(trunk(x, z - 5, 0.95, i % 3 === 1));
+  landmarks.push(prop('lamp', x, z - 0.8, 0.12, { east: true, ax: x, az: z, lx: x, lz: z + 0.73 }));
+}
 for (const { x, z, group } of junctions)
   for (const east of [true, false])
     for (const s of [-1, 1]) {
@@ -187,18 +197,22 @@ function plant(list, i, j) {
   for (let k = 0; k < count; k++) {
     const x = i * 100 + r() * 100,
       z = j * 100 + r() * 100;
+    const overlaps = (b) => Math.abs(x - b.x) < b.w / 2 + 3.4 && Math.abs(z - b.z) < b.d / 2 + 3.4;
     if (
       Math.abs(x) < 105 ||
       onLocalStreet(x, z, 7) ||
       street(x) < 19 ||
       street(z) < 19 ||
       (Math.abs(z) < 70 && x > -550 && x < 540) ||
-      near.some((b) => Math.abs(x - b.x) < b.w / 2 + 3.4 && Math.abs(z - b.z) < b.d / 2 + 3.4) ||
+      near.some(overlaps) ||
       nearby(x, z).length
     )
       continue;
-    const flower = r() < 0.13;
-    if (k % 3 !== 1) list.push(trunk(x, z, 0.79 + r() * 0.61, flower, { garden: true }));
+    // Keep the seeded planting sequence outside the new paving unchanged.
+    const flower = r() < 0.13,
+      scale = k % 3 === 1 ? 0 : 0.79 + r() * 0.61;
+    if (novaParking.surfaces.some(overlaps)) continue;
+    if (scale) list.push(trunk(x, z, scale, flower, { garden: true }));
     if (k % 3 !== 0) list.push({ kind: 'bush', x, z, flower });
   }
 }

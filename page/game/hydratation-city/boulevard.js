@@ -250,8 +250,8 @@ export function boulevard({
     }
 
     if (kind === 'parking') {
-      add(steel, X, 1.43, Z, 0.09, 2.86, 0.09, shaft);
-      post(X, Z, -PI / 2, parking, 0.77, 0.77, 2.58);
+      add(steel, X, y + 1.43, Z, 0.09, 2.86, 0.09, shaft);
+      post(X, Z, yaw ?? -PI / 2, parking, 0.77, 0.77, y + 2.58);
     }
     if (kind === 'crossing') {
       add(steel, X, 2.9, Z, 0.14, 5.8, 0.14, shaft);

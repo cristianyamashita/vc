@@ -21,12 +21,14 @@ import {
   buildings,
   streets,
   localStreets,
+  novaParking,
   bank,
   bars,
   dealer,
   armory,
 } from '../../../page/game/hydratation-city/world.js';
 import { blockedGround, roadsideHits, vehiclesTouch } from '../../../page/game/hydratation-city/contacts.js';
+import { contactMask } from '../../../page/game/hydratation-city/handling.js';
 import { pilotRoute } from '../../../page/game/hydratation-city/pilot-route.js';
 const w = world();
 const area = (p) => districtAt(p.x, p.z);
@@ -74,8 +76,8 @@ assert(
     accesses.find((a) => a.code === 'I-2'),
   ) < 250,
 );
-function check(c) {
-  assert(!blockedGround(c) && !roadsideHits(w, c).length, JSON.stringify([c.x, c.z]));
+function check(c, game = w) {
+  assert(!blockedGround(c) && !roadsideHits(game, c).length, JSON.stringify([c.x, c.z]));
 }
 for (let lot = 0; lot < 42; lot++) {
   assert.equal(area(home(lot)).id, 9);
@@ -86,6 +88,39 @@ for (let lot = 0; lot < 42; lot++) {
     assert(!w.cars.some((o) => !o.ai && vehiclesTouch(c, o)), lot);
   }
 }
+// Fill both rows with the largest passenger vehicle. Every driver must be
+// able to leave, and a second pickup must still fit through each approach.
+const parking = world(),
+  driver = join(parking, 'test', 'Ana');
+const { aisle, rows, bayWidth, count: bays } = novaParking;
+parking.people = [];
+parking.cars = rows.flatMap(({ x, z, side }, row) =>
+  Array.from({ length: bays }, (_, i) =>
+    vehicle('bay-' + row + '-' + i, 'cybertruck', x + (i - (bays - 1) / 2) * bayWidth, z, (side * Math.PI) / 2),
+  ),
+);
+assert.equal(parking.cars.length, 48);
+function clearParking(c) {
+  check(c, parking);
+  assert.equal(contactMask(c), 0);
+  assert(!parking.cars.some((o) => o.id !== c.id && vehiclesTouch(c, o)), JSON.stringify([c.x, c.z]));
+}
+for (const c of parking.cars) {
+  clearParking(c);
+  c.driver = driver.id;
+  Object.assign(driver, pose(c.x, c.z, c.a));
+  assert.equal(command(parking, driver, 'use'), 'ok');
+  assert(!c.driver);
+  for (let i = 1; i <= 16; i++) clearParking({ ...c, z: c.z + ((aisle.z - c.z) * i) / 16 });
+}
+for (const side of [-1, 1])
+  for (let x = 600; x <= 800; x++)
+    clearParking(vehicle('pass', 'cybertruck', x, aisle.z + (side * aisle.d) / 4, side > 0 ? Math.PI : 0));
+for (let lot = 0; lot < 6; lot++) {
+  const g = garage({ lot });
+  for (let z = aisle.z; z <= g.z; z++) clearParking(vehicle('drive', 'cybertruck', g.x, z, -Math.PI / 2));
+}
+console.log('PASS 48 occupied bays in Nova, dismounts, both entrances and six rear driveways');
 assert(localStreets.length >= 100);
 for (const line of localStreets) {
   for (let i = 1; i < line.length; i++) {

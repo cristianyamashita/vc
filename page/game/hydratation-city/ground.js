@@ -1,7 +1,7 @@
 import { runs, halfPiste, surfaceWeight } from './yuki.js';
 import { inWorkshop } from './speedway.js';
 import { clearForFlight } from './airfields.js';
-import { yards, onLocalStreet } from './world.js';
+import { yards, onLocalStreet, novaParking } from './world.js';
 import { blockProps } from './roadside.js';
 import * as T from 'three';
 import { bank, buildings, clamp, height, mix, onAccess, random, smooth, street, TAU } from './world.js';
@@ -215,7 +215,7 @@ export function cityGround(scene, grass, dirt, entries, canvas, add) {
   let lots;
   // The district fills the entry list while creating the buildings.
   function lotsIn(x, z, width) {
-    lots ??= buildings.concat(entries);
+    lots ??= buildings.concat(entries, novaParking.surfaces);
     return lots.filter(
       (b) => Math.abs(b.x - x) < (b.w + width) / 2 + 4 && Math.abs(b.z - z) < (b.d + width) / 2 + 4,
     );

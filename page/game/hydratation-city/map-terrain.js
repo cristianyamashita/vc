@@ -4,6 +4,7 @@ import { avenue } from './districts.js';
 import {
   buildings,
   yards,
+  novaParking,
   localStreets,
   channel,
   height,
@@ -133,6 +134,8 @@ export function drawTerrain(ctx, center, scale, rotation) {
   ctx.fill(tiles.water);
   stroke(tiles.promenades, '#c9b89e', 7);
   stroke(tiles.streets, '#b3afa1', 28);
+  ctx.fillStyle = '#686866';
+  for (const { x, z, w, d } of novaParking.surfaces) ctx.fillRect(x - w / 2, z - d / 2, w, d);
   stroke(tiles.local, '#686866', 9);
   stroke(tiles.streets, '#50565a', 16);
   stroke(tiles.avenues, '#393e43', 22);
