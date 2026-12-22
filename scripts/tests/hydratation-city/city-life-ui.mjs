@@ -316,7 +316,7 @@ try {
   assert.equal(await page.locator('#cash').textContent(), '$ 14000');
   if (process.env.HC_SHOTS) await page.screenshot({ path: process.env.HC_SHOTS + '/dealer-escape.png' });
   await page.reload();
-  await page.locator('#speed').filter({ hasText: 'D1' }).waitFor();
+  await page.locator('#speed').filter({ hasText: 'D2' }).waitFor();
   await page.locator('#goal').filter({ hasText: 'Tesla Model 3' }).waitFor();
   assert.deepEqual(errors, []);
   console.log('PASS catalog, purchase, PT/JA map, destination pin and phone layout, night theft and reload');

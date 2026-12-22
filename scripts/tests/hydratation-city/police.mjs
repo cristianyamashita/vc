@@ -41,6 +41,8 @@ function ticks(w, n, input = {}) {
   assert.equal(command(w, p, 'use'), 'ok');
   assert.equal(driver(w, p), c);
   assert.equal(p.pursuit.limit, 500);
+  // Stay within the pursuit radius while waiting for the patrol and braking.
+  assert.equal(command(w, p, 'slow'), 'slow');
   ticks(w, 299, { go: 1 });
   assert.equal(patrols(w, p).length, 0);
   const saved = JSON.parse(JSON.stringify(w)),

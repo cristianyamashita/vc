@@ -22,9 +22,11 @@ try {
   for (const key of ['d', 'w', 'Shift']) await keys.up(key);
   await snapshot('steal');
   await keys.press('f');
-  await page.locator('#speed').filter({ hasText: 'D1' }).waitFor();
+  await page.locator('#speed').filter({ hasText: 'D2' }).waitFor();
   assert.match(await page.locator('#goal').textContent(), /^Procurado · 1 viatura · Chegada em \d+ s$/);
   assert.equal(await page.locator('dialog').isVisible(), false);
+  await keys.press('1');
+  await page.locator('#speed').filter({ hasText: 'D1' }).waitFor();
   await keys.down('w');
   await page.waitForFunction(() => parseInt(document.querySelector('#speed').textContent) > 35);
   await keys.up('w');

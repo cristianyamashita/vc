@@ -2299,6 +2299,7 @@ export function command(w, p, key) {
     stow(w, p);
     if (theft(c)) {
       c.stolen = p.id;
+      if (isCar(c) && !isHeavy(c)) c.fast = true;
       // Respond at the showroom entrance so the patrol can follow onto the street.
       report(w, p, c.exhibit ? { ...dealer, y: 0, z: 22 } : c);
       delete c.exhibit;
