@@ -73,7 +73,27 @@ wingEffect|+25% cornering grip|+25% de aderência nas curvas|コーナリング�
 autopilot|Autopilot|Piloto automático|自動運転
 autopilotEffect|P · Follow a map destination|P · Seguir o destino no mapa|Pで地図上の目的地へ
 neon|Underglow|Neon inferior|アンダーネオン
-neonEffect|Cyan lights under the chassis|Luzes ciano sob o chassi|車体の下を水色に照らす
+neonEffect|Ground projections · Choose a pattern and color|Projeção no chão · Escolha a forma e a cor|路面に投影する模様と色を選択
+neonHelp|Install underglow once at Laguna Tuning. When stopped, open Actions → Underglow to change the pattern, color or power for free. You can also adjust a rental's lights until you return it.|Instale o neon uma vez na Oficina Laguna. Com o carro parado, abra Ações → Neon inferior para mudar a forma, trocar a cor ou desligar a luz de graça. Nos carros alugados com neon, os ajustes valem até a devolução.|ラグーナ改造工房でネオンを一度装着すれば、停車中に「行動 → アンダーネオン」で模様・色・点灯を無料で変更できます。ネオン付きのレンタカーは返却まで設定を変更できます。
+neonEdit|Configure|Configurar|設定
+neonInstall|Install|Instalar|装着
+neonSaved|Underglow updated|Neon atualizado|ネオン設定を保存しました
+neonShape|Pattern|Forma|模様
+neonColor|Color|Cor|色
+neonCustom|Custom color|Cor personalizada|色を選択
+neonOn|On|Ligado|オン
+neonOff|Off|Desligado|オフ
+neonSolid|Steady glow|Luz fixa|常時点灯
+neonWings|Flapping wings|Asas animadas|羽ばたく翼
+neonFlames|Flames|Chamas|炎
+neonRays|Light rays|Raios de luz|光の筋
+neonPulse|Pulse|Pulsação|パルス
+neonChase|Chase|Sequencial|流れる光
+neonCyan|Cyan|Ciano|シアン
+neonBlue|Electric blue|Azul elétrico|エレクトリックブルー
+neonViolet|Violet|Violeta|バイオレット
+neonPink|Pink|Rosa|ピンク
+neonLime|Lime green|Verde-limão|ライムグリーン
 dealer|Car dealership|Concessionária|カーディーラー
 rescue|Towing to the riverbank…|Rebocando até a margem…|岸までけん引中…
 nightDealer|No staff on duty · Approach a display car to steal it.|Loja sem atendente · Aproxime-se de um carro em exposição para roubá-lo.|店員は不在です。展示車に近づくと盗めます。
@@ -113,6 +133,105 @@ beetleGreen|Volkswagen Beetle 1975 · Green|Volkswagen Fusca 1975 · Verde|フ�
 cab|Taxi|Táxi|タクシー
 taxiOnly|Use a taxi for this job.|Este serviço exige um táxi.|タクシー専用の仕事です。
 armory|Gun shop|Loja de armas|ガンショップ
+barber|Barbershop|Barbearia|理髪店
+clothingStore|Clothing store|Loja de roupas|洋服店
+clothesTab|Clothes|Roupas|服
+backpacksTab|Backpacks|Mochilas|リュック
+shoesTab|Shoes|Calçados|靴
+footwear|Footwear|Calçado|靴
+canvasBrown|Brown|Marrom|ブラウン
+charcoal|Charcoal|Grafite|チャコール
+clothesTop|Tops|Parte de cima|トップス
+clothesBottom|Bottoms|Parte de baixo|ボトムス
+clothesReset|Current outfit|Roupa atual|今の服に戻す
+clothesWear|Wear|Vestir|着替える
+clothingDone|Outfit changed|Roupa trocada|着替えました
+wardrobe|My clothes|Minhas peças|持っている服
+garment-tee|T-shirt|Camiseta|Tシャツ
+garment-tank|Tank top|Regata|タンクトップ
+garment-polo|Polo|Polo|ポロシャツ
+garment-shirt|Dress shirt|Camisa social|ワイシャツ
+garment-hoodie|Hoodie|Moletom|パーカー
+garment-jacket|Jacket|Jaqueta|ジャケット
+garment-jeans|Jeans|Jeans|ジーンズ
+garment-cargo|Cargo pants|Calça cargo|カーゴパンツ
+garment-slacks|Slacks|Calça social|スラックス
+garment-joggers|Joggers|Jogger|ジョガーパンツ
+garment-bermuda|Bermudas|Bermuda|ハーフパンツ
+garment-shorts|Sport shorts|Short esportivo|ショートパンツ
+garment-classic|Classic|Clássica|クラシック
+garment-sport|Sport|Esportiva|スポーツ
+garment-urban|Roll-top|Urbana|ロールトップ
+garment-sling|Sling|Transversal|ボディバッグ
+garment-trek|Hiking|Trilha|登山
+garment-tactical|Tactical|Tática|タクティカル
+garment-casual|Sneakers|Tênis casual|スニーカー
+garment-runner|Running|Corrida|ランニング
+garment-high|High-tops|Cano alto|ハイカット
+garment-boots|Boots|Bota|ブーツ
+garment-oxford|Dress shoes|Sapato social|革靴
+garment-loafer|Loafers|Mocassim|ローファー
+linen|Linen|Linho|リネン
+denim|Denim blue|Azul jeans|デニムブルー
+clothingHelp|Mark Clothing store on the map. Walk in next to the barbershop and press F. Choose clothes, a backpack and shoes in separate tabs. Each item has its own color. Confirm the whole outfit together. Drag the preview to turn. Pay once per style and color. Pick items from My clothes to wear them again for free.|Marque a Loja de roupas no mapa. Entre a pé ao lado da barbearia e pressione F. Escolha roupas, mochila e calçados nas abas. Defina a cor de cada peça e confirme o conjunto de uma vez. Arraste a prévia para girar. Você paga uma vez por modelo e cor. Em Minhas peças, vista de novo o que já comprou sem pagar.|地図で洋服店を選び、理髪店の隣の店に歩いて入ってFを押します。服、リュック、靴のタブで種類と色を選択し、まとめて確定します。プレビューをドラッグして回転します。料金は種類と色の組み合わせごとに一度だけです。「持っている服」から無料で着替えられます。
+character|Your character|Seu personagem|キャラクター
+createCharacter|Create character|Criar personagem|キャラクター作成
+characterTab|Character|Personagem|キャラクター
+hairTab|Hair|Cabelo|髪
+lookBody|Body|Corpo|体型
+body-m|Masculine|Masculino|男性
+body-f|Feminine|Feminino|女性
+lookSkin|Skin|Pele|肌の色
+lookFace|Face|Rosto|顔
+face-oval|Oval|Oval|標準
+face-slim|Slim|Fino|細め
+face-round|Round|Redondo|丸顔
+face-square|Square|Quadrado|四角
+lookEyes|Eyes|Olhos|目の色
+eye-brown|Brown|Castanhos|茶色
+eye-hazel|Hazel|Mel|ヘーゼル
+eye-green|Green|Verdes|緑
+eye-blue|Blue|Azuis|青
+lookExtras|Details|Detalhes|その他
+lookBeard|Beard|Barba|ひげ
+lookGlasses|Sunglasses|Óculos escuros|サングラス
+lookUse|Use this look|Usar este visual|この見た目にする
+lookDone|Character saved|Personagem salvo|キャラクターを保存しました
+lookLater|Change it any time in Actions.|Mude quando quiser em Ações.|「行動」からいつでも変更できます。
+lookBarber|For a new haircut, visit the barbershop.|Para mudar o cabelo, vá à barbearia.|髪型は理髪店で変更できます。
+characterHelp|Choose your body, skin, face, eyes and details for free in Actions > Your character. The first hairstyle is free too. After that, change it at the barbershop. In a new room you start with your solo character.|Escolha de graça corpo, pele, rosto, olhos e detalhes em Ações > Seu personagem. O primeiro penteado também é grátis. Depois, mude o cabelo na barbearia. Ao entrar em uma sala nova, você começa com o personagem do jogo solo.|体型、肌、顔、目などは「行動」の「キャラクター」で無料で選べます。最初の髪型も無料です。その後は理髪店で変更します。新しいルームには、ソロのキャラクターで参加します。
+hairStyle|Hairstyle|Penteado|髪型
+hairColor|Hair color|Cor do cabelo|髪色
+hairCustom|Custom color|Cor personalizada|好きな色
+hairPreview|Preview|Prévia|プレビュー
+hairLeft|Rotate left|Girar à esquerda|左に回す
+hairRight|Rotate right|Girar à direita|右に回す
+hairReset|Current look|Visual atual|今の髪型に戻す
+hairPay|Pay|Pagar|支払う
+hairDone|New look saved|Novo visual salvo|髪型を変更しました
+hair-crop|Short|Curto|ショート
+hair-buzz|Buzz cut|Raspado|坊主
+hair-crew|Crew cut|Militar|クルーカット
+hair-fade|Fade|Degradê|フェード
+hair-part|Side part|Social|七三分け
+hair-quiff|Quiff|Topete|ポンパドール
+hair-fringe|Fringe|Franja curta|前髪短め
+hair-slick|Slick back|Para trás|オールバック
+hair-waves|Wavy|Ondulado|ウェーブ
+hair-curls|Curly|Cacheado|カーリー
+hair-afro|Short afro|Afro curto|ショートアフロ
+hair-long|Surfer|Surfista|サーファー
+espresso|Dark brown|Castanho escuro|ダークブラウン
+chestnut|Chestnut|Castanho|栗色
+copper|Copper|Ruivo acobreado|カッパー
+honey|Honey blonde|Loiro mel|ハニーブロンド
+platinum|Platinum blonde|Loiro platinado|プラチナブロンド
+ash|Ash gray|Cinza|アッシュグレー
+pink|Pink|Rosa|ピンク
+violet|Violet|Violeta|バイオレット
+teal|Teal|Verde-petróleo|青緑
+mint|Mint|Verde-menta|ミント
+barberHelp|Select Barbershop on the map, walk inside and press F. Try different cuts and hair colors. Drag the preview to turn. You only pay for changes when you confirm.|Marque a Barbearia no mapa, entre a pé e pressione F. Experimente cortes, do raspado ao surfista, e escolha a cor. Arraste a prévia para girar. Você só paga pelas mudanças que confirmar.|地図で理髪店を選び、歩いて中に入ってFを押します。髪型と髪色を自由に試せます。プレビューをドラッグすると回転します。確定した変更にだけ料金がかかります。
 blackMarket|Delta black market|Loja clandestina · Delta|Delta 闇市場
 lightArms|Light weapons|Armas leves|小型武器
 illegalArms|Unauthorized weapons|Armas não autorizadas|非合法武器
@@ -125,11 +244,12 @@ power|Power|Potência|威力
 inBag|In backpack|Na mochila|所持済み
 holster|Holster|Guardar|しまう
 fire|Fire|Atirar|発射
+aimGun|Aim|Mirar|狙う
 armed|Equipped|Equipada|装備中
 rob|Rob pedestrian|Assaltar pedestre|金品を奪う
 robbed|Robbery|Assalto|強盗
 health|Health|Vida|体力
-gunHelp|Buy light weapons in Central or unauthorized weapons in Delta. Equip on foot from the backpack (I). Drag to aim, C to zoom, R to level, Space or Fire to shoot, H to holster. Hold to keep firing. Aim at a civilian within 4 m and press F to rob them. Shots and robberies bring police. Rockets also damage nearby targets, including you.|Compre armas leves no Central ou armas não autorizadas em Delta. A pé, equipe pela mochila (I). Arraste para mirar, C para aproximar, R para nivelar, Espaço ou Atirar para disparar e H para guardar. Segure para continuar atirando. Mire em um civil a até 4 m e aperte F para assaltá-lo. Disparos e assaltos atraem a polícia. Foguetes também atingem quem estiver perto, inclusive você.|Central で小型武器、Delta で非合法武器を購入できます。徒歩時にバッグ（I）で装備。ドラッグで狙い、C で拡大、R で水平に戻し、スペースか発射ボタンで撃ちます。長押しで連射、H で収納。4 m 以内の市民に狙いを合わせて F で金品を奪えます。発砲や強盗で警察が出動します。ロケットの爆風は自分にも当たります。
+gunHelp|Buy light weapons in Central or unauthorized weapons in Delta. Equip on foot from the backpack (I). Drag to aim, C to switch between first and third person, Z or the right mouse button to look down the sights, R to level, Space or Fire to shoot, H to holster. Hold to keep firing. Aim at a civilian within 4 m and press F to rob them. Shots and robberies bring police. Rockets also damage nearby targets, including you.|Compre armas leves no Central ou armas não autorizadas em Delta. A pé, equipe pela mochila (I). Arraste para mirar, C para alternar entre primeira e terceira pessoa, Z ou o botão direito do mouse para usar a mira, R para nivelar, Espaço ou Atirar para disparar e H para guardar. Segure para continuar atirando. Mire em um civil a até 4 m e aperte F para assaltá-lo. Disparos e assaltos atraem a polícia. Foguetes também atingem quem estiver perto, inclusive você.|Central で小型武器、Delta で非合法武器を購入できます。徒歩時にバッグ（I）で装備。ドラッグで狙い、C で一人称と三人称を切り替え、Z かマウスの右ボタンで照準をのぞき、R で水平に戻し、スペースか発射ボタンで撃ちます。長押しで連射、H で収納。4 m 以内の市民に狙いを合わせて F で金品を奪えます。発砲や強盗で警察が出動します。ロケットの爆風は自分にも当たります。
 bars|Bar street|Rua dos bares|バー通り
 bar|Enter bar|Entrar no bar|バーに入る
 barUpdate|The server needs a restart to open the bars in this room.|É preciso reiniciar o servidor para abrir os bares nesta sala.|このルームでバーに入るにはサーバーの再起動が必要です。
@@ -151,6 +271,8 @@ model3|Tesla Model 3|Tesla Model 3|テスラ モデル3
 modely|Tesla Model Y|Tesla Model Y|テスラ モデルY
 silver|Quicksilver|Prata|クイックシルバー
 blue|Deep Blue|Azul profundo|ディープブルー
+mistBlue|Mist blue|Azul-neblina|ミストブルー
+wine|Burgundy|Vinho|バーガンディ
 choosePaint|Choose a color|Escolha a cor|カラーを選択
 repaint|Change paint|Trocar pintura|ボディカラー変更
 repainted|Paint updated|Pintura alterada|ボディカラーを変更しました
@@ -204,6 +326,17 @@ zoom|Map zoom|Zoom do mapa|地図のズーム
 zoomIn|Zoom in|Aproximar|拡大
 zoomOut|Zoom out|Afastar|縮小
 findCar|Find a car|Localizar carro|車を探す
+searchCars|Search cars|Buscar carros|車名で検索
+sortCars|Sort cars|Ordenar carros|車の並び順
+catalogOrder|Catalog order|Ordem da loja|標準順
+nameAsc|Name A–Z|Nome A–Z|車名の昇順
+nameDesc|Name Z–A|Nome Z–A|車名の降順
+priceAsc|Lowest value|Menor valor|価格の安い順
+priceDesc|Highest value|Maior valor|価格の高い順
+carModel|Model|Modelo|車種
+carDistance|Distance|Distância|距離
+resale|Resale|Revenda|売却額
+noCarsFound|No matching cars|Nenhum carro encontrado|該当する車がありません
 westI|West · Maré|Oeste · Maré|西・マレ
 eastI|East · Alto|Leste · Alto|東・アルト
 westII|West · Valley|Oeste · Vale|西・渓谷
@@ -253,7 +386,7 @@ run2|02 · Valley|02 · Vale|02 · 谷
 run3|03 · Back to YUKI airfield|03 · Volta ao aeródromo YUKI|03 · YUKI 飛行場へ
 skiRuns|Ski runs|Pistas de esqui|ゲレンデ
 skiHelp|At YUKI, follow the red lifts on the map. Stop at either end and press F to borrow skis or a snowboard. Board at the bottom. At the summit, choose a direction and push off with W. Steer with A/D and brake with S or Space. The green trails lead to the valley lift and the blue one returns to the airfield. Stop and press 0 to take off your gear.|No YUKI, siga os teleféricos em vermelho no mapa. Pare em uma das extremidades e use F para pegar esquis ou snowboard. Embarque na base. No topo, escolha a direção e dê impulso com W. Vire com A/D e freie com S ou Espaço. As pistas verdes levam ao teleférico do vale e a azul volta ao aeródromo. Pare e use 0 para tirar o equipamento.|YUKI の赤い線はリフトです。山麓と山頂の乗り場で止まり、F でスキーかスノーボードを借ります。山麓からリフトに乗り、山頂でコースの方向を選んで W で滑り出します。A/D で曲がり、S またはスペースでブレーキ。緑の2コースは谷のリフトへ、青のコースは飛行場に戻ります。停止して 0 で装備を外します。
-skatingHelp|Your inline skates are always in your backpack. On foot, use 1 for skates or 2 for a skateboard. While skating, use 1 for normal speed, 2 for double speed and 0 to put your gear away. Push with W, turn with A/D, hold Shift for speed and brake with S or Space. Use F to pick up a board in your entrance hall or at a purple dot on the map. If you steal one from a skater, ride beyond the 100 m circle before the owner catches you.|Os patins ficam sempre na mochila. A pé, use 1 para patins ou 2 para skate. Com o equipamento em uso, 1 seleciona a velocidade normal, 2 dobra a velocidade e 0 guarda o equipamento. W dá impulso, A/D viram, Shift aumenta a velocidade e S ou Espaço freiam. Use F para pegar um skate no hall de casa ou nos pontos roxos do mapa. Se roubar de um skatista, saia do círculo de 100 m antes que ele alcance você.|インラインスケートはいつもリュックに入っています。徒歩のときは1でインラインスケート、2でスケートボードを装備します。装備中は1で通常速度、2で2倍速に切り替え、0でしまいます。Wで加速、A/Dで旋回、Shiftでスピードアップ、Sかスペースでブレーキ。自宅の玄関や地図の紫の点でFを押すとボードを拾えます。スケーターから奪った場合は、追いつかれる前に半径100 mの円の外へ逃げましょう。
+skatingHelp|Your inline skates are always in your backpack. On foot, use 1 for skates or 2 for a skateboard. While skating, use 1 for normal speed, 2 for double speed and 0 to put your gear away. Push with W, turn with A/D, hold Shift for speed, brake with S and jump with Space. Use F to pick up a board in your entrance hall or at a purple dot on the map. If you steal one from a skater, ride beyond the 100 m circle before the owner catches you.|Os patins ficam sempre na mochila. A pé, use 1 para patins ou 2 para skate. Com o equipamento em uso, 1 seleciona a velocidade normal, 2 dobra a velocidade e 0 guarda o equipamento. W dá impulso, A/D viram, Shift aumenta a velocidade, S freia e Espaço pula. Use F para pegar um skate no hall de casa ou nos pontos roxos do mapa. Se roubar de um skatista, saia do círculo de 100 m antes que ele alcance você.|インラインスケートはいつもリュックに入っています。徒歩のときは1でインラインスケート、2でスケートボードを装備します。装備中は1で通常速度、2で2倍速に切り替え、0でしまいます。Wで加速、A/Dで旋回、Shiftでスピードアップ、Sでブレーキ、スペースでジャンプ。自宅の玄関や地図の紫の点でFを押すとボードを拾えます。スケーターから奪った場合は、追いつかれる前に半径100 mの円の外へ逃げましょう。
 drone|Drone|Drone|ドローン
 carRental|Car rental|Locadora|レンタカー
 rentCar|Rent a car|Alugar carro|車を借りる
@@ -463,6 +596,21 @@ removePack|Take off backpack|Tirar mochila|リュックを下ろす
 wearPack|Put on backpack|Colocar mochila|リュックを背負う
 sit|Sit down|Sentar|座る
 standUp|Stand up|Levantar|立ち上がる
+wave|Wave|Acenar|手を振る
+dance|Dance|Dançar|踊る
+cheer|Celebrate|Comemorar|喜ぶ
+jump|Jump|Pular|ジャンプ
+jumpHelp|Press Space to jump on foot, on a skateboard or on inline skates. You land on low things: benches, planters, tables, counters, low walls, yard fences, railings and the bonnet and roof of cars. Walk towards them and jump; from up there you can jump again or simply step off. On wheels you keep your speed in the air. People, motorcycles, trucks and buses cannot be climbed. With a weapon drawn, Space fires; on skis and in vehicles, it brakes.|Use Espaço para pular a pé, de skate ou de patins. Dá para subir em coisas baixas: bancos, floreiras, mesas, balcões, muretas, cercas de quintal, guarda-corpos e no capô e no teto dos carros. Ande até elas e pule; lá de cima, pule de novo ou apenas desça andando. Sobre rodas, você mantém a velocidade no ar. Não dá para subir em pessoas, motos, caminhões e ônibus. Com uma arma na mão, Espaço atira; no esqui e nos veículos, freia.|スペースで、徒歩、スケートボード、インラインスケートのときにジャンプします。ベンチ、プランター、テーブル、カウンター、低い壁、庭の柵、手すり、車のボンネットや屋根など、低いものに乗れます。近づいてジャンプし、上からもう一度ジャンプするか、そのまま歩いて降ります。車輪で滑っているときは空中でも速度を保ちます。人、バイク、トラック、バスには乗れません。武器を構えているときはスペースで発射、スキーや乗り物ではブレーキです。
+gestureHelp|On foot with empty hands, press 5 to wave, 6 to dance and 7 to celebrate, or pick them in Actions. You can walk while waving. A dance goes on until you move. Press F by a bench on the avenue, on the riverside or at a bus stop to sit, and F again to stand up. Drag the view to look around. In a room, everybody sees your gestures.|A pé e com as mãos livres, use 5 para acenar, 6 para dançar e 7 para comemorar, ou escolha em Ações. Dá para andar acenando. A dança continua até você se mover. Use F perto de um banco da avenida, do rio ou do ponto de ônibus para sentar, e F de novo para levantar. Arraste a tela para olhar em volta. Nas salas, todos veem seus gestos.|徒歩で手ぶらのとき、5で手を振り、6で踊り、7で喜びを表します。「行動」からも選べます。手を振りながら歩けます。ダンスは動くまで続きます。大通り、川沿い、バス停のベンチのそばでFを押すと座り、もう一度Fで立ち上がります。画面をドラッグすると周りを見回せます。ルームでは全員にジェスチャーが見えます。
+photo|Photo mode|Modo foto|フォトモード
+photoFrame|Frame|Enquadrar|中央に写す
+photoSave|Save photo|Salvar foto|写真を保存
+photoClose|Leave|Sair|終了
+photoZoom|Zoom|Zoom|ズーム
+photoHint|WASD · move, Q/E · height, drag · look|WASD · mover, Q/E · altura, arraste · olhar|WASD · 移動、Q/E · 高さ、ドラッグ · 向き
+photoSaved|Photo saved in Downloads|Foto salva nos Downloads|写真をダウンロードに保存しました
+photoFailed|The photo could not be saved|Não foi possível salvar a foto|写真を保存できませんでした
+photoHelp|Press F4 for photo mode, or pick it in Actions. The scene stops and the camera flies freely within 25 m of you: WASD to move, Q/E for height, Shift to go faster, drag or use the arrows to look, and the wheel or + and - to zoom. R points the camera at you, Enter saves the photo and Esc leaves. On touch, use the stick, drag to look and pinch to zoom. Start a gesture first to appear in the pose. In a room, the city goes on for everybody and you stay where you are.|Use F4 para o modo foto, ou escolha em Ações. A cena para e a câmera voa livre a até 25 m de você: WASD move, Q/E muda a altura, Shift acelera, arraste ou use as setas para olhar, e a roda do mouse ou + e - dão zoom. R aponta a câmera para você, Enter salva a foto e Esc sai. No toque, use o direcional, arraste para olhar e faça a pinça para dar zoom. Comece um gesto antes para sair na pose. Nas salas, a cidade continua para todos e você fica parado no lugar.|F4でフォトモードになります。「行動」からも選べます。場面が止まり、あなたから25 m以内でカメラを自由に動かせます。WASDで移動、Q/Eで高さ、Shiftで加速、ドラッグか矢印キーで向き、ホイールか+と-でズーム。Rであなたにカメラを向け、Enterで写真を保存、Escで終了します。タッチではスティックで移動、ドラッグで向き、ピンチでズーム。先にジェスチャーを始めると、そのポーズで写ります。ルームでは街は止まらず、あなたはその場にとどまります。
 sleep|Sleep|Dormir|寝る
 wakeUp|Wake up|Acordar|起きる
 eat|Eat|Comer|食べる
@@ -530,8 +678,10 @@ hospital|Hospital|Hospital|病院
 treatment|Emergency care|Atendimento de emergência|救急治療中
 wreck|Vehicle destroyed|Veículo destruído|車が大破しました
 awake|You woke up at the hospital|Você acordou no hospital|病院で目を覚ましました
-crashHelp|Cars and motorcycles can cross curbs and low medians. Glancing blows deflect the vehicle. Above 200 km/h, a hard impact can roll and destroy a car. Each occupant pays $1,000 for hospital care. Future earnings pay off any negative balance.|Carros e motos sobem em meios-fios e canteiros baixos. Batidas de raspão desviam o veículo. Acima de 200 km/h, uma batida forte pode capotar e destruir o carro. Cada ocupante paga $1.000 pela internação. Se o saldo ficar negativo, os próximos ganhos abatem a dívida.|車とバイクは縁石や低い中央分離帯を乗り越えられます。接触すると角度に応じて跳ね返ります。時速200 kmを超えて激しく衝突すると車が横転し、大破することがあります。入院費は1人につき1,000ドルです。残高がマイナスになると、以後の収入で返済します。
-keys|WASD / arrows · move, Shift · run, drag · look, F · interact, S / ↓ · brake, hold to reverse, X · reverse, Space + turn from 30 km/h · handbrake drift, Q/E · drift left/right, C · camera, R or double-click · face the road, M · map, 1/2 · low/high gear, B · drone, Q/E · altitude, H · return, V · audio. On touch, drag the left stick, swipe to look and tap the action.|WASD / setas · mover, Shift · correr, arraste · olhar, F · interagir, S / ↓ · frear, segure para dar ré, X · ré, espaço + direção a partir de 30 km/h · drift com freio de mão, Q/E · drift à esquerda/direita, C · câmera, R ou clique duplo · olhar para a frente no carro, M · mapa, 1/2 · marcha lenta/rápida, B · drone, Q/E · altitude, H · voltar, V · som. No toque, use o direcional, deslize para olhar e toque na ação.|WASD・矢印で移動、Shiftで走る、ドラッグで視点、Fで操作、S・↓でブレーキ、押し続けるかXでバック、30 km/h以上で旋回中にスペースでドリフト、Q/Eで左右にドリフト、Cでカメラ、Rまたはダブルクリックで車内の視点を正面に戻す、Mで地図、1/2で低速・高速ギアに切り替え、Bでドローン、Q/Eで高度、Hで帰還、Vで音。タッチは左スティックとスワイプで操作。
+carTowed|Car towed to Aura Auto|Carro guinchado para a Aura Auto|車はAura Autoにレッカー移動されました
+crashHelp|Cars and motorcycles can cross curbs and low medians. Glancing blows deflect the vehicle. Above 200 km/h, a hard impact can roll a car. Once the occupants reach the hospital, the repaired car is parked outside Aura Auto. Anyone can steal it, day or night. Each occupant pays $1,000 for hospital care. Future earnings pay off any negative balance.|Carros e motos sobem em meios-fios e canteiros baixos. Batidas de raspão desviam o veículo. Acima de 200 km/h, uma batida forte pode fazer o carro capotar. Quando os ocupantes chegam ao hospital, o carro fica consertado e estacionado em frente à Aura Auto. Qualquer pessoa pode roubá-lo, de dia ou à noite. Cada ocupante paga $1.000 pela internação. Se o saldo ficar negativo, os próximos ganhos abatem a dívida.|車とバイクは縁石や低い中央分離帯を乗り越えられます。接触すると角度に応じて跳ね返ります。時速200 kmを超えて激しく衝突すると車が横転することがあります。乗員が病院に着くと、修理された車がAura Autoの店先に停められます。昼夜を問わず誰でも盗めます。入院費は1人につき1,000ドルです。残高がマイナスになると、以後の収入で返済します。
+keys|WASD / arrows · move, Shift · run, Space · jump on foot, drag · look, F · interact, S / ↓ · brake, hold to reverse, X · reverse, Space + turn from 30 km/h · handbrake drift, E · drift in the steering direction, C · camera, R or double-click · face the road, M · map, 1/2 · low/high gear, B · drone, Q/E · altitude, H · return, V · audio. On touch, drag the left stick, swipe to look and tap the action.|WASD / setas · mover, Shift · correr, espaço · pular a pé, arraste · olhar, F · interagir, S / ↓ · frear, segure para dar ré, X · ré, espaço + direção a partir de 30 km/h · drift com freio de mão, E · drift na direção da curva, C · câmera, R ou clique duplo · olhar para a frente no carro, M · mapa, 1/2 · marcha lenta/rápida, B · drone, Q/E · altitude, H · voltar, V · som. No toque, use o direcional, deslize para olhar e toque na ação.|WASD・矢印で移動、Shiftで走る、徒歩ではスペースでジャンプ、ドラッグで視点、Fで操作、S・↓でブレーキ、押し続けるかXでバック、30 km/h以上で旋回中にスペースでドリフト、Eでハンドルを切った方向にドリフト、Cでカメラ、Rまたはダブルクリックで車内の視点を正面に戻す、Mで地図、1/2で低速・高速ギアに切り替え、Bでドローン、Q/Eで高度、Hで帰還、Vで音。タッチは左スティックとスワイプで操作。
+revHelp|In a combustion car, hold Q to rev the engine without driving the wheels. A moving car coasts. From a stop, hold Q to build revs, then press W for a quick launch with a short tire squeal. On touch, hold RPM and tap ▲. Teslas have no engine sound or Q launch.|Nos carros a combustão, segure Q para subir o giro do motor com a embreagem apertada. Em movimento, o carro segue por inércia. Para arrancar cantando pneu, pare, segure Q e aperte W quando o giro subir. No toque, segure RPM e aperte ▲. Nos Tesla, o motor é silencioso e o Q não tem efeito.|エンジン車でQを長押しすると、クラッチを切ったままエンジンを吹かせます。走行中は惰性で進みます。停車中にQを押し続け、回転数が上がったらWを押すと、タイヤが一瞬鳴って勢いよく発進します。タッチ操作ではRPMを押しながら▲を押します。テスラはエンジン音がなく、Qを押しても反応しません。
 tips|Choose a gear in Actions while driving. Stop to park or sell. Park near your garage or accept an offer and bring the same car to a scrapyard. Avoid returning home while wanted to prevent a fine. Select a map point to navigate. Chat · Enter.|Troque de marcha em Ações enquanto dirige. Pare para estacionar ou vender. Estacione na garagem ou aceite uma oferta e entregue o mesmo carro a um ferro-velho. Voltar para casa procurado gera multa. Marque um ponto no mapa. Chat · Enter.|運転中は行動メニューでギアを切り替えられます。車庫に駐車するか、買取を承諾して同じ車を納車。手配中に帰宅すると罰金。地図で目的地を選択。チャットはEnter。`;
 export const strings = Object.fromEntries(
   messages.split('\n').map((line) => {

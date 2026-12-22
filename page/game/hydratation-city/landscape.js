@@ -485,8 +485,8 @@ export function skyline(gpu, canvas) {
   const map = canvas(2048, 1024, (c) => {
     const sky = c.createLinearGradient(0, 0, 0, 1024);
     for (let [x, color] of [
-      [0, '#6c9ede'],
-      [0.34, '#aad1fa'],
+      [0, '#94a9c6'],
+      [0.34, '#cad7e4'],
       [0.5, '#fff6db'],
       [0.501, '#b0aaa0'],
       [0.7, '#7a7874'],

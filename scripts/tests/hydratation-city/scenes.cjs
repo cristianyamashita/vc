@@ -27,6 +27,23 @@ window.show=(name)=>{
  settings.quality=['low','wetLow','junctionLow','gardenLow','lawnLow'].includes(name)?'low':'ultra';settings.shadows=settings.reflections=settings.quality!=='low'
  let w=world(),p=join(w,'local','Sol');step(w,{})
  document.documentElement.lang=${JSON.stringify(process.env.HC_LANG||'en')}
+ if (name.startsWith('maverick')) {
+   const c = vehicle('classic-maverick', 'maverick', -422, 197.4, 0)
+   const cabin = name === 'maverickCab'
+   c.paint = name === 'maverickBlue' ? 'mistBlue' : 'white'
+   w.cars = [c]
+   w.hour = name === 'maverickRear' ? 15 : 10
+   const [x,z,y,a,pitch] = {
+     maverick: [2.93, 2.43, 1.09, -2.225, 0.362],
+     maverickBlue: [3.32, 1.89, 1.37, -2.418, 0.285],
+     maverickRear: [-3.66, -1.44, 1.33, 0.557, 0.301],
+     maverickCab: [0, 0, 0, 0, -0.33],
+   }[name]
+   if (cabin) c.driver = p.id
+   else p.drone = {x:c.x+x,z:c.z+z,y:c.y+y,a}
+   for(let i=0;i<4;i++)draw(w,p,{first:true,yaw:cabin ? 0.37 : 0,pitch,fps:60},10+i*.017,.017)
+   return
+ }
  if(['hilux','hiluxRear','hiluxCab'].includes(name)){
    const c=vehicle('park1','hilux',-422,197.4,0)
    const rear=name==='hiluxRear'
@@ -314,6 +331,7 @@ window.show=(name)=>{
       const T = await import('three');
       const { automobile, disposeActor, twoWheeler, person, Batch } = await import('./models.js');
       const { distantRoadCar } = await import('./road-cars.js');
+      const { distantClassic } = await import('./classic-body.js');
       const { distantMotorcycle } = await import('./motorcycle.js');
       const checkGeometry = (actor, type) => {
         let vertices = 0;
@@ -328,10 +346,12 @@ window.show=(name)=>{
         return vertices;
       };
       const sportsCars = ['lancer', 'supra', 'gtr', 'rx7'];
-      for (const type of ['car', 'sport', 'suv', 'fordGT', 'hilux', 'cybertruck', 'taxi', ...sportsCars]) {
+      for (const type of ['car', 'sport', 'suv', 'fordGT', 'hilux', 'cybertruck', 'taxi', 'maverick', ...sportsCars]) {
         const parent = new T.Group();
-        const near = automobile(parent, 0x395c88, 'HC 7755', type);
-        const far = distantRoadCar(parent, new Batch(), type, 0x395c88);
+        const color = type === 'maverick' ? 0xf08116 : 0x395c88;
+        const near = automobile(parent, color, 'HC 7755', type);
+        const distant = type === 'maverick' ? distantClassic : distantRoadCar;
+        const far = distant(parent, new Batch(), type, color);
         if (checkGeometry(far, type) * 10 > checkGeometry(near, type)) throw Error(type + ' distant mesh');
         if (!near.userData.bulbs || !near.userData.brake.children.length) throw Error(type + ' lights');
         if (near.userData.wheels.length !== 4 || near.userData.wheels.some(w => w.position.y !== w.userData.radius))

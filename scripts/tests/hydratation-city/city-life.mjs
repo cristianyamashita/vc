@@ -11,6 +11,7 @@ import {
   pose,
   barPrices,
   catalog,
+  salePrice,
   destination,
 } from '../../../page/game/hydratation-city/core.js';
 import {
@@ -78,6 +79,8 @@ for (const [type, price] of Object.entries(catalog)) {
   assert.equal(p.cash, 0);
   const bought = w.cars.find((c) => c.id === p.purchase);
   assert.equal(bodyType(bought), type);
+  assert(salePrice(bought) > 0 && salePrice(bought) < price, type);
+  if (['lancer', 'supra', 'gtr', 'rx7'].includes(type)) assert.equal(salePrice(bought), price / 2);
   assert.equal(bought.owner, p.id);
   assert(!blockedGround(bought) && !roadsideHits(w, bought).length);
   Object.assign(p, pose(bought.x + 2, bought.z));
@@ -171,7 +174,8 @@ for (const venue of venues) {
     a = join(w, 'a', 'Sol'),
     b = join(w, 'b', 'Luna');
   const { x } = venue;
-  Object.assign(a, pose(x, 18, Math.PI / 2));
+  // Past the bench of the avenue, which stops whoever does not jump.
+  Object.assign(a, pose(x, 20, Math.PI / 2));
   for (let i = 0; i < 70; i++) move(w, a, { go: 1, run: 1 });
   assert(a.z > 32 && barAt(a) === venue);
   assert.equal(action(w, a), 'barMenu');
@@ -186,7 +190,7 @@ for (const venue of venues) {
     assert(a.toastUntil > w.tick);
   }
   for (let i = 0; i < 70; i++) move(w, a, { go: -1, run: 1 });
-  assert(a.z < 19 && action(w, a) === 'bar');
+  assert(a.z < 20 && action(w, a) === 'bar');
   a.cash = 100;
   for (const item of Object.keys(barPrices)) assert.equal(command(w, a, item), 'busy');
   assert.equal(a.cash, 100);

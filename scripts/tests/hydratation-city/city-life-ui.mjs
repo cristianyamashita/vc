@@ -135,6 +135,11 @@ try {
   await load('sports');
   await page.setViewportSize({ width: 390, height: 780 });
   await page.tap('#use');
+  await page.locator('.car-tools select').selectOption('priceDesc');
+  assert.match(await page.locator('.dealer-option strong').first().textContent(), /Nissan GT-R/);
+  await page.getByRole('searchbox').fill('rx7');
+  assert.equal(await page.locator('.dealer-option').count(), 1);
+  assert.equal(await page.locator('.dealer-option span').textContent(), '$23.000');
   await page.locator('.dealer-option').filter({ hasText: 'Mazda RX-7 FD' }).tap();
   assert.equal(await page.locator('.paint-option').count(), 6);
   await capture('rx7-paints');

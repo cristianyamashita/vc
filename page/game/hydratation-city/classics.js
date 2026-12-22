@@ -1,3 +1,22 @@
+// Keep the original orange as the first finish for cars from older saves.
+export const maverickPaints = {
+  orange: 0xf08116,
+  white: 0xf6f5f0,
+  mistBlue: 0x79a8ce,
+  red: 0xc42621,
+  yellow: 0xffcc25,
+  black: 0x101217,
+  green: 0x1b5141,
+  silver: 0xb9bec2,
+  wine: 0x722036,
+};
+
+export function maverickStripe(color) {
+  const { orange, white, yellow, red, black } = maverickPaints;
+  if (color === black) return 0xc5c9cc;
+  return [orange, white, yellow, red].includes(color) ? 0x101115 : null;
+}
+
 // Geometry in metres. The limits are gameplay settings before the workshop's
 // 20% turbo boost. Both Beetles need distinct IDs in the nearest-car picker.
 function classic(color, length, width, wheelbase, track, fast, pull, corner, brake, layout = 'rwd') {
@@ -15,7 +34,7 @@ export const classics = {
   deluxe: classic(0x183963, 4.88, 1.82, 2.87, 1.48, 180, 8.8, 10.7, 16),
   willys: classic(0xe11818, 3.32, 1.51, 2.032, 1.23, 175, 8.9, 11.6, 16, 'utility'),
   opala: classic(0x101115, 4.61, 1.76, 2.667, 1.42, 210, 11, 12, 17),
-  maverick: classic(0xf08116, 4.56, 1.79, 2.619, 1.42, 220, 11.5, 12.1, 17),
+  maverick: classic(maverickPaints.orange, 4.56, 1.79, 2.619, 1.42, 220, 11.5, 12.1, 17),
   beetleBlack: classic(0x0c0e13, 4.08, 1.54, 2.4, 1.31, 180, 9.2, 11.4, 16, 'rearEngine'),
   beetleGreen: classic(0x408f48, 4.08, 1.54, 2.4, 1.31, 180, 9.2, 11.4, 16, 'rearEngine'),
 };

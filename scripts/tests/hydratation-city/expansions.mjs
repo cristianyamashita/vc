@@ -140,6 +140,8 @@ for (let i = 0; i < 3; i++) {
   assert.equal(command(w, p, 'abortEvent'), 'ok');
   assert(!occupiedCar(w, p));
   assert(!w.cars.length);
+  // The paramedic treats the patient on foot. See medic.mjs.
+  if (!i) continue;
   assert.equal(command(w, p, 'shift' + i), 'ok');
   const c = occupiedCar(w, p);
   at(c, p.activity.goal);

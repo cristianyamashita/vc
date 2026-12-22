@@ -69,6 +69,8 @@ export const cafe = { x: -128, z: -26 },
   bars = { x: 142, z: 22, place: 'bars', floor: 'G' },
   blackMarket = { x: -830, z: 814, place: 'blackMarket', floor: 'G' },
   armory = { x: -235, z: 26, place: 'armory', floor: 'G' },
+  clothingStore = { x: -471, z: 25, place: 'clothingStore', floor: 'G' },
+  barber = { x: -490, z: 25, place: 'barber', floor: 'G' },
   takeaway = { x: -127, z: -5.5, floor: 'G' },
   office = { x: 268, z: -12 },
   hospital = { x: 126, z: -14, floor: 'G' },
@@ -738,7 +740,7 @@ for (let i = 0; i < 42; i++) {
   houses.push(house);
   for (const side of [-1, 1])
     for (const end of [-1, 1]) walls.push({ x: x + 13 + side * 3.2, z: z + end * 4.7, w: 0.24, d: 0.24 });
-  walls.push({ x: x - 3.04, z: z + 9.06, w: 9.45, d: 1.58 });
+  walls.push({ x: x - 3.04, z: z + 9.06, w: 9.45, d: 1.58, low: 0.48 });
 }
 // The spatial index is shared by foliage placement, suspension and piers.
 export const localStreets = [];
@@ -882,6 +884,8 @@ export const showroom = [
   ]),
 ].map(([type, offset, color]) => ({ x: dealer.x + offset, z: 36, type, color }));
 export const dealerOpen = (hour) => hour >= 8 && hour < 20;
+// Towed cars leave the driveway and the pickup bays at ±24 m free.
+export const dealerReturnOffsets = [20, -20, 28, -28, 16, -16, 12, -12, 8, -8];
 export const venues = [
   { x: 112, name: 'TSUBOHACHI', color: 0xff9149 },
   { x: 142, name: 'TORIKIZOKU', color: 0xff5687 },
@@ -902,9 +906,26 @@ export const barWalls = venues.flatMap(({ x }) => [
     { x: x + 14.27 * side, z: 22.58, w: 0.24, d: 0.24, post: true },
   ]),
 ]);
+export const barberShop = { x: barber.x, z: 27, w: 16, d: 12, entrance: 4 };
+export const clothingShop = { ...barberShop, x: clothingStore.x };
+const insideShop = (p, shop) =>
+  p.floor === 'G' && Math.abs(p.x - shop.x) < shop.w / 2 && Math.abs(p.z - shop.z) < shop.d / 2;
+export const inBarberShop = (p) => insideShop(p, barberShop);
+export const inClothingStore = (p) => insideShop(p, clothingShop);
+export const clothingCounter = { x: clothingShop.x, z: 29, w: 4, d: 1.2, cover: 1.12 };
+export const clothingClerk = { x: clothingShop.x, z: 30.2, w: 0.55, d: 0.48, cover: 1.82 };
+export const clothingDisplays = [-1, 1].map((s) => ({ x: clothingShop.x + s * 4.6, z: 22.3, w: 3.5, d: 1.5, cover: 2.25 }));
+export const clothingRacks = [-1, 1].map((s) => ({ x: clothingShop.x + s * 5, z: 27, w: 3.6, d: 0.8, cover: 2.1 }));
+export const barberCounter = { x: barber.x, z: 29, w: 4.8, d: 1.2, cover: 1.12 };
+export const barberClerk = { x: barber.x, z: barberCounter.z + 1.2, w: 0.55, d: 0.48, cover: 1.82 };
+export const barberChairs = [-1, 1].flatMap((s) =>
+  [24, 28.5].map((z) => ({ x: barber.x + s * 5, z, w: 1.3, d: 1.1, cover: 1.24 })),
+);
 export const interiors = [
   { x: dealer.x, z: 35, w: 62, d: 22, entrance: 8 },
   { x: armory.x, z: 31, w: 24, d: 20, entrance: 4 },
+  barberShop,
+  clothingShop,
 ];
 export const shopWalls = interiors.flatMap(({ x, z, w, d, entrance }) => [
   { x, z: z + d / 2, w, d: 0.4 },
@@ -935,6 +956,19 @@ walls.push(
   ),
   ...yardWalls,
   ...shopWalls,
+  clothingCounter,
+  clothingClerk,
+  ...clothingDisplays,
+  ...clothingRacks,
+  ...[-1, 1].map((s) => ({ x: clothingShop.x + s * 4.8, z: 32.35, w: 4, d: 0.8, cover: 2.7 })),
+  barberCounter,
+  barberClerk,
+  ...barberChairs,
+  ...[-1, 1].flatMap((s) => [
+    { x: barber.x + s * 7.5, z: 26.25, w: 0.84, d: 7.25, cover: 1.12 },
+    { x: barber.x + s * 4.6, z: 32.4, w: 3.4, d: 0.6, cover: 2.45 },
+    { x: barber.x + s * 2.34, z: 20.53, w: 0.65, d: 0.88, cover: 4 },
+  ]),
   ...barTables,
   ...loungeTables,
   ...barWalls,
@@ -1023,15 +1057,19 @@ export function shotBlocked(w, { x, y, z }) {
   if (!w.doors && Math.abs(z + 18) < 0.15 && Math.abs(x + 128) < 2 && y < 4) return true;
   return fixtures.some(([X, Z, W, D, H]) => Math.abs(x - X) <= W / 2 && Math.abs(z - Z) <= D / 2 && y < H);
 }
-export function wall(x, z, r = 0) {
+// Counters, tables, planters and exhibited cars. A player who can jump treats
+// them by their height, in footing.js. Everybody else is stopped by them.
+const low = (b) => (b.low ?? b.h ?? b.cover ?? 9) < 1.5;
+export const lowWalls = () => walls.filter(low);
+export function wall(x, z, r = 0, climbing = false) {
   for (let i = Math.floor((x - r) / 50); i <= Math.floor((x + r) / 50); i++)
     for (let j = Math.floor((z - r) / 50); j <= Math.floor((z + r) / 50); j++) {
       const list = wallCells.get(i * 1000 + j);
-      if (list?.some((b) => Math.abs(b.x - x) < b.w / 2 + r && Math.abs(b.z - z) < b.d / 2 + r)) return true;
+      if (list?.some((b) => Math.abs(b.x - x) < b.w / 2 + r && Math.abs(b.z - z) < b.d / 2 + r && !(climbing && low(b)))) return true;
     }
-  return fixtures.some(([X, Z, w, d]) => Math.abs(x - X) < w / 2 + r && Math.abs(z - Z) < d / 2 + r);
+  return fixtures.some(([X, Z, w, d, h]) => Math.abs(x - X) < w / 2 + r && Math.abs(z - Z) < d / 2 + r && !(climbing && h < 1.5));
 }
-export function solid(x, z, r, drive) {
+export function solid(x, z, r, drive, climbing = false) {
   if (outside(x, z, 10 + r) || coastalWall(x, z, r)) return true;
   // The open door is for pedestrians only.
   if (drive && Math.abs(x - bars.x) < 45 + r && z > barFront - r && z < 47.5 + r) return true;
@@ -1052,7 +1090,7 @@ export function solid(x, z, r, drive) {
     Math.abs(z) < tunnel.outside + r
   )
     return true;
-  return hitsBase(x, z, r, drive) || wall(x, z, r);
+  return hitsBase(x, z, r, drive || climbing) || wall(x, z, r, climbing);
 }
 // Median ends are semicircles. The spine runs from lo to hi in street
 // coordinates, leaving the full crossing and both sidewalks unobstructed.
@@ -1151,7 +1189,7 @@ function node(x, z) {
 const mouths = localStreets.flatMap((line) => [line[0], line.at(-1)]);
 const driveways = [
   ...cityBranches.map(({ desk }) => node(desk.x, Math.round(desk.z / 200) * 200)),
-  ...[workshop, tuning, ...truckingStops].map(({ x, z }) => node(x, Math.round(z / 200) * 200)),
+  ...[workshop, tuning, barber, clothingStore, ...truckingStops].map(({ x, z }) => node(x, Math.round(z / 200) * 200)),
   ...yards.map((y) => node(y.x, y.streetZ)),
   ...lots.flatMap((h) => [4, 13].map((dx) => node(h.x + dx, Math.round(h.z / 200) * 200))),
 ];
@@ -1307,7 +1345,7 @@ export function route(q, d, motor = true) {
     if (inYard(q, d)) return [q, d];
     return [...route(q, { x: d.x, z: d.streetZ, floor: 'G' }, motor), { x: d.x, z: d.streetZ + 18 }, d];
   }
-  if (['dealer', 'bars', 'armory'].includes(d.place) && Math.abs(q.z) < 18) {
+  if (['dealer', 'bars', 'armory', 'barber', 'clothingStore'].includes(d.place) && Math.abs(q.z) < 18) {
     return [...route(q, { x: d.x, z: 0 }, motor), d];
   }
   let nearest = (p) => {

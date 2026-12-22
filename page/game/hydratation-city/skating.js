@@ -3,6 +3,7 @@ import { groundLevel } from './house-plan.js';
 import { onPiste, runs } from './yuki.js';
 import { visitProps } from './roadside.js';
 import { radius, walk } from './contacts.js';
+import { airborne, canLeap, leap, settle } from './footing.js';
 
 export const escapeMeters = 100;
 export const hasBoard = (p) => !!p.owned?.includes('skate');
@@ -161,15 +162,22 @@ export function roll(w, p, input, throttle, turn, step, people) {
   // accelerate and brake. Only the actual travel and speed are scaled.
   const multiplier = p.skateFast ? 2 : 1;
   const v = p.v / multiplier;
-  p.a += (steer * step * (board ? 1.85 : 2.45) * grip) / (1 + v * 0.055) + clamp(+input.yaw || 0, -1, 1);
+  // In the air the wheels neither push nor brake and the turn is slower.
+  if (canLeap(w, p)) leap(w, p, input);
+  const flying = !!airborne(w, p);
+  p.a += (steer * step * (board ? 1.85 : 2.45) * grip * (flying ? 0.45 : 1)) / (1 + v * 0.055) + clamp(+input.yaw || 0, -1, 1);
   const dx = Math.cos(p.a),
     dz = Math.sin(p.a);
-  const slope = height(p.x + dx, p.z + dz) - p.y;
+  // A bench or a bonnet is level, whatever the street does.
+  const ground = height(p.x, p.z);
+  const slope = p.y > ground + 0.1 ? 0 : height(p.x + dx, p.z + dz) - ground;
   const top = board ? 12 : 9;
   const push = throttle * top * (input.run ? 1 : 0.78);
   const drag = board ? 0.68 : 1.35;
-  const acceleration =
-    input.brake || throttle < 0
+  // A small push forward takes a hop from standstill onto a kerb or a bench.
+  const acceleration = flying
+    ? throttle > 0 && v < 2.6 ? 9 : 0
+    : input.brake || throttle < 0
       ? -12 * grip
       : clamp((push - v) / step, -drag, (board ? 4.6 : 6.1) * grip) - (v > 0.4 ? 9.81 * slope : 0);
   const speed = clamp(v + acceleration * step, 0, top);
@@ -182,6 +190,7 @@ export function roll(w, p, input, throttle, turn, step, people) {
   for (let i = 0; i < steps; i++)
     if (!walk(w, p, (dx * travel) / steps, (dz * travel) / steps, people) || !canSkate(p)) break;
   p.v = Math.min(top * multiplier, Math.hypot(p.x - x, p.z - z) / step);
+  if (canLeap(w, p)) settle(w, p, step);
   if (!canSkate(p)) stow(w, p);
 }
 

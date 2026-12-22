@@ -12,6 +12,8 @@ import {
 } from './house-plan.js';
 import { yard } from './roadside.js';
 import * as T from 'three';
+import { hipRoof, roofing, stucco } from './relief.js';
+import { homeWindow } from './facades.js';
 import { random, PI, height, onLocalStreet } from './world.js';
 
 // Components are shared by every lot. Only the block near the camera gets
@@ -85,7 +87,7 @@ export function residences({
     glass.metalness = 0.24;
     glass.emissiveMap = glass.map;
     glass.emissive.set(0xffad63);
-    return glass;
+    return homeWindow(glass, { canvas, n: i });
   });
   const light = new T.MeshBasicMaterial({ color: 0xffe5aa });
   const pane = new T.MeshStandardMaterial({
@@ -104,7 +106,7 @@ export function residences({
   const shifted = new T.Matrix4();
   // One shared hip roof mesh. The lower skirt overhangs the masonry.
   const wheel = new T.CylinderGeometry(0.5, 0.5, 1, 12).rotateX(PI / 2);
-  const roofShape = new T.CylinderGeometry(0.22, 0.7071, 1, 4, 1, false, PI / 4);
+  const roofShape = hipRoof();
   const water = new T.MeshStandardMaterial({ color: 0x28b8c3, roughness: 0.1, metalness: 0.15 });
   function neighborhood(b) {
     const { x, z, w, d, h, kind, floors, style, facing, walk } = b;
@@ -125,9 +127,9 @@ export function residences({
         for (const offset of [-0.6, 0.6])
           box(metal, offset, -0.26, side * (front - 0.18), 0.88, 0.87, 0.42, wheel);
     }
-    box(villa || van ? trim : color, 0, h / 2, 0, w, h, d);
+    box(van ? trim : stucco(villa ? trim : color), 0, h / 2, 0, w, h, d);
     box(van ? trim : metal, 0, h, 0, w + 0.65, 0.22, d + 0.65);
-    if (!villa && !van && !flat) box(tile, 0, h + 0.86, 0, w + 1.12, 1.78, d + 1.12, roofShape);
+    if (!villa && !van && !flat) box(roofing(tile), 0, h + 0.86, 0, w + 1.12, 1.78, d + 1.12, roofShape);
     if (van) box(color, 0, 0.42, 0, w + 0.04, 0.47, d + 0.04);
     if (flat || villa) box(metal, -w * 0.24, h + 0.52, 0, w * 0.22, 1, d * 0.27);
     for (let i = 0; i < floors; i++) {
@@ -217,7 +219,7 @@ export function residences({
   function build(b) {
     const { x, z, w, d } = b;
     const style = (Math.abs(x) + Math.abs(z)) % 3;
-    const wall = [trim, 0xa5a39b, 0xe5d6bf][style];
+    const wall = stucco([trim, 0xa5a39b, 0xe5d6bf][style]);
     const box = (m, X, y, Z, W, H, D, angle = 0) => add(m, x + X, b.y + y, z + Z, W, H, D, cube, angle);
     const { offset: upper, upperWalls, doors, glazing, planters, slab, flooring } = housePlan(b);
     const part = (shape, m, base, top) =>
@@ -273,7 +275,7 @@ export function residences({
           const x = upper + (s * shape.w) / 4;
           windowWall({ ...shape, x, w: shape.w / 2 }, upperLevel, 6.76, x + s * 0.55, 4, 5.23, 1.81);
         }
-      } else part(shape, trim, upperLevel, 6.76);
+      } else part(shape, stucco(trim), upperLevel, 6.76);
     }
     for (const shape of flooring) part(shape, floorboards, upperLevel, upperLevel + 0.009);
     part(stairBack, trim, groundLevel, upperLevel);

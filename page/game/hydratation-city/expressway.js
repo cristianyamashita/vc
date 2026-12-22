@@ -1,5 +1,6 @@
 import { roadPosts, approaches, markings } from './roadside.js';
 import * as T from 'three';
+import { cast } from './relief.js';
 import { hasBarrier, accesses, point, PI, regional, mergeGap, deckHeight } from './world.js';
 import { strings } from './strings.js';
 
@@ -26,10 +27,10 @@ export function roadDeck(ribbons, path, strip, asphalt) {
   // A narrow gravel shoulder closes the gap down to the cut or embankment.
   if (path === regional)
     for (const side of [-1, 1]) {
-      strip(ribbons, pts, side * W, side * (W + 1.8), 0.062, 0x998f7e, -0.055);
+      strip(ribbons, pts, side * W, side * (W + 1.8), 0.062, cast(0x998f7e), -0.055);
       strip(ribbons, pts, side * (W + 1.8), side * (W + 2.6), 0.007, 0x817867, -0.65);
     }
-  if (path.id !== 'R') strip(ribbons, pts, -W, W, -1.29, 0x717880);
+  if (path.id !== 'R') strip(ribbons, pts, -W, W, -1.29, cast(0x717880));
   const paint = path.fork
     ? pts.filter((p) => p.s > 75 && p.s < path.len - 87)
     : link
@@ -50,7 +51,7 @@ export function roadDeck(ribbons, path, strip, asphalt) {
       const side = run;
       strip(ribbons, side, s * (W - 0.6), s * (W - 0.43), 0.11, 0xeeeae6);
       if (path.id === 'R') continue;
-      strip(ribbons, side, s * W, s * (W + 0.09), -1.3, 0x9a9c9b, 1.49);
+      strip(ribbons, side, s * W, s * (W + 0.09), -1.3, cast(0x9a9c9b), 1.49);
       if (path.loop || ramp || path.radial) {
         const rail = ramp ? side.filter((p) => p.s > 16) : side;
         strip(ribbons, rail, s * (W + 0.09), s * (W + 0.14), 0.19, 0xb9bbba, ramp ? 0.52 : 0.81);

@@ -1,6 +1,8 @@
 import * as T from 'three';
+import { halfLength, halfWidth } from './contacts.js';
 import {
   buildings,
+  interiors,
   bars,
   barFront,
   height,
@@ -34,12 +36,12 @@ function rainCover() {
         }
     }
   }
-  for (const b of buildings) {
-    if (b.style !== 'house') continue;
-    for (let i = Math.floor((b.x - 8.5) / cell); i <= Math.floor((b.x + 8.5) / cell); i++)
-      for (let j = Math.floor((b.z - 7) / cell); j <= Math.floor((b.z + 7) / cell); j++) {
+  for (const b of [...buildings.filter((b) => b.style === 'house'), ...interiors]) {
+    const roof = (b.y ?? height(b.x, b.z)) + (b.h ?? 5.3);
+    for (let i = Math.floor((b.x - b.w / 2) / cell); i <= Math.floor((b.x + b.w / 2) / cell); i++)
+      for (let j = Math.floor((b.z - b.d / 2) / cell); j <= Math.floor((b.z + b.d / 2) / cell); j++) {
         const k = i + size / 2 + (j + size / 2) * size;
-        data[k] = Math.max(data[k], Math.round(4 * (b.y + b.h + 8)));
+        data[k] = Math.max(data[k], Math.round(4 * (roof + 8)));
       }
   }
   const map = new T.DataTexture(data, size, size, T.RedFormat);
@@ -297,7 +299,7 @@ export function weather(scene, gpu, asphalt) {
 }
 
 // Soft headlight and tail-light spill for traffic, in one instanced draw.
-// The player's steerable spotlight is handled separately by the renderer.
+// The occupied vehicle's spotlights are handled separately by the renderer.
 export function trafficLights(scene, canvas) {
   const map = canvas(512, 192, (c) => {
     for (let x = 0; x < 512; x++) {
@@ -322,6 +324,7 @@ export function trafficLights(scene, canvas) {
     depthWrite: false,
   });
   const lights = new T.InstancedMesh(new T.PlaneGeometry().rotateX(-Math.PI / 2), material, 96);
+  lights.name = 'vehicleLightSpill';
   lights.frustumCulled = false;
   const pose = new T.Object3D(),
     color = new T.Color();
@@ -346,14 +349,18 @@ export function trafficLights(scene, canvas) {
             z = car.z + dz * offset;
           const slope = Math.atan2(height(x + 1, z) - height(x - 1, z), 2);
           pose.position.set(x, height(x, z) + 0.051, z);
-          pose.rotation.set(-Math.atan2(height(x, z + 1) - height(x, z - 1), 2), -car.a, slope, 'ZXY');
+          // The bright end of the texture must face the bumper at either end of the car.
+          const yaw = (offset < 0 ? Math.PI : 0) - car.a;
+          pose.rotation.set(-Math.atan2(height(x, z + 1) - height(x, z - 1), 2), yaw, slope, 'ZXY');
           pose.scale.set(len, 1, width);
           pose.updateMatrix();
           lights.setMatrixAt(n, pose.matrix);
           lights.setColorAt(n++, color.setRGB(r, g, b).multiplyScalar(dark));
         }
         if (car !== own) pool(8, 12, 7, 0.34, 0.37, 0.39);
-        pool(-3.65, 3.2, 3.5, car.braking ? 0.41 : 0.14, 0.007, 0.006);
+        // Start the shorter, diffuse red spill at the rear bumper.
+        const reach = 2.6;
+        pool(-halfLength(car) - reach / 2, reach, 6 * halfWidth(car), car.braking ? 0.41 : 0.14, 0.007, 0.006);
       }
     lights.visible = n > 0;
     lights.count = n;

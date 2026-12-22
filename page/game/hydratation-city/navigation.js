@@ -3,7 +3,8 @@ import { outerLine, trackLine, oval, speedway, tuning } from './speedway.js';
 import { fieldsFor, branches, fieldAt, fieldById } from './airfields.js';
 import { aboard, pendingFlight } from './aviation.js';
 import { avenue, districtAt, districts } from './districts.js';
-import { selectKey } from './menus.js';
+import { selectKey, showChoices } from './menus.js';
+import { salePrice } from './core.js';
 import { escapeMeters, hasBoard, nearestBoard } from './skating.js';
 import { busGuide, busStops, lines } from './transit.js';
 import { marinas, secrets, docks } from './harbor.js';
@@ -13,7 +14,7 @@ import { outside, shore } from './shore.js';
 import { drawTerrain, riverOutline } from './map-terrain.js';
 import { pilotRoute } from './pilot-route.js';
 import { doorX } from './house-plan.js';
-import { neighborhoodModels, isTesla, premiumModels, sportsPaints } from './drivetrain.js';
+import { isCar, isTesla } from './drivetrain.js';
 import {
   channel,
   snowLine,
@@ -32,6 +33,8 @@ import {
   dealer,
   bars,
   armory,
+  barber,
+  clothingStore,
   blackMarket,
   drop,
   dist,
@@ -61,6 +64,7 @@ const midpoints = paths
     ring: 'link',
   }));
 const active = '#ffd06a';
+const businesses = [dealer, bars, armory, barber, clothingStore, blackMarket, truckCompany, workshop, tuning, speedway, ...yards];
 const markers = {
   cars: '#c1d1d2',
   tesla: '#55ffe2',
@@ -343,7 +347,7 @@ export function chart(
       circle(b, large ? 5 : 3.5, markers.skate);
     }
   }
-  for (const poi of [dealer, bars, armory, blackMarket, truckCompany, workshop, tuning, speedway, ...yards]) {
+  for (const poi of businesses) {
     if (poi.yard) {
       const size = large ? 12 : 6;
       ctx.fillStyle = '#182826';
@@ -421,7 +425,7 @@ export function chart(
       ctx.restore();
     }
   }
-  const placeLabelY = (o) => Z(o) + (o === armory || o === bars ? 139 : 76);
+  const placeLabelY = (o) => Z(o) + (o === clothingStore ? 202 : o === armory || o === bars || o === barber ? 139 : 76);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   if (large) {
@@ -454,22 +458,10 @@ export function chart(
         [t('home'), mainResidence(p), -1],
         ['Maré', cafe, 1],
         ['Alto', drop, 1],
-        ...yards.map((y) => [t('yard') + ' · ' + y.name, y, 1]),
-        [t('speedway'), speedway, 1],
-        [t('tuning'), tuning, 1],
-        [t('dealer'), dealer, 1],
-        [t('bars'), bars, 1],
-        [t('armory'), armory, 1],
-        [t('blackMarket'), blackMarket, 1],
-        [t('truckCompany'), truckCompany, 1],
-        [t('workshop'), workshop, 1],
+        ...businesses.map((b) => [t(b.place) + (b.yard ? ' · ' + b.name : ''), b, 1]),
       ];
       for (const [name, o, s] of labels) {
-        if (
-          scale < 1 &&
-          [dealer, bars, armory, blackMarket, truckCompany, workshop, tuning, speedway, ...yards].includes(o)
-        )
-          continue;
+        if (scale < 1 && businesses.includes(o)) continue;
         const y = s < 0 ? Z(o) - 68 : placeLabelY(o);
         if (X(o) < 40 || X(o) > W - 40 || y < 14 || y > H - 14) continue;
         ctx.strokeStyle = '#102128';
@@ -563,17 +555,7 @@ export function chart(
     targets.push({ access, x, z, cx, cz });
   }
   if (large)
-    for (const place of [
-      ...yards,
-      dealer,
-      armory,
-      blackMarket,
-      bars,
-      truckCompany,
-      workshop,
-      tuning,
-      speedway,
-    ]) {
+    for (const place of businesses) {
       if (scale <= 1 && !place.yard && place !== speedway) continue;
       const x = X(place),
         z = Z(place);
@@ -783,6 +765,58 @@ function mapKey(pane, help, element, t) {
   };
 }
 
+function carFinder(side, element, w, p, t, pick) {
+  const cars = element('select', '', side);
+  cars.className = 'map-cars';
+  cars.setAttribute('aria-label', t('findCar'));
+  selectKey(cars, 'C');
+  cars.onkeydown = (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    if (!event.repeat) showChoices(cars, t);
+  };
+  const prompt = element('option', t('findCar'), cars);
+  prompt.value = '';
+  prompt.disabled = prompt.selected = true;
+  const available = new Map();
+  for (const car of w.cars) {
+    if (
+      !isCar(car) ||
+      car.type === 'bus' ||
+      car.exhibit ||
+      car.breakdown ||
+      car.wreck ||
+      car.ramp ||
+      (car.loan && car.loan !== p.id) ||
+      car.carrier ||
+      car.police ||
+      car.sinking ||
+      car.driver ||
+      car.ai ||
+      (car.owner && car.owner !== p.id)
+    )
+      continue;
+    const old = available.get(car.type);
+    if (!old || dist(p, car) < dist(p, old)) available.set(car.type, car);
+  }
+  const model = (type) => (type === 'car' ? 'sedan' : type === 'taxi' ? 'cab' : type);
+  const names = new Intl.Collator(document.documentElement.lang, { numeric: true, sensitivity: 'base' });
+  const models = [...available.values()].map((car) => ({ car, name: t(model(car.type)) }));
+  for (const { car, name } of models.sort((a, b) => names.compare(a.name, b.name))) {
+    const distance = Math.round(dist(p, car)) + ' m';
+    const price = p.offer?.car === car.id ? p.offer.price : salePrice(car);
+    const amount = '$' + price.toLocaleString(document.documentElement.lang);
+    const option = element('option', [name, distance, amount].join(' · '), cars);
+    option.value = car.type;
+    Object.assign(option.dataset, { name, distance, price, amount });
+  }
+  cars.disabled = cars.options.length === 1;
+  cars.onchange = () => {
+    const car = available.get(cars.value);
+    if (car) pick({ x: car.x, z: car.z, floor: car.floor, vehicle: model(car.type) });
+  };
+}
+
 export function mapPanel({
   layer,
   target,
@@ -855,57 +889,8 @@ export function mapPanel({
       if (preview) draw();
     });
     if (job) button(t('autoJob'), () => pick(job), side, 'T');
-  } else {
-    const cars = element('select', '', side);
-    cars.className = 'map-cars';
-    cars.setAttribute('aria-label', t('findCar'));
-    selectKey(cars, 'C');
-    const prompt = element('option', t('findCar'), cars);
-    prompt.value = '';
-    prompt.disabled = prompt.selected = true;
-    const available = new Map();
-    for (const car of w.cars) {
-      if (
-        car.exhibit ||
-        car.breakdown ||
-        (car.loan && car.loan !== p.id) ||
-        car.carrier ||
-        car.police ||
-        car.sinking ||
-        car.driver ||
-        car.ai ||
-        (car.owner && car.owner !== p.id)
-      )
-        continue;
-      const old = available.get(car.type);
-      if (!old || dist(p, car) < dist(p, old)) available.set(car.type, car);
-    }
-    const model = (type) => (type === 'car' ? 'sedan' : type === 'taxi' ? 'cab' : type);
-    for (const type of [
-      'tesla',
-      'cybertruck',
-      'model3',
-      'modely',
-      'car',
-      'suv',
-      'vezel',
-      'sport',
-      ...Object.keys(sportsPaints),
-      ...Object.keys(premiumModels),
-      ...Object.keys(neighborhoodModels),
-      'taxi',
-      'boxTruck',
-      'flatbed',
-    ]) {
-      const car = available.get(type);
-      if (car) element('option', t(model(type)) + ' · ' + Math.round(dist(p, car)) + ' m', cars).value = type;
-    }
-    cars.disabled = cars.options.length === 1;
-    cars.onchange = () => {
-      const car = available.get(cars.value);
-      if (car) pick({ x: car.x, z: car.z, floor: car.floor, vehicle: model(car.type) });
-    };
   }
+  carFinder(side, element, w, p, t, pick);
   const rail = element('div', '', pane);
   rail.className = 'map-zoom';
   const zoom = element('input', '', rail);
@@ -1092,6 +1077,8 @@ export function mapPanel({
     'aria-pressed',
     String(pin === blackMarket),
   );
+  button(t('barber'), () => pick(barber), poi, 'O').setAttribute('aria-pressed', String(pin === barber));
+  button(t('clothingStore'), () => pick(clothingStore), poi, 'Q').setAttribute('aria-pressed', String(pin === clothingStore));
   button(t('truckCompany'), () => pick(truckCompany), poi, 'E');
   button(t('speedway'), () => pick(speedway), poi, 'G');
   button(t('tuning'), () => pick(tuning), poi, 'I');

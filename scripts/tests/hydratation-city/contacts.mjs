@@ -128,7 +128,9 @@ for (const weather of ['rain', 'clear']) {
   // space another walker has occupied must not spawn the two in one body.
   const { w, p, c } = scene();
   restoreCrowd(w);
-  assert.equal(w.people.length, 16);
+  // Sixteen in Central and the fourteen neighbors of Nova.
+  assert.equal(w.people.filter((q) => q.route !== 'nova').length, 16);
+  assert.equal(w.people.length, 30);
   p.online = false;
   const other = join(w, 'other', 'Bob');
   Object.assign(other, pose(p.x, p.z));

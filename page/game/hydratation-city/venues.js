@@ -5,7 +5,15 @@ import {
   truckingSites,
   truckCompany,
   dealer,
+  dealerReturnOffsets,
   armory,
+  barberShop,
+  barberCounter,
+  barberChairs,
+  clothingShop,
+  clothingCounter,
+  clothingRacks,
+  clothingDisplays,
   deltaShop,
   venues,
   barTables,
@@ -111,7 +119,132 @@ export function storefronts({
       for (const k of [-5, 3]) strip(x + j, 4.77, z + k, 0.14, 6, white);
       if (Math.abs(j) > w / 2 - 5) add(steel, x + j, 2.4, front - 2, 0.27, 4.8, 0.27);
     }
-    add(oak, x, 0.53, x === dealer.x ? 42 : 31, x === dealer.x ? 10 : 14, 1.06, 1.2);
+    if (x === dealer.x || x === armory.x)
+      add(oak, x, 0.53, x === dealer.x ? 42 : 31, x === dealer.x ? 10 : 14, 1.06, 1.2);
+  }
+  {
+    const { x, z, w, d, entrance } = barberShop;
+    const front = z - d / 2, back = z + d / 2;
+    const leather = 0x942f30, walnut = 0x623e30, mirror = 0x99c5c9;
+    // Two striped poles on the door jambs, visible from either direction.
+    const stripes = canvas(256, 512, (c) => {
+      c.fillStyle = '#fff4df';
+      c.fillRect(0, 0, 256, 512);
+      for (let i = -2; i < 9; i++) {
+        c.fillStyle = i % 2 ? '#176098' : '#d53740';
+        c.beginPath();
+        c.moveTo(0, i * 64);
+        c.lineTo(256, i * 64 - 128);
+        c.lineTo(256, i * 64 - 96);
+        c.lineTo(0, i * 64 + 32);
+        c.fill();
+      }
+    });
+    const pole = new T.MeshBasicMaterial({ map: stripes });
+    for (const s of [-1, 1]) {
+      const X = x + s * (entrance / 2 + 0.34);
+      add(walnut, X, 2.4, front - 0.18, 0.65, 4.8, 0.36);
+      add(pole, X, 2.25, front - 0.64, 0.52, 2.34, 0.52, cylinder);
+      for (const y of [1, 3.5]) {
+        add(brass, X, y, front - 0.64, 0.65, 0.18, 0.65, cylinder);
+        add(steel, X, y, front - 0.4, 0.18, 0.11, 0.47);
+      }
+      add(white, X, 3.72, front - 0.64, 0.53, 0.53, 0.53, sphere);
+      add(walnut, x + s * 7.78, 2.4, z, 0.12, 4.8, d);
+      add(brass, x + s * 7.63, 3.74, z, 0.1, 0.06, d);
+    }
+    // Checkerboard tile, upholstered chairs, mirrors and worktops.
+    for (let i = 0; i < w; i++)
+      for (let j = 0; j < d; j++)
+        strip(x - w / 2 + i + 0.5, 0.03, front + j + 0.5, 1, 1, (i + j) % 2 ? steel : ivory);
+    for (const chair of barberChairs) {
+      const { x: X, z: Z } = chair, s = Math.sign(X - x);
+      add(steel, X, 0.09, Z, 1.05, 0.11, 1.05, cylinder);
+      add(brass, X, 0.37, Z, 0.24, 0.55, 0.24, cylinder);
+      add(leather, X, 0.64, Z, 0.86, 0.23, 0.87);
+      add(leather, X - s * 0.37, 1.03, Z, 0.21, 0.76, 0.86);
+      add(leather, X - s * 0.39, 1.49, Z, 0.22, 0.22, 0.52);
+      add(steel, X + s * 0.57, 0.37, Z, 0.45, 0.08, 0.69);
+      for (const side of [-1, 1]) {
+        add(brass, X, 0.76, Z + side * 0.47, 0.09, 0.4, 0.08);
+        add(walnut, X, 0.94, Z + side * 0.47, 0.85, 0.11, 0.11);
+        add(white, x + s * 7.55, 2.32, Z + side * 1.17, 0.09, 2.48, 0.09);
+      }
+      add(brass, x + s * 7.64, 2.32, Z, 0.14, 2.52, 2.21);
+      add(mirror, x + s * 7.55, 2.32, Z, 0.07, 2.33, 2.04);
+      add(oak, x + s * 7.42, 1.05, Z, 0.66, 0.12, 2.75);
+    }
+    add(walnut, x, 0.57, barberCounter.z, barberCounter.w, 1.06, barberCounter.d);
+    add(brass, x, 1.12, barberCounter.z, 4.96, 0.1, 1.3);
+    add(steel, x, 2.4, back - 0.26, w - 0.4, 4.8, 0.12);
+    sign('✂', x, 2.83, back - 0.35, 10, 2.15, '#fad391', '#213038');
+    for (const s of [-1, 1])
+      for (const y of [1.1, 1.74, 2.38]) {
+        add(oak, x + s * 4.6, y, back - 0.63, 3.4, 0.08, 0.55);
+        for (let i = 0; i < 8; i++) {
+          const X = x + s * (3.38 + i * 0.35);
+          add([leather, ivory, brass, mirror][i % 4], X, y + 0.22, back - 0.64, 0.18, 0.36, 0.18, cylinder);
+          add(steel, X, y + 0.44, back - 0.64, 0.11, 0.08, 0.11, cylinder);
+        }
+      }
+  }
+  {
+    const { x, z, w, d } = clothingShop;
+    const back = z + d / 2, front = z - d / 2;
+    const pine = 0xc69665, teal = 0x153d40, gold = glow(0xffdfa0);
+    const colors = [0xb63635, 0xf17f45, 0xffcc59, ivory, 0x179b90, 0x294c69, steel];
+    const hanger = new T.MeshBasicMaterial({ map: canvas(256, 256, (ctx) => {
+      ctx.fillStyle = '#153d40';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = '#ffe5af';
+      ctx.lineWidth = 13;
+      ctx.lineCap = ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.arc(128, 72, 25, Math.PI, Math.PI * 2.5);
+      ctx.lineTo(128, 115);
+      ctx.lineTo(226, 176);
+      ctx.lineTo(30, 176);
+      ctx.lineTo(128, 115);
+      ctx.stroke();
+    }) });
+    for (let i = 0; i < w * 2; i++)
+      strip(x - w / 2 + i * 0.5 + 0.25, 0.03, z, 0.497, d, i % 3 ? pine : 0xbc895b);
+    add(teal, x, 2.4, back - 0.24, w - 0.4, 4.8, 0.06);
+    add(hanger, x, 2.97, back - 0.3, 2.75, 2.75, 1, face, PI);
+    add(teal, x, 5.4, front - 2.52, w + 1, 1.4, 0.02);
+    for (const s of [-1, 1]) {
+      add(hanger, x + s * 6.45, 5.4, front - 2.54, 1.39, 1.39, 1, face, PI);
+      add(teal, x + s * 2.17, 2.4, front - 0.12, 0.34, 4.8, 0.18);
+      add(gold, x + s * 2.17, 2.4, front - 0.23, 0.08, 4.8, 0.04);
+      add(ivory, x + s * 7.76, 2.4, z, 0.08, 4.8, d);
+      for (const y of [0.75, 1.34, 1.93, 2.52]) {
+        add(pine, x + s * 4.8, y, back - 0.65, 4, 0.08, 0.8);
+        for (let i = 0; i < 6; i++)
+          for (let j = 0; j < 3; j++)
+            add(colors[(i + j + Math.round(y * 3)) % colors.length], x + s * (3.25 + i * 0.62),
+              y + 0.103 + j * 0.111, back - 0.69, 0.53, 0.103, 0.56);
+      }
+    }
+    for (const { x: X, z: Z, w, d } of clothingDisplays) {
+      add(teal, X, 0.15, Z, w, 0.22, d);
+      add(gold, X, 0.24, Z, w + 0.02, 0.035, d + 0.02);
+    }
+    for (const { x: X, z: Z, w, d } of clothingRacks) {
+      add(teal, X, 0.11, Z, w, 0.14, d);
+      for (const s of [-1, 1]) add(brass, X + s * 1.73, 1.1, Z, 0.06, 2.02, 0.06);
+      add(brass, X, 2.08, Z, w, 0.06, 0.06);
+      for (let i = 0; i < 7; i++) {
+        const cx = X + (i - 3) * 0.48, color = colors[X < x ? i : 6 - i];
+        add(brass, cx, 1.95, Z, 0.022, 0.28, 0.022);
+        add(color, cx, 1.29, Z, 0.31, 1.05, 0.49);
+        for (const s of [-1, 1])
+          add(color, cx, 1.58, Z + s * 0.307, 0.28, 0.44, 0.19, undefined,
+            new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), -s * 0.42));
+      }
+    }
+    add(teal, x, 0.57, clothingCounter.z, clothingCounter.w, 1.06, clothingCounter.d);
+    add(pine, x, 1.12, clothingCounter.z, 4.16, 0.1, 1.3);
+    add(steel, x + 1.23, 1.38, clothingCounter.z, 0.55, 0.42, 0.16);
   }
   const dx = dealer.x;
   // Low illuminated chevrons lead from the display stands to the
@@ -155,7 +288,7 @@ export function storefronts({
       '#14242c',
     );
   }
-  for (const shift of [-24, -16, -12, -8, 0, 8, 12, 16, 24]) {
+  for (const shift of [-24, 0, 24, ...dealerReturnOffsets]) {
     const x = dx + shift;
     for (const s of [-1, 1]) strip(x + s * 1.8, 0.026, 19, 0.09, 6, ivory);
     strip(x, 0.026, 22, 3.65, 0.09, ivory);

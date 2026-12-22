@@ -73,11 +73,12 @@ export function lightCycle(scene, sky, sun, ambient, q, w, t, settings, res) {
   m.drift.value = settings.sky ? t : 0;
   sun.target.position.set(q.x, q.y, q.z);
   sun.position.copy(sun.target.position).addScaledVector(m.sun.value, 157);
-  sun.color.set(0xffefd6).lerp(tint.set(0xffa261), clamp(dusk + 0.36 * (1 - elevation), 0, 1));
+  sun.color.set(0xfff3e2).lerp(tint.set(0xffa261), clamp(dusk + 0.36 * (1 - elevation), 0, 1));
   sun.intensity = 4.1 * direct;
-  ambient.color.set(0x8faeea).lerp(tint.set(0xc3dcff), day);
+  // Keep the shade close to neutral. The sky already tints what it reflects in.
+  ambient.color.set(0x8faeea).lerp(tint.set(0xd6e1ee), day);
   ambient.groundColor.set(0x665376).lerp(tint.set(0xae8a78), day);
-  ambient.intensity = 0.35 + day * (0.71 + 0.56 * w.cloud);
+  ambient.intensity = 0.35 + day * ((settings.reflections ? 0.56 : 0.71) + 0.62 * w.cloud);
   scene.environmentIntensity = settings.reflections ? 0.115 + day * 0.52 : 0;
   scene.fog.color
     .set(0x263969)
@@ -85,6 +86,70 @@ export function lightCycle(scene, sky, sun, ambient, q, w, t, settings, res) {
     .lerp(tint.set(0x9ab0c6).multiplyScalar(0.09 + 0.91 * day), w.cloud * 0.75);
   scene.fog.density = (0.00165 + 0.00051 * dusk) / res + w.fog * 0.007 + w.rain * 0.00145;
   return day;
+}
+
+// Cars batch the lenses, indicators and tail lights in a single mesh. Measure
+// one front lens in body space and mirror it across the centreline.
+function headlightMount(body, car) {
+  if (body.userData.frame) return [2, 0.8, 0];
+  if (car.service === 0) return [2.85, 0.96, 0.79];
+  if (car.type === 'bus') return [4.2, 0.88, 0.83];
+  if (body.userData.truck) return [4.11, 0.76, 0.87];
+  // The raised lights are on separate hinges, outside the fixed bulb mesh.
+  if (car.type === 'rx7') return [1.81, 0.67, 0.538];
+  if (car.type === 'ferrari') return [2.12, 0.65, 0.646];
+  const { position, color } = body.userData.bulbs?.geometry.attributes ?? {};
+  const front = [];
+  for (let i = 0; position && i < position.count; i++) {
+    // Exclude low fog lamps and amber markers.
+    if (position.getX(i) > 1.15 && position.getY(i) > 0.5 && position.getZ(i) > 0.3 && color.getZ(i) > 0.2)
+      front.push(i);
+  }
+  if (!front.length) return [2.3, 0.7, 0.65];
+  // Work inwards from the outer lens, stopping before separate grille lamps.
+  front.sort((a, b) => position.getZ(b) - position.getZ(a));
+  const lens = new T.Box3(), point = new T.Vector3();
+  for (const i of front) {
+    point.fromBufferAttribute(position, i);
+    if (!lens.isEmpty() && point.z < lens.min.z - 0.06) break;
+    lens.expandByPoint(point);
+  }
+  const { y, z } = lens.getCenter(point);
+  return [lens.max.x + 0.02, y, z];
+}
+
+// Move one pair of lights and their targets with the occupied body, including
+// suspension, bank and pitch. Traffic uses the cheaper instanced road texture.
+export function vehicleHeadlights() {
+  const rig = new T.Group();
+  const lamps = Array.from({ length: 2 }, () => {
+    const lamp = new T.SpotLight(0xfff1d0, 0, 62);
+    lamp.decay = 1.55;
+    rig.add(lamp, lamp.target);
+    return lamp;
+  });
+  return (body, car, power) => {
+    if (!body || !power) {
+      rig.removeFromParent();
+      return;
+    }
+    if (rig.parent !== body) {
+      const [x, y, offset] = headlightMount(body, car);
+      body.add(rig);
+      lamps[1].visible = offset > 0;
+      lamps.forEach((lamp, i) => {
+        const z = i ? offset : -offset;
+        // Keep the single beam on two-wheelers. Paired beams fan out slightly
+        // so the pools remain distinct near the bumper and blend farther out.
+        lamp.angle = offset ? 0.39 : 0.49;
+        lamp.penumbra = offset ? 0.83 : 0.72;
+        lamp.position.set(x, y, z);
+        lamp.target.position.set(x + 17, 0, z * 2);
+      });
+    }
+    lamps[1].intensity = lamps[1].visible ? power / 2 : 0;
+    lamps[0].intensity = power - lamps[1].intensity;
+  };
 }
 
 // Street lamps are instanced with the rest of their block. Select a small

@@ -41,7 +41,8 @@ try {
   await expect('#choices', 'Caminhão-baú');
   await expect('#choices', 'Caminhão-plataforma');
   await snap('map');
-  await key('9');
+  const carrier = page.locator('#choices .choice-list button').filter({ hasText: 'Caminhão-plataforma' });
+  await key(await carrier.getAttribute('aria-keyshortcuts'));
   await expect('#goal', 'Caminhão-plataforma');
   const approach = (id) =>
     page.evaluate(async (id) => {

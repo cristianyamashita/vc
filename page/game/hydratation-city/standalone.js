@@ -2,27 +2,46 @@
 const cacheName = 'vc-hydratation-city-static-v1';
 const three = 'https://cdn.jsdelivr.net/npm/three@0.164.1/';
 const modules = `city-menu coast-view emergency events expansion-strings harbor properties radio rescue shore shore-models addresses airfields air-model light-plane transport-detail alignments app architecture audio aviation bentayga bentayga-cabin body-panels boulevard bus-model cab cayenne cayenne-cabin classics classic-body classic-trim classic-cabin coachwork cockpit contacts core damage districts
-  drivetrain drone expressway ferrari finish ground handling hilux homes house-plan huracan identity interior kit landscape
-  lighting map-terrain medians menus missions model-y models motion motorcycle mustang navigation pickup pilot-route pilot police quality reflections
-  road-cars roadbed roadside room-motion skating ski-view speedway speedway-view sports-cars sports-details streets strings tesla tesla-cabin transit truck-model trucks vehicle-parts venues vezel vezel-cabin view visit-view watercraft weapon-view weapons weather world yuki`;
+  accessories arsenal barber car-tops character clothing drivetrain drone engine-loops engine-sound expressway facades ferrari finish footing gestures glb grime grips ground habits hair handling hilux homes house-plan huracan identity interior kit landscape
+  lighting map-terrain maverick maverick-cabin medians medic menus missions model-y models motion motorcycle mustang navigation people photo pickup pilot-route pilot police quality reflections relief residents
+  road-cars roadbed roadside room-motion skating ski-view speedway speedway-view sports-cars sports-details street-wear streets strings tesla tesla-cabin transit truck-model trucks underglow vehicle-parts venues vezel vezel-cabin view visit-view watercraft weapon-view weapons weather world yuki`;
 const files = [
   'index.html',
   'styles.css',
   ...modules.split(/\s+/).map((name) => name + '.js'),
   '../../assets/icons/svg/game-hydratation-city.svg',
   '../../assets/icons/ico/game-hydratation-city.ico',
-  ...['asphalt/color', 'asphalt/normal', 'grass/color', 'dirt/color', 'woodFloor/color'].map(
-    (path) => '../../assets/house-planner/textures/' + path + '.jpg',
-  ),
+  ...`asphalt/color asphalt/normal bricksRed/color bricksRed/normal concrete/color concrete/normal
+  dirt/color grass/color plaster/color plaster/normal roofTiles/normal woodFloor/color`
+    .split(/\s+/)
+    .map((path) => '../../assets/house-planner/textures/' + path + '.jpg'),
   three + 'build/three.module.js',
   three + 'examples/jsm/utils/BufferGeometryUtils.js',
   three + 'examples/jsm/geometries/RoundedBoxGeometry.js',
 ];
 const absolute = (path) => new URL(path, self.location.href).href;
-const assets = new Set(files.map(absolute));
+// The game also runs without the models and engine sounds, so a host that lacks one must
+// not prevent the rest from being saved.
+const packs = [
+  ...['people', 'weapons'].map((name) => `models/${name}.glb`),
+  ...'beetle compact diesel ferrari lambo moto six sport truck turbo v8'.split(' ').map((name) => `audio/${name}.mp3`),
+].map(absolute);
+const assets = new Set([...files.map(absolute), ...packs]);
+// An answer that is not read keeps its connection, and six of them block the
+// host. Discard the body when the host does not have the pack.
+async function save(cache, pack, headers) {
+  const response = await fetch(pack, { headers });
+  await (response.ok ? cache.put(pack, response) : response.body?.cancel());
+}
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll([...assets])));
+  // The saved files keep their names, so a fix here can replace an open worker.
+  self.skipWaiting();
+  event.waitUntil(
+    caches.open(cacheName).then((cache) =>
+      Promise.all([cache.addAll(files.map(absolute)), ...packs.map((pack) => save(cache, pack).catch(() => {}))]),
+    ),
+  );
 });
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
@@ -31,15 +50,31 @@ async function load(event, key) {
   const cached = await cache.match(key);
   // The CDN URLs are pinned. Local files should reflect edits on the next reload.
   if (cached && (key.startsWith(three) || !self.navigator.onLine)) return cached;
-  let response;
-  try {
-    response = await fetch(event.request, cached ? { signal: AbortSignal.timeout(3000) } : {});
-  } catch (error) {
-    if (cached) return cached;
-    throw error;
+  // A pack is too large for the short timeout below. Use the saved
+  // copy at once. Download it again for the next visit only if it changed.
+  if (cached && packs.includes(key)) {
+    const headers = {};
+    for (const [saved, ask] of [['etag', 'If-None-Match'], ['last-modified', 'If-Modified-Since']])
+      if (cached.headers.has(saved)) headers[ask] = cached.headers.get(saved);
+    event.waitUntil(save(cache, key, headers).catch(() => {}));
+    return cached;
   }
-  if (!response.ok) return cached || response;
-  event.waitUntil(cache.put(key, response.clone()).catch(() => {}));
+  let response;
+  if (cached) {
+    // The time limit covers the body too. Wait for all of it before answering,
+    // or a slow download would reach the page cut in half instead of the copy.
+    try {
+      const { ok, status, statusText, headers, body } = await fetch(event.request, {
+        signal: AbortSignal.timeout(3000),
+      });
+      if (!ok) return cached;
+      const whole = await new Response(body).blob();
+      response = new Response(whole, { status, statusText, headers });
+    } catch {
+      return cached;
+    }
+  } else response = await fetch(event.request);
+  if (response.ok) event.waitUntil(cache.put(key, response.clone()).catch(() => {}));
   return response;
 }
 

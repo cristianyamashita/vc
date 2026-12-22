@@ -16,7 +16,7 @@ export const shops = [
   { x: speedway.x, z: -26, w: 26, d: 12, h: 6, front: 1, place: speedway },
   { x: tuning.x, z: 838, w: 26, d: 14, h: 6, front: -1, place: tuning },
 ];
-export const fleet = { mustang: 600, fordGT: 850, ferrari: 1000, lamborghini: 1200 };
+export const fleet = { mustang: 600, fordGT: 850, ferrari: 1350, lamborghini: 1200 };
 // Display cars stay in the showroom. Rentals leave from separate clear bays.
 export const displayCars = Object.keys(fleet).map((type, i) => ({
   type,
@@ -33,6 +33,21 @@ export const displayCars = Object.keys(fleet).map((type, i) => ({
 }));
 export const grandstand = { x: oval.x + oval.radius - 36, z: oval.finish, y: 0, w: 16, d: 116, h: 10 };
 export const services = { turbo: 1200, nitro: 900, armor: 1500, wing: 700, autopilot: 2400, neon: 350 };
+// Stable indices keep a complete workshop order within the 18-character room limit.
+export const neonModes = ['neonSolid', 'neonWings', 'neonFlames', 'neonRays', 'neonPulse', 'neonChase'];
+const defaultNeon = { mode: 'neonSolid', color: '#00ffff', on: true };
+// Older saves, rental extras and reward cars have a boolean installation flag.
+export function neonSettings(kit) {
+  return neonModes.includes(kit?.mode) && /^#[0-9a-f]{6}$/i.test(kit.color) ? kit : defaultNeon;
+}
+export function neonOrder({ mode, color, on }, install) {
+  return (install ? 'fit-' : '') + 'led:' + neonModes.indexOf(mode) + ':' + Number(on) + ':' + color.slice(1);
+}
+export function parseNeon(key) {
+  const parts = /^(?:fit-)?led:(\d):([01]):([0-9a-f]{6})$/i.exec(key);
+  if (!parts || !neonModes[parts[1]]) return;
+  return { mode: neonModes[parts[1]], on: parts[2] === '1', color: '#' + parts[3].toLowerCase() };
+}
 // One bit per option keeps even a fully equipped Lamborghini within the
 // room's 18-character action limit. Keep the order stable across clients.
 export const rentalExtras = Object.entries(services).map(([part, price], i) => ({

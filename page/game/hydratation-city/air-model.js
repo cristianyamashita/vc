@@ -1,6 +1,8 @@
 import * as T from 'three';
 import { lightPlane } from './light-plane.js';
 import { Batch } from './models.js';
+import { peopleReady } from './people.js';
+import { seatedPerson } from './transport-detail.js';
 import { airfields, fieldAt, layout, branches, carRent } from './airfields.js';
 import { aircraftTypes } from './aviation.js';
 import { clamp, dist, flightBlocked, PI } from './world.js';
@@ -265,6 +267,10 @@ function trikeModel(scene) {
     b.box(x - 0.18, 1.16, z, 0.12, 0.58, 0.44, navy);
     b.box(x, 0.89, z, 0.48, 0.12, 0.46, rubber);
     b.build(body);
+    if (peopleReady()) {
+      occupants.push(seatedPerson(body, x + 0.02, 1.03, z, i ? coral : navy, !!i, 'aviator'));
+      continue;
+    }
     b.ball(0, 0.27, 0, 0.16, 0.31, 0.21, i ? coral : navy);
     b.ball(0, 0.65, 0, 0.15, 0.174, 0.145, ivory);
     b.ball(0.081, 0.66, 0, 0.103, 0.09, 0.139, navy, 2);
@@ -303,7 +309,8 @@ export function aircraftView(scene) {
       if (!local && range > 850) continue;
       const plane = craft.type === 'plane';
       const near = !plane || local || range < 140;
-      const key = craft.field + ':' + craft.type + ':' + near;
+      // The people on board are replaced once the detailed models arrive.
+      const key = craft.field + ':' + craft.type + ':' + near + ':' + peopleReady();
       let obj = fleet.get(key);
       if (!obj) {
         obj = plane ? lightPlane(scene, craft.field, near) : trikeModel(scene);

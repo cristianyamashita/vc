@@ -1,115 +1,176 @@
 import * as T from 'three';
-import { Batch } from './models.js';
+import { holds, weaponBody } from './arsenal.js';
+import { disposeActor } from './models.js';
+import { hasPiece, ownArms, peopleReady } from './people.js';
+import { resident } from './residents.js';
 import { weapons } from './weapons.js';
 
-// Camera space, looking down -Z. Build only the models actually equipped.
-function model(parent, key) {
-  const b = new Batch();
-  const steel = 0x48565f,
-    black = 0x1f2931,
-    brass = 0xe4a956,
-    glove = 0x343a3e;
-  const long = key === 'sniper' || key === 'machineGun';
-  const tube = (y, a, z, r, color) => b.bar([0, y, a], [0, y, z], r, color, 0, 16);
-  let length;
-  if (key === 'launcher') {
-    length = 0.86;
-    tube(0, 0.1, -length, 0.094, 0x626747);
-    for (const z of [0.05, -0.15, -0.52, -0.8]) tube(0, z, z - 0.035, 0.101, black);
-    tube(0, -0.72, -0.75, 0.096, brass);
-    b.box(-0.082, 0.076, -0.37, 0.072, 0.06, 0.125, black);
-  } else {
-    const silver = key === 'revolver' ? 0xadb5ba : steel;
-    length = long ? (key === 'sniper' ? 0.95 : 0.74) : key === 'revolver' ? 0.39 : 0.29;
-    b.box(0, -0.092, -0.064, 0.06, 0.165, 0.084, black);
-    b.box(0, 0, long ? -0.2 : -0.124, 0.069, 0.075, long ? 0.48 : 0.245, silver);
-    tube(0.005, -0.12, -length, long ? 0.024 : 0.022, black);
-    if (key === 'revolver') {
-      tube(-0.014, -0.046, -0.161, 0.059, steel);
-      tube(0.005, -0.19, -0.37, 0.028, silver);
-    }
-    if (long) {
-      b.box(0, 0, -0.48, 0.076, 0.092, 0.24, key === 'sniper' ? 0x79604d : steel);
-      b.box(0, -0.12, -0.29, 0.057, 0.196, 0.092, black);
-      for (let i = 0; i < 11; i++) b.box(0, 0.046, -0.36 - i * 0.02, 0.082, 0.014, 0.012, black);
-      tube(0.005, -length + 0.08, -length, 0.033, black);
-    }
-    if (key === 'sniper') {
-      b.box(0, 0.056, -0.22, 0.04, 0.05, 0.18, black);
-      tube(0.094, -0.042, -0.4, 0.04, black);
-      tube(0.094, -0.04, -0.105, 0.051, steel);
-      tube(0.094, -0.039, -0.032, 0.041, 0x1b5257);
-    } else {
-      for (const side of [-1, 1]) {
-        b.box(side * 0.022, 0.045, -0.035, 0.014, 0.021, 0.02, black);
-        b.box(side * 0.022, 0.048, -0.024, 0.006, 0.006, 0.004, brass, 1);
-      }
-      b.box(0, 0.045, -0.226, 0.01, 0.02, 0.018, brass);
-      for (let i = 0; i < 6; i++) b.box(0, 0.002, -0.018 - i * 0.011, 0.072, 0.049, 0.005, black);
-    }
+const { abs, cos, exp, max, min, sin } = Math;
+const ease = (rate, delta) => 1 - exp(-rate * delta);
+
+function burst() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const x = c.getContext('2d');
+  x.translate(64, 64);
+  x.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 7; i++) {
+    const long = 34 + ((i * 37) % 28);
+    x.rotate((Math.PI * 2) / 7);
+    const g = x.createLinearGradient(0, 0, long, 0);
+    g.addColorStop(0, '#ffe9b0');
+    g.addColorStop(1, '#ff7a1800');
+    x.fillStyle = g;
+    x.beginPath();
+    x.moveTo(0, -9);
+    x.lineTo(long, 0);
+    x.lineTo(0, 9);
+    x.fill();
   }
-  b.bar([0.11, -0.34, 0.17], [0.022, -0.128, -0.022], 0.064, 0x444f55);
-  b.ball(0.015, -0.109, -0.047, 0.067, 0.074, 0.083, glove);
-  for (let i = 0; i < 4; i++) b.box(-0.024, -0.065 - i * 0.024, -0.096, 0.074, 0.022, 0.043, glove);
-  if (long || key === 'launcher') {
-    b.bar([-0.29, -0.35, -0.18], [-0.038, -0.109, -0.46], 0.056, 0x444f55);
-    b.ball(-0.035, -0.074, -0.46, 0.059, 0.068, 0.075, glove);
-  }
-  const body = b.build(parent);
-  body.traverse((o) => (o.castShadow = false));
-  return { body, length };
+  const g = x.createRadialGradient(0, 0, 0, 0, 0, 40);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(0.35, '#ffd98acc');
+  g.addColorStop(1, '#ff8a2000');
+  x.fillStyle = g;
+  x.fillRect(-64, -64, 128, 128);
+  const map = new T.CanvasTexture(c);
+  map.colorSpace = T.SRGBColorSpace;
+  return map;
 }
 
-export function weaponView(scene) {
-  const rig = new T.Group(),
-    models = new Map(),
-    effects = [];
+export function weaponView(scene, bind) {
+  const rig = new T.Group(), sight = new T.Group();
+  rig.add(sight);
   scene.add(rig);
+  const toCamera = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI / 2);
+  const held = new Map(), stances = new Map(), carriers = new Map(), effects = [];
   const spark = new T.IcosahedronGeometry(1, 1);
-  const flash = new T.Mesh(spark, new T.MeshBasicMaterial({ color: 0xffda73 }));
-  rig.add(flash);
-  const from = new T.Vector3(),
-    to = new T.Vector3();
-  return (w, p, cam, camera, key) => {
-    rig.visible = !!key && !(cam.zoom && key === 'sniper');
-    if (rig.visible) {
-      if (!models.has(key)) models.set(key, model(rig, key));
-      for (const [name, { body }] of models) body.visible = name === key;
-      const last = w.shots?.findLast((s) => s.by === p.id);
-      const kick = Math.max(0, 1 - (w.tick - last?.tick + (cam.fraction || 0)) / 5) || 0;
-      const scale = Math.tan((camera.fov * Math.PI) / 360) / 0.62;
-      rig.position.set(
-        Math.min(0.155, camera.aspect * 0.14) * scale,
-        (-0.155 + kick * 0.025) * scale - (key === 'launcher' || key === 'sniper' ? 0.09 : 0),
-        -0.35 + kick * 0.05,
-      );
-      rig.position.applyQuaternion(camera.quaternion).add(camera.position);
-      rig.quaternion.copy(camera.quaternion);
-      rig.rotateY(0.105 * scale);
-      rig.rotateX((0.085 + kick * (key === 'launcher' ? 0.055 : 0.12)) * scale);
-      flash.visible = kick > 0.55;
-      flash.position.set(0, 0, -models.get(key).length - 0.05);
-      flash.scale.set(0.064 * kick, 0.064 * kick, 0.15 * kick);
+  let flare, arms, worn = '', key = '', drawn = 0, zoom = 0, stride = 0, low = false;
+  const swing = new T.Vector2(), last = new T.Vector2();
+  const from = new T.Vector3(), to = new T.Vector3(), turn = new T.Quaternion(), euler = new T.Euler();
+
+  const body = (weapon, own) => weaponBody(weapon, { low, bind, own });
+  // How somebody holds their weapon right now. A drawn weapon points where its
+  // owner aims. It is carried low while they run without firing.
+  function stance(w, who, aiming, delta, fraction) {
+    let s = stances.get(who.id);
+    if (!s) stances.set(who.id, (s = { raise: 0, last: -Infinity }));
+    const shot = w.shots?.findLast((o) => o.by === who.id);
+    if (shot) s.last = shot.tick;
+    const age = w.tick - s.last + fraction;
+    const up = aiming || abs(who.v || 0) < 3.6 || (age >= 0 && age < 45);
+    s.raise += (up - s.raise) * ease(!up ? 6 : age < 4 ? 45 : 15, delta);
+    s.kick = age >= 0 && age < 7 ? (1 - age / 7) ** 2 : 0;
+    s.loaded = !(who.readyAt > w.tick);
+    return s;
+  }
+  // Third person: put the weapon in the hands of a person about to be posed.
+  function carry(actor, w, who, { pitch, own, aiming, far, delta, fraction }) {
+    const weapon = actor.userData.armed;
+    const hold = (actor.userData.hold ??= { weapon, spec: holds[weapon], object: actor.add(body(weapon)).children.at(-1) });
+    const s = stance(w, who, aiming, delta, fraction), { raise, kick, loaded } = s;
+    // Rooms report the aim of the others in steps.
+    s.pitch = own ? pitch : (s.pitch ?? pitch) + (pitch - (s.pitch ?? pitch)) * ease(18, delta);
+    Object.assign(hold, { pitch: s.pitch, raise, kick });
+    hold.object.userData.show(far, loaded);
+    carriers.set(who.id, actor);
+  }
+
+  function firstPerson(w, p, camera, { gun, pose, delta, fraction, t, aimed, outfit }) {
+    if (gun !== key) {
+      key = gun;
+      drawn = 0;
+      if (!held.has(gun)) {
+        const object = body(gun, true);
+        held.set(gun, object);
+        sight.add(object);
+      }
+      for (const [name, object] of held) object.visible = name === gun;
     }
+    const spec = holds[gun], object = held.get(gun);
+    const id = gun + outfit.id;
+    if (peopleReady() && worn !== id) {
+      worn = id;
+      if (arms) {
+        disposeActor(arms.mesh);
+        sight.remove(arms.mesh);
+      }
+      arms = ownArms(resident({ ...outfit, index: 1, weapon: gun }));
+      sight.add(arms.mesh);
+    }
+    const { kick, loaded } = stance(w, p, true, delta, fraction);
+    object.userData.show(false, loaded);
+    drawn += (1 - drawn) * ease(9, delta);
+    zoom = aimed;
+    // The weapon trails a turn of the head a little and moves with the steps.
+    const yaw = Math.atan2(sin(pose.a - last.x), cos(pose.a - last.x)), rise = pose.pitch - last.y;
+    last.set(pose.a, pose.pitch);
+    const lag = ease(12, delta);
+    swing.x += (max(-0.05, min(0.05, yaw * 0.6)) - swing.x) * lag;
+    swing.y += (max(-0.04, min(0.04, rise * 0.6)) - swing.y) * lag;
+    const pace = min(1, abs(pose.v || 0) / 4) * (1 - 0.85 * zoom);
+    stride += delta * (4 + 1.6 * abs(pose.v || 0));
+    const narrow = min(1, 0.42 + 0.5 * camera.aspect), free = 1 - zoom;
+    const [x, y, z] = spec.hip, [near, low, side] = spec.zoom;
+    object.position.set(
+      x + (near - x) * zoom - kick * spec.kick[1] * 1.3,
+      y * free + low * zoom + pace * 0.007 * abs(sin(stride)) + 0.0025 * sin(t * 1.4) * free - 0.24 * (1 - drawn) - swing.y * 0.4,
+      z * narrow * free + side * zoom + pace * 0.006 * cos(stride) + swing.x * 0.5,
+    );
+    object.quaternion.setFromEuler(
+      euler.set(-0.03 * free, 0.045 * free + swing.x, kick * spec.kick[0] * (0.75 - 0.35 * zoom) + 0.012 * free + swing.y - 0.8 * (1 - drawn), 'YZX'),
+    );
+    arms?.pose({ weapon: gun, spec, object });
+    rig.position.copy(camera.position);
+    rig.quaternion.copy(camera.quaternion).multiply(toCamera);
+  }
+
+  // The end of the barrel as drawn, if anybody is drawn there.
+  function muzzle(shot, p, sighted, out) {
+    const spec = holds[shot.weapon];
+    const own = shot.by === p.id && sighted;
+    const object = own ? key === shot.weapon && rig.visible && held.get(key) : carriers.get(shot.by)?.userData.hold?.object;
+    if (!object?.parent || !spec || (!own && !carriers.get(shot.by).visible)) return false;
+    object.updateWorldMatrix(true, false);
+    object.localToWorld(out.set(...spec.muzzle, 0));
+    return true;
+  }
+
+  function update(w, p, cam, camera, view) {
+    const { gun, sighted, used } = view;
+    low = view.low;
+    rig.visible = !!sighted && !(gun === 'sniper' && cam.zoom);
+    if (rig.visible) firstPerson(w, p, camera, view);
+    else key = '';
+    for (const [id, actor] of carriers) if (!used(actor)) carriers.delete(id);
     let i = 0;
     for (const shot of w.shots || []) {
       const age = w.tick - shot.tick + (cam.fraction || 0);
       const blast = shot.impact && (weapons[shot.weapon].blast || shot.destroyed);
       if (age > (blast ? 14 : 5)) continue;
       if (!effects[i]) {
+        flare ??= burst();
         const line = new T.Line(
           new T.BufferGeometry().setFromPoints([from, to]),
           new T.LineBasicMaterial({ color: 0xffdf9c, transparent: true }),
         );
         const impact = new T.Mesh(spark, new T.MeshBasicMaterial({ transparent: true, depthWrite: false }));
+        const flash = new T.Sprite(
+          new T.SpriteMaterial({ map: flare, transparent: true, depthWrite: false, blending: T.AdditiveBlending }),
+        );
+        flash.material.color.setScalar(2.4);
         line.frustumCulled = false;
-        scene.add(line, impact);
-        effects[i] = { line, impact };
+        scene.add(line, impact, flash);
+        effects[i] = { line, impact, flash };
       }
-      const { line, impact } = effects[i++];
-      if (shot.by === p.id && rig.visible) flash.getWorldPosition(from);
-      else from.copy(shot.origin);
+      const { line, impact, flash } = effects[i++];
+      const own = shot.by === p.id, shown = muzzle(shot, p, sighted, from);
+      if (!shown) from.copy(shot.origin);
       to.copy(shot.end);
+      flash.visible = shown && age < 2.2;
+      flash.position.copy(from);
+      flash.material.rotation = shot.tick * 1.7;
+      flash.scale.setScalar((shot.weapon === 'launcher' ? 0.8 : shot.weapon === 'pistol' ? 0.26 : 0.4) * (own && sighted ? 0.55 : 1) * (1 - age * 0.2));
       line.visible = age < 3;
       line.material.opacity = 0.8 * (1 - age / 3);
       const positions = line.geometry.attributes.position;
@@ -123,6 +184,7 @@ export function weaponView(scene) {
       impact.material.color.setHex(blast ? (f < 0.22 ? 0xffd46c : f < 0.5 ? 0xff782c : 0x4c4845) : 0xffdc88);
       impact.material.opacity = 1 - f;
     }
-    for (; i < effects.length; i++) effects[i].line.visible = effects[i].impact.visible = false;
-  };
+    for (; i < effects.length; i++) for (const o of Object.values(effects[i])) o.visible = false;
+  }
+  return { carry, update };
 }

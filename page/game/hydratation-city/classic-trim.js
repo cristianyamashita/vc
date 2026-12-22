@@ -201,23 +201,11 @@ function exhaust(b, x, z) {
 function muscle(b, brake, p, map, color) {
   const { kind, hull: h } = p,
     { nose: x, tail: r } = h;
-  const ford = kind === 'boss429',
-    ss = kind === 'opala';
-  const logo = ford ? 'BOSS 429' : ss ? 'SS' : 'GT';
-  const panel = ss ? 0.685 : ford ? 0.63 : 0.654;
+  const ford = kind === 'boss429';
+  const logo = ford ? 'BOSS 429' : 'SS';
+  const panel = ford ? 0.63 : 0.685;
   b.box(x + 0.003, panel, 0, 0.023, 0.257, 1.548, dark);
-  grille(
-    b,
-    x + 0.018,
-    panel,
-    0,
-    ford ? 0.552 : ss ? 0.528 : 0.519,
-    0.117,
-    ford ? 0 : ss ? 6 : 8,
-    false,
-    0.285,
-    0.12,
-  );
+  grille(b, x + 0.018, panel, 0, ford ? 0.552 : 0.528, 0.117, ford ? 0 : 6, false, 0.285, 0.12);
   if (ford) {
     for (let j = -4; j <= 4; j++)
       b.box(x + 0.026, panel + j * 0.023, 0, 0.007, 0.003, 1.048, 0x47484a, metal);
@@ -244,22 +232,13 @@ function muscle(b, brake, p, map, color) {
     b.face(x + 0.046, panel, 0.214, 0.155, 0.063, inscription(map, '429'), 0xffffff, 0, 0, PI / 2);
   } else {
     b.box(r - 0.011, 0.714, 0, 0.028, 0.27, 1.49, rubber);
-    b.face(x + 0.051, panel, ss ? 0.37 : 0, 0.262, 0.067, inscription(map, logo), 0xffffff, 0, 0, PI / 2);
+    b.face(x + 0.051, panel, 0.37, 0.262, 0.067, inscription(map, logo), 0xffffff, 0, 0, PI / 2);
     b.face(r - 0.033, 0.715, 0, 0.236, 0.064, inscription(map, logo), 0xffffff, 0, 0, -PI / 2);
-    if (!ss) {
-      b.surface(
-        28,
-        26,
-        (u, v) => h.deck(0.805 + 1.37 * v, (2 * u - 1) * (0.614 - 0.095 * v), 0.009),
-        0x191a1b,
-      );
-      for (const s of sides) b.ball(1.966, 0.869, s * 0.529, 0.035, 0.016, 0.033, silver, metal);
-    }
   }
   bumper(b, x + 0.047, 0.415, 0.823);
   bumper(b, r - 0.055, 0.441, 0.812);
   for (const s of sides) {
-    roundLamp(b, x + 0.024, panel, s * (ss ? 0.669 : 0.672), 0.103);
+    roundLamp(b, x + 0.024, panel, s * (ford ? 0.672 : 0.669), 0.103);
     if (ford) {
       roundLamp(b, x + 0.032, panel, s * 0.439, 0.088);
       for (let i = -1; i <= 1; i++) {
@@ -272,7 +251,7 @@ function muscle(b, brake, p, map, color) {
         const x = -0.891 - j * 0.049;
         b.bar(h.side(x, 0.705, s, 0.012), h.side(x + 0.085, 0.832, s, 0.012), 0.014, dark);
       }
-    } else if (ss) {
+    } else {
       for (const z of [0.428, 0.629]) tailLight(b, brake, r - 0.048, 0.717, s * z, 0.081, 0.081);
       for (const [offset, width, c] of [
         [0.061, 0.449, 0x45464a],
@@ -288,24 +267,17 @@ function muscle(b, brake, p, map, color) {
           s < 0,
         );
       }
-    } else {
-      b.box(r - 0.029, 0.715, s * 0.537, 0.046, 0.136, 0.342, silver, metal);
-      b.box(r - 0.056, 0.715, s * 0.537, 0.024, 0.107, 0.309, stop, lit);
-      brake.box(r - 0.071, 0.715, s * 0.537, 0.011, 0.09, 0.305, 0xff2314, lit);
-      b.box(r - 0.082, 0.715, s * 0.537, 0.016, 0.098, 0.051, 0xf3e7d2);
-    }
-    if (!ford) {
       const stripe = (u, v) => {
         const x = mix(r + 0.056, xEnd, u);
         const y = h.section(x)[1] - 0.126 + 0.084 * v;
         return h.side(x, y, s, 0.006);
       };
       const xEnd = x - 0.11;
-      b.surface(65, 6, stripe, ss ? 0x414347 : dark, 0, '', s < 0);
+      b.surface(65, 6, stripe, 0x414347, 0, '', s < 0);
       b.tube(
         arc(58, (t) => stripe(t, 1.13)),
         0.005,
-        ss ? 0xbab8b0 : dark,
+        0xbab8b0,
       );
     }
     const [X, Y, Z] = h.side(0.815, ford ? 0.711 : 0.782, s, 0.022);

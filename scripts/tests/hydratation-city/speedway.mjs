@@ -18,6 +18,9 @@ import {
   speedway,
   services,
   rentalExtras,
+  neonModes,
+  neonSettings,
+  neonOrder,
   tuning,
   oval,
   trackOffset,
@@ -73,6 +76,9 @@ for (const model of [...Object.keys(fleet), 'sedan']) {
   const c = driver(w, p);
   assert.equal(p.cash, 0);
   assert.deepEqual(c.mods, Object.fromEntries(Object.keys(services).map((part) => [part, true])));
+  assert.equal(run('led:1:1:cc44ff'), 'neonSaved');
+  assert.deepEqual(c.mods.neon, { mode: 'neonWings', color: '#cc44ff', on: true });
+  assert.equal(p.cash, 0);
   assert.equal(gearLimits(c).fast, 426);
   assert(hasPilot(c));
   assert.equal(run('boost'), 'ok');
@@ -93,11 +99,11 @@ for (const model of [...Object.keys(fleet), 'sedan']) {
   Object.assign(p, pose(speedway.x, speedway.z));
   assert.equal(run('use'), 'speedway');
   assert.equal(run('track-ferrari'), 'poor');
-  p.cash = 1000;
+  p.cash = fleet.ferrari;
   const upgraded = rentalQuote('ferrari', 8);
   assert.equal(run(upgraded.key), 'poor');
   assert.equal(rentalCar(w, p), old);
-  assert.equal(p.cash, 1000);
+  assert.equal(p.cash, fleet.ferrari);
   p.cash = 3000;
   old.passenger = 'guest';
   assert.equal(run('track-ferrari'), 'rentalOccupied');
@@ -124,7 +130,7 @@ for (const model of [...Object.keys(fleet), 'sedan']) {
   Object.assign(p, pose(desk.x, desk.z));
   assert.equal(run('use'), 'carRental');
   assert.equal(run('rentCar'), 'carRented');
-  assert.equal(p.cash, 760);
+  assert.equal(p.cash, 410);
   assert.equal(w.cars.filter((c) => c.rental && c.loan === p.id).length, 1);
   assert(w.cars.includes(owned));
 }
@@ -140,6 +146,12 @@ w.people = [];
 assert.equal(run('use'), 'tuning');
 assert.equal(run('fit-nitro'), 'poor');
 assert.equal(run('fit-constructor'), 'busy');
+assert.equal(run('led:1:1:cc44ff'), 'busy');
+assert.equal(run('fit-led:1:1:cc44ff'), 'poor');
+for (const invalid of ['fit-led:9:1:cc44ff', 'fit-led:1:2:000000', 'fit-led:1:1:tt1234', 'fit-led:1:1:ff']) {
+  assert.equal(run(invalid), 'busy');
+  assert(!car.mods);
+}
 p.cash = 20000;
 for (const [part, price] of Object.entries(services)) {
   const balance = p.cash;
@@ -147,6 +159,25 @@ for (const [part, price] of Object.entries(services)) {
   assert.equal(run('fit-' + part), 'busy');
   assert.equal(p.cash, balance - price);
 }
+assert.deepEqual(neonSettings(car.mods.neon), { mode: 'neonSolid', color: '#00ffff', on: true });
+const balance = p.cash;
+assert.equal(run('fit-led:1:1:cc44ff'), 'busy');
+for (const mode of neonModes) {
+  for (const on of [true, false]) {
+    const kit = { mode, color: '#498bfb', on };
+    assert(neonOrder(kit, true).length <= 18);
+    assert.equal(run(neonOrder(kit, false)), 'neonSaved');
+    assert.deepEqual(car.mods.neon, kit);
+    assert.equal(run('fit-neon'), 'busy');
+  }
+}
+car.v = -2;
+assert.equal(run('led:1:1:aa11ff'), 'stop');
+car.v = 0;
+assert.equal(run('led:1:1:77xx77'), 'busy');
+assert.equal(p.cash, balance);
+assert.equal(car.mods.neon.on, false);
+console.log('PASS one-time underglow, rental controls, six patterns, custom colors and power');
 assert.equal(impactDamage(car, 0.9), 0.2);
 assert(hasPilot(car) && !isTesla(car));
 const basic = { type: 'suv' },

@@ -2,13 +2,18 @@
 // carries simulation ticks, not the wall time at which its packet arrived.
 import { clamp, dist, mix } from './world.js';
 import { renderPose, travelHeading } from './motion.js';
+import { airborne, gravity, support } from './footing.js';
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const horizon = 0.2;
 const fields = ['x', 'y', 'z', 'pitch', 'wheelLift', 'lean', 'steer', 'slip', 'heave'];
 const key = (q) => (q.type ? 'car:' : 'player:') + q.id;
 
+// A jump keeps falling between two snapshots and stops on what is below.
+const drop = (q, { vy, land }, s) =>
+  vy === undefined ? q.y : Math.max(Math.min(q.y, land), q.y + (vy - (gravity * s) / 2) * s);
 function project(q, rate, seconds) {
+  if (seconds && rate.vy !== undefined && !q.v && !q.fall) return { ...q, y: drop(q, rate, seconds) };
   if (!seconds || !q.v || q.fall) return q;
   // Braking may bring the vehicle to a stop within the prediction window.
   if (q.type && (q.v + rate.accel * seconds) * q.v < 0) seconds = -q.v / rate.accel;
@@ -21,7 +26,7 @@ function project(q, rate, seconds) {
     v: q.v + rate.accel * seconds,
     x: q.x + (q.type ? Math.cos(heading) * distance : rate.x * seconds),
     z: q.z + (q.type ? Math.sin(heading) * distance : rate.z * seconds),
-    y: q.y + rate.y * seconds,
+    y: rate.vy === undefined ? q.y + rate.y * seconds : drop(q, rate, seconds),
     a: q.a + yaw,
   };
 }
@@ -64,6 +69,11 @@ export function createRoomMotion(step) {
         rate.accel = clamp((current.v - before.v) / span, -18, 12);
         for (const k of ['x', 'y', 'z']) rate[k] = (current[k] - before[k]) / span;
       }
+      const jump = !item.type && airborne(w, item);
+      if (jump) {
+        rate.vy = jump.vy;
+        rate.land = Math.max(jump.base, item.floor === 'G' ? support(w, item.x, item.z, item.y) : jump.base);
+      } else if (old?.rate.vy !== undefined) rate.y = 0;
       next.set(id, { current, before, at, span, rate, drawn: continuous ? old.drawn : null });
     }
     for (const c of w.cars) record(c);
@@ -111,7 +121,7 @@ export function createRoomMotion(step) {
       clock < track.at + horizon &&
       clock > last.time &&
       clock - last.time < horizon &&
-      target.v &&
+      (target.v || track.rate.vy !== undefined) &&
       !target.fall
     ) {
       // Advance the displayed pose before damping prediction error. Filtering

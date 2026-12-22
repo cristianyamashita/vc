@@ -208,10 +208,21 @@ export function boulevard({
       width = right - left,
       center = (right + left) / 2;
     for (let x = left - 2; x < right + 2; x += 2) {
-      const y = height(x + 1, z);
-      add(concrete, x + 1, y - 0.52, z, 2.02, 0.88, 25.18);
-      for (const side of [-1, 1]) add(steel, x + 1, y - 0.6, z + side * 12.56, 2.04, 0.27, 0.14);
+      const y = height(x + 1, z),
+        rise = height(x + 2, z) - height(x, z);
+      // Follow the slope below the asphalt. Level steps would rise through it.
+      const tilt = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), Math.atan2(rise, 2));
+      const long = Math.hypot(2, rise) + 0.03;
+      add(concrete, x + 1, y - 0.6, z, long, 0.88, 25.18, cube, tilt);
+      for (const side of [-1, 1]) add(steel, x + 1, y - 0.68, z + side * 12.56, long, 0.27, 0.14, cube, tilt);
     }
+    // The abutments close the space between the ground and the deck.
+    for (const side of [-1, 1])
+      for (let v = -10; v <= 10; v += 5) {
+        const x = bank(z + v, side) + side * 0.85,
+          top = height(x, z) - 0.3;
+        add(concrete, x, (top - 0.7) / 2, z + v, 1.1, top + 0.7, 5.04);
+      }
     for (const side of [-1, 1]) {
       const x = center + side * width * 0.31,
         y = height(x, z);

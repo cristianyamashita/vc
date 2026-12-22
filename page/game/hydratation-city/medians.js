@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { cast } from './relief.js';
 import { atMedian, medians, piers, height, river, random, PI } from './world.js';
 
 // All the concrete, markings and roadside details are instanced. The kerbs
@@ -69,9 +70,9 @@ export function underpasses({ add, canvas, concrete, cylinder, cube, spray, foli
     const base = ground - (river(x, z) ? 6.3 : 0.5);
     const diameter = median ? 2.7 : 3.1;
     add(concrete, x, (y - 1.4 + base) / 2, z, diameter, y - 1.4 - base, diameter, cylinder);
-    add(0x838988, x, y - 2, z, 2.43, 1.52, width * 0.78, cube, -a);
+    add(cast(0x838988), x, y - 2, z, 2.43, 1.52, width * 0.78, cube, -a);
     if (!median) continue;
-    add(0x646765, x, ground + 0.45, z, 3.04, 0.9, 3.04, round);
+    add(cast(0x646765), x, ground + 0.45, z, 3.04, 0.9, 3.04, round);
     for (const dy of [1.02, 1.35]) add(paint, x, ground + dy, z, 2.74, 0.13, 2.74, round);
     add(0x242b2f, x, ground + 1.18, z, 2.74, 0.2, 2.74, round);
   }
@@ -115,7 +116,7 @@ export function underpasses({ add, canvas, concrete, cylinder, cube, spray, foli
     }
     for (let u = lo; u < hi; u += 10) {
       const end = Math.min(hi, u + 10);
-      span(0x888883, u, 0, end, 0, 0.06, 0.31, r * 2);
+      span(cast(0x888883), u, 0, end, 0, 0.06, 0.31, r * 2);
       span(0x627241, u, 0, end, 0, 0.19, 0.07, r * 2 - 0.44);
       for (const s of [-1, 1]) {
         span(0xd2caba, u, s * (r - 0.1), end, s * (r - 0.1), 0.21, 0.093, 0.2);

@@ -1,4 +1,4 @@
-import { classics } from './classics.js';
+import { classics, maverickPaints } from './classics.js';
 // Road speeds in km/h. Use the same body variant in the renderer, the
 // local simulation and a headless room, including for existing saves.
 export const sedanColors = { white: 0xf8f9fc, red: 0xc31121, black: 0x10131a };
@@ -22,7 +22,9 @@ export const sportsPaints = {
   gtr: { blue: 0x154cae, silver: 0xa8aeb7, ...sedanColors, graphite: 0x555664 },
   rx7: { yellow: 0xffbf02, ...sedanColors, blue: 0x204597, silver: 0xa9abad },
 };
-const palettes = { model3: sedanColors, modely: modelYColors, vezel: vezelColors, hilux: hiluxColors, ...sportsPaints };
+const workshop = { hilux: hiluxColors, maverick: maverickPaints, ...sportsPaints };
+export const canRepaint = (type) => Object.hasOwn(workshop, type);
+const palettes = { model3: sedanColors, modely: modelYColors, vezel: vezelColors, ...workshop };
 export const paintOptions = (type) => (Object.hasOwn(palettes, type) ? palettes[type] : null);
 export const isModel3 = (type) => type === 'tesla' || type === 'model3';
 export const isTesla = (c) => isModel3(c?.type) || c?.type === 'modely' || c?.type === 'cybertruck';
@@ -131,12 +133,19 @@ export function gearText(gear) {
   return gear === 'R' ? 'R' : 'D' + gear;
 }
 
+// The engine sound shifts through more gears than the simulation has. While it
+// plays, the needle of the car that is heard follows it: 1 is the redline.
+export const tachometer = { id: null, rev: 0 };
+
 export function instruments(car) {
   const sport = isSport(car.type);
   const speed = Math.abs(car.v) * 3.6;
   const gear = selectedGear(car);
   const gears = gearLimits(car);
   const limit = gear === 'R' ? 40 : gear === 2 ? gears.fast : gears.slow;
-  const rpm = Math.max(sport ? 950 : 800, (sport ? 7900 : 6500) * Math.min(1, speed / limit));
+  const redline = sport ? 7900 : 6500;
+  const rolling = Math.max(sport ? 950 : 800, redline * Math.min(1, speed / limit));
+  const rpm = rolling + (redline - rolling) * (car.rev || car.wheelspin || 0);
+  if (car.id && car.id === tachometer.id) return { speed, rpm: redline * tachometer.rev, gear };
   return { speed, rpm, gear };
 }

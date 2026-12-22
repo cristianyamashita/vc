@@ -122,18 +122,43 @@ try {
       await snap(type + '-chase');
     }
     if (type === 'opala') await snap('classic-chase');
+    if (type === 'maverick') await snap('maverick-chase');
     await page.keyboard.press('c');
     await page.waitForFunction(() => window.game().cam.first);
     await page.evaluate(
       () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
     );
     await snap('game-' + type);
+    if (type === 'maverick') {
+      await page.evaluate(async () => {
+        const { w, p } = window.game();
+        const { tuning } = await import('./speedway.js');
+        const { pose, driver } = await import('./core.js');
+        const bay = pose(tuning.x, tuning.z, Math.PI / 2);
+        Object.assign(driver(w, p), bay);
+        Object.assign(p, bay);
+      });
+      await page.locator('#use').filter({ hasText: strings.tuning[1] }).waitFor();
+      await page.keyboard.press('f');
+      await page.locator('.service').filter({ hasText: strings.repaint[1] }).click();
+      const options = page.locator('.paint-option');
+      assert.equal(await options.count(), 9);
+      assert(await options.filter({ hasText: strings.orange[1] }).isDisabled());
+      await snap('maverick-paints');
+      await page.setViewportSize({ width: 390, height: 780 });
+      await snap('maverick-paints-mobile');
+      await options.filter({ hasText: strings.mistBlue[1] }).tap();
+      await page.waitForFunction(() => window.game().w.cars.find(c => c.type === 'maverick').paint === 'mistBlue');
+      await page.setViewportSize({ width: 960, height: 640 });
+    }
     assert.deepEqual(errors, []);
   }
   await page.setViewportSize({ width: 412, height: 780 });
   await page.tap('#view');
   await page.tap('#view');
   await snap('classic-mobile');
+  await page.reload();
+  await page.waitForFunction(() => window.game?.().w?.cars?.some(c => c.type === 'maverick' && c.paint === 'mistBlue'));
   assert.deepEqual(errors, []);
   console.log('PASS car locator, 15 boarding prompts and cockpits, touch camera and WebGL console');
 } finally {

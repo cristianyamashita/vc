@@ -35,6 +35,7 @@ try {
       const { vehicle } = await import('./core.js');
       const c = Object.assign(vehicle('fast', 'sport', -3200, 0), {
         driver: p.id,
+        stolen: p.id,
         fast: true,
         v: crash ? 64 : 21,
       });
@@ -45,6 +46,19 @@ try {
         cam.first = true;
       }
     }, crash);
+  await scene();
+  await page.evaluate(() => { window.game().car.v = 0; });
+  await page.keyboard.down('q');
+  await page.waitForFunction(() => window.game().car.rev === 1);
+  assert.equal(await page.evaluate(() => window.game().car.v), 0);
+  await page.keyboard.down('w');
+  await page.waitForFunction(() => window.game().car.wheelspin > 0);
+  await page.waitForFunction(() => !window.game().car.wheelspin && window.game().car.v > 12);
+  await page.keyboard.up('w');
+  await page.waitForFunction(() => window.game().car.rev === 1);
+  assert(await page.evaluate(() => !window.game().car.brakeSlide && !window.game().car.a));
+  await page.keyboard.up('q');
+  console.log('PASS Q revs, W launches and Q alone coasts without drifting');
   for (const key of ['s', 'ArrowDown']) {
     await scene();
     await page.keyboard.down('d');
@@ -86,6 +100,7 @@ try {
   await snap('care');
   await page.reload();
   await page.locator('#goal').filter({ hasText: 'Você acordou no hospital' }).waitFor();
+  assert.match(await page.textContent('#goal'), /Carro guinchado para a Aura Auto/);
   assert.equal(await page.textContent('#cash'), '$ -1000');
   assert.equal(await page.textContent('#speed'), '');
   await snap('awake-mobile');
@@ -101,9 +116,22 @@ try {
   await page.keyboard.down('s');
   await page.waitForFunction(() => window.game().p.z > -13.5);
   await page.keyboard.up('s');
+  await page.evaluate(async () => {
+    const { w, p } = window.game();
+    const { pose } = await import('./core.js');
+    const car = w.cars.find((c) => c.id === 'fast');
+    Object.assign(p, pose(car.x, car.z - 3.5, Math.PI / 2));
+  });
+  await page.locator('#use').filter({ hasText: 'Roubar veículo' }).waitFor();
+  await snap('towed');
+  await page.keyboard.press('f');
+  await page.waitForFunction(() => window.game().car?.id === 'fast' && window.game().p.pursuit);
+  await page.keyboard.down('w');
+  await page.waitForFunction(() => window.game().car.z < 12);
+  await page.keyboard.up('w');
   assert.deepEqual(errors, []);
   console.log(
-    'PASS S, down arrow, reverse, Space drift, crash from cabin view, hospital reload, debt and walking',
+    'PASS braking, drift, crash from cabin view, hospital reload, debt, walking and theft of the towed car',
   );
 } finally {
   await browser.close();

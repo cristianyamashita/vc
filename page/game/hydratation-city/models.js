@@ -3,6 +3,11 @@ import { bentaygaModel } from './bentayga.js';
 import { upholstery } from './classic-cabin.js';
 import { classicModels } from './classic-body.js';
 import { motorcycle, bikeRims, helmet } from './motorcycle.js';
+import { backpack, footwear } from './accessories.js';
+import { hairstyle } from './hair.js';
+import { hairColors as dyes } from './barber.js';
+import { chestAt, embody, occupant, peopleReady, straps } from './people.js';
+import { resident } from './residents.js';
 import { snowGear } from './yuki.js';
 import { isCoupe, isSport } from './drivetrain.js';
 import { roadModels } from './road-cars.js';
@@ -103,15 +108,16 @@ export class Batch {
     else rot.setFromEuler(euler.set(rx, ry, rz, 'YXZ'));
     meshMatrix.compose(point.set(x, y, z), rot, scale.set(w, h, d));
     normalMatrix.getNormalMatrix(meshMatrix);
-    const rgb = new T.Color(col);
+    const rgb = typeof col === 'function' ? null : new T.Color(col);
     for (let i = 0; i < a.position.count; i++) {
       point.fromBufferAttribute(a.position, i).applyMatrix4(meshMatrix);
       buf.position.push(point.x, point.y, point.z);
       point.fromBufferAttribute(a.normal, i).applyNormalMatrix(normalMatrix);
       buf.normal.push(point.x, point.y, point.z);
-      buf.paint.push(rgb.r, rgb.g, rgb.b);
       let u = a.uv.getX(i),
         v = a.uv.getY(i);
+      const tint = rgb ?? col(u, v);
+      buf.paint.push(tint.r, tint.g, tint.b);
       if (typeof uv === 'number') {
         // Project at a fixed physical scale on all six sides.
         u *= (i < 8 ? d : w) / uv;
@@ -274,7 +280,7 @@ const sharedWheels = new Set(
 );
 // Seat coordinates are local to the car. Use a full upper body for the
 // neighbouring occupant, including the hands at the wheel or in the lap.
-export function frontOccupant(body, type, shirt, driving) {
+export function frontOccupant(body, type, shirt, driving, look, clothes, driver) {
   const b = new Batch();
   const skin = 0xb77952,
     hair = 0x292329;
@@ -285,23 +291,43 @@ export function frontOccupant(body, type, shirt, driving) {
     : type === 'fordGT' ? 0.173
     : sport ? 0.24
     : ['taxi', 'suv', 'cybertruck', 'hilux', 'modely', 'vezel', 'bentayga', 'cayenne'].includes(type) ? 0.34 : 0.29;
+  if (peopleReady()) {
+    const reach = driving ? [0.355, -0.04, 0.172] : [0.2, h - 0.545, 0.1];
+    const g = new T.Group();
+    // The driver of a car in the street is far away and changes with the car.
+    const cast = resident(clothes ? { shirtColor: shirt, look, clothes } : driver ?? body.userData.crew ?? { index: 5 });
+    g.add(occupant(cast, {
+      eyes: [0.005, h, z],
+      hands: [-1, 1].map((s) => [reach[0], reach[1], z + s * reach[2]]),
+      lean: h < 0.28 ? 0.36 : 0.26,
+      close: !driver || !!clothes,
+    }));
+    g.position.set(classic ? classic.seat : 0, beltHeight(type), 0);
+    body.add(g);
+    return g;
+  }
   b.ball(-0.046, h - 0.28, z, 0.137, 0.244, 0.183, shirt);
   b.ball(-0.045, h - 0.098, z, 0.068, 0.098, 0.067, skin);
-  b.ball(-0.023, h - 0.018, z, 0.108, 0.141, 0.098, skin);
-  b.ball(-0.048, h + 0.039, z, 0.117, 0.1, 0.106, hair);
-  b.ball(0.081, h - 0.03, z, 0.021, 0.022, 0.019, skin);
-  b.ball(0.071, h - 0.077, z, 0.005, 0.005, 0.028, 0x703e31);
+  if (!look) {
+    b.ball(-0.023, h - 0.018, z, 0.108, 0.141, 0.098, skin);
+    b.ball(-0.048, h + 0.039, z, 0.117, 0.1, 0.106, hair);
+    b.ball(0.081, h - 0.03, z, 0.021, 0.022, 0.019, skin);
+    b.ball(0.071, h - 0.077, z, 0.005, 0.005, 0.028, 0x703e31);
+  }
   for (const s of [-1, 1]) {
-    b.ball(-0.04, h - 0.034, z + 0.094 * s, 0.021, 0.032, 0.014, skin);
-    b.ball(0.075, h, z + 0.04 * s, 0.009, 0.012, 0.009, hair);
+    if (!look) {
+      b.ball(-0.04, h - 0.034, z + 0.094 * s, 0.021, 0.032, 0.014, skin);
+      b.ball(0.075, h, z + 0.04 * s, 0.009, 0.012, 0.009, hair);
+    }
     const elbow = [0.098, -0.175, z + s * 0.182];
     const hand = driving ? [0.37, -0.052, z + s * 0.19] : [0.268, -0.223, z + s * 0.082];
-    b.bar([-0.055, h - 0.193, z + s * 0.144], elbow, 0.063, shirt);
-    b.bar(elbow, hand, 0.042, skin);
+    b.bar([-0.055, h - 0.193, z + s * 0.144], elbow, 0.063, clothes?.top.style === 'tank' ? skin : shirt);
+    b.bar(elbow, hand, 0.042, longSleeves(clothes?.top.style) ? shirt : skin);
     b.ball(...hand, 0.057, 0.039, 0.04, skin);
-    b.ball(0.153, -0.247, z + s * 0.102, 0.25, 0.088, 0.088, 0x273344);
+    b.ball(0.153, -0.247, z + s * 0.102, 0.25, 0.088, 0.088, clothes?.bottom.color ?? 0x273344);
   }
   const g = b.build(body);
+  if (look) head(g, 13, skin, dyes.espresso, true, '', look).position.set(-0.035, h - 0.018, z);
   g.position.y = beltHeight(type);
   if (classic) g.position.x = classic.seat;
   return g;
@@ -363,7 +389,9 @@ export function automobile(street, color, id, type, interior = false, wing = fal
       : null;
     const car = assemble(street, body, null, brake, tag, cabin, spec);
     car.userData.customWing = spec.customWing ?? true;
-    car.userData.driver = frontOccupant(car, type, 0x43536c, true);
+    car.userData.crew = chauffeur(car, id);
+    car.userData.driver = frontOccupant(car, type, 0x43536c, true, null, null, car.userData.crew);
+    car.userData.redress = redress(car, id, (...looks) => frontOccupant(car, type, 0x43536c, true, ...looks));
     car.userData.driver.visible = car.userData.brake.visible = false;
     if (spec.spoiler) car.userData.spoiler = spec.spoiler(car, Batch, color, wing);
     if (spec.popUp) car.userData.popUp = spec.popUp(car, Batch, color);
@@ -380,7 +408,7 @@ export function automobile(street, color, id, type, interior = false, wing = fal
     const cabin = interior
       ? { belt: 1.135, roof: 1.845, profile, driverSide, upholstery: 0x29313a, suv: true, electric: true }
       : null;
-    return assemble(street, b, driver, brake, tag, cabin, { truckAxle: 1.72 });
+    return staffed(assemble(street, b, driver, brake, tag, cabin, { truckAxle: 1.72 }), id, [0.095, 1.548, 0.41], [0.46, 1.13, 0.17]);
   }
   const driver = new Batch(),
     brake = new Batch(),
@@ -399,7 +427,38 @@ export function automobile(street, color, id, type, interior = false, wing = fal
         suv: true,
       }
     : null;
-  return assemble(street, b, driver, brake, tag, cabin, { taxi: true });
+  return staffed(assemble(street, b, driver, brake, tag, cabin, { taxi: true }), id, [0.235, 1.4, 0.39], [0.5, 1.165, 0.145]);
+}
+
+// Who drives: a resident chosen by the plate, an officer in a patrol car, or
+// the player who took the wheel.
+const chauffeur = (car, id) => {
+  const index = 200 + [...String(id)].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 997, 7);
+  return car.userData.patrol ? { index, shirtColor: 0x153459, officer: true } : { index };
+};
+function redress(car, id, seat) {
+  let worn;
+  return (key, player) => {
+    if (worn === key || !peopleReady()) return;
+    worn = key;
+    const { driver } = car.userData;
+    disposeActor(driver);
+    car.remove(driver);
+    car.userData.driver = seat(player?.hair, player?.clothes, chauffeur(car, id));
+    car.userData.driver.visible = driver.visible;
+  };
+}
+export function staffed(car, id, eyes, [x, y, wide], shins) {
+  car.userData.crew = chauffeur(car, id);
+  car.userData.driver ??= new T.Group();
+  car.userData.redress = redress(car, id, (look, clothes, driver) => {
+    const g = new T.Group();
+    const cast = resident(clothes ? { shirtColor: clothes.top.color, look, clothes } : driver);
+    g.add(occupant(cast, { eyes, hands: [-1, 1].map((s) => [x, y, eyes[2] + s * wide]), close: !!clothes, shins }));
+    car.add(g);
+    return g;
+  });
+  return car;
 }
 function assemble(street, b, driver, brake, plateKey, cabin, options) {
   const { taxi, truckAxle, rims, axle: offset = wheelbase, track = 1.676 } = options;
@@ -517,6 +576,8 @@ export function disposeActor(root) {
   }
   root.traverse((o) => {
     if (o.isMesh && !sharedWheels.has(o.geometry)) o.geometry.dispose();
+    o.userData.spare?.dispose();
+    o.skeleton?.dispose();
   });
 }
 const tau = 2 * PI,
@@ -565,7 +626,7 @@ function form(b, profile, color, n = 14) {
     );
   }
 }
-function head(parent, id, skin, hair, cropped, fixedPose) {
+function head(parent, id, skin, hair, cropped, fixedPose, look) {
   if (fixedPose === 'helmet') return helmet(new Batch(), parent);
   const asleep = fixedPose === 'sleep';
   const b = new Batch(),
@@ -609,6 +670,11 @@ function head(parent, id, skin, hair, cropped, fixedPose) {
     0.0035,
     0x854839,
   );
+  if (cropped) {
+    // The dye applies to the scalp only. Keep the original eyebrow color.
+    hairstyle(b, look?.style ?? 'crop', look?.color ?? hair, skin);
+    return b.build(parent, 0.024, 0.71, 0);
+  }
   // Cap the scalp with a shaped hairline. Bangs, ears and nape stay distinct.
   b.surface(
     22,
@@ -629,13 +695,7 @@ function head(parent, id, skin, hair, cropped, fixedPose) {
     '',
     true,
   );
-  if (cropped) {
-    for (let j = 0; j < 12; j++) {
-      let a = j * 2.4,
-        r = 0.046 + (0.041 * (j % 3)) / 2;
-      b.ball(r * Math.cos(a) - 0.017, 0.132 - (j % 3) * 0.012, r * Math.sin(a), 0.061, 0.057, 0.053, hair);
-    }
-  } else if (cut === 0 || cut === 5) {
+  if (cut === 0 || cut === 5) {
     b.ball(-0.089, -0.067, 0, 0.073, 0.182, 0.122, hair, 0, -0.08);
     for (const s of [-1, 1]) b.ball(-0.04, -0.034, s * 0.092, 0.063, 0.146, 0.035, hair, 0, -0.13);
   } else if (cut === 2) {
@@ -654,6 +714,21 @@ function head(parent, id, skin, hair, cropped, fixedPose) {
     b.ball(0.042, -0.104, 0, 0.073, 0.04, 0.079, hair);
     for (const s of [-1, 1]) b.bar([0.017, -0.022, s * 0.093], [0.055, -0.102, s * 0.056], 0.017, hair);
   }
+  return b.build(parent, 0.024, 0.71, 0);
+}
+// Glasses, a helmet and the badge of a cap follow the head of the model.
+function headgear(parent, cast, fixedPose, officer) {
+  const b = new Batch();
+  if (fixedPose === 'helmet' || fixedPose === 'aviator') return helmet(b, parent);
+  if (cast.glasses) {
+    const wide = cast.sex === 'm' ? 0.032 : 0.034;
+    for (const s of [-1, 1]) {
+      b.ball(0.119, 0.002, s * wide, 0.006, 0.019, 0.025, 0x1c1b20, chrome);
+      b.bar([0.122, 0.008, 0], [0.122, 0.008, s * 0.012], 0.0025, brass, chrome);
+      b.bar([0.114, 0.009, s * (wide + 0.022)], [0.03, 0.012, s * 0.082], 0.0025, ink);
+    }
+  }
+  if (officer) b.box(0.137, 0.082, 0, 0.012, 0.04, 0.036, brass, chrome);
   return b.build(parent, 0.024, 0.71, 0);
 }
 function umbrella(parent, shade) {
@@ -693,105 +768,6 @@ function umbrella(parent, shade) {
   }
   b.cylinder(0.203, 1.153, 0.226, 0.014, 0.14, ink);
   return b.build(parent);
-}
-// The starter outfit uses short sleeves, full-length jeans and a soft
-// canvas daypack. Keep separate batches at the knee, ankle and elbow.
-function daypack(b) {
-  const canvas = 0x806548,
-    trim = 0x433b34;
-  form(
-    b,
-    [
-      [0.073, 0.048, 0.118, -0.184],
-      [0.089, 0.071, 0.152, -0.185],
-      [0.153, 0.083, 0.158, -0.18],
-      [0.334, 0.084, 0.156, -0.17],
-      [0.414, 0.071, 0.133, -0.16],
-      [0.46, 0.043, 0.086, -0.158],
-      [0.47, 0.028, 0.044, -0.152],
-    ],
-    canvas,
-    20,
-  );
-  b.tube(
-    [
-      [-0.16, 0.449, -0.04],
-      [-0.16, 0.493, -0.032],
-      [-0.16, 0.493, 0.032],
-      [-0.16, 0.449, 0.04],
-    ],
-    0.009,
-    trim,
-  );
-  form(
-    b,
-    [
-      [0.101, 0.024, 0.093, -0.242],
-      [0.13, 0.048, 0.135, -0.24],
-      [0.217, 0.047, 0.128, -0.24],
-      [0.24, 0.027, 0.122, -0.24],
-    ],
-    0x6e553c,
-  );
-  b.bar([-0.283, 0.215, -0.081], [-0.283, 0.215, 0.081], 0.005, trim);
-  b.box(-0.29, 0.193, 0.067, 0.008, 0.039, 0.011, 0xb1a691);
-  for (const s of [-1, 1]) {
-    b.tube(
-      [
-        [-0.18, 0.36, 0.132 * s],
-        [-0.114, 0.465, 0.141 * s],
-        [-0.051, 0.524, 0.129 * s],
-        [0.049, 0.523, 0.127 * s],
-        [0.119, 0.423, 0.13 * s],
-        [0.085, 0.245, 0.143 * s],
-        [-0.159, 0.106, 0.141 * s],
-      ],
-      0.018,
-      trim,
-    );
-    b.tube(
-      [
-        [-0.171, 0.114, 0.154 * s],
-        [-0.17, 0.3, 0.157 * s],
-        [-0.163, 0.41, 0.135 * s],
-        [-0.16, 0.453, 0.083 * s],
-      ],
-      0.005,
-      trim,
-    );
-  }
-}
-function sneakers(foot, shoe, s) {
-  const sole = 0xe5decc;
-  form(
-    foot,
-    [
-      [-0.092, 0.139, 0.066, 0.055],
-      [-0.08, 0.154, 0.072, 0.055],
-      [-0.058, 0.155, 0.071, 0.055],
-    ],
-    sole,
-    20,
-  );
-  form(
-    foot,
-    [
-      [-0.058, 0.152, 0.069, 0.055],
-      [-0.032, 0.148, 0.068, 0.051],
-      [0.01, 0.088, 0.064, 0.005],
-      [0.035, 0.068, 0.062, -0.01],
-    ],
-    shoe,
-    20,
-  );
-  for (let i = 0; i < 3; i++)
-    foot.bar(
-      [0.056 + i * 0.025, 0.018 - i * 0.009, -0.036],
-      [0.056 + i * 0.025, 0.018 - i * 0.009, 0.036],
-      0.005,
-      sole,
-    );
-  foot.bar([-0.051, -0.021, s * 0.051], [0.034, -0.045, s * 0.069], 0.011, 0xb3afa0);
 }
 // Local +X points along the deck. The same mesh sits on the pavement,
 // under the rider's feet or vertically against the daypack.
@@ -841,7 +817,7 @@ export function skateboard(parent) {
 
 function inlineSkate(b, side) {
   const boot = 0x162333;
-  sneakers(b, boot, side);
+  footwear(b, { style: 'casual', color: boot }, side, form);
   b.cylinder(-0.01, 0.049, 0, 0.088, 0.148, boot);
   b.cylinder(-0.01, 0.095, 0, 0.091, 0.038, 0x00c5ae);
   b.box(0.046, -0.097, 0, 0.298, 0.032, 0.058, boot);
@@ -900,10 +876,103 @@ function barServing(elbow, item) {
   return b.build(elbow, 0, -0.325, 0.052);
 }
 
-export function person(parent, index, shirtColor, gear, packed = false, officer = false, fixedPose = '') {
+// Thin along X, with the screen towards the reader.
+function mobile(parent, id) {
+  const b = new Batch();
+  b.box(0, 0, 0, 0.011, 0.152, 0.075, [0x1b1d22, 0x2d3a52, 0xd9d4ca, 0x7c2f35][id % 4]);
+  b.box(-0.0065, 0, 0, 0.002, 0.138, 0.067, 0xb9dcf2, glow);
+  return b.build(parent);
+}
+
+const longSleeves = (style) => ['shirt', 'hoodie', 'jacket'].includes(style);
+const trim = (color) => new T.Color(color).multiplyScalar(0.52);
+
+function shirtDetails(b, style, color) {
+  const rib = trim(color), piping = 0xf4efdf;
+  if (style === 'shirt' || style === 'polo') {
+    const formal = style === 'shirt';
+    b.cylinder(0.013, 0.562, 0, 0.092, 0.062, formal ? color : rib, 0, 0.94, 16);
+    for (const s of [-1, 1])
+      b.tube([[0.028, 0.562, 0.084 * s], [0.112, 0.509, 0.064 * s], [0.143, 0.474, 0.04 * s]],
+        0.025, formal ? color : rib);
+    const placket = [[0.131, 0.513, 0], [0.145, 0.445, 0], [0.142, 0.36, 0]];
+    if (formal) placket.push([0.117, 0.18, 0], [0.118, 0.11, 0], [0.15, -0.032, 0]);
+    b.tube(placket, 0.01, rib);
+    for (const [x, y] of placket.slice(1)) b.ball(x + 0.01, y, 0, 0.007, 0.009, 0.009, piping);
+    if (formal) b.box(0.122, 0.355, 0.097, 0.014, 0.091, 0.091, rib, 0, '', null, 0, -0.36);
+    else b.ball(0.127, 0.385, 0.093, 0.008, 0.022, 0.019, piping);
+  } else if (style === 'hoodie' || style === 'jacket') {
+    const hood = style === 'hoodie';
+    form(b, [[-0.064, 0.151, 0.214], [-0.012, 0.157, 0.218]], rib, 20);
+    form(b, [[-0.012, 0.158, 0.218], [0.197, 0.145, 0.199], [0.428, 0.155, 0.22], [0.507, 0.127, 0.195]], color, 20);
+    if (hood) {
+      b.ball(-0.136, 0.438, 0, 0.106, 0.161, 0.167, color);
+      b.ball(-0.085, 0.539, 0, 0.126, 0.076, 0.171, color);
+      // A kangaroo pocket follows the curve of the waist, narrowing at the top.
+      b.surface(12, 3, (u, v) => {
+        const z = (1 - 2 * u) * (0.124 - Math.max(0, v - 0.34) * 0.072);
+        const x = (0.164 - v * 0.01) * Math.sqrt(1 - (z / 0.218) ** 2);
+        return [x, 0.026 + v * 0.146, z];
+      }, new T.Color(color).multiplyScalar(0.81));
+    } else {
+      b.cylinder(0.015, 0.553, 0, 0.099, 0.076, rib, 0, 0.89, 16);
+      b.tube([[0.153, -0.058, 0], [0.15, 0.195, 0], [0.16, 0.43, 0], [0.103, 0.555, 0]], 0.009, piping);
+      b.box(0.166, 0.391, 0, 0.016, 0.071, 0.021, brass);
+    }
+    for (const s of [-1, 1]) {
+      b.bar([0.133, 0.074, s * 0.123], [0.144, 0.165, s * 0.081], 0.008, rib);
+      if (hood) {
+        b.tube([[-0.021, 0.564, s * 0.121], [0.086, 0.524, s * 0.113], [0.123, 0.514, s * 0.04]], 0.037, color);
+        b.tube([[0.141, 0.519, s * 0.05], [0.162, 0.435, s * 0.047], [0.157, 0.31 + s * 0.021, s * 0.052]], 0.006, piping);
+      }
+    }
+  } else if (style === 'tank') {
+    for (const h of [0.035, 0.082])
+      form(b, [[h, 0.138, 0.197], [h + 0.022, 0.134, 0.192]], piping);
+  }
+}
+
+// Build on the two articulated leg sections so hems and pockets follow the stride.
+function trouserDetails(thigh, calf, style, pants, s, cuff) {
+  const seam = trim(pants);
+  if (style === 'cargo') {
+    form(thigh, [[-0.417, 0.085, 0.077], [-0.24, 0.103, 0.087], [-0.044, 0.089, 0.081]], pants, 12);
+    thigh.box(0, -0.269, s * 0.083, 0.151, 0.163, 0.046, pants);
+    thigh.box(0, -0.215, s * 0.104, 0.161, 0.06, 0.025, seam);
+    thigh.ball(0, -0.221, s * 0.117, 0.009, 0.009, 0.005, brass);
+    form(calf, [[cuff || -0.389, cuff ? 0.062 : 0.076, cuff ? 0.056 : 0.068],
+      [(cuff || -0.389) + 0.072, 0.089, 0.08], [-0.095, 0.094, 0.081], [0, 0.078, 0.072]], pants);
+  } else if (style === 'slacks') {
+    const width = cuff ? 0.066 : 0.092;
+    form(calf, [[cuff || -0.425, width, cuff ? 0.061 : 0.078], [-0.216, 0.088, 0.074], [0, 0.071, 0.066]], pants);
+    calf.tube([[width, cuff || -0.424, 0], [0.088, -0.216, 0], [0.073, 0, 0]], 0.004, seam);
+    thigh.tube([[0.068, -0.429, 0], [0.091, -0.25, 0], [0.088, -0.087, 0]], 0.004, seam);
+  } else if (style === 'joggers') {
+    thigh.tube([[0, -0.429, s * 0.063], [0, -0.241, s * 0.076], [0, -0.048, s * 0.072]], 0.012, 0xf0ede1);
+    calf.bar([0, -0.003, s * 0.061], [0, -0.36, s * 0.057], 0.012, 0xf0ede1);
+    calf.cylinder(0, -0.387, 0, 0.068, 0.062, seam);
+  } else if (style === 'bermuda' || style === 'shorts') {
+    const sport = style === 'shorts', hem = sport ? -0.227 : -0.393;
+    form(thigh, [[hem, 0.106, 0.09], [-0.161, 0.101, 0.089], [-0.043, 0.086, 0.08]], pants);
+    form(thigh, [[hem, 0.108, 0.092], [hem + 0.026, 0.107, 0.091]], sport ? 0xf4efdf : seam);
+    if (sport) thigh.bar([0, hem, s * 0.088], [0, -0.05, s * 0.081], 0.013, 0xf4efdf);
+    calf.cylinder(0, -0.354, 0, 0.068, 0.132, 0xf4efdf);
+    calf.cylinder(0, -0.311, 0, 0.069, 0.015, pants);
+  }
+}
+
+export function person(parent, index, shirtColor, gear, packed = false, officer = false, fixedPose = '', look, clothes, weapon) {
+  const top = clothes?.top.style, bottom = clothes?.bottom.style;
+  const bareLeg = bottom === 'bermuda' || bottom === 'shorts';
+  // Gather wide trouser legs inside high collars as the ankle flexes.
+  const cuff = gear === 'roller' ? 0 : clothes?.shoes?.style === 'boots' ? -0.31 : clothes?.shoes?.style === 'high' ? -0.352 : 0;
+  const sleeveless = top === 'tank';
   const marine = fixedPose === 'helm' || fixedPose === 'crew' || fixedPose === 'jet';
-  const outfit = shirtColor ? [shirtColor, 0x334761, 0x394b54, 0x333439] : null,
+  const outfit = shirtColor ? [clothes?.top.color ?? shirtColor, clothes?.bottom.color ?? 0x334761, 0x394b54, 0x333439] : null,
     id = outfit ? 13 : index;
+  // Until the character pack arrives, the primitives below stand in for it.
+  const cast = peopleReady()
+    ? resident({ index, shirtColor, officer, pose: fixedPose, look, clothes, weapon }) : null;
   const root = new T.Group();
   root.name = 'pedestrian';
   root.userData.skating = gear;
@@ -913,9 +982,11 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
 
   const [coat, pants, accent, shoes = ink] = outfit ?? outfits[id % outfits.length],
     skin = faces[(id * 3) % 7],
-    hair = outfit ? 0x251c1a : hairColors[(id * 5) % 7];
-  const hasUmbrella = !outfit && id < 200 && id % 4 === 0,
-    hasBag = id < 200 && id % 4 === 2;
+    hair = outfit ? dyes.espresso : hairColors[(id * 5) % 7];
+  // A patient has both hands free. Nothing would follow them on the ground.
+  const holds = id < 200 && fixedPose !== 'patient';
+  const hasUmbrella = holds && !outfit && id % 4 === 0,
+    hasBag = holds && id % 4 === 2;
   const long = id % 3 === 0,
     scarf = !outfit && id % 3 === 1,
     pack = id % 5 === 3;
@@ -923,7 +994,7 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
   const hem = long ? -0.128 : -0.051;
   const flare = long ? 0.18 : 0.145;
 
-  form(
+  if (!cast) form(
     b,
     [
       [hem, flare, 0.208],
@@ -939,9 +1010,17 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     coat,
     20,
   );
-  b.cylinder(0.02, 0.574, 0, 0.062, 0.184, skin);
-  if (outfit) {
+  if (!cast) b.cylinder(0.02, 0.574, 0, 0.062, 0.184, skin);
+  if (cast) {
+    if (officer) {
+      b.box(chestAt(cast.sex, cast.top, 0.352, -0.085) + 0.004, 0.352, -0.085, 0.012, 0.055, 0.044, brass, chrome);
+    } else {
+      const bag = cast.pack ?? (['', 'fitting', 'bench', 'aid'].includes(fixedPose) ? clothes?.backpack : null);
+      if (bag) backpack(b, bag, form, (style, color) => straps(b, cast, style, color));
+    }
+  } else if (outfit) {
     b.cylinder(0.019, 0.548, 0, 0.093, 0.023, 0xd4cabc, 0, 0.96, 16);
+    if (clothes && !marine) shirtDetails(b, top, coat);
     if (officer) {
       b.box(0.128, 0.39, -0.085, 0.022, 0.075, 0.06, brass);
       b.box(-0.137, 0.35, 0, 0.018, 0.088, 0.31, 0xd4dfeb);
@@ -971,7 +1050,9 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
       for (const s of [-1, 1])
         for (const end of [-1, 1])
           b.box(end * 0.148, 0.425, s * 0.105, 0.023, 0.052, 0.077, 0xffefd3, 0, '', null, 0, -s * end * 0.45);
-    } else if (!fixedPose) daypack(b);
+    } else if (!fixedPose || (['fitting', 'bench', 'aid'].includes(fixedPose) && clothes?.backpack)) {
+      backpack(b, clothes?.backpack, form);
+    }
   } else {
     b.cylinder(0.019, 0.561, 0, 0.103, 0.064, coat, 0, 1.04, 15);
     b.tube(
@@ -1024,17 +1105,19 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
       b.box(0.147, 0.406, 0.041, 0.028, 0.225, 0.073, accent);
     }
   }
-  if (snowGear(gear)) b.ball(0, -0.036, 0, 0.135, 0.104, 0.182, pants);
+  if (snowGear(gear) && !cast) b.ball(0, -0.036, 0, 0.135, 0.104, 0.182, pants);
   const torso = b.build(root, 0, 0.91, 0);
+  let ridden;
   if (snowGear(gear)) snowDeck(root, gear === 'snowboard');
-  else if (gear === 'skate') skateboard(root);
+  else if (gear === 'skate') ridden = skateboard(root);
   else if (packed) {
     const deck = skateboard(torso);
-    deck.position.set(-0.403, 0.24, 0);
+    const bulky = ['trek', 'tactical'].includes(clothes?.backpack?.style);
+    deck.position.set(bulky ? -0.478 : -0.403, 0.24, 0);
     deck.rotation.z = -PI / 2;
   }
-  const face = head(torso, id, skin, hair, !!outfit, fixedPose);
-  if (officer) {
+  const face = cast ? headgear(torso, cast, fixedPose, officer) : head(torso, id, skin, hair, !!outfit, fixedPose, look);
+  if (officer && !cast) {
     const cap = new Batch();
     cap.cylinder(0, 0.116, 0, 0.139, 0.104, coat);
     cap.ball(0.109, 0.064, 0, 0.119, 0.015, 0.112, ink);
@@ -1047,12 +1130,13 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
   const shadow = new Batch();
   shadow.shade(0, 0, 0, 1.1, 0.61, 0.83);
   const contactShadow = shadow.build(root);
+  if (fixedPose === 'fitting') contactShadow.position.y = -0.058;
   const limbs = [];
   for (const s of [-1, 1]) {
     const thigh = new Batch(),
       calf = new Batch(),
       foot = new Batch();
-    form(
+    if (!cast) form(
       thigh,
       [
         [-0.45, 0.067, 0.063],
@@ -1062,11 +1146,11 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
         [-0.044, 0.077, 0.068],
         [0.011, 0.059, 0.052],
       ],
-      pants,
+      bareLeg ? skin : pants,
       10,
     );
-    thigh.ball(0, -0.431, 0, 0.069, 0.069, 0.066, pants);
-    form(
+    if (!cast) thigh.ball(0, -0.431, 0, 0.069, 0.069, 0.066, bareLeg ? skin : pants);
+    if (!cast) form(
       calf,
       [
         [-0.414, 0.066, 0.057],
@@ -1075,13 +1159,20 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
         [-0.099, 0.076, 0.067, -0.011],
         [0, 0.069, 0.063],
       ],
-      pants,
+      bareLeg ? skin : pants,
       10,
     );
+    if (bottom && !cast) trouserDetails(thigh, calf, bottom, pants, s, cuff);
     if (gear === 'roller') inlineSkate(foot, s);
+    else if (cast) {
+      footwear(foot, cast.shoes, s, form);
+      // Socks close the gap between a bare calf and the shoe.
+      if (cast.bare) form(foot, [[0, 0.056, 0.05, -0.006], [0.07, 0.05, 0.046, -0.008], [0.104, 0.054, 0.05, -0.008]], 0xf4efdf);
+    }
     else if (outfit) {
-      calf.cylinder(0, -0.403, 0, 0.066, 0.017, 0x475c73, 0, 0.96);
-      sneakers(foot, shoes, s);
+      if (!bottom || bottom === 'jeans')
+        calf.cylinder(0, -0.403, 0, 0.066, 0.017, bottom ? trim(pants) : 0x475c73, 0, 0.96);
+      footwear(foot, clothes?.shoes ?? { style: 'casual', color: shoes }, s, form);
     } else {
       form(
         foot,
@@ -1102,7 +1193,10 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
       ankle = foot.build(knee, 0, -0.43, 0);
     const upper = new Batch(),
       lower = new Batch();
-    if (outfit) {
+    const longArm = !outfit || longSleeves(top);
+    if (cast) {
+      // The skinned mesh has its own arms.
+    } else if (!longArm && !sleeveless) {
       form(
         upper,
         [
@@ -1115,6 +1209,7 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
         ],
         coat,
       );
+      if (top === 'polo') upper.cylinder(0, -0.167, 0, 0.089, 0.024, trim(coat), 0, 1.01, 16);
       upper.cylinder(0, -0.219, 0, 0.06, 0.155, skin);
       upper.ball(0, -0.285, 0, 0.061, 0.058, 0.06, skin);
     } else
@@ -1132,10 +1227,13 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
           [0.047, 0.051, 0.05],
           [0.064, 0.019, 0.018],
         ],
-        coat,
+        sleeveless ? skin : coat,
         10,
       );
-    form(
+    if (top === 'jacket' && !cast) {
+      for (const y of [-0.118, -0.157]) upper.cylinder(0, y, 0, 0.074, 0.024, 0xf4efdf);
+    }
+    if (!cast) form(
       lower,
       [
         [-0.263, 0.043, 0.048],
@@ -1144,12 +1242,14 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
         [-0.021, 0.059, 0.058],
         [0.011, 0.051, 0.052],
       ],
-      outfit ? skin : coat,
+      longArm ? coat : skin,
       10,
     );
-    if (!outfit) lower.cylinder(0, -0.247, 0, 0.055, 0.047, coat, 0, 1.04);
-    lower.ball(0.005, -0.304, 0, 0.043, 0.075, 0.037, skin);
-    lower.ball(0.037, -0.288, -0.018 * s, 0.021, 0.037, 0.019, skin);
+    if (longArm && !cast) lower.cylinder(0, -0.247, 0, 0.055, 0.047, top ? trim(coat) : coat, 0, 1.04);
+    if (!cast) {
+      lower.ball(0.005, -0.304, 0, 0.043, 0.075, 0.037, skin);
+      lower.ball(0.037, -0.288, -0.018 * s, 0.021, 0.037, 0.019, skin);
+    }
     const shoulder = upper.build(torso, 0, 0.441, 0.21 * s),
       elbow = lower.build(shoulder, 0, -0.291, 0);
     let bag;
@@ -1167,9 +1267,26 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
         );
       tote.box(0, -0.267, 0, 0.313, 0.31, 0.145, accent);
       tote.box(0, -0.127, 0, 0.316, 0.022, 0.152, 0x745038);
-      bag = tote.build(elbow, 0, -0.314, 0.043);
+      bag = tote.build(cast ? root : elbow, 0, -0.314, 0.043);
     }
     limbs.push({ s, hip, knee, ankle, shoulder, elbow, bag });
+  }
+  const body = cast && embody(root, {
+    ...cast,
+    joints: { torso, face, limbs },
+    close: !!look || !!clothes || ['unpacked', 'fitting', 'patient'].includes(fixedPose),
+  });
+  if (parasol && cast) root.add(parasol);
+  if (fixedPose === 'fitting') {
+    root.userData.disposeGeometry = true;
+    for (const { s, hip, shoulder, elbow } of limbs) {
+      hip.rotation.x = -s * 0.075;
+      shoulder.rotation.x = -s * 0.175;
+      shoulder.rotation.z = -0.095;
+      elbow.rotation.z = 0.16;
+    }
+    body?.pose({ mode: 'driver', still: true });
+    return root;
   }
   if (fixedPose === 'patient') {
     contactShadow.visible = false;
@@ -1179,9 +1296,10 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
       shoulder.rotation.set(-s * 0.11, 0, 0.075);
       elbow.rotation.z = 0.27;
     }
+    body?.pose({ mode: 'driver', still: true });
     return root;
   }
-  if (marine || ['responder', 'attendant', 'operator', 'traveler'].includes(fixedPose)) {
+  if (marine || ['responder', 'attendant', 'operator', 'traveler', 'aviator'].includes(fixedPose)) {
     // Static seated rig anchored at the pelvis, including the leg spread
     // needed to straddle a PWC and reach the recessed footwells.
     const jet = fixedPose === 'jet',
@@ -1199,6 +1317,7 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
       shoulder.rotation.set(0, s * (jet ? -0.22 : 0.073), passenger ? 0.18 : jet ? 0.85 : 0.7);
       elbow.rotation.z = passenger ? 1.05 : jet ? 1.48 : 1.095;
     }
+    body?.pose({ mode: 'driver', still: true, seated: jet ? 0.4 : 1, grip: 1 });
     return root;
   }
   const stride = 1.24 * scale;
@@ -1249,7 +1368,14 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     const sway = Math.sin(cycle) * effort;
     const kick = Math.max(0, Math.sin(cycle)) * effort;
     const crouch = Math.min(1, speed / 8);
-    const y = board ? 0.98 - 0.047 * crouch - 0.085 * kick : 0.974 - 0.076 * crouch + 0.025 * sway * sway;
+    const { air, dip, up } = bound;
+    const y = (board ? 0.98 - 0.047 * crouch - 0.085 * kick : 0.974 - 0.076 * crouch + 0.025 * sway * sway) - 0.03 * air - 0.17 * dip;
+    // The nose of the board goes up first, and the feet bring it along.
+    const tilt = board ? 0.42 * air * Math.max(0, up) : 0, tuck = air * (board ? 0.1 : 0.12);
+    if (ridden) {
+      ridden.position.y = tuck;
+      ridden.rotation.z = tilt;
+    }
     torso.position.set(0, y, board ? 0 : 0.096 * sway);
     torso.rotation.set(0.38 * lean, board ? -0.99 + kick * 0.48 : 0.21 * sway, -0.11 - 0.27 * crouch);
     face.rotation.y = board ? 0.89 - 0.4 * kick : -0.19 * sway;
@@ -1262,23 +1388,23 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
         skateLeg(
           leg,
           -s * 0.213 + push * (0.13 + 0.51 * Math.cos(cycle)),
-          0.192 - 0.098 * push,
+          0.192 - 0.098 * push + tuck - s * 0.213 * Math.sin(tilt),
           -0.046 + push * 0.39,
           (s > 0 ? -1.46 : -0.91) * (1 - push),
         );
-        shoulder.rotation.set(-s * (0.42 + 0.24 * crouch + 0.2 * kick), 0, -0.16 - s * 0.24);
+        shoulder.rotation.set(-s * (0.42 + 0.24 * crouch + 0.2 * kick + 0.5 * air), 0, -0.16 - s * 0.24);
       } else {
         const stride = s * sway;
         const lift = Math.max(0, -s * Math.cos(cycle)) * effort;
         hip.position.set(0, y, s * 0.085 + torso.position.z);
         skateLeg(
           leg,
-          0.26 * stride,
-          0.173 + 0.073 * lift,
+          0.26 * stride + s * 0.09 * air,
+          0.173 + 0.073 * lift + tuck * (1 + 0.5 * s),
           s * (0.135 + 0.17 * Math.max(0, -stride)),
           -s * (0.07 + 0.27 * Math.max(0, -stride)),
         );
-        shoulder.rotation.set(-s * 0.28, 0, -0.25 - 0.75 * stride);
+        shoulder.rotation.set(-s * (0.28 + 0.55 * air), 0, -0.25 - 0.75 * stride);
       }
       elbow.rotation.z = board ? 0.36 : 0.62 + 0.32 * crouch;
     }
@@ -1288,9 +1414,159 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     effort = 0,
     lastSpeed = 0,
     servings,
-    held;
-  root.userData.pose = (v, t, ride, dt, rain, detail, down = 0, item, lean = 0, surrender = false) => {
+    held,
+    handset;
+  const mood = { phone: 0, call: 0, lean: 0, fold: 0, chat: 0, talk: 0 };
+  const joy = { wave: 0, dance: 0, cheer: 0, beat: 0, pump: 0, hop: 0 };
+  // Gestures of a player: { kind, age in seconds }. Also fade in and out.
+  function rejoice(act, t, dt) {
+    const ease = 1 - Math.exp(-dt * 9);
+    for (const k of ['wave', 'dance', 'cheer']) {
+      const aim = +(act?.kind === k);
+      joy[k] = Math.abs(joy[k] - aim) < 0.004 ? aim : joy[k] + (aim - joy[k]) * ease;
+    }
+    if (act) joy.beat = act.age;
+    else joy.beat += dt;
+    const { wave, dance, cheer, beat } = joy;
+    if (!cheer) for (const { ankle } of limbs) ankle.rotation.x = ankle.rotation.y = 0;
+    if (!(wave || dance || cheer)) {
+      joy.hop = joy.pump = 0;
+      return false;
+    }
+    // Bend the knees, jump with the arms up and land three times.
+    const turn = (beat / 0.72) % 1, air = Math.max(0, (turn - 0.34) / 0.66);
+    const dip = turn < 0.34 ? Math.sin((PI * turn) / 0.34) : 0;
+    joy.hop = cheer * 0.76 * air * (1 - air);
+    joy.pump = cheer * (1 - dip);
+    if (cheer) {
+      // The rigged body adds the jump after planting its feet.
+      const up = cast ? 0 : joy.hop;
+      torso.position.y += up - cheer * 0.095 * dip;
+      for (const leg of limbs) {
+        leg.hip.position.y = torso.position.y;
+        skateLeg(leg, -0.01 - 0.05 * cheer * Math.sin(PI * air), 0.092 + up, leg.s * 0.1, 0);
+      }
+    }
+    if (cast) return true;
+    // The simple figure moves its own joints.
+    for (const { s, hip, knee, shoulder, elbow } of limbs) {
+      const sway = Math.sin(t * 6 + (s > 0 ? PI : 0));
+      shoulder.rotation.x += s * (0.42 * cheer + (s > 0 ? 0.5 * wave : 0)) - s * 0.25 * dance;
+      shoulder.rotation.z += (2.55 + 0.35 * joy.pump) * cheer + (s > 0 ? 2.35 * wave : 0) + dance * (0.6 + 0.4 * sway);
+      elbow.rotation.x = s > 0 ? wave * 0.34 * Math.sin(beat * 9.5) : 0;
+      elbow.rotation.z += 0.3 * (cheer + wave) + 1.05 * dance;
+      if (!dance) continue;
+      hip.rotation.z += dance * 0.16 * (1 + sway);
+      knee.rotation.z -= dance * 0.3 * (1 + sway);
+    }
+    torso.rotation.y += dance * 0.24 * Math.sin(t * 3);
+    return true;
+  }
+  // What a resident does on a break. Every pose fades in and out.
+  function pause(habit, t, dt) {
+    const kind = habit?.stage === 'stay' ? habit.kind : '';
+    // Whoever talks and whoever listens take turns.
+    const turns = Math.floor(t / 3.7 + Math.min(id, habit?.with ?? id) * 0.37) % 2;
+    const aims = {
+      lean: kind === 'lean',
+      fold: kind === 'lean' && id % 2 === 1,
+      phone: kind === 'phone' || (kind === 'lean' && id % 2 === 0),
+      call: kind === 'call',
+      chat: kind === 'chat',
+      talk: (kind === 'chat' && turns === (id < habit.with ? 0 : 1)) || (kind === 'call' && turns === 0),
+    };
+    const ease = 1 - Math.exp(-dt * 5);
+    for (const k in mood) mood[k] = Math.abs(mood[k] - +aims[k]) < 0.004 ? +aims[k] : mood[k] + (aims[k] - mood[k]) * ease;
+    const { lean, phone, call, fold } = mood;
+    const blend = (o, share, x, y, z) => {
+      o.rotation.x += (x - o.rotation.x) * share;
+      o.rotation.y += (y - o.rotation.y) * share;
+      o.rotation.z += (z - o.rotation.z) * share;
+    };
+    for (const { s, hip, knee, ankle, shoulder, elbow } of limbs) {
+      shoulder.rotation.x = 0;
+      if (fixedPose !== 'medic') shoulder.rotation.y = 0;
+      elbow.rotation.y = 0;
+      if (lean) {
+        // One leg carries the weight, the other rests its sole on the wall.
+        const up = s === (id % 4 < 2 ? 1 : -1);
+        blend(hip, lean, -s * 0.03, 0, up ? 0.62 : 0.3);
+        blend(knee, lean, 0, 0, up ? -1.56 : -0.12);
+        blend(ankle, lean, 0, 0, up ? -0.2 : -0.18);
+      }
+      if (fold) {
+        blend(shoulder, fold, 0, 0, 0.42);
+        blend(elbow, fold, 0, 0, 1.4);
+      }
+      if (s > 0) continue;
+      if (phone) {
+        blend(shoulder, phone, 0, -0.5, 0.5);
+        blend(elbow, phone, 0, 0, 1.72);
+      }
+      if (call) {
+        blend(shoulder, call, 0, 0, 0.95);
+        blend(elbow, call, 0, 0, 2.35);
+      }
+    }
+    if (lean) {
+      torso.rotation.z += (0.1 - torso.rotation.z) * lean;
+      torso.rotation.y *= 1 - lean;
+    }
+    const holding = Math.max(phone, call);
+    const left = limbs.find((l) => l.s === -1);
+    if (holding > 0.05) handset ??= mobile(cast ? root : left.elbow, id);
+    if (handset) {
+      handset.visible = holding > 0.4;
+      handset.rotation.set(call > phone ? 0.1 : 0, call > phone ? 1.45 : 0, call > phone ? 0 : -0.62);
+      if (!cast) {
+        handset.position.set(0.05, -0.33, 0);
+        handset.rotation.z -= left.shoulder.rotation.z + left.elbow.rotation.z;
+      }
+    }
+    return holding > 0.02 || fold > 0.02;
+  }
+  // A jump: { vy, edge }. The knees come up and the arms open while in the air,
+  // and the landing is absorbed by the legs. `dip` goes from 0 to 1 and back.
+  const bound = { air: 0, dip: 0, up: 0, soft: 0, force: 0, vy: 0, flying: false };
+  function vault(leap, dt) {
+    if (leap) bound.vy = leap.vy;
+    else if (bound.flying) {
+      bound.force = Math.min(1, Math.max(0, -bound.vy - 1.4) / 4);
+      bound.soft = 1;
+    }
+    bound.flying = !!leap;
+    const aim = leap ? (leap.edge ? 0.6 : 1) : 0;
+    bound.air += (aim - bound.air) * (1 - Math.exp(-dt * (leap ? 15 : 24)));
+    if (!leap && bound.air < 0.01) bound.air = 0;
+    const up = leap ? Math.max(-1, Math.min(1, leap.vy / 4)) : 0;
+    bound.up += (up - bound.up) * (1 - Math.exp(-dt * 18));
+    bound.soft = Math.max(0, bound.soft - dt * 3.4);
+    bound.dip = bound.force * Math.sin(PI * bound.soft);
+    return bound.air > 0 || bound.dip > 0;
+  }
+  function spring() {
+    const { air, dip, up } = bound, k = cast ? 1 : Math.max(air, dip);
+    const to = (o, axis, value) => (o[axis] += (value - o[axis]) * k);
+    const drop = 0.05 * air + 0.17 * dip, reach = 0.5 - 0.5 * up;
+    torso.position.y = 0.91 - drop;
+    to(torso.rotation, 'z', -0.12 - 0.16 * dip - 0.06 * reach);
+    for (const leg of limbs) {
+      const { s, hip, shoulder, elbow } = leg;
+      hip.position.y = torso.position.y;
+      // One knee leads on the way up. Both legs reach for the ground coming down.
+      const lead = s > 0 ? 1 : 0, tuck = air * (0.13 + 0.15 * lead * (1 - reach) + 0.05 * (1 - lead) * reach);
+      skateLeg(leg, air * (lead ? 0.21 : -0.2 + 0.2 * reach) + 0.02 * dip, 0.092 + tuck, s * (0.09 + 0.03 * dip), 0);
+      to(shoulder.rotation, 'x', -s * (0.62 * air + 0.24 * dip));
+      to(shoulder.rotation, 'z', air * (0.35 - 0.55 * lead * (1 - reach)) - 0.3 * dip);
+      to(elbow.rotation, 'z', 0.5 + 0.55 * air + 0.2 * dip);
+    }
+  }
+  const drive = (v, t, ride, dt, rain, detail, down = 0, item, lean = 0, surrender = false) => {
     if (held) held.visible = false;
+    const { leap, lift = 0 } = root.userData;
+    const vaulting = vault(down || fixedPose || ride ? null : leap, dt || 0) && !down;
+    // The shadow stays on whatever is below.
+    if (!fixedPose) contactShadow.position.y = -lift / scale;
     if (snowGear(gear)) {
       const board = gear === 'snowboard';
       const tuck = Math.min(1, v / 16);
@@ -1305,15 +1581,15 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
         shoulder.rotation.set(-s * (board ? 0.92 : 0.35) - lean * 0.25, 0, board ? -0.1 : -0.28);
         elbow.rotation.z = board ? 0.24 : 0.91;
       }
-      return;
+      return { mode: 'driver' };
     }
     if (gear) {
       const pushing = detail && v > 0.25 && v >= lastSpeed - 0.001;
       effort += ((pushing ? 1 : 0) - effort) * (1 - Math.exp(-dt * 8));
       lastSpeed = v;
       travel += dt * Math.min(8, v * 1.3) * (gear === 'skate' ? 0.69 : 1);
-      glide(v, lean, travel + index, effort);
-      return;
+      glide(v, lean, travel + index, effort * (1 - bound.air));
+      return { mode: 'driver' };
     }
     if (ride) {
       // Pelvis on the saddle, hands on the grips and feet on the pegs.
@@ -1330,12 +1606,45 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
         shoulder.rotation.set(-s * 0.13, 0, 0.73);
         elbow.rotation.z = 0.98;
       }
-      return;
+      return { mode: 'driver', still: true, seated: 0.5, grip: 1 };
     }
     travel += Math.min(Math.abs(v || 0), 3.25) * dt;
     animate(detail ? t : 0, rain > 0.1 ? 1 : 2, travel, Math.abs(v) > 0.1);
     const rest = fixedPose === 'sit' || fixedPose === 'sleep';
     contactShadow.visible = !rest;
+    if (fixedPose === 'bench') {
+      // Pelvis on the planks and both soles on the ground.
+      const pelvis = ((root.userData.seat ?? 0.52) + 0.125) / scale, shin = 0.14;
+      const bend = Math.acos(Math.max(-0.2, Math.min(1, (pelvis - 0.092 - 0.43 * Math.cos(shin)) / 0.43)));
+      torso.position.set(0, pelvis + 0.004 * Math.sin(t * 2), 0);
+      torso.rotation.set(0, 0, 0.05);
+      face.rotation.set(0, 0.42 * Math.sin(t * 0.37 + id) * Math.sin(t * 0.13), -0.03);
+      for (const { s, hip, knee, ankle, shoulder, elbow } of limbs) {
+        hip.position.set(0, pelvis, s * 0.09);
+        hip.rotation.set(-s * 0.075, 0, bend);
+        knee.rotation.z = shin - bend;
+        ankle.rotation.z = -shin;
+        shoulder.rotation.set(-s * 0.07, 0, 0.02);
+        elbow.rotation.z = 1.42;
+      }
+      return { mode: 'driver', seated: 1, lap: true };
+    }
+    if (fixedPose === 'aid') {
+      // On one knee, leaning over the patient, with both hands at work.
+      const pelvis = 0.5 / scale, work = 0.09 * Math.sin(t * 3.1), lean = 0.52 + 0.05 * Math.sin(t * 1.3);
+      torso.position.set(0, pelvis, 0);
+      torso.rotation.set(0, 0.1 * Math.sin(t * 1.7), -lean);
+      face.rotation.set(0, 0, -0.18);
+      for (const { s, hip, knee, ankle, shoulder, elbow } of limbs) {
+        hip.position.set(0, pelvis, s * 0.09);
+        hip.rotation.set(-s * 0.12, 0, s > 0 ? 0.12 : 1.62);
+        knee.rotation.z = s > 0 ? -1.72 : -1.6;
+        ankle.rotation.z = s > 0 ? -0.55 : 0;
+        shoulder.rotation.set(-s * 0.05, 0, 1.02 + s * work);
+        elbow.rotation.z = 0.42 - s * work;
+      }
+      return { mode: 'driver', grip: 0.35 };
+    }
     if (rest) {
       const asleep = fixedPose === 'sleep';
       const pelvis = ((asleep ? 1.19 : 0.76) - 0.032) / scale;
@@ -1350,9 +1659,11 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
         shoulder.rotation.set(-s * 0.12, 0, asleep ? -0.11 : 0.16);
         elbow.rotation.z = asleep ? 0.24 : 1.12;
       }
-      return;
+      return { mode: 'driver', seated: asleep ? 0 : 1, grip: asleep ? 0 : 0.8 };
     }
-    if (item && !down && !v && !surrender) {
+    const carry = [];
+    const serving = item && !down && !v && !surrender;
+    if (serving) {
       if (parasol) parasol.visible = false;
       const { shoulder, elbow } = limbs.find((l) => l.s === -1);
       servings ??= new Map();
@@ -1370,13 +1681,22 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
         elbow.rotation.z = 1.68 + 0.88 * bite;
         face.rotation.z -= 0.2 * bite;
       }
-      held.rotation.z = -elbow.rotation.z - shoulder.rotation.z;
+      if (cast) {
+        root.add(held);
+        held.rotation.z = 0;
+        carry.push({ object: held, s: -1, y: item === 'apple' ? -0.03 : 0.02 });
+      } else held.rotation.z = -elbow.rotation.z - shoulder.rotation.z;
     }
+    const { habit, gaze = 0, act } = root.userData;
+    const busy = pause(down || v || surrender ? null : habit, t, dt);
+    const joyful = rejoice(down || surrender ? null : act, t, dt);
+    if (parasol && (busy || joyful || vaulting)) parasol.visible = false;
+    if (vaulting) spring();
     // Pose about the pelvis rather than rotating the entire upright mesh
     // through the road. Reach out on impact, then tuck a knee to stand.
     const rise = 4 * down * (1 - down);
-    torso.position.x = 0.8 * down;
-    contactShadow.position.x = 0.8 * down;
+    torso.position.x = 0.8 * down - (cast?.pack ? 0.07 : 0.19) * mood.lean;
+    contactShadow.position.x = torso.position.x;
     contactShadow.scale.set(1 + 1.45 * down, 1 + 0.55 * down, 1);
     if (parasol && down) parasol.visible = false;
     if (down) {
@@ -1387,7 +1707,7 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     }
     for (const { s, hip, knee, ankle, shoulder, elbow } of limbs) {
       hip.position.x = torso.position.x;
-      shoulder.rotation.x = -s * 0.83 * down;
+      if (down) shoulder.rotation.x = -s * 0.83 * down;
       hip.rotation.x = -s * 0.146 * down;
       if (surrender && !down) {
         if (parasol) parasol.visible = false;
@@ -1402,7 +1722,48 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
       shoulder.rotation.z = shoulder.rotation.z * (1 - down) + 2.39 * down + 0.25 * rise;
       elbow.rotation.z = 0.19 + 0.57 * down + 0.63 * rise;
     }
+    if (!cast) {
+      face.rotation.y += gaze;
+      face.rotation.z -= 0.42 * mood.phone;
+      const { hold } = root.userData;
+      if (!hold || down) return;
+      for (const { s, shoulder, elbow } of limbs) {
+        shoulder.rotation.set(s * 0.22, 0, 1.36 + hold.pitch);
+        elbow.rotation.z = 0.1;
+      }
+      hold.object.position.set(0.52 * Math.cos(hold.pitch), 1.38 + 0.52 * Math.sin(hold.pitch), 0.02);
+      hold.object.rotation.set(0, 0, hold.pitch);
+      return;
+    }
+    const sheltered = parasol?.visible, bag = limbs[1].bag;
+    if (sheltered) carry.push({ object: parasol, s: 1, x: -0.203, y: -0.13, z: -0.226 });
+    if (bag) {
+      bag.visible = !down;
+      carry.push({ object: bag, s: 1 });
+    }
+    if (handset?.visible) carry.push({ object: handset, s: -1, y: 0.035 * mood.call });
+    return {
+      v, t: detail ? t : 0, scale, seed: id, down, carry,
+      item: serving && !look ? 'dance' : '',
+      nod: serving && item === 'apple' ? face.rotation.z * 0.5 : 0,
+      talk: ['unpacked', 'medic'].includes(fixedPose) || (outfit && !officer && index % 5 === 2) ? 1 : mood.talk,
+      gaze, lean: mood.lean, call: mood.call, fold: bag || sheltered ? 0 : mood.fold,
+      // Down at the screen, or a nod while somebody else talks.
+      tilt: -0.46 * mood.phone + (mood.chat - mood.talk > 0.5 ? 0.05 * Math.max(0, Math.sin(t * 5.2)) * Math.sin(t * 0.9 + id) : 0),
+      formal: cast.formal,
+      arms: fixedPose === 'medic' || (surrender && !down) ? 3 : (serving || mood.phone > 0.02 ? 1 : 0) + (sheltered || bag ? 2 : 0),
+      grip: fixedPose === 'medic' ? 0.4 : 0,
+      hold: root.userData.hold,
+      ...(joyful && joy),
+      air: vaulting ? bound.air : 0, dip: vaulting ? bound.dip : 0,
+    };
   };
+  root.userData.pose = (...args) => {
+    const state = drive(...args);
+    body?.pose(state, args[3]);
+  };
+  // The barber's mirror draws a person that is never animated.
+  if (body) root.userData.pose(0, 0, false, 0);
   return root;
 }
 

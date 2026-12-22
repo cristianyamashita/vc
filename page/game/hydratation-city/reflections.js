@@ -15,10 +15,12 @@ export function cityReflections(scene, gpu) {
     material.customProgramCacheKey = () => key + '::' + finish;
     const response = {
       facade: 'pane*(.28+.39*fresnel)*(.76+.24*bay)',
+      shop: 'glassy*(.07+.55*fresnel)',
       tint: '.47+.41*fresnel',
       metal: '.32+.43*fresnel',
       paint: '.085+.50*fresnel',
       lacquer: '.025+.33*fresnel',
+      weapon: 'metalnessFactor*(.22+.6*fresnel)*(1.-.6*roughnessFactor)',
     }[finish];
     material.onBeforeCompile = function (shader, renderer) {
       compile.call(this, shader, renderer);

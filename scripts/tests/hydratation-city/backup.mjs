@@ -1,6 +1,8 @@
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { flightFields, branches } from '../../../page/game/hydratation-city/airfields.js';
+import { clothingOrder } from '../../../page/game/hydratation-city/clothing.js';
+import { clothingStore } from '../../../page/game/hydratation-city/world.js';
 import { command, pose, rentalCar, rentalQuote } from '../../../page/game/hydratation-city/core.js';
 import { readFile } from 'node:fs/promises';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -54,10 +56,22 @@ try {
   aircraft[1].autopilot = { home: true, final: true };
   aircraft[2].ticket = { from: 'bruma', to: 'kiri', departAt: 1234, taxi: 5 };
   const world = orig.stores.saves[0].value.world;
+  world.dealerReturns = [
+    { rescue: 'ems42', car: { id: 'tow', type: 'gtr', paint: 'blue', mods: { wing: true } }, retryAt: world.tick + 30 },
+  ];
   assert.deepEqual([world.hour, world.hourPaused, world.soloWeather], [21.25, true, 'rain']);
   const player = world.players.local,
     desk = branches.at(-1).desk;
-  Object.assign(player, pose(desk.x, desk.z), { cash: 920 });
+  assert.deepEqual(player.hair, { style: 'crop', color: '#251c1a' });
+  player.hair = { style: 'waves', color: '#9755eb' };
+  Object.assign(player, pose(clothingStore.x, clothingStore.z), { cash: 1670 });
+  const outfit = {
+    top: { style: 'hoodie', color: '#1c9073' }, bottom: { style: 'cargo', color: '#213242' },
+    backpack: { style: 'trek', color: '#123456' }, shoes: { style: 'boots', color: '#804030' },
+  };
+  assert.equal(command(world, player, clothingOrder(outfit)), 'clothingDone');
+  assert.equal(player.cash, 920);
+  Object.assign(player, pose(desk.x, desk.z));
   assert.equal(command(world, player, rentalQuote('sedan', 3).key), 'carRented');
   player.found = ['farol', 'bruma'];
   player.homes = ['flat'];
@@ -67,8 +81,12 @@ try {
   const rental = rentalCar(world, player);
   assert.deepEqual(rental.mods, { turbo: true, nitro: true });
   const tuned = world.cars.find(c => c.type === 'mustang');
-  Object.assign(tuned, { mods: { turbo: true, neon: true, autopilot: true }, bestLap: 3500, nitroReady: 480 });
+  Object.assign(tuned, {
+    mods: { turbo: true, neon: { mode: 'neonWings', color: '#9862ff', on: false }, autopilot: true },
+    bestLap: 3500, nitroReady: 480,
+  });
   player.owned.push('pistol','sniper');
+  player.offer = { id: 's420', car: 'classic-opala', base: 11000, price: 7700, accepted: true };
   const buses = orig.stores.saves[0].value.world.cars.filter((c) => c.type === 'bus');
   const trucks = orig.stores.saves[0].value.world.cars.filter((c) =>
     ['boxTruck', 'flatbed'].includes(c.type),
@@ -105,16 +123,21 @@ try {
         houseDoors,
         environment: [solo.value.world.hour, solo.value.world.hourPaused, solo.value.world.soloWeather],
         aircraft: solo.value.world.aircraft,
+        dealerReturns: solo.value.world.dealerReturns,
         tuned: cars.find((c) => c.type === 'mustang'),
         rental: cars.find((c) => c.rental),
         skating,
         boards,
         job: players.local.job,
+        offer: players.local.offer,
         missionReady: players.local.missionReady,
         found: players.local.found,
         homes: players.local.homes,
         decor: solo.value.world.decor,
         owned: players.local.owned,
+        hair: players.local.hair,
+        clothes: players.local.clothes,
+        wardrobe: players.local.wardrobe,
         skateFast: players.local.skateFast,
         transit,
         buses: cars.filter((c) => c.type === 'bus'),
@@ -125,16 +148,21 @@ try {
       houseDoors: doors,
       environment: [21.25, true, 'rain'],
       aircraft,
+      dealerReturns: world.dealerReturns,
       rental,
       tuned,
       skating,
       boards,
       job: player.job,
+      offer: player.offer,
       missionReady: player.missionReady,
       found: player.found,
       homes: player.homes,
       decor: world.decor,
       owned: player.owned,
+      hair: player.hair,
+      clothes: outfit,
+      wardrobe: player.wardrobe,
       skateFast: true,
       transit: true,
       buses,

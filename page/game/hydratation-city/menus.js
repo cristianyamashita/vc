@@ -32,9 +32,83 @@ export function selectKey(select, key) {
   shortcut(select, key, label);
 }
 
+// Ignore Latin accents and punctuation without losing Japanese voicing marks.
+const searchText = (s) =>
+  s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[^\p{L}\p{N}]/gu, '');
+
+// Keep each model's original action and disabled state when the list changes.
+export function carList(list, t, map = false) {
+  const rows = Array.from(list.children, (row) => {
+    const name = row.querySelector('strong').textContent;
+    return { row, name, match: searchText(name), price: Number(row.dataset.price) };
+  });
+  const tools = document.createElement('div');
+  tools.className = 'car-tools';
+  const search = document.createElement('input');
+  search.type = 'search';
+  search.placeholder = t('searchCars');
+  search.setAttribute('aria-label', search.placeholder);
+  search.autocomplete = 'off';
+  const sort = document.createElement('select');
+  sort.setAttribute('aria-label', t('sortCars'));
+  const orders = ['nameAsc', 'nameDesc', 'priceAsc', 'priceDesc'];
+  if (!map) orders.unshift('catalogOrder');
+  for (const key of orders) sort.add(new Option(t(key), key));
+  tools.append(search, sort);
+  list.before(tools);
+  list.classList.add('car-list');
+  if (map) {
+    const headings = document.createElement('div');
+    headings.className = 'car-columns';
+    for (const key of ['carModel', 'carDistance', 'resale']) {
+      const label = document.createElement('span');
+      label.textContent = t(key);
+      headings.append(label);
+    }
+    tools.append(headings);
+  }
+  const empty = document.createElement('div');
+  empty.className = 'car-empty';
+  empty.setAttribute('role', 'status');
+  empty.textContent = t('noCarsFound');
+  const collator = new Intl.Collator(document.documentElement.lang, { numeric: true, sensitivity: 'base' });
+  const byName = (a, b) => collator.compare(a.name, b.name);
+  const compare = {
+    nameAsc: byName,
+    nameDesc: (a, b) => byName(b, a),
+    priceAsc: (a, b) => a.price - b.price || byName(a, b),
+    priceDesc: (a, b) => b.price - a.price || byName(a, b),
+  };
+  function render() {
+    const terms = search.value.split(/\s+/).map(searchText);
+    const matches = rows.filter(({ match }) => terms.every((term) => match.includes(term)));
+    if (compare[sort.value]) matches.sort(compare[sort.value]);
+    delete list.closest('dialog').dataset.prefix;
+    const buttons = matches.map(({ row }, i) => {
+      const key = choiceKey(i);
+      shortcut(row, key, row, false);
+      row.querySelector('kbd').textContent = key;
+      return row;
+    });
+    list.replaceChildren(...(buttons.length ? buttons : [empty]));
+    list.scrollTop = 0;
+  }
+  search.oninput = sort.onchange = render;
+  search.onkeydown = (event) => {
+    if (event.isComposing) return;
+    if (event.key === 'ArrowDown' || event.key === 'Enter') {
+      event.preventDefault();
+      const first = list.querySelector('button:enabled');
+      if (map && event.key === 'Enter') first?.click();
+      else first?.focus();
+    }
+  };
+  render();
+}
+
 // The native select remains accessible. Show the same numbered options
 // whether the player uses a pointer or a menu shortcut.
-export function showChoices(select, closeLabel) {
+export function showChoices(select, t) {
   // The close event is queued. Reuse the element if another menu opens
   // before that event, so two dialogs can never own the same keys.
   const picker = document.getElementById('choices') || document.createElement('dialog');
@@ -48,17 +122,28 @@ export function showChoices(select, closeLabel) {
   picker.setAttribute('aria-labelledby', title.id);
   const close = document.createElement('button');
   close.textContent = 'Esc  ×';
-  close.setAttribute('aria-label', closeLabel);
+  close.setAttribute('aria-label', t('closeMenu'));
   close.onclick = () => picker.close();
   bar.append(title, close);
   const list = document.createElement('div');
   list.className = 'choice-list';
   picker.replaceChildren(bar, list);
+  const cars = select.classList.contains('map-cars');
   let index = 0;
   for (const option of select.options) {
     if (option.disabled) continue;
     const row = document.createElement('button');
-    row.textContent = option.textContent;
+    if (cars) {
+      const { name, distance, price, amount } = option.dataset;
+      row.dataset.price = price;
+      const model = document.createElement('strong');
+      model.textContent = name;
+      const metres = document.createElement('span');
+      metres.textContent = distance;
+      const value = document.createElement('b');
+      value.textContent = amount;
+      row.append(model, metres, value);
+    } else row.textContent = option.textContent;
     shortcut(row, choiceKey(index++));
     row.setAttribute('aria-pressed', String(option.selected));
     row.onclick = () => {
@@ -68,6 +153,7 @@ export function showChoices(select, closeLabel) {
     };
     list.append(row);
   }
+  if (cars) carList(list, t, true);
   picker.onclose = () => {
     if (!picker.open) picker.remove();
   };
@@ -75,7 +161,7 @@ export function showChoices(select, closeLabel) {
   picker.showModal();
 }
 
-export function activate(scope, key, closeLabel) {
+export function activate(scope, key, t) {
   if (!/^[A-Z0-9]$|^(Enter|F1|F2|F3|\+|-)$/.test(key)) return false;
   const code = (scope.dataset.prefix || '') + key;
   delete scope.dataset.prefix;
@@ -86,7 +172,7 @@ export function activate(scope, key, closeLabel) {
       continue;
     if (binding === code) {
       if (!control.disabled) {
-        if (control.matches('select')) showChoices(control, closeLabel);
+        if (control.matches('select')) showChoices(control, t);
         else control.click();
       }
       return true;

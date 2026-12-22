@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { world, join, vehicle, move, restoreCrowd, dt } from '../../../page/game/hydratation-city/core.js';
+import { world, join, vehicle, move, restoreCrowd, roomInput, dt } from '../../../page/game/hydratation-city/core.js';
 import {
   inner,
   outer,
@@ -16,7 +16,7 @@ import {
   steeringSpeed,
   stickTurn,
 } from '../../../page/game/hydratation-city/handling.js';
-import { axleLayout, isHeavy } from '../../../page/game/hydratation-city/drivetrain.js';
+import { axleLayout, instruments, isHeavy } from '../../../page/game/hydratation-city/drivetrain.js';
 import { halfLength, halfWidth } from '../../../page/game/hydratation-city/contacts.js';
 
 const w = world(),
@@ -30,6 +30,77 @@ function start(x, z, a, v) {
 function run(n, input = {}) {
   for (let i = 0; i < n; i++) move(w, p, input);
 }
+
+// Q is independent of steering and road speed, including in a room.
+const rev = roomInput({ rev: 1 });
+const launch = roomInput({ rev: 1, go: 1 });
+assert.equal(roomInput({ rev: 2 }).rev, undefined);
+for (const type of ['car', 'sport', 'gtr', 'mustang']) {
+  const stopped = () => Object.assign(start(-3200, 0, 0, 0), { type, sedan: type === 'car', fast: false });
+  const ordinary = stopped();
+  run(8, { go: 1 });
+  assert(!ordinary.wheelspin);
+  const car = stopped();
+  const idle = instruments(car).rpm;
+  run(5, rev);
+  const rising = instruments(car).rpm;
+  run(25, rev);
+  assert(idle < rising && rising < instruments(car).rpm);
+  assert.deepEqual([car.x, car.z, car.v, car.a, car.throttle], [-3200, 0, 0, 0, 0]);
+  run(8, launch);
+  assert(car.wheelspin > 0 && car.v > ordinary.v && !car.slip && !car.brakeSlide);
+  run(25, launch);
+  assert(!car.wheelspin && !car.rev && car.throttle === 1);
+  run(1, { go: 1 });
+  const speed = car.v;
+  run(20, launch); // Q pressed while already holding W
+  assert(car.v < speed && car.rev && !car.throttle && !car.wheelspin);
+  assert.equal(car.a, 0);
+  run(20);
+  assert(!car.rev);
+}
+const coast = start(-3200, 0, 0, 20);
+run(30);
+const rolling = start(-3200, 0, 0, 20);
+run(30, rev);
+assert.deepEqual([rolling.v, rolling.x, rolling.z, rolling.a], [coast.v, coast.x, coast.z, coast.a]);
+const slowing = start(-3200, 0, 0, 1);
+run(60, launch);
+assert(!slowing.v && !slowing.wheelspin);
+run(1, rev);
+run(1, launch);
+assert(slowing.v > 0 && slowing.wheelspin);
+const grid = start(-3200, 0, 0, 0);
+p.activity = { kind: 'nightRace', start: w.tick + 90 };
+run(20, rev);
+assert(grid.rev && !grid.v);
+delete p.activity;
+run(1, launch);
+assert(grid.wheelspin && grid.v > 0);
+run(1, { brake: 1 });
+assert(!grid.wheelspin);
+run(20, rev);
+run(20);
+run(1, { go: 1 });
+assert(!grid.wheelspin);
+console.log('PASS clutch, free revs, coasting, launch, braking and race countdown');
+
+// Q must have no effect on EVs, including when the room receives Q and W together.
+for (const type of ['tesla', 'model3', 'modely', 'cybertruck']) {
+  const electric = () => Object.assign(start(-3200, 0, 0, 0), { type });
+  const ordinary = electric();
+  run(30);
+  run(8, { go: 1 });
+  const car = electric();
+  run(30, rev);
+  assert(!car.rev && !car.v);
+  run(8, launch);
+  assert.deepEqual(car, ordinary);
+  run(20, launch);
+  assert(car.v > ordinary.v && !car.rev && !car.wheelspin && !car.clutchOpen);
+}
+console.log('PASS all four Teslas ignore Q at rest, on launch and in motion');
+
 assert.equal(pavement(-135, 12), false);
 assert.equal(pavement(-135, 17), true);
 for (const a of accesses)

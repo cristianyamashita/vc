@@ -53,7 +53,11 @@ try {
   assert.equal(await mode.getAttribute('aria-pressed'), 'false');
   await page.getByRole('button', { name: 'Ferro-velho', exact: true }).click();
   await page.waitForSelector('#pilot[aria-pressed="true"]');
+  assert(await page.locator('#touch [data-key="KeyQ"]').evaluate((button) => button.hidden));
+  await page.keyboard.down('q');
   await page.waitForFunction(() => parseInt(document.getElementById('speed').textContent) > 10);
+  await page.keyboard.up('q');
+  assert.equal(await page.locator('#pilot').getAttribute('aria-pressed'), 'true');
   await snap('running');
   await page.keyboard.down('Space');
   await page.waitForSelector('#pilot[aria-pressed="false"]');

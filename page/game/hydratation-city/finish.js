@@ -103,7 +103,7 @@ export function finish(gpu) {
     target = glow = null;
     uniforms.frame.value = uniforms.glare.value = uniforms.zBuffer.value = null;
   }
-  return (scene, camera, settings, res, day) => {
+  return (scene, camera, settings, res, day, still) => {
     const ultra = settings.quality === 'ultra';
     const bloom = settings.bloom ?? !['low', 'balanced'].includes(settings.quality);
     const active =
@@ -114,7 +114,8 @@ export function finish(gpu) {
       return;
     }
     const { x: w, y: h } = gpu.getDrawingBufferSize(resolution);
-    const samples = w * h > 3200000 ? 0 : ultra ? 4 : 2;
+    // A saved picture is worth the slower frame.
+    const samples = still ? 2 : w * h > 3200000 ? 0 : ultra ? 4 : 2;
     if (target && (target.width !== w || target.height !== h || target.samples !== samples)) release();
     if (!target) {
       target = new T.WebGLRenderTarget(w, h, {

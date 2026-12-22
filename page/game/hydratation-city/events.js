@@ -2,6 +2,7 @@ import { dist, height, hospital, policeStation } from './world.js';
 import { report } from './police.js';
 import { advance } from './rescue.js';
 import { addresses, visit, visitPose } from './addresses.js';
+import { medicAction, medicCommand, nextCall, updateMedic } from './medic.js';
 const spot = (x, z, place) => ({ x, z, y: height(x, z), place, floor: 'G' });
 export const meet = spot(-300, 800, 'nightRace');
 export const agency = addresses.find(
@@ -87,6 +88,7 @@ export function eventAction(w, p, c) {
       return 'rally';
     return;
   }
+  if (j.role === 0) return medicAction(w, p, c);
   if (
     j.kind === 'nightRace' ||
     !c ||
@@ -96,12 +98,14 @@ export function eventAction(w, p, c) {
     dist(j.goal, p) > 17
   )
     return;
-  return j.stage ? 'handover' : ['aid', 'extinguish', 'detain'][j.role];
+  return j.stage ? 'handover' : ['', 'extinguish', 'detain'][j.role];
 }
 function finish(w, p, amount, credit) {
   const j = p.activity;
   if (amount) credit(p, j.id, amount);
   p.missionResult = { at: w.tick, reward: amount };
+  // Every patient was paid on delivery. The end of the shift only sums up.
+  if (j.role === 0) Object.assign(p.missionResult, { medic: 'shiftOver', reward: j.earned || 0, done: j.done || 0 });
   delete p.activity;
   if (j.kind === 'nightRace') {
     w.rivals = w.rivals?.filter((o) => o.race !== j.id);
@@ -149,12 +153,14 @@ function resetPlan(h) {
   });
   h.members[0].share += 100 - h.members.reduce((s, m) => s + m.share, 0);
 }
-export function eventCommand(w, p, c, key, credit, vehicle, free) {
+export function eventCommand(w, p, c, key, tools) {
+  const { credit, vehicle, free, replace } = tools;
   const job = p.activity;
   if (key === 'abortEvent' && job) {
     abandon(w, p, credit);
     return 'ok';
   }
+  if (job?.role === 0) return medicCommand(w, p, c, key, tools);
   if (job && eventAction(w, p, c) === key && job.role != null) {
     if (!job.stage) {
       job.stage = 1;
@@ -192,7 +198,7 @@ export function eventCommand(w, p, c, key, credit, vehicle, free) {
     );
     if (!open.length) return 'busy';
     const [x, z] = open[(w.tick + w.serial * 37) % open.length];
-    const goal = spot(x + 24, z - 5, ['aid', 'extinguish', 'detain'][role]);
+    const goal = spot(x + 24, z - 5, ['', 'extinguish', 'detain'][role]);
     Object.assign(unit, {
       service: role,
       bodyColor: [0xffffff, 0xdb3321, 0x172b48][role],
@@ -202,6 +208,7 @@ export function eventCommand(w, p, c, key, credit, vehicle, free) {
     w.cars.push(unit);
     Object.assign(p, { x: unit.x, y: unit.y, z: unit.z, v: 0, a: 0 });
     p.activity = { kind: base.place, id, car: id, role, goal, reward: 950 + role * 150 };
+    if (role === 0) nextCall(w, p, replace);
     return 'ok';
   }
   if (/^race[01][012]$/.test(key)) {
@@ -338,7 +345,8 @@ function bankCommand(w, p, c, k, credit) {
   }
   return 'busy';
 }
-export function updateEvents(w, p, c, credit) {
+export function updateEvents(w, p, c, tools) {
+  const { credit } = tools;
   const j = p.activity;
   if (!j) return;
   if (
@@ -352,6 +360,7 @@ export function updateEvents(w, p, c, credit) {
     if (m && m.car !== c?.id) m.ready = false;
   }
   if (j.role != null && !w.cars.some((o) => o.id === j.car && o.loan === p.id)) return abandon(w, p, credit);
+  if (j.role === 0) return updateMedic(w, p, c, tools);
   if (j.kind !== 'nightRace') return;
   if (!c || c.id !== j.car || w.tick - j.start > 9000) return abandon(w, p, credit);
   if (w.tick < j.start) return;

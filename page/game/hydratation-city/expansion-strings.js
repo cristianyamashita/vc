@@ -33,7 +33,29 @@ medic|Paramedic|Paramédico|救急隊
 fireman|Firefighter|Bombeiro|消防隊
 constable|Police shift|Plantão policial|警察勤務
 shift|Start shift|Iniciar plantão|勤務開始
-aid|Load patient|Embarcar paciente|患者を乗せる
+aid|Examine patient|Examinar paciente|患者を診る
+care|Treatment|Tratamento|処置
+bandage|Bandage|Curativo|包帯
+splint|Splint|Tala|副木
+oxygen|Oxygen|Oxigênio|酸素
+cut|Cut on the arm|Corte no braço|腕の切り傷
+sprain|Hurt leg|Perna machucada|足のけが
+breathless|Short of breath|Falta de ar|息苦しい
+loadPatient|Load onto stretcher|Colocar na maca|担架に乗せる
+deliverPatient|Deliver patient|Entregar paciente|患者を引き渡す
+medicGo|Patient waiting|Paciente esperando|患者が待っています
+medicUrgent|Emergency nearby|Emergência perto daqui|近くで緊急事態
+medicCheck|Examining|Examinando|診察中
+medicWrong|That does not help|Isso não ajuda|その処置は合いません
+medicLoad|Ready for the stretcher|Pronto para a maca|担架で運べます
+medicBring|Bring the ambulance closer|Traga a ambulância para perto|救急車を近くへ
+medicBoard|Back to the ambulance|Volte para a ambulância|救急車に戻る
+medicPaid|Patient delivered|Paciente entregue|患者を引き渡しました
+medicLost|Another team took the call|Outra equipe assumiu o chamado|別の隊が対応しました
+medicCalls|Patients|Pacientes|患者
+shiftOver|Shift over|Plantão encerrado|勤務終了
+endShift|End shift|Encerrar plantão|勤務を終える
+medicHelp|Paramedic: start at Central Hospital with F3 → Start shift. Drive to the call, park within 26 m and get out. Press F by the patient to examine them, then choose the treatment that fits: 1 bandage for a cut, 2 splint for a leg, 3 oxygen for short breath. With the patient treated, F calls the stretcher. Get back in and drive to the hospital, then stop at the door and press F. The percentage is how the patient feels: it falls with time, with the wrong treatment and with every bump, and the pay follows it. The next call comes right away. Somebody knocked down nearby comes first. End the shift in F3.|Paramédico: comece no Hospital Central em F3 → Iniciar plantão. Dirija até o chamado, pare a até 26 m e desça. Use F ao lado do paciente para examinar e escolha o tratamento certo: 1 curativo para corte, 2 tala para a perna, 3 oxigênio para falta de ar. Com o paciente tratado, F chama a maca. Volte ao volante, dirija até o hospital, pare na porta e use F. A porcentagem mostra como o paciente está: ela cai com o tempo, com o tratamento errado e a cada batida, e o pagamento acompanha. O próximo chamado vem em seguida. Quem for derrubado por perto tem prioridade. Encerre o plantão em F3.|救急隊：中央病院でF3→勤務開始。現場へ運転し、26 m以内に停めて降ります。患者のそばでFを押して診察し、合う処置を選びます。1は切り傷に包帯、2は足に副木、3は息苦しさに酸素。処置が済んだらFで担架を呼びます。車に戻って病院へ運転し、入口で止まってF。％は患者の状態で、時間、間違った処置、衝突で下がり、報酬に反映されます。次の要請はすぐに入ります。近くで倒れた人が優先されます。F3で勤務を終えられます。
 extinguish|Put out fire|Apagar incêndio|消火する
 detain|Detain suspect|Deter suspeito|容疑者を確保
 handover|Return to base|Retornar à base|基地に戻る

@@ -14,6 +14,7 @@ import {
   wallUnits,
 } from './properties.js';
 import { garage, occupiedCar } from './core.js';
+import { complaints, stretcherReady, treated, treatments, unitOf } from './medic.js';
 export function objective(w, p) {
   const b = boatOf(w, p);
   return b?.trial ? cup[b.trial.index] : eventTarget(w, p);
@@ -51,6 +52,7 @@ export function activityText(w, p, t) {
         ? ' · ' + (m.role === 1 ? h.progress + '/3' : h.code?.map((k) => signs[k]).join(' '))
         : '')
     );
+  if (j?.role === 0 && j.patient) return '✚ ' + Math.ceil(j.patient.state) + '% · ' + medicText(w, p, t, j);
   if (j?.kind === 'nightRace')
     return (
       t('nightRace') +
@@ -58,6 +60,17 @@ export function activityText(w, p, t) {
       (w.tick < j.start ? Math.ceil((j.start - w.tick) / 30) : ((w.tick - j.start) / 30).toFixed(1) + ' s')
     );
   return '';
+}
+// The next thing to do for the patient, in a few words.
+function medicText(w, p, t, j) {
+  const { patient: s, care, load, wrong } = j, unit = unitOf(w, j);
+  if (j.stage) return unit?.driver === p.id ? t('transport') : t('medicBoard');
+  if (care) return t(care.kind === 'check' ? 'medicCheck' : care.kind);
+  if (load) return t('stretcher');
+  if (treated(s)) return t(stretcherReady(unit, s) ? 'medicLoad' : 'medicBring');
+  if (!s.known) return t(w.tick - j.urgent < 150 ? 'medicUrgent' : 'medicGo');
+  const left = treatments.flatMap((k, i) => (s.needs.includes(k) && !s.given.includes(k) ? t(complaints[i]) : []));
+  return (w.tick - wrong < 90 ? t('medicWrong') + ' · ' : '') + left.join(' + ');
 }
 export function cityMenu(
   w,
@@ -222,7 +235,11 @@ export function cityMenu(
     }
   } else {
     if (p.rescue && w.soloControls) action('hurry');
-    if (p.activity) action('abortEvent');
+    if (p.activity?.role === 0) {
+      const { done = 0, earned = 0 } = p.activity;
+      info(t('medic') + ' · ' + t('medicCalls') + ' ' + done + ' · $' + earned);
+      action('abortEvent', t('endShift'));
+    } else if (p.activity) action('abortEvent');
     if (car) link('radio');
     link('portMenu');
     link('onlineStore');
