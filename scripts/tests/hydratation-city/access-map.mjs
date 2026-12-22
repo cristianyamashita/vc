@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
-import { premiumModels } from '../../../page/game/hydratation-city/drivetrain.js';
+import { neighborhoodModels, premiumModels } from '../../../page/game/hydratation-city/drivetrain.js';
 import { accesses, showroom } from '../../../page/game/hydratation-city/world.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const browser = await chromium.launch({ channel: 'chrome' });
@@ -108,14 +108,50 @@ try {
   const rail = await slider.boundingBox();
   assert(rail.height > rail.width);
   assert.equal(await page.locator('[data-span]').count(), 0);
-  // One placeholder, all showroom models, both trucks and the premium fleet.
-  const models = [...showroom.map((slot) => slot.type), 'boxTruck', 'flatbed', ...Object.keys(premiumModels)];
+  const models = [
+    ...showroom.map((slot) => slot.type), 'boxTruck', 'flatbed',
+    ...Object.keys(premiumModels), ...Object.keys(neighborhoodModels),
+  ];
   assert.equal(await page.locator('.map-cars option').count(), 1 + models.length);
   for (const name of ['Autódromo Oeste', 'Oficina Laguna'])
     assert.equal(await page.locator('.map-places button').filter({ hasText: name }).count(), 1);
   for (const type of models)
     assert.equal(await page.locator('.map-cars option[value="' + type + '"]').count(), 1);
 
+  await page.keyboard.press('c');
+  const list = page.locator('#choices .car-list');
+  const names = () => list.locator('strong').allTextContents();
+  const sort = page.getByRole('combobox', { name: 'Ordenar carros' });
+  const search = page.getByRole('searchbox', { name: 'Buscar carros' });
+  await search.waitFor();
+  const all = await names();
+  assert.equal(all.length, models.length);
+  const collator = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' });
+  assert.deepEqual(all, [...all].sort(collator.compare));
+  await sort.selectOption('nameDesc');
+  assert.deepEqual(await names(), [...all].reverse());
+  for (const direction of [1, -1]) {
+    await sort.selectOption(direction === 1 ? 'priceAsc' : 'priceDesc');
+    const prices = (await list.locator('button b').allTextContents()).map((n) => Number(n.replace(/\D/g, '')));
+    assert.deepEqual(prices, [...prices].sort((a, b) => (a - b) * direction));
+  }
+  assert.equal((await names())[0], 'Bugatti 57SC Atlantic 1938');
+  assert.equal(await list.locator('button b').first().textContent(), '$85.000');
+  await search.fill('fusca');
+  assert.deepEqual(await list.locator('button b').allTextContents(), ['$2.500', '$2.500']);
+  await search.fill('huracan');
+  assert.deepEqual(await names(), ['Lamborghini Huracán EVO']);
+  await search.fill('inexistente');
+  await until('.car-empty', 'Nenhum carro encontrado');
+  await search.fill('');
+  assert.equal((await names()).length, all.length);
+  await search.pressSequentially('GT R35');
+  assert.deepEqual(await names(), ['Nissan GT-R R35']);
+  assert.equal(await list.locator('kbd').textContent(), '1');
+  await search.press('Enter');
+  await until('#goal', 'Nissan GT-R R35');
+  await page.click('#map');
+  console.log('PASS map car search, alphabetical and resale ordering, filtered shortcut and GPS');
   await snap('map');
   await ramps.selectOption('I-3');
   await until('#goal', 'Via Expressa I · Oeste');

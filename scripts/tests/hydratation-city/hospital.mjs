@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {
+  action,
   command,
   dt,
   join,
@@ -11,7 +12,8 @@ import {
   vehicle,
   world,
 } from '../../../page/game/hydratation-city/core.js';
-import { dist, hospital, inner, point, office, PI } from '../../../page/game/hydratation-city/world.js';
+import { dealer, dist, hospital, inner, point, office, PI } from '../../../page/game/hydratation-city/world.js';
+import { vehiclesTouch } from '../../../page/game/hydratation-city/contacts.js';
 
 function scene(v, angle = 0) {
   const w = world();
@@ -26,6 +28,20 @@ function scene(v, angle = 0) {
   w.people = [];
   return { w, p, c };
 }
+
+function outsideDealer(w, id) {
+  const matches = w.cars.filter((c) => c.id === id);
+  assert.equal(matches.length, 1);
+  const [car] = matches;
+  assert.equal(car.floor, 'G');
+  assert.equal(car.z, 19);
+  assert(Math.abs(car.x - dealer.x) >= 8 && Math.abs(car.x - dealer.x) < 31);
+  assert(!w.cars.some((other) => other !== car && vehiclesTouch(car, other)));
+  assert(!car.owner && !car.stolen && !car.loan && !car.driver && !car.passenger && !car.exhibit);
+  assert(!car.wreck && !car.dents && !car.impact && !car.damage && !car.v);
+  return car;
+}
+
 for (const speed of [199, 200, 201]) {
   // Compensate for one tick of braking to test the exact impact speed.
   const { w, c, p } = scene(speed / 3.6 + 16 * dt);
@@ -57,6 +73,10 @@ for (const order of [['west', 'east'], ['east', 'west']]) {
       assert(!c.wreck || !c.recoil);
     }
     assert.equal(w.ambulances.length, eastSpeed === 61 ? 2 : 1);
+    if (eastSpeed === 61) {
+      for (let i = 0; i < 1000 && w.ambulances.length; i++) step(w);
+      for (const id of order) outsideDealer(w, id);
+    }
   }
 }
 console.log('PASS head-on crashes and independent hospital fees in both join orders');
@@ -90,11 +110,14 @@ for (const degrees of [29, 31]) {
   join(w, p.id, p.name);
   assert.equal(p.cash, -1000);
   assert(dist(p, hospital) < 1 && !occupiedCar(w, p));
+  outsideDealer(w, c.id);
 }
 {
   const { w, p, c } = scene(62);
   const rider = join(w, 'passenger', 'Ana');
   c.passenger = rider.id;
+  c.bodyColor = 0x123456;
+  c.mods = { wing: true, turbo: true, neon: { mode: 'neonWings', color: '#24bbff', on: true } };
   rider.cash = 1700;
   p.cash = 250;
   p.job = { kind: 'race', car: c.id, goal: { x: 0, z: 0 } };
@@ -123,6 +146,7 @@ for (const degrees of [29, 31]) {
       assert(dist(unit, wreck) >= 5.99, 'Leave space to unload the stretcher');
     }
     if (unit.phase === 'transport') {
+      assert(!saved.cars.some((car) => car.id === wreck.id));
       departure ??= saved.tick;
       const before = { x: unit.x, z: unit.z };
       step(saved);
@@ -146,6 +170,17 @@ for (const degrees of [29, 31]) {
   assert.equal(driver.cash, -750);
   assert.equal(passenger.cash, 700);
   assert(!driver.hospitalUntil);
+  assert.equal(driver.towedAt, driver.dischargedAt);
+  assert.equal(passenger.towedAt, driver.towedAt);
+  const repaired = outsideDealer(saved, wreck.id);
+  assert.equal(repaired.type, c.type);
+  assert.equal(repaired.bodyColor, c.bodyColor);
+  assert.deepEqual(repaired.mods, c.mods);
+  Object.assign(passenger, pose(repaired.x, repaired.z - 3.5));
+  assert.equal(action(saved, passenger), 'steal');
+  assert.equal(command(saved, passenger, 'use'), 'ok');
+  assert.equal(repaired.stolen, passenger.id);
+  assert(passenger.pursuit);
   // Negative cash survives a police fine and is repaid by ordinary earnings.
   driver.wanted = 4;
   command(saved, driver, 'reset');
@@ -164,6 +199,35 @@ for (const degrees of [29, 31]) {
   assert(taxi.wreck);
   assert.equal(driver.cash, -750);
 }
+{
+  // An already stolen car survives a save in transit and a full forecourt.
+  const { w, p, c } = scene(62);
+  delete c.owner;
+  Object.assign(c, { type: 'gtr', paint: 'blue', stolen: p.id });
+  for (let dx = -28; dx <= 28; dx += 4)
+    if (Math.abs(dx) >= 8) w.cars.push(vehicle('bay' + dx, 'car', dealer.x + dx, 19, -PI / 2));
+  step(w);
+  for (let i = 0; i < 700 && w.ambulances[0]?.phase !== 'transport'; i++) step(w);
+  assert.equal(w.ambulances[0].phase, 'transport');
+  const saved = JSON.parse(JSON.stringify(w));
+  restoreCrowd(saved);
+  restoreCrowd(saved);
+  const driver = saved.players.driver;
+  for (let i = 0; i < 400 && driver.rescue; i++) step(saved);
+  assert(!driver.rescue && !saved.cars.some((car) => car.id === c.id));
+  saved.cars = saved.cars.filter((car) => car.id !== 'bay-20');
+  for (let i = 0; i < 60; i++) step(saved);
+  restoreCrowd(saved);
+  const car = outsideDealer(saved, c.id);
+  assert.equal(car.paint, 'blue');
+  saved.hour = 23;
+  Object.assign(driver, pose(car.x, car.z - 3.5));
+  assert.equal(action(saved, driver), 'steal');
+  assert.equal(command(saved, driver, 'use'), 'ok');
+  assert.equal(occupiedCar(saved, driver), car);
+  assert(driver.pursuit);
+}
+console.log('PASS towing after admission, simultaneous crashes, occupied bays, reload and repeat theft');
 console.log(
   'PASS high-speed scrapes, severe wall, car and rail collisions, ambulance dispatch and transport, save, reconnect, passenger, debt, income and readmission',
 );

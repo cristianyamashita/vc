@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { maverickSeat, maverickDoor, maverickShifter, maverickDash, maverickSteering } from './maverick-cabin.js';
 import { trim } from './transport-detail.js';
 import { instruments } from './drivetrain.js';
 
@@ -50,6 +51,7 @@ export function upholstery(b, p, inside, map) {
   const shelfWidth = p.hull ? p.hull.edge(rear, 1)[2] * 1.92 : width * 3.5;
   b.box(rear + 0.057, (floor + shelf) / 2, 0, 0.116, shelf - floor, shelfWidth, leather);
   const cushion = (cx, cy, z, w, backSeat = false) => {
+    if (kind === 'maverick') return maverickSeat(b, cx, cy, z, w, backSeat, inside);
     const height = backSeat ? 0.384 : tall ? 0.581 : 0.469;
     trim(b, cx, cy, z, 0.495, 0.132, w, leather);
     trim(b, cx - 0.249, cy + height / 2, z, 0.137, height, w, leather, 0, 0.174);
@@ -103,6 +105,10 @@ export function upholstery(b, p, inside, map) {
   if (!jeep)
     for (const s of sides) {
       const z = (kind === 'atlantic' ? 0.526 : width * 1.789) * s;
+      if (kind === 'maverick') {
+        maverickDoor(b, x, belt, z, s, inside);
+        continue;
+      }
       trim(b, x - 0.053, belt - 0.261, z, 1.282, 0.434, 0.056, leather);
       b.box(x + 0.006, belt - 0.069, z - s * 0.037, 1.311, 0.019, 0.011, steel, metal);
       trim(b, x + 0.051, belt - 0.258, z - s * 0.061, 0.384, 0.079, 0.062, leather);
@@ -122,7 +128,8 @@ export function upholstery(b, p, inside, map) {
       );
       b.ball(x + 0.336, belt - 0.308, z - s * 0.075, 0.02, 0.02, 0.029, black);
     }
-  if (!p.bench && kind !== 'dawn') {
+  if (kind === 'maverick') maverickShifter(b, x, floor);
+  else if (!p.bench && kind !== 'dawn') {
     trim(b, x + 0.101, floor + 0.064, 0, 0.942, 0.139, 0.198, black);
     const count = jeep ? 3 : 1;
     for (let j = 0; j < count; j++) {
@@ -346,7 +353,7 @@ export function classicPanel(root, p, station, { Batch, map, mount, ring, disc, 
     if (wood) b.face(px, -0.021, 0.015, width * 0.743, 0.157, timber(map));
     b.box(px, 0.035, 0.018, 0.097, 0.013, 0.009, steel, metal);
     disc(b, px, 0.021, 0.022, 0.012, 0.012, steel, metal);
-    if (kind === 'boss429' || bmw || kind === 'opala' || kind === 'maverick')
+    if (kind === 'boss429' || bmw || kind === 'opala')
       b.face(px, -0.049, 0.027, 0.146, 0.041, lettering(map, badge, bmw ? '#7c1823' : '#f9e7c5'));
   }
   function gauge(x, y, r, unit, depth = 0.04) {
@@ -446,9 +453,7 @@ export function classicPanel(root, p, station, { Batch, map, mount, ring, disc, 
     }
     gauge(z, 0, 0.028, 'V');
   } else if (kind === 'maverick') {
-    gauge(z - 0.113, 0.002, 0.079, speed);
-    gauge(z + 0.113, 0.002, 0.079, 'L');
-    gauge(z, -0.068, 0.049, rpm, 0.116);
+    maverickDash(b, z, { ring, disc, gauge, lettering: lettering(map, 'Maverick', '#e2e4e5') });
   } else {
     for (const s of sides) gauge(z + s * (bmw ? 0.119 : 0.092), 0.004, 0.073, s < 0 ? speed : rpm);
     if (bmw) gauge(z, 0.009, 0.032, clock);
@@ -485,50 +490,53 @@ export function classicPanel(root, p, station, { Batch, map, mount, ring, disc, 
   ring(hoop, 0, 0, 0, radius, singer ? 0.019 : jeep ? 0.011 : 0.014, rim);
   if (rim === oak || bmw || deluxe) ring(hoop, 0, 0, 0.012, radius, 0.0017, steel, metal);
   if (bmw || deluxe || kind === 'boss429') ring(hoop, 0, 0, 0.015, 0.124, 0.004, steel, metal);
-  const armColor = kind === 'zagato' || jeep || vw || dawn ? black : steel;
-  for (let j = 0; j < spokes; j++) {
-    const a =
-      spokes === 3 ? [0.091, PI - 0.091, 1.5 * PI][j] : (j * 2 * PI) / spokes + (spokes === 4 ? PI / 4 : 0);
-    const point = (r, d) => [r * cos(a), r * sin(a), d];
-    if (jeep || bug || dawn) {
-      for (const k of [-1, 1])
-        hoop.bar(
-          point(0.03, 0.023),
-          [radius * cos(a + k * 0.074), radius * sin(a + k * 0.074), 0],
-          0.004,
+  if (kind === 'maverick') maverickSteering(hoop, radius, ring, disc);
+  else {
+    const armColor = kind === 'zagato' || jeep || vw || dawn ? black : steel;
+    for (let j = 0; j < spokes; j++) {
+      const a =
+        spokes === 3 ? [0.091, PI - 0.091, 1.5 * PI][j] : (j * 2 * PI) / spokes + (spokes === 4 ? PI / 4 : 0);
+      const point = (r, d) => [r * cos(a), r * sin(a), d];
+      if (jeep || bug || dawn) {
+        for (const k of [-1, 1])
+          hoop.bar(
+            point(0.03, 0.023),
+            [radius * cos(a + k * 0.074), radius * sin(a + k * 0.074), 0],
+            0.004,
+            armColor,
+            metal,
+          );
+      } else {
+        hoop.box(
+          ...point(radius * 0.536, 0.009),
+          radius * 0.956,
+          vw ? 0.039 : 0.027,
+          0.016,
           armColor,
-          metal,
+          armColor === steel ? metal : 0,
+          '',
+          null,
+          0,
+          0.106,
+          a,
         );
-    } else {
-      hoop.box(
-        ...point(radius * 0.536, 0.009),
-        radius * 0.956,
-        vw ? 0.039 : 0.027,
-        0.016,
-        armColor,
-        armColor === steel ? metal : 0,
-        '',
-        null,
-        0,
-        0.106,
-        a,
-      );
-      if (!vw)
-        for (let i = 0; i < 3; i++)
-          disc(hoop, ...point(0.078 + i * 0.031, 0.025 - i * 0.003), 0.009 - i * 0.0014, 0.002, dark);
+        if (!vw)
+          for (let i = 0; i < 3; i++)
+            disc(hoop, ...point(0.078 + i * 0.031, 0.025 - i * 0.003), 0.009 - i * 0.0014, 0.002, dark);
+      }
     }
+    disc(hoop, 0, 0, 0.02, 0.054, 0.034, black);
+    disc(hoop, 0, 0, 0.041, 0.034, 0.008, steel, metal);
+    disc(hoop, 0, 0, 0.047, 0.029, 0.006, bmw ? 0x163c72 : kind === 'opala' ? 0x9b1617 : dark);
+    hoop.face(
+      0,
+      0,
+      0.052,
+      badge.length > 3 ? 0.055 : 0.093,
+      badge.length > 3 ? 0.011 : 0.02,
+      lettering(map, badge),
+    );
   }
-  disc(hoop, 0, 0, 0.02, 0.054, 0.034, black);
-  disc(hoop, 0, 0, 0.041, 0.034, 0.008, steel, metal);
-  disc(hoop, 0, 0, 0.047, 0.029, 0.006, bmw ? 0x163c72 : kind === 'opala' ? 0x9b1617 : dark);
-  hoop.face(
-    0,
-    0,
-    0.052,
-    badge.length > 3 ? 0.055 : 0.093,
-    badge.length > 3 ? 0.011 : 0.02,
-    lettering(map, badge),
-  );
   const wheel = hoop.build(pivot);
   return {
     update(car) {

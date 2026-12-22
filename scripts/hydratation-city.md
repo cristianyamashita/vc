@@ -29,7 +29,11 @@ Use **F3** ou o botão **Vida na cidade**. No mapa (**M**), o seletor de mesmo n
 
 **Compras em casa.** Dentro de um imóvel seu, abra **F3 → Compras em casa**. É possível comprar apartamento, mansão e cobertura, marcar a entrada no GPS e escolher a residência principal. Na torre da cobertura, use o elevador de **F3**. Escolha uma peça ou acabamento, confira a prévia e confirme a entrega instantânea. Uma opção que já comprou pode ser reaplicada de graça. A garagem original pode passar de uma para duas e depois quatro vagas. Estacione com **F**. Para retirar um veículo guardado, libere a vaga de saída e acesse a loja a pé junto à garagem.
 
-**Plantões e socorro.** Escolha paramédico, bombeiro ou policial em **F3 → Iniciar plantão**. Vá à base indicada e inicie a pé. Pare o veículo de serviço perto da ocorrência e use **F**. Volte à base e use **F** novamente para receber. Em acidentes graves, a ambulância recolhe os feridos na maca. Do embarque até a saída do hospital em Central, são no máximo 10 segundos. Um contador mostra o tempo restante. Jogando sozinho, use **F3 → Acelerar transporte** para reduzir a espera para até 3 segundos após o embarque.
+**Plantões e socorro.** Escolha paramédico, bombeiro ou policial em **F3 → Iniciar plantão**. Vá à base indicada e inicie a pé. Como bombeiro ou policial, pare o veículo de serviço perto da ocorrência e use **F**. Volte à base e use **F** novamente para receber.
+
+**Paramédico.** Comece no Hospital Central. Dirija até o chamado, pare a até 26 m do paciente e desça. Ao lado dele, use **F** para examinar. O alto da tela mostra o problema, e você escolhe o tratamento nos botões ou nas teclas: **1** curativo para corte no braço, **2** tala para a perna, **3** oxigênio para falta de ar. Um paciente pode precisar de dois. Com tudo tratado, **F** chama a equipe com a maca. Volte ao volante, dirija até o hospital, pare na porta e use **F** para entregar. A porcentagem ao lado do ✚ mostra como o paciente está. Ela cai com o tempo, com o tratamento errado e a cada batida da ambulância, e o pagamento acompanha. Entregas seguidas rendem um bônus. O próximo chamado vem em seguida, e quem for derrubado por perto tem prioridade. Se a porcentagem chegar a 0, outra equipe assume o chamado. Para parar, use **F3 → Encerrar plantão**.
+
+Em acidentes graves, a ambulância recolhe os feridos na maca. Do embarque até a saída do hospital em Central, são no máximo 10 segundos. Um contador mostra o tempo restante. Jogando sozinho, use **F3 → Acelerar transporte** para reduzir a espera para até 3 segundos após o embarque.
 
 **Rachas de Laguna.** Entre 22h e 4h, pare um carro no encontro e escolha o percurso e a aposta em **F3**. Passe pelos pontos em ordem antes dos três rivais. A polícia pode aparecer. O piloto automático fica indisponível durante a prova.
 
@@ -55,7 +59,7 @@ O pagamento entra ao concluir a última etapa. Cada missão volta a ficar dispon
 
 Abra a **Mochila** ou, a pé, pressione **1** para calçar os patins ou **2** para subir no skate, caso já tenha um. Os patins estão sempre disponíveis. Use **0** para guardar o equipamento.
 
-Com os patins ou o skate em uso, **1** seleciona a velocidade normal e **2** dobra a velocidade. No celular, toque em **1×** ou **2×**. Use **W** para dar impulso, **A/D** para virar, **Shift** para acelerar mais e **S** ou **Espaço** para frear. Com Shift, os patins chegam a 32,4 ou 64,8 km/h e o skate a 43,2 ou 86,4 km/h.
+Com os patins ou o skate em uso, **1** seleciona a velocidade normal e **2** dobra a velocidade. No celular, toque em **1×** ou **2×**. Use **W** para dar impulso, **A/D** para virar, **Shift** para acelerar mais, **S** para frear e **Espaço** para pular. Com Shift, os patins chegam a 32,4 ou 64,8 km/h e o skate a 43,2 ou 86,4 km/h.
 
 Há um skate no hall de entrada da sua casa. Entre, avance até o skate e pressione **F** para guardá-lo na mochila. Na rua, os pontos roxos indicam skates disponíveis. **Mapa → Skate** traça a rota até o mais próximo. Pegá-lo com **F** já coloca o personagem sobre o skate. Você pode levar um por vez e usar **Mochila → Deixar skate aqui** para largá-lo na rua.
 
@@ -124,10 +128,12 @@ Cada mundo recebe um exemplar de cada linha da tabela, inclusive ao carregar um 
 | Porto | [Volkswagen Fusca 1300 L 1975 preto](https://farolredondo.com.br/fusca-1973-1979-bizorrao-1300l-1600/) | Carroceria preta, estribos, calotas cromadas, interior marrom e velocímetro único | 216 km/h |
 | Nori | [Porsche 911 Singer Classic](https://singervehicledesign.com/ja/singer-in-the-world/classic-services/) · [Personalização](https://singervehicledesign.com/press/unique-hand-painted-porsche-911-reimagined-by-singer/) | Para-lamas largos, rodas de cinco pétalas, bancos com trama e conta-giros verde central | 318 km/h |
 | Nori | [Rolls-Royce Silver Dawn 1949](https://newsroom.rolls-roycemotorcars.com/models-of-the-marque---the-1940s-the-rolls-royce-silver-dawn) · [Drophead de referência](https://commons.wikimedia.org/wiki/File:Rolls-Royce_Silver_Dawn_Drophead_Coup%C3%A9_by_Park_Ward,_interior.jpg) | Conversível vinho, grade vertical, bancos claros, painel de madeira e pneus com faixa branca | 222 km/h |
-| Nori | [Ford Maverick GT V8 1975](https://quatrorodas.abril.com.br/carros-classicos/ford-maverick-v8-e-antigo-raro-e-seu-preco-ate-supera-os-r-300-000/) | Cupê brasileiro laranja, capô e faixas pretas, conta-giros sobre a coluna | 264 km/h |
+| Nori | [Ford Maverick GT V8 1975](https://quatrorodas.abril.com.br/carros-classicos/ford-maverick-v8-e-antigo-raro-e-seu-preco-ate-supera-os-r-300-000/) | Cupê de duas portas, faróis redondos, calotas cromadas e conta-giros sobre a coluna | 264 km/h |
 | Delta | [Jaguar E-Type Série 1](https://rmsothebys.com/auctions/mc16/lots/r220-1961-jaguar-etype-series-1-38litre-fixed-head-coupe/) · [Painel](https://jaguarrules.ru/wp-content/uploads/2018/11/Jaguar-E-Type-3.8-litre-Series-1-service-manual-4.2-supplementary-information.pdf#page=9) | Cupê 3.8, capô alongado com venezianas, faróis carenados e cinco instrumentos centrais | 288 km/h |
 | Delta | [Chevrolet Special DeLuxe 1940](https://xr793.com/wp-content/uploads/2017/08/1940-Chevrolet.pdf#page=6) · [Painel](https://xr793.com/wp-content/uploads/2017/08/1940-Chevrolet.pdf#page=9) | Cupê azul com grade bipartida, para-brisa dividido, banco dianteiro inteiriço e velocímetro semicircular | 216 km/h |
 | Delta | [Volkswagen Fusca 1300 L 1975 verde](https://farolredondo.com.br/fusca-1973-1979-bizorrao-1300l-1600/) | Carroceria verde, piscas no alto dos para-lamas, lanternas vermelhas e brancas e volante de dois raios | 216 km/h |
+
+O Maverick começa laranja em Nori. Na **Oficina Laguna**, use **Trocar pintura** para escolher outra cor de graça. Laranja, branco, vermelho e amarelo têm faixas pretas. O preto tem faixas prateadas. Essas cinco versões também levam entrada de ar no capô e faróis auxiliares. Azul-neblina, verde-floresta, prata e vinho têm capô liso e grade cromada.
 
 Em Nova, o Cayenne fica na mesma rua do Bentley, 27 m à frente, em frente ao Opala. O aerofólio da tampa traseira sobe a partir de 90 km/h e volta a baixar ao reduzir a velocidade. Com a asa da oficina, ele permanece levantado.
 
@@ -206,7 +212,19 @@ Como regra de jogo, um atropelamento por carro ou moto de um jogador a partir de
 
 ### Centro e serviços
 
-No mapa, escolha **Concessionária** para visitar a Aura Auto. Das 8h às 20h, entre a pé pela porta central e pressione **F**. A loja exibe 13 modelos de carro, com a velocidade máxima e o preço. A compra reserva uma vaga na frente da loja e marca seu carro no mapa. Se as vagas estiverem ocupadas, o saldo fica intacto.
+Escolha **Barbearia** no mapa e entre a pé pela porta entre os postes listrados, na avenida de Central, a oeste da concessionária. Pressione **F** ou toque em **Barbearia**. Há 12 cortes e 14 cores prontas. Entre as opções estão militar, social, degradê, topete, cacheado, afro curto e surfista. Para escolher outra cor, abra o seletor ao lado do nome da cor.
+
+Arraste a prévia ou use **Q** e **E** para girar. **R** recupera o visual atual. Trocar o penteado custa $50 e pintar o cabelo custa $80. **Pagar** confirma as mudanças e desconta o total indicado. Fechar com **Esc** cancela sem custo.
+
+Para escolher seu personagem, use **Criar personagem** (**Y**) no início do jogo, **Ações → Seu personagem** ou a aba **Personagem** (**G**) da barbearia. Há dois corpos, oito tons de pele, quatro formatos de rosto e quatro cores de olhos, além de barba no corpo masculino e óculos escuros. Essas mudanças são grátis. O primeiro penteado também é. Depois, o cabelo só muda na barbearia. Ao entrar em uma sala nova, você começa com o personagem do jogo solo. Um servidor de salas que já estava ligado antes desta versão precisa ser reiniciado para aceitar a escolha.
+
+A **Loja de roupas** fica ao lado da barbearia, na direção da concessionária. Marque a loja no mapa, entre a pé e pressione **F**. No provador, escolha uma camiseta, regata, polo, camisa social, moletom ou jaqueta e combine com jeans, calça cargo, calça social, jogger, bermuda ou short esportivo. Arraste a prévia ou use **Q** e **E** para girar o personagem.
+
+As abas **Roupas** (T), **Mochilas** (M) e **Calçados** (S) mostram o conjunto, as costas e os pés. Há seis mochilas e seis pares de calçados, de tênis a botas e sapatos sociais. Você pode escolher entre 14 cores para as roupas e 16 para os acessórios, ou usar uma cor personalizada em cada peça. Trocar a mochila preserva o conteúdo. Ao guardar os patins, o personagem volta a usar os calçados escolhidos.
+
+Os preços vão de $45 a $300 por peça. **Pagar** desconta o total das três abas e veste as peças escolhidas. Cada modelo comprado naquela cor fica disponível em **Minhas peças**, inclusive a jaqueta vermelha da garagem. Volte à loja para combinar peças que já tem e use **Vestir** sem pagar de novo. **R** recupera a roupa atual e **Esc** cancela.
+
+No mapa, escolha **Concessionária** para visitar a Aura Auto. Das 8h às 20h, entre a pé pela porta central e pressione **F**. A loja exibe 13 modelos de carro, com a velocidade máxima e o preço. Use **Buscar carros** para filtrar por nome e escolha a ordem por nome ou preço de compra. A compra reserva uma vaga na frente da loja e marca seu carro no mapa. Se as vagas estiverem ocupadas, o saldo fica intacto.
 
 O Mitsubishi Lancer Evo IX, o Toyota Supra Mk4, o Nissan GT-R R35 e o Mazda RX-7 FD têm seis opções de pintura cada. Escolha a cor na compra ou use **Trocar pintura** na **Oficina Laguna** de graça. Há também um exemplar de cada modelo estacionado do outro lado da avenida. Para achar um disponível, abra o mapa com **M** e use **Localizar carro**.
 
@@ -222,11 +240,55 @@ Nas salas, a placa usa o apelido de quem está ao volante e volta ao número ori
 
 Somente táxis podem aceitar o serviço de táxi. Para fazer entregas com uma moto de baú laranja, selecione **Moto de entrega** no mapa, pegue uma moto parada com **F**, depois escolha **Ações → Aceitar entrega**. Use **F** para retirar a comida em frente à Maré e novamente ao chegar ao Alto 48. Cada entrega paga $600 e a moto continua com você.
 
+### Preços dos carros
+
+Valores do jogo para veículos sem danos. O mapa e a Motors usam a mesma tabela de revenda. Cada 10% de dano reduz a oferta em 7,5% do valor original. Por exemplo, com 40% de dano, a oferta pelo Opala SS cai de $11.000 para $7.700. Depois de aceitar uma oferta, o preço fica garantido até a entrega.
+
+O preço de compra vale na Aura Auto. O aluguel do sedã fica nas locadoras e os outros quatro aluguéis ficam no Autódromo Oeste. Os preços de aluguel abaixo são os valores antes dos extras.
+
+| Modelo | Revenda | Compra | Aluguel |
+| --- | ---: | ---: | ---: |
+| Bugatti 57SC Atlantic 1938 | $85.000 | — | — |
+| Aston Martin DB4 GT Zagato | $65.000 | — | — |
+| BMW 507 1956 | $52.000 | — | — |
+| Ferrari F40 | $45.000 | — | $1.350 |
+| Porsche 911 Singer Classic | $41.000 | — | — |
+| Ford Mustang Boss 429 1969 | $38.000 | — | — |
+| Lamborghini Huracán EVO | $35.000 | — | $1.200 |
+| Rolls-Royce Silver Dawn Drophead 1949 | $32.000 | — | — |
+| Ford GT | $30.000 | — | $850 |
+| Bentley Bentayga S Black Edition | $28.000 | — | — |
+| Jaguar E-Type Série 1 | $25.000 | — | — |
+| Porsche Cayenne GTS Coupé | $21.000 | — | — |
+| Mustang GT 2026 | $18.000 | — | $600 |
+| Nissan GT-R R35 | $15.750 | $31.500 | — |
+| Ford Maverick GT V8 1975 | $14.500 | — | — |
+| Toyota Supra Mk4 | $14.000 | $28.000 | — |
+| Toyota Hilux | $12.000 | — | — |
+| Mazda RX-7 FD | $11.500 | $23.000 | — |
+| Chevrolet Opala SS 1978 | $11.000 | — | — |
+| Caminhão-plataforma | $10.000 | — | — |
+| Mitsubishi Lancer Evo IX | $9.500 | $19.000 | — |
+| Caminhão-baú | $8.600 | — | — |
+| Chevrolet Special DeLuxe 1940 | $8.000 | — | — |
+| Cybertruck | $7.200 | $18.000 | — |
+| Esportivo | $6.600 | $16.500 | — |
+| Tesla Model Y | $6.320 | $15.800 | — |
+| Tesla Model 3 Performance | $5.800 | $14.500 | — |
+| Tesla Model 3 | $5.400 | $13.500 | — |
+| Honda Vezel RS 2026 | $5.120 | $12.800 | — |
+| SUV | $4.720 | $11.800 | — |
+| Jeep Willys CJ-3A | $4.200 | — | — |
+| Volkswagen Fusca 1975 · Preto | $2.500 | — | — |
+| Volkswagen Fusca 1975 · Verde | $2.500 | — | — |
+| Táxi | $2.250 | $9.000 | — |
+| Sedã | $1.850 | $8.000 | $500 |
+
 ### Armas e assaltos
 
 No mapa, escolha **Loja de armas** no Central para comprar uma pistola ou um revólver. A **Loja clandestina · Delta** vende metralhadora, rifle de precisão e lança-foguetes. Aproxime-se a pé do balcão ou da janela com a placa Δ / 07 e pressione **F**. O preço inclui munição ilimitada.
 
-A compra equipa a arma e abre a mira em primeira pessoa. Arraste para mirar, use **C** para ampliar e **R** para nivelar. Clique, pressione **Espaço** ou toque em **Atirar**. Segure o botão ou a barra de espaço para repetir. Guarde com **H** e troque pela **Mochila (I)**. A porcentagem na mira indica a resistência restante do alvo. Um foguete também causa dano ao redor do impacto e pode atingir quem disparou.
+A compra equipa a arma. O personagem segura cada modelo com as duas mãos, e a câmera **C** alterna entre terceira e primeira pessoa como a pé. Arraste para mirar. **Z**, o botão **Mirar** ou o botão direito do mouse usam a mira da arma, e o rifle de precisão abre a luneta nos dois modos. **R** nivela. Em terceira pessoa, o retículo se desloca até o ponto que o tiro vai atingir. Sem espaço atrás do personagem, a visão passa para primeira pessoa até você se afastar da parede. Clique, pressione **Espaço** ou toque em **Atirar**. Segure o botão ou a barra de espaço para repetir. Guarde com **H** e troque pela **Mochila (I)**. A porcentagem na mira indica a resistência restante do alvo. Um foguete também causa dano ao redor do impacto e pode atingir quem disparou.
 
 Para assaltar um pedestre, mire em um civil a até 4 m e pressione **F** quando aparecer **Assaltar pedestre**. O mesmo pedestre não entrega dinheiro novamente por um minuto. Disparos e assaltos atraem viaturas. Atingir policiais aumenta a perseguição.
 
@@ -236,7 +298,9 @@ Para trabalhar com entregas, selecione **Maré** no mapa. Abra a porta listrada 
 
 ## Via Expressa
 
-O minimapa gira com o personagem, o veículo ou o drone. A seta aponta sempre para cima. Pressione **M** ou clique no minimapa para abrir o mapa completo com o norte no topo. Arraste para explorar e ajuste o zoom pela barra vertical, pelos botões **+** e **−** ou pela roda do mouse. A área visível varia de 10 km a 250 m de largura. Em **Localizar carro**, escolha um modelo para marcar o exemplar estacionado disponível mais próximo. Ao dirigir um carro com piloto automático, o painel mostra os controles de navegação.
+O minimapa gira com o personagem, o veículo ou o drone. A seta aponta sempre para cima. Pressione **M** ou clique no minimapa para abrir o mapa completo com o norte no topo. Arraste para explorar e ajuste o zoom pela barra vertical, pelos botões **+** e **−** ou pela roda do mouse. A área visível varia de 10 km a 250 m de largura. Ao dirigir um carro com piloto automático, o painel mostra os controles de navegação.
+
+No mapa, pressione **C** ou toque em **Localizar carro**. A lista começa em ordem alfabética e mostra o carro estacionado disponível mais próximo de cada modelo. Digite parte do nome em **Buscar carros** e ordene por nome ou valor de revenda, em ordem crescente ou decrescente. A revenda usa a oferta da Motors e leva em conta os danos. Toque no modelo para marcá-lo no GPS ou pressione **Enter** no campo de busca para marcar o primeiro resultado.
 
 Ative **Satélite** para ver o relevo, o rio, as ruas, as árvores e os telhados no mapa e no GPS. A camada é gerada com os dados do cenário. O navegador guarda a escolha da camada e o último nível de zoom do mapa completo.
 
@@ -291,7 +355,7 @@ A partir de **120 km/h**, a direção dos carros fica progressivamente mais prec
 
 ### Autódromo Oeste
 
-No mapa, selecione **Autódromo Oeste** (G). Siga a avenida para oeste e atravesse o circuito regional. A entrada é livre com seu carro. Para alugar, aproxime-se a pé do escritório e pressione **F**. Escolha Mustang ($600), Ford GT ($850), Ferrari ($1.000) ou Lamborghini ($1.200). Na tela seguinte, marque ou desmarque os extras com **1 a 6**. Pressione **B** para trocar de modelo ou **R** para confirmar o aluguel, mesmo sem extras. **Esc** cancela sem cobrar. Pare no pátio e use **F** para devolver.
+No mapa, selecione **Autódromo Oeste** (G). Siga a avenida para oeste e atravesse o circuito regional. A entrada é livre com seu carro. Para alugar, aproxime-se a pé do escritório e pressione **F**. Você pode buscar por nome e ordenar por nome ou preço do aluguel. Escolha Mustang ($600), Ford GT ($850), Ferrari F40 ($1.350) ou Lamborghini ($1.200). Na tela seguinte, marque ou desmarque os extras com **1 a 6**. Pressione **B** para trocar de modelo ou **R** para confirmar o aluguel, mesmo sem extras. **Esc** cancela sem cobrar. Pare no pátio e use **F** para devolver.
 
 O oval tem cerca de 7,05 km, com duas retas de 2,74 km e 36 m de largura. Nos 400 m antes de cada curva, a pista se alarga até 68 m. A faixa externa, além da linha amarela tracejada, aumenta a inclinação de 25° até 50° para apoiar o carro em alta velocidade. Ela também vale para a volta cronometrada. Ao sair da curva, volte para a faixa principal antes de a pista estreitar. Cruze a faixa quadriculada em qualquer sentido para iniciar a cronometragem. Passe pela reta oposta e volte à faixa sem sair do asfalto. A última volta e a melhor marca ficam registradas no carro.
 
@@ -306,7 +370,11 @@ No mapa, selecione **Oficina Laguna** (I). Pare em frente aos portões e use **F
 | Blindagem | $1.500 | $300 | +50% de resistência a impactos e tiros. Capotamentos graves ainda destroem o carro |
 | Aerofólio | $700 | $140 | +25% de aderência nas curvas |
 | Piloto automático | $2.400 | $480 | Habilita **P** e os mesmos modos de navegação dos elétricos |
-| Neon inferior | $350 | $70 | Iluminação ciano sob o chassi |
+| Neon inferior | $350 | $70 | Projeção no piso com forma, cor e interruptor configuráveis |
+
+**Neon inferior.** Na oficina, pressione **6** para ver a prévia no próprio carro. Escolha **1** para luz fixa, **2** para asas que batem, **3** para chamas, **4** para raios de luz, **5** para pulsação ou **6** para luz sequencial. Há nove cores prontas. Toque na amostra ao lado do código da cor para escolher outra. **P** liga ou desliga a projeção, **S** confirma e **Esc** descarta a prévia.
+
+A instalação custa $350 uma única vez por carro. Depois, pare e abra **Ações → Neon inferior** (**O**, depois **5**) ou volte à oficina para reconfigurar de graça. Desligar preserva a forma e a cor. O ajuste pelo menu Ações também funciona nos carros alugados com o extra de $70 até a devolução.
 
 ### Piloto automático
 
@@ -334,7 +402,11 @@ A roda traseira só levanta se você começar a frear a **120 km/h ou mais** e s
 
 Em **Configurações**, escolha a **Direção no teclado** entre **Suave**, **Ágil** (padrão) e **Muito ágil**. Nas ruas, dê toques curtos para corrigir a trajetória em alta velocidade. Nos dois modos ágeis, segure a tecla para fechar a curva aos poucos. A pista inclinada mantém a direção própria do autódromo.
 
-Nos carros, **S** ou **↓** freia sem iniciar o drift. Segure para engatar a ré. Para fazer **drift com o freio de mão**, vire com **A/D** ou as setas e pressione **Espaço** a partir de 30 km/h. O carro perde velocidade na entrada da curva, mesmo com o acelerador pressionado. Solte para recuperar a aderência ou vire no sentido contrário para corrigir. **Q/E** e os botões **↶/↷** continuam disponíveis para drifts direcionais.
+Nos carros, **S** ou **↓** freia sem iniciar o drift. Segure para engatar a ré. Para fazer **drift com o freio de mão**, vire com **A/D** ou as setas e pressione **Espaço** a partir de 30 km/h. O carro perde velocidade na entrada da curva, mesmo com o acelerador pressionado. Solte para recuperar a aderência ou vire no sentido contrário para corrigir. O atalho **E** (ou **↷** no toque) inicia o drift na direção da curva. Sem virar, o carro faz drift para a direita.
+
+Nos carros a combustão, segure **Q** para subir o giro do motor com a embreagem apertada. Parado, o carro fica no lugar. Em movimento, ele segue por inércia, mesmo que você já esteja segurando **W**. Para **arrancar cantando pneu**, pare o carro, segure **Q** e aperte **W** ou **↑** quando o giro subir. No celular, segure **RPM** e aperte **▲**. As rodas de tração patinam por um instante e logo recuperam a aderência.
+
+O som dos motores vem de gravações reais e muda com o modelo, o giro e o acelerador. As marchas são trocadas sozinhas, com queda no giro e no ponteiro do painel. O Fusca é discreto, o Mustang tem graves fortes e a Ferrari sobe para um tom agudo. Dentro da cabine o motor fica abafado, menos nos conversíveis e nas motos. Os seis veículos mais próximos também têm som, inclusive os de outros jogadores: aumenta quando chegam perto, vem do lado certo e muda de tom quando passam. As gravações estão em [CREDITS.md](../page/game/hydratation-city/audio/CREDITS.md). Nos **Tesla** (Model 3, Model 3 Performance, Model Y e Cybertruck), o motor é silencioso, **Q** não tem efeito e o botão **RPM** fica oculto. Os sons dos pneus e do ambiente continuam ativos.
 
 Em uma batida frontal, o carro recua um pouco se houver espaço atrás. Entre carros, a diferença de velocidade no ponto de contato e a massa de cada um influenciam o deslocamento após o impacto.
 
@@ -352,11 +424,23 @@ Nas salas, a latência ao lado do FPS mostra o tempo de ida e volta ao servidor 
 
 Nas salas, o navegador usa o mesmo relógio para desenhar o carro local e os demais veículos. Entre mensagens, estima o movimento com base na velocidade, aceleração e curva dos últimos dois estados. Quando faltam atualizações, o movimento na tela desacelera e a previsão fica limitada a 200 ms para os dois carros. Os comandos continuam sendo enviados enquanto a conexão está ativa. A previsão é apenas visual. O servidor continua decidindo posições e colisões.
 
+Há pedestres no Centro, na rua das lojas, à beira do rio e em Nova, na rua em frente às primeiras casas, onde o jogo começa. Com você por perto, eles fazem pausas de 12 a 40 segundos: mexem no celular, falam ao telefone, encostam em árvores, postes e muros, olham o rio ou param para conversar em dupla quando se cruzam. Depois voltam ao caminho. Na chuva ninguém para, e os policiais seguem a ronda. Quem está a até 6,5 m vira a cabeça para olhar você passar e não tira os olhos de quem está armado. No bar, metade das mesas conversa e a outra metade dança. Em uma sala, todos veem as mesmas pausas.
+
+Use **Espaço** para pular a pé, de skate ou de patins. No toque, use o botão **⤒**. O pulo sobe cerca de 1 metro a pé e um pouco menos sobre rodas, e serve para subir em coisas baixas: bancos da avenida, do rio e dos pontos de ônibus, floreiras das lojas, mesas, balcões, muretas, cercas de quintal, guarda-corpos das travessias, balizadores e no capô, porta-malas e teto dos carros. A pé, as mãos ajudam a alcançar o teto da maioria dos carros. Nos mais altos, como táxis e picapes, suba primeiro pelo capô. Lá de cima, pule de novo ou desça andando. Se o carro sair, você cai em pé. Sobre rodas, a velocidade se mantém no ar.
+
+Os bancos, as floreiras e os guarda-corpos agora param quem anda sem pular. Não dá para subir em pessoas, motos, bicicletas, caminhões e ônibus. Com uma arma na mão, **Espaço** continua atirando. No esqui e nos veículos, continua freando.
+
+O seu personagem também tem gestos. A pé e com as mãos livres, **5** acena, **6** dança e **7** comemora. As mesmas opções estão em **Ações**, para usar no toque. Dá para andar acenando. A dança continua até você se mover ou apertar **6** de novo. Para sentar, chegue perto de um banco da avenida central, das praças do rio ou de um ponto de ônibus e aperte **F**. **F** levanta. Ao dançar, comemorar ou sentar, a câmera vai para a frente do personagem, e arrastar gira a vista sem interromper o gesto. Com um ônibus parado no ponto, **F** embarca. Nas salas, todos veem os gestos.
+
+Para tirar uma foto, aperte **F4** ou abra **Ações → Modo foto**. A cena para e a câmera fica livre: **WASD** move, **Q/E** muda a altura, **Shift** acelera, arrastar ou usar as setas muda a direção, e a roda do mouse ou **+/−** controla o zoom. **R** enquadra o personagem, **Enter** salva a foto e **Esc** sai. No celular, use o direcional, arraste para olhar e faça a pinça para dar zoom. A câmera vai até 25 m do personagem e não atravessa paredes. Para sair em uma pose, comece o gesto antes. No computador, a imagem vai para os Downloads em JPG, com 3840 pixels no lado maior. No celular, ela tem 2560 pixels e abre a tela de compartilhar do aparelho, onde dá para salvar em Fotos. Nas salas, a cidade continua para todos: só a sua tela para, e o seu personagem fica parado no lugar.
+
 Os carros de NPCs freiam para pedestres. A frenagem é mais longa na chuva. Em um impacto não fatal a partir de 1,6 m/s, o pedestre cai e se levanta sozinho em 2,4 segundos. Durante esse tempo ele ocupa espaço no chão. As colisões consideram a altura da via, os ocupantes de cada veículo e a posição dos pedestres. A simulação usa volumes simples e a animação da queda é articulada.
 
 Árvores, postes e cercas usam as mesmas posições na cena e na simulação. Ao raspar em outro veículo, numa parede, cerca ou poste, o carro ou a moto ricocheteia conforme a velocidade e o ângulo de contato. A velocidade perpendicular ao obstáculo determina a força da batida. Abaixo de 6 m/s (21,6 km/h), o toque não causa danos. Acima disso, o impacto pode deformar a frente ou a traseira. O conserto restaura a carroceria. Postes cedem a partir de 12 m/s (43,2 km/h). Para derrubar um painel de cerca, a velocidade perpendicular à cerca precisa atingir 8 m/s (28,8 km/h). Os troncos e pórticos estruturais permanecem de pé. Os trechos derrubados ficam registrados no mundo. Um carro pode cair no rio pela margem ou ao romper a grade de uma ponte urbana. O reboque leva o carro e os ocupantes até uma margem livre após cerca de três segundos. A queda acrescenta 15 pontos percentuais de dano, além da batida.
 
-Se o carro bater **acima de 200 km/h** num ângulo de pelo menos 30° em relação à superfície, ele capota e fica destruído. Uma ambulância recolhe os ocupantes e os leva ao hospital em Central. A internação custa **$1.000 por pessoa**. Se faltar dinheiro, o saldo fica negativo e os próximos pagamentos reduzem a dívida automaticamente.
+Se o carro bater **acima de 200 km/h** num ângulo de pelo menos 30° em relação à superfície, ele capota. Uma ambulância recolhe os ocupantes e os leva ao hospital em Central. A internação custa **$1.000 por pessoa**. Se faltar dinheiro, o saldo fica negativo e os próximos pagamentos reduzem a dívida automaticamente.
+
+Depois do resgate, o carro volta consertado, com a mesma pintura e as mesmas melhorias, em uma vaga em frente à **Aura Auto**. Se o estacionamento estiver lotado, ele aparece assim que surgir uma vaga. Qualquer jogador, inclusive o antigo dono, pode roubá-lo a qualquer hora. Aproxime-se e pressione **F** quando aparecer **Roubar veículo**. A polícia inicia a perseguição normalmente.
 
 Os cruzamentos urbanos têm esquinas curvas, piso tátil e faixas de pedestres. Há 28 cruzamentos com semáforos. Os carros de trânsito usam os mesmos três ciclos das luzes para frear e retomar o percurso. As placas de velocidade são indicativas. As ruas sobem e descem entre quarteirões, com patamares junto a cruzamentos e garagens. A calçada passa por trás das 12 vagas das lojas. Na subida, o túnel tem calçadas internas e termina antes da rua transversal.
 
@@ -366,7 +450,15 @@ O céu, o sol e a luz ambiente acompanham a hora e as nuvens. À noite, os poste
 
 Com a qualidade Alta, Ultra ou Automática, a pintura, o cromado e os vidros compartilham uma captura do entorno que se atualiza por partes durante o trajeto. O rio reflete a cena perto da margem. Com **Reflexos** e **Asfalto molhado** ligados, a câmera de reflexão do asfalto acompanha a inclinação local, inclusive nas rampas e nos elevados. A nitidez varia entre as poças e o restante da pista. A qualidade Automática reduz os efeitos mais caros quando a escala cai abaixo de 80%. Os efeitos visuais não alteram a aderência.
 
-As formas de pessoas e veículos usam a base procedural do Mercer Street. A dinâmica, as rodas, as dianteiras e o táxi adaptam o código local de Tokyo Stroll. O táxi ganhou a identidade da Maré e o interior para a câmera do motorista. Os modelos distantes e os bancos do restaurante vêm do kit Sculta. Execute `python3 -B scripts/build_hydratation_kit.py` para regenerá-lo.
+O asfalto é cinza e fosco, como o de uma rua já usada. Em alguns quarteirões há um trecho recapeado, um pouco mais escuro e sem remendos. Se uma foto de textura demorar ou falhar, a rua e o gramado usam a cor média dela e o jogo tenta baixá-la de novo.
+
+Tijolo, concreto, reboco, calçadas e telhados têm relevo a partir de fotos CC0 da ambientCG, as mesmas do House Planner. São 1,5 MB a mais, baixados em segundo plano. A qualidade Baixa mantém as superfícies lisas. O mesmo acontece se alguma foto não carregar.
+
+As janelas dos prédios e das casas mostram cômodos com profundidade: parede do fundo, móveis, luminária, persianas e cortinas. À noite, só parte deles está acesa. Cada tipo de loja tem a sua vitrine, como flores na HANA e pães na PAO • PAN. De longe, as janelas voltam a ser desenhadas, para manter o jogo leve. As paredes têm escorridos de chuva e sujeira perto do chão, e o tom varia de um prédio para outro. Nas ruas da cidade há remendos, rachaduras, marcas de pneu, óleo, pintura gasta, bueiros e bocas de lobo. Tudo é só visual e não muda a aderência. A qualidade Baixa mantém janelas e ruas simples.
+
+Os personagens usam corpos, cabelos e animações de caminhada CC0 da Quaternius, com roupas modeladas sobre os mesmos corpos. O arquivo tem 6,8 MB e é baixado na primeira visita, em segundo plano. Até ele chegar, a cidade mostra os personagens simples. Quem está a mais de uns 25 m usa uma versão mais leve. Na qualidade Baixa, a textura dos personagens tem metade da resolução. As fontes e o comando para gerar o arquivo estão em `page/game/hydratation-city/models/CREDITS.md`.
+
+As formas dos veículos usam a base procedural do Mercer Street. A dinâmica, as rodas, as dianteiras e o táxi adaptam o código local de Tokyo Stroll. O táxi ganhou a identidade da Maré e o interior para a câmera do motorista. Os modelos distantes e os bancos do restaurante vêm do kit Sculta. Execute `python3 -B scripts/build_hydratation_kit.py` para regenerá-lo.
 
 ## Dados e escopo
 
@@ -400,6 +492,12 @@ node scripts/tests/hydratation-city/expansions-ui.mjs
 node scripts/tests/hydratation-city/crash-ui.mjs
 node scripts/tests/hydratation-city/river.mjs
 node scripts/tests/hydratation-city/dealer.mjs
+node scripts/tests/hydratation-city/barber.mjs
+node scripts/tests/hydratation-city/barber-ui.mjs
+node scripts/tests/hydratation-city/character.mjs
+node scripts/tests/hydratation-city/character-ui.mjs
+node scripts/tests/hydratation-city/clothing.mjs
+node scripts/tests/hydratation-city/clothing-ui.mjs
 node scripts/tests/hydratation-city/handling.mjs
 node scripts/tests/hydratation-city/electric.mjs
 node scripts/tests/hydratation-city/electric-ui.mjs

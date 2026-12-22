@@ -1,5 +1,7 @@
 import { endPursuit } from '../../../page/game/hydratation-city/police.js';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { grips } from '../../../page/game/hydratation-city/grips.js';
 import {
   action,
   command,
@@ -12,7 +14,7 @@ import {
   respawnTicks,
 } from '../../../page/game/hydratation-city/core.js';
 import { armory, blackMarket, solid } from '../../../page/game/hydratation-city/world.js';
-import { weapons, maxPitch } from '../../../page/game/hydratation-city/weapons.js';
+import { sightline, weapons, maxPitch } from '../../../page/game/hydratation-city/weapons.js';
 import { districtAt } from '../../../page/game/hydratation-city/districts.js';
 import { strings } from '../../../page/game/hydratation-city/strings.js';
 
@@ -158,6 +160,30 @@ function scene(gun = 'pistol') {
   w.tick += 30;
   shoot(w);
   assert.equal(w.shots.length, 0);
+}
+// Both bodies have a pair of hands made for each weapon, and its wrists.
+{
+  const pack = readFileSync(new URL('../../../page/game/hydratation-city/models/people.glb', import.meta.url));
+  const names = new Set(JSON.parse(pack.subarray(20, 20 + pack.readUInt32LE(12))).meshes.map((m) => m.name));
+  for (const sex of ['m', 'f'])
+    for (const key of Object.keys(weapons)) {
+      for (const level of ['', '.far']) assert(names.has(`${sex}.skin.hold.${key}${level}`), key);
+      const [left, right] = grips[sex][key];
+      for (const wrist of [left, right]) assert(Math.abs(Math.hypot(...wrist.slice(0, 4)) - 1) < 0.001);
+      // The trigger hand is behind the grip. The other one is on the left of the weapon.
+      assert(right[4] < 0 && left[4] > right[4] && left[6] < 0 && right[6] > 0, key);
+    }
+}
+// The reticle seen over the shoulder marks the point that a shot then hits.
+for (const [gap, lift] of [[3, 0], [40, 0], [null, -0.3]]) {
+  const { w, p } = scene('machineGun');
+  if (gap) w.people.push({ ...pose(p.x + gap, p.z, Math.PI), id: 103, route: 'bar' });
+  const { x, y, z, a } = p;
+  const mark = sightline(w, p, { x, y, z, a, pitch: lift * maxPitch });
+  shoot(w, lift);
+  const { end, hit } = w.shots[0];
+  assert.equal(hit, !!gap);
+  assert(Math.hypot(mark.x - end.x, mark.y - end.y, mark.z - end.z) < 0.3, JSON.stringify([mark, end]));
 }
 console.log(
   'PASS weapon inventory, robberies, range, cover, cooldown, police, blasts, cars, aircraft and save recovery',

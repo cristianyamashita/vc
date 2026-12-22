@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Batch, canvasMap, person } from './models.js';
+import { Batch, canvasMap, disposeActor, person } from './models.js';
 import { steeringWheel } from './bus-model.js';
 import { strings } from './strings.js';
 import { height } from './world.js';
@@ -554,7 +554,9 @@ function gurney(van, unit) {
   }
   b.build(group);
   const legs = frame.build(group);
-  const patient = person(group, 3, 0x883c32, null, false, false, 'patient');
+  const patient = unit.patient
+    ? person(group, unit.patient.id, null, null, false, false, 'patient')
+    : person(group, 3, 0x883c32, null, false, false, 'patient');
   patient.rotation.z = pi / 2;
   patient.position.set(0.858, 1.061, 0);
   const cover = new Batch();
@@ -640,16 +642,59 @@ export function attend(van, unit, tick, time, dt) {
   }
   state.flash(tick % 12 < 6);
   state.brake.visible = unit.phase === 'stretcher' || unit.phase === 'admit';
-  const age = unit.phase === 'stretcher' ? tick - unit.load : 0;
-  const open = T.MathUtils.smoothstep(Math.min(age, 155 - age), 0, 14);
+  return stretcher(van, unit, unit.phase === 'stretcher' ? tick - unit.load : null, time, dt);
+}
+
+// The rear doors and the team with the stretcher, from 0 to 155. `unit.call`
+// tells one patient from the next in the same ambulance.
+export function stretcher(van, unit, age, time, dt) {
+  const state = van.userData;
+  const open = age === null ? 0 : T.MathUtils.smoothstep(Math.min(age, 155 - age), 0, 14);
   state.doors.forEach((door, i) => (door.rotation.y = sides[i] * open * 1.87));
-  if (unit.phase === 'stretcher') {
-    state.load ??= gurney(van, unit);
-    state.team = state.load(age, time, dt);
-    state.team.visible = true;
-    return state.team;
+  if (age === null) {
+    if (state.team) state.team.visible = false;
+    return;
   }
-  if (state.team) state.team.visible = false;
+  if (state.team && state.call !== unit.call) {
+    disposeActor(state.team);
+    state.team.removeFromParent();
+    state.load = null;
+  }
+  state.call = unit.call;
+  state.load ??= gurney(van, unit);
+  state.team = state.load(age, time, dt);
+  state.team.visible = true;
+  return state.team;
+}
+
+// The patient of a paramedic shift, on the back with the head at -x, and
+// what was already done for them.
+export function casualty(scene, { id }) {
+  const root = new T.Group(), kit = new Batch(), bandage = new Batch(), splint = new Batch(), oxygen = new Batch();
+  root.userData.coastal = true;
+  scene.add(root);
+  const patient = person(root, id, null, null, false, false, 'patient');
+  patient.rotation.z = pi / 2;
+  patient.position.set(0.84, 0.126, 0);
+  trim(kit, 0.42, 0.175, -0.78, 0.45, 0.35, 0.292, red);
+  kit.tube([[0.3, 0.337, -0.78], [0.3, 0.448, -0.78], [0.54, 0.448, -0.78], [0.54, 0.337, -0.78]], 0.025, ink);
+  for (const k of [0, 1])
+    for (const z of [-0.622, -0.938]) kit.box(0.42, 0.184, z, k ? 0.17 : 0.059, k ? 0.059 : 0.17, 0.021, white);
+  kit.shade(0.42, 0.012, -0.78, 0.7, 0.5);
+  for (const [i, x] of [-0.24, -0.17, -0.1].entries())
+    bandage.cylinder(x, 0.155, 0.3, 0.058 - 0.003 * i, 0.074, white, 0, 1, 14, 0, pi / 2);
+  for (const z of [0.005, 0.195]) trim(splint, 0.5, 0.15, z, 0.62, 0.085, 0.024, amber);
+  for (const x of [0.28, 0.5, 0.72]) trim(splint, x, 0.176, 0.1, 0.05, 0.13, 0.226, ink);
+  oxygen.cylinder(-0.7, 0.09, -0.52, 0.085, 0.46, 0x53a880, 0, 1, 18, 0, pi / 2);
+  oxygen.cylinder(-0.44, 0.09, -0.52, 0.036, 0.08, silver, 3, 1, 12, 0, pi / 2);
+  oxygen.ball(-0.735, 0.262, 0, 0.062, 0.05, 0.052, 0xd9f1ee);
+  oxygen.tube([[-0.4, 0.09, -0.52], [-0.3, 0.05, -0.38], [-0.46, 0.05, -0.27], [-0.62, 0.2, -0.13], [-0.72, 0.285, -0.02]], 0.011, 0xbfe6df);
+  const parts = { kit: kit.build(root), bandage: bandage.build(root), splint: splint.build(root), oxygen: oxygen.build(root) };
+  root.userData.show = ({ known, given }, care) => {
+    parts.kit.visible = !!known || !!care;
+    for (const k of ['bandage', 'splint', 'oxygen']) parts[k].visible = given.includes(k) || care?.kind === k;
+  };
+  return root;
 }
 
 // Retain the heavy chassis, suspension and cab controls from the box truck.
@@ -827,24 +872,7 @@ export function incident(scene, role) {
     for (const y of [0.294, 0.424]) b.cylinder(x, y, z, 0.192 - 0.267 * y, 0.067, white, 1, 0.84);
   }
   if (role === 1) blaze(root, b);
-  else if (role === 0) {
-    const patient = person(root, 2, 0xb4522e, null, false, false, 'patient');
-    patient.rotation.z = pi / 2;
-    patient.position.set(0.84, 0.226, 0);
-    trim(b, 0, 0.074, 0, 2.146, 0.081, 0.867, 0x174764);
-    trim(b, -0.962, 0.197, -0.865, 0.45, 0.35, 0.292, red);
-    b.tube(
-      [
-        [-1.09, 0.337, -0.865],
-        [-1.09, 0.448, -0.865],
-        [-0.842, 0.448, -0.865],
-        [-0.842, 0.337, -0.865],
-      ],
-      0.025,
-      ink,
-    );
-    for (const k of [0, 1]) b.box(-0.962, 0.204, -0.707, k ? 0.17 : 0.059, k ? 0.059 : 0.17, 0.021, white);
-  } else {
+  else {
     const npc = person(root, 2, 0x342b4d, null, false, false, 'suspect');
     root.userData.update = (t, dt) => npc.userData.pose(0, t, false, dt, 0, true, 0, null, 0, true);
     trim(b, -0.595, 0.217, 0.609, 0.571, 0.353, 0.357, 0x855334);

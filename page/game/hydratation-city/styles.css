@@ -867,7 +867,7 @@ main #goal.air-hold {
   background: #007465;
   color: white;
 }
-#content:has(> .dealer-option) {
+#content:has(.dealer-option) {
   row-gap: 4px;
 }
 #content .dealer-option {
@@ -923,6 +923,9 @@ main #goal.air-hold {
 .paint-grid .paint-option::before {
   width: 100%;
   height: 42px;
+  background: linear-gradient(175deg, #fff6, transparent 55%, #0002),
+    linear-gradient(90deg, transparent 35%, var(--stripe, transparent) 35% 48%, transparent 48% 52%,
+      var(--stripe, transparent) 52% 65%, transparent 65%), var(--paint);
 }
 .paint-grid kbd {
   position: absolute;
@@ -1290,6 +1293,112 @@ main.show-keys.flying #use {
 .choice-list [aria-pressed='true'] {
   color: white;
   background: #007465;
+}
+.car-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding-block: 4px;
+}
+.car-tools :is(input, select) {
+  min-width: 0;
+  font-size: 13px;
+  padding-inline: 8px;
+}
+.car-tools input::placeholder {
+  color: var(--fg);
+  opacity: 0.68;
+}
+.car-tools :focus-visible {
+  outline: 2px solid #008f7d;
+}
+.car-list {
+  display: grid;
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 5px;
+}
+.car-empty {
+  text-align: center;
+  padding: 12px;
+}
+#choices[open]:has(.car-list) {
+  width: min(510px, 96vw);
+  height: min(610px, 92dvh);
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+#choices .car-tools {
+  padding: 10px 12px 6px;
+}
+#choices .car-list {
+  overflow: auto;
+  padding-top: 0;
+  scroll-padding-block: 4px;
+}
+.car-columns,
+#choices .car-list button {
+  display: grid;
+  grid-template-columns: 27px minmax(0, 1fr) 60px 66px;
+  align-items: center;
+  text-align: right;
+  gap: 6px;
+  padding-inline: 8px;
+}
+.car-columns {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  opacity: 0.8;
+}
+.car-columns span:first-child {
+  grid-column: 2;
+}
+.car-columns span:first-child,
+#choices .car-list strong {
+  text-align: left;
+}
+#choices .car-list button {
+  padding-block: 6px;
+  font-size: 13px;
+}
+#choices .car-list span {
+  white-space: nowrap;
+  opacity: 0.8;
+  font-size: 12px;
+}
+#choices .car-list kbd {
+  justify-self: start;
+}
+#choices .car-list button:not(:hover, :focus-visible) b {
+  color: #89e6c7;
+}
+.light #choices .car-list button:not(:hover, :focus-visible) b {
+  color: #006056;
+}
+@media (max-width: 440px) {
+  .car-columns,
+  #choices .car-list button {
+    grid-template-columns: 24px minmax(0, 1fr) 64px;
+  }
+  .car-columns span:nth-child(2) {
+    display: none;
+  }
+  #choices .car-list span {
+    grid-column: 2;
+    text-align: left;
+  }
+  #choices .car-list button {
+    row-gap: 1px;
+  }
+  #choices .car-list :is(kbd, b) {
+    grid-row: 1 / 3;
+  }
+  #choices .car-list b {
+    grid-column: 3;
+  }
 }
 #content .map-zoom button {
   justify-content: center;
@@ -1704,7 +1813,7 @@ main #reticle {
   border: 0;
   background: none;
   backdrop-filter: none;
-  filter: drop-shadow(0 1px 2px #000);
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000c) drop-shadow(0 0 2px #0008);
 }
 #reticle.scope::before {
   content: '';
@@ -1751,6 +1860,10 @@ main #combat {
   border: 1px solid #ffffff38;
   font-weight: 650;
 }
+#combat #aim[aria-pressed='true'] {
+  background: #00705f;
+  border-color: #7fe3d2;
+}
 #combat #fire {
   touch-action: none;
   color: #22180d;
@@ -1786,6 +1899,99 @@ main:has(#combat:not([hidden])) #touch :is([data-key='Space'], [data-key='KeyE']
 }
 .service span {
   white-space: nowrap;
+}
+#modal[open]:has(.neon-editor) {
+  width: min(338px, 47vw);
+  margin: auto 10px auto auto;
+  max-height: 95dvh;
+}
+#modal:has(.neon-editor)::backdrop {
+  background: transparent;
+}
+body:has(#modal[open] .neon-editor) main > :not(#city) {
+  visibility: hidden;
+}
+.neon-editor {
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+}
+.neon-line, .neon-editor label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 650;
+}
+.neon-power {
+  margin-left: auto;
+}
+.neon-power::after {
+  content: '';
+  width: 27px;
+  height: 16px;
+  border-radius: 10px;
+  background: radial-gradient(circle at 8px, white 5px, transparent 6px) #78868a;
+}
+.neon-power[aria-pressed=true]::after {
+  background: radial-gradient(circle at 19px, white 5px, transparent 6px) #008f7d;
+}
+.neon-modes, .neon-colors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.neon-modes button {
+  padding: 6px;
+  line-height: 1.15;
+  min-height: 36px;
+}
+.neon-modes [aria-pressed=true] {
+  border-color: #008f7d;
+  box-shadow: inset 0 0 0 1px #008f7d;
+  background: color-mix(in srgb, var(--control) 68%, #008f7d);
+  font-weight: 650;
+}
+.neon-editor output {
+  margin-left: auto;
+  font: 12px ui-monospace, monospace;
+}
+#content .neon-editor input[type=color] {
+  width: 46px;
+  margin: 0;
+  padding: 0 3px;
+  cursor: pointer;
+}
+.neon-colors {
+  grid-template-columns: repeat(9, 1fr);
+  gap: 3px;
+}
+.neon-colors button {
+  padding: 0;
+  border: 0;
+  background: radial-gradient(circle, var(--neon) 47%, #10212840 49% 53%, transparent 55%);
+}
+.neon-colors button[aria-pressed=true], .neon-colors button:focus-visible, .neon-colors button:hover {
+  box-shadow: inset 0 0 0 2px currentColor;
+  color: var(--fg);
+}
+.neon-apply {
+  flex: 1;
+  justify-content: center;
+  background: #007465;
+  color: white;
+  min-height: 35px;
+}
+@media (max-width: 660px) and (orientation: portrait) {
+  #modal[open]:has(.neon-editor) {
+    width: min(420px, 96vw);
+    max-height: 56dvh;
+    margin: auto auto 8px;
+  }
+}
+@media (max-height: 680px), (max-width: 360px) {
+  #content:has(.neon-editor) { padding: 8px; }
+  .neon-editor { gap: 6px; }
+  .neon-modes button { min-height: 31px; padding: 4px; font-size: 12px; }
 }
 #content:has(.rental-footer) {
   gap: 6px;
@@ -1937,6 +2143,9 @@ main:has(#combat:not([hidden])) #touch :is([data-key='Space'], [data-key='KeyE']
   .panel-switches kbd {
     display: none;
   }
+  main.skating .panel-switches {
+    margin-bottom: 47px;
+  }
   .panel-switches #backpack span {
     max-width: 17vw;
     overflow: hidden;
@@ -1988,6 +2197,20 @@ main:has(#combat:not([hidden])) #touch :is([data-key='Space'], [data-key='KeyE']
   }
   .panel-switches {
     flex-wrap: wrap;
+  }
+  /* The switches take two rows here, so the speed buttons go below both. */
+  main.skating #panels {
+    min-width: 166px;
+  }
+  main.skating .panel-switches {
+    align-content: flex-start;
+    min-height: 68px;
+  }
+  main.skating #skate-modes {
+    top: 128px;
+  }
+  main.skating #speed {
+    top: 132px;
   }
 }
 @media (max-width: 540px) and (orientation: portrait) {
@@ -2045,4 +2268,406 @@ main:has(#combat:not([hidden])) #touch :is([data-key='Space'], [data-key='KeyE']
   main.parking:has(#chat:not([hidden])) #use {
     bottom: 52px;
   }
+}
+
+#modal:has(.barber-editor) {
+  width: min(690px, 96vw);
+  max-height: 96dvh;
+}
+#modal:has(.barber-editor) .bar {
+  z-index: 1;
+}
+#modal:has(.barber-editor) #title::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 21px;
+  margin-right: 8px;
+  vertical-align: -5px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(-32deg, #ce4248 0 4px, white 4px 8px, #2c76ab 8px 12px, white 12px 16px);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.barber-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 0.83fr) minmax(330px, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+.barber-portrait {
+  display: grid;
+  gap: 8px;
+}
+.barber-portrait canvas {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  cursor: grab;
+}
+.barber-portrait canvas:active { cursor: grabbing; }
+.barber-portrait > div, .barber-line, .barber-checkout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.barber-portrait button {
+  padding: 2px 8px;
+  justify-content: center;
+  font-size: 19px;
+}
+.barber-portrait button:nth-child(2) { order: 1; }
+.barber-portrait button:last-child {
+  flex: 1;
+  font-size: 13px;
+}
+.barber-options {
+  display: grid;
+  gap: 8px;
+}
+.barber-line span {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+.barber-styles, .barber-colors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.barber-styles button {
+  padding: 4px 6px;
+  line-height: 1.15;
+  min-height: 35px;
+}
+.barber-styles [aria-pressed=true] {
+  background: #007465;
+  color: white;
+  border-color: #38bda7;
+  font-weight: 650;
+}
+.barber-line output {
+  margin-left: auto;
+  text-align: right;
+  font-size: 12px;
+}
+.barber-line input[type=color] {
+  width: 42px;
+  padding: 0 3px;
+  border: 2px solid transparent;
+  background: linear-gradient(var(--control), var(--control)) padding-box,
+    linear-gradient(125deg, #ff7a8d, #ffc757, #5ec4a3, #54abff, #af76d8) border-box;
+  cursor: pointer;
+}
+.barber-colors {
+  grid-template-columns: repeat(7, 1fr);
+}
+.barber-colors button {
+  padding: 0;
+  background: var(--dye);
+  border-color: #8886;
+}
+.barber-colors button:is([aria-pressed=true], :hover, :focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--bg);
+  outline: 2px solid var(--fg);
+  outline-offset: -1px;
+}
+.barber-checkout {
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.barber-checkout button {
+  justify-content: center;
+  min-width: 38%;
+  font-weight: 650;
+  min-height: 35px;
+  background: #007465;
+  color: white;
+}
+.barber-checkout button:hover:enabled { background: #008574; }
+.barber-editor button:disabled {
+  background: var(--control);
+  color: var(--fg);
+  opacity: 0.68;
+  cursor: default;
+}
+@media (max-width: 615px) {
+  .barber-editor { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .barber-portrait { justify-items: center; }
+  .barber-portrait canvas { max-width: clamp(128px, 96dvh - 485px, 242px); }
+  .barber-portrait > div { width: 100%; }
+}
+@media (max-height: 470px), (max-width: 385px) {
+  #modal:has(.barber-editor) .bar { padding-block: 4px; }
+  #content:has(.barber-editor) { padding: 8px; }
+  .barber-editor { font-size: 12px; gap: 6px; }
+  .barber-options, .barber-portrait { gap: 4px; }
+  .barber-styles, .barber-colors { gap: 4px; }
+  .barber-styles button { min-height: 29px; padding: 3px; }
+  .barber-portrait canvas { max-width: clamp(130px, 96dvh - 167px, 244px); justify-self: center; }
+  .barber-checkout { padding-top: 5px; }
+  .barber-checkout button { padding-inline: 6px; }
+}
+@media (min-width: 616px) and (max-height: 380px) {
+  .barber-colors button { min-height: 27px; }
+  .barber-checkout button { min-height: 31px; }
+}
+@media (max-width: 385px) {
+  .barber-portrait canvas { max-width: clamp(108px, 96dvh - 452px, 215px); }
+}
+
+/* Character: one line per trait, with its choices beside the name. */
+main #create {
+  top: 12px;
+  left: 12px;
+  background: #007465;
+  border-color: #8bf4d9a8;
+  font-weight: 650;
+}
+.character-row {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.character-row :is(.barber-styles, .barber-colors) {
+  grid-template-columns: repeat(var(--choices), minmax(0, 1fr));
+}
+.character-row .barber-colors button {
+  min-height: 32px;
+}
+.barber-editor:has(.clothing-tabs):not(.clothing-editor) {
+  grid-template-rows: auto 1fr auto;
+}
+.barber-editor:not(.clothing-editor):has(.clothing-tabs) .barber-options {
+  align-self: start;
+}
+.barber-options:has(.character-row) {
+  gap: 12px;
+}
+.character-editor .barber-checkout strong {
+  font-weight: 500;
+  font-size: 12px;
+}
+#modal:has(.character-editor) #title::before {
+  background: linear-gradient(#e6b18c 0 33%, #b47a52 33% 66%, #523223 66%);
+}
+@media (min-width: 616px) {
+  .barber-editor:has(.clothing-tabs):not(.clothing-editor) .barber-portrait { grid-row: span 2; }
+}
+@media (max-width: 615px) {
+  main #create { top: 54px; }
+  .barber-editor:not(.clothing-editor):has(.clothing-tabs) .barber-portrait canvas { max-width: clamp(92px, 96dvh - 536px, 242px); }
+}
+@media (max-height: 470px), (max-width: 385px) {
+  .barber-options:has(.character-row) { gap: 6px; }
+  .character-row { grid-template-columns: 58px minmax(0, 1fr); }
+  .character-row .barber-colors button { min-height: 28px; }
+}
+@media (min-width: 616px) and (max-height: 470px) {
+  .barber-editor:not(.clothing-editor):has(.clothing-tabs) .barber-options { grid-column: 2; grid-row: 1 / 3; }
+  .barber-editor:not(.clothing-editor):has(.clothing-tabs) .barber-portrait { grid-row: 2; }
+  .barber-editor:not(.clothing-editor):has(.clothing-tabs) .barber-portrait canvas { max-width: clamp(96px, 96dvh - 202px, 244px); }
+}
+
+#modal:has(.clothing-editor) {
+  width: min(770px, 96vw);
+}
+#modal:has(.clothing-editor) #title::before {
+  width: 20px;
+  height: 19px;
+  border-radius: 0;
+  background: #13aa93;
+  clip-path: polygon(0 18%, 33% 0, 40% 12%, 60% 12%, 67% 0, 100% 18%, 87% 44%, 77% 40%, 77% 100%, 23% 100%, 23% 40%, 13% 44%);
+}
+.clothing-editor .barber-portrait canvas {
+  aspect-ratio: 392 / 512;
+  max-width: min(294px, 65dvh);
+  justify-self: center;
+}
+.clothing-editor .barber-options {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.clothing-editor .barber-line select {
+  max-width: 35%;
+  min-width: 0;
+  padding-inline: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.clothing-editor .barber-line {
+  gap: 6px;
+}
+.clothing-editor .barber-styles button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 7px;
+  align-items: center;
+}
+.clothing-editor .barber-styles kbd {
+  grid-row: span 2;
+}
+.clothing-editor small {
+  grid-column: 2;
+  opacity: 0.85;
+  font-size: 12px;
+  font-weight: 500;
+}
+.clothing-editor .barber-colors {
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 4px;
+}
+.clothing-editor .barber-colors + .barber-line {
+  border-top: 1px solid var(--line);
+  margin-top: 5px;
+  padding-top: 13px;
+}
+@media (min-width: 616px) {
+  .clothing-editor { grid-template-columns: minmax(0, 3fr) minmax(345px, 4fr); }
+}
+@media (max-width: 720px), (max-height: 545px) {
+  .clothing-editor .barber-styles button { font-size: 12px; padding: 3px; gap: 1px 4px; }
+  .clothing-editor .barber-options { gap: 5px; }
+  .clothing-editor .barber-colors + .barber-line { margin-top: 3px; padding-top: 8px; }
+  .clothing-editor .barber-line { font-size: 12px; }
+  .clothing-editor .barber-portrait button { padding-inline: 5px; }
+}
+@media (max-width: 615px) {
+  .clothing-editor .barber-portrait { grid-template-columns: 1fr 96px; align-items: center; }
+  .clothing-editor .barber-portrait canvas { max-width: clamp(105px, 72dvh - 356px, 230px); }
+  .clothing-editor .barber-portrait > div { flex-direction: column; align-items: stretch; }
+  .clothing-editor .barber-portrait button:last-child { font-size: 12px; }
+  .clothing-editor .barber-portrait kbd { display: none; }
+  .clothing-editor .barber-colors { gap: 2px; }
+  .clothing-editor .barber-styles kbd { display: none; }
+  .clothing-editor .barber-styles button { grid-template-columns: 1fr; padding-left: 6px; }
+  .clothing-editor small { grid-column: 1; }
+  .clothing-editor .barber-line output { font-size: 11px; }
+}
+@media (max-width: 385px) {
+  .clothing-editor .barber-line select { max-width: 45%; }
+  .clothing-editor .barber-line output { display: none; }
+  .clothing-editor .barber-line input { margin-left: auto; }
+  .clothing-editor .barber-line strong { max-width: 72px; }
+  .clothing-editor .barber-styles button { font-size: 11px; }
+}
+@media (min-width: 616px) and (max-height: 525px) {
+  .clothing-editor .barber-portrait canvas { max-width: clamp(115px, 72dvh - 116px, 296px); }
+  .clothing-editor .barber-options { max-height: calc(96dvh - 130px); overflow: auto; }
+}
+@media (min-width: 616px) and (max-height: 470px) {
+  .clothing-editor { grid-template-columns: minmax(0, 1fr) minmax(370px, 1.7fr); }
+  .clothing-editor .barber-options { gap: 3px; }
+  .clothing-editor .barber-colors + .barber-line { margin-top: 0; padding-top: 4px; }
+  .clothing-editor .barber-line :is(select, input),
+  .clothing-editor .barber-colors button { min-height: 25px; height: 25px; padding-block: 1px; }
+  .clothing-editor .barber-styles button {
+    grid-template-columns: 1fr auto;
+    padding-inline: 5px;
+    min-height: 25px;
+  }
+  .clothing-editor .barber-styles small { font-size: 11px; }
+  .clothing-editor .barber-styles kbd, .clothing-editor .barber-portrait kbd { display: none; }
+}
+
+.clothing-tabs {
+  display: grid;
+  grid-template-columns: repeat(var(--tabs, 3), minmax(0, 1fr));
+  gap: 5px;
+}
+.clothing-tabs button {
+  justify-content: center;
+  padding-inline: 4px;
+  font-size: 12px;
+}
+.clothing-tabs button[aria-pressed=true] {
+  color: white;
+  background: #007465;
+  border-color: #38bda7;
+}
+.clothing-tabs span:empty { display: none; }
+.clothing-tabs span {
+  font-size: 11px;
+  font-weight: 650;
+}
+.clothing-editor .accessories .barber-colors {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+@media (min-width: 616px) and (min-height: 471px) {
+  .clothing-editor { grid-template-rows: auto 1fr auto; }
+  .clothing-editor .barber-portrait { grid-row: span 2; }
+  .clothing-editor .accessories { gap: 12px; }
+  .clothing-editor .accessories .barber-styles button { min-height: 61px; align-content: center; }
+  .clothing-editor .accessories .barber-colors button { min-height: 39px; }
+}
+@media (max-width: 720px), (max-height: 470px) {
+  .clothing-tabs kbd { display: none; }
+  .clothing-tabs button[data-shortcut] { flex-wrap: wrap; padding: 2px; gap: 1px 4px; }
+}
+@media (max-width: 615px) {
+  .clothing-editor .barber-portrait canvas { max-width: clamp(96px, 72dvh - 381px, 214px); }
+  .clothing-editor .barber-portrait > div { gap: 4px; }
+  .clothing-editor .clothing-tabs button { line-height: 1.1; }
+  .clothing-editor .accessories .barber-styles button { min-height: 44px; align-content: center; }
+  .clothing-editor .accessories .barber-colors button { min-height: 33px; }
+}
+@media (min-width: 616px) and (max-height: 470px) {
+  .clothing-editor .barber-options { grid-column: 2; grid-row: 1 / 3; }
+  .clothing-editor .barber-portrait canvas { max-width: clamp(90px, 72dvh - 139px, 204px); }
+  .clothing-tabs { grid-row: 1; }
+  .clothing-tabs button { font-size: 11px; }
+}
+
+/* Photo mode leaves the picture and its own controls on the screen. */
+body.photo { grid-template-rows: minmax(0, 1fr); }
+body.photo > header,
+body.photo main > :not(#city, #photo, #pad, #notice) { display: none !important; }
+body.photo #city { opacity: 1; }
+main #photo {
+  bottom: 12px;
+  left: 50%;
+  translate: -50%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  max-width: calc(100% - 16px);
+  z-index: 2;
+}
+#photo label { display: flex; align-items: center; gap: 6px; padding-inline: 6px; min-width: 0; }
+#photo svg { flex: none; }
+#photo-zoom { width: 130px; min-width: 40px; min-height: 30px; padding: 0; background: none; border: 0; accent-color: #38bda7; }
+#photo button { display: inline-flex; align-items: center; gap: 6px; background: #ffffff1c; border-color: #ffffff2e; color: white; white-space: nowrap; }
+#photo button:is(:hover, :focus-visible) { background: #ffffff33; }
+#photo #photo-save { background: #007465; border-color: #38bda7; }
+#photo #photo-save:is(:hover, :focus-visible) { background: #008f7d; }
+@media (pointer: coarse), (max-width: 700px) {
+  main #photo { top: 10px; bottom: auto; }
+  #photo kbd { display: none; }
+  #photo button { min-height: 38px; font-size: 13px; padding-inline: 9px; }
+  body.photo main #pad { display: block !important; }
+  body.photo #touch { display: block !important; }
+  body.photo #touch button { display: none !important; }
+  body.photo #touch :is([data-key='KeyE'], [data-key='KeyQ']) { display: block !important; font-size: 0; }
+  body.photo #touch :is([data-key='KeyE'], [data-key='KeyQ'])::after { content: '↑'; font-size: 18px; }
+  body.photo #touch [data-key='KeyQ']::after { content: '↓'; }
+  body.photo #touch [data-key='KeyQ'] { margin-top: 8px; }
+}
+
+/* Treatment of a patient on a paramedic shift. */
+main #care { bottom: 14px; left: 50%; translate: -50%; display: flex; gap: 6px; padding: 6px; z-index: 1; }
+#care button {
+  display: flex; align-items: center; gap: 7px; min-height: 36px; white-space: nowrap;
+  background: #ffffff1c; border-color: #ffffff2e; color: white; font-weight: 600;
+}
+#care button:is(:hover, :focus-visible):enabled { background: #007465; }
+#care button:disabled { opacity: 0.45; cursor: default; }
+@media (pointer: coarse), (max-width: 700px) {
+  main #care { top: 176px; bottom: auto; }
+  #care button { flex-direction: column; gap: 2px; min-height: 52px; min-width: 76px; font-size: 12px; padding: 5px 8px; }
+  #care kbd { display: none; }
 }

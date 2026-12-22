@@ -73,9 +73,19 @@ try {
   await page.tap('#use');
   await page.locator('.weapon-option').nth(1).tap();
   await wait('#backpack', 'Rifle de precisão');
-  await page.tap('#view');
+  // The scope belongs to the aim button. The camera button switches the view.
+  const view = () => page.evaluate(() => [game().cam.first, !!game().cam.zoom]);
+  assert.deepEqual(await view(), [false, false]);
+  await page.tap('#aim');
   await page.waitForSelector('#reticle.scope');
   await snap('scope');
+  await page.tap('#view');
+  await page.waitForSelector('#reticle:not(.scope)');
+  assert.deepEqual(await view(), [true, false]);
+  await page.waitForTimeout(400);
+  await snap('sniper-first-person');
+  await page.tap('#view');
+  assert.deepEqual(await view(), [false, false]);
   await page.tap('#holster');
   await page.tap('#backpack');
   await page.locator('#bag-options button').filter({ hasText: 'Pistola' }).tap();
@@ -106,8 +116,72 @@ try {
   await page.waitForFunction(() => game().w.people[0].fall?.fatal);
   await page.keyboard.up('Space');
   await snap('fire');
+  // The same keys as on foot, with the view and the sights apart.
+  await key('c');
+  await key('z');
+  assert.deepEqual(await view(), [true, true]);
+  // The button follows with the next frame.
+  await page.waitForSelector('#aim[aria-pressed=true]', { timeout: 1500 });
+  await key('c');
+  assert.deepEqual(await view(), [false, false]);
+  await page.mouse.move(480, 300);
+  await page.mouse.down({ button: 'right' });
+  assert.deepEqual(await view(), [false, true]);
+  await page.evaluate(() => (game().w.shots = []));
+  await page.mouse.down({ button: 'left' });
+  await page.waitForFunction(() => game().w.shots.length > 0);
+  await page.mouse.up({ button: 'left' });
+  await page.mouse.up({ button: 'right' });
+  assert.deepEqual(await view(), [false, false]);
+  // Seen over the shoulder, the reticle moves onto whatever the shot would hit.
+  const reticle = () =>
+    page.evaluate(() => {
+      const r = document.querySelector('#reticle').getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2].map((v) => Math.round(v));
+    });
+  const stand = async (gap) => {
+    await page.evaluate(async (gap) => {
+      const { pose } = await import('./core.js');
+      const { w, p, cam } = game();
+      Object.assign(p, pose(-250, 14, 0));
+      cam.pitch = 0;
+      w.people = [{ ...pose(-250 + gap, 14, Math.PI), id: 102, route: 'bar' }];
+    }, gap);
+    await page.waitForTimeout(500);
+    return reticle();
+  };
+  const near = await stand(2.5), far = await stand(30);
+  assert.ok(near[0] < far[0] - 30, `near ${near} far ${far}`);
+  await stand(2.5);
+  await snap('over-the-shoulder');
+  await key('c');
+  await page.waitForTimeout(300);
+  const box = await page.locator('#city').boundingBox();
+  assert.deepEqual(await reticle(), [box.x + box.width / 2, box.y + box.height / 2].map((v) => Math.round(v)));
   assert.deepEqual(errors, []);
-  console.log('PASS shops, map, purchase, reload, backpack, robbery, touch and automatic fire');
+
+  // A host without the weapon models still lets people draw and fire.
+  const plain = await browser.newPage({ viewport: { width: 960, height: 640 }, serviceWorkers: 'block' });
+  const failures = [];
+  plain.on('pageerror', (e) => failures.push(e.message));
+  await plain.route('**/app.js', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: (await response.text()) + '\nwindow.game=()=>({w,p,cam});' });
+  });
+  await plain.route('**/models/weapons.glb', (route) => route.fulfill({ status: 404 }));
+  await plain.goto(base);
+  await plain.waitForSelector('#time:not(:empty)');
+  const missing = plain.waitForEvent('console', { predicate: (m) => m.text().includes('weapons.glb 404') });
+  await plain.evaluate(() => Object.assign(game().p, { owned: ['launcher'], weapon: 'launcher' }));
+  await missing;
+  for (const first of [false, true]) {
+    await plain.evaluate((first) => (game().cam.first = first), first);
+    await plain.waitForTimeout(300);
+  }
+  await plain.keyboard.press('Space');
+  await plain.waitForFunction(() => game().w.shots?.length > 0);
+  assert.deepEqual(failures, []);
+  console.log('PASS shops, map, purchase, reload, backpack, robbery, touch, automatic fire, both views and plain shapes');
 } finally {
   await browser.close();
 }

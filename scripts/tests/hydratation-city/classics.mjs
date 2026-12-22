@@ -12,9 +12,11 @@ import {
   garage,
   vehicle,
   nearest,
+  salePrice,
 } from '../../../page/game/hydratation-city/core.js';
 import {
   neighborhoodModels,
+  paintOptions,
   instruments,
   gearLimits,
   axleLayout,
@@ -23,6 +25,8 @@ import { drivingSpecs, contactMask } from '../../../page/game/hydratation-city/h
 import { districtAt } from '../../../page/game/hydratation-city/districts.js';
 import { blockedGround, roadsideHits, vehiclesTouch } from '../../../page/game/hydratation-city/contacts.js';
 import { strings } from '../../../page/game/hydratation-city/strings.js';
+import { tuning } from '../../../page/game/hydratation-city/speedway.js';
+import { maverickStripe } from '../../../page/game/hydratation-city/classics.js';
 
 const w = world();
 const fleet = (game) => game.cars.filter((c) => neighborhoodModels[c.type]);
@@ -34,6 +38,34 @@ assert.deepEqual(
   new Set(['Nova', 'Nori', 'Delta', 'Porto']),
 );
 const player = join(w, 'local', 'Ana');
+{
+  const game = structuredClone(w), p = game.players.local;
+  const car = game.cars.find((c) => c.type === 'maverick');
+  const paints = paintOptions(car.type);
+  assert.equal(new Set(Object.values(paints)).size, 9);
+  assert.equal(car.bodyColor, paints.orange);
+  assert(maverickStripe(paints.white));
+  assert.equal(maverickStripe(paints.mistBlue), null);
+  car.driver = p.id;
+  assert.equal(command(game, p, 'fit-paint-white'), 'busy');
+  Object.assign(car, pose(tuning.x, tuning.z));
+  Object.assign(p, pose(tuning.x, tuning.z));
+  assert.equal(command(game, p, 'fit-paint-unknown'), 'busy');
+  for (const paint of Object.keys(paints)) {
+    assert.equal(strings[paint].filter(Boolean).length, 3);
+    assert.equal(command(game, p, 'fit-paint-' + paint), 'repainted');
+    assert.equal(car.paint, paint);
+    assert.equal(car.bodyColor, undefined);
+  }
+  assert.equal(p.cash, 0);
+  const saved = JSON.parse(JSON.stringify(game));
+  restoreCrowd(saved);
+  const restored = saved.cars.find((c) => c.id === car.id);
+  assert.equal(restored.paint, 'wine');
+  assert.equal(restored.bodyColor, undefined);
+  assert.deepEqual(restored.mods, { turbo: true });
+  console.log('PASS Maverick finishes, workshop access and paint persistence');
+}
 for (const car of parked) {
   assert.equal(districtAt(car.x, car.z).zone, 'compact');
   assert(
@@ -79,7 +111,39 @@ for (const car of parked) {
   const { speed } = instruments(c);
   assert(speed > 200 && Math.abs(speed - gearLimits(c).fast) < 1e-6, c.type);
   assert.equal(c.damage, 0);
-  console.log('PASS', car.type, speed, 'km/h');
+  const value = salePrice(c);
+  assert(value > 1850, c.type);
+  c.v = 0;
+  c.damage = 0.4;
+  assert.equal(command(game, p, 'sell'), 'offer');
+  const discounted = Math.round(value * 0.7);
+  assert.equal(p.offer.price, discounted);
+  assert.equal(command(game, p, 'yes'), 'buyer');
+  // Recreate an accepted generic quote from an old save. A later repair
+  // must not inflate the quote, even if the discounted price is below $1850.
+  delete p.offer.base;
+  p.offer.price = 1295;
+  restoreCrowd(game);
+  assert.equal(p.offer.price, discounted);
+  c.damage = 0;
+  restoreCrowd(game);
+  assert.equal(p.offer.price, discounted);
+  const { x, z } = p.offer.goal;
+  Object.assign(c, pose(x, z));
+  Object.assign(p, pose(x, z));
+  assert.equal(command(game, p, 'handoff'), 'paid');
+  assert.equal(p.cash, discounted);
+  assert.equal(command(game, p, 'handoff'), 'busy');
+  console.log('PASS', car.type, speed, 'km/h, resale $' + value + ', damaged payout $' + p.cash);
+}
+const valueOf = (type) => salePrice(parked.find((c) => c.type === type));
+assert.equal(valueOf('beetleBlack'), valueOf('beetleGreen'));
+for (const group of [
+  ['beetleBlack', 'willys', 'deluxe', 'opala', 'maverick', 'eType', 'boss429'],
+  ['cayenne', 'bentayga', 'dawn', 'singer', 'bmw507', 'zagato', 'atlantic'],
+]) {
+  const values = group.map(valueOf);
+  assert(values.every((n, i) => !i || n > values[i - 1]));
 }
 // Migrate both the original collection and worlds that already have a Bentley.
 for (const missing of [['bentayga', 'cayenne'], ['cayenne']]) {

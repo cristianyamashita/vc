@@ -4,7 +4,7 @@ import { onLocalStreet, onMedian, novaParking } from './world.js';
 // Adapted from Tokyo Stroll's driving.js. All motion, including slide and
 // suspension, runs on the same fixed clock in solo play and in shared rooms.
 import { dent, halfWidth, halfLength } from './contacts.js';
-import { neighborhoodModels, axleLayout, bodyType, hasPilot, isCar, isHeavy } from './drivetrain.js';
+import { neighborhoodModels, axleLayout, bodyType, hasPilot, isCar, isHeavy, isTesla } from './drivetrain.js';
 import { street, onAccess, bayOffset, clamp, point, nearby, hasBarrier } from './world.js';
 
 const approach = (value, target, amount) => value + clamp(target - value, -amount, amount);
@@ -86,8 +86,19 @@ export function suspension(c, dt) {
   if (Math.abs(c.spring) + Math.abs(c.heave) < 0.0001) c.spring = c.heave = 0;
 }
 
-export function resetHandling(c, keepRecoil = false) {
-  if (!keepRecoil) delete c.recoil;
+export function resetClutch(c) {
+  delete c.rev;
+  delete c.clutchOpen;
+  delete c.wheelspin;
+}
+
+export function resetHandling(c, stopped = false) {
+  // A stopped car can still be revving or recoiling from an impact.
+  if (stopped) delete c.wheelspin;
+  else {
+    delete c.recoil;
+    resetClutch(c);
+  }
   c.loadShift = c.rollRate = 0;
   delete c.axleMotion;
   c.keyHold = c.slideTime = c.slideSide = c.yawRate = 0;
@@ -297,12 +308,45 @@ function driveAxles(c, layout, wheelbase, grip, corner, acceleration, braking, d
   return !blend ? (start + c.a) / 2 + low : (start + c.a - before - slip) / 2;
 }
 
+// Q disconnects the engine. Latch the clutch position while both keys
+// are held so a launch keeps pulling, and a coasting car can't self-launch.
+export function updateClutch(c, go, rev, braking, dt) {
+  // Room inputs from an older client may still request a rev in an EV.
+  if (isTesla(c)) {
+    if (c.rev || c.wheelspin || c.clutchOpen != null) resetClutch(c);
+    return go;
+  }
+  if (rev && go > 0) c.clutchOpen ??= c.v !== 0;
+  else delete c.clutchOpen;
+  if (c.clutchOpen) go = 0;
+
+  if (rev && !go) {
+    c.rev = approach(c.rev || 0, 1, dt * 2.2);
+  } else if (go > 0 && !braking && !c.v && c.rev > 0.12) {
+    // Stored engine speed takes up the slack immediately. Keep longitudinal
+    // wheelspin separate from the sideways slip that turns the car.
+    c.wheelspin = c.rev;
+    c.throttle = go * c.rev;
+    delete c.rev;
+    return go;
+  } else if (c.rev) {
+    c.rev = approach(c.rev, 0, dt * 2.6);
+    if (!c.rev) delete c.rev;
+  }
+  if (c.wheelspin) {
+    c.wheelspin = go > 0 && !braking ? approach(c.wheelspin, 0, dt * 1.8) : 0;
+    if (!c.wheelspin) delete c.wheelspin;
+  }
+  return go;
+}
+
 export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, dt, boost = false, input = {}) {
   const { corner, pull, wheelbase, brake = 16 } = drivingSpecs(c);
   const load = c.cargo ? 0.8 : 1;
   const old = c.v,
     v = Math.abs(old);
   const limit = driveLimit(c, gears, boost);
+  go = updateClutch(c, go, input.rev === 1 && !input.pilot, braking, dt);
   // Keep the calibrated banked track, service vehicles and autopilot on their own controls.
   const manual = !isHeavy(c) && !(input.pilot === 1 && hasPilot(c));
   const layout = manual && (drift || !onTrack(c)) ? axleLayout(c) : null;
@@ -322,7 +366,7 @@ export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, 
   if (braking) c.v = approach(old, 0, dt * (c.brakeSlide ? 8 : brake) * grip * load);
   else {
     const ratio = c.fast && go > 0 ? 0.7 + 0.3 * clamp((v * 3.6) / gears.slow, 0, 1) : 1;
-    const power = drifting ? 0.19 : boost && go > 0 ? 1.5 : 1;
+    const power = drifting ? 0.19 : boost && go > 0 ? 1.5 : 1 + 0.32 * (c.wheelspin || 0);
     let acceleration = c.throttle * pull * power * load * ratio * (1 - 0.55 * c.damage) * grip;
     if (layout && acceleration > 0) {
       // Solve the driven axle's traction limit with longitudinal weight transfer.

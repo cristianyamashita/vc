@@ -1,4 +1,6 @@
 import { liftRide } from './yuki.js';
+import { climb, canLeap, footStep, stand } from './footing.js';
+import { bodyTop } from './car-tops.js';
 import { visitStep, visit } from './addresses.js';
 import { visitProps } from './roadside.js';
 import { neighborhoodModels, isHeavy, resistance } from './drivetrain.js';
@@ -126,7 +128,7 @@ export function walkers(w) {
 
 // Each occupied disc is tested separately, so someone lying down still
 // blocks the lane and can be walked around while getting up.
-function occupied(person, test) {
+export function occupied(person, test) {
   if (test(person.x, person.z)) return true;
   if (!person.fall) return false;
   const dx = 0.49 * Math.cos(person.fall.a),
@@ -147,7 +149,9 @@ export function touchesCar(c, x, y, z) {
     sin = Math.sin(c.a);
   const along = Math.max(0, Math.abs(dx * cos + dz * sin) - halfLength(c));
   const across = Math.max(0, Math.abs(dz * cos - dx * sin) - halfWidth(c));
-  return along * along + across * across < radius * radius;
+  if (along * along + across * across >= radius * radius) return false;
+  // Standing on the bodywork or jumping over it is not a contact.
+  return y - c.y < 0.4 || y < bodyTop(c, dx * cos + dz * sin, halfLength(c)) - climb;
 }
 
 export function contact(c, people) {
@@ -194,14 +198,16 @@ export function clearStep(w, p, x, z, people) {
   return f;
 }
 
-export function walk(w, p, dx, dz, people) {
+export function walk(w, p, dx, dz, people, step = 1 / 30) {
+  const climbs = canLeap(w, p);
   const attempt = (x, z) => {
-    const f = clearStep(w, p, x, z, people);
+    const f = climbs ? footStep(w, p, x, z, people) : clearStep(w, p, x, z, people);
     if (!f) return false;
     p.x = x;
     p.z = z;
-    p.y = f.y;
     p.floor = f.id;
+    if (climbs) stand(w, p, f, step);
+    else p.y = f.y;
     return true;
   };
   // Slide along the unblocked axis when approaching a wall or another person diagonally.

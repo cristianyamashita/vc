@@ -1,5 +1,7 @@
 import * as T from 'three';
-import { Batch } from './models.js';
+import { Batch, staffed } from './models.js';
+import { occupant, peopleReady } from './people.js';
+import { resident } from './residents.js';
 import { fireBody } from './emergency.js';
 import { heavyWheel, steeringWheel } from './bus-model.js';
 import { deckHeight, loadPose, rampLength, tail } from './trucks.js';
@@ -117,7 +119,7 @@ export function truckModel(scene, car, distant, seated, passenger) {
     b.box(3.931, 2.71, s * 0.915, 0.035, 0.064, 0.21, white, 1);
     b.box(2.72, 1.385, s * 0.56, 0.66, 0.19, 0.68, black);
     b.box(2.39, 1.775, s * 0.56, 0.18, 0.92, 0.64, black);
-    if ((s === 1 ? car.driver : car.passenger) && (!seated || (s === 1) === passenger)) {
+    if (!peopleReady() && (s === 1 ? car.driver : car.passenger) && (!seated || (s === 1) === passenger)) {
       b.ball(2.74, 1.76, s * 0.56, 0.2, 0.35, 0.25, 0x284665);
       b.ball(2.79, 2.17, s * 0.56, 0.133, 0.172, 0.134, 0xc48361);
       b.ball(2.75, 2.27, s * 0.56, 0.134, 0.102, 0.145, black);
@@ -142,6 +144,13 @@ export function truckModel(scene, car, distant, seated, passenger) {
   body.userData.truck = true;
   if (rig) rig(body);
   if (distant) return body;
+  if (peopleReady()) {
+    staffed(body, car.id, [2.8, 2.19, 0.56], [3.13, 1.86, 0.19], true);
+    if (car.passenger && !passenger)
+      body.add(occupant(resident({ index: 17 }), {
+        eyes: [2.76, 2.19, -0.56], hands: [[3, 1.65, -0.66], [3, 1.65, -0.46]], close: seated, shins: true,
+      }));
+  }
   body.userData.wheels = [];
   for (const s of [-1, 1]) for (const x of [-2.55, 2.55]) body.userData.wheels.push(heavyWheel(body, x, s));
   body.userData.brake = stops.build(body);

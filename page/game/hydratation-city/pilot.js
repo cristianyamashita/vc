@@ -230,6 +230,7 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
       c.wreck ||
       c.id !== id ||
       input.go ||
+      input.rev ||
       input.turn ||
       input.lift ||
       input.brake

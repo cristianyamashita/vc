@@ -152,9 +152,7 @@ export function buildSpeedway({ scene, ribbons, strip, asphalt, add, white, labe
   return signs;
 }
 
-let neon, pool;
-const haloGeometry = new T.PlaneGeometry(5.3, 3.1);
-export function addTuning(body, car, box, canvas) {
+export function addTuning(body, car, box) {
   const type = bodyType(car);
   // Bespoke coupé bodies include the upgraded wing in their paint batch.
   if (car.mods.wing && !body.userData.customWing) {
@@ -169,27 +167,5 @@ export function addTuning(body, car, box, canvas) {
     }
     box(body, ink, x, y, 0, 0.4, 0.085, 1.94).rotation.z = -0.14;
     box(body, red, x - 0.2, y + 0.03, 0, 0.03, 0.045, 1.92);
-  }
-  if (!car.mods.neon) return;
-  neon ??= new T.MeshBasicMaterial({ color: 0x00ffff });
-  pool ??= new T.MeshBasicMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: T.AdditiveBlending,
-    map: canvas(128, 128, (ctx) => {
-      const halo = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-      halo.addColorStop(0, '#00faff');
-      halo.addColorStop(0.5, '#00eaff97');
-      halo.addColorStop(1, '#00aaff00');
-      ctx.fillStyle = halo;
-      ctx.fillRect(0, 0, 128, 128);
-    }),
-  });
-  for (const side of [-1, 1]) {
-    box(body, neon, 0, 0.15, side * 0.86, 2.15, 0.045, 0.08).castShadow = false;
-    const glow = new T.Mesh(haloGeometry, pool);
-    glow.rotation.x = -Math.PI / 2;
-    glow.position.set(0, 0.12, side * 0.95);
-    body.add(glow);
   }
 }

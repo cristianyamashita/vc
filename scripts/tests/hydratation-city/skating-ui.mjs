@@ -51,9 +51,10 @@ try {
   await key('1');
   await page.waitForSelector('#skate-normal[aria-pressed=true]');
   await page.keyboard.up('w');
-  await page.keyboard.down('Space');
+  // S brakes. Space jumps, see jump-ui.mjs.
+  await page.keyboard.down('s');
   await expect('#speed', /^0 km/);
-  await page.keyboard.up('Space');
+  await page.keyboard.up('s');
   await page.tap('#backpack');
   assert(await page.locator('.equipment').last().isDisabled());
   await snap('backpack');

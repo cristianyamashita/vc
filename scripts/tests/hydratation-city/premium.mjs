@@ -17,7 +17,7 @@ import { tuning } from '../../../page/game/hydratation-city/speedway.js';
 import { blockedGround, roadsideHits, vehiclesTouch } from '../../../page/game/hydratation-city/contacts.js';
 
 const speeds = { lamborghini: 355, ferrari: 340, hilux: 220, fordGT: 347, mustang: 320 };
-const resale = { lamborghini: 35000, ferrari: 32000, hilux: 12000, fordGT: 30000, mustang: 18000 };
+const resale = { lamborghini: 35000, ferrari: 45000, hilux: 12000, fordGT: 30000, mustang: 18000 };
 const w = world();
 const fleet = w.cars.filter((c) => Object.hasOwn(speeds, c.type));
 const pickups = fleet.filter((c) => c.type === 'hilux');
@@ -100,7 +100,7 @@ for (const [type, speed] of Object.entries(speeds)) {
   car.v = 0;
   car.damage = 0.4;
   assert.equal(command(game, player, 'sell'), 'offer');
-  assert.equal(player.offer.price, resale[type] * 0.7);
+  assert.equal(player.offer.price, Math.round(resale[type] * 0.7));
   assert.equal(command(game, player, 'no'), 'ok');
   car.damage = 0;
   assert.equal(command(game, player, 'sell'), 'offer');
@@ -128,6 +128,7 @@ for (const accepted of [false, true]) {
   assert.equal(command(game, player, 'sell'), 'offer');
   if (accepted) assert.equal(command(game, player, 'yes'), 'buyer');
   const original = { ...player.offer };
+  delete player.offer.base;
   player.offer.price = accepted ? 1295 : 1850;
   restoreCrowd(game);
   if (!accepted) assert.equal(command(game, player, 'sell'), 'offer');
@@ -139,7 +140,7 @@ for (const accepted of [false, true]) {
   Object.assign(car, pose(x, z));
   Object.assign(player, pose(x, z));
   assert.equal(command(game, player, 'use'), 'paid');
-  assert.equal(player.cash, accepted ? 22400 : 32000);
+  assert.equal(player.cash, accepted ? 31500 : 45000);
 }
 console.log('PASS saved Ferrari offers, accepted quote and payout after reload');
 

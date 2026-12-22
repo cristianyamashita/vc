@@ -72,7 +72,7 @@ try {
   await click('Paramédico');
   await page.waitForFunction(() => window.game().p.activity?.kind === 'medic');
   await key('F3');
-  await click('Abandonar');
+  await click('Encerrar plantão');
   await set('race');
   await key('F3');
   await click('Rádio');

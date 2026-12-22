@@ -3,7 +3,8 @@ import { height, dist, random } from './world.js';
 import { islands, sea, islandHeight, strip, villas, fireStation } from './shore.js';
 import { docks, secrets, cup } from './harbor.js';
 import { bankFront } from './events.js';
-import { ambulance, serviceName, attend, incident } from './emergency.js';
+import { ambulance, casualty, serviceName, attend, incident } from './emergency.js';
+import { boarding } from './medic.js';
 import { strings } from './strings.js';
 import * as props from './shore-models.js';
 const tau = 2 * Math.PI,
@@ -289,6 +290,13 @@ export function coast(scene, { add, flush, cylinder, label, group }) {
     for (const o of Object.values(w.players)) {
       const j = o.activity;
       if (!j || j.role == null || j.stage) continue;
+      if (j.role === 0) {
+        // Half way through, the patient is on the stretcher.
+        if (!j.patient || boarding(j, w.tick) >= 75) continue;
+        actor({ ...j.patient, v: 0, floor: 'G' }, 'patient' + j.id + j.call, () => casualty(scene, j.patient))
+          ?.userData.show(j.patient, j.care);
+        continue;
+      }
       const site = actor({ ...j.goal, a: 0 }, 'scene' + j.id, () => incident(scene, j.role));
       site?.userData.update?.(t, delta);
     }

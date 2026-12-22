@@ -868,7 +868,7 @@ function wakeSheet() {
   return new T.Mesh(geometry, material);
 }
 
-export function watercraft(scene, boat) {
+export function watercraft(scene, boat, players) {
   const { jet, crew } = boat;
   const root = new T.Group();
   scene.add(root);
@@ -883,7 +883,7 @@ export function watercraft(scene, boat) {
     if (finish === 'tint') mesh.material = windscreen;
   }
   body.add(mount);
-  const riders = crew.map((_, i) => {
+  const riders = crew.map((id, i) => {
     const rider = person(
       body,
       i + 2,
@@ -892,6 +892,8 @@ export function watercraft(scene, boat) {
       false,
       false,
       jet ? 'jet' : i ? 'crew' : 'helm',
+      players?.[id]?.hair,
+      players?.[id]?.clothes,
     );
     if (jet) rider.position.set(-0.26, 0.765, 0);
     else rider.position.set(i < 2 ? -0.128 : -1.463, i < 2 ? 0.786 : 0.764, (i % 2 ? -1 : 1) * 0.48);

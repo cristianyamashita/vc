@@ -4,7 +4,7 @@ import { clearForFlight } from './airfields.js';
 import { yards, onLocalStreet, novaParking } from './world.js';
 import { blockProps } from './roadside.js';
 import * as T from 'three';
-import { bank, buildings, clamp, height, mix, onAccess, random, smooth, street, TAU } from './world.js';
+import { bank, bridgeRise, buildings, clamp, height, mix, onAccess, random, riverEnd, smooth, street, TAU } from './world.js';
 
 // A seamless coverage field shared by the material and the grass scatter.
 // At half-metre spacing the tile spans 128 m, much larger than the photos.
@@ -152,6 +152,15 @@ export function terrainCoord(i) {
   const n = i - terrainSegments / 2;
   return n * 12.5 + Math.sign(n) * Math.max(0, Math.abs(n) - 136) * 12.5;
 }
+// Pin two adjacent columns to each bank for a steep cut. Fade the
+// displacement out on land so the grid never folds over itself.
+export const riverBed = (x, z) => z >= -riverEnd && z <= 5000 && Math.abs(x) < 75;
+export function terrainX(x, z) {
+  const blendEnd = Math.abs(z) < 1700 ? 100 : 300;
+  if (z < -riverEnd || z > 5000 || Math.abs(x) >= blendEnd) return x;
+  if (riverBed(x, z)) return mix(bank(z, -1) + 0.35, bank(z, 1) - 0.35, (x + 62.5) / 125);
+  return mix(bank(z, x), Math.sign(x) * blendEnd, (Math.abs(x) - 75) / (blendEnd - 75));
+}
 export function groundOffset(x, z) {
   if (z >= 4800) return 0.035;
   if (z < -3700 && x > 900 && x < 2300)
@@ -161,12 +170,57 @@ export function groundOffset(x, z) {
   if (Math.abs(z) < 60 && x >= -600 && x <= 175) return 0.065;
   return 0.145;
 }
+// The ground passes level below the bridges. On this grid their curved foot
+// would cut through the road, and the lawn beside them would rise to the deck.
+export const groundLevel = (x, z) => height(x, z) - bridgeRise(x, z) - groundOffset(x, z);
+// The grass slope on both sides of each approach. It follows the height that
+// people walk on, from under the pavement down to the lawn.
+export function approachSlopes() {
+  const positions = [],
+    index = [],
+    along = 24,
+    across = 6;
+  const quad = (a, b, c, d, flip) => index.push(...(flip ? [a, c, b, b, c, d] : [a, b, c, b, d, c]));
+  for (let line = -1600; line <= 1600; line += 200)
+    for (const side of [-1, 1])
+      for (const s of [-1, 1]) {
+        const at = (i, j) => {
+          const z = line + s * (12.4 + (2.7 * j) / across);
+          const x = mix(bank(z, side) + side * 0.35, side * 92, i / along);
+          return [x, height(x, z) - (j === across ? 0.2 : 0.1), z];
+        };
+        let n = positions.length / 3;
+        for (let i = 0; i <= along; i++) for (let j = 0; j <= across; j++) positions.push(...at(i, j));
+        for (let i = 0; i < along; i++)
+          for (let j = 0; j < across; j++) {
+            const a = n + i * (across + 1) + j;
+            quad(a, a + across + 1, a + 1, a + across + 2, side * s > 0);
+          }
+        // Close the end that faces the river.
+        n = positions.length / 3;
+        for (let j = 0; j <= across; j++) {
+          const [x, y, z] = at(0, j);
+          positions.push(x, y, z, x, -0.6, z);
+          if (j) quad(n + 2 * j - 2, n + 2 * j - 1, n + 2 * j, n + 2 * j + 1, side * s < 0);
+        }
+      }
+  const geometry = new T.BufferGeometry(),
+    count = positions.length / 3;
+  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new T.Float32BufferAttribute(3 * count, 3));
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(2 * count, 2));
+  geometry.setAttribute('color', new T.Float32BufferAttribute(Array(3 * count).fill(0.2), 3));
+  geometry.setAttribute('snow', new T.Float32BufferAttribute(count, 1));
+  geometry.setIndex(index);
+  geometry.computeVertexNormals();
+  return geometry;
+}
 function groundY(x, z) {
   const a = Math.floor(x / 12.5) * 12.5,
     b = Math.floor(z / 12.5) * 12.5;
   const u = (x - a) / 12.5,
     v = (z - b) / 12.5;
-  const at = (i, j) => height(i, j) - groundOffset(i, j);
+  const at = groundLevel;
   const B = at(a + 12.5, b),
     C = at(a, b + 12.5);
   return (

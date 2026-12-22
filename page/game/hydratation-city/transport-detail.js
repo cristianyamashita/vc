@@ -3,6 +3,7 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { person } from './models.js';
+import { peopleReady } from './people.js';
 
 const rounded = mergeVertices(new RoundedBoxGeometry(1, 1, 1, 1, 0.15));
 export function trim(b, x, y, z, w, h, d, color, mode = 0, rz = 0) {
@@ -11,9 +12,14 @@ export function trim(b, x, y, z, w, h, d, color, mode = 0, rz = 0) {
 
 // A seated figure has no animated joints. Bake the pose into one mesh per
 // finish so a passing bus doesn't need a draw call for each limb.
-export function seatedPerson(parent, x, y, z, color, passenger = false) {
+export function seatedPerson(parent, x, y, z, color, passenger = false, pose = passenger ? 'traveler' : 'operator') {
   const group = new T.Group();
-  person(group, 0, color, null, false, false, passenger ? 'traveler' : 'operator');
+  person(group, passenger ? 1 : 0, color, null, false, false, pose);
+  if (peopleReady()) {
+    parent.add(group);
+    group.position.set(x, y, z);
+    return group;
+  }
   group.updateMatrixWorld();
   const parts = new Map();
   group.traverseVisible((o) => {

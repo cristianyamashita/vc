@@ -1,11 +1,14 @@
 import { brands as shops, branding, footing, brandAt } from './addresses.js';
+import { planters } from './footing.js';
 import { approach } from './roadside.js';
 import * as T from 'three';
+import { relief } from './relief.js';
+import { shopWindow, windows } from './facades.js';
 import { random, PI, TAU, height, street, hospital, policeStation } from './world.js';
 
 // Repeat in metres in instance space so a tall tower doesn't stretch the
 // same eight rows of windows as a low-rise building.
-function cladding(map, unitX, unitY, windowMask) {
+function cladding(map, unit, finish, windowMask, glazing) {
   map.wrapS = map.wrapT = T.RepeatWrapping;
   const m = new T.MeshStandardMaterial({ map, roughness: 0.55, metalness: 0.07 });
   if (windowMask) {
@@ -21,7 +24,7 @@ function cladding(map, unitX, unitY, windowMask) {
  #ifdef USE_INSTANCING
  vec3 size=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
  vec2 span=abs(normal.x)>.5?size.zy:abs(normal.y)>.5?size.xz:size.xy;
- vMapUv=uv*max(vec2(.25),floor(span/vec2(${unitX.toFixed(3)},${unitY.toFixed(3)})*4.+.5)*.25);
+ vMapUv=uv*max(vec2(.25),floor(span/vec2(${unit.toFixed(3)})*4.+.5)*.25);
  #ifdef USE_EMISSIVEMAP
  // Shift the window bays by a whole number of floors per building.
  vec2 id=floor(abs(instanceMatrix[3].xz)*vec2(.7,.39));
@@ -32,20 +35,11 @@ function cladding(map, unitX, unitY, windowMask) {
     );
     if (windowMask) {
       // Blue-grey glazing picks up the environment while masonry stays matte.
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <roughnessmap_fragment>',
-        `
-        #include <roughnessmap_fragment>
-        float pane=texture2D(emissiveMap,vEmissiveMapUv).a;
-        roughnessFactor=mix(.82,.16,pane);
-        float bay=fract(sin(dot(floor(vMapUv*4.),vec2(19.241,83.432)))*915.72);
-        diffuseColor.rgb*=mix(1.,.48+.38*bay,pane);
-      `,
-      );
+      windows(shader, glazing);
     }
   };
-  m.customProgramCacheKey = () => unitX + '-' + unitY;
-  return m;
+  m.customProgramCacheKey = () => 'cladding-' + unit;
+  return relief(m, { ...finish, unit, recessed: !!windowMask });
 }
 function grit(c, w, h, rng, num) {
   for (let i = 0; i < num; i++) {
@@ -55,6 +49,13 @@ function grit(c, w, h, rng, num) {
 }
 export { footing };
 
+const stone = { surface: 'concrete', metres: 3.6, depth: 2, tint: 0.7, stain: 0.35, joint: 4 };
+const panel = { surface: 'concrete', metres: 3.6, depth: 0.5, tint: 0.2, stain: 0.25, joint: 3 };
+const render = { surface: 'plaster', metres: 2.4, depth: 1.6, tint: 1.3, stain: 0.35, joint: 4 };
+// Four photographed bricks across match four drawn ones, half a brick apart.
+const brickwork = { surface: 'brick', metres: 1.8, depth: 1.3, tint: 0.8, stain: 0.3, joint: 1, shift: 0.125 };
+const finishes = [stone, panel, render, brickwork, panel, render, render];
+
 export function district({ add, canvas, cube, cylinder, spray }) {
   const rng = random(671);
   const facades = Array.from({ length: 7 }, (_, i) => {
@@ -62,6 +63,11 @@ export function district({ add, canvas, cube, cylinder, spray }) {
       brick = i === 3,
       continuous = i === 1 || i === 4,
       light = i === 0 || i === 2 || i === 6;
+    // Offices with a continuous window take two bays.
+    const span = continuous ? 2 : 1,
+      wide = continuous ? 256 : i === 2 ? 178 : 219,
+      tall = continuous ? 218 : i === 5 ? 144 : 170;
+    const rooms = new Map();
     let map = canvas(1024, 1024, (c) => {
       c.fillStyle = ['#bfb4a8', '#8195a2', '#d2c8b8', '#945846', '#536073', '#c4ad98', '#eee2cf'][i];
       c.fillRect(0, 0, 1024, 1024);
@@ -74,8 +80,8 @@ export function district({ add, canvas, cube, cylinder, spray }) {
       grit(c, 1024, 1024, rng, 53000);
       for (let row = 0; row < 4; row++)
         for (let k = 0; k < 4; k++) {
-          let w = continuous ? 256 : i === 2 ? 178 : 219,
-            h = continuous ? 218 : i === 5 ? 144 : 170;
+          let w = wide,
+            h = tall;
           let x = k * 256 + (256 - w) / 2,
             y = row * 256 + 36;
           c.fillStyle = '#19233064';
@@ -106,7 +112,10 @@ export function district({ add, canvas, cube, cylinder, spray }) {
               let high = rng() * h * 0.37;
               c.fillRect(dx + (dw * j) / 4, y + h - 5 - high, dw * 0.25, high);
             }
-            lit.push([dx, y + 6, dw, h - 11, shade]);
+            // One switch per room.
+            const room = row * 4 + Math.floor(k / span) * span;
+            if (!rooms.has(room)) rooms.set(room, { on: shade >= 0.64 });
+            lit.push([dx, y + 6, dw, h - 11, rooms.get(room)]);
           }
           if (i !== 4) {
             c.fillStyle = '#222c3b58';
@@ -119,11 +128,11 @@ export function district({ add, canvas, cube, cylinder, spray }) {
     const mask = canvas(1024, 1024, (c) => {
       // Alpha distinguishes glass from masonry, even on unlit floors.
       const light = random(8991 + i * 37);
-      for (const [x, y, w, h, shade] of lit) {
+      for (const room of rooms.values()) room.warm = light() < 0.68;
+      for (const [x, y, w, h, { on, warm }] of lit) {
         c.fillStyle = '#000';
         c.fillRect(x, y, w, h);
-        if (shade < 0.64) continue;
-        const warm = light() < 0.68;
+        if (!on) continue;
         const g = c.createLinearGradient(x, y, x, y + h);
         g.addColorStop(0, warm ? '#775634' : '#596877');
         g.addColorStop(0.28, warm ? '#ffda92' : '#d4edff');
@@ -145,45 +154,63 @@ export function district({ add, canvas, cube, cylinder, spray }) {
         c.fillRect(x, y, w, h);
       }
     });
-    return cladding(map, 14.4, 14.4, mask);
+    // The same lights, one texel per bay from the bottom left.
+    const lamps = new Uint8Array(64);
+    for (let row = 0; row < 4; row++)
+      for (let k = 0; k < 4; k++) {
+        const { on, warm } = rooms.get(row * 4 + Math.floor(k / span) * span);
+        lamps.set(on ? (warm ? [255, 206, 138, 255] : [205, 231, 255, 255]) : [0, 0, 0, 255], ((3 - row) * 4 + k) * 4);
+      }
+    const glow = new T.DataTexture(lamps, 4, 4);
+    glow.wrapS = glow.wrapT = T.RepeatWrapping;
+    glow.colorSpace = T.SRGBColorSpace;
+    glow.needsUpdate = true;
+    const side = (256 - wide) / 512;
+    return cladding(map, 14.4, finishes[i], mask, {
+      canvas,
+      span,
+      lamps: glow,
+      open: [side, 1 - side, 1 - (36 + tall) / 256, 1 - 36 / 256],
+      jamb: ['#a89e92', '#6d7f8b', '#bcb2a2', '#84503f', '#465260', '#ad9985', '#d6cab8'][i],
+    });
   });
   const pavement = cladding(
-    canvas(512, 512, (c) => {
+    canvas(1024, 1024, (c) => {
       for (let i = 0; i < 8; i++)
         for (let j = 0; j < 8; j++) {
-          let v = 165 + rng() * 14;
-          c.fillStyle = 'rgb(' + v + ',' + (v - 4) + ',' + (v - 12) + ')';
-          c.fillRect(i * 64, j * 64, 64, 64);
-          c.fillStyle = '#4039328c';
-          c.fillRect(i * 64, j * 64, 64, 1.3);
-          c.fillRect(i * 64, j * 64, 1.3, 64);
-          c.fillStyle = '#fff4dd6e';
-          c.fillRect(i * 64 + 1, j * 64 + 1, 63, 1);
+          let v = 158 + rng() * 18;
+          c.fillStyle = 'rgb(' + v + ',' + (v - 4) + ',' + (v - 11) + ')';
+          c.fillRect(i * 128, j * 128, 128, 128);
+          c.fillStyle = '#40393299';
+          c.fillRect(i * 128, j * 128, 128, 2);
+          c.fillRect(i * 128, j * 128, 2, 128);
+          c.fillStyle = '#fff4dd52';
+          c.fillRect(i * 128 + 2, j * 128 + 2, 126, 1.5);
         }
-      grit(c, 512, 512, rng, 57000);
+      grit(c, 1024, 1024, rng, 90000);
     }),
     6.4,
-    6.4,
+    { surface: 'grain', metres: 1.3, depth: 1.3, tint: 1, stain: 0.45, joint: 6 },
   );
   const concrete = cladding(
-    canvas(256, 256, (c) => {
+    canvas(512, 512, (c) => {
       c.fillStyle = '#b7b4aa';
-      c.fillRect(0, 0, 256, 256);
+      c.fillRect(0, 0, 512, 512);
       c.fillStyle = '#77746e';
-      for (let i = 0; i < 256; i += 128) {
-        c.fillRect(i, 0, 2, 256);
-        c.fillRect(0, i, 256, 2);
+      for (let i = 0; i < 512; i += 256) {
+        c.fillRect(i, 0, 3, 512);
+        c.fillRect(0, i, 512, 3);
       }
-      for (let i = 0; i < 256; i += 64)
-        for (let j = 0; j < 256; j += 64) {
+      for (let i = 0; i < 512; i += 128)
+        for (let j = 0; j < 512; j += 128) {
           c.beginPath();
-          c.arc(i + 32, j + 32, 2.3, 0, TAU);
+          c.arc(i + 64, j + 64, 4.4, 0, TAU);
           c.fill();
         }
-      grit(c, 256, 256, rng, 18000);
+      grit(c, 512, 512, rng, 24000);
     }),
     3.2,
-    3.2,
+    { surface: 'concrete', metres: 2.6, depth: 2, tint: 0.9, stain: 0.45, joint: 5 },
   );
   const blades = shops.map((name, i) => {
     const map = canvas(160, 384, (c) => {
@@ -298,7 +325,8 @@ export function district({ add, canvas, cube, cylinder, spray }) {
       c.font = 'bold 68px sans-serif';
       c.fillText(name, 512, 78, 920);
     });
-    return new T.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0x938678, roughness: 0.29 });
+    const front = new T.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0x938678, roughness: 0.29 });
+    return shopWindow(front, { canvas, kind: i, tint: branding[i] });
   });
   let ac = canvas(256, 192, (c) => {
     c.fillStyle = '#c1bbb0';
@@ -510,10 +538,11 @@ export function district({ add, canvas, cube, cylinder, spray }) {
       );
       add(steel, X, height(X, z) + 4.34, f + direction * 0.42, width, 0.18, 1);
       add(concrete, X - width / 2, height(X - width / 2, z) + 2.18, f + direction * 0.29, 0.32, 4.36, 0.54);
-      if (i % 2) {
-        add(0x655548, X - 2, height(X - 2, z) + 0.38, f + direction * 0.99, 1.64, 0.77, 0.82);
-        spray(X - 2, height(X - 2, z) + 1, f + direction * 0.99, 2.2, 1.2, 1, 4);
-      }
+    }
+    for (const o of planters(b)) {
+      const Y = height(o.x, o.z);
+      add(0x655548, o.x, Y + o.h - 0.385, o.z, o.w, 0.77, o.d);
+      spray(o.x, Y + 1, o.z, 2.2, 1.2, 1, 4);
     }
     for (let side of [-1, 1]) {
       let n = Math.round(d / 9);

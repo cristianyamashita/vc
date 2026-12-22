@@ -1,3 +1,4 @@
+import { maverickBody, maverickHull, maverickProfile, maverickDecals, maverickWheel } from './maverick.js';
 import { classics } from './classics.js';
 import { classicWheel, details, willysBody } from './classic-trim.js';
 
@@ -203,25 +204,7 @@ const profiles = {
       [2.213, 0.79, 0.799, 0.831],
     ],
   },
-  maverick: {
-    belt: 0.868,
-    roof: 1.338,
-    radius: 0.33,
-    rim: 'magnum',
-    seat: -0.04,
-    glass: [-1.697, -0.649, 0.151, 0.797, 0.604, 0.558],
-    sections: [
-      [-2.21, 0.765, 0.858, 0.921],
-      [-2.028, 0.852, 0.924, 0.929],
-      [-1.424, 0.892, 0.956, 0.923],
-      [-1.053, 0.88, 0.947, 0.913],
-      [-0.51, 0.84, 0.866, 0.88],
-      [0.716, 0.84, 0.866, 0.895],
-      [1.33, 0.879, 0.884, 0.883],
-      [1.996, 0.856, 0.823, 0.85],
-      [2.191, 0.817, 0.82, 0.809],
-    ],
-  },
+  maverick: maverickProfile,
   beetle: {
     belt: 0.945,
     roof: 1.499,
@@ -689,6 +672,7 @@ function greenhouse(b, p, h, color, inside, far) {
 function build(p, b, brake, map, tag, color, inside, wing, far = false) {
   const h = p.hull;
   if (p.kind === 'willys') willysBody(b, brake, p, map, tag, color, inside, far);
+  else if (p.kind === 'maverick') maverickBody(b, brake, p, map, tag, color, inside, far);
   else {
     h.shell(b, color, far);
     if (p.pods) fenders(b, p, h, color, far);
@@ -710,7 +694,8 @@ export const classicModels = Object.fromEntries(
     p.tyre = kind === 'singer' ? 0.238 : p.rim === 'wire' ? 0.165 : p.pods ? 0.172 : 0.204;
     p.muscle = ['boss429', 'opala', 'maverick'].includes(kind);
     p.driverSide = (p.right ? 1 : -1) * (kind === 'atlantic' ? 0.304 : min(0.382, p.width * 0.211));
-    if (p.sections) p.hull = contours(p);
+    if (kind === 'maverick') p.hull = maverickHull(p, sectionAt(p.sections));
+    else if (p.sections) p.hull = contours(p);
     return [
       type,
       {
@@ -720,7 +705,8 @@ export const classicModels = Object.fromEntries(
         axle: p.wheelbase / 2,
         track: p.track,
         body: (b, brake, map, tag, color, inside, wing) => build(p, b, brake, map, tag, color, inside, wing),
-        wheel: (b) => classicWheel(b, p),
+        decals: kind === 'maverick' ? maverickDecals : undefined,
+        wheel: (b) => (kind === 'maverick' ? maverickWheel(b, p) : classicWheel(b, p)),
       },
     ];
   }),
@@ -746,7 +732,7 @@ export function distantClassic(scene, b, type, color, wing) {
         PI / 2,
       );
     }
-  if (p.hull) {
+  if (p.hull && p.kind !== 'maverick') {
     const { nose, tail } = p.hull;
     for (const s of sides) {
       b.ball(nose, 0.58, s * 0.53, 0.056, 0.083, 0.092, 0xffedc1);

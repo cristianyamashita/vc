@@ -14,7 +14,7 @@ export const weapons = {
   sniper: { shop: 'blackMarket', price: 3800, power: 165, range: 400, delay: 32 },
   launcher: { shop: 'blackMarket', price: 6000, power: 560, range: 210, delay: 50, blast: 7 },
 };
-export const sightHeight = 1.36;
+export const sightHeight = 1.58;
 export const maxPitch = 1.48;
 
 // A ray against oriented boxes in the target's frame. Returning the entry
@@ -96,6 +96,13 @@ function trace(w, p, people, range, pitch) {
   return { origin, end: at(distance), target, impact: !!target };
 }
 
+// Where a shot from `pose` would end, for the reticle seen over the shoulder.
+// Past this range the two lines of sight meet on screen.
+export function sightline(w, p, pose, range = 90) {
+  const people = walkers(w).filter((o) => o.id !== p.id);
+  return trace(w, pose, people, Math.min(range, weapons[p.weapon].range), pose.pitch).end;
+}
+
 export function victim(w, p) {
   if (!p.weapon || !p.owned.includes(p.weapon)) return;
   const { target } = trace(w, p, walkers(w), 4, p.aim || 0);
@@ -157,6 +164,7 @@ export function fire(w, p, input, people, destroy) {
       if (o.damage < 1) return;
       knockDown(w, { v: 2, a: p.a }, o, people);
       o.fall.fatal = true;
+      o.fall.by = p.id;
       if (o.contract) o.fall.missionHit = !spec.blast && p.job?.id === o.contract;
       delete o.damage;
       delete o.healAt;

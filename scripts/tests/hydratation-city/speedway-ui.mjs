@@ -53,10 +53,14 @@ try {
   await key('f');
   await wait('.service', 'Ferrari');
   await wait('#content', 'devolvido automaticamente');
-  await key('3');
+  await page.locator('.car-tools select').selectOption('priceDesc');
+  assert.match(await page.locator('.service strong').first().textContent(), /Ferrari F40/);
+  await page.getByRole('searchbox').fill('f40');
+  assert.equal(await page.locator('.service').count(), 1);
+  await page.locator('.service').click();
   await wait('#title', 'Extras do aluguel · Ferrari');
   await key('1');
-  await wait('.rental-footer', 'Alugar carro · $1240');
+  await wait('.rental-footer', 'Alugar carro · $1590');
   await key('b');
   await wait('.service', 'Ford GT');
   await key('2');
@@ -68,21 +72,21 @@ try {
   await wait('.service', 'Ferrari');
   await snap('rent');
   await key('3');
-  await wait('.rental-footer', 'Alugar carro · $1000');
+  await wait('.rental-footer', 'Alugar carro · $1350');
   await key('1');
   await key('2');
   await key('4');
   await key('4');
-  await wait('.rental-footer', 'Alugar carro · $1420');
+  await wait('.rental-footer', 'Alugar carro · $1770');
   await snap('extras');
   await page.setViewportSize({ width: 390, height: 780 });
   await page.locator('.service').last().tap();
-  await wait('.rental-footer', 'Alugar carro · $1490');
+  await wait('.rental-footer', 'Alugar carro · $1840');
   await snap('extras-mobile');
   await page.locator('.rental-footer button').last().tap();
   await page.waitForFunction(() => game().c?.type === 'ferrari');
   await page.setViewportSize({ width: 960, height: 640 });
-  assert.equal(await page.evaluate(() => game().p.cash), 18510);
+  assert.equal(await page.evaluate(() => game().p.cash), 18160);
   assert.deepEqual(await page.evaluate(() => game().c.mods), { turbo: true, nitro: true, neon: true });
   assert.deepEqual(
     await page.evaluate(() =>
@@ -122,6 +126,22 @@ try {
       .locator('.service')
       .nth(n - 1)
       .tap();
+    if (n === 6) {
+      await wait('.neon-apply', '$350');
+      const cash = await page.evaluate(() => game().p.cash);
+      await page.locator('[data-mode="neonWings"]').tap();
+      await page.locator('.neon-colors [data-color="#ab56ff"]').tap();
+      assert.equal(await page.evaluate(() => game().c.mods.neon), undefined);
+      await snap('wings-mobile');
+      await key('Escape');
+      assert.equal(await page.evaluate(() => game().p.cash), cash);
+      await key('f');
+      await key('6');
+      await key('2');
+      await page.locator('.neon-editor input[type=color]').fill('#8877ff');
+      await page.locator('.neon-apply').tap();
+      assert.equal(await page.evaluate(() => game().p.cash), cash - 350);
+    }
     await page.waitForFunction((n) => Object.keys(game().c.mods).length === n, n);
   }
   await page.waitForSelector('#pilot:visible');
@@ -129,6 +149,39 @@ try {
   await page.reload();
   await page.waitForSelector('#pilot:visible');
   assert.equal(await page.evaluate(() => Object.keys(game().c.mods).length), 6);
+  const kit = { mode: 'neonWings', on: true, color: '#8877ff' };
+  assert.deepEqual(await page.evaluate(() => game().c.mods.neon), kit);
+  await page.evaluate(() => { game().p.cash = 0; });
+  await key('f');
+  await wait('.service', 'Configurar');
+  await key('6');
+  await wait('.neon-apply', 'Grátis');
+  assert.equal(await page.locator('.neon-editor input').inputValue(), kit.color);
+  await key('p');
+  await key('s');
+  assert.deepEqual(await page.evaluate(() => game().c.mods.neon), { ...kit, on: false });
+  await page.reload();
+  await page.waitForSelector('#pilot:visible');
+  assert.deepEqual(await page.evaluate(() => game().c.mods.neon), { ...kit, on: false });
+  await page.evaluate(async () => {
+    const { pose } = await import('./core.js');
+    Object.assign(game().c, pose(-300, 803));
+  });
+  await key('o');
+  await wait('#action-options', 'Neon inferior');
+  await key('5');
+  await wait('.neon-power', 'Desligado');
+  await key('p');
+  await key('s');
+  assert.deepEqual(await page.evaluate(() => game().c.mods.neon), kit);
+  await key('5');
+  await key('3');
+  await page.locator('.neon-colors [data-color="#ff820b"]').tap();
+  await key('s');
+  assert.deepEqual(await page.evaluate(() => game().c.mods.neon), { mode: 'neonFlames', on: true, color: '#ff820b' });
+  assert.equal(await page.evaluate(() => game().p.cash), 0);
+  await key('o');
+  console.log('PASS underglow preview, paid installation, free editing, power, reload and roadside controls');
   const position = async (x, z, a) =>
     page.evaluate(
       async ({ x, z, a }) => {
