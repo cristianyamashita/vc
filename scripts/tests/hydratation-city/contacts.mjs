@@ -215,11 +215,12 @@ function wallStrike(angle, speed) {
   const { x, z } = car;
   play(w, 25);
   assert(!car.recoil && p.x === car.x && car.x <= 4989);
+  assert(car.v < 0 || angle, 'A frontal crash throws the car back');
   return { distance: x - car.x, travel: car.z - z, damage: car.damage };
 }
 const front = wallStrike(0, 20);
 const scrape = wallStrike(1.2, 20);
-assert(front.distance > 0.4 && front.distance < 0.8);
+assert(front.distance > 1 && front.distance < 3.5, 'rebound ' + front.distance);
 assert(wallStrike(0, 10).distance < front.distance);
 assert(scrape.travel > 8 && scrape.damage < front.damage && scrape.distance > 0);
 
@@ -232,14 +233,14 @@ function vehicleStrike(type, angle, boxed = false) {
   w.cars = boxed ? [car, target, backstop] : [car, target];
   w.people = [];
   for (let i = 0; i < 30 && !car.impact; i++) step(w);
-  const x = car.x;
   assert(car.damage && target.damage && target.impact);
   for (let i = 0; i < 30; i++) {
     step(w);
     assert(!vehiclesTouch(car, target));
     if (boxed) assert(!vehiclesTouch(target, backstop));
   }
-  assert(car.x < x && !car.recoil && !target.recoil);
+  // The heavier the target, the less the car follows it.
+  assert(!car.recoil && !target.recoil && Math.abs(car.v) < 12);
   return target.x + 3193;
 }
 // A small closing speed should not stop or wreck cars travelling together.
@@ -255,10 +256,10 @@ for (const speed of [15, 60]) {
   assert(car.v > speed * 0.9 && car.v <= lead.v && !car.damage && !lead.damage && !car.wreck);
 }
 const pushed = vehicleStrike('car', 0);
-assert(pushed > 0.8 && pushed < 1.7);
+assert(pushed > 3 && pushed < 9, 'pushed ' + pushed);
 assert(vehicleStrike('cybertruck', 0) < pushed);
-assert(vehicleStrike('sport', Math.PI / 2) > 0.8);
-assert(vehicleStrike('car', 0, true) < 0.23);
+assert(vehicleStrike('sport', Math.PI / 2) > 3);
+assert(vehicleStrike('car', 0, true) < pushed);
 console.log('PASS frontal recoil, glancing scrape, rear and side impacts, mass and blocked motion');
 
 for (const gap of [9, 3.6]) {
@@ -271,14 +272,14 @@ for (const gap of [9, 3.6]) {
   w.cars = [c, other];
   play(w, 18, { local: { go: 1 } });
   if (gap === 9) {
-    assert(other.x > -247 && other.x < -245);
+    assert(other.x > -246 && other.x < -236, 'slid to ' + other.x);
     assert(c.damage && other.damage && c.dents.front && other.dents.front);
-    assert(!vehiclesTouch(c, other) && c.v < 4);
+    assert(!vehiclesTouch(c, other) && c.v < 10);
   } else {
-    assert.equal(c.v, 0);
-    assert(Math.abs(other.x - c.x - gap) < 0.002);
+    // Pushed apart. The driver, still on the throttle, sets off again from there.
+    assert(c.v < 5 && c.x < -254 && !vehiclesTouch(c, other) && other.x - c.x > gap);
   }
-  play(w, 24, { local: { go: -1 } });
+  play(w, 60, { local: { go: -1 } });
   assert(c.v < 0 && !vehiclesTouch(c, other));
 }
 console.log(

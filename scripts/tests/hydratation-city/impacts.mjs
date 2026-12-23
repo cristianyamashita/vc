@@ -26,11 +26,19 @@ function drive(x, z, speed, a = PI / 2, offset = 0) {
   );
   w.cars = [c];
   Object.assign(c, { driver: p.id, v: speed, fast: true });
-  for (let i = 0; i < 36 && c.v; i++) step(w);
-  assert.equal(c.v, 0, 'failed to stop near ' + [x, z]);
-  assert.ok(!roadsideHits(w, c).length, [x, z].join(','));
+  // A hard hit throws the car back or lets it through. A slow one stops it.
+  for (let i = 0; i < 36 && !(speed < 5 && speed > 0 ? !c.v : c.impact); i++) step(w);
+  if (speed < 5 && speed > 0) assert.equal(c.v, 0, 'failed to stop near ' + [x, z]);
+  else assert(c.impact, 'no impact near ' + [x, z]);
+  const hard = c.impact?.speed;
+  for (let i = 0; i < 8; i++) {
+    step(w);
+    assert.ok(!roadsideHits(w, c).length, [x, z].join(','));
+  }
+  // Whatever happens, the crash costs speed.
+  assert(Math.abs(c.v) < Math.abs(speed) * 0.96 + 0.1, [x, z, c.v].join(' '));
   assert.equal(p.z, c.z);
-  return { c, w, p };
+  return { c, w, p, hard };
 }
 const pole = landmarks.find((o) => o.kind === 'avenue' && o.x === -256 && o.z > 0);
 for (const [x, z] of [
@@ -61,12 +69,15 @@ assert.deepEqual(saved.cars[0].dents, c.dents);
 for (let i = 0; i < 40; i++) move(saved, saved.players.p, { go: 1 });
 assert(saved.cars[0].z > pole.z + 2);
 p.cash = 100;
+for (let i = 0; i < 200 && c.v; i++) step(w, { p: { brake: true } });
+assert.equal(c.v, 0);
 assert.equal(command(w, p, 'repair'), 'ok');
 assert.equal(c.damage, 0);
 assert.equal(c.dents, undefined);
 assert.ok(w.broken[pole.id]);
 const tree = drive(-270, 13.16, 54);
-assert.ok(tree.c.damage === 0.95 / 3 && tree.c.dents.front);
+// The trunk stands and throws the car back.
+assert.ok(tree.c.damage >= 0.95 / 3 && tree.c.damage < 0.6 && tree.c.dents.front);
 assert.deepEqual(tree.w.broken, {});
 assert(tree.c.z < 11);
 const rear = drive(-270, 13.16, -9);

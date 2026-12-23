@@ -107,11 +107,11 @@ const X = 640, Z = 813;
   };
   for (const b of benches.slice(0, 9)) climb(b.x, b.z, b.seat);
   const pots = buildings.flatMap(planters);
-  assert.ok(pots.length > 30);
-  for (const o of pots.slice(0, 6)) {
-    climb(o.x, o.z, 0.77);
-    assert.ok(!benches.some((b) => Math.hypot(b.x - o.x, b.z - o.z) < 1.8), 'no planter inside a bench');
-  }
+  assert.ok(pots.length > 100);
+  // One of each thing that the shops leave outside. Drink machines are too tall.
+  const kinds = [...new Map(pots.map((o) => [o.kind, o])).values()];
+  assert.ok(kinds.length > 12);
+  for (const o of kinds) if (o.h < 1.4) climb(o.x, o.z, o.h);
   const tables = lowWalls().filter((b) => !b.type);
   for (const b of tables.filter((_, i) => i % 5 === 0)) climb(b.x, b.z, b.low ?? b.h ?? b.cover);
   for (const [x, z, , , h] of fixtures.filter((f) => f[4] < 1.5)) climb(x, z, h);

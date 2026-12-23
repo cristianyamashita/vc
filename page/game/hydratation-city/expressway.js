@@ -188,13 +188,13 @@ export function accessSigns({ breakable, add, canvas, cube, cylinder, white }) {
         add(steel, x, y + 4, z, 0.27, 8, 0.27, cylinder);
         add(steel, X, y + 7.93, Z, 11.6, 0.23, 0.23, cube, yaw);
         board(
-          o.airfield ? 'airfield' : radial || floor,
+          o.airfield ? 'airfield' : o.club ? 'shootingClubs' : radial || floor,
           right ? 'exitRight' : 'exitLeft',
           X + Math.sin(yaw) * 0.25,
           y + 6.75,
           Z + Math.cos(yaw) * 0.25,
           yaw,
-          o.airfield || name,
+          o.airfield || o.club || name,
         );
       });
   for (const { ramps, ring } of accesses) {
@@ -250,7 +250,7 @@ export function accessSigns({ breakable, add, canvas, cube, cylinder, white }) {
       c.font = '900 112px system-ui';
       const code = name && accesses.find((a) => a.name === name)?.code;
       if (code) c.font = '900 68px system-ui';
-      c.fillText(ring === 'airfield' ? '✈' : code || ring, 213, 123, 126);
+      c.fillText(ring === 'airfield' ? '✈' : ring === 'shootingClubs' ? '◎' : code || ring, 213, 123, 126);
       c.fillStyle = 'white';
       c.font = 'bold 77px system-ui';
       const exit = type.startsWith('exit');

@@ -2,6 +2,8 @@
 // entries live in the world next to the skates, so everybody in a room sees
 // them without anything else being sent.
 import { walkers } from './contacts.js';
+import { plazaSeats } from './plazas.js';
+import { seats } from './shops.js';
 import { bank, dist } from './world.js';
 import { busStops } from './transit.js';
 
@@ -14,10 +16,7 @@ export const gestures = { wave: { lasts: 2.4, walking: true }, dance: { lasts: I
 // how far from the middle people can sit.
 const three = [-0.8, 0, 0.8];
 export const benches = [
-  ...[-302, -248, -157, -102, 112, 166].map((x) => {
-    const side = x < -200 ? -1 : 1;
-    return { x, z: side * 18.96, a: -side * (PI / 2), seat: 0.52, places: three };
-  }),
+  ...seats.map(({ x, z }) => ({ x, z, a: -Math.sign(z) * (PI / 2), seat: 0.52, places: three })),
   ...busStops.map(({ sign, a }) => {
     const along = 4.4, back = -0.8;
     return {
@@ -26,6 +25,7 @@ export const benches = [
       a: a + PI / 2, seat: 0.63, places: three,
     };
   }),
+  ...plazaSeats.map(({ x, z, a }) => ({ x, z, a, seat: 0.52, places: three })),
 ];
 for (let z = -1500; z <= 1500; z += 200)
   for (const side of [-1, 1]) {

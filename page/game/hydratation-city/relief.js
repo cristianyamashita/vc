@@ -143,10 +143,11 @@ const pitched = `
       : vec2(position.x*span.x,(position.y+.5)*length(vec2(span.y,span.z*.345)));
   #endif`;
 
-// "unit" is the size of one repeat of the drawn map in metres.
+// "unit" is the size of one repeat of the drawn map in metres, and "across" its
+// width when that is another.
 export function relief(
   material,
-  { surface, metres, depth = 1, tint = 0, stain = 0, joint = 0, shift = 0, unit, roof, recessed },
+  { surface, metres, depth = 1, tint = 0, stain = 0, joint = 0, shift = 0, unit, across = unit, roof, recessed },
 ) {
   const { set, mean, plain, groove = 0 } = surfaces[surface];
   const uniforms = {
@@ -165,7 +166,7 @@ export function relief(
   };
   const compile = material.onBeforeCompile,
     key = material.customProgramCacheKey();
-  const kind = (unit ? 'drawn' + unit : roof ? 'roof' : 'world') + (recessed ? '-recessed' : '');
+  const kind = (unit ? 'drawn' + unit + '-' + across : roof ? 'roof' : 'world') + (recessed ? '-recessed' : '');
   // Behind a recessed window the drawn map is read at another place.
   const lit = recessed ? shade.replaceAll('vMapUv', 'wallUv').replace('pane*5.', 'max(pane,jamb)*5.') : shade;
   material.customProgramCacheKey = () => key + '::relief-' + kind;
@@ -178,7 +179,7 @@ export function relief(
         ? // Cladding has already fitted the map to whole bays.
           shader.vertexShader.replace(
             '#include <begin_vertex>',
-            `#include <begin_vertex>\nvRelief=vMapUv*${unit.toFixed(3)};`,
+            `#include <begin_vertex>\nvRelief=vMapUv*vec2(${across.toFixed(3)},${unit.toFixed(3)});`,
           )
         : shader.vertexShader.replace('#include <begin_vertex>', roof ? pitched : worldSpace));
     shader.fragmentShader =

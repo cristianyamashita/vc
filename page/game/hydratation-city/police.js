@@ -2,7 +2,9 @@
 // including when a solo save is reopened in the middle of the countdown.
 import { bridge, clamp, dist, floor, PI, river, solid } from './world.js';
 import { contact, roadsideHits, vehicleHitsBase, vehiclesTouch } from './contacts.js';
+import { vehicles } from './dispatch.js';
 import { barrierContact } from './handling.js';
+import { dismiss, patrol } from './officers.js';
 
 export const responseTicks = 300,
   arrestTicks = 60,
@@ -15,6 +17,7 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const location = (p) => ({ x: p.x, y: p.y, z: p.z, floor: p.floor || 'G' });
 
 export function report(w, p, site, fatal = false, severe = fatal) {
+  if (p.arrest?.stage) return;
   const chase = (p.pursuit ??= { limit: 500, calls: [], active: 0, trail: [] });
   if (severe) chase.limit = 1000;
   if (fatal) chase.fatalAt = w.tick;
@@ -29,6 +32,14 @@ export function report(w, p, site, fatal = false, severe = fatal) {
 export function endPursuit(w, p) {
   if (!p.pursuit) return;
   w.cars = w.cars.filter((c) => c.police !== p.id);
+  w.people = w.people.filter((n) => n.duty !== p.id || !n.unit);
+  dismiss(w, p);
+  delete p.pursuit;
+}
+// Over where the police stands: they stay until nobody is there to see.
+export function standDown(w, p) {
+  for (const c of w.cars) if (c.police === p.id) Object.assign(c, { police: 'off', v: 0, braking: true });
+  dismiss(w, p);
   delete p.pursuit;
 }
 
@@ -54,7 +65,7 @@ function trace(chase, p) {
 function available(w, c, people) {
   if (c.floor === 'G' && (solid(c.x, c.z, 1, true) || vehicleHitsBase(c))) return false;
   if (roadsideHits(w, c).length || contact(c, people)) return false;
-  return !w.cars.some((o) => o !== c && o.id !== c.id && vehiclesTouch(c, o));
+  return !vehicles(w).some((o) => o !== c && o.id !== c.id && vehiclesTouch(c, o));
 }
 
 // Arrive at the incident, not at the current position of the driver. When
@@ -156,9 +167,13 @@ function steer(w, c, desired, people, approach) {
 }
 
 function pursue(w, c, p, chase, dt, people) {
+  // Rammed: no driver steers a car that is spinning.
+  if (c.skid) return;
   const gap = dist(c, p);
   const desired = target(c, p, chase);
-  const approach = c.floor === p.floor && Math.abs(p.v) < arrestSpeed ? gap - stopDistance : Infinity;
+  // Nobody parks in front of a weapon.
+  const stop = p.weapon && !p.fall ? 15 : stopDistance;
+  const approach = c.floor === p.floor && Math.abs(p.v) < arrestSpeed ? gap - stop : Infinity;
   if (c.aim === undefined || (w.tick + c.slot) % 5 === 0)
     c.aim = steer(w, c, desired, people, Math.max(2, approach));
   const angle = wrap(c.aim - c.a);
@@ -166,7 +181,7 @@ function pursue(w, c, p, chase, dt, people) {
   const a = c.a + clamp(angle, -maxTurn, maxTurn);
   const speed = Math.min(
     43 + (c.slot % 3),
-    Math.max(0, (gap - stopDistance) * 1.25 + Math.abs(p.v) * 0.78),
+    Math.max(0, (gap - stop) * 1.25 + Math.abs(p.v) * 0.78),
     48 / (1 + 5 * Math.abs(angle)),
   );
   c.braking = speed < c.v;
@@ -207,7 +222,7 @@ function canReach(c, p) {
   return true;
 }
 
-export function updatePursuit(w, p, dt, people) {
+export function updatePursuit(w, p, dt, people, tools) {
   const chase = p.pursuit;
   if (!chase) return;
   trace(chase, p);
@@ -226,7 +241,13 @@ export function updatePursuit(w, p, dt, people) {
   const active = units.length;
   for (const call of chase.calls) {
     if (call.at > w.tick) break;
-    while (call.count && units.length < maxPatrols) {
+    while (call.count && units.filter((c) => !c.down).length < maxPatrols) {
+      // An abandoned car makes room for the next one.
+      const old = units.length >= maxPatrols + 2 && units.find((c) => c.down);
+      if (old) {
+        units.splice(units.indexOf(old), 1);
+        w.cars.splice(w.cars.indexOf(old), 1);
+      }
       const c = dispatch(w, p, call, units.length, people);
       if (!c) break;
       units.push(c);
@@ -234,15 +255,23 @@ export function updatePursuit(w, p, dt, people) {
     }
   }
   chase.calls = chase.calls.filter((call) => call.count);
-  for (let i = 0; i < active; i++) pursue(w, units[i], p, chase, dt, people);
-  chase.active = units.length;
+  for (let i = 0; i < active; i++) {
+    const c = units[i];
+    // Empty, with the officer on foot, or for good.
+    if (c.out || c.down) Object.assign(c, { v: 0, braking: true });
+    else pursue(w, c, p, chase, dt, people);
+  }
+  const onFoot = !!tools && patrol(w, p, chase, units, people, tools);
+  // Whoever lost their officer no longer counts, so others can be sent.
+  chase.active = units.filter((c) => !c.down).length;
   if (units.length) chase.nearest = Math.floor(nearest());
   // Count once per suspect, even if several patrols surround them.
   const held =
-    !p.fall?.fatal &&
+    !p.fall &&
+    (!p.weapon || !tools) &&
     (p.drone || Math.abs(p.v) < arrestSpeed) &&
     !(p.floor === 'G' && river(p.x, p.z) && !bridge(p.x, p.z)) &&
-    units.some((c) => canReach(c, p));
+    (onFoot || units.some((c) => !c.down && canReach(c, p)));
   chase.held = held ? (chase.held || 0) + 1 : 0;
   // The room only streams cars nearby. Keep the larger map useful beyond it.
   chase.distant = units.filter((c) => dist(c, p) >= 440).map((c) => ({ id: c.id, x: c.x, z: c.z }));

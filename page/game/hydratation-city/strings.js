@@ -1,5 +1,8 @@
 import { translations } from './expansion-strings.js';
+import { lessons } from './tutor-strings.js';
 const messages =
+  lessons +
+  '\n' +
   translations +
   '\n' +
   `legend|Map key|Legenda do mapa|地図の凡例
@@ -133,6 +136,37 @@ beetleGreen|Volkswagen Beetle 1975 · Green|Volkswagen Fusca 1975 · Verde|フ�
 cab|Taxi|Táxi|タクシー
 taxiOnly|Use a taxi for this job.|Este serviço exige um táxi.|タクシー専用の仕事です。
 armory|Gun shop|Loja de armas|ガンショップ
+clubCity|Central Shooting Club|Clube de Tiro Central|セントラル射撃クラブ
+clubSnow|Snowline Shooting Club|Clube de Tiro da Neve|スノーライン射撃クラブ
+clubDesert|Desert Shooting Club|Clube de Tiro do Deserto|デザート射撃クラブ
+shootingClubs|Shooting clubs|Clubes de tiro|射撃クラブ
+clubUpdate|This room still runs the old rules. Practise solo until its server is restarted.|Esta sala ainda usa as regras antigas. Treine no modo solo até o servidor dela ser reiniciado.|このルームはまだ古いルールで動いています。サーバーの再起動まではソロで練習してください。
+rangeMenu|Practise shooting|Treinar tiro ao alvo|射撃練習をする
+rangeStop|End the series|Encerrar a série|シリーズを終える
+rangeDesk|Talk to the reception|Falar com a recepção|受付で話す
+rangeStarted|Series started|Série iniciada|シリーズ開始
+laneTaken|Somebody is shooting on this lane. Choose another one.|Alguém está atirando nesta raia. Escolha outra.|このレーンは使用中です。別のレーンを選んでください。
+rangePick|Choose the weapon for this lane. The club lends it for free.|Escolha a arma para esta raia. O clube empresta de graça.|このレーンで使う銃を選んでください。クラブが無料で貸し出します。
+rangeLent|Lent by the club|Emprestada pelo clube|クラブの貸し出し
+rangeOwn|Yours|Sua|自分の銃
+rangeRounds|shots|tiros|発
+rangeLane|Lane|Raia|レーン
+rangePaper|Paper target|Alvo de papel|紙の的
+rangePlates|Steel plates|Placas de metal|金属プレート
+rangeMover|Moving target|Alvo móvel|動く的
+rangeBest|Your best|Seu recorde|自己ベスト
+rangeNone|Not yet|Ainda não|まだなし
+rangeRecord|New record!|Novo recorde!|自己新記録！
+rangeResult|Result|Resultado|結果
+rangeAgain|New series|Nova série|もう一度
+rangePoints|points|pontos|点
+rangeRoute|Route|Rota|ルート
+rangeMiss|Miss|Errou|はずれ
+rangeGold|Gold|Ouro|金メダル
+rangeSilver|Silver|Prata|銀メダル
+rangeBronze|Bronze|Bronze|銅メダル
+rangeAdvice|Walk to a lane, press F and choose a weapon. A series has 10 shots, or 30 with the machine gun, and is worth up to 100 points. Hold the right mouse button or tap the sight to aim closer. Leaving the lane ends the series and returns the weapon.|Vá até uma raia, aperte F e escolha a arma. A série tem 10 tiros, ou 30 com a metralhadora, e vale até 100 pontos. Segure o botão direito do mouse ou toque na mira para ver o alvo mais de perto. Sair da raia encerra a série e devolve a arma.|レーンに立ってFを押し、銃を選びます。1シリーズは10発（機関銃は30発）で、満点は100点です。マウスの右ボタンを押すか照準をタップすると拡大できます。レーンを離れるとシリーズが終わり、銃は返却されます。
+rangeMedals|Gold from 90, silver from 75, bronze from 55.|Ouro a partir de 90, prata a partir de 75, bronze a partir de 55.|90点以上で金、75点以上で銀、55点以上で銅。
 barber|Barbershop|Barbearia|理髪店
 clothingStore|Clothing store|Loja de roupas|洋服店
 clothesTab|Clothes|Roupas|服
@@ -148,17 +182,25 @@ clothesWear|Wear|Vestir|着替える
 clothingDone|Outfit changed|Roupa trocada|着替えました
 wardrobe|My clothes|Minhas peças|持っている服
 garment-tee|T-shirt|Camiseta|Tシャツ
-garment-tank|Tank top|Regata|タンクトップ
+garment-tank|Tank top|Regata|タンク
 garment-polo|Polo|Polo|ポロシャツ
-garment-shirt|Dress shirt|Camisa social|ワイシャツ
+garment-shirt|Dress shirt|Camisa|ワイシャツ
 garment-hoodie|Hoodie|Moletom|パーカー
 garment-jacket|Jacket|Jaqueta|ジャケット
+garment-blazer|Blazer|Blazer|ブレザー
+garment-blouse|Blouse|Blusa|ブラウス
+garment-knit|Turtleneck|Gola alta|ニット
+garment-dress|Dress|Vestido|ワンピース
+underDress|Only leggings show|Só a legging aparece|見えるのはレギンスのみ
 garment-jeans|Jeans|Jeans|ジーンズ
-garment-cargo|Cargo pants|Calça cargo|カーゴパンツ
-garment-slacks|Slacks|Calça social|スラックス
-garment-joggers|Joggers|Jogger|ジョガーパンツ
+garment-cargo|Cargo|Cargo|カーゴ
+garment-slacks|Slacks|Social|スラックス
+garment-joggers|Joggers|Jogger|ジョガー
 garment-bermuda|Bermudas|Bermuda|ハーフパンツ
-garment-shorts|Sport shorts|Short esportivo|ショートパンツ
+garment-shorts|Shorts|Short|短パン
+garment-legging|Leggings|Legging|レギンス
+garment-skirt|Skirt|Saia|スカート
+garment-pleats|Pleated|Plissada|プリーツ
 garment-classic|Classic|Clássica|クラシック
 garment-sport|Sport|Esportiva|スポーツ
 garment-urban|Roll-top|Urbana|ロールトップ
@@ -171,10 +213,18 @@ garment-high|High-tops|Cano alto|ハイカット
 garment-boots|Boots|Bota|ブーツ
 garment-oxford|Dress shoes|Sapato social|革靴
 garment-loafer|Loafers|Mocassim|ローファー
+garment-flats|Flats|Sapatilha|パンプス
+garment-mary|Mary Janes|Boneca|ストラップ靴
 linen|Linen|Linho|リネン
 denim|Denim blue|Azul jeans|デニムブルー
 clothingHelp|Mark Clothing store on the map. Walk in next to the barbershop and press F. Choose clothes, a backpack and shoes in separate tabs. Each item has its own color. Confirm the whole outfit together. Drag the preview to turn. Pay once per style and color. Pick items from My clothes to wear them again for free.|Marque a Loja de roupas no mapa. Entre a pé ao lado da barbearia e pressione F. Escolha roupas, mochila e calçados nas abas. Defina a cor de cada peça e confirme o conjunto de uma vez. Arraste a prévia para girar. Você paga uma vez por modelo e cor. Em Minhas peças, vista de novo o que já comprou sem pagar.|地図で洋服店を選び、理髪店の隣の店に歩いて入ってFを押します。服、リュック、靴のタブで種類と色を選択し、まとめて確定します。プレビューをドラッグして回転します。料金は種類と色の組み合わせごとに一度だけです。「持っている服」から無料で着替えられます。
 character|Your character|Seu personagem|キャラクター
+welcome|Welcome|Boas-vindas|ようこそ
+welcomeCharacter|Who do you want to play as?|Com qual personagem você quer jogar?|どちらのキャラクターで遊びますか？
+welcomeNext|Continue|Continuar|次へ
+welcomeCustom|Hair, skin and face|Cabelo, pele e rosto|髪・肌・顔を選ぶ
+welcomeBack|Language|Idioma|言語
+welcomeLater|You can change everything later in Actions › Your character.|Dá para mudar tudo depois em Ações › Seu personagem.|あとで「行動」›「キャラクター」から変更できます。
 createCharacter|Create character|Criar personagem|キャラクター作成
 characterTab|Character|Personagem|キャラクター
 hairTab|Hair|Cabelo|髪
@@ -221,6 +271,15 @@ hair-waves|Wavy|Ondulado|ウェーブ
 hair-curls|Curly|Cacheado|カーリー
 hair-afro|Short afro|Afro curto|ショートアフロ
 hair-long|Surfer|Surfista|サーファー
+hair-loose|Long|Longo|ロング
+hair-buns|Buns|Coques|ツインお団子
+hair-pony|Ponytail|Rabo alto|ポニテ
+hair-bob|Bob|Chanel|ボブ
+hair-wavy|Waves|Ondas|ウェーブ
+hair-bangs|Bangs|Franja|ぱっつん
+hair-bun|Top bun|Coque|お団子
+hair-braids|Braids|Tranças|三つ編み
+hair-pixie|Pixie|Pixie|ピクシー
 espresso|Dark brown|Castanho escuro|ダークブラウン
 chestnut|Chestnut|Castanho|栗色
 copper|Copper|Ruivo acobreado|カッパー
@@ -231,7 +290,7 @@ pink|Pink|Rosa|ピンク
 violet|Violet|Violeta|バイオレット
 teal|Teal|Verde-petróleo|青緑
 mint|Mint|Verde-menta|ミント
-barberHelp|Select Barbershop on the map, walk inside and press F. Try different cuts and hair colors. Drag the preview to turn. You only pay for changes when you confirm.|Marque a Barbearia no mapa, entre a pé e pressione F. Experimente cortes, do raspado ao surfista, e escolha a cor. Arraste a prévia para girar. Você só paga pelas mudanças que confirmar.|地図で理髪店を選び、歩いて中に入ってFを押します。髪型と髪色を自由に試せます。プレビューをドラッグすると回転します。確定した変更にだけ料金がかかります。
+barberHelp|Select Barbershop on the map, walk inside and press F. Each character has its own list of cuts. Try them with different colors. Drag the preview to turn. You only pay for changes when you confirm.|Marque a Barbearia no mapa, entre a pé e pressione F. Cada personagem tem a sua lista de cortes. Experimente e escolha a cor. Arraste a prévia para girar. Você só paga pelas mudanças que confirmar.|地図で理髪店を選び、歩いて中に入ってFを押します。髪型はキャラクターごとに異なり、髪色と一緒に自由に試せます。プレビューをドラッグすると回転します。確定した変更にだけ料金がかかります。
 blackMarket|Delta black market|Loja clandestina · Delta|Delta 闇市場
 lightArms|Light weapons|Armas leves|小型武器
 illegalArms|Unauthorized weapons|Armas não autorizadas|非合法武器
@@ -249,7 +308,7 @@ armed|Equipped|Equipada|装備中
 rob|Rob pedestrian|Assaltar pedestre|金品を奪う
 robbed|Robbery|Assalto|強盗
 health|Health|Vida|体力
-gunHelp|Buy light weapons in Central or unauthorized weapons in Delta. Equip on foot from the backpack (I). Drag to aim, C to switch between first and third person, Z or the right mouse button to look down the sights, R to level, Space or Fire to shoot, H to holster. Hold to keep firing. Aim at a civilian within 4 m and press F to rob them. Shots and robberies bring police. Rockets also damage nearby targets, including you.|Compre armas leves no Central ou armas não autorizadas em Delta. A pé, equipe pela mochila (I). Arraste para mirar, C para alternar entre primeira e terceira pessoa, Z ou o botão direito do mouse para usar a mira, R para nivelar, Espaço ou Atirar para disparar e H para guardar. Segure para continuar atirando. Mire em um civil a até 4 m e aperte F para assaltá-lo. Disparos e assaltos atraem a polícia. Foguetes também atingem quem estiver perto, inclusive você.|Central で小型武器、Delta で非合法武器を購入できます。徒歩時にバッグ（I）で装備。ドラッグで狙い、C で一人称と三人称を切り替え、Z かマウスの右ボタンで照準をのぞき、R で水平に戻し、スペースか発射ボタンで撃ちます。長押しで連射、H で収納。4 m 以内の市民に狙いを合わせて F で金品を奪えます。発砲や強盗で警察が出動します。ロケットの爆風は自分にも当たります。
+gunHelp|Buy light weapons in Central or unauthorized weapons in Delta. Equip on foot from the backpack (I). Drag to aim, C to switch between first and third person, Z or the right mouse button to look down the sights, R to level, Space or Fire to shoot, H to holster. Hold to keep firing. A hit usually knocks people down, and those who get up limp away. Everybody who hears a shot runs or ducks. Aim at a civilian within 4 m and press F to rob them. Shots and robberies bring police, and officers fire back if you do not put the weapon away. Rockets also damage nearby targets, including you.|Compre armas leves no Central ou armas não autorizadas em Delta. A pé, equipe pela mochila (I). Arraste para mirar, C para alternar entre primeira e terceira pessoa, Z ou o botão direito do mouse para usar a mira, R para nivelar, Espaço ou Atirar para disparar e H para guardar. Segure para continuar atirando. Quem é atingido costuma cair, e quem levanta sai mancando. Todos que ouvem o tiro correm ou se abaixam. Mire em um civil a até 4 m e aperte F para assaltá-lo. Disparos e assaltos atraem a polícia, e os policiais atiram de volta se você não guardar a arma. Foguetes também atingem quem estiver perto, inclusive você.|Central で小型武器、Delta で非合法武器を購入できます。徒歩時にバッグ（I）で装備。ドラッグで狙い、C で一人称と三人称を切り替え、Z かマウスの右ボタンで照準をのぞき、R で水平に戻し、スペースか発射ボタンで撃ちます。長押しで連射、H で収納。撃たれた人はたいてい倒れ、起き上がると足を引きずって逃げます。銃声を聞いた人は走って逃げるか、その場に伏せます。4 m 以内の市民に狙いを合わせて F で金品を奪えます。発砲や強盗で警察が出動し、武器をしまわないと警官が撃ち返します。ロケットの爆風は自分にも当たります。
 bars|Bar street|Rua dos bares|バー通り
 bar|Enter bar|Entrar no bar|バーに入る
 barUpdate|The server needs a restart to open the bars in this room.|É preciso reiniciar o servidor para abrir os bares nesta sala.|このルームでバーに入るにはサーバーの再起動が必要です。
@@ -385,6 +444,7 @@ run1|01 · West ridge|01 · Crista oeste|01 · 西尾根
 run2|02 · Valley|02 · Vale|02 · 谷
 run3|03 · Back to YUKI airfield|03 · Volta ao aeródromo YUKI|03 · YUKI 飛行場へ
 skiRuns|Ski runs|Pistas de esqui|ゲレンデ
+rangeHelp|There is a shooting club in Central, one at the snow in the north beside YUKI and one in the desert in the south-east. Open City life (F3) and choose Shooting clubs to locate them on the map. Go in, stand on a lane and press F: the club lends the weapon for free. A series has 10 shots, or 30 with the machine gun, and is worth up to 100 points. The card on the right shows every hit, and the best result of each club is kept. Look down the sights with Z or the right mouse button: the aim gets finer with the distance. On the lanes nobody calls the police.|Há um clube de tiro no Central, um na neve ao norte, ao lado do YUKI, e um no deserto a sudeste. Abra Vida na cidade (F3) e escolha Clubes de tiro para localizar cada um no mapa. Entre, pare em uma raia e aperte F: o clube empresta a arma de graça. A série tem 10 tiros, ou 30 com a metralhadora, e vale até 100 pontos. O cartão à direita mostra cada acerto, e o melhor resultado de cada clube fica guardado. Use a mira com Z ou o botão direito do mouse: quanto mais longe o alvo, mais fino é o ajuste. Nas raias, ninguém chama a polícia.|射撃クラブはセントラル、北の雪原（YUKIの隣）、南東の砂漠にあります。「街の暮らし」（F3）の「射撃クラブ」から地図で場所を確認できます。中に入ってレーンに立ち、Fを押すと、クラブが銃を無料で貸してくれます。1シリーズは10発（機関銃は30発）で、満点は100点です。右のカードに命中位置が表示され、クラブごとの最高点が保存されます。Zかマウスの右ボタンで照準をのぞくと、的が遠いほど細かく狙えます。レーンでの発砲は通報されません。
 skiHelp|At YUKI, follow the red lifts on the map. Stop at either end and press F to borrow skis or a snowboard. Board at the bottom. At the summit, choose a direction and push off with W. Steer with A/D and brake with S or Space. The green trails lead to the valley lift and the blue one returns to the airfield. Stop and press 0 to take off your gear.|No YUKI, siga os teleféricos em vermelho no mapa. Pare em uma das extremidades e use F para pegar esquis ou snowboard. Embarque na base. No topo, escolha a direção e dê impulso com W. Vire com A/D e freie com S ou Espaço. As pistas verdes levam ao teleférico do vale e a azul volta ao aeródromo. Pare e use 0 para tirar o equipamento.|YUKI の赤い線はリフトです。山麓と山頂の乗り場で止まり、F でスキーかスノーボードを借ります。山麓からリフトに乗り、山頂でコースの方向を選んで W で滑り出します。A/D で曲がり、S またはスペースでブレーキ。緑の2コースは谷のリフトへ、青のコースは飛行場に戻ります。停止して 0 で装備を外します。
 skatingHelp|Your inline skates are always in your backpack. On foot, use 1 for skates or 2 for a skateboard. While skating, use 1 for normal speed, 2 for double speed and 0 to put your gear away. Push with W, turn with A/D, hold Shift for speed, brake with S and jump with Space. Use F to pick up a board in your entrance hall or at a purple dot on the map. If you steal one from a skater, ride beyond the 100 m circle before the owner catches you.|Os patins ficam sempre na mochila. A pé, use 1 para patins ou 2 para skate. Com o equipamento em uso, 1 seleciona a velocidade normal, 2 dobra a velocidade e 0 guarda o equipamento. W dá impulso, A/D viram, Shift aumenta a velocidade, S freia e Espaço pula. Use F para pegar um skate no hall de casa ou nos pontos roxos do mapa. Se roubar de um skatista, saia do círculo de 100 m antes que ele alcance você.|インラインスケートはいつもリュックに入っています。徒歩のときは1でインラインスケート、2でスケートボードを装備します。装備中は1で通常速度、2で2倍速に切り替え、0でしまいます。Wで加速、A/Dで旋回、Shiftでスピードアップ、Sでブレーキ、スペースでジャンプ。自宅の玄関や地図の紫の点でFを押すとボードを拾えます。スケーターから奪った場合は、追いつかれる前に半径100 mの円の外へ逃げましょう。
 drone|Drone|Drone|ドローン
@@ -565,12 +625,19 @@ home|My house|Minha casa|自宅
 residence|House|Casa|住宅
 enterBuilding|Enter building|Entrar|建物に入る
 leaveBuilding|Go outside|Sair do prédio|外に出る
+elevator|Elevator|Elevador|エレベーター
+elevatorFloor|You are on floor|Você está no andar|現在の階
+groundFloor|Ground|Térreo|1階
+elevatorTo|Go to floor|Ir para o andar|行き先の階
+elevatorFull|The elevator is full. Wait a moment.|O elevador está cheio. Espere um pouco.|エレベーターは満員です。少しお待ちください。
 place_compact|House|Casa|住宅
 place_town|Townhouse|Sobrado|一戸建て
 place_villa|Villa|Mansão|邸宅
 place_trailer|Trailer|Trailer|トレーラーハウス
 place_flats|Apartments|Apartamentos|集合住宅
 place_office|Offices|Escritórios|オフィス
+place_lobby|Residents' entrance|Portaria|マンション入口
+place_depot|Stockroom|Depósito|倉庫
 place_clinic|Hospital|Hospital|病院
 place_precinct|Police station|Delegacia|警察署
 place_terminal|Air terminal|Terminal aéreo|空港ターミナル
@@ -579,7 +646,7 @@ place_racing|Race office|Escritório do autódromo|サーキット受付
 place_cargo|Freight depot|Depósito de cargas|貨物倉庫
 place_mechanic|Workshop|Oficina|整備工場
 place_contraband|Black market|Mercado clandestino|闇市場
-buildingGuide|Press F at the entrance. Walk up the stairs at the back from left to right and down from right to left. Press F at the ground-floor door to leave.|Use F para entrar. Nos fundos, suba a escada da esquerda para a direita e desça no sentido inverso. Para sair, use F na porta do térreo.|入口でFを押します。奥の階段は左から右へ歩いて上り、右から左へ下ります。1階の玄関でFを押すと外に出ます。
+buildingGuide|Press F at the entrance. Buildings of three floors or more have an elevator beside the stairs: walk in, or press F at its doors, and pick the floor. You can also type its number and press Enter. The stairs at the back go up from left to right and down from right to left. Press F at the ground-floor door to leave.|Use F para entrar. Prédios com três andares ou mais têm elevador ao lado da escada: entre na cabine, ou use F na frente das portas, e escolha o andar. Também dá para digitar o número e apertar Enter. A escada dos fundos sobe da esquerda para a direita e desce no sentido inverso. Para sair, use F na porta do térreo.|入口でFを押します。3階以上の建物には階段の横にエレベーターがあります。中に入るか扉の前でFを押し、行き先の階を選びます。階数を入力してEnterでも選べます。奥の階段は左から右へ歩いて上り、右から左へ下ります。1階の玄関でFを押すと外に出ます。
 openDoor|Open door|Abrir porta|ドアを開ける
 closeDoor|Close door|Fechar porta|ドアを閉める
 doorBlocked|Doorway blocked|Há alguém na passagem|出入り口に人がいます
@@ -611,6 +678,49 @@ photoHint|WASD · move, Q/E · height, drag · look|WASD · mover, Q/E · altura
 photoSaved|Photo saved in Downloads|Foto salva nos Downloads|写真をダウンロードに保存しました
 photoFailed|The photo could not be saved|Não foi possível salvar a foto|写真を保存できませんでした
 photoHelp|Press F4 for photo mode, or pick it in Actions. The scene stops and the camera flies freely within 25 m of you: WASD to move, Q/E for height, Shift to go faster, drag or use the arrows to look, and the wheel or + and - to zoom. R points the camera at you, Enter saves the photo and Esc leaves. On touch, use the stick, drag to look and pinch to zoom. Start a gesture first to appear in the pose. In a room, the city goes on for everybody and you stay where you are.|Use F4 para o modo foto, ou escolha em Ações. A cena para e a câmera voa livre a até 25 m de você: WASD move, Q/E muda a altura, Shift acelera, arraste ou use as setas para olhar, e a roda do mouse ou + e - dão zoom. R aponta a câmera para você, Enter salva a foto e Esc sai. No toque, use o direcional, arraste para olhar e faça a pinça para dar zoom. Comece um gesto antes para sair na pose. Nas salas, a cidade continua para todos e você fica parado no lugar.|F4でフォトモードになります。「行動」からも選べます。場面が止まり、あなたから25 m以内でカメラを自由に動かせます。WASDで移動、Q/Eで高さ、Shiftで加速、ドラッグか矢印キーで向き、ホイールか+と-でズーム。Rであなたにカメラを向け、Enterで写真を保存、Escで終了します。タッチではスティックで移動、ドラッグで向き、ピンチでズーム。先にジェスチャーを始めると、そのポーズで写ります。ルームでは街は止まらず、あなたはその場にとどまります。
+replay|Replay|Replay|リプレイ
+replayTime|Position in the recording|Posição na gravação|録画の再生位置
+replaySpeed|Speed|Velocidade|再生速度
+replayPlay|Play (Space)|Reproduzir (Espaço)|再生（スペース）
+replayPause|Pause (Space)|Pausar (Espaço)|一時停止（スペース）
+replayBack|Back 5 seconds (←)|Voltar 5 segundos (←)|5秒戻る（←）
+replayOn|Forward 5 seconds (→)|Avançar 5 segundos (→)|5秒進む（→）
+replayBefore|Previous moment (B)|Momento anterior (B)|前の見どころ（B）
+replayAfter|Next moment (N)|Próximo momento (N)|次の見どころ（N）
+replayFrom|Start of the clip (I)|Início do trecho (I)|切り取り開始（I）
+replayTo|End of the clip (O)|Fim do trecho (O)|切り取り終了（O）
+replaySave|Save|Salvar|保存
+replayList|Replays|Replays|リプレイ
+replayName|Name of the replay|Nome do replay|リプレイの名前
+replaySaveInfo|{n} will be saved in this browser. Mark the start (I) and the end (O) on the bar to save only a part.|Serão salvos {n} neste navegador. Marque o início (I) e o fim (O) na barra para salvar só um trecho.|{n}をこのブラウザーに保存します。バーで開始（I）と終了（O）を決めると、一部だけを保存できます。
+replaySaved|Replay saved|Replay salvo|リプレイを保存しました
+replayRecent|Watch the last minutes|Assistir aos últimos minutos|直近のプレイを見る
+replayKeep|Record gameplay|Gravar a partida|プレイを録画
+replayMinutes|Last {n} minutes|Últimos {n} minutos|直近{n}分
+replayOff|Off|Desligado|オフ
+replaySavedList|Saved replays|Replays salvos|保存したリプレイ
+replayNone|No saved replays yet.|Nenhum replay salvo ainda.|保存したリプレイはまだありません。
+replayEmpty|Nothing recorded yet. Play for a few seconds first.|Ainda não há gravação. Jogue alguns segundos primeiro.|まだ録画がありません。少し遊んでから開いてください。
+replayStopped|Recording is off. Choose how many minutes to keep.|A gravação está desligada. Escolha quantos minutos guardar.|録画はオフです。残す長さを選んでください。
+replayImport|Import a file (JSON)|Importar um arquivo (JSON)|ファイルを読み込む（JSON）
+replayImported|Replay imported|Replay importado|リプレイを読み込みました
+replayInvalid|This file is not a replay of the game, or it is damaged.|Este arquivo não é um replay do jogo ou está danificado.|このファイルはゲームのリプレイではないか、壊れています。
+replayFull|The replay could not be saved. The browser may be out of space.|Não foi possível salvar o replay. O navegador pode estar sem espaço.|リプレイを保存できませんでした。ブラウザーの空き容量が足りない可能性があります。
+replayBroken|This replay cannot be shown|Não foi possível mostrar este replay|このリプレイは再生できません
+replayRename|Rename|Renomear|名前を変更
+replayExport|Export|Exportar|書き出す
+replayDelete|Delete|Excluir|削除
+replayDeleteSure|Delete for good?|Excluir de vez?|完全に削除？
+replayFree|WASD · fly, Q/E · height, Shift · faster, drag · look, R · follow the player|WASD · voar, Q/E · altura, Shift · mais rápido, arraste · olhar, R · seguir o jogador|WASD · 移動、Q/E · 高さ、Shift · 高速、ドラッグ · 向き、R · プレイヤーを追う
+angle-behind|Behind|Atrás|後ろ
+angle-inside|Eye view|1ª pessoa|一人称
+angle-front|Front|Frente|正面
+angle-side|Side|Lado|横
+angle-above|Above|De cima|上空
+angle-street|Street|Da rua|沿道
+angle-around|Around|Ao redor|周回
+angle-free|Free|Livre|自由
+replayHelp|The last 30 minutes are always recorded, as positions instead of video, so they take only a few megabytes. Press F8 or pick Replay in Actions to watch them. Space plays and pauses, ← and → move 5 seconds (30 with Shift), ↑ and ↓ change the speed, and B and N go to crashes, shots and arrests, marked on the bar. Press C or 1 to 8 to change the camera, drag to turn it and use the wheel to get closer. In the free camera, fly with WASD and Q/E and press R to keep the player in view. Mark the start with I and the end with O, then save with Enter. L opens the saved replays, where you can rename, delete, export and import a JSON file. F4 takes a photo of that moment. In solo the city waits. In a room it goes on. Settings changes the length or turns the recording off.|Os últimos 30 minutos ficam sempre gravados, como posições e não como vídeo, então ocupam poucos megabytes. Pressione F8 ou escolha Replay em Ações para assistir. Espaço reproduz e pausa, ← e → andam 5 segundos (30 com Shift), ↑ e ↓ mudam a velocidade, e B e N vão para batidas, tiros e prisões, marcados na barra. Use C ou de 1 a 8 para trocar a câmera, arraste para girar e use a roda para aproximar. Na câmera livre, voe com WASD e Q/E e pressione R para manter o jogador na imagem. Marque o início com I e o fim com O e salve com Enter. L abre os replays salvos, onde dá para renomear, excluir, exportar e importar um arquivo JSON. F4 tira uma foto daquele momento. No solo a cidade espera. Em uma sala ela continua. As Configurações mudam a duração ou desligam a gravação.|直近30分のプレイは常に録画されます。動画ではなく位置の記録なので、容量は数MBです。F8または「アクション」の「リプレイ」で見られます。スペースで再生と一時停止、←と→で5秒（Shiftを押すと30秒）移動、↑と↓で速度を変更し、BとNでバーに印の付いた衝突、発砲、逮捕の場面へ移動します。Cまたは1〜8でカメラを切り替え、ドラッグで回転、ホイールで近づきます。自由カメラはWASDとQ/Eで飛び、Rでプレイヤーを追います。Iで開始、Oで終了を決め、Enterで保存します。Lで保存したリプレイを開き、名前の変更、削除、JSONファイルの書き出しと読み込みができます。F4でその場面の写真を撮れます。ソロでは街が止まり、ルームでは進み続けます。録画の長さやオフは「設定」で選べます。
 sleep|Sleep|Dormir|寝る
 wakeUp|Wake up|Acordar|起きる
 eat|Eat|Comer|食べる
@@ -645,12 +755,23 @@ arrestIn|Arrest in|Prisão em|逮捕まで
 policeStation|Police station|Delegacia|警察署
 arrested|Arrested · Released at the police station|Você foi preso e liberado na delegacia|逮捕され、警察署で釈放されました
 fine|Fine|Multa|罰金
+dropGun|Police! Put the weapon away (H)|Polícia! Guarde a arma (H)|警察だ！武器をしまえ（H）
+handsUp|Police! Hands up|Polícia! Mãos para cima|警察だ！両手を上げろ
+cuffing|Putting on the handcuffs|Colocando as algemas|手錠をかけられています
+toPatrol|To the patrol car|Indo para a viatura|パトカーへ連行中
+toStation|On the way to the police station|A caminho da delegacia|警察署へ移送中
+skipArrest|Skip|Pular|スキップ
 escaped|You lost the police|Você despistou a polícia|警察を振り切った
 fatal|Fatality|Vítima fatal|死亡者発生
 respawning|Waiting for help|Aguardando socorro|救助を待っています
-pursuits|Police arrive at the scene after 10 seconds. Vehicle theft brings one patrol car. Each fatal collision adds two per victim, up to ten. Get 500 m from the nearest patrol car to escape, or 1 km after a fatal collision. Stay stopped or nearly stopped within 7 m of a patrol for 2 seconds and you’ll be arrested, taken to the police station and fined up to $150.|A polícia chega ao local em 10 segundos. Roubar um veículo atrai uma viatura. Cada vítima fatal acrescenta duas viaturas, até dez. Para fugir, fique a 500 m da viatura mais próxima ou a 1 km após um atropelamento fatal. Se ficar parado ou quase parado por 2 segundos a até 7 m de uma viatura, você será preso, será levado à delegacia e pagará uma multa de até $150.|警察は10秒後に現場に到着します。車両を盗むと1台、死亡事故では犠牲者1人につき2台ずつ、最大10台まで追跡します。最も近いパトカーから500 m、死亡事故では1 km離れると逃げ切れます。パトカーから7 m以内で2秒間停止または徐行すると、逮捕されて警察署に連行され、最大150ドルの罰金が科されます。
+pursuits|Police arrive at the scene after 10 seconds. Vehicle theft brings one patrol car. Each fatal collision adds two per victim, up to ten. Get 500 m from the nearest patrol car to escape, or 1 km after a fatal collision. Stay stopped or nearly stopped within 7 m of a patrol for 2 seconds with no weapon in hand and you’ll be handcuffed, put in the patrol car, taken to the police station and fined up to $150. Press F to skip the trip. If you hold a weapon, the officers get out, tell you to put it away and then shoot. Being shot down ends in the hospital.|A polícia chega ao local em 10 segundos. Roubar um veículo atrai uma viatura. Cada vítima fatal acrescenta duas viaturas, até dez. Para fugir, fique a 500 m da viatura mais próxima ou a 1 km após um atropelamento fatal. Se ficar parado ou quase parado por 2 segundos a até 7 m de uma viatura, sem arma na mão, você será algemado, colocado na viatura e levado à delegacia, e pagará uma multa de até $150. Aperte F para pular o trajeto. Com uma arma na mão, os policiais descem, mandam guardar e depois atiram. Quem é derrubado vai para o hospital.|警察は10秒後に現場に到着します。車両を盗むと1台、死亡事故では犠牲者1人につき2台ずつ、最大10台まで追跡します。最も近いパトカーから500 m、死亡事故では1 km離れると逃げ切れます。武器を持たずにパトカーから7 m以内で2秒間停止または徐行すると、手錠をかけられてパトカーに乗せられ、警察署に連行されて最大150ドルの罰金が科されます。F で移送をスキップできます。武器を手にしていると、警官が降りてきて武器をしまうよう命じ、従わなければ撃ちます。撃ち倒されると病院に運ばれます。
 nickname|Nickname|Apelido|ニックネーム
 password|Room password|Senha da sala|ルームのパスワード
+savedCopy|Saved copy|Cópia guardada|保存版
+savedCopyNotice|The server did not answer. This is the copy saved in the browser and it may be old.|O servidor não respondeu. Esta é a cópia guardada no navegador e pode estar desatualizada.|サーバーの応答がありません。ブラウザに保存された版のため、古い可能性があります。
+savedCopyText|The server did not answer, so the game opened the copy saved in this browser. You can play as usual and your progress stays, but the latest changes may be missing. When the server is running again, reload the page.|O servidor não respondeu, então o jogo abriu a cópia guardada neste navegador. Dá para jogar normalmente e seu progresso continua, mas podem faltar as últimas novidades. Quando o servidor voltar, recarregue a página.|サーバーの応答がないため、このブラウザに保存された版で起動しました。通常どおり遊べて進行状況も残りますが、最新の変更が反映されていない場合があります。サーバーが復旧したら、ページを再読み込みしてください。
+serverBack|The server is back. Reload to open the current version.|O servidor voltou. Recarregue para abrir a versão atual.|サーバーが復旧しました。再読み込みすると最新版が開きます。
+reloadGame|Reload|Recarregar|再読み込み
 soloGuide|If the connection fails, your solo game resumes. Solo and room progress are saved separately. Use Rooms to rejoin.|Se a conexão falhar, você volta ao modo solo. O progresso local e o da sala são salvos separadamente. Use Salas para voltar ao multiplayer.|接続に失敗するとソロプレイに戻ります。ソロとルームの進行状況は別々に保存されます。「ルーム」から再入室できます。
 standalone|Room disconnected. Playing solo with your local save.|Sem conexão com a sala. Modo solo com seu progresso local.|サーバーに接続できないため、端末のセーブデータでソロプレイを続けます。
 fail|Could not connect or access denied|Falha de conexão ou acesso negado|接続または認証に失敗しました
@@ -671,7 +792,6 @@ mute|Mute|Silenciar|ミュート
 full|Full|Lotada|満員
 lost|Save unavailable|Falha ao salvar|保存できません
 loading|Loading the waterfront…|Carregando a orla…|水辺を読み込み中…
-error|Cannot load 3D. Check WebGL and the CDN connection.|Falha ao carregar 3D. Verifique WebGL e a conexão com a CDN.|3D読込失敗。WebGLとCDN接続を確認してください。
 guide|18+ · Drive on the left. Start on foot outside your home in Nova and explore at your own pace. To steal a car, approach a parked or stopped vehicle and press F. You can drive immediately. For an optional delivery job, visit Maré Kitchen and talk to the staff.|18+ · Dirija pela esquerda. Você começa a pé em frente de casa, em Nova. Explore a cidade no seu ritmo. Para roubar um carro, aproxime-se de um veículo parado e pressione F. Você já assume a direção. Se quiser fazer entregas, fale com o atendente do Maré Kitchen.|18歳以上。左側通行です。Novaの自宅の前から自由に街を探索できます。停車中の車に近づいてFを押すと、車を盗んですぐに運転できます。配達の仕事をしたいときは、マレ・キッチンの店員に話しかけてください。
 reverse|Reverse (X)|Ré (X)|バック（X）
 hospital|Hospital|Hospital|病院
@@ -679,7 +799,7 @@ treatment|Emergency care|Atendimento de emergência|救急治療中
 wreck|Vehicle destroyed|Veículo destruído|車が大破しました
 awake|You woke up at the hospital|Você acordou no hospital|病院で目を覚ましました
 carTowed|Car towed to Aura Auto|Carro guinchado para a Aura Auto|車はAura Autoにレッカー移動されました
-crashHelp|Cars and motorcycles can cross curbs and low medians. Glancing blows deflect the vehicle. Above 200 km/h, a hard impact can roll a car. Once the occupants reach the hospital, the repaired car is parked outside Aura Auto. Anyone can steal it, day or night. Each occupant pays $1,000 for hospital care. Future earnings pay off any negative balance.|Carros e motos sobem em meios-fios e canteiros baixos. Batidas de raspão desviam o veículo. Acima de 200 km/h, uma batida forte pode fazer o carro capotar. Quando os ocupantes chegam ao hospital, o carro fica consertado e estacionado em frente à Aura Auto. Qualquer pessoa pode roubá-lo, de dia ou à noite. Cada ocupante paga $1.000 pela internação. Se o saldo ficar negativo, os próximos ganhos abatem a dívida.|車とバイクは縁石や低い中央分離帯を乗り越えられます。接触すると角度に応じて跳ね返ります。時速200 kmを超えて激しく衝突すると車が横転することがあります。乗員が病院に着くと、修理された車がAura Autoの店先に停められます。昼夜を問わず誰でも盗めます。入院費は1人につき1,000ドルです。残高がマイナスになると、以後の収入で返済します。
+crashHelp|Cars and motorcycles can cross curbs and low medians. A glancing blow deflects the vehicle and a harder one makes it bounce or spin, depending on the speed, the angle and the weight of what it hit. Riders are thrown from motorcycles and bicycles: walk up to the motorcycle to lift it. Above 200 km/h, a hard impact rolls the car over or past the obstacle. Parked cars, motorcycles, posts and young trees are thrown away, while old trees, buildings, buses and trucks stay in place. Traffic pulls over for the ambulance, which waits when the road is blocked. Once the occupants reach the hospital, the repaired car is parked outside Aura Auto. Anyone can steal it, day or night. Each occupant pays $1,000 for hospital care. Future earnings pay off any negative balance.|Carros e motos sobem em meios-fios e canteiros baixos. De raspão, a batida desvia o veículo. Mais forte, ele quica ou roda, conforme a velocidade, o ângulo e o peso do obstáculo. Quem está de moto ou bicicleta é arremessado: chegue perto da moto a pé para levantá-la. Acima de 200 km/h, uma batida forte faz o carro capotar por cima ou ao lado do obstáculo. Carros parados, motos, postes e árvores jovens são arremessados. Árvores antigas, prédios, ônibus e caminhões ficam no lugar. Os carros abrem caminho para a ambulância, que espera se a rua estiver bloqueada. Quando os ocupantes chegam ao hospital, o carro fica consertado e estacionado em frente à Aura Auto. Qualquer pessoa pode roubá-lo, de dia ou à noite. Cada ocupante paga $1.000 pela internação. Se o saldo ficar negativo, os próximos ganhos abatem a dívida.|車とバイクは縁石や低い中央分離帯を乗り越えられます。軽い接触では進路がそれ、強くぶつかると速度、角度、相手の重さに応じて跳ね返ったりスピンしたりします。バイクや自転車の乗り手は投げ出されます。倒れたバイクは歩いて近づくと起こせます。時速200 kmを超えて激しく衝突すると、車は障害物を飛び越えるか脇を抜けながら横転します。駐車中の車、バイク、ポール、若い木は遠くへ飛ばされますが、大木、建物、バス、トラックは動きません。救急車が来ると車は道を譲り、道がふさがっていれば救急車は待ちます。乗員が病院に着くと、修理された車がAura Autoの店先に停められます。昼夜を問わず誰でも盗めます。入院費は1人につき1,000ドルです。残高がマイナスになると、以後の収入で返済します。
 keys|WASD / arrows · move, Shift · run, Space · jump on foot, drag · look, F · interact, S / ↓ · brake, hold to reverse, X · reverse, Space + turn from 30 km/h · handbrake drift, E · drift in the steering direction, C · camera, R or double-click · face the road, M · map, 1/2 · low/high gear, B · drone, Q/E · altitude, H · return, V · audio. On touch, drag the left stick, swipe to look and tap the action.|WASD / setas · mover, Shift · correr, espaço · pular a pé, arraste · olhar, F · interagir, S / ↓ · frear, segure para dar ré, X · ré, espaço + direção a partir de 30 km/h · drift com freio de mão, E · drift na direção da curva, C · câmera, R ou clique duplo · olhar para a frente no carro, M · mapa, 1/2 · marcha lenta/rápida, B · drone, Q/E · altitude, H · voltar, V · som. No toque, use o direcional, deslize para olhar e toque na ação.|WASD・矢印で移動、Shiftで走る、徒歩ではスペースでジャンプ、ドラッグで視点、Fで操作、S・↓でブレーキ、押し続けるかXでバック、30 km/h以上で旋回中にスペースでドリフト、Eでハンドルを切った方向にドリフト、Cでカメラ、Rまたはダブルクリックで車内の視点を正面に戻す、Mで地図、1/2で低速・高速ギアに切り替え、Bでドローン、Q/Eで高度、Hで帰還、Vで音。タッチは左スティックとスワイプで操作。
 revHelp|In a combustion car, hold Q to rev the engine without driving the wheels. A moving car coasts. From a stop, hold Q to build revs, then press W for a quick launch with a short tire squeal. On touch, hold RPM and tap ▲. Teslas have no engine sound or Q launch.|Nos carros a combustão, segure Q para subir o giro do motor com a embreagem apertada. Em movimento, o carro segue por inércia. Para arrancar cantando pneu, pare, segure Q e aperte W quando o giro subir. No toque, segure RPM e aperte ▲. Nos Tesla, o motor é silencioso e o Q não tem efeito.|エンジン車でQを長押しすると、クラッチを切ったままエンジンを吹かせます。走行中は惰性で進みます。停車中にQを押し続け、回転数が上がったらWを押すと、タイヤが一瞬鳴って勢いよく発進します。タッチ操作ではRPMを押しながら▲を押します。テスラはエンジン音がなく、Qを押しても反応しません。
 tips|Choose a gear in Actions while driving. Stop to park or sell. Park near your garage or accept an offer and bring the same car to a scrapyard. Avoid returning home while wanted to prevent a fine. Select a map point to navigate. Chat · Enter.|Troque de marcha em Ações enquanto dirige. Pare para estacionar ou vender. Estacione na garagem ou aceite uma oferta e entregue o mesmo carro a um ferro-velho. Voltar para casa procurado gera multa. Marque um ponto no mapa. Chat · Enter.|運転中は行動メニューでギアを切り替えられます。車庫に駐車するか、買取を承諾して同じ車を納車。手配中に帰宅すると罰金。地図で目的地を選択。チャットはEnter。`;

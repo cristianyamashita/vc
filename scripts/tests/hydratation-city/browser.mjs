@@ -1,7 +1,8 @@
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
+import { returning } from './returning.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-let browser = await chromium.launch({ channel: 'chrome' });
+let browser = returning(await chromium.launch({ channel: 'chrome' }));
 let base = process.env.VC_URL || 'http://127.0.0.1:8914';
 let p = await browser.newPage({ viewport: { width: 960, height: 640 } }),
   errors = [];

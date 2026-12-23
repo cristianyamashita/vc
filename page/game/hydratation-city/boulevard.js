@@ -1,5 +1,7 @@
 import { landmarks, blockProps } from './roadside.js';
+import { hedge, plazaSeats } from './plazas.js';
 import * as T from 'three';
+import { snaps } from './thrown.js';
 import { channel, bank, height, street, bayOffset, PI, TAU, random } from './world.js';
 
 export function boulevard({
@@ -143,10 +145,12 @@ export function boulevard({
     add(material, x + Math.sin(angle) * 0.044, y, z + Math.cos(angle) * 0.044, width, h, 1, face, angle);
   };
   // Avoid a blank verge between the houses and the shops.
-  for (let x = -298; x < -217; x += 2.05) {
+  for (const { x, gate } of hedge) {
+    const lush = rng() < 0.45;
+    if (gate) continue;
     add(0x67564b, x, 0.335, -21, 2.03, 0.67, 1.15);
     spray(x, 0.88, -21, 3.05, 1.33, 1, 3);
-    if (rng() < 0.45) spray(x, 0.99, -20.63, 1.42, 0.74, 2, 3);
+    if (lush) spray(x, 0.99, -20.63, 1.42, 0.74, 2, 3);
   }
   for (let x of [-302, -248, -157, -102, 112, 166]) {
     let s = x < -200 ? -1 : 1,
@@ -154,6 +158,12 @@ export function boulevard({
     add(steel, x, 0.39, z, 2.51, 0.15, 0.68);
     for (let j = 0; j < 6; j++) add(0x92552e, x, 0.48, z - 0.29 + j * 0.119, 2.57, 0.08, 0.106);
     for (let j of [-1, 1]) add(steel, x + j, 0.21, z, 0.12, 0.45, 0.62);
+  }
+  // The same bench beside the shops, along the other axis.
+  for (const { x, z, y } of plazaSeats) {
+    add(steel, x, y + 0.39, z, 0.68, 0.15, 2.51);
+    for (let j = 0; j < 6; j++) add(0x92552e, x - 0.29 + j * 0.119, y + 0.48, z, 0.106, 0.08, 2.57);
+    for (const j of [-1, 1]) add(steel, x, y + 0.21, z + j, 0.62, 0.45, 0.12);
   }
   // Build the retaining walls and walkway as continuous ribbons. Reuse
   // vertices at every bend so there are no seams between rotated boxes.
@@ -276,6 +286,7 @@ export function boulevard({
       add(steel, X, 2.6, Z, 0.129, 5.2, 0.129, cylinder);
       add(steel, X, 5.15, Z, 0.69, 0.23, 0.69, cylinder);
       add(white, X, 4.94, Z, 0.49, 0.3, 0.49, cylinder);
+      if (o.lit && (X < 175 || X > 465)) add(pool, X, y + 0.056, Z, 13, 1, 13, poolGeo, 0, 'flat');
     }
     if (kind === 'avenue' || kind === 'quay') {
       const quay = kind === 'quay',
@@ -354,7 +365,9 @@ export function boulevard({
     const { kind, x, z, y } = o;
     if (o.garden || kind === 'bush') return;
     if (kind === 'tree') {
-      tree(x, z, y, o.k, o.flower, o.distant);
+      const grow = () => tree(x, z, y, o.k, o.flower, o.distant);
+      if (snaps(o)) breakable(o, grow);
+      else grow();
       if (o.park)
         for (let m = 0; m < 5; m++)
           spray(79 * Math.sign(x), 0.61, z + m * 1.65, 2.94, 1.5, m === 4 ? 2 : 1, 4);

@@ -18,6 +18,8 @@ import {
   venues,
 } from './world.js';
 import { blockProps, landmarks } from './roadside.js';
+import { plazas } from './plazas.js';
+import { toMap, towerOf } from './towers.js';
 
 function terrain() {
   const image = document.createElement('canvas');
@@ -134,6 +136,8 @@ export function drawTerrain(ctx, center, scale, rotation) {
   ctx.fill(tiles.water);
   stroke(tiles.promenades, '#c9b89e', 7);
   stroke(tiles.streets, '#b3afa1', 28);
+  ctx.fillStyle = '#b3afa1';
+  for (const { x, z, w, d } of plazas) ctx.fillRect(x - w / 2, z - d / 2, w, d);
   ctx.fillStyle = '#686866';
   for (const { x, z, w, d } of novaParking.surfaces) ctx.fillRect(x - w / 2, z - d / 2, w, d);
   stroke(tiles.local, '#686866', 9);
@@ -167,7 +171,26 @@ export function drawTerrain(ctx, center, scale, rotation) {
     if (scale > 0.45) {
       ctx.fillStyle = '#ffffff42';
       ctx.fillRect(x + 1, z + 1, b.w - 2, b.style === 'house' ? b.d / 2 : 1.1);
-      if (b.style !== 'house' && !b.kind) {
+      const tower = towerOf.get(b);
+      if (tower) {
+        // The storeys above, in the colour of their walls
+        for (const { poly, to, tone, extra } of [...tower.volumes].sort((p, q) => p.to - q.to)) {
+          if (extra) continue;
+          ctx.beginPath();
+          for (const [u, f] of poly) {
+            const at = toMap(tower, u, f);
+            ctx.lineTo(at.x, at.z);
+          }
+          ctx.closePath();
+          ctx.fillStyle = '#' + tone.toString(16).padStart(6, '0');
+          ctx.fill();
+          ctx.fillStyle = `rgba(255,252,240,${0.3 + (0.3 * to) / tower.F})`;
+          ctx.fill();
+          ctx.strokeStyle = '#2c30304d';
+          ctx.lineWidth = 0.7;
+          ctx.stroke();
+        }
+      } else if (b.style !== 'house' && !b.kind) {
         ctx.fillStyle = '#32383285';
         ctx.fillRect(x + 5, z + 5, 8, 6);
         ctx.fillStyle = '#cdcac1';

@@ -1,8 +1,9 @@
 // Rooms behind the windows, worn streets and iron covers, in every preset.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { returning } from './returning.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = returning(await chromium.launch({ channel: 'chrome' }));
 const page = await browser.newPage({ viewport: { width: 960, height: 640 }, serviceWorkers: 'block' });
 page.setDefaultTimeout(15000);
 const errors = [];
@@ -26,8 +27,8 @@ await page.route('**/app.js', async (route) => {
 await hook('photo.js', ['  const speed = [0, 0, 0]', '  window.eye = eye;\n  const speed = [0, 0, 0]']);
 await hook('streets.js', ['    rect(iron, 0,', '    (window.covers ??= []).push({ kind, x, z });\n    rect(iron, 0,']);
 await hook('architecture.js', [
-  'return cladding(map, 14.4, finishes[i], mask, {',
-  '(window.fronts ??= []).push({ mask: mask.image, lamps, span });\n    return cladding(map, 14.4, finishes[i], mask, {',
+  'return facade(map, mask, finish, {',
+  '(window.fronts ??= []).push({ mask: mask.image, lamps, span });\n    return facade(map, mask, finish, {',
 ]);
 await page.goto((process.env.VC_URL || 'http://127.0.0.1:8914') + '/game/hydratation-city/');
 await page.waitForSelector('#time:not(:empty)');
@@ -41,7 +42,7 @@ const lights = await page.evaluate(() =>
       for (let k = 0; k < 4; k++) {
         // The brightest point of the bay, away from bars and furniture
         let far = 0;
-        const { data } = c.getImageData(k * 256 + 20, row * 256 + 50, 216, 60);
+        const { data } = c.getImageData(k * 128 + 24, row * 128 + 34, 80, 26);
         for (let i = 0; i < data.length; i += 4) far = Math.max(far, data[i]);
         const near = lamps[((3 - row) * 4 + k) * 4];
         agree += far > 60 === near > 0;
@@ -51,7 +52,7 @@ const lights = await page.evaluate(() =>
     return { agree, on };
   }),
 );
-assert.equal(lights.length, 7);
+assert.equal(lights.length, 13);
 for (const { agree, on } of lights) assert.ok(agree === 16 && on > 0 && on < 16, JSON.stringify(lights));
 
 // Covers stay on their own surface and away from crossings and stop lines.

@@ -319,12 +319,23 @@ export function aircraftView(scene) {
       const { body, prop, occupants } = obj;
       // Ticket flights have a pilot even on the empty return leg.
       const pilot = craft.ticket ? 1 : 0;
+      const aboard = pilot + craft.crew.length;
       const seat = local ? pilot + craft.crew.indexOf(playerId) : -1;
       const pose = local ? q : craft;
       body.visible = true;
       body.position.set(pose.x, pose.y + 0.02, pose.z);
       body.rotation.set(pose.lean, -pose.a, pose.pitch, 'YZX');
-      occupants.forEach((o, i) => (o.visible = i < pilot + craft.crew.length && !(cam.first && i === seat)));
+      occupants.forEach((o, i) => (o.visible = i < aboard && !(cam.first && i === seat)));
+      // The tutor of this screen takes the next seat.
+      const guide = local && !cam.replay && cam.tutor?.way === 'air' && peopleReady() && occupants[aboard] ? cam.tutor : null;
+      if (guide && !obj.guides?.[guide.who]) {
+        const { x, y, z } = occupants[aboard].position;
+        (obj.guides ??= {})[guide.who] = seatedPerson(body, x, y, z, guide.clothes.top.color, true, plane ? 'traveler' : 'aviator', guide);
+      }
+      for (const who in obj.guides) {
+        obj.guides[who].visible = who === guide?.who;
+        if (guide) obj.guides[who].position.copy(occupants[aboard].position);
+      }
       const running = !!(pilot || craft.crew.length);
       obj.update?.(pose, w.tick, local && cam.first, running);
       if (running && prop.visible) prop.rotation.x += delta * (27 + craft.v * 1.7);

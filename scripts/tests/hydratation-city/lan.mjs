@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { returning } from './returning.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-let browser = await chromium.launch({ channel: 'chrome' });
+let browser = returning(await chromium.launch({ channel: 'chrome' }));
 const base = process.env.HC_SERVER || 'http://127.0.0.1:8787';
 const errors = [];
 async function open(name, touch) {

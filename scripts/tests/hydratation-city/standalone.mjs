@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { returning } from './returning.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const base = 'http://127.0.0.1:19887';
 const data = await mkdtemp(resolve(tmpdir(), 'hc-solo-'));
@@ -46,7 +47,7 @@ async function stop() {
 }
 try {
   await start();
-  browser = await chromium.launch({ channel: 'chrome' });
+  browser = returning(await chromium.launch({ channel: 'chrome' }));
   const page = await browser.newPage({ viewport: { width: 960, height: 640 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));

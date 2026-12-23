@@ -3,8 +3,9 @@ import { createRequire } from 'node:module';
 import { neighborhoodModels } from '../../../page/game/hydratation-city/drivetrain.js';
 import { strings } from '../../../page/game/hydratation-city/strings.js';
 
+import { returning } from './returning.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = returning(await chromium.launch({ channel: 'chrome' }));
 try {
   const page = await browser.newPage({
     viewport: { width: 960, height: 640 },

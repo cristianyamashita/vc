@@ -19,11 +19,12 @@ License text: <https://creativecommons.org/publicdomain/zero/1.0/>
 - The bodies are slimmer than the originals, with fewer triangles and a
   22-bone skeleton. Only the skin that clothes leave uncovered is exported, and
   the rest is masked out of the texture.
-- The packs contain no everyday clothes. Shirts, jackets, trousers, vests and
-  hats were cut from the surface of the same bodies by the build script, so
+- The packs contain no everyday clothes. Shirts, jackets, trousers, skirts,
+  dresses, vests and hats were cut from the surface of the same bodies by the build script, so
   they bend with them.
-- The barber's twelve styles extend the five hairstyles in the pack. The others
-  were shaped from the same meshes and hair textures or grown on the scalp.
+- The barber's twenty styles, twelve for each body, extend the five hairstyles
+  in the pack. The others were shaped from the same meshes and hair textures or
+  grown on the scalp.
 - The motion was transferred to the new proportions. Poses such as skating,
   riding, driving and falling still come from the game and use inverse
   kinematics.

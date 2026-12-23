@@ -31,8 +31,14 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
             super().log_message(fmt, *args)
 
 
+class Server(ThreadingHTTPServer):
+    # The default queue of 5 refuses connections when a page asks for more
+    # than a hundred modules at once, and the page then never starts.
+    request_queue_size = 128
+
+
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8777
     # Browsers can preconnect and leave a socket idle while requesting
     # modules on other connections. Accept those requests concurrently.
-    ThreadingHTTPServer(("127.0.0.1", port), NoCacheHandler).serve_forever()
+    Server(("127.0.0.1", port), NoCacheHandler).serve_forever()

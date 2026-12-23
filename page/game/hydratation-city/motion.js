@@ -7,6 +7,15 @@ export function travelHeading(q) {
   return q.a + steer - (q.slip || 0);
 }
 
+// Between two states of a vehicle that is rolling over. Neighbouring steps are
+// close, so a straight line between the orientations is enough.
+export function blend(a, b, t) {
+  const near = a.q[0] * b.q[0] + a.q[1] * b.q[1] + a.q[2] * b.q[2] + a.q[3] * b.q[3] < 0 ? -1 : 1;
+  const q = b.q.map((n, i) => mix(a.q[i] * near, n, t));
+  const size = Math.hypot(...q) || 1;
+  return { x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), z: mix(a.z, b.z, t), q: q.map((n) => n / size) };
+}
+
 // Interpolate only what is drawn. A save, a collision or a network packet
 // must always see the exact fixed-step state.
 export function poseSample(item) {

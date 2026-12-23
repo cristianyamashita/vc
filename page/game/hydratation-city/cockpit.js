@@ -1060,9 +1060,9 @@ function panel(parent, cabin, station) {
   if (displayX) readout.scale.setScalar(0.87);
   cluster.add(readout);
   let last;
-  function digital(speed, gear) {
+  function digital(speed, gear, label) {
     const k = Math.round(speed);
-    const text = gearText(gear);
+    const text = label ?? gearText(gear);
     if (last === text + k) return;
     last = text + k;
     ctx.fillStyle = f40 ? '#151210' : '#09131e';
@@ -1090,11 +1090,11 @@ function panel(parent, cabin, station) {
       const reading = instruments(car);
       time += dt;
       monitor?.update(reading, time * 60);
-      wheel.rotation.z = wheelAngle(car);
+      wheel.rotation.z = car.wheelAngle ?? wheelAngle(car);
       rpm = T.MathUtils.damp(rpm ?? reading.rpm, reading.rpm, 16, dt);
       speed(reading.speed);
       revs(rpm / 1000);
-      digital(reading.speed, reading.gear);
+      digital(reading.speed, reading.gear, car.gearLabel);
       if (shift) shift(reading.gear);
     },
     dispose() {

@@ -9,10 +9,10 @@ import { grime } from './grime.js';
 // preset, the drawn windows are shown instead.
 const reach = { value: matchMedia('(pointer: coarse)').matches ? 55 : 120 };
 const bay = 3.6; // metres, both ways
-const shared = { roomPower: detail, roomReach: reach, grime };
+export const shared = { roomPower: detail, roomReach: reach, grime };
 
 // The line of sight measured along the face, up and into the building.
-const gaze = `
+export const gaze = `
   vec4 facadePoint=vec4(position,1.);
   vec3 facadeSide=normal;
   #ifdef USE_INSTANCING
@@ -24,7 +24,7 @@ const gaze = `
   vec3 facadeLine=facadePoint.xyz-cameraPosition;
   vGaze=vec3(dot(facadeLine,cross(vec3(0.,1.,0.),facadeSide)),facadeLine.y,-dot(facadeLine,facadeSide));`;
 
-const box = `
+export const box = `
   uniform float roomPower,roomReach;
   uniform sampler2D roomArt,grime;
   varying vec3 vGaze;
@@ -216,8 +216,9 @@ function roomArt(canvas) {
 
 let art;
 // "open" is the glazed part of a bay: left, right, bottom and top, from 0 to 1.
-// "span" is how many bays share one room, and "lamps" holds the light of each.
-export function windows(shader, { canvas, open, span, lamps, jamb }) {
+// "span" is how many bays share one room, "wide" is the width of a bay and
+// "lamps" holds the light of each.
+export function windows(shader, { canvas, open, span, wide = bay, lamps, jamb }) {
   art ??= roomArt(canvas);
   Object.assign(shader.uniforms, shared, {
     roomArt: { value: art },
@@ -225,23 +226,22 @@ export function windows(shader, { canvas, open, span, lamps, jamb }) {
     windowOpen: { value: new T.Vector4(...open) },
     windowJamb: { value: new T.Color(jamb) },
     roomSpan: { value: span },
+    bayMetres: { value: new T.Vector2(wide, bay) },
   });
   shader.vertexShader =
-    'varying vec3 vGaze;varying vec4 vPlot;\n' +
+    'attribute vec4 plot;attribute vec3 tone,glaze;varying vec3 vGaze,vTone,vGlaze;varying vec4 vPlot;\n' +
     shader.vertexShader.replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
       ${gaze}
-      #ifdef USE_INSTANCING
-        // Metres above the base and below the roof, and two numbers per building.
-        // The numbers are whole 512ths, so rounding gives every pixel the same seed.
-        float tall=length(instanceMatrix[1].xyz);
-        vec2 plot=floor(fract(abs(instanceMatrix[3].xz)*vec2(.1371,.2713)+instanceMatrix[3].zx*.0173)*512.)/512.;
-        vPlot=vec4((position.y+.5)*tall,(.5-position.y)*tall,plot);
-      #endif`,
+      // Metres above the base and below the roof, and two numbers per building.
+      // The numbers are whole 512ths, so rounding gives every pixel the same seed.
+      vPlot=plot;
+      vTone=tone;
+      vGlaze=glaze;`,
     );
   shader.fragmentShader =
-    `varying vec4 vPlot;
+    `varying vec4 vPlot;varying vec3 vTone,vGlaze;uniform vec2 bayMetres;
     uniform vec4 windowOpen;uniform vec3 windowJamb;uniform float roomSpan;uniform sampler2D roomLamps;
     ` +
     box +
@@ -259,7 +259,7 @@ export function windows(shader, { canvas, open, span, lamps, jamb }) {
         bool glazed=spot.x>windowOpen.x&&spot.x<windowOpen.y&&spot.y>windowOpen.z&&spot.y<windowOpen.w;
         if(nearby>0.&&glazed){
           // The frame sits 20 cm behind the wall.
-          vec2 set=spot+slant*nearby*.2/${bay.toFixed(1)};
+          vec2 set=spot+slant*nearby*.2/bayMetres;
           vec4 past=vec4(windowOpen.x-set.x,set.x-windowOpen.y,windowOpen.z-set.y,set.y-windowOpen.w);
           if(windowOpen.x<=0.)past.xy=vec2(-1.);
           float most=max(max(past.x,past.y),max(past.z,past.w));
@@ -275,6 +275,8 @@ export function windows(shader, { canvas, open, span, lamps, jamb }) {
         }
         vec4 sampledDiffuseColor=textureGrad(map,wallUv,wallDx,wallDy);
         diffuseColor*=sampledDiffuseColor;
+        // Sills, frames and panels keep their own colour, the wall takes the tone.
+        float painted=max(jamb,smoothstep(.6,.9,sampledDiffuseColor.a));
         if(jamb>0.)diffuseColor.rgb=windowJamb;`,
       )
       .replace(
@@ -287,7 +289,7 @@ export function windows(shader, { canvas, open, span, lamps, jamb }) {
         vec3 roomGlow=vec3(0.);
         vec3 paneColor=diffuseColor.rgb*(.48+.38*bay);
         if(nearby>0.&&pane>.02){
-          vec2 size=vec2(roomSpan,1.)*${bay.toFixed(1)};
+          vec2 size=vec2(roomSpan,1.)*bayMetres;
           vec2 grid=wallUv*4./vec2(roomSpan,1.);
           vec2 room=floor(grid),from=fract(grid)*size;
           float seed=plotHash(room+floor(vPlot.zw*512.+.5)),pick=fract(seed*7.31),third=fract(seed*31.7),back;
@@ -324,7 +326,7 @@ export function windows(shader, { canvas, open, span, lamps, jamb }) {
           float dirt=clamp(wet*.8+soot+.3*smoothstep(.55,.95,blot),0.,.78);
           aged*=mix(vec3(1.),vec3(.52,.5,.47),dirt*roomPower*(1.-jamb));
         }
-        diffuseColor.rgb*=mix(aged,vec3(1.),pane);`,
+        diffuseColor.rgb*=mix(aged*mix(vec3(1.),vTone,painted),vGlaze,pane);`,
       )
       .replace(
         '#include <emissivemap_fragment>',
@@ -385,258 +387,6 @@ export function homeWindow(material, { canvas, n }) {
           `
           vec4 emissiveColor=texture2D(emissiveMap,vEmissiveMapUv);
           totalEmissiveRadiance*=mix(emissiveColor.rgb,homeLight*1.2,clear);`,
-        );
-  };
-  return material;
-}
-
-// What each kind of shop keeps behind its window, in the order of the brands:
-// the back wall above and what stands in front of it below.
-function stock(canvas, kind, tint) {
-  return canvas(1024, 1024, (c) => {
-    const rng = random(5200 + kind * 91);
-    const box = (color, x, y, w, h) => {
-      c.fillStyle = color;
-      c.fillRect(x, y, w, h);
-    };
-    const blob = (color, x, y, rx, ry = rx) => {
-      c.fillStyle = color;
-      c.beginPath();
-      c.ellipse(x, y, rx, ry, 0, 0, TAU);
-      c.fill();
-    };
-    const pick = (list) => list[Math.floor(rng() * list.length)];
-    const rows = (x, w, top, count, step, item) => {
-      box('#5b4433', x - 6, top - 12, w + 12, count * step + 12);
-      for (let k = 0; k < count; k++) {
-        const y = top + k * step;
-        box('#3d2d23', x, y, w, step - 8);
-        for (let u = x + 4; u < x + w - 14; ) u += item(u, y + step - 8);
-        box('#8a6748', x - 6, y + step - 9, w + 12, 8);
-      }
-    };
-    const wall = c.createLinearGradient(0, 0, 0, 512);
-    wall.addColorStop(0, ['#a98d6d', '#b9bfa5', '#b8b1a0', '#d6d2c8', '#b9b4a6', '#c3c0b4', '#b8946b', '#b6bac4'][kind]);
-    wall.addColorStop(1, '#6d6257');
-    c.fillStyle = wall;
-    c.fillRect(0, 0, 1024, 512);
-    const goods = (colors, low, high) => (x, y) => {
-      const w = 12 + rng() * 14, h = low + rng() * high;
-      box(pick(colors), x, y - h, w, h);
-      return w + 3;
-    };
-    const flower = (x, y, r) => {
-      for (let i = 0; i < 18; i++)
-        blob(i % 3 ? pick(['#d86f7f', '#e8b64f', '#eee4dc', '#b56aa0', '#d6573f']) : '#4c7a45', x + (rng() - 0.5) * r * 2, y - rng() * r * 1.6, r * 0.24);
-    };
-    if (kind === 0) {
-      box('#1f2624', 330, 60, 364, 120);
-      for (let y = 80; y < 170; y += 20) box('#e9dfc8', 356, y, 90 + rng() * 60, 5), box('#e9dfc8', 540, y, 70 + rng() * 60, 5);
-      rows(60, 220, 90, 3, 62, goods(['#e8e1d2', '#c2542f', '#4b6660', '#d3a45a'], 14, 26));
-      rows(744, 220, 90, 3, 62, goods(['#7b4a2c', '#b98a4e', '#2f3d3a', '#ded3bd'], 18, 24));
-      box('#5a3a28', 40, 330, 944, 182);
-      box('#d9c4a0', 30, 318, 964, 14);
-      box('#b9c0c2', 420, 244, 150, 74);
-      box('#2a2f31', 436, 262, 118, 26);
-    } else if (kind === 1) {
-      rows(40, 420, 120, 4, 92, (x, y) => (box('#b4694a', x, y - 22, 30, 22), flower(x + 15, y - 24, 22), 44));
-      rows(560, 420, 120, 4, 92, (x, y) => (box('#d8d2c4', x, y - 22, 26, 22), flower(x + 13, y - 24, 20), 40));
-    } else if (kind === 2 || kind === 4) {
-      const packs = kind === 2 ? ['#d3a23f', '#7d9c4e', '#b9492f', '#e6dcc0', '#5d7f5a'] : ['#2f6f9f', '#d8c13f', '#c33e30', '#e8e6df', '#4a8f6b', '#7e5a96'];
-      for (const x of [30, 366, 702]) rows(x, 290, 84, 5, 84, goods(packs, 26, 40));
-    } else if (kind === 3) {
-      for (const [x, y, w, h, a, b] of [[70, 110, 210, 250, '#c2593f', '#e6b35c'], [360, 90, 300, 210, '#3f6d86', '#dfe6e0'], [742, 120, 220, 240, '#4d5a45', '#d9a15a']]) {
-        box('#2f2b29', x, y, w, h);
-        box('#f3efe6', x + 9, y + 9, w - 18, h - 18);
-        box(a, x + 28, y + 28, w - 56, h - 56);
-        blob(b, x + w * 0.56, y + h * 0.5, w * 0.17);
-        box('#ffffff30', x + 28, y + h * 0.6, w - 56, 10);
-      }
-    } else if (kind === 5) {
-      rows(60, 380, 110, 3, 104, (x, y) => (blob(pick(['#c4694a', '#e2d8c4', '#476a70', '#caa14d']), x + 20, y - 26, 16, 26), 52));
-      for (const x of [560, 700, 840]) box('#2b2b2b', x, 0, 4, 90), blob('#f2cd86', x + 2, 116, 40, 26);
-      box('#7a5a44', 540, 330, 400, 22);
-    } else if (kind === 6) {
-      rows(50, 440, 100, 4, 84, (x, y) => (blob(pick(['#c98a45', '#dba860', '#a96a33']), x + 20, y - 13, 20, 13), 44));
-      rows(560, 410, 100, 2, 84, (x, y) => (blob(pick(['#c98a45', '#e3bd7c']), x + 13, y - 24, 9, 26), 26));
-      box('#5a3a28', 540, 330, 460, 182);
-      box('#e2cfa8', 530, 316, 480, 16);
-    } else
-      for (const x of [50, 380, 710]) {
-        box('#4a4d55', x, 120, 260, 8);
-        box('#4a4d55', x, 120, 6, 330);
-        box('#4a4d55', x + 254, 120, 6, 330);
-        for (let u = x + 14; u < x + 240; u += 17) box(pick(['#33466b', '#c9b79a', '#7f8c8a', '#a34a3c', '#e4e0d6', '#23262e']), u, 130, 14, 130 + rng() * 90);
-      }
-    c.save();
-    c.translate(0, 512);
-    const table = (x) => (box('#c79c66', x, 330, 130, 11), box('#2a2f33', x + 60, 341, 9, 160), box('#2a2f33', x + 34, 496, 62, 10));
-    const stool = (x) => (box('#8c5a38', x, 392, 48, 10), box('#2a2f33', x + 21, 402, 6, 104));
-    const person = (x, shirt, skin) => {
-      c.fillStyle = shirt;
-      c.beginPath();
-      c.roundRect(x - 30, 210, 60, 160, 20);
-      c.fill();
-      box('#2c3440', x - 24, 350, 20, 156);
-      box('#2c3440', x + 4, 350, 20, 156);
-      blob(skin, x, 182, 19, 25);
-      c.fillStyle = '#2b211d';
-      c.beginPath();
-      c.arc(x, 176, 21, Math.PI, TAU);
-      c.fill();
-    };
-    if (kind === 0) {
-      for (const x of [90, 420, 760]) table(x), stool(x - 58), stool(x + 142), box('#f1ece0', x + 40, 310, 20, 20);
-      person(300, '#6b7f73', '#c08a63');
-    } else if (kind === 1)
-      for (let x = 60; x < 1000; x += 130) (box('#7c8a8d', x, 400, 78, 106), flower(x + 39, 398, 52));
-    else if (kind === 2)
-      for (let x = 40; x < 980; x += 190) {
-        box('#a57a4b', x, 360, 160, 146);
-        for (let i = 0; i < 40; i++) blob(pick([['#d8772f', '#e29a3a'], ['#b8372c', '#cf5a3f'], ['#6f9a3f', '#8db552']][(x / 190) % 3 | 0]), x + 12 + rng() * 136, 358 - rng() * 26, 13);
-      }
-    else if (kind === 3) {
-      box('#eeeae2', 180, 330, 110, 176);
-      blob('#3f474c', 235, 276, 34, 54);
-      box('#eeeae2', 690, 360, 120, 146);
-      box('#b0563c', 722, 250, 56, 110);
-      person(500, '#8c4a3c', '#e0ac85');
-    } else if (kind === 4) {
-      box('#8f9699', 120, 230, 330, 276);
-      for (let y = 246; y < 480; y += 62) {
-        box('#dfe2e0', 130, y, 310, 50);
-        for (let x = 134; x < 426; x += 18) box(pick(['#c33e30', '#2f6f9f', '#d8c13f', '#4a8f6b']), x, y + 12, 14, 38);
-      }
-      box('#46525a', 640, 340, 260, 166);
-      box('#1f2629', 700, 282, 70, 56);
-      person(850, '#b94722', '#8b5a3c');
-    } else if (kind === 5) {
-      box('#b8674a', 130, 330, 220, 120);
-      box('#c57a5c', 130, 260, 220, 90);
-      box('#2b2b2b', 520, 180, 6, 326);
-      blob('#f2cd86', 523, 170, 54, 40);
-      table(700);
-      blob('#476a70', 765, 304, 18, 30);
-    } else if (kind === 6) {
-      box('#6f4a31', 60, 330, 560, 176);
-      box('#d8e4e6', 70, 270, 540, 64);
-      for (let x = 90; x < 590; x += 40) blob(pick(['#d99a56', '#8b4a2c', '#ecd3a4', '#c4564a']), x, 318, 15, 12);
-      person(330, '#efe9dc', '#a56a48');
-      table(780);
-    } else
-      for (const [x, color] of [[180, '#33466b'], [430, '#a34a3c'], [820, '#c9b79a']]) {
-        blob('#e9e2d6', x, 188, 17, 23);
-        c.fillStyle = color;
-        c.beginPath();
-        c.roundRect(x - 36, 216, 72, 170, 16);
-        c.fill();
-        box('#565a62', x - 3, 386, 6, 116);
-        box('#565a62', x - 34, 498, 68, 8);
-      }
-    c.restore();
-    c.fillStyle = tint;
-    c.fillRect(0, 0, 1024, 14);
-  });
-}
-
-// Everything the drawn front leaves open: the panes and the glass of the door.
-let pane;
-const glass = (canvas) =>
-  (pane ??= canvas(1024, 512, (c) => {
-    const box = (color, x, y, w, h) => {
-      c.fillStyle = color;
-      c.fillRect(x, y, w, h);
-    };
-    box('#000', 0, 0, 1024, 512);
-    box('#fff', 12, 124, 1000, 318);
-    for (let x = 0; x < 1024; x += 128) box('#000', x, 115, 8, 372);
-    box('#000', 383, 191, 260, 285);
-    box('#fff', 401, 208, 105, 185);
-    box('#fff', 519, 208, 105, 185);
-    box('#000', 491, 277, 5, 91);
-    box('#000', 526, 277, 5, 91);
-  }));
-
-export function shopWindow(material, { canvas, kind, tint }) {
-  const uniforms = {
-    ...shared,
-    roomArt: { value: stock(canvas, kind, tint) },
-    shopGlass: { value: glass(canvas) },
-    shopTint: { value: new T.Color(tint) },
-  };
-  material.customProgramCacheKey = () => 'shop-window';
-  material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader =
-      'varying vec3 vGaze;varying vec4 vPlot;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-        ${gaze}
-        vPlot=vec4(1.,1.,step(.5,normal.z),0.);
-        #ifdef USE_INSTANCING
-          vPlot=vec4(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),step(.5,normal.z),fract(dot(instanceMatrix[3].xz,vec2(.137,.271))));
-        #endif`,
-      );
-    shader.fragmentShader =
-      `varying vec4 vPlot;
-      uniform sampler2D shopGlass;uniform vec3 shopTint;
-      ` +
-      box +
-      shader.fragmentShader
-        .replace(
-          '#include <map_fragment>',
-          `
-          #include <map_fragment>
-          float gazeRange=length(vGaze);
-          float nearby=vGaze.z>.01?roomPower*(1.-smoothstep(roomReach*.65,roomReach,gazeRange)):0.;
-          float glassy=vPlot.z*texture2D(shopGlass,vMapUv).r;
-          vec3 shopLight=vec3(0.);
-          if(nearby>0.&&glassy>.01){
-            vec2 slant=vGaze.xy/max(vGaze.z,.02),way;
-            vec2 from=vMapUv*vPlot.xy;
-            float deep=5.4;
-            float t=roomHit(from,slant,vec2(.05,.14),vec2(vPlot.x-.05,3.32),deep,way);
-            vec3 hit=vec3(from+slant*t,t);
-            float lod=clamp(log2(gazeRange*.09),0.,4.);
-            vec3 inside;
-            if(t>=deep-.001)
-              inside=textureLod(roomArt,vec2(hit.x/vPlot.x,.5+.5*clamp((hit.y-.14)/3.18,.005,.99)),lod).rgb;
-            else if(way.y<way.x){
-              if(slant.y>0.){
-                vec2 lamp=abs(vec2(fract(hit.x/1.5)-.5,fract(hit.z/1.8)-.5));
-                inside=vec3(.42,.4,.36)+1.1*(1.-smoothstep(.1,.13,lamp.x))*(1.-smoothstep(.3,.33,lamp.y));
-              }else{
-                vec2 plank=vec2(hit.x/.6,hit.z/.6);
-                inside=vec3(.33,.24,.17)*(.8+.35*plotHash(floor(plank)));
-              }
-            }else{
-              // Shelves on the side walls too
-              inside=.8*textureLod(roomArt,vec2(.03+hit.z/vPlot.x,.5+.5*clamp((hit.y-.14)/3.18,.005,.99)),lod).rgb;
-            }
-            inside*=mix(1.,.62,smoothstep(1.,deep,hit.z))*mix(.6,1.,smoothstep(0.,.5,min(hit.y-.14,3.32-hit.y)+step(hit.z,deep-.01)*.2));
-            // Tables, crates and people, a little further back in every other shop
-            float stand=1.7+1.2*vPlot.w;
-            vec2 q=vec2((from.x+slant.x*stand)/vPlot.x,(from.y+slant.y*stand-.14)/3.18);
-            if(t>stand&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<.98){
-              vec4 piece=textureLod(roomArt,vec2(q.x,q.y*.495),lod);
-              inside=mix(inside,piece.rgb/max(piece.a,.2),smoothstep(.3,.7,piece.a));
-            }
-            shopLight=inside;
-            diffuseColor.rgb=mix(diffuseColor.rgb,inside*(.16+.4*exp(-.45*hit.z)),glassy*nearby);
-          }`,
-        )
-        .replace(
-          '#include <roughnessmap_fragment>',
-          `
-          #include <roughnessmap_fragment>
-          roughnessFactor=mix(.62,.12,glassy);`,
-        )
-        .replace(
-          '#include <emissivemap_fragment>',
-          `
-          vec4 emissiveColor=texture2D(emissiveMap,vEmissiveMapUv);
-          totalEmissiveRadiance*=mix(emissiveColor.rgb,shopLight*.85,glassy*nearby);`,
         );
   };
   return material;

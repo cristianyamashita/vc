@@ -1,6 +1,7 @@
 import { oval, onTrack, trackRoll } from './speedway.js';
 import { roadWidth } from './districts.js';
 import { onLocalStreet, onMedian, novaParking } from './world.js';
+import { plazaAt } from './plazas.js';
 // Adapted from Tokyo Stroll's driving.js. All motion, including slide and
 // suspension, runs on the same fixed clock in solo play and in shared rooms.
 import { dent, halfWidth, halfLength } from './contacts.js';
@@ -34,7 +35,8 @@ export const specs = {
 };
 
 // Match the raised panels, rounded corners and parking bay in streets.js.
-export function pavement(x, z) {
+export const pavement = (x, z) => sidewalk(x, z) || (Math.abs(z) < 64 && Math.abs(x) < 560 && !!plazaAt(x, z));
+function sidewalk(x, z) {
   if (Math.max(Math.abs(x), Math.abs(z)) > 1615) return false;
   const dx = Math.abs(x) < 100 ? Infinity : street(x),
     dz = street(z);
@@ -111,6 +113,7 @@ export function resetHandling(c, stopped = false) {
   c.brakeSlide = false;
   delete c.recovery;
   delete c.bounce;
+  delete c.skid;
 }
 
 export function drivingSpecs(c) {
@@ -517,6 +520,8 @@ export function barrierContact(c, road, x = c.x, z = c.z) {
   return { q, side, nx, nz, overlap };
 }
 
+// Speed towards a barrier, in m/s, that throws the car back.
+const hardRail = 10;
 export function rebound(c, road, x, z, tick) {
   const contact = barrierContact(c, road, x, z);
   if (!contact) return false;
@@ -524,10 +529,21 @@ export function rebound(c, road, x, z, tick) {
   const dx = x - c.x,
     dz = z - c.z;
   const normal = side * (dx * nx + dz * nz);
-  if (normal < 0 && !barrierContact(c, road)) return false;
+  if (normal < 0) {
+    // Pulling away. The tail swings out and scrapes along the wall.
+    const tail = barrierContact(c, road);
+    if (tail) {
+      c.x -= nx * side * (tail.overlap + 0.03);
+      c.z -= nz * side * (tail.overlap + 0.03);
+    }
+    return false;
+  }
   const speed = Math.abs(c.v);
   const fraction = clamp(normal / (Math.hypot(dx, dz) || 1), 0, 1);
   const impact = speed * fraction;
+  const facing = q.a + (side * Math.PI) / 2;
+  // Too hard to steer back into the lane. See ricochet.js.
+  if (impact >= hardRail && c.type !== 'moto') return { fraction, normal: facing, impact, hard: true };
   const sign = Math.sign(dx * nz - dz * nx || Math.cos(c.a - q.a)) || 1;
   if (impact > 1) c.impact = { tick, speed: impact, metal: true };
   if (impact >= 6) dent(c, impact * 0.72, Math.sign(c.v), side * Math.sign(Math.cos(c.a - q.a)) * 0.8);
@@ -546,7 +562,7 @@ export function rebound(c, road, x, z, tick) {
     c.x -= nx * side * (rear.overlap + 0.03);
     c.z -= nz * side * (rear.overlap + 0.03);
   }
-  return { fraction, normal: q.a + (side * Math.PI) / 2 };
+  return { fraction, normal: facing };
 }
 
 // At low speed the fork sets the turning circle. Above walking speed

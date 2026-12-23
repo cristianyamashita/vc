@@ -12,6 +12,7 @@ import {
 } from './contacts.js';
 import { gearLimits, hasPilot } from './drivetrain.js';
 import { driveLimit, drivingSpecs, pavement, steeringSpeed, steeringGain } from './handling.js';
+import { vehicles } from './dispatch.js';
 import { pilotRoute } from './pilot-route.js';
 const { sin, cos, atan2, abs, min, max, sqrt } = Math;
 const expressways = new Set(paths.filter((p) => p.loop || p.id === p.radial).map((p) => p.id));
@@ -71,7 +72,7 @@ function traffic(w, c, people, heading, reach, quick) {
       pedestrian,
     });
   }
-  for (const o of w.cars) add(o, halfWidth(o), halfLength(o), false);
+  for (const o of vehicles(w)) add(o, halfWidth(o), halfLength(o), false);
   for (const o of people) add(o, 0.43, 0.43, true);
   return items;
 }
@@ -271,7 +272,7 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
           blockedGround(probe) ||
           roadsideHits(w, probe).length ||
           contact(probe, people) ||
-          w.cars.some((o) => o !== c && vehiclesTouch(probe, o))
+          vehicles(w).some((o) => o !== c && vehiclesTouch(probe, o))
         ) {
           turnAround = 0;
           return { ...brake };
@@ -454,7 +455,7 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
         blockedGround(probe) ||
         roadsideHits(w, probe).length ||
         contact(probe, people) ||
-        w.cars.some((o) => o !== c && vehiclesTouch(probe, o))
+        vehicles(w).some((o) => o !== c && vehiclesTouch(probe, o))
       ) {
         reverse = 0;
         return { ...brake };

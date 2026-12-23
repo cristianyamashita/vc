@@ -1,30 +1,12 @@
 import { buildings, deltaShop, truckingSites, hospital, policeStation, dist, height } from './world.js';
 import { approach } from './roadside.js';
 import { airfields, branches } from './airfields.js';
-import { shops } from './speedway.js';
+import { plazaAt, retailSite, shopSite } from './plazas.js';
+import { shops as garages } from './speedway.js';
+import { allot, doorAt, furnish, groundRoom, pavement, seats, shops, upstairs } from './shops.js';
 
 // Shared by the exterior signs and the walkable rooms behind each bay.
-export const brands = [
-  'SŌLA   /   COFFEE',
-  'HANA    花',
-  'NORTH  24',
-  'VETRO',
-  'FARO  MARKET',
-  'QUAI   08',
-  'PAO  •  PAN',
-  'a o    /    青',
-];
-export const branding = [
-  '#793226',
-  '#215e50',
-  '#115884',
-  '#282935',
-  '#b94722',
-  '#1d494c',
-  '#894823',
-  '#314469',
-];
-const retailSite = ({ x, z }) => Math.abs(z) <= 85 && Math.abs(x) < 565;
+export const brands = shops.map((shop) => shop.name);
 // Check both gradients. Keep the entire first glazing bay above
 // the uphill corner and carry only the masonry down into the ground.
 export function footing({ x, z, w, d, h }) {
@@ -38,22 +20,54 @@ export function footing({ x, z, w, d, h }) {
   return { low, sill, roof, retail, floors: Math.max(1, Math.round((roof - sill) / 3.6)) };
 }
 
-export const brandAt = (b, i, side = false) =>
-  ((side ? b.style : Math.abs(Math.round(b.x))) + i) % brands.length;
-const types = ['coffee', 'flowers', 'grocer', 'gallery', 'market', 'design', 'bakery', 'studio'];
 export const visitKeys = ['enterBuilding', 'leaveBuilding'];
 export const addresses = [];
 const cells = new Map();
 const cell = (x, z) => Math.floor(x / 20) * 1000 + Math.floor(z / 20);
-function add(b, type, nx, nz, offset = 0, width = nx ? b.d : b.w, brand, levels = 1) {
-  const x = b.x + (nx * b.w) / 2 + (nz ? offset : 0),
-    z = b.z + (nz * b.d) / 2 + (nx ? offset : 0);
-  const a = { id: addresses.length, b, type, nx, nz, x, z, width, brand, levels, depth: nx ? b.w : b.d };
+function add(b, type, nx, nz, offset = 0, width = nx ? b.d : b.w, brand, levels = 1, shift = 0) {
+  // (x, z) is the door. The room is centred on its own bay, `shift` metres to
+  // the left of the door as seen from the street.
+  const cx = b.x + (nx * b.w) / 2 + (nz ? offset : 0),
+    cz = b.z + (nz * b.d) / 2 + (nx ? offset : 0),
+    x = cx + nz * shift,
+    z = cz - nx * shift;
+  const a = { id: addresses.length, b, type, nx, nz, x, z, cx, cz, shift, width, brand, levels, depth: nx ? b.w : b.d };
   addresses.push(a);
   const key = cell(x, z);
   if (!cells.has(key)) cells.set(key, []);
   cells.get(key).push(a);
 }
+// The bays of the ground floor along the avenue and around its corners. The
+// drawing uses the same list.
+export const bays = [];
+for (const b of buildings) {
+  if (!shopSite(b)) continue;
+  const front = -Math.sign(b.z), corners = {};
+  for (const side of [0, -1, 1]) {
+    const span = side ? b.d : b.w, n = Math.round(span / 9), width = span / n;
+    // Nobody opens a shop in a passage between two walls.
+    const alley = side && buildings.some((o) => o !== b && o.style !== 'house' &&
+      Math.abs(o.z - b.z) < (o.d + b.d) / 2 && (o.x - b.x) * side > 0 && Math.abs(o.x - b.x) - (o.w + b.w) / 2 < 8);
+    for (let i = 0; i < n; i++) {
+      const offset = width * (i + 0.5) - span / 2;
+      const bay = {
+        b, side, i, width, offset, alley, row: side ? (front > 0 ? n - 1 - i : i) : 0,
+        nx: side, nz: side ? 0 : front,
+        x: b.x + (side * b.w) / 2 + (side ? 0 : offset), z: b.z + (side ? offset : (front * b.d) / 2),
+      };
+      if (!side) {
+        const seat = seats.find((o) => Math.abs(o.z - bay.z) < 1.5 && Math.abs(o.x - bay.x) < width / 2 + 1);
+        if (seat) bay.seat = (seat.x - bay.x) * front;
+        if (!i) corners[-1] = bay;
+        if (i === n - 1) corners[1] = bay;
+      } else bay.corner = corners[side];
+      bays.push(bay);
+    }
+  }
+}
+for (const [bay, shop] of allot(bays)) bay.shop = shop;
+const baysOf = new Map();
+for (const bay of bays) baysOf.set(bay.b, [...(baysOf.get(bay.b) || []), bay]);
 for (const b of buildings) {
   if (b.style === 'house') continue;
   if (b.kind) {
@@ -77,28 +91,16 @@ for (const b of buildings) {
     continue;
   }
   const levels = footing(b).floors + 1;
-  for (const side of [0, -1, 1]) {
-    const span = side ? b.d : b.w,
-      n = Math.round(span / 9),
-      width = span / n;
-    for (let i = 0; i < n; i++) {
-      const brand = brandAt(b, i, !!side);
-      add(
-        b,
-        types[brand],
-        side,
-        side ? 0 : -Math.sign(b.z),
-        width * (i + 0.5) - span / 2,
-        width,
-        brand,
-        levels,
-      );
-    }
+  for (const bay of baysOf.get(b)) {
+    const { shop, width, offset, nx, nz } = bay;
+    const kept = typeof shop === 'string';
+    add(b, kept ? shop : shop.type, nx, nz, offset, width, kept ? undefined : shop.id, levels, kept ? 0 : doorAt(shop, width));
+    bay.address = addresses.at(-1);
   }
 }
 for (const f of airfields) add(f.terminal, 'terminal', f.dx, f.dz);
 for (const b of branches) add(b.kiosk, 'rental', Math.round(Math.sin(b.yaw)), Math.round(Math.cos(b.yaw)));
-for (const b of shops) add(b, b.front === 1 ? 'racing' : 'mechanic', 0, b.front);
+for (const b of garages) add(b, b.front === 1 ? 'racing' : 'mechanic', 0, b.front);
 for (const [i, b] of truckingSites.entries()) add(b, i ? 'mechanic' : 'cargo', 0, -1, i ? 4 : -4);
 add(deltaShop, 'contraband', 0, -1);
 
@@ -134,10 +136,11 @@ export function entranceAt(p) {
   return nearest;
 }
 
-// Local origin at the door. Negative Z runs into the building. Separate
-// the visit from the solid street mesh, keeping the map coordinates.
+// Local origin in the middle of the front wall. Negative Z runs into the
+// building. Separate the visit from the solid street mesh, keeping the map
+// coordinates.
 function local(a, x, z) {
-  return { x: (x - a.x) * a.nz - (z - a.z) * a.nx, z: (x - a.x) * a.nx + (z - a.z) * a.nz };
+  return { x: (x - a.cx) * a.nz - (z - a.cz) * a.nx, z: (x - a.cx) * a.nx + (z - a.cz) * a.nz };
 }
 // Storeys share a vertical axis below the terrain. The highest roof
 // stays below the street even in the tallest downtown tower.
@@ -145,13 +148,38 @@ export const storey = 3.5;
 export const floorY = (level) => -300 + storey * level;
 export const stairwell = { half: 2.6, width: 2.2, steps: 18, aisle: 2.2 };
 const riseAt = (x) => (0.5 + x / (2 * stairwell.half)) * storey;
+// Buildings of three floors or more have an elevator beside the stairs. Its
+// cabin is behind the back wall, at the same place on every floor.
+export const cabin = { floors: 3, deep: 1.8, wall: 0.24, tall: 2.3, slim: 0.22 };
+function shaft(width, depth) {
+  const half = Math.min(0.95, width / 4 - stairwell.half / 2);
+  return { x: Math.min(stairwell.half + 2.55, width / 2 - half), half, door: 2 * half - 0.1, z: -depth };
+}
+export function liftPose(a, level, u = 0, v = 0) {
+  const { lift } = visit(`I:${a.id}:${level}`), x = lift.x + u, z = lift.z - cabin.deep / 2 - 0.1 + v;
+  return {
+    x: a.cx + a.nz * x + a.nx * z,
+    z: a.cz - a.nx * x + a.nz * z,
+    a: Math.atan2(a.nz, a.nx),
+    floor: `I:${a.id}:${level}`,
+    y: floorY(level),
+  };
+}
+// Where somebody stands: 'cabin', 'doors' (right in front of them) or nothing.
+export function atLift(room, p) {
+  if (!room?.lift) return;
+  const { x, z } = local(room.a, p.x, p.z), { lift } = room;
+  if (Math.abs(p.y - floorY(room.level)) > 0.5 || Math.abs(x - lift.x) > lift.door / 2 + 0.3) return;
+  return z < lift.z - 0.3 ? 'cabin' : z < lift.z + 1.55 ? 'doors' : undefined;
+}
 export function visitPose(a, level) {
   const back = level < 0,
     sign = back ? 1 : -1,
     offset = back ? 0.49 : 1.65;
+  // Only the ground floor has a door beside the window.
   return {
-    x: a.x + sign * a.nx * offset,
-    z: a.z + sign * a.nz * offset,
+    x: (level > 0 ? a.cx : a.x) + sign * a.nx * offset,
+    z: (level > 0 ? a.cz : a.z) + sign * a.nz * offset,
     a: Math.atan2(sign * a.nz, sign * a.nx),
     floor: back ? 'G' : `I:${a.id}:${level}`,
     y: back ? height(a.x + a.nx * offset, a.z + a.nz * offset) : floorY(level),
@@ -171,9 +199,10 @@ export function visit(floor) {
   plans.set(floor, room);
   return room;
 }
-export function visitAction(room, p) {
+export function visitAction(room, p, elevators) {
   const { x, z } = local(room.a, p.x, p.z);
-  return room.level === 0 && Math.abs(x) <= 1.75 && z > -2.15 ? 'leaveBuilding' : '';
+  if (room.level === 0 && Math.abs(x - room.a.shift) <= 1.75 && z > -2.15) return 'leaveBuilding';
+  return elevators && atLift(room, p) ? 'elevator' : '';
 }
 
 export function stairCamera(room, p, dir) {
@@ -220,12 +249,19 @@ export function visitCameraBlocked(room, X, Y, Z) {
 }
 export function blocked(room, X, Z, r, camera = false, y = floorY(room.level)) {
   const { x, z } = local(room.a, X, Z);
+  const { lift } = room;
+  if (lift && z < lift.z + r && Math.abs(x - lift.x) < lift.half) {
+    // Through the doors. There is less elbow room than in the street.
+    const slim = Math.min(r, cabin.slim);
+    return z < lift.z - cabin.deep + slim || Math.abs(x - lift.x) > (z > lift.z - cabin.wall - slim ? lift.door / 2 : lift.half) - slim;
+  }
   return (
     Math.abs(x) > room.width / 2 - r ||
     z > -r ||
     z < r - room.depth ||
     room.items.some(
       (o) =>
+        !o.air &&
         (o.kind !== 'guard' || y < floorY(room.level) + 1) &&
         (!camera || o.h > 1.5) &&
         Math.abs(x - o.x) < o.w / 2 + r &&
@@ -233,10 +269,13 @@ export function blocked(room, X, Z, r, camera = false, y = floorY(room.level)) {
     )
   );
 }
+// Residential towers, see towers.js. The penthouse and the ground floor keep their own rooms.
+export const homes = (a, level) => a.type === 'office' && !!a.b.homes && level > 0 && !(a.penthouse && level === a.levels - 1);
 function layout(a, level) {
   const { type, brand, b } = a;
   const width = Math.min(a.width, 22),
-    depth = Math.min(a.depth, brand != null ? 11 : 18);
+    street = brand != null || type === 'lobby' || type === 'depot',
+    depth = Math.min(a.depth, street ? 11 : 18);
   const L = width / 2,
     D = depth,
     items = [];
@@ -251,12 +290,8 @@ function layout(a, level) {
     bed(L - 2, -D + 2);
     put('kitchen', L - 1, -4, 1.3, 3, 1.4);
     put('table', 1.8 - L, -D + 1.6, 2.8, 1.6, 1);
-  } else if (brand != null && level) {
-    for (const side of [-1, 1]) {
-      desk(side * (L - 1.3), -3);
-      shelf(side * (L - 1.45), -D + 0.5);
-      sofa(side * (L - 1.6), -6);
-    }
+  } else if (street) {
+    items.push(...(level ? upstairs(a.id, level, width) : brand != null ? furnish(type, width, D, shops[brand].flip) : groundRoom(type, width)));
   } else if (b.kind) {
     if (type === 'trailer') {
       bed(1.45 - L, -D / 2);
@@ -294,20 +329,6 @@ function layout(a, level) {
         }
       }
     }
-  } else if (brand != null) {
-    const edge = L - 0.55;
-    if (['coffee', 'bakery', 'flowers'].includes(type)) {
-      put('counter', -edge + 0.2, -D * 0.6, 1, 5, 1.2);
-      for (const z of [-2, -5, -8])
-        put(type === 'flowers' ? 'plant' : 'bistro', edge - 0.6, z, 1.65, 1.65, 1.3);
-      shelf(-edge + 1, -D + 0.45, 2.8);
-    } else if (type === 'market' || type === 'grocer') {
-      for (const s of [-1, 1]) for (const z of [-2, -5, -8]) shelf(s * (L / 2 + 0.5), z, L - 1.6);
-      put('island', edge - 1, -D + 1, 2.6, 1, 1);
-    } else {
-      for (const s of [-1, 1]) for (const z of [-3, -7.5]) put('exhibit', s * (L - 0.98), z, 1.3, 1.3, 1.65);
-      sofa(1.6 - L, -D + 1);
-    }
   } else if (['mechanic', 'racing', 'cargo', 'contraband'].includes(type)) {
     for (const s of [-1, 1]) {
       put(
@@ -321,6 +342,19 @@ function layout(a, level) {
       shelf(s * L * 0.55, -D + 0.5, 4);
     }
     desk(0, -D + 1.3);
+  } else if (homes(a, level)) {
+    // One apartment on each side of the landing, with a bedroom at the back
+    for (const s of [-1, 1]) {
+      const deep = D > 12, x = s * (L - 2.1);
+      sofa(x, -1.3);
+      put('kitchen', s * 3.7, -D * 0.52, 3, 0.9, 2);
+      if (deep) {
+        put('dining', x, -D * 0.34, 2.8, 1.8, 1);
+        wall(s * L * 0.68, -D * 0.6, L * 0.64, 0.16);
+      }
+      bed(x, -D + (level % 2 ? 1.6 : 2));
+      shelf(s * (L - 4.6), -D + 0.5, 1.8);
+    }
   } else {
     const seats = type === 'terminal' || type === 'clinic';
     for (const s of [-1, 1]) {
@@ -355,5 +389,30 @@ function layout(a, level) {
   // At the first and last storey one end has no connecting flight.
   if (!level) put('guard', half, stair.z, 0.12, span, 1);
   if (level === a.levels - 1) put('guard', -half, stair.z, 0.12, span, 1);
-  return { a, level, width, depth: D + aisle + span, items, stair };
+  const deep = D + aisle + span;
+  return { a, level, width, depth: deep, items, stair, ...(a.levels >= cabin.floors && { lift: shaft(width, deep) }) };
+}
+
+// What the shops of a building put on the pavement, on the map. footing.js
+// makes it solid and shopfronts.js draws it.
+let things;
+export function outside(b) {
+  if (!things) {
+    things = new Map();
+    const placed = [];
+    for (const { b, side, row, alley, shop, width, nx, nz, x, z } of bays) {
+      if (typeof shop === 'string' || (side && (alley || (row && !(plazaAt(x + side, z)?.w >= 9))))) continue;
+      for (const o of pavement(shop, width)) {
+        const thing = {
+          ...o, shop, nx, nz, x: x + nx * o.f + nz * o.u, z: z + nz * o.f - nx * o.u,
+          w: nx ? o.d : o.w, d: nx ? o.w : o.d, long: o.w, deep: o.d,
+        };
+        // Two buildings may meet at a corner.
+        if (placed.some((q) => Math.abs(q.x - thing.x) < (q.w + thing.w) / 2 + 0.1 && Math.abs(q.z - thing.z) < (q.d + thing.d) / 2 + 0.1)) continue;
+        placed.push(thing);
+        things.set(b, [...(things.get(b) || []), thing]);
+      }
+    }
+  }
+  return things.get(b) || [];
 }

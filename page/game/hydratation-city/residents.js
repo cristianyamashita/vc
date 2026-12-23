@@ -21,15 +21,42 @@ const sneakers = [0xe9e6de, 0x2b2e36, 0x8f2f2c, 0x2f4a6b, 0xb9b4a6];
 const natural = [0x1b1513, 0x2c1e18, 0x3a261b, 0x5a3a26, 0x14131a, 0x7d5431, 0xa87a45, 0x6b2f1c];
 const cuts = {
   m: ['crop', 'crop', 'buzz', 'crew', 'fade', 'part', 'part', 'quiff', 'slick', 'waves', 'curls', 'afro'],
-  f: ['long', 'long', 'long', 'buns', 'buns', 'waves', 'fringe', 'curls', 'afro', 'part'],
+  f: ['long', 'long', 'pony', 'pony', 'bob', 'bob', 'wavy', 'wavy', 'bangs', 'bun', 'buns', 'braids', 'braids', 'pixie', 'curls', 'afro'],
 };
-const skirtless = { tee: 3, polo: 2, shirt: 4, hoodie: 3, jacket: 3, blazer: 3, tank: 1 };
-const tops = Object.entries(skirtless).flatMap(([style, n]) => Array(n).fill(style));
+const each = (counts) => Object.entries(counts).flatMap(([style, n]) => Array(n).fill(style));
+const tops = {
+  m: each({ tee: 3, polo: 2, shirt: 4, hoodie: 3, jacket: 3, blazer: 3, tank: 1 }),
+  f: each({ tee: 3, tank: 1, polo: 1, blouse: 3, shirt: 2, knit: 3, hoodie: 2, jacket: 2, blazer: 3, dress: 4 }),
+};
+const lowers = each({ jeans: 6, legging: 3, skirt: 4, pleats: 3, slacks: 3, joggers: 2 });
+// A saved copy of the pack may be older than these pieces.
+const spares = {
+  pony: 'long', bob: 'waves', wavy: 'long', bangs: 'long', bun: 'buns', braids: 'curls', pixie: 'crop',
+  blouse: 'shirt', knit: 'hoodie', dress: 'polo', legging: 'joggers', skirt: 'bermuda', pleats: 'bermuda',
+};
+const worn = (sex, part, style) => spares[style] && !hasPiece(sex + '.' + part + '.' + style) ? spares[style] : style;
 
-export const longSleeved = (style) => ['shirt', 'hoodie', 'jacket', 'blazer'].includes(style);
+export const longSleeved = (style) => ['shirt', 'hoodie', 'jacket', 'blazer', 'knit'].includes(style);
+export const bareLegged = (top, bottom) => top === 'dress' ? bottom !== 'legging' : ['bermuda', 'shorts', 'skirt', 'pleats'].includes(bottom);
 
-function casual(id) {
-  const top = pick(tops, id, 3), roll = dice(id, 4);
+function feminine(id) {
+  const top = pick(tops.f, id, 3), roll = dice(id, 4);
+  const light = ['tee', 'tank', 'polo'].includes(top);
+  const bottom = top === 'dress' ? (roll < 0.25 ? 'legging' : 'jeans')
+    : top === 'blazer' ? (roll < 0.4 ? 'slacks' : roll < 0.7 ? 'skirt' : 'jeans')
+    : light && roll > 0.82 ? 'shorts' : pick(lowers, id, 25);
+  const formal = top === 'blazer', bare = bareLegged(top, bottom);
+  return {
+    top: { style: top, color: formal ? pick(suits, id, 5) : pick(coats, id, 5) },
+    bottom: { style: bottom, color: bottom === 'jeans' ? pick(denims, id, 6) : ['slacks', 'legging'].includes(bottom) ? pick(suits, id, 6) : pick(bare ? coats : chinos, id, 6) },
+    shoes: formal || (bare && bottom !== 'shorts') ? { style: pick(['flats', 'flats', 'mary', formal ? 'loafer' : 'casual', 'boots'], id, 7), color: pick(leathers, id, 8) }
+      : { style: pick(['casual', 'runner', 'high', 'casual', 'flats'], id, 7), color: pick(sneakers, id, 8) },
+  };
+}
+
+function casual(id, sex) {
+  if (sex === 'f') return feminine(id);
+  const top = pick(tops.m, id, 3), roll = dice(id, 4);
   const light = ['tee', 'tank', 'polo'].includes(top);
   const bottom = top === 'blazer' ? (roll < 0.7 ? 'slacks' : 'jeans')
     : light && roll > 0.68 ? (roll > 0.86 ? 'shorts' : 'bermuda')
@@ -49,7 +76,7 @@ export function resident({ index, shirtColor, officer, pose, look, clothes, weap
   const uniform = !!shirtColor && !player;
   const self = player && look?.me ? readCharacter(look.me) : null;
   const sex = self ? self.body : player || dice(id, 1) < 0.5 ? 'm' : 'f';
-  const wear = player ? clothes : casual(id);
+  const wear = player ? clothes : casual(id, sex);
   let { top, bottom, shoes } = wear;
   if (uniform) {
     const crew = rescue.includes(pose);
@@ -58,25 +85,29 @@ export function resident({ index, shirtColor, officer, pose, look, clothes, weap
     shoes = { style: officer || crew ? 'boots' : 'casual', color: officer || crew ? 0x1c1d22 : 0x333439 };
   }
   shoes ??= { style: 'casual', color: 0x333439 };
+  top = { ...top, style: worn(sex, 'top', top.style) };
+  bottom = { ...bottom, style: worn(sex, 'bottom', bottom.style) };
   const helmet = pose === 'helmet' || pose === 'aviator', marine = ['helm', 'crew', 'jet'].includes(pose);
-  const tone = dyed(self ? skinTones[self.tone] : player ? 0xe2a47d : pick(tones, id, 2));
+  const skin = self ? skinTones[self.tone] : player ? 0xe2a47d : pick(tones, id, 2);
+  const tone = dyed(skin);
   const dark = tone[0] < 0.4;
   const grey = !shirtColor && dice(id, 9) > 0.86;
   const shade = look?.color ?? (grey ? 0x9a9691 : pick(dark ? natural.slice(0, 5) : natural, id, 10));
   const hat = officer ? 'cap' : !shirtColor && sex === 'm' && dice(id, 11) < 0.2 ? pick(['beanie', 'cap'], id, 12) : '';
-  const cut = hat ? 'buzz' : look?.style ?? pick(cuts[sex].filter((style) => dark || style !== 'afro'), id, 13);
+  const cut = hat ? 'buzz' : worn(sex, 'hair', look?.style ?? pick(cuts[sex].filter((style) => dark || style !== 'afro'), id, 13));
   // Dye covers the scalp only. Eyebrows and beard keep a natural color.
   const brow = dyed(player || look ? 0x251c1a : shade, 0.7);
   const eye = self ? self.eyes : player ? 'brown' : dark ? 'brown' : pick(['brown', 'brown', 'hazel', 'green', 'blue'], id, 14);
-  const bare = ['bermuda', 'shorts'].includes(bottom.style);
+  const bare = bareLegged(top.style, bottom.style);
   const parts = [
     { name: 'skin.head', dye: tone },
     { name: weapon && hasPiece(sex + '.skin.hold.' + weapon) ? 'skin.hold.' + weapon : 'skin.hands', dye: tone },
     { name: 'face.eyes', dye: pose === 'sleep' ? tone : [1, 1, 1], shift: eyeShift(eye), lid: pose === 'sleep' },
     { name: 'face.brows', dye: brow },
     { name: 'top.' + top.style, dye: dyed(top.color) },
-    { name: 'bottom.' + bottom.style, dye: dyed(bottom.color) },
   ];
+  // Only leggings show under a dress.
+  if (top.style !== 'dress' || !bare) parts.push({ name: 'bottom.' + bottom.style, dye: dyed(bottom.color) });
   if (!longSleeved(top.style)) parts.push({ name: 'skin.arms', dye: tone });
   if (top.style === 'tank') parts.push({ name: 'skin.shoulders', dye: tone });
   if (bare) parts.push({ name: 'skin.legs', dye: tone });
@@ -88,7 +119,7 @@ export function resident({ index, shirtColor, officer, pose, look, clothes, weap
   else if (uniform && rescue.includes(pose)) parts.push({ name: 'layer.rescue', dye: dyed(0xf0c52a) });
   const vary = (n, amount) => (dice(id, n) - 0.5) * 2 * amount;
   return {
-    sex, parts, shoes, bare, top: top.style, formal: top.style === 'blazer',
+    sex, parts, shoes, bare, skin, top: top.style, formal: top.style === 'blazer',
     glasses: pose === 'jet' || (!helmet && pose !== 'sleep' && (self ? self.glasses : !player && dice(id, 17) < 0.2)),
     pack: !shirtColor && dice(id, 18) < 0.24
       ? { style: pick(['classic', 'sport', 'urban', 'sling'], id, 19), color: pick(coats, id, 20) } : null,

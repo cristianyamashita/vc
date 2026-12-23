@@ -1,13 +1,15 @@
 import { cityMenu, activityText, objective } from './city-menu.js';
 import { radio } from './radio.js';
 import { liftRide, lifts, snowGear, stationAt } from './yuki.js';
-import { brands, entranceAt, onFlight, visit, visitKeys } from './addresses.js';
+import { atLift, brands, entranceAt, onFlight, visit, visitKeys } from './addresses.js';
+import { elevatorRide, rideState } from './elevators.js';
+import { elevatorPanel, floorName } from './elevator-panel.js';
 import { missions, missionHours, remainingSeconds } from './missions.js';
 import { fleet, services, rentalExtras, onTrack, neonModes, neonSettings, neonOrder } from './speedway.js';
 import { weapons, maxPitch } from './weapons.js';
-import { garments, fabrics, accessoryColors, pieceCost, clothingCost, clothingOrder } from './clothing.js';
-import { hairStyles, hairColors, hairPrices, hairSettings, hairCost, hairOrder, lookOrder, firstVisit } from './barber.js';
-import { bodies, eyeColors, faceShapes, firstLook, readCharacter, skinTones, writeCharacter } from './character.js';
+import { fabrics, accessoryColors, fits, rack, pieceCost, clothingCost, clothingOrder } from './clothing.js';
+import { hairStyles, cutsFor, cutOn, hairColors, hairPrices, hairSettings, lookCost, hairOrder, lookOrder, firstVisit } from './barber.js';
+import { bodyOf, bodies, eyeColors, faceShapes, firstLook, readCharacter, skinTones, writeCharacter } from './character.js';
 import {
   aircraftTypes,
   availableAircraft,
@@ -26,10 +28,18 @@ import { activate, carList, choiceKey, keyName, shortcut, showChoices } from './
 import { canSkate, equipment, escapeMeters, hasBoard } from './skating.js';
 import { gestureOf, posing } from './gestures.js';
 import { canLeap } from './footing.js';
+import { rangeCard, rangeDesk, rangeMenu } from './club-ui.js';
+import { clubById, clubs, laneAt } from './clubs.js';
+import { kickOf, trainingOf } from './training.js';
 import { photoMode } from './photo.js';
+import { watchCopy } from './saved-copy.js';
+import { clock, replayMode } from './replay.js';
+import { recentReels, replays } from './replay-store.js';
+import { anonymous, createRecorder, fromFile, largest, rate, toFile } from './tape.js';
 import { choosing, kneeling, treatments } from './medic.js';
 import { busStops, lines, nearbyBus, nextStop, stopDistance, stopPay } from './transit.js';
 import { arrestTicks } from './police.js';
+import { custodyCut } from './officers.js';
 import { createPilot } from './pilot.js';
 import { steeringSpeed, stickTurn } from './handling.js';
 import { platformAction, truckingPay } from './trucks.js';
@@ -53,6 +63,8 @@ import {
 } from './drivetrain.js';
 import { mapPanel, chart, accessName } from './navigation.js';
 import { poseSample } from './motion.js';
+import { tutorGuide } from './tutor-panel.js';
+import { createWelcome } from './welcome.js';
 import { createRoomMotion } from './room-motion.js';
 import { preset, levels, switches } from './quality.js';
 import { VERSION, dist, height, snowCover, clamp, dealerOpen, barAt, inYard, houseAt } from './world.js';
@@ -90,6 +102,8 @@ import {
   canSell,
 } from './core.js';
 import { strings } from './strings.js';
+import { loading } from './loading.js';
+import { prefetch } from './glb.js';
 import { sound } from './audio.js';
 import { credentials, exportKey, importKey } from './identity.js';
 const $ = (id) => document.getElementById(id),
@@ -112,6 +126,7 @@ const pref = 'vc.hydratationCity.prefs.v1',
   };
 settings.quality ??= settings.auto === false ? 'high' : 'auto';
 delete settings.auto;
+settings.replay ??= 30;
 settings.bloom ??= !['low', 'balanced'].includes(settings.quality);
 city.parentElement.classList.toggle('show-keys', settings.showKeys);
 let lang = localStorage.getItem('app_lang') || 'en';
@@ -151,7 +166,9 @@ function translate() {
   $('photo').setAttribute('aria-label', t('photo'));
   $('care').setAttribute('aria-label', t('care'));
   $('photo-zoom').setAttribute('aria-label', t('photoZoom'));
+  replay?.translate();
 }
+let replay;
 translate();
 $('lang-switcher').onchange = (e) => {
   lang = e.target.value;
@@ -164,12 +181,11 @@ document.body.classList.toggle('light', localStorage.getItem('app_theme') === 'l
 $('theme-switcher').onclick = () =>
   localStorage.setItem('app_theme', document.body.classList.toggle('light') ? 'light' : 'dark');
 let timer;
-function notice(s) {
+function notice(s, time = 3200) {
   clearTimeout(timer);
   $('notice').textContent = s;
-  timer = setTimeout(() => ($('notice').textContent = ''), 3200);
+  timer = setTimeout(() => ($('notice').textContent = ''), time);
 }
-$('notice').textContent = t('loading');
 let solo = world(),
   me = 'local',
   w = solo,
@@ -188,6 +204,19 @@ const pilot = createPilot((key) => {
 }, act);
 let pilotCar;
 let cam = { yaw: 0, pitch: 0, fps: 0, first: false, cinema: false, parking: null };
+// Walks beside the player on this screen only and keeps the list of what is done.
+const guide = tutorGuide({
+  $, t, notice, dialog, element, button, close, act, settings, content,
+  savePrefs: () => localStorage.setItem(pref, JSON.stringify(settings)),
+  game: { focus: () => city.focus({ preventScroll: true }), driving: () => !!occupiedCar(w, p) },
+});
+cam.tutor = guide.tutor;
+// The last minutes are kept here and in this browser, reel by reel.
+const recorder = createRecorder({
+  minutes: settings.replay,
+  keep: (reel) => recentReels.keep(reel).catch(() => {}),
+  drop: (reel) => recentReels.drop(reel).catch(() => {}),
+});
 function save() {
   if (!db || room) return;
   let tx = db.transaction('saves', 'readwrite');
@@ -213,6 +242,8 @@ async function restore() {
     get.onsuccess = ok;
     get.onerror = fail;
   });
+  // Language and character are asked before anything was ever saved.
+  if (!get.result && !localStorage.getItem(pref)) settings.welcomed = false;
   if (get.result) {
     let old = get.result.world;
     if (old?.version !== VERSION || !old.players.local) {
@@ -226,6 +257,7 @@ async function restore() {
   }
 }
 window.addEventListener('pagehide', () => {
+  recorder.cut();
   if (room) rememberRoom(room);
   else save();
 });
@@ -286,9 +318,11 @@ function help() {
     'medicHelp',
     'bankHelp',
     'gunHelp',
+    'rangeHelp',
     'jumpHelp',
     'gestureHelp',
     'photoHelp',
+    'replayHelp',
     'skatingHelp',
     'skiHelp',
     'houseGuide',
@@ -324,6 +358,7 @@ function help() {
     'barberHelp',
     'clothingHelp',
     'soloGuide',
+    'tutorHelp',
   ])
     element('p', t(key));
 }
@@ -371,7 +406,28 @@ $('config').onclick = () => {
     b.checked = settings[k];
     b.onchange = () => change(k);
   }
+  recordingRow();
 };
+// How much is recorded, here and in the list of replays.
+function recordingRow() {
+  const row = element('label', t('replayKeep')),
+    select = element('select', '', row);
+  select.id = 'replay-minutes';
+  select.setAttribute('aria-label', t('replayKeep'));
+  shortcut(select, 'R', row);
+  for (const minutes of [0, 15, 30])
+    element('option', minutes ? t('replayMinutes').replace('{n}', minutes) : t('replayOff'), select).value = minutes;
+  select.value = settings.replay;
+  select.onchange = () => {
+    settings.replay = recorder.minutes = Number(select.value);
+    localStorage.setItem(pref, JSON.stringify(settings));
+    if (settings.replay) return recorder.trim();
+    // Turning it off also forgets what was recorded.
+    recorder.cut();
+    recorder.reels.length = 0;
+    recentReels.clear().catch(() => {});
+  };
+}
 function clockText(hour) {
   const minutes = Math.floor(hour * 60 + 1e-8) % 1440;
   return [Math.floor(minutes / 60), minutes % 60].map((n) => String(n).padStart(2, '0')).join(':');
@@ -422,11 +478,13 @@ function explore(page) {
         pin = d;
         notice(t(d.place));
       },
+      locate,
       settings,
       savePrefs() {
         localStorage.setItem(pref, JSON.stringify(settings));
       },
       room,
+      tutor: () => guide.menu(),
     },
     page,
   );
@@ -434,6 +492,7 @@ function explore(page) {
 $('explore').onclick = () => explore();
 function act(k) {
   if (k === 'use' && ['vault', 'portMenu'].includes(action(w, p))) return explore(action(w, p));
+  if (k === 'elevator' || (k === 'use' && action(w, p) === 'elevator')) return chooseFloor();
   if (k.startsWith('race') || k.startsWith('shift') || k === 'crewJoin' || k === 'cup') {
     pin = null;
     if (pilot.active) pilot.cancel('manual');
@@ -472,6 +531,10 @@ function act(k) {
     if (primary === 'takeBoard' || primary === 'stealBoard') k = primary;
     if (['serveStop', 'truckCompany', 'winch', 'deliverCar', 'deliverLoad'].includes(primary)) k = primary;
     if (visitKeys.includes(primary)) k = primary;
+    if (['rangeMenu', 'rangeStop', 'rangeDesk'].includes(primary)) {
+      if (!w.training) return notice(t('clubUpdate'));
+      k = primary;
+    }
     if (primary === 'openDoor' || primary === 'closeDoor') {
       if (!w.houseDoors) return notice(t('houseUpdate'));
       k = primary;
@@ -484,9 +547,28 @@ function act(k) {
     return;
   }
   let result = command(w, p, k);
+  if (k === 'repair' && result === 'ok') guide.event('repaired');
   save();
   after(result);
   updatePanels();
+}
+function chooseFloor() {
+  elevatorPanel({
+    dialog, element, t, title: $('title'),
+    go(level) {
+      close();
+      act('elevator:' + level);
+    },
+  }, p);
+}
+// Walking into the cabin opens its panel once.
+let boarded = true;
+function checkCabin() {
+  const riding = !!elevatorRide(w, p);
+  if (riding) cam.yaw = cam.pitch = 0;
+  const inside = riding || (!!w.elevators && atLift(visit(p.floor), p) === 'cabin');
+  if (inside && !boarded && !modal.open && !lensOn() && !$('choices')?.open && action(w, p) === 'elevator') chooseFloor();
+  boarded = inside;
 }
 function option(k, txt = t(k), parent) {
   return button(
@@ -621,14 +703,18 @@ function neonEditor(shop) {
   refresh();
 }
 
-function appearanceMenu(place) {
+function appearanceMenu(place, start) {
   dialog(place);
   modal.scrollTop = 0;
   if (pin?.place === place) pin = null;
   const clothes = place === 'clothingStore', creating = place === 'character';
   const current = clothes ? p.clothes : { me: firstLook, ...hairSettings(p.hair) };
-  const draft = structuredClone(current);
+  const draft = structuredClone(start ?? current);
   const first = creating && firstVisit(p);
+  // Each body has its own cuts and clothes. A room server from before them
+  // knows the first ones only.
+  const varied = !!w.elevators, body = () => (draft.me ?? p.hair.me ?? firstLook)[0];
+  const cuts = {};
   const recut = (look) => look.style !== current.style || look.color !== current.color;
   const order = clothes ? clothingOrder
     : (look) => creating || look.me !== current.me ? lookOrder(look, recut(look)) : hairOrder(look);
@@ -693,7 +779,7 @@ function appearanceMenu(place) {
       tabs.push(() => {
         tab.setAttribute('aria-pressed', String(page === parts[0]));
         const price = clothes ? parts.reduce((sum, part) => sum + pieceCost(p, part, draft[part]), 0)
-          : creating || page === 'hair' || parts[0] !== 'hair' ? 0 : hairCost(current, draft);
+          : creating || page === 'hair' || parts[0] !== 'hair' ? 0 : lookCost(current, draft);
         subtotal.textContent = price ? '$' + price : '';
       });
     }
@@ -736,6 +822,10 @@ function appearanceMenu(place) {
         const choose = () => {
           const look = readCharacter(draft.me);
           draft.me = writeCharacter({ ...look, ...(toggle ? { [value]: !look[value] } : { [field]: value }) });
+          if (varied && value !== look.body && field === 'body') {
+            cuts[look.body] = draft.style;
+            draft.style = cuts[value] ?? cutOn(value, draft.style);
+          }
           preview.focus = field === 'body' ? 'body' : 'character';
           refresh();
         };
@@ -775,17 +865,18 @@ function appearanceMenu(place) {
     };
     const choice = () => clothes ? draft[part] : draft;
     const title = titles[part];
-    const label = (style) => t((clothes ? 'garment-' : 'hair-') + style);
+    const label = (style) => t(clothes ? 'garment-' + style : style === 'long' && body() === 'f' ? 'hair-loose' : 'hair-' + style);
     const line = section(title, clothes || creating ? 0 : hairPrices.style);
     if (clothes) {
       const owned = element('select', '', line);
       owned.setAttribute('aria-label', t('wardrobe') + ' · ' + t(title));
       element('option', t('wardrobe'), owned).disabled = true;
-      for (const piece of p.wardrobe[part])
+      const wearable = p.wardrobe[part].filter(({ style }) => fits(body(), style));
+      for (const piece of wearable)
         element('option', label(piece.style) + ' · ' + colorName(piece.color), owned);
       owned.selectedIndex = 0;
       owned.onchange = () => {
-        Object.assign(choice(), p.wardrobe[part][owned.selectedIndex - 1]);
+        Object.assign(choice(), wearable[owned.selectedIndex - 1]);
         owned.selectedIndex = 0;
         owned.blur();
         refresh();
@@ -794,7 +885,11 @@ function appearanceMenu(place) {
     const styles = element('div', '', options);
     styles.className = 'barber-styles';
     styles.dataset.part = part;
-    for (const style of clothes ? Object.keys(garments[part]) : hairStyles) {
+    // What the player already has stays on the list, even if it is not sold here.
+    const offered = clothes ? rack(varied ? body() : 'm', part).filter((style) => varied || style !== 'blazer')
+      : varied ? cutsFor[body()] : hairStyles.slice(0, 12);
+    const extra = clothes ? p.wardrobe[part].map(({ style }) => style).filter((style) => fits(body(), style)) : bodyOf(current) === body() ? [current.style] : [];
+    for (const style of new Set([...offered, ...extra])) {
       const item = button(label(style), () => {
         choice().style = style;
         refresh();
@@ -838,7 +933,8 @@ function appearanceMenu(place) {
       for (const item of colors.children)
         item.setAttribute('aria-pressed', String(item.dataset.color === color));
       custom.value = color;
-      name.value = colorName(color);
+      const hidden = part === 'bottom' && draft.top.style === 'dress' && style !== 'legging';
+      name.value = hidden ? t('underDress') : colorName(color);
       return label(style) + ' · ' + name.value;
     };
   }
@@ -858,7 +954,7 @@ function appearanceMenu(place) {
     mirror.setAttribute('aria-label', [t('hairPreview'), ...sections.map((update) => update())].join(' · '));
     // The barber also gives the first full look for free, as in creation.
     const free = creating || (!clothes && draft.me !== current.me && firstVisit(p));
-    const cost = clothes ? clothingCost(p, draft) : free ? 0 : hairCost(current, draft);
+    const cost = clothes ? clothingCost(p, draft) : free ? 0 : lookCost(current, draft);
     reset.disabled = clothes ? order(current) === order(draft) : draft.me === current.me && !recut(draft);
     balance.textContent = creating ? t(first ? 'lookLater' : 'lookBarber')
       : t('balance') + ' · $' + p.cash.toLocaleString(document.documentElement.lang);
@@ -956,6 +1052,7 @@ function ticketMenu(field) {
 }
 
 function after(key) {
+  guide.event(key === 'lookDone' && action(w, p) === 'barber' ? 'cutDone' : key);
   if (['vault', 'portMenu'].includes(key)) return explore(key);
   if (key === 'skiStation' || key === 'chooseRun') {
     const station = stationAt(p);
@@ -1165,6 +1262,22 @@ function after(key) {
     notice(t(key) + ' · −$' + barPrices[key]);
   } else if (key === 'barber' || key === 'clothingStore') {
     appearanceMenu(key);
+  } else if (key === 'rangeMenu') {
+    if (clubs.some((c) => c.name === pin?.place)) pin = null;
+    rangeMenu({ w, p, t, dialog, element, option });
+  } else if (key === 'rangeDesk') {
+    rangeDesk({
+      p, t, dialog, element, button, content,
+      pick(door) {
+        pilot.cancel();
+        pin = door;
+        close();
+      },
+    });
+  } else if (key === 'rangeStarted') {
+    cam.zoom = false;
+    if (!bag.hidden) togglePanel($('backpack'), bag);
+    notice(t(key) + ' · ' + t(p.weapon));
   } else if (key === 'armory' || key === 'blackMarket') {
     dialog(key);
     if (pin?.place === key) pin = null;
@@ -1276,6 +1389,8 @@ function camera() {
   if (!p.weapon) cam.pitch = 0;
 }
 $('view').onclick = camera;
+const card = rangeCard($('range-card'), t);
+let kicked;
 const aim = (on = !cam.zoom) => (cam.zoom = !!p.weapon && on);
 $('aim').onclick = () => aim();
 function flightPanel(craft) {
@@ -1611,6 +1726,7 @@ function updatePanels(
       aboard(w, p)?.ticket?.to,
       pilot.quick,
       cam.cinema,
+      guide.hidden,
       !!p.weapon,
       canGesture(w, p),
       gestureOf(w, p)?.kind,
@@ -1622,7 +1738,11 @@ function updatePanels(
     return;
   }
   const row = (code, key, label = t(key), run = () => act(key)) => button(label, run, actions, code);
-  const photoRow = () => row('F4', 'photo', undefined, takePhoto);
+  const photoRow = () => {
+    row('F9', guide.hidden ? 'tour_request' : 'tour_menu', undefined, guide.open);
+    row('F4', 'photo', undefined, () => takePhoto());
+    row('F8', 'replay', undefined, watchRecent);
+  };
   if (primary) row('F', primary, t(primary), use);
   if (secondary) row('G', secondary);
   if (aboard(w, p) || pendingFlight(w, p)) {
@@ -1699,6 +1819,8 @@ function goal() {
   const craft = aboard(w, p) || pendingFlight(w, p);
   if (craft?.ticket) return [fieldById(craft.ticket.to).office, 'airfield'];
   if (craft?.autopilot?.home) return [standOf(craft), 'stand'];
+  const lesson = guide.aim();
+  if (lesson?.first && !pin && !p.job) return [lesson, 'tutor'];
   if (craft && p.job?.mission === 'airlift' && (!pin || craft.landed)) {
     const field = landingField(craft);
     if (field && field.id !== craft.field && dist(field.visitor, p.job.goal) > 10)
@@ -1719,6 +1841,7 @@ function goal() {
   if (vehicle?.type === 'bus' && (vehicle.passenger === p.id || p.job?.kind === 'busDriver'))
     return [nextStop(vehicle), 'nextStop'];
   const target = destination(p);
+  if (!target && lesson) return [lesson, 'tutor'];
   if (!target && !vehicle) {
     const car = rentalCar(w, p);
     if (car && !car.driver) return [car, 'rentalCar'];
@@ -1744,7 +1867,14 @@ function goal() {
   if (p.job.courier && !p.job.loaded) return [target, 'collectFood'];
   return [target, p.job.kind === 'delivery' && !p.job.loaded ? 'pickup' : p.job.kind];
 }
-function map() {
+function locate(d) {
+  pilot.cancel();
+  pin = d;
+  guide.event('marked');
+  map(d);
+  notice(t(d.place));
+}
+function map(shown) {
   const assisted = hasPilot(driver(w, p));
   dialog(assisted ? 'pilotTarget' : 'map');
   $('map-tools').hidden = false;
@@ -1770,6 +1900,8 @@ function map() {
     pilot: assisted ? pilot : null,
     quickButton,
     job: p.job?.parked ?? destination(p),
+    locate,
+    shown: shown?.place && shown,
     teleport(d) {
       close();
       act(teleportKey(d));
@@ -1777,6 +1909,7 @@ function map() {
     select(d, auto) {
       pilot.cancel();
       pin = d;
+      if (d) guide.event('marked');
       if (auto && d && p.activity?.kind !== 'nightRace') pilot.start(driver(w, p), d);
       close();
     },
@@ -1851,11 +1984,23 @@ addEventListener('keydown', (e) => {
   }
   if (modal.open) {
     if (key === 'Enter' && e.target.matches('button')) return;
+    if (content.querySelector('.lift-panel')?.digit(key)) return e.preventDefault();
     if (!e.repeat && activate(modal, key, t)) e.preventDefault();
     return;
   }
-  if (photo.on) {
-    if (photo.key(e, key)) keys.add(e.code);
+  const lens = photo.on ? photo : replay.on && replay;
+  if (lens) {
+    if (lens.key(e, key)) keys.add(e.code);
+    return;
+  }
+  if (key === 'F8') {
+    e.preventDefault();
+    if (!e.repeat) watchRecent();
+    return;
+  }
+  if (key === 'F9') {
+    e.preventDefault();
+    if (!e.repeat) guide.open();
     return;
   }
   if (key === 'F4') {
@@ -1911,43 +2056,182 @@ addEventListener('keyup', (e) => {
 });
 for (const control of $('care').children) control.onclick = () => act('care' + control.dataset.care);
 // Photo mode reads the same keys and stick, and drags the view by itself.
-const photo = photoMode({
-  $,
-  city,
-  t,
-  notice,
-  reset: resetKeys,
-  controls: () => ({
-    go: held('KeyW') - held('KeyS') - sticks.z,
-    side: held('KeyD') - held('KeyA') + sticks.x,
-    lift: held('KeyE') - held('KeyQ'),
-    run: held('ShiftLeft') || held('ShiftRight'),
-    turn: held('ArrowRight') - held('ArrowLeft'),
-    tilt: held('ArrowDown') - held('ArrowUp'),
-  }),
+const flying = () => ({
+  go: held('KeyW') - held('KeyS') - sticks.z,
+  side: held('KeyD') - held('KeyA') + sticks.x,
+  lift: held('KeyE') - held('KeyQ'),
+  run: held('ShiftLeft') || held('ShiftRight'),
+  turn: held('ArrowRight') - held('ArrowLeft'),
+  tilt: held('ArrowDown') - held('ArrowUp'),
 });
-function takePhoto() {
+const photo = photoMode({ $, city, t, notice, reset: resetKeys, controls: flying, taken: () => guide.event('photoSaved') });
+// `scene` is a moment of a replay, which already stands still.
+function takePhoto(scene) {
+  if (scene) return photo.open(scene);
   if (photo.on || recovering(w, p) || p.fall) return;
   photo.open({ w, p, cam, time: performance.now() / 1000, shared: !!room });
 }
+replay = replayMode({ $, city, t, notice, reset: resetKeys, controls: flying, takePhoto, save: saveReplay, list: replayMenu });
+replay.translate();
+// What just happened, from a few seconds before the end.
+function watchRecent() {
+  if (photo.on) return;
+  recorder.cut();
+  if (!recorder.reels.length) return replayMenu();
+  if (modal.open) close();
+  replay.open([...recorder.reels], { start: -20 * rate }, cam);
+}
+const megabytes = (bytes) => Math.max(0.1, bytes / 1e6).toLocaleString(lang, { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' MB';
+const moment = (when) => new Date(when).toLocaleString(lang, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+function replayName(value, label, done) {
+  const form = element('form');
+  form.className = 'replay-name';
+  const name = element('input', '', form);
+  Object.assign(name, { value, maxLength: 60, required: true, autocomplete: 'off' });
+  name.setAttribute('aria-label', t('replayName'));
+  const confirm = element('button', label, form);
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    if (!name.value.trim()) return name.focus();
+    confirm.disabled = true;
+    try {
+      await done(name.value.trim());
+    } catch (error) {
+      console.warn(error);
+      close();
+      notice(t('replayFull'));
+    }
+  };
+  name.select();
+}
+function saveReplay(cut) {
+  replay.pause();
+  dialog('replaySave');
+  element('p', t('replaySaveInfo').replace('{n}', clock(cut.to - cut.from)));
+  replayName('Replay ' + moment(Date.now()), t('replaySave'), async (name) => {
+    // Only the reels the piece goes through.
+    let from = cut.from, to = cut.to, reels = [...cut.reels];
+    while (reels.length > 1 && reels[0].ticks <= from) {
+      from -= reels[0].ticks;
+      to -= reels.shift().ticks;
+    }
+    while (reels.length > 1 && reels.reduce((sum, r) => sum + r.ticks, 0) - reels.at(-1).ticks >= to) reels.pop();
+    await replays.save({ name, from, to, reels: anonymous(reels) });
+    close();
+    notice(t('replaySaved'));
+  });
+}
+async function replayMenu() {
+  replay.pause();
+  dialog('replayList');
+  recorder.cut();
+  const recorded = recorder.ticks;
+  if (recorded) button(t('replayRecent') + ' · ' + clock(recorded), watchRecent);
+  else element('p', t(settings.replay ? 'replayEmpty' : 'replayStopped'));
+  recordingRow();
+  const file = element('input');
+  Object.assign(file, { type: 'file', accept: '.json,application/json', hidden: true, id: 'replay-file' });
+  file.onchange = async () => {
+    const [chosen] = file.files;
+    if (!chosen) return;
+    try {
+      if (chosen.size > largest) throw Error('size');
+      const data = fromFile(await chosen.text());
+      await replays.save({ ...data, name: data.name || chosen.name.replace(/\.json$/i, '').slice(0, 60) });
+      notice(t('replayImported'));
+      if (modal.open && file.isConnected) replayMenu();
+    } catch (error) {
+      console.warn(error);
+      if (!file.isConnected) return;
+      problem.textContent = t(error?.name === 'QuotaExceededError' ? 'replayFull' : 'replayInvalid');
+      file.value = '';
+    }
+  };
+  button(t('replayImport'), () => file.click(), content, 'I');
+  const problem = element('p');
+  problem.setAttribute('role', 'alert');
+  element('b', t('replaySavedList'));
+  const list = element('div');
+  let saved = [];
+  try {
+    saved = await replays.list();
+  } catch {
+    return element('p', t('lost'), list);
+  }
+  if (!list.isConnected) return;
+  if (!saved.length) element('p', t('replayNone'), list);
+  list.style.cssText = 'display:grid;gap:8px';
+  for (const entry of saved) {
+    const row = element('div', '', list);
+    row.className = 'replay-row';
+    const watch = button('', async () => {
+      const tape = await replays.load(entry.id).catch(() => null);
+      if (!tape || !row.isConnected) return notice(t('replayBroken'));
+      close();
+      replay.open(tape.reels, tape, cam);
+    }, row);
+    element('strong', entry.name, watch);
+    element('small', moment(entry.when) + ' · ' + clock(entry.ticks) + ' · ' + megabytes(entry.size), watch);
+    const small = (key, run) => {
+      const b = element('button', t(key), row);
+      b.onclick = run;
+      return b;
+    };
+    small('replayRename', () => {
+      dialog('replayRename');
+      replayName(entry.name, t('replaySave'), async (name) => {
+        await replays.rename(entry, name);
+        replayMenu();
+      });
+    });
+    small('replayExport', async () => {
+      const tape = await replays.load(entry.id).catch(() => null);
+      if (!tape) return notice(t('replayBroken'));
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([toFile({ ...tape, name: entry.name, when: entry.when })], { type: 'application/json' }));
+      link.download = 'hydratation-city-' + (entry.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'replay') + '.json';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 20000);
+    });
+    // A deleted replay can't be recovered, so the button asks once more.
+    const remove = small('replayDelete', async () => {
+      if (!remove.classList.contains('danger')) {
+        remove.classList.add('danger');
+        remove.textContent = t('replayDeleteSure');
+        remove.onblur = () => {
+          remove.classList.remove('danger');
+          remove.textContent = t('replayDelete');
+        };
+        return remove.focus();
+      }
+      remove.onblur = null;
+      await replays.remove(entry.id).catch(() => notice(t('lost')));
+      if (modal.open && row.isConnected) replayMenu();
+    });
+  }
+}
 city.tabIndex = -1;
-city.ondblclick = () => (photo.on ? photo.face() : faceRoad());
+const lensOn = () => (photo.on ? photo : replay.on ? replay : null);
+city.ondblclick = () => (lensOn() ? lensOn().face() : faceRoad());
 city.onwheel = (e) => {
-  if (!photo.on) return;
+  if (!lensOn()) return;
   e.preventDefault();
-  photo.zoomBy(-Math.sign(e.deltaY) * Math.min(6, Math.abs(e.deltaY) * 0.08));
+  lensOn().zoomBy(-Math.sign(e.deltaY) * Math.min(6, Math.abs(e.deltaY) * 0.08));
 };
 city.onpointerdown = (e) => {
   city.setPointerCapture(e.pointerId);
-  if (photo.on) return photo.touch(e);
+  if (lensOn()) return lensOn().touch(e);
   drag = e.pointerId;
   if (p.weapon && e.pointerType === 'mouse' && e.button === 0) tap = { x: e.clientX, y: e.clientY };
 };
 city.onpointermove = (e) => {
-  if (photo.on) return photo.drag(e);
+  if (lensOn()) return lensOn().drag(e);
   if (e.pointerId !== drag || cam.parking) return;
   if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 4) tap = null;
-  const sensitivity = p.weapon && cam.zoom ? (p.weapon === 'sniper' ? 0.0008 : 0.002) : 0.004;
+  // On the lanes of a shooting club, the further the target the finer the aim.
+  const fine = cam.zoom && p.weapon ? laneAt(p) : null;
+  const sensitivity =
+    p.weapon && cam.zoom ? (p.weapon === 'sniper' ? 0.0008 : 0.002) * (fine ? clamp(25 / fine.lane.at, 0.3, 1) : 1) : 0.004;
   let dx = e.movementX * sensitivity;
   if (p.boat || p.rescue || liftRide(w, p) || aboard(w, p) || posing(w, p) || kneeling(p) || (occupiedCar(w, p) && !p.drone))
     cam.yaw += dx;
@@ -1964,7 +2248,7 @@ city.oncontextmenu = (e) => {
   if (p.weapon) e.preventDefault();
 };
 city.onmousedown = (e) => {
-  if (!p.weapon || photo.on) return;
+  if (!p.weapon || lensOn()) return;
   if (e.button === 2) aim(true);
   else if (e.button === 0 && e.buttons & 2) trigger = true;
 };
@@ -1973,6 +2257,7 @@ city.onmouseup = (e) => {
 };
 city.onlostpointercapture = (e) => {
   photo.lift(e);
+  replay.lift(e);
   drag = null;
   tap = null;
 };
@@ -2010,8 +2295,8 @@ const held = (k) => +keys.has(k);
 const leaps = () =>
   !p.weapon && !p.drone && !p.boat && !p.rescue && !p.rest && canLeap(w, p) && !occupiedCar(w, p) && !aboard(w, p) && !liftRide(w, p);
 function input() {
-  if (photo.on) {
-    // A room goes on. Whoever takes a picture stands still, or brakes.
+  if (lensOn()) {
+    // A room goes on. Whoever takes a picture or watches a replay stands still, or brakes.
     const car = driver(w, p);
     const rest = { yaw: 0, go: 0, side: 0, turn: 0, lift: 0, brake: car && !pilot.active ? 1 : 0 };
     if (p.weapon && !car) rest.lift = cam.pitch / maxPitch;
@@ -2105,6 +2390,10 @@ let knownSites = 0,
 let lastMissionResult, ticketDestination;
 const namedModel = (type) => premiumModels[type] || neighborhoodModels[type] || sportsPaints[type];
 function hud(vehicle) {
+  if (cam.parking) guide.event('parking');
+  if (pilot.active) guide.event('pilot');
+  if (replay.on) guide.event('replayed');
+  guide.update(w, p, !!room);
   if (modal.open && $('mission-board')) {
     const board = $('mission-board');
     if (board.dataset.job !== (p.job?.id || '')) missionMenu();
@@ -2151,7 +2440,7 @@ function hud(vehicle) {
     dist(p, pin) <
       (pin.place === 'skiStation'
         ? 12
-        : vehicle || ['busStop', 'airfield', 'carRental'].includes(pin.place)
+        : vehicle || ['busStop', 'airfield', 'carRental'].includes(pin.place) || clubs.some((c) => c.name === pin.place)
           ? 4
           : 1) &&
     (!pin.savedName || Math.abs(p.y - pin.y) < 2)
@@ -2189,7 +2478,7 @@ function hud(vehicle) {
   const secondary = secondaryAction(vehicle);
   $('passenger').textContent = secondary ? 'G · ' + t(secondary) : '';
   updatePanels(vehicle ?? null, a, secondary ?? null);
-  $('pad').hidden = !!liftRide(w, p) || riding || recovering(w, p);
+  $('pad').hidden = !!liftRide(w, p) || !!elevatorRide(w, p) || riding || recovering(w, p);
   $('reverse').hidden = !c || !gearLimits(c);
   $('reverse').title = t('reverse');
   const patient = p.activity?.patient;
@@ -2259,8 +2548,9 @@ function hud(vehicle) {
   const visitedRoom = visit(p.floor);
   if (visitedRoom) {
     const { a, level } = visitedRoom;
-    const name = brands[a.brand] ?? t('place_' + a.type);
-    const floorLabel = onFlight(visitedRoom, p) ? t('stairs') + ' ' + (level + 1) + ' ↔ ' + (level + 2) :
+    const name = brands[a.brand] ?? floorName(a, level, t);
+    const ride = elevatorRide(w, p) && rideState(elevatorRide(w, p), w.tick);
+    const floorLabel = ride ? t('elevator') + ' ' + (ride.way < 0 ? '▼ ' : '▲ ') + (ride.floor + 1) + '/' + a.levels : onFlight(visitedRoom, p) ? t('stairs') + ' ' + (level + 1) + ' ↔ ' + (level + 2) :
       (level + 1) + '/' + a.levels;
     status.push(name + (a.levels > 1 ? ' · ' + floorLabel : ''));
   }
@@ -2366,8 +2656,8 @@ function hud(vehicle) {
         ' m',
     );
   const chase = p.pursuit;
-  const arrested = p.arrest && w.tick - p.arrest.at < 150;
-  $('goal').classList.toggle('pursuit', !!chase || !!arrested);
+  const custody = p.arrest?.stage, arrested = p.arrest && !custody && w.tick - p.arrest.at < 150;
+  $('goal').classList.toggle('pursuit', !!chase || !!arrested || !!custody);
   if (chase) {
     const call = chase.calls[0];
     const incoming = chase.calls.reduce((sum, c) => sum + (c.at === call.at ? c.count : 0), 0);
@@ -2385,6 +2675,10 @@ function hud(vehicle) {
     if (chase.held) status.unshift(t('arrestIn') + ' ' + Math.ceil((arrestTicks - chase.held) * dt) + ' s');
     if (chase.active) status.push(t('escape') + ' · ' + chase.nearest + ' / ' + chase.limit + ' m');
     if (w.tick - chase.fatalAt < 90) status.push(t('fatal'));
+    if (p.weapon && w.people.some((n) => n.duty === p.id && n.weapon)) status.unshift(t('dropGun'));
+  } else if (custody) {
+    status.length = 0;
+    status.push(t({ hands: 'handsUp', cuff: 'cuffing', drive: 'toStation' }[custody] ?? 'toPatrol'));
   } else if (arrested) {
     status.unshift(t('arrested') + (p.arrest.fine ? ' · ' + t('fine') + ' $' + p.arrest.fine : ''));
   } else if (p.wanted) status.push(t('wanted') + ' ' + Math.ceil(p.wanted));
@@ -2402,7 +2696,7 @@ function hud(vehicle) {
   const airCrash = p.airCrash + respawnTicks === p.hospitalUntil;
   $('hospital').hidden = !!p.rescue || !p.hospitalUntil || (!airCrash && remaining > 3);
   const unit = p.rescue && w.ambulances?.find((u) => u.id === p.rescue);
-  city.classList.toggle('transfer-cut', unit?.cut != null && Math.abs(w.tick - unit.cut) <= 13);
+  city.classList.toggle('transfer-cut', (unit?.cut != null && Math.abs(w.tick - unit.cut) <= 13) || custodyCut(w, p));
   if (p.rescue) {
     const countdown = unit?.end > w.tick ? ' · ' + Math.ceil((unit.end - w.tick) * dt) + ' s' : '';
     $('goal').textContent = '✚ ' + t(unit?.phase || 'respond') + countdown + (p.noCharge ? '' : ' · −$' + hospitalFee);
@@ -2461,7 +2755,7 @@ function hud(vehicle) {
       : riding
         ? Math.round(Math.abs(vehicle.v) * 3.6) + ' km/h'
         : c
-          ? (dashboardSpeed ? '' : Math.round(Math.abs(c.v) * 3.6) + ' km/h   ·   ') +
+          ? (dashboardSpeed ? '' : Math.round((c.wreck?.v ? Math.hypot(...c.wreck.v) : Math.abs(c.v)) * 3.6) + ' km/h   ·   ') +
             (gearLimits(c) ? gearText(selectedGear(c)) + '   ·   ' : '') +
             (drive ? drive + '   ·   ' : '') +
             Math.round(100 - c.damage * 100) +
@@ -2626,6 +2920,8 @@ function attachRoom(r) {
       w.cars = [...cars.values()];
     }
     p = w.players[me];
+    // The recording follows the server too, so everybody is on the same step.
+    recorder.sample(w, me, occupiedCar(w, p));
     // Capture the authoritative samples before replaying our unacknowledged inputs.
     cam.motion ??= createRoomMotion(dt);
     cam.motion.receive(w);
@@ -2640,7 +2936,7 @@ function attachRoom(r) {
     // already bought in the room stays.
     const own = solo.players.local?.hair;
     if (w.characters && firstVisit(p) && own?.me && arrivals++ % 40 === 0 && arrivals < 200)
-      act(lookOrder(own, hairOrder(p.hair) === hairOrder(hairSettings())));
+      act(lookOrder(own, hairOrder(p.hair) === hairOrder(hairSettings()) && (!!w.elevators || hairStyles.indexOf(own.style) < 12)));
   });
   r.onMessage('result', (key) => {
     if (r === room) after(key);
@@ -2693,6 +2989,7 @@ function chat() {
   field.maxLength = 200;
   const submit = () => {
     room?.send('chat', field.value);
+    guide.event('chat');
     close();
   };
   field.onkeydown = (e) => {
@@ -2808,29 +3105,59 @@ $('lan').onclick = async () => {
   }
 };
 const audio = sound();
+const welcome = createWelcome({
+  dialog, element, button, modal, t, cam, guide, title: $('title'),
+  getLang: () => lang,
+  setLang(code) {
+    $('lang-switcher').value = code;
+    $('lang-switcher').dispatchEvent(new Event('change', { bubbles: true }));
+  },
+  wear: (look) => act(lookOrder(look)),
+  customize(look, next) {
+    appearanceMenu('character', look);
+    modal.addEventListener('close', () => {
+      // Closing without a choice keeps the character of the first question.
+      if (firstVisit(p)) act(lookOrder(look));
+      next();
+    }, { once: true });
+  },
+  done() {
+    settings.welcomed = true;
+    localStorage.setItem(pref, JSON.stringify(settings));
+  },
+});
+const patience = 8000; // ms for the residents once the city itself is ready
 async function launch() {
-  await restore().catch(() => notice(t('lost')));
+  prefetch('people.glb', loading.people);
+  let news;
+  await restore().catch(() => (news = 'lost'));
+  if (settings.welcomed === false) localStorage.setItem(pref, JSON.stringify(settings));
   save();
   const saved = previousRoom();
   const view = import('./view.js');
-  let failedToResume = false;
   if (saved) {
     $('lan').disabled = true;
-    $('notice').textContent = t('reconnect');
+    loading.say(t('reconnect'));
     try {
       await joinWithin((ready) => resumeRoom(saved, ready));
     } catch {
       rememberRoom(null);
-      failedToResume = true;
+      news = 'standalone';
     } finally {
       $('lan').disabled = false;
     }
   }
-  const { createView } = await view,
-    draw = createView(city, settings);
-  $('notice').textContent = '';
-  if (failedToResume) notice(t('standalone'));
-  let last = performance.now(),
+  const { createView } = await view;
+  await loading.stage('build');
+  const draw = createView(city, settings);
+  // What was recorded before a reload comes first.
+  if (settings.replay)
+    recentReels.all().then((reels) => {
+      recorder.reels.unshift(...reels.filter((r) => !recorder.reels.some((o) => o.key === r.key)));
+      recorder.trim();
+    }, () => {});
+  let opening = true,
+    last = performance.now(),
     lastHud = 0,
     lastParking = null,
     lastRadar = 0,
@@ -2853,7 +3180,7 @@ async function launch() {
       soloMode(stale, true);
       stale.leave(false);
     }
-    const paused = !room && (modal.open || photo.on || $('choices')?.open);
+    const paused = opening || (!room && (modal.open || lensOn() || $('choices')?.open));
     if (!paused) {
       acc += delta;
       while (acc >= dt) {
@@ -2862,6 +3189,7 @@ async function launch() {
         if (!room) {
           const before = p.floor;
           step(w, { local: a });
+          recorder.sample(w, me, occupiedCar(w, p));
           // Checkpoint the landing before a reload can interrupt pagehide.
           const changedLevel = p.floor !== before && (isIndoors(p) || before === 'H0');
           if (
@@ -2881,6 +3209,9 @@ async function launch() {
           pending.push(a);
           move(w, p, a);
         }
+        // Closer on an upright phone, which shows little to the sides.
+        guide.tutor.narrow = city.clientWidth < city.clientHeight;
+        if (!photo.on) guide.tick(w, p, dt, p.a + cam.yaw);
         acc -= dt;
       }
     }
@@ -2888,11 +3219,12 @@ async function launch() {
       cam.yaw = cam.pitch = 0;
       cam.first = cam.cinema = false;
     }
+    checkCabin();
     if (p.drone) cam.flight ??= { first: false, pitch: levelPitch };
     else cam.flight = null;
     const vehicle = occupiedCar(w, p);
     if (cam.parking && (cam.parking !== vehicle?.id || !canUseParking(vehicle))) cam.parking = null;
-    if (now - lastHud > 110 || cam.parking !== lastParking) {
+    if (!opening && (now - lastHud > 110 || cam.parking !== lastParking)) {
       hud(vehicle);
       lastParking = cam.parking;
       lastHud = now;
@@ -2908,15 +3240,32 @@ async function launch() {
     if (drag === null && !cam.parking && !seated(vehicle) && !posing(w, p) && !kneeling(p)) cam.yaw *= Math.exp(-delta * 2.5);
     cam.fraction = paused ? 1 : acc / dt;
     cam.motion?.frame(w.tick, pending.length, cam.fraction, delta);
+    card(w, lensOn() || vehicle ? null : p, document.documentElement.lang);
     const armed =
       !!p.weapon && !p.fall && !recovering(w, p) && !p.drone && !vehicle && !aboard(w, p);
     $('combat').hidden = $('reticle').hidden = !armed;
+    // A hit by somebody else flashes. Weak from many of them, a trace stays.
+    const struck = w.tick - p.hitAt, faint = p.damage > 0.6 ? 0.3 : 0;
+    const red = String(p.fall || p.rescue ? 0 : struck >= 0 && struck < 22 ? Math.max(faint, 1 - struck / 22).toFixed(2) : faint);
+    if ($('struck').style.opacity !== red) $('struck').style.opacity = red;
     if (armed) {
       const shot = w.shots?.findLast((s) => s.by === p.id);
       const hit = shot?.remaining != null && w.tick - shot.tick < 12;
+      // On a lane, every shot throws the aim off a little and shows its points.
+      const series = trainingOf(w, p), fresh = series && shot && shot.tick === series.at && w.tick - shot.tick < 24;
+      if (fresh && kicked !== shot.tick) {
+        kicked = shot.tick;
+        const kick = kickOf(clubById(series.club).lanes[series.lane], series.gun, series.shots);
+        yaw += kick.yaw;
+        cam.pitch = clamp(cam.pitch + kick.pitch, -1.45, 1.45);
+      }
       $('reticle').classList.toggle('hit', !!hit);
       $('reticle').classList.toggle('scope', p.weapon === 'sniper' && !!cam.zoom);
-      $('reticle').lastElementChild.textContent = hit ? shot.remaining + '%' : '';
+      $('reticle').lastElementChild.textContent = hit
+        ? shot.remaining + '%'
+        : fresh
+          ? series.last ? '+' + series.last : t('rangeMiss')
+          : '';
       $('fire').style.setProperty(
         '--ready',
         clamp(1 - ((p.readyAt || 0) - w.tick) / weapons[p.weapon].delay, 0, 1) * 100 + '%',
@@ -2934,20 +3283,41 @@ async function launch() {
         cam.neonPreview.height = side ? city.clientHeight : rect.top - city.getBoundingClientRect().top - 8;
       }
     }
+    let scene;
     if (photo.on) photo.draw(draw, delta);
-    else draw(w, p, cam, now / 1000, delta, goal()[0]);
+    else if (replay.on) {
+      replay.fps = cam.fps;
+      try {
+        scene = replay.draw(draw, $('choices')?.open || modal.open ? 0 : delta);
+      } catch (error) {
+        replay.broken(error);
+      }
+    } else draw(w, p, cam, now / 1000, delta, goal()[0]);
     if (armed) {
       const { x, y } = cam.reticle ?? { x: 0.5, y: 0.5 };
       $('reticle').style.translate = `${(x - 0.5) * city.clientWidth}px ${(y - 0.5) * city.clientHeight}px`;
       $('aim').setAttribute('aria-pressed', !!cam.zoom);
     }
-    audio(p, vehicle, w, settings.sound && !modal.open && !photo.on && !$('choices')?.open, {
+    if (scene) audio(scene.p, scene.car, scene.w, settings.sound && scene.sound && !modal.open, scene.ears);
+    else audio(p, vehicle, w, settings.sound && !modal.open && !lensOn() && !$('choices')?.open, {
       a: (vehicle || p).a + cam.yaw,
       cabin: seated(vehicle),
       indoors: !vehicle && !p.drone && isIndoors(p),
     });
-    requestAnimationFrame(frame);
+    if (!opening) requestAnimationFrame(frame);
   }
+  // Behind the opening screen, the first picture prepares the shaders. Two more
+  // change everybody to the detailed models. On a slow connection the city opens
+  // with the simple ones instead, and they change when the rest arrives.
+  await loading.stage('picture');
+  frame(performance.now());
+  loading.waiting();
+  if (await Promise.race([draw.people, new Promise((ok) => setTimeout(ok, patience))]))
+    for (let i = 0; i < 2; i++) frame(performance.now());
+  opening = false;
+  loading.done();
+  if (settings.welcomed === false) welcome();
+  if (news) notice(t(news));
   requestAnimationFrame(frame);
 }
 // Keep the desktop's existing offline worker in charge when embedded.
@@ -2957,8 +3327,11 @@ async function prepareStandalone() {
   if (!current || current.scope === new URL('./', location.href).href)
     await navigator.serviceWorker.register('./standalone.js');
 }
-prepareStandalone().catch(() => {}); // Storage is optional for a running game.
-launch().catch((err) => {
+// Saving the files for offline use reads all of them again. Open the city first.
+launch().then(() => {
+  watchCopy($('saved'), { t, notice, dialog, element, button });
+  return prepareStandalone();
+}, (err) => {
   console.error(err);
-  $('notice').textContent = t('error');
-});
+  loading.failed();
+}).catch(() => {}); // Storage is optional for a running game.

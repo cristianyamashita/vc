@@ -3,6 +3,8 @@ import { inWorkshop } from './speedway.js';
 import { clearForFlight } from './airfields.js';
 import { yards, onLocalStreet, novaParking } from './world.js';
 import { blockProps } from './roadside.js';
+import { plazas } from './plazas.js';
+import { snaps } from './thrown.js';
 import * as T from 'three';
 import { bank, bridgeRise, buildings, clamp, height, mix, onAccess, random, riverEnd, smooth, street, TAU } from './world.js';
 
@@ -269,7 +271,7 @@ export function cityGround(scene, grass, dirt, entries, canvas, add) {
   let lots;
   // The district fills the entry list while creating the buildings.
   function lotsIn(x, z, width) {
-    lots ??= buildings.concat(entries, novaParking.surfaces);
+    lots ??= buildings.concat(entries, novaParking.surfaces, plazas);
     return lots.filter(
       (b) => Math.abs(b.x - x) < (b.w + width) / 2 + 4 && Math.abs(b.z - z) < (b.d + width) / 2 + 4,
     );
@@ -362,7 +364,7 @@ export function cityGround(scene, grass, dirt, entries, canvas, add) {
         if (!cells.has(key)) cells.set(key, { i: u, j: v, mesh: patch(u, v, count) });
       }
   }
-  function garden(i, j, tree, spray) {
+  function garden(i, j, tree, spray, breakable) {
     const near = lotsIn(i * 100 + 50, j * 100 + 50, 100);
     const rng = random(Math.imul(i, 142339) ^ Math.imul(j, 94291) ^ 82355);
     // Plant low borders beside, never across, the approach to a lobby.
@@ -384,10 +386,13 @@ export function cityGround(scene, grass, dirt, entries, canvas, add) {
         }
       }
     }
-    for (const { kind, x, z, k: scale, flower, garden } of blockProps(i, j)) {
+    for (const o of blockProps(i, j)) {
+      const { kind, x, z, k: scale, flower, garden } = o;
       if (garden) {
         const y = groundY(x, z);
-        tree(x, z, y, scale, flower, false, rng);
+        const grow = () => tree(x, z, y, scale, flower, false, rng);
+        if (snaps(o)) breakable(o, grow);
+        else grow();
         const slope = Math.atan2(groundY(x + 1, z) - groundY(x - 1, z), 2);
         const tilt = new T.Quaternion().setFromEuler(
           new T.Euler(-Math.atan2(groundY(x, z + 1) - groundY(x, z - 1), 2), 0, slope),

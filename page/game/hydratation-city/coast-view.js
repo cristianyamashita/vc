@@ -280,7 +280,7 @@ export function coast(scene, { add, flush, cylinder, label, group }) {
       actor(car, car.id, () => model(scene, car, false, false));
     }
     for (const u of w.ambulances ?? []) {
-      const v = u.phase === 'respond' && w.tick - u.at > 55 ? 19.8 : u.phase === 'transport' ? 33 : 0;
+      const v = u.phase === 'respond' && !u.waiting && w.tick > (u.leave ?? u.at + 55) ? 19.8 : u.phase === 'transport' ? 33 : 0;
       const g = actor({ ...u, type: 'suv', v }, u.id + serviceName(0), () => ambulance(scene, u));
       if (g) {
         const team = attend(g, u, w.tick, t, delta);

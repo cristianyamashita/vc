@@ -847,6 +847,18 @@ function skateLeg({ hip, knee, ankle }, x, y, z, yaw) {
     .multiply(rot.setFromAxisAngle(up, yaw));
 }
 
+let ring, links;
+function handcuffs(parent) {
+  ring ??= new T.TorusGeometry(0.037, 0.0075, 7, 18);
+  links ??= new T.CylinderGeometry(0.006, 0.006, 1, 7);
+  const g = new T.Group(), m = material('metal').clone();
+  m.vertexColors = false;
+  m.color.set(0xdfe4ea);
+  for (const shape of [ring, ring, links]) g.add(new T.Mesh(shape, m));
+  g.name = 'handcuffs';
+  parent.add(g);
+  return g;
+}
 function barServing(elbow, item) {
   const b = new Batch();
   if (item === 'apple') {
@@ -884,7 +896,7 @@ function mobile(parent, id) {
   return b.build(parent);
 }
 
-const longSleeves = (style) => ['shirt', 'hoodie', 'jacket'].includes(style);
+const longSleeves = (style) => ['shirt', 'hoodie', 'jacket', 'blazer', 'knit'].includes(style);
 const trim = (color) => new T.Color(color).multiplyScalar(0.52);
 
 function shirtDetails(b, style, color) {
@@ -962,13 +974,15 @@ function trouserDetails(thigh, calf, style, pants, s, cuff) {
 }
 
 export function person(parent, index, shirtColor, gear, packed = false, officer = false, fixedPose = '', look, clothes, weapon) {
-  const top = clothes?.top.style, bottom = clothes?.bottom.style;
+  // The stand-in below draws a skirt as wide shorts.
+  const top = clothes?.top.style, gown = top === 'dress' && clothes.bottom.style !== 'legging';
+  const bottom = gown || ['skirt', 'pleats'].includes(clothes?.bottom.style) ? 'bermuda' : clothes?.bottom.style;
   const bareLeg = bottom === 'bermuda' || bottom === 'shorts';
   // Gather wide trouser legs inside high collars as the ankle flexes.
   const cuff = gear === 'roller' ? 0 : clothes?.shoes?.style === 'boots' ? -0.31 : clothes?.shoes?.style === 'high' ? -0.352 : 0;
   const sleeveless = top === 'tank';
   const marine = fixedPose === 'helm' || fixedPose === 'crew' || fixedPose === 'jet';
-  const outfit = shirtColor ? [clothes?.top.color ?? shirtColor, clothes?.bottom.color ?? 0x334761, 0x394b54, 0x333439] : null,
+  const outfit = shirtColor ? [clothes?.top.color ?? shirtColor, (gown ? clothes.top.color : clothes?.bottom.color) ?? 0x334761, 0x394b54, 0x333439] : null,
     id = outfit ? 13 : index;
   // Until the character pack arrives, the primitives below stand in for it.
   const cast = peopleReady()
@@ -1165,9 +1179,9 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     if (bottom && !cast) trouserDetails(thigh, calf, bottom, pants, s, cuff);
     if (gear === 'roller') inlineSkate(foot, s);
     else if (cast) {
-      footwear(foot, cast.shoes, s, form);
+      footwear(foot, cast.shoes, s, form, cast.skin);
       // Socks close the gap between a bare calf and the shoe.
-      if (cast.bare) form(foot, [[0, 0.056, 0.05, -0.006], [0.07, 0.05, 0.046, -0.008], [0.104, 0.054, 0.05, -0.008]], 0xf4efdf);
+      if (cast.bare && !['flats', 'mary'].includes(cast.shoes.style)) form(foot, [[0, 0.056, 0.05, -0.006], [0.07, 0.05, 0.046, -0.008], [0.104, 0.054, 0.05, -0.008]], 0xf4efdf);
     }
     else if (outfit) {
       if (!bottom || bottom === 'jeans')
@@ -1561,6 +1575,32 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
       to(elbow.rotation, 'z', 0.5 + 0.55 * air + 0.2 * dip);
     }
   }
+  // Wounds, fright and handcuffs: { limp, duck, cover, cuffs, clasp, lead } from 0
+  // to 1 and { jolt, from } for a hit. The rig in people.js adds the arms.
+  const woe = { limp: 0, duck: 0, cover: 0, cuffs: 0, clasp: 0, lead: 0, jolt: 0, from: 0 };
+  let irons;
+  function suffer(plight, dt) {
+    let any = false;
+    for (const k of ['limp', 'duck', 'cover', 'cuffs', 'clasp', 'lead']) {
+      const aim = +(plight?.[k] ?? 0), rate = k === 'cuffs' ? 2.6 : k === 'duck' ? 10 : 7;
+      woe[k] = Math.abs(woe[k] - aim) < 0.004 ? aim : woe[k] + (aim - woe[k]) * (1 - Math.exp(-dt * rate));
+      any ||= woe[k] > 0;
+    }
+    woe.jolt = plight?.jolt ?? 0;
+    woe.from = plight?.from ?? 0;
+    return any || woe.jolt > 0;
+  }
+  // Down on the heels with the head low.
+  function cower() {
+    const k = woe.duck;
+    torso.position.y = 0.947 - 0.37 * k;
+    torso.rotation.set(0, 0, -0.62 * k);
+    face.rotation.z = -0.32 * k;
+    for (const leg of limbs) {
+      leg.hip.position.set(torso.position.x, torso.position.y, leg.s * 0.085);
+      skateLeg(leg, 0.02 + leg.s * 0.1 * k, 0.092, leg.s * (0.09 + 0.05 * k), 0);
+    }
+  }
   const drive = (v, t, ride, dt, rain, detail, down = 0, item, lean = 0, surrender = false) => {
     if (held) held.visible = false;
     const { leap, lift = 0 } = root.userData;
@@ -1690,8 +1730,10 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     const { habit, gaze = 0, act } = root.userData;
     const busy = pause(down || v || surrender ? null : habit, t, dt);
     const joyful = rejoice(down || surrender ? null : act, t, dt);
-    if (parasol && (busy || joyful || vaulting)) parasol.visible = false;
+    const suffering = suffer(down || fixedPose ? null : root.userData.plight, dt || 0) && !down;
+    if (parasol && (busy || joyful || vaulting || suffering)) parasol.visible = false;
     if (vaulting) spring();
+    else if (suffering && woe.duck) cower();
     // Pose about the pelvis rather than rotating the entire upright mesh
     // through the road. Reach out on impact, then tuck a knee to stand.
     const rise = 4 * down * (1 - down);
@@ -1726,6 +1768,14 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
       face.rotation.y += gaze;
       face.rotation.z -= 0.42 * mood.phone;
       const { hold } = root.userData;
+      // The simple figure puts its arms behind the back or over the head.
+      if (suffering)
+        for (const { s, shoulder, elbow } of limbs) {
+          const { cuffs, clasp } = woe, up = Math.max(woe.duck, woe.cover);
+          shoulder.rotation.x += (s * 0.22 - shoulder.rotation.x) * cuffs;
+          shoulder.rotation.z += (-0.55 - shoulder.rotation.z) * cuffs + 1.9 * up + 0.7 * clasp;
+          elbow.rotation.z += (0.35 - elbow.rotation.z) * cuffs + 1.3 * up;
+        }
       if (!hold || down) return;
       for (const { s, shoulder, elbow } of limbs) {
         shoulder.rotation.set(s * 0.22, 0, 1.36 + hold.pitch);
@@ -1755,11 +1805,13 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
       grip: fixedPose === 'medic' ? 0.4 : 0,
       hold: root.userData.hold,
       ...(joyful && joy),
-      air: vaulting ? bound.air : 0, dip: vaulting ? bound.dip : 0,
+      air: vaulting ? bound.air : 0, dip: vaulting ? bound.dip : suffering ? woe.duck : 0,
+      ...(suffering && { woe, irons: woe.cuffs > 0.55 ? (irons ??= handcuffs(root)) : null }),
     };
   };
   root.userData.pose = (...args) => {
     const state = drive(...args);
+    if (irons) irons.visible = woe.cuffs > 0.55 && !!state?.woe;
     body?.pose(state, args[3]);
   };
   // The barber's mirror draws a person that is never animated.

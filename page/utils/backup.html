@@ -632,8 +632,16 @@
     // It contains joint settings, robot colors, scene lighting/background,
     // poses and motion sequences. Full localStorage enumeration includes this
     // key in export and both merge/replace restores; app_lang/app_theme too.
-    // vc.hydratationCity.prefs.v1 (including radio volume, map zoom, satellite layer and showKeys) and vc.hydratationCity.places.v1 are covered by localStorage. Identity has its own encrypted transfer.
+    // vc.duckfall.v1 (level progress, daily records and preferences) is included in the full localStorage export and both restore modes.
+    // vc.aurelia.game.v1 (cities, capitals, conquests, eliminations, research, treaties and armies) and vc.aurelia.prefs.v1
+    // (graphics and sound) travel with the full localStorage export and both restore modes.
+    // vc.riverStrike3d.v1 (best score, sound, weather, time and camera) is included in the full localStorage export and both restore modes.
+    // vc.bayFlight.prefs.v1 (volume, difficulty, sky, time, wind, airport labels and tutorial completion) is included in the full localStorage export and both restore modes.
+    // vc.drivingSchool.v1 (driving settings, tutorial completion, sound, best marks, quiz progress, active and last theory papers) uses the full localStorage export and both restore modes. Replays stay in memory.
+    // vc.hydratationCity.prefs.v1 (including radio volume, map zoom, satellite layer, showKeys, minutes of replay, whether the first visit was answered and the tutor with the list of activities) and vc.hydratationCity.places.v1 are covered by localStorage. Identity has its own encrypted transfer.
     const PRIVATE_CITY_DB = 'HydratationCityIdentityDB';
+    // The rolling recording of the last minutes is replaced all the time. Replays saved with a name are in HydratationCityReplaysDB.
+    const SKIPPED_DBS = [PRIVATE_CITY_DB, 'HydratationCityRecorderDB'];
     const KNOWN_IDB_DATABASES = [
       // Keep the full solo world together, including houseDoors, skating,
       // loose boards, backpacks, weapons, damage, airRepairs, skateFast, chases,
@@ -649,6 +657,8 @@
       // The solo world includes properties, stored vehicles, discoveries, boats,
       // pending rescues and cars awaiting a dealership bay (world.dealerReturns).
       { name: 'HydratationCityDB', version: 1, stores: ['saves'] },
+      // Saved replays: names and lengths in one store, the recordings in the other.
+      { name: 'HydratationCityReplaysDB', version: 1, stores: ['saved', 'tapes'] },
       // Postcard Puzzles keeps the imported image here. The localStorage export
       // includes vc.postcards.v1 with settings, saved puzzles and completion times.
       { name: 'PostcardsDB', version: 1, stores: ['photos'] },
@@ -810,7 +820,7 @@
         if (indexedDB.databases) {
           const browserDbs = await indexedDB.databases();
           for (const db of browserDbs) {
-            if (db.name !== PRIVATE_CITY_DB && !map.has(db.name)) {
+            if (!SKIPPED_DBS.includes(db.name) && !map.has(db.name)) {
               map.set(db.name, { name: db.name, version: db.version, stores: null });
             }
           }
@@ -826,6 +836,11 @@
         req.onupgradeneeded = (e) => {
           const db = e.target.result;
           if (name === 'HydratationCityDB' && !db.objectStoreNames.contains('saves')) db.createObjectStore('saves', { keyPath: 'id' });
+          if (name === 'HydratationCityReplaysDB') {
+            for (const sn of ['saved', 'tapes']) {
+              if (!db.objectStoreNames.contains(sn)) db.createObjectStore(sn, { keyPath: 'id' });
+            }
+          }
           if (name === 'PostcardsDB' && !db.objectStoreNames.contains('photos')) {
             db.createObjectStore('photos', { keyPath: 'id' });
           }
@@ -1092,7 +1107,7 @@
         showProgress(25);
 
         // --- IndexedDB ---
-        const dbNames = Object.keys(data.indexedDB).filter(name => name !== PRIVATE_CITY_DB);
+        const dbNames = Object.keys(data.indexedDB).filter(name => !SKIPPED_DBS.includes(name));
         const dbTotal = dbNames.length;
         let dbDone = 0;
 
@@ -1128,6 +1143,7 @@
                     const firstRecord = storeRecords[0];
                     const knownInlineKeys = {
                       HydratationCityDB: { saves: 'id' },
+                      HydratationCityReplaysDB: { saved: 'id', tapes: 'id' },
                       VC3DModelsDB: { models: 'id' },
                       EnvironmentPlannerDB: { projects: 'id', assets: 'id' },
                       HousePlannerDB: { projects: 'id', props: 'id', thumbs: 'id', textures: 'id', versions: 'id', houses: 'id' },

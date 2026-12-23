@@ -135,7 +135,8 @@ for (const degrees of [29, 31]) {
     passenger = saved.players.passenger;
   const wreck = occupiedCar(saved, driver);
   for (let i = 0; i < 149; i++) step(saved, { driver: { go: 1 } });
-  assert(driver.hospitalUntil && occupiedCar(saved, driver) === wreck && !wreck.v && wreck.x < c.x);
+  assert(driver.hospitalUntil && occupiedCar(saved, driver) === wreck && !wreck.v);
+  assert(wreck.x > -3194 + 15, 'The car should roll over the parked one and stop beyond it');
   const phases = new Set();
   let departure, cuts = 0;
   for (let i = 0; i < 1000 && driver.rescue; i++) {
@@ -193,8 +194,10 @@ for (const degrees of [29, 31]) {
     assert.equal(driver.cash, balance);
   }
   taxi.type = 'sport';
+  // The first crash threw the parked car away. It may not be back yet.
+  saved.cars = saved.cars.filter((car) => car.id !== 'parked');
+  saved.cars.push(vehicle('parked', 'car', -3194, 0));
   Object.assign(taxi, pose(-3200, 0), { fast: true, v: 61 });
-  // The parked car can be pushed forward by the first crash.
   for (let i = 0; i < 3 && !taxi.wreck; i++) step(saved);
   assert(taxi.wreck);
   assert.equal(driver.cash, -750);

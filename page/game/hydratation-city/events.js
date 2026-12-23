@@ -1,6 +1,7 @@
 import { dist, height, hospital, policeStation } from './world.js';
 import { report } from './police.js';
-import { advance } from './rescue.js';
+import { walkers } from './contacts.js';
+import { drive } from './right-of-way.js';
 import { addresses, visit, visitPose } from './addresses.js';
 import { medicAction, medicCommand, nextCall, updateMedic } from './medic.js';
 const spot = (x, z, place) => ({ x, z, y: height(x, z), place, floor: 'G' });
@@ -351,6 +352,7 @@ export function updateEvents(w, p, c, tools) {
   if (!j) return;
   if (
     p.rescue ||
+    p.arrest?.stage ||
     p.arrest?.exitUntil > w.tick ||
     (j.kind === 'vault' && (!team(w) || w.tick > team(w).deadline))
   )
@@ -365,9 +367,11 @@ export function updateEvents(w, p, c, tools) {
   if (!c || c.id !== j.car || w.tick - j.start > 9000) return abandon(w, p, credit);
   if (w.tick < j.start) return;
   if (j.police && w.tick === j.start + 540) report(w, p, c);
+  const people = w.rivals?.length ? walkers(w) : null;
   for (const r of w.rivals ?? []) {
     if (!r.path.length) continue;
-    if (advance(r, (r.pace * (1 - w.rain * 0.27)) / 30)) j.lost = true;
+    drive(w, r, r.pace * (1 - w.rain * 0.27), people);
+    if (!r.path.length) j.lost = true;
     r.y = height(r.x, r.z);
   }
   if (p.floor === 'G' && dist(p, eventTarget(w, p)) < 24 && ++j.n === racePaths[j.path].length) {

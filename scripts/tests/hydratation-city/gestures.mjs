@@ -85,8 +85,8 @@ const run = (w, seconds, inputs = {}) => {
   let seats = 0;
   for (const b of benches) {
     const at = JSON.stringify([Math.round(b.x), Math.round(b.z)]);
-    // Two benches stand before a door. Their ends stay free for sitting.
-    const place = b === benches[0] || b === benches[4] ? 0.8 : 0;
+    // One bench stands before the door of a bar. Its end stays free for sitting.
+    const place = b === benches[4] ? 0.8 : 0;
     put(p, b.x + 0.95 * Math.cos(b.a) - place * Math.sin(b.a), b.z + 0.95 * Math.sin(b.a) + place * Math.cos(b.a), 1);
     const from = { x: p.x, z: p.z };
     assert.equal(action(w, p), 'sit', 'sit at ' + at);

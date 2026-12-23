@@ -2,6 +2,7 @@ import { boatOf, marinaAt, docks, marinas, secrets, cup } from './harbor.js';
 import { islands } from './shore.js';
 import { dist } from './world.js';
 import { visit } from './addresses.js';
+import { clubs } from './clubs.js';
 import { team, member, bases, bankFront, meet, night, eventTarget } from './events.js';
 import {
   propertyAt,
@@ -76,7 +77,7 @@ export function cityMenu(
   w,
   p,
   cam,
-  { dialog, element, button, option, close, t, setPin, settings, savePrefs, room },
+  { dialog, element, button, option, close, t, setPin, locate, settings, savePrefs, room, tutor },
   page = 'explore',
 ) {
   const b = boatOf(w, p),
@@ -87,7 +88,7 @@ export function cityMenu(
   const h = team(w),
     me = member(w, p);
   const open = (k) =>
-    cityMenu(w, p, cam, { dialog, element, button, option, close, t, setPin, settings, savePrefs, room }, k);
+    cityMenu(w, p, cam, { dialog, element, button, option, close, t, setPin, locate, settings, savePrefs, room, tutor }, k);
   dialog(page);
   const list = element('div');
   list.className = 'city-list';
@@ -201,6 +202,17 @@ export function cityMenu(
       if (!car && dist(p, base) < 20) action('shift' + i, t('shift') + ' · ' + t(base.place));
       else gps(base);
     });
+  } else if (page === 'shootingClubs') {
+    // The map opens with the club and the player in it.
+    for (const c of [...clubs].sort((a, b) => dist(p, a.door) - dist(p, b.door))) {
+      const best = p.scores?.[c.id];
+      button(
+        `◎ ${t(c.name)} · ${Math.round(dist(p, c.door))} m` + (best === undefined ? '' : ` · ${t('rangeBest')} ${best}`),
+        () => locate(c.door),
+        list,
+      );
+    }
+    info(t('rangeAdvice'));
   } else if (page === 'nightRace') {
     gps(meet);
     info('22:00 – 04:00 · ' + t('gateRun'));
@@ -240,12 +252,14 @@ export function cityMenu(
       info(t('medic') + ' · ' + t('medicCalls') + ' ' + done + ' · $' + earned);
       action('abortEvent', t('endShift'));
     } else if (p.activity) action('abortEvent');
+    if (tutor) button(t('tour_menu') + ' · ' + t('tutor'), tutor, list);
     if (car) link('radio');
     link('portMenu');
     link('onlineStore');
     link('shift');
     link('nightRace');
     link('vault');
+    link('shootingClubs');
     if (r?.a.penthouse) action('lift');
     if (b && dist(b, marinas[1].berth) < 35 && !b.trial) action('cup');
   }

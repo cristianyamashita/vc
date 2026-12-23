@@ -380,27 +380,39 @@ for (const path of [inner, outer]) {
   for (let s = 0; s < path.len; s += 53) {
     const q = point(path, s);
     for (const side of [-1, 1])
-      for (const sign of [-1, 1]) {
+      for (const [sign, incline] of [[-1, 0.12], [1, 0.12], [-1, 0.67], [1, 0.67]]) {
         // Leave a full approach clear of the legal exits.
         if ([-24, 0, 24].some((k) => !hasBarrier(path, side, point(path, s + k)))) continue;
-        const c = start(q.x, q.z, q.a + (sign === 1 ? 0 : Math.PI) + sign * side * 0.67, 36);
+        // Close to the wall for a scrape, or it would reach the next exit first.
+        const hard = incline > 0.5, u = hard ? 0 : side * 8;
+        const c = start(
+          q.x - u * Math.sin(q.a), q.z + u * Math.cos(q.a), q.a + (sign === 1 ? 0 : Math.PI) + sign * side * incline, 36,
+        );
         Object.assign(c, { floor: path.id, y: q.y });
-        let best = Infinity;
-        for (let i = 0; i < 75; i++) {
-          run(1, { go: 1 });
+        let best = Infinity, thrown = false;
+        for (let i = 0; i < (hard ? 75 : 130); i++) {
+          run(1, hard && c.impact ? { brake: true } : { go: c.impact || hard ? 1 : 0 });
+          thrown ||= !!c.skid;
           const r = nearby(c.x, c.z).find((h) => h.p === path);
-          const label = path.id + ' s=' + s + ' side=' + side + ' sign=' + sign + ' tick=' + i;
-          assert(r && c.floor === path.id && c.v > 0, label);
+          const label = path.id + ' s=' + s + ' side=' + side + ' sign=' + sign + ' incline=' + incline + ' tick=' + i;
+          assert(r && c.floor === path.id && (c.v > 0 || hard), label);
           const angle = point(path, r.s).a - c.a;
           const radius = halfWidth(c) * Math.abs(Math.cos(angle)) + halfLength(c) * Math.abs(Math.sin(angle));
           assert(r.d + radius <= path.width * 0.5, label + ' corner outside guardrail');
           if (c.impact) best = Math.min(best, r.d);
+          if (!hard && (best < 0.55 || (i > 24 && !c.impact))) break;
         }
-        assert(best < 0.55 && c.dents?.front && c.damage > 0, path.id + ' failed recovery at ' + s);
+        // A scrape is steered back into the lane. A hard hit throws the car
+        // off the wall, which it can only leave by its own wheels.
+        const label = [path.id, s, side, sign, incline, best, c.v].join(' ');
+        if (!hard && !c.impact) continue; // the curve opened away from the wall
+        if (hard) assert(thrown && c.dents && c.damage > 0 && Math.abs(c.v) < 30, 'ricochet ' + label);
+        else assert(!thrown && best < 0.55, 'failed recovery ' + label);
         cases++;
       }
   }
 }
+assert(cases > 150, 'cases ' + cases);
 console.log(
   'PASS',
   cases,

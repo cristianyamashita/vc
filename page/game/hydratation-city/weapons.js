@@ -6,6 +6,9 @@ import { halfLength, halfWidth, knockDown, walkers } from './contacts.js';
 import { isHeavy } from './drivetrain.js';
 import { aircraftTypes } from './aviation.js';
 import { report } from './police.js';
+import { alarm, dice, loudness, startle } from './alarm.js';
+import { answer } from './officers.js';
+import { lent, markAt, onRange, score, trainingOf } from './training.js';
 
 export const weapons = {
   pistol: { shop: 'armory', price: 400, power: 34, range: 55, delay: 8 },
@@ -14,6 +17,8 @@ export const weapons = {
   sniper: { shop: 'blackMarket', price: 3800, power: 165, range: 400, delay: 32 },
   launcher: { shop: 'blackMarket', price: 6000, power: 560, range: 210, delay: 50, blast: 7 },
 };
+// In handcuffs, or on the way out of the police station.
+const detained = (w, o) => !!o.arrest?.stage || o.arrest?.exitUntil > w.tick;
 export const sightHeight = 1.58;
 export const maxPitch = 1.48;
 
@@ -75,7 +80,7 @@ function trace(w, p, people, range, pitch) {
     }
   }
   for (const o of people) {
-    if (o === p || o.fall || o.hospitalUntil || o.arrest?.exitUntil > w.tick) continue;
+    if (o === p || o.fall || o.hospitalUntil || detained(w, o)) continue;
     probe(o, 0.32, 0.32, 0, 1.82);
   }
   for (const o of w.cars) {
@@ -89,11 +94,17 @@ function trace(w, p, people, range, pitch) {
     if (o.type === 'plane') probe(o, 1.16, span, 2.13, 2.38);
     else probe(o, 1.64, span, 2.36, 3);
   }
+  // A target of a shooting club, if nobody stands in front of it.
+  const mark = markAt(w, p, origin, d, distance);
+  if (mark) {
+    distance = mark.t;
+    target = undefined;
+  }
   const at = (t) => ({ x: origin.x + d.x * t, y: origin.y + d.y * t, z: origin.z + d.z * t });
   for (let t = 0.1; t < distance; t += 0.2) {
     if (shotBlocked(w, at(t))) return { origin, end: at(t), impact: true };
   }
-  return { origin, end: at(distance), target, impact: !!target };
+  return { origin, end: at(distance), target, mark, impact: !!(target || mark) };
 }
 
 // Where a shot from `pose` would end, for the reticle seen over the shoulder.
@@ -122,14 +133,19 @@ export function rob(w, p, target) {
   target.robbedUntil = w.tick + 1800;
   target.surrenderUntil = w.tick + 90;
   target.v = 0;
+  // They run as soon as they may lower their hands, and whoever saw it at once.
+  startle(w, target, p, 90);
+  alarm(w, p, w.people.filter((o) => o !== target), 13);
   p.cash += amount;
   p.loot = amount;
   report(w, p, p);
+  answer(w, p, p, w.people, 30);
   return 'robbed';
 }
 
 function strength(o) {
-  if (!o.type) return o.officer ? 145 : 100;
+  // An officer wears a vest.
+  if (!o.type) return o.officer ? 130 : 100;
   if (o.crew) return o.type === 'plane' ? 520 : 260;
   if (isHeavy(o)) return 720;
   if (o.police) return 420;
@@ -139,32 +155,67 @@ function strength(o) {
   return 310;
 }
 
+// A hit takes most people off their feet. Those who stand are hurt, and it shows.
+function wound(w, o, power, a, people) {
+  o.hitAt = w.tick;
+  o.hitFrom = Math.round((a + Math.PI) * 100) / 100;
+  if (w.players[o.id] === o) return;
+  o.healAt = w.tick + 900;
+  const chance = Math.min(0.96, (power / strength(o)) * (o.officer ? 1.1 : 2.1));
+  if (dice(o.id, w.tick % 1013) > chance) return;
+  knockDown(w, { v: 2, a }, o, people);
+  if (o.fall) o.fall.stay = Math.floor(o.officer ? 78 : 130 + 110 * dice(o.id, w.tick % 1019));
+}
+
 // The server already transmits brake and lift. On foot with a weapon
 // drawn, negative brake is the trigger and lift carries normalized pitch.
 export function fire(w, p, input, people, destroy) {
   const spec = weapons[p.weapon];
-  if (!spec || !p.owned.includes(p.weapon)) return;
+  if (!spec || !(p.owned.includes(p.weapon) || lent(w, p))) return;
   p.aim = clamp(+input.lift || 0, -1, 1) * maxPitch;
-  if (!(input.brake < 0) || w.tick < p.readyAt) return;
+  if (!(input.brake < 0) || w.tick < p.readyAt || trainingOf(w, p)?.over) return;
   p.readyAt = w.tick + spec.delay;
-  const { origin, end, target, impact } = trace(w, p, people, spec.range, p.aim);
+  const { severe, fatal, target, mark } = discharge(w, p, spec, people, destroy);
+  score(w, p, mark);
+  // On the range of a club nobody is frightened and nobody calls the police.
+  if (!target && !spec.blast && onRange(w, p, w.shots.at(-1).end)) return;
+  // Everybody around hears it, and some also see where it lands.
+  alarm(w, p, people, loudness[p.weapon]);
+  const { end } = w.shots.at(-1);
+  if (dist(end, p) > loudness[p.weapon] / 2) alarm(w, end, people, spec.blast ? 60 : 16);
+  // A burst is one report. New casualties and attacks on police escalate it.
+  if (severe && p.pursuit) p.pursuit.limit = 1000;
+  if (!p.pursuit || fatal || w.tick >= (p.reportAt ?? 0)) {
+    report(w, p, p, fatal, severe);
+    p.reportAt = w.tick + 150;
+  }
+  answer(w, p, p, people, loudness[p.weapon]);
+  if (p.pursuit && (target?.officer || target?.police)) p.pursuit.attackAt = w.tick;
+}
+
+// One shot along the line of sight of whoever holds the weapon, and all it does.
+function discharge(w, p, spec, people, destroy) {
+  const { origin, end, target, mark, impact } = trace(w, p, people, spec.range, p.aim);
   const shot = { tick: w.tick, by: p.id, weapon: p.weapon, origin, end, impact, hit: !!target };
+  if (mark) shot.points = mark.points;
+  if (mark?.plate !== undefined) shot.plate = true;
   (w.shots ??= []).push(shot);
   let severe = false,
     fatal = false;
   function damage(o, power) {
-    if (o.wreck || o.sinking || o.carrier || o.fall || o.hospitalUntil || o.arrest?.exitUntil > w.tick)
-      return;
+    if (o.wreck || o.sinking || o.carrier || o.fall || o.hospitalUntil || detained(w, o)) return;
     const fraction = power / (strength(o) * resistance(o));
     o.damage = Math.min(1, (o.damage || 0) + fraction);
     if (o === target) shot.remaining = Math.ceil(100 * (1 - o.damage));
     if (o.officer || o.police) severe = true;
     if (!o.type) {
       o.healAt = w.tick + 450;
-      if (o.damage < 1) return;
+      if (o.damage < 1) return wound(w, o, power, p.a, people);
       knockDown(w, { v: 2, a: p.a }, o, people);
       o.fall.fatal = true;
       o.fall.by = p.id;
+      // The ambulance of somebody shot by the police is not for free.
+      if (p.officer) o.fall.own = true;
       if (o.contract) o.fall.missionHit = !spec.blast && p.job?.id === o.contract;
       delete o.damage;
       delete o.healAt;
@@ -204,9 +255,35 @@ export function fire(w, p, input, people, destroy) {
     }
   }
   if (target) damage(target, spec.power);
-  // A burst is one report. New casualties and attacks on police escalate it.
-  if (!p.pursuit || severe || w.tick >= (p.reportAt ?? 0)) {
-    report(w, p, p, fatal, severe);
-    p.reportAt = w.tick + 150;
+  return { severe, fatal, target, mark };
+}
+
+// An officer returns fire. The further away and the faster the suspect, the
+// harder it gets, and with anybody else in the way they hold it.
+export const sidearm = { ...weapons.pistol, power: 15 };
+export function returnFire(w, cop, p, people, destroy) {
+  const gap = dist(cop, p), pitch = Math.atan2(p.y + 1.2 - cop.y - sightHeight, gap);
+  const aimed = { ...cop, a: Math.atan2(p.z - cop.z, p.x - cop.x) };
+  const others = people.filter((o) => o !== cop);
+  if (trace(w, aimed, others, sidearm.range, pitch).target !== p) return false;
+  const spread = 0.05 + 0.007 * Math.min(6, Math.abs(p.v || 0));
+  const { a } = cop;
+  cop.a = aimed.a + spread * (2 * dice(cop.id, w.tick % 2003) - 1);
+  cop.aim = pitch + 0.03 * (2 * dice(cop.id, w.tick % 2011) - 1);
+  discharge(w, cop, sidearm, others, destroy);
+  alarm(w, cop, others, loudness.pistol);
+  cop.a = a;
+  cop.aim = pitch;
+  return true;
+}
+// Whether one person sees another, over the cars and past the walls.
+export function inSight(w, from, to, range) {
+  const gap = dist(from, to);
+  if (gap > range) return false;
+  const y = from.y + sightHeight, rise = to.y + 1.3 - y;
+  for (let t = 0.4; t < gap - 0.3; t += 0.4) {
+    const f = t / gap;
+    if (shotBlocked(w, { x: from.x + (to.x - from.x) * f, y: y + rise * f, z: from.z + (to.z - from.z) * f })) return false;
   }
+  return true;
 }

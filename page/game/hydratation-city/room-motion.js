@@ -1,18 +1,29 @@
 // Render on the same timeline as the locally predicted driver. A snapshot
 // carries simulation ticks, not the wall time at which its packet arrived.
-import { clamp, dist, mix } from './world.js';
-import { renderPose, travelHeading } from './motion.js';
+import { clamp, dist, height, mix } from './world.js';
+import { blend, renderPose, travelHeading } from './motion.js';
+import { moving, spin } from './tumble.js';
 import { airborne, gravity, support } from './footing.js';
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const horizon = 0.2;
 const fields = ['x', 'y', 'z', 'pitch', 'wheelLift', 'lean', 'steer', 'slip', 'heave'];
+const pace = (q) => (q.wreck?.v ? Math.hypot(...q.wreck.v) : Math.abs(q.v));
 const key = (q) => (q.type ? 'car:' : 'player:') + q.id;
 
 // A jump keeps falling between two snapshots and stops on what is below.
 const drop = (q, { vy, land }, s) =>
   vy === undefined ? q.y : Math.max(Math.min(q.y, land), q.y + (vy - (gravity * s) / 2) * s);
+// A wreck in the air keeps flying and spinning until the next snapshot.
+function coast(q, seconds) {
+  const k = q.wreck, [x, y, z] = k.v;
+  const pose = { ...q, x: q.x + x * seconds, z: q.z + z * seconds, wreck: { ...k, q: spin(k.q, k.w, seconds) } };
+  const lowest = q.floor === 'G' || q.floor === 'R' ? height(pose.x, pose.z) - 0.2 : q.y - 0.4;
+  pose.y = Math.max(Math.min(q.y, lowest), q.y + (y - 4.905 * seconds) * seconds);
+  return pose;
+}
 function project(q, rate, seconds) {
+  if (seconds && moving(q)) return coast(q, seconds);
   if (seconds && rate.vy !== undefined && !q.v && !q.fall) return { ...q, y: drop(q, rate, seconds) };
   if (!seconds || !q.v || q.fall) return q;
   // Braking may bring the vehicle to a stop within the prediction window.
@@ -37,6 +48,8 @@ function sample(track, time) {
   const t = clamp(1 + (time - at) / span, 0, 1);
   const pose = { ...current, a: before.a + wrap(current.a - before.a) * t };
   for (const k of fields) if (current[k] !== undefined) pose[k] = mix(before[k] ?? 0, current[k], t);
+  if (before.wreck?.q && current.wreck?.q)
+    pose.wreck = { ...current.wreck, q: blend({ ...before, q: before.wreck.q }, { ...current, q: current.wreck.q }, t).q };
   return pose;
 }
 
@@ -60,7 +73,7 @@ export function createRoomMotion(step) {
         old.current.driver === current.driver &&
         !current.fall &&
         !old.current.fall &&
-        dist(current, old.current) < 2 + span * Math.max(Math.abs(current.v), Math.abs(old.current.v), 8) &&
+        dist(current, old.current) < 2 + span * Math.max(pace(current), pace(old.current), 8) &&
         Math.abs(current.y - old.current.y) < 3 + span * 15;
       const before = continuous ? old.current : null;
       const rate = { yaw: 0, accel: 0, x: 0, y: 0, z: 0 };
@@ -100,7 +113,7 @@ export function createRoomMotion(step) {
   function pose(item, local = false, previous) {
     const track = tracks.get(key(item));
     if (!track || clock === undefined) return item;
-    if (local) {
+    if (local && !item.wreck) {
       // Preserve immediate input and wheel feedback. Reconcile only the
       // fractional time difference between the camera and the other cars.
       const age = clock - end;
@@ -121,7 +134,7 @@ export function createRoomMotion(step) {
       clock < track.at + horizon &&
       clock > last.time &&
       clock - last.time < horizon &&
-      (target.v || track.rate.vy !== undefined) &&
+      (target.v || track.rate.vy !== undefined || moving(target)) &&
       !target.fall
     ) {
       // Advance the displayed pose before damping prediction error. Filtering

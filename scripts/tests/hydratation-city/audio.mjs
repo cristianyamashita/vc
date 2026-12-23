@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { returning } from './returning.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = returning(await chromium.launch({ channel: 'chrome' }));
 try {
   const page = await browser.newPage({ serviceWorkers: 'block' });
   await page.goto((process.env.VC_URL || 'http://127.0.0.1:8914') + '/game/hydratation-city/audio.js');

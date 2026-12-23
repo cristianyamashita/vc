@@ -3,10 +3,11 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
+import { returning } from './returning.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const origin = process.env.VC_URL || 'http://127.0.0.1:8914';
 const path = '/game/hydratation-city/';
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = returning(await chromium.launch({ channel: 'chrome' }));
 const errors = [];
 async function open(context, base) {
   const page = await context.newPage();

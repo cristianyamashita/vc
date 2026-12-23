@@ -4,6 +4,10 @@
 
 Na raiz de vc, execute `(cd page && python3 -B ../scripts/dev_server.py 8914)`. Abra [o jogo solo](http://127.0.0.1:8914/game/hydratation-city/). O navegador precisa de WebGL 2 e acesso ao CDN do Three.js. O servidor multiplayer é opcional e possui um README próprio na pasta irmã `game-server/hydratation-city`.
 
+Ao abrir o jogo, uma barra mostra o progresso: primeiro os arquivos, depois a montagem das ruas e por fim os moradores. A primeira vez demora mais, porque o navegador ainda não tem nada guardado. Se a conexão for lenta, a cidade abre até 8 segundos depois de ficar pronta, com os personagens simples, e eles mudam quando o resto chegar. Se algo falhar, use **Tentar de novo**.
+
+Na primeira vez, o jogo faz três perguntas. A primeira é o idioma: 日本語, Português ou English, com o do navegador já em destaque. A segunda é o personagem, **Masculino** ou **Feminino**, com os dois lado a lado. **Continuar** segue em frente, e **Cabelo, pele e rosto** abre o editor completo antes. A terceira é se você quer ajuda para conhecer a cidade; dá para pedir depois em **Ações**. Pelo teclado, use os números e **Enter**. **Esc** segue com inglês (ou o idioma já escolhido no site) e o personagem padrão. As perguntas não voltam, e quem já tinha um jogo salvo não as vê. Para mudar depois, use o seletor de idioma no alto e **Ações → Seu personagem**.
+
 Você começa a pé em frente de casa, sem missão ou rota marcada. Há carros estacionados na rua perto das casas. Aproxime-se de um carro parado e pressione **F** quando aparecer **Roubar veículo**. No celular, toque na ação. Você assume a direção imediatamente e a polícia recebe o chamado. Use **W** para acelerar e **A/D** para virar. Pare e pressione **F** para sair. Para dirigir o mesmo carro outra vez, aproxime-se e use **Entrar no veículo**.
 
 Use **C** para trocar de câmera, **M** para marcar um destino e **B** para usar o drone a pé. A ajuda traduzida fica em **?**.
@@ -15,6 +19,18 @@ Pressione **I** para abrir a **Mochila** e **O** para abrir **Ações**. Os dois
 Com a Mochila aberta, use **3** para calçar ou guardar os patins e **4** para usar ou guardar o skate. Quando disponível, **5** deixa o skate no chão ou o devolve durante a fuga. Em Ações, as opções acompanham o que o personagem está fazendo. Cada botão mostra a tecla correspondente.
 
 Use **L** para salas, **K** para configurações, **U** para idioma, **T** para tema e **F1** ou **?** para ajuda. Ao abrir uma janela, escolha uma opção com a tecla indicada. Enquanto ela estiver aberta, os atalhos dos painéis ficam suspensos. **Esc** fecha a janela.
+
+### Tutor e lista de atividades
+
+Se você quiser, Noa anda com você e ensina o jogo. Na primeira visita, depois do idioma e do personagem, o jogo pergunta se você quer ajuda. Com **Sim, vem comigo**, o passeio começa. Com **Não precisa**, ninguém acompanha você e o cartão não aparece. Para mudar de ideia, abra **Ações** e escolha **Pedir ajuda**, ou pressione **F9**. Quem já tinha um jogo salvo e ainda não respondeu vê a mesma pergunta no cartão acima do radar.
+
+O cartão mostra a atividade atual, o que fazer e quais teclas ou botões usar. Quando existe um lugar certo, o GPS leva até ele. No modo solo, **Ir direto** faz a viagem na hora. Se faltar dinheiro, **Ganhar dinheiro** troca para a entrega do Maré e depois volta à atividade.
+
+Pressione **F9**, toque no nome no cartão ou use **Atividades** em Ações para abrir **O que você quer fazer?**. São 65 atividades no solo e 68 no total com as de sala, em grupos: primeiros passos, na rua, carros, trabalhos, lojas e casa, mar, neve, ar, perigo e com amigos. Cada uma ganha um ✓ quando você a faz, mesmo sem ter escolhido na lista. Você pode repetir quantas vezes quiser e o ✓ continua. A lista também mostra o preço e a distância.
+
+No mesmo menu, dá para trocar Noa por Leo, dispensar ou chamar de volta quem acompanha e zerar a lista, com confirmação. Um jogo salvo antes desta versão já começa com ✓ no que dá para reconhecer, como a casa comprada ou as ilhas visitadas.
+
+Quem acompanha você anda, corre, patina e esquia ao seu lado, entra nas casas, nos prédios e no elevador, senta no banco do passageiro, na garupa da moto, na lancha, no jet ski e no avião e sobe no teleférico. Em caminhões, com o drone e quando não há lugar, espera e reaparece depois. Só você vê o seu tutor, inclusive nas salas. Ele sai nas fotos, mas não nos replays, e não atrapalha ninguém no caminho. A lista fica neste navegador e entra no backup.
 
 ### Vida na cidade
 
@@ -33,7 +49,7 @@ Use **F3** ou o botão **Vida na cidade**. No mapa (**M**), o seletor de mesmo n
 
 **Paramédico.** Comece no Hospital Central. Dirija até o chamado, pare a até 26 m do paciente e desça. Ao lado dele, use **F** para examinar. O alto da tela mostra o problema, e você escolhe o tratamento nos botões ou nas teclas: **1** curativo para corte no braço, **2** tala para a perna, **3** oxigênio para falta de ar. Um paciente pode precisar de dois. Com tudo tratado, **F** chama a equipe com a maca. Volte ao volante, dirija até o hospital, pare na porta e use **F** para entregar. A porcentagem ao lado do ✚ mostra como o paciente está. Ela cai com o tempo, com o tratamento errado e a cada batida da ambulância, e o pagamento acompanha. Entregas seguidas rendem um bônus. O próximo chamado vem em seguida, e quem for derrubado por perto tem prioridade. Se a porcentagem chegar a 0, outra equipe assume o chamado. Para parar, use **F3 → Encerrar plantão**.
 
-Em acidentes graves, a ambulância recolhe os feridos na maca. Do embarque até a saída do hospital em Central, são no máximo 10 segundos. Um contador mostra o tempo restante. Jogando sozinho, use **F3 → Acelerar transporte** para reduzir a espera para até 3 segundos após o embarque.
+Em acidentes graves, a ambulância recolhe os feridos na maca. Do embarque até a saída do hospital em Central, são no máximo 10 segundos com a rua livre. Um contador mostra o tempo restante e espera quando o trânsito segura a ambulância. Jogando sozinho, use **F3 → Acelerar transporte** para reduzir a espera para até 3 segundos após o embarque.
 
 **Rachas de Laguna.** Entre 22h e 4h, pare um carro no encontro e escolha o percurso e a aposta em **F3**. Passe pelos pontos em ordem antes dos três rivais. A polícia pode aparecer. O piloto automático fica indisponível durante a prova.
 
@@ -105,7 +121,17 @@ Selecione um aeródromo no mapa e siga o GPS até o escritório junto ao pátio.
 
 Os 42 lotes de jogadores ficam no noroeste de Nova, perto do acesso I-2. Porto, Nori, Delta e Nova têm casas menores, trailers, blocos de apartamentos e ruas internas irregulares. Lima e Mira têm casas de dois ou três andares. Em Sora e Laguna, as casas têm jardins maiores e algumas têm piscina. O comércio e os edifícios altos ficam em Central. Nas duas margens do rio há praças e calçadões ao longo de Sora, Central e Laguna.
 
-Nos demais imóveis, aproxime-se a pé da porta e pressione **F** quando aparecer **Entrar**. Cada vitrine dá acesso à loja da placa. Em becos estreitos, vire-se para a loja desejada. Nos fundos, caminhe pela escada da esquerda para a direita para subir e no sentido inverso para descer. Para sair, use **F** na porta da frente do térreo. Os balcões de serviço externos continuam funcionando.
+Nos demais imóveis, aproxime-se a pé da porta e pressione **F** quando aparecer **Entrar**. Cada porta dá acesso à loja da placa. Em algumas lojas ela fica ao lado da vitrine, e não no meio. Em becos estreitos, vire-se para a loja desejada. Nos fundos, caminhe pela escada da esquerda para a direita para subir e no sentido inverso para descer. Para sair, use **F** na porta da frente do térreo. Os balcões de serviço externos continuam funcionando.
+
+A avenida tem 32 lojas de nomes inventados, duas de cada tipo: café, floricultura, conveniência, galeria, mercado, móveis, padaria, roupas, livraria, farmácia, eletrônicos, lámen, pet shop, discos, lavanderia e fliperama. O mesmo nome só volta a aparecer na avenida a mais de 150 m, e lojas vizinhas têm tipos e fachadas diferentes. O que se vê pela vitrine é a própria sala: os móveis, as cores e os produtos são os mesmos quando você entra. Nos andares de cima há estoques, escritórios e apartamentos. Nas laterais dos prédios ficam também a portaria e o depósito. Mesas, caixas de frutas, vasos e bancos na calçada param quem anda, e dá para subir nos mais baixos com **Espaço**. As compras nessas lojas ainda não existem.
+
+Quando a fachada fica na lateral do prédio, há um calçadão em frente, e não mais gramado. Entre dois prédios próximos, a passagem inteira é pavimentada, com árvores, bancos e postes no meio. Ao lado de um gramado maior, o calçadão tem 9 m de largura e a grama continua depois do meio-fio. São 38 trechos, da calçada da avenida até os fundos dos prédios. Dá para sentar em todos os bancos com **F**, e as lojas de lá também põem mesas, vasos e bicicletas para fora.
+
+Os 176 prédios do Central têm 15 formas: sobrados geminados, galpões de tijolo, terraços em degraus, pátios, blocos com sacadas, telhados com mansarda, cantos curvos, telhados de duas águas, torres escalonadas, torres de vidro, torres gêmeas, cilindros, estruturas em X, jardins suspensos e volumes empilhados. O hospital e a delegacia têm prédios próprios. Vizinhos próximos nunca repetem a forma. Há oito tipos de entrada, com nome e número, e no topo aparecem caixas-d'água, jardins, piscinas, painéis solares, claraboias e antenas. À noite, alguns nomes acendem no telhado. O drone e as aeronaves passam por cima dos recuos e por dentro dos jardins suspensos. Portas, endereços e alturas são os mesmos de antes, e as janelas de dentro são do mesmo tipo das de fora. Nos prédios residenciais, há portaria no térreo e apartamentos nos andares; nos demais, escritórios.
+
+Todo endereço com três andares ou mais tem elevador, além da escada. São 623, em todos os andares e sempre no mesmo lugar. Entre na cabine e escolha o andar no painel, que tem um botão para cada andar do prédio, até o 41º. No teclado, digite o número e pressione **Enter**. As portas abrem quando você chega perto, e **F** abre o painel de novo. Em uma sala, até nove pessoas cabem na cabine e cada uma escolhe o seu andar.
+
+Nos bairros, os 84 blocos de apartamentos têm cinco estilos.
 
 Dirija pela esquerda. Há três faixas por sentido na avenida que atravessa a cidade de leste a oeste, no retângulo de avenidas a 1.200 m do centro e nas duas avenidas norte–sul a 600 m do centro. O GPS mostra o nome do bairro atual.
 
@@ -159,6 +185,8 @@ Se a tentativa de entrar ou reconectar falhar, o jogo retoma a partida solo dest
 
 Para abrir o jogo com o servidor desligado, carregue primeiro [a página do jogo](http://127.0.0.1:8787/game/hydratation-city/) com conexão e deixe o navegador concluir o cache. Depois, use o mesmo navegador, endereço e porta, incluindo o caminho `/game/hydratation-city/`. O cache depende de HTTPS ou de um endereço local como `127.0.0.1` e permanece disponível enquanto o navegador conservar os arquivos. No desktop integrado, o cache segue a configuração offline do desktop.
 
+Com o servidor desligado, recarregar a página abre a cópia guardada no navegador, que pode ser antiga. Nesse caso o jogo avisa e mostra **⚠ Cópia guardada** ao lado do relógio; clique para ver a explicação. O jogo procura o servidor a cada 30 segundos e, quando ele volta, o aviso vira o botão **↻ Recarregar**.
+
 ### Carona
 
 Perto de um carro parado, pressione **G** ou toque em **Entrar de carona**. Há um banco de passageiro na frente. Para viajar com um NPC, procure um carro parado no semáforo. Em uma sala, você pode entrar no carro de outro jogador ou esperar que ele assuma a direção. A carona não gera uma ocorrência policial.
@@ -204,21 +232,23 @@ A polícia chega ao local da ocorrência após 10 segundos de simulação. O rad
 
 Cada chamado mantém seu próprio horário e local. As viaturas se somam até o limite de dez por jogador. Após uma vítima fatal, a distância para escapar passa a 1 km para todo o grupo. Se já estiver fora do raio quando a polícia chegar, o jogador escapa. Caso contrário, precisa se afastar de todas as viaturas. O tempo sozinho não encerra a perseguição.
 
-A pé ou em um veículo, se o procurado ficar abaixo de 7,2 km/h a até 7 m de uma das viaturas que o perseguem, o painel mostra **Prisão em 2 s**. A contagem reinicia se ele acelerar ou sair do alcance. Uma parede ou um desnível entre a rua e a via elevada impede a prisão. A presença de mais viaturas não encurta o prazo.
+A pé ou em um veículo, se o procurado ficar abaixo de 7,2 km/h a até 7 m de uma das viaturas que o perseguem, o painel mostra **Prisão em 2 s**. A contagem reinicia se ele acelerar ou sair do alcance. Uma parede ou um desnível entre a rua e a via elevada impede a prisão. A presença de mais viaturas não encurta o prazo. Com uma arma na mão, ninguém é preso: veja [Armas e assaltos](#armas-e-assaltos).
 
-Ao ser preso, o jogador é levado à delegacia no bairro Central. Ele sai pela porta e caminha automaticamente até a calçada. A missão em andamento é cancelada e a perseguição termina. A multa é de até $150, limitada ao saldo disponível, como ao usar a ação de voltar para casa durante uma perseguição. Um passageiro sem ocorrência não recebe multa.
+A prisão é uma cena de cerca de 18 segundos. O jogador levanta as mãos, um policial vem por trás e coloca as algemas, segura o jogador pelo braço até a viatura e o coloca no banco de trás. A viatura sai, a imagem escurece e o jogador aparece na delegacia. Quem está ao volante desce do carro primeiro, e o carro fica onde estava. Pressione **F** ou toque em **Pular** para ir direto à delegacia. Em uma sala, os outros jogadores veem a cena.
+
+Na delegacia, no bairro Central, o jogador sai pela porta e caminha automaticamente até a calçada. A missão em andamento é cancelada e a perseguição termina. A multa é de até $150, limitada ao saldo disponível, como ao usar a ação de voltar para casa durante uma perseguição. Um passageiro sem ocorrência não recebe multa.
 
 Como regra de jogo, um atropelamento por carro ou moto de um jogador a partir de 60 km/h no impacto é fatal. O personagem atingido fica caído por cinco segundos. A ambulância leva os jogadores atingidos ao hospital. No caso de um pedestre, outra pessoa entra na rota 30 segundos após o acidente.
 
 ### Centro e serviços
 
-Escolha **Barbearia** no mapa e entre a pé pela porta entre os postes listrados, na avenida de Central, a oeste da concessionária. Pressione **F** ou toque em **Barbearia**. Há 12 cortes e 14 cores prontas. Entre as opções estão militar, social, degradê, topete, cacheado, afro curto e surfista. Para escolher outra cor, abra o seletor ao lado do nome da cor.
+Escolha **Barbearia** no mapa e entre a pé pela porta entre os postes listrados, na avenida de Central, a oeste da concessionária. Pressione **F** ou toque em **Barbearia**. Há 12 cortes para cada personagem e 14 cores prontas. No masculino estão militar, social, degradê, topete, cacheado, afro curto e surfista, entre outros. No feminino, a lista é outra, com cortes longos, curtos e presos. Se o corte atual não existir na lista do outro personagem, a troca escolhe um parecido. Para escolher outra cor, abra o seletor ao lado do nome da cor.
 
 Arraste a prévia ou use **Q** e **E** para girar. **R** recupera o visual atual. Trocar o penteado custa $50 e pintar o cabelo custa $80. **Pagar** confirma as mudanças e desconta o total indicado. Fechar com **Esc** cancela sem custo.
 
 Para escolher seu personagem, use **Criar personagem** (**Y**) no início do jogo, **Ações → Seu personagem** ou a aba **Personagem** (**G**) da barbearia. Há dois corpos, oito tons de pele, quatro formatos de rosto e quatro cores de olhos, além de barba no corpo masculino e óculos escuros. Essas mudanças são grátis. O primeiro penteado também é. Depois, o cabelo só muda na barbearia. Ao entrar em uma sala nova, você começa com o personagem do jogo solo. Um servidor de salas que já estava ligado antes desta versão precisa ser reiniciado para aceitar a escolha.
 
-A **Loja de roupas** fica ao lado da barbearia, na direção da concessionária. Marque a loja no mapa, entre a pé e pressione **F**. No provador, escolha uma camiseta, regata, polo, camisa social, moletom ou jaqueta e combine com jeans, calça cargo, calça social, jogger, bermuda ou short esportivo. Arraste a prévia ou use **Q** e **E** para girar o personagem.
+A **Loja de roupas** fica ao lado da barbearia, na direção da concessionária. Marque a loja no mapa, entre a pé e pressione **F**. No provador, escolha uma camiseta, regata, polo, camisa social, moletom ou jaqueta e combine com jeans, calça cargo, calça social, jogger, bermuda ou short esportivo. A lista muda com o personagem: o feminino tem modelos próprios, como vestido e saia, e o caimento de cada peça acompanha o corpo. Arraste a prévia ou use **Q** e **E** para girar o personagem.
 
 As abas **Roupas** (T), **Mochilas** (M) e **Calçados** (S) mostram o conjunto, as costas e os pés. Há seis mochilas e seis pares de calçados, de tênis a botas e sapatos sociais. Você pode escolher entre 14 cores para as roupas e 16 para os acessórios, ou usar uma cor personalizada em cada peça. Trocar a mochila preserva o conteúdo. Ao guardar os patins, o personagem volta a usar os calçados escolhidos.
 
@@ -291,6 +321,36 @@ No mapa, escolha **Loja de armas** no Central para comprar uma pistola ou um rev
 A compra equipa a arma. O personagem segura cada modelo com as duas mãos, e a câmera **C** alterna entre terceira e primeira pessoa como a pé. Arraste para mirar. **Z**, o botão **Mirar** ou o botão direito do mouse usam a mira da arma, e o rifle de precisão abre a luneta nos dois modos. **R** nivela. Em terceira pessoa, o retículo se desloca até o ponto que o tiro vai atingir. Sem espaço atrás do personagem, a visão passa para primeira pessoa até você se afastar da parede. Clique, pressione **Espaço** ou toque em **Atirar**. Segure o botão ou a barra de espaço para repetir. Guarde com **H** e troque pela **Mochila (I)**. A porcentagem na mira indica a resistência restante do alvo. Um foguete também causa dano ao redor do impacto e pode atingir quem disparou.
 
 Para assaltar um pedestre, mire em um civil a até 4 m e pressione **F** quando aparecer **Assaltar pedestre**. O mesmo pedestre não entrega dinheiro novamente por um minuto. Disparos e assaltos atraem viaturas. Atingir policiais aumenta a perseguição.
+
+Quem é atingido costuma cair e fica no chão de 4 a 8 segundos. Quem continua em pé, ou se levanta depois, foge mancando com a mão no ferimento e se recupera em 30 segundos. Três tiros de pistola derrubam de vez. Todos que ouvem o disparo param, olham e correm para longe. Alguns se abaixam com as mãos na cabeça. Quando fica quieto, eles observam por uns instantes e voltam ao caminho. Cada arma é ouvida a uma distância:
+
+| Arma | Alcance do barulho |
+| --- | ---: |
+| Pistola | 46 m |
+| Revólver | 54 m |
+| Metralhadora | 62 m |
+| Rifle de precisão | 78 m |
+| Lança-foguetes | 95 m |
+
+Diante de alguém armado, os policiais descem da viatura, apontam a arma e mandam guardar a sua. O painel mostra **Polícia! Guarde a arma (H)**. Você tem cerca de 2,5 segundos. Se guardar, eles abaixam a arma e prendem você. Se não guardar, ou se atirar, eles atiram. Cada tiro tira 15% da vida e deixa a borda da tela vermelha. Quem cai é levado de ambulância e a perseguição termina. Policiais também se ferem: atingidos, eles caem, se protegem atrás da viatura ou não levantam mais, e outras viaturas são chamadas. Os policiais que fazem ronda a pé reagem do mesmo jeito.
+
+### Clubes de tiro
+
+Há três clubes, todos com estrada até a porta, estacionamento e placa:
+
+| Clube | Onde fica | Raias |
+| --- | --- | --- |
+| Clube de Tiro Central | No Central, coberto. A entrada é pela rua. | Papel a 10, 10, 15 e 25 m, placas a 15 m e alvo móvel a 20 m |
+| Clube de Tiro da Neve | Ao norte, ao lado do YUKI. Saia do anel regional pela placa **Clubes de tiro**. | Papel a 25, 50 e 100 m, placas a 25 e 50 m e alvo móvel a 35 m |
+| Clube de Tiro do Deserto | A sudeste, no deserto. Saia do anel regional pela placa **Clubes de tiro**. | Papel a 25, 50, 100 e 200 m, placas a 25 m e alvo móvel a 35 m |
+
+No mapa, cada clube tem um alvo laranja com o nome. Os que ficam fora da área mostrada aparecem na borda, com a distância e a direção. Para localizar um deles, abra **Vida na cidade** (**F3**), escolha **Clubes de tiro** e clique no clube: o mapa abre com você e o clube na mesma imagem e o destino já marcado. A mesma lista está em **Vida na cidade** dentro do mapa. Também dá para tocar no alvo e em **Marcar**. O piloto automático também leva até lá. Na recepção, **F** mostra as regras, as raias, seus recordes e a rota para os outros clubes.
+
+Para treinar, pare em uma raia, aperte **F** e escolha a arma. O clube empresta de graça; se você já tem a arma, usa a sua. As opções dependem da distância: pistola e revólver até 50 m, metralhadora até 100 m e rifle de precisão a partir de 50 m. A série tem 10 tiros, ou 30 com a metralhadora, e vale até 100 pontos: **ouro** a partir de 90, **prata** a partir de 75 e **bronze** a partir de 55. No papel, o centro vale 10 e o anel de fora vale 1. Cada placa derrubada vale 10, e a fileira se levanta quando a última cai.
+
+O cartão com o alvo mostra cada furo, e o valor do tiro aparece ao lado da mira. Cada tiro desloca um pouco a mira, então corrija antes do próximo. Use **Z**, **Mirar** ou o botão direito do mouse para aproximar: quanto mais longe o alvo, mais fino é o ajuste e mais perto a luneta chega. **F**, ou sair da raia, encerra a série e devolve a arma.
+
+Na raia, atirar para dentro do estande não chama a polícia. Não há arma emprestada para quem está sendo procurado. Em uma sala, cada raia atende uma pessoa por vez, e todos veem os furos e as placas caídas. O melhor resultado de cada clube fica salvo com o mundo.
 
 ### Entrega opcional
 
@@ -408,13 +468,15 @@ Nos carros a combustão, segure **Q** para subir o giro do motor com a embreagem
 
 O som dos motores vem de gravações reais e muda com o modelo, o giro e o acelerador. As marchas são trocadas sozinhas, com queda no giro e no ponteiro do painel. O Fusca é discreto, o Mustang tem graves fortes e a Ferrari sobe para um tom agudo. Dentro da cabine o motor fica abafado, menos nos conversíveis e nas motos. Os seis veículos mais próximos também têm som, inclusive os de outros jogadores: aumenta quando chegam perto, vem do lado certo e muda de tom quando passam. As gravações estão em [CREDITS.md](../page/game/hydratation-city/audio/CREDITS.md). Nos **Tesla** (Model 3, Model 3 Performance, Model Y e Cybertruck), o motor é silencioso, **Q** não tem efeito e o botão **RPM** fica oculto. Os sons dos pneus e do ambiente continuam ativos.
 
-Em uma batida frontal, o carro recua um pouco se houver espaço atrás. Entre carros, a diferença de velocidade no ponto de contato e a massa de cada um influenciam o deslocamento após o impacto.
+Uma batida a partir de 14 km/h não para o carro de repente. De raspão, ele segue quase paralelo à parede e perde pouca velocidade. Em ângulo fechado, ele quica, perde mais e pode rodar. De frente, ele recua um pouco se houver espaço atrás. Durante a derrapagem os pneus decidem pouco: o freio encurta o deslize e o volante só ajuda quando o carro ainda anda para a frente. Em geral, o controle volta em meio segundo, e quase sempre em menos de três.
 
-O meio-fio tem 7 cm. Cada roda sobe separadamente e a suspensão absorve o desnível. Na Via Expressa, a grade desvia o carro para o centro da mesma pista. A força da batida depende da velocidade perpendicular à grade. O motorista pode retomar a direção assim que se afasta da lateral. O jogo também reposiciona os carros de partidas antigas que ficaram sobre a grade.
+Entre veículos, a velocidade, o peso e o ponto do contato decidem quanto cada um anda e gira. Um carro parado é empurrado por alguns metros, um ônibus quase não se move. Um poste que cede leva parte da velocidade, e um tronco antigo joga o carro de volta.
+
+O meio-fio tem 7 cm. Cada roda sobe separadamente e a suspensão absorve o desnível. Na Via Expressa, a grade desvia o carro para o centro da mesma pista. A força da batida depende da velocidade perpendicular à grade. De raspão, o motorista retoma a direção assim que se afasta da lateral. A partir de 36 km/h nessa direção, o carro ricocheteia e pode rodar. O jogo também reposiciona os carros de partidas antigas que ficaram sobre a grade.
 
 O jogo começa em qualidade automática. A engrenagem oferece os perfis Baixa, Equilibrada, Alta e Ultra, além das opções individuais. Mudar o perfil redefine os efeitos gráficos. O modo automático varia a resolução interna, a distância de desenho e os níveis de detalhe de veículos, sombras e reflexos. A simulação continua em passos de 1/30 s.
 
-Nos prédios urbanos, a altura da primeira fileira de janelas leva em conta o ponto mais alto do lote. As entradas com marquise e os canteiros são decorativos. O gramado combina texturas de grama e terra em todos os perfis. Na qualidade Equilibrada, as folhas em 3D aparecem até 19 m da câmera. Em Alta e Ultra, o alcance é de 27 m. A qualidade Baixa usa apenas as texturas do solo.
+Nos prédios urbanos, a altura da primeira fileira de janelas leva em conta o ponto mais alto do lote. Os arbustos são decorativos. Os vasos, as floreiras de concreto e as colunas ao lado das portas param quem anda, e dá para subir nos dois primeiros com **Espaço**. O gramado combina texturas de grama e terra em todos os perfis. Na qualidade Equilibrada, as folhas em 3D aparecem até 19 m da câmera. Em Alta e Ultra, o alcance é de 27 m. A qualidade Baixa usa apenas as texturas do solo.
 
 Os 42 lotes residenciais deixam espaço livre para as calçadas e as saídas das garagens. O acesso às compras e ao estacionamento continua na garagem. Ao carregar uma partida anterior, os veículos guardados acompanham a mudança de lote se a nova vaga estiver livre.
 
@@ -426,19 +488,37 @@ Nas salas, o navegador usa o mesmo relógio para desenhar o carro local e os dem
 
 Há pedestres no Centro, na rua das lojas, à beira do rio e em Nova, na rua em frente às primeiras casas, onde o jogo começa. Com você por perto, eles fazem pausas de 12 a 40 segundos: mexem no celular, falam ao telefone, encostam em árvores, postes e muros, olham o rio ou param para conversar em dupla quando se cruzam. Depois voltam ao caminho. Na chuva ninguém para, e os policiais seguem a ronda. Quem está a até 6,5 m vira a cabeça para olhar você passar e não tira os olhos de quem está armado. No bar, metade das mesas conversa e a outra metade dança. Em uma sala, todos veem as mesmas pausas.
 
-Use **Espaço** para pular a pé, de skate ou de patins. No toque, use o botão **⤒**. O pulo sobe cerca de 1 metro a pé e um pouco menos sobre rodas, e serve para subir em coisas baixas: bancos da avenida, do rio e dos pontos de ônibus, floreiras das lojas, mesas, balcões, muretas, cercas de quintal, guarda-corpos das travessias, balizadores e no capô, porta-malas e teto dos carros. A pé, as mãos ajudam a alcançar o teto da maioria dos carros. Nos mais altos, como táxis e picapes, suba primeiro pelo capô. Lá de cima, pule de novo ou desça andando. Se o carro sair, você cai em pé. Sobre rodas, a velocidade se mantém no ar.
+Use **Espaço** para pular a pé, de skate ou de patins. No toque, use o botão **⤒**. O pulo sobe cerca de 1 metro a pé e um pouco menos sobre rodas, e serve para subir em coisas baixas: bancos da avenida, do rio e dos pontos de ônibus, mesas, caixas e vasos das lojas, balcões, muretas, cercas de quintal, guarda-corpos das travessias, balizadores e no capô, porta-malas e teto dos carros. A pé, as mãos ajudam a alcançar o teto da maioria dos carros. Nos mais altos, como táxis e picapes, suba primeiro pelo capô. Lá de cima, pule de novo ou desça andando. Se o carro sair, você cai em pé. Sobre rodas, a velocidade se mantém no ar.
 
-Os bancos, as floreiras e os guarda-corpos agora param quem anda sem pular. Não dá para subir em pessoas, motos, bicicletas, caminhões e ônibus. Com uma arma na mão, **Espaço** continua atirando. No esqui e nos veículos, continua freando.
+Os bancos, as coisas das lojas na calçada e os guarda-corpos param quem anda sem pular. Não dá para subir em pessoas, motos, bicicletas, caminhões e ônibus. Com uma arma na mão, **Espaço** continua atirando. No esqui e nos veículos, continua freando.
 
 O seu personagem também tem gestos. A pé e com as mãos livres, **5** acena, **6** dança e **7** comemora. As mesmas opções estão em **Ações**, para usar no toque. Dá para andar acenando. A dança continua até você se mover ou apertar **6** de novo. Para sentar, chegue perto de um banco da avenida central, das praças do rio ou de um ponto de ônibus e aperte **F**. **F** levanta. Ao dançar, comemorar ou sentar, a câmera vai para a frente do personagem, e arrastar gira a vista sem interromper o gesto. Com um ônibus parado no ponto, **F** embarca. Nas salas, todos veem os gestos.
 
 Para tirar uma foto, aperte **F4** ou abra **Ações → Modo foto**. A cena para e a câmera fica livre: **WASD** move, **Q/E** muda a altura, **Shift** acelera, arrastar ou usar as setas muda a direção, e a roda do mouse ou **+/−** controla o zoom. **R** enquadra o personagem, **Enter** salva a foto e **Esc** sai. No celular, use o direcional, arraste para olhar e faça a pinça para dar zoom. A câmera vai até 25 m do personagem e não atravessa paredes. Para sair em uma pose, comece o gesto antes. No computador, a imagem vai para os Downloads em JPG, com 3840 pixels no lado maior. No celular, ela tem 2560 pixels e abre a tela de compartilhar do aparelho, onde dá para salvar em Fotos. Nas salas, a cidade continua para todos: só a sua tela para, e o seu personagem fica parado no lugar.
 
+### Replay
+
+O jogo grava sozinho os últimos **30 minutos**. A gravação guarda posições e acontecimentos, não vídeo, e ocupa de 2 a 4 MB no navegador. Aperte **F8** ou abra **Ações → Replay** para assistir. A reprodução começa 20 segundos antes do fim.
+
+Arraste a barra para ir a qualquer momento. As marcas nela são batidas, tiros e prisões, e **B** e **N** pulam de uma para outra. **Espaço** reproduz e pausa, **←/→** andam 5 segundos (30 com **Shift**), **,** e **.** andam quadro a quadro, e **↑/↓** mudam a velocidade de 0,25× a 4×. O som toca só em 1×.
+
+Troque a câmera com **C** ou com os números: **1** atrás, **2** primeira pessoa, **3** frente, **4** lado, **5** de cima, **6** da rua, **7** ao redor e **8** livre. Arraste para girar e use a roda ou a pinça para aproximar. A câmera livre voa com **WASD** e **Q/E**, ou com o direcional no celular, e **R** mantém o jogador na imagem. **F4** tira uma foto do momento.
+
+Para guardar um trecho, marque o início com **I** e o fim com **O**. **Enter** salva com o nome que você escolher. Sem marcas, a gravação inteira é salva. **L** abre a lista, onde dá para assistir, renomear, excluir, **exportar** e **importar** em JSON. O arquivo exportado abre em outro navegador ou computador. Ele leva a cena e a aparência dos personagens, sem dinheiro, compras, missões, apelidos nem a identidade dos jogadores da sala.
+
+Em **Configurações → Gravar a partida** você escolhe 30 minutos, 15 minutos ou desligado. Desligar apaga a gravação recente e mantém os replays salvos. No solo a cidade espera enquanto você assiste. Nas salas ela continua, e o seu personagem fica parado no lugar. O replay mostra o que estava perto de você: carros e pessoas distantes podem faltar na câmera livre.
+
 Os carros de NPCs freiam para pedestres. A frenagem é mais longa na chuva. Em um impacto não fatal a partir de 1,6 m/s, o pedestre cai e se levanta sozinho em 2,4 segundos. Durante esse tempo ele ocupa espaço no chão. As colisões consideram a altura da via, os ocupantes de cada veículo e a posição dos pedestres. A simulação usa volumes simples e a animação da queda é articulada.
 
 Árvores, postes e cercas usam as mesmas posições na cena e na simulação. Ao raspar em outro veículo, numa parede, cerca ou poste, o carro ou a moto ricocheteia conforme a velocidade e o ângulo de contato. A velocidade perpendicular ao obstáculo determina a força da batida. Abaixo de 6 m/s (21,6 km/h), o toque não causa danos. Acima disso, o impacto pode deformar a frente ou a traseira. O conserto restaura a carroceria. Postes cedem a partir de 12 m/s (43,2 km/h). Para derrubar um painel de cerca, a velocidade perpendicular à cerca precisa atingir 8 m/s (28,8 km/h). Os troncos e pórticos estruturais permanecem de pé. Os trechos derrubados ficam registrados no mundo. Um carro pode cair no rio pela margem ou ao romper a grade de uma ponte urbana. O reboque leva o carro e os ocupantes até uma margem livre após cerca de três segundos. A queda acrescenta 15 pontos percentuais de dano, além da batida.
 
-Se o carro bater **acima de 200 km/h** num ângulo de pelo menos 30° em relação à superfície, ele capota. Uma ambulância recolhe os ocupantes e os leva ao hospital em Central. A internação custa **$1.000 por pessoa**. Se faltar dinheiro, o saldo fica negativo e os próximos pagamentos reduzem a dívida automaticamente.
+De moto ou bicicleta, uma batida de frente a partir de 22 km/h derruba quem está em cima, que passa por cima do obstáculo e se levanta sozinho. A partir de 80 km/h, a queda leva ao hospital. A moto fica caída no lugar. Chegue perto a pé para levantá-la e use **F** para subir de novo.
+
+Um carro do trânsito que levou uma batida espera um instante e volta sozinho para a faixa. Um carro estacionado que foi empurrado volta para a vaga quando não há ninguém por perto.
+
+Se o carro bater **acima de 200 km/h** num ângulo de pelo menos 30° em relação à superfície, ele capota. A velocidade, o ângulo e o ponto da batida decidem o movimento: o carro passa por cima ou ao lado do obstáculo, gira, quica e desliza até parar. Carros vazios, motos, bicicletas, postes, placas, grades e árvores jovens são arremessados conforme o peso. Prédios, ônibus, caminhões e troncos antigos ficam no lugar, e o carro volta ou cai para o lado. Na Via Expressa, uma batida forte de frente na grade joga o carro para fora do viaduto. Nas pontes, ele pode cair no rio. Um carro com outro jogador dentro é só empurrado. Os veículos arremessados voltam para o lugar quando não há ninguém por perto ou, no máximo, 45 segundos depois de parar.
+
+Quando o carro para, uma ambulância recolhe os ocupantes e os leva ao hospital em Central. Ela não passa por cima de ninguém. Com a sirene ligada, os carros da frente encostam no meio-fio e voltam para a faixa depois que ela passa. Se a rua estiver fechada, ela desvia, dá ré ou espera. Os carros também contornam os acidentes em vez de ficar parados atrás deles, e abrem caminho para a ambulância de um jogador em atendimento. A internação custa **$1.000 por pessoa**. Se faltar dinheiro, o saldo fica negativo e os próximos pagamentos reduzem a dívida automaticamente.
 
 Depois do resgate, o carro volta consertado, com a mesma pintura e as mesmas melhorias, em uma vaga em frente à **Aura Auto**. Se o estacionamento estiver lotado, ele aparece assim que surgir uma vaga. Qualquer jogador, inclusive o antigo dono, pode roubá-lo a qualquer hora. Aproxime-se e pressione **F** quando aparecer **Roubar veículo**. A polícia inicia a perseguição normalmente.
 
@@ -454,15 +534,15 @@ O asfalto é cinza e fosco, como o de uma rua já usada. Em alguns quarteirões 
 
 Tijolo, concreto, reboco, calçadas e telhados têm relevo a partir de fotos CC0 da ambientCG, as mesmas do House Planner. São 1,5 MB a mais, baixados em segundo plano. A qualidade Baixa mantém as superfícies lisas. O mesmo acontece se alguma foto não carregar.
 
-As janelas dos prédios e das casas mostram cômodos com profundidade: parede do fundo, móveis, luminária, persianas e cortinas. À noite, só parte deles está acesa. Cada tipo de loja tem a sua vitrine, como flores na HANA e pães na PAO • PAN. De longe, as janelas voltam a ser desenhadas, para manter o jogo leve. As paredes têm escorridos de chuva e sujeira perto do chão, e o tom varia de um prédio para outro. Nas ruas da cidade há remendos, rachaduras, marcas de pneu, óleo, pintura gasta, bueiros e bocas de lobo. Tudo é só visual e não muda a aderência. A qualidade Baixa mantém janelas e ruas simples.
+As janelas dos prédios e das casas mostram cômodos com profundidade: parede do fundo, móveis, luminária, persianas e cortinas. À noite, só parte deles está acesa. As vitrines das lojas mostram a sala real de cada uma, também na qualidade Baixa, só que sem profundidade. De longe, as janelas voltam a ser desenhadas, para manter o jogo leve. As paredes têm escorridos de chuva e sujeira perto do chão, e o tom varia de um prédio para outro. Nas ruas da cidade há remendos, rachaduras, marcas de pneu, óleo, pintura gasta, bueiros e bocas de lobo. Tudo é só visual e não muda a aderência. A qualidade Baixa mantém janelas e ruas simples.
 
-Os personagens usam corpos, cabelos e animações de caminhada CC0 da Quaternius, com roupas modeladas sobre os mesmos corpos. O arquivo tem 6,8 MB e é baixado na primeira visita, em segundo plano. Até ele chegar, a cidade mostra os personagens simples. Quem está a mais de uns 25 m usa uma versão mais leve. Na qualidade Baixa, a textura dos personagens tem metade da resolução. As fontes e o comando para gerar o arquivo estão em `page/game/hydratation-city/models/CREDITS.md`.
+Os personagens usam corpos, cabelos e animações de caminhada CC0 da Quaternius, com roupas modeladas sobre os mesmos corpos. O arquivo tem 8,8 MB e é baixado na primeira visita, durante a barra de progresso. Em uma conexão lenta, a cidade abre antes, com os personagens simples. Quem está a mais de uns 25 m usa uma versão mais leve. Na qualidade Baixa, a textura dos personagens tem metade da resolução. As fontes e o comando para gerar o arquivo estão em `page/game/hydratation-city/models/CREDITS.md`.
 
 As formas dos veículos usam a base procedural do Mercer Street. A dinâmica, as rodas, as dianteiras e o táxi adaptam o código local de Tokyo Stroll. O táxi ganhou a identidade da Maré e o interior para a câmera do motorista. Os modelos distantes e os bancos do restaurante vêm do kit Sculta. Execute `python3 -B scripts/build_hydratation_kit.py` para regenerá-lo.
 
 ## Dados e escopo
 
-O progresso solo fica no IndexedDB HydratationCityDB e as preferências em vc.hydratationCity.prefs.v1. O utilitário de backup inclui ambos. Cada origem, inclusive cada porta, tem dados próprios. A chave do multiplayer fica em HydratationCityIdentityDB e tem exportação criptografada separada em Salas. Importar troca a chave atual. Guarde antes uma cópia e a senha.
+O progresso solo fica no IndexedDB HydratationCityDB e as preferências em vc.hydratationCity.prefs.v1. Os replays salvos ficam em HydratationCityReplaysDB. O utilitário de backup inclui os três. A gravação dos últimos minutos fica em HydratationCityRecorderDB e não entra no backup. Cada origem, inclusive cada porta, tem dados próprios. A chave do multiplayer fica em HydratationCityIdentityDB e tem exportação criptografada separada em Salas. Importar troca a chave atual. Guarde antes uma cópia e a senha.
 
 O mundo mede 10 × 10 km. A malha central ocupa 3,2 × 3,2 km. O detalhe concentra-se na avenida inicial, no restaurante e na orla. Há 2.548 edifícios e casas na malha urbana. Uma amostragem de 10 m encontrou cerca de 96,6 km² de solo sem bloqueio estático para pedestres, incluindo grandes áreas rurais esparsas. A medição exclui a água fora das pontes e testa colisões com raio de 32 cm. Ela não garante conectividade nem mede a área de interiores.
 
@@ -490,6 +570,8 @@ node scripts/tests/hydratation-city/hospital.mjs
 node scripts/tests/hydratation-city/expansions.mjs
 node scripts/tests/hydratation-city/expansions-ui.mjs
 node scripts/tests/hydratation-city/crash-ui.mjs
+node scripts/tests/hydratation-city/replay.mjs
+node scripts/tests/hydratation-city/replay-ui.mjs
 node scripts/tests/hydratation-city/river.mjs
 node scripts/tests/hydratation-city/dealer.mjs
 node scripts/tests/hydratation-city/barber.mjs
@@ -497,11 +579,22 @@ node scripts/tests/hydratation-city/barber-ui.mjs
 node scripts/tests/hydratation-city/character.mjs
 node scripts/tests/hydratation-city/character-ui.mjs
 node scripts/tests/hydratation-city/clothing.mjs
+node scripts/tests/hydratation-city/elevators.mjs
+node scripts/tests/hydratation-city/elevators-ui.mjs
+node scripts/tests/hydratation-city/tutor.mjs
+node scripts/tests/hydratation-city/tutor-ui.mjs
+node scripts/tests/hydratation-city/welcome-ui.mjs
+node scripts/tests/hydratation-city/plazas.mjs
 node scripts/tests/hydratation-city/clothing-ui.mjs
 node scripts/tests/hydratation-city/handling.mjs
 node scripts/tests/hydratation-city/electric.mjs
 node scripts/tests/hydratation-city/electric-ui.mjs
 node scripts/tests/hydratation-city/police.mjs
+node scripts/tests/hydratation-city/custody.mjs
+node scripts/tests/hydratation-city/loading.mjs
+node scripts/tests/hydratation-city/gunfire.mjs
+node scripts/tests/hydratation-city/arrest-ui.mjs
+node scripts/tests/hydratation-city/loading-ui.mjs
 node scripts/tests/hydratation-city/roads.mjs
 node scripts/tests/hydratation-city/relief.mjs
 node scripts/tests/hydratation-city/access-map.mjs

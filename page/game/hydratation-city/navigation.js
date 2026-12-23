@@ -1,10 +1,11 @@
 import { lifts, runs, stations } from './yuki.js';
 import { outerLine, trackLine, oval, speedway, tuning } from './speedway.js';
 import { fieldsFor, branches, fieldAt, fieldById } from './airfields.js';
+import { clubPoint, clubs, lodge } from './clubs.js';
 import { aboard, pendingFlight } from './aviation.js';
 import { avenue, districtAt, districts } from './districts.js';
 import { selectKey, showChoices } from './menus.js';
-import { salePrice } from './core.js';
+import { occupiedCar, salePrice } from './core.js';
 import { escapeMeters, hasBoard, nearestBoard } from './skating.js';
 import { busGuide, busStops, lines } from './transit.js';
 import { marinas, secrets, docks } from './harbor.js';
@@ -72,6 +73,7 @@ const markers = {
   skate: '#c495ff',
   busStop: '#6fc5ff',
   aircraft: '#c4ff68',
+  clubs: '#ff8a5c',
   bars: '#ff7196',
   shops: '#ffe1a4',
   yard: '#ffc054',
@@ -154,7 +156,9 @@ export function chart(
     H = canvas.height;
   const q = p.drone || p;
   const flight = aboard(w, p);
-  const rotation = large ? 0 : -Math.PI / 2 - q.a;
+  // A car that rolls over would spin the radar with it.
+  const facing = (p.drone ? null : occupiedCar(w, p)?.wreck?.heading) ?? q.a;
+  const rotation = large ? 0 : -Math.PI / 2 - facing;
   const c = Math.cos(rotation) * scale,
     s = Math.sin(rotation) * scale;
   const X = (a) => W / 2 + (a.x - center.x) * c - (a.z - center.z) * s,
@@ -256,6 +260,20 @@ export function chart(
       line([base, top], '#722c39', Math.max(4, 5 * scale + 2));
       line([base, top], '#ff6366', Math.max(2, 5 * scale));
     }
+  }
+  // The road, the car park, the building and the range of each shooting club.
+  for (const c of clubs) {
+    ctx.lineCap = 'butt';
+    if (c.road) {
+      line([...c.road, clubPoint(c, 0, c.near + 9)], '#34434b', Math.max(4, 16 * scale));
+      line([...c.road, clubPoint(c, 0, c.near + 9)], '#aab7bc', Math.max(2, 12 * scale));
+    }
+    if (scale > 0.3) {
+      line([clubPoint(c, 0, c.near), clubPoint(c, 0, lodge.back - 1.5)], '#899195', 40 * scale);
+      line([clubPoint(c, 0, 0), clubPoint(c, 0, c.length + 3)], '#c9c0a4', c.half * 2 * scale);
+      line([clubPoint(c, 0, lodge.back), clubPoint(c, 0, 0.6)], '#7d4a3a', lodge.half * 2 * scale);
+    }
+    ctx.lineCap = 'round';
   }
   const visibleFields = fieldsFor(p);
   for (const field of visibleFields) {
@@ -359,7 +377,7 @@ export function chart(
     circle(poi, large ? 7 : 4, '#0c252b');
     circle(poi, large ? 4.5 : 2.7, poi === bars ? markers.bars : markers.shops);
   }
-  const patrols = w.cars.filter((c) => c.police);
+  const patrols = w.cars.filter((c) => c.police && c.police !== 'off');
   for (const unit of p.pursuit?.distant || []) if (!patrols.some((c) => c.id === unit.id)) patrols.push(unit);
   for (const unit of patrols) {
     const x = X(unit) - W / 2,
@@ -493,6 +511,50 @@ export function chart(
     circle(station, r + 2, '#fff');
     circle(station, r, '#d3374a');
     targets.push({ access: { ...station, place: 'skiStation', floor: 'G' }, x, z, cx: x, cz: z, radius: r + 7 });
+  }
+  for (const c of clubs) {
+    const x = X(c.door), z = Z(c.door), r = large ? 17 : 8;
+    const off = x < 0 || x > W || z < 0 || z > H;
+    if (off && !large) continue;
+    let cx = x, cz = z;
+    if (off) {
+      // Outside the picture: a mark at the edge says which way and how far.
+      const dx = x - W / 2, dz = z - H / 2;
+      const f = Math.min((W / 2 - 30) / Math.abs(dx), (H / 2 - 30) / Math.abs(dz));
+      cx = W / 2 + dx * f;
+      cz = H / 2 + dz * f;
+      // The compass and the width of the map have the upper corners.
+      if (cz < 105 && cx < 90) cz = 125;
+      if (cz < 80 && cx > W - 140) cx = W - 140;
+    }
+    const mark = (radius, color) => {
+      ctx.beginPath();
+      ctx.arc(cx, cz, radius, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    };
+    if (scale > 0.6) for (const lane of c.lanes) circle(clubPoint(c, lane.u, lane.at), Math.max(2, 1.1 * scale), '#d8432f');
+    if (d === c.door) mark(r + 9, active);
+    // Rings of a target.
+    for (const [part, color] of [[1.18, '#3a1810'], [1, markers.clubs], [0.72, '#fff4e4'], [0.44, '#d8432f']]) mark(r * part, color);
+    if (large) {
+      const right = cx > W / 2;
+      ctx.save();
+      ctx.font = 'bold 22px sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = off ? (right ? 'right' : 'left') : cx < 150 ? 'left' : cx > W - 150 ? 'right' : 'center';
+      const arrow = '→↘↓↙←↖↑↗'[(Math.round(Math.atan2(z - cz, x - cx) / (Math.PI / 4)) + 8) % 8];
+      const name = t(c.name) + (off ? ` · ${(dist(p, c.door) / 1000).toLocaleString(document.documentElement.lang || 'en', { maximumFractionDigits: 1 })} km ${arrow}` : '');
+      const tx = off ? cx + (right ? -r - 12 : r + 12) : cx, tz = off ? cz : cz + r + 18;
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = '#2a120c';
+      ctx.strokeText(name, tx, tz);
+      ctx.fillStyle = '#ffd3bd';
+      ctx.fillText(name, tx, tz);
+      ctx.restore();
+    }
+    targets.push({ access: c.door, x: cx, z: cz, cx, cz, radius: r + 9 });
   }
   for (const { office } of visibleFields) {
     const x = X(office),
@@ -738,6 +800,7 @@ function mapKey(pane, help, element, t) {
     ['planeOnMap', markers.aircraft, '✈'],
     ['trike', markers.aircraft, '➤'],
     ['carRental', '#07529c', 'P'],
+    ['shootingClubs', markers.clubs, '◎'],
     ['bars', markers.bars],
     ['shopsMap', markers.shops],
     ['yard', markers.yard],
@@ -838,6 +901,8 @@ export function mapPanel({
   pilot,
   quickButton,
   job,
+  locate,
+  shown,
 }) {
   const root = element('div');
   root.className = 'map-layout';
@@ -934,6 +999,12 @@ export function mapPanel({
     });
     size.textContent = distance(span);
     zoom.setAttribute('aria-valuetext', size.textContent);
+  }
+  // Opened to locate something: the player and the place fit in one picture.
+  if (shown) {
+    const focus = p.drone || p, span = clamp(Math.max(Math.abs(shown.x - focus.x), Math.abs(shown.z - focus.z)) * 1.45, 900, 10000);
+    zoom.value = span > 3500 ? (30 * Math.log(span / 10000)) / Math.log(0.35) : 30 + (70 * Math.log(span / 3500)) / Math.log(1 / 14);
+    pan = { x: (shown.x + focus.x) / 2, z: (shown.z + focus.z) / 2 };
   }
   zoom.oninput = () => {
     saveSetting('mapZoom', zoom.valueAsNumber);
@@ -1033,8 +1104,15 @@ export function mapPanel({
     bankFront,
     ...secrets.filter((i) => p.found?.includes(i.place)),
   ];
+  // First, since the list grows with every island that is found.
+  const ranges = element('optgroup', '', life);
+  ranges.label = t('shootingClubs');
+  for (const { door } of [...clubs].sort((a, b) => dist(p, a.door) - dist(p, b.door)))
+    element('option', t(door.place) + ' · ' + distance(dist(p, door)), ranges).value = door.place;
   for (const s of places) element('option', t(s.place) + ' · ' + distance(dist(p, s)), life).value = s.place;
   life.onchange = () => {
+    const club = clubs.find((c) => c.name === life.value);
+    if (club) return pilot && auto ? pick(club.door) : locate(club.door);
     const s = places.find((q) => q.place === life.value),
       dock = docks.find((m) => m.place === s.place);
     pick(p.boat && dock ? { ...dock.berth, place: s.place } : s);

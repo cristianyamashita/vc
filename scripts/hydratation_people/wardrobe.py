@@ -601,7 +601,145 @@ class Tailor:
         seam = self.front_patch(blazer, tree, [[(-0.003, y), (0.003, y)] for y in np.linspace(self.neck - 0.27, hips - 0.08, 12)], lift=0.001, rgb=(0.35,) * 3)
         buttons = [self.button(blazer, tree, self.on_front(blazer, tree, [(0.016, self.neck - 0.285 - h)])[0], 0.0085, INK) for h in (0, 0.085)]
         out['blazer'] = [blazer, vee, *lapels, collar, inner_collar, seam, *buttons]
+        if self.sex == 'f':
+            out.update(self.womens_tops(arm, mid, hips, up, neckhole))
         return out
+
+    def womens_tops(self, arm, mid, hips, up, neckhole):
+        out = {}
+        # Loose blouse with full sleeves gathered below the elbow and a tie at the neck
+        reach = mid(self.elbow, self.wrist) - 0.01
+        full = lambda x: np.interp(x, [self.shoulder[0], self.shoulder[0] + 0.05, self.elbow, reach - 0.05, reach], [0.066, 0.078, 0.079, 0.078, 0.052])
+        blouse = self.top(reach, hips, (0.074, 0.076, 0.06), up(0.0125), 0.95, full, finish=WOVEN, folds=1.35, relax=12)
+        tree = self.tree(blouse)
+        cuffs = [self.rim(blouse, lambda p, q=q: q * p[:, 0].mean(), [(-0.003, 0.001), (0.004, -0.008), (0.024, -0.012), (0.03, -0.012), (0.031, -0.017)], rgb=(0.9,) * 3) for q in (-1, 1)]
+        collar = self.rim(blouse, neckhole, [(-0.003, 0.0), (0.008, 0.002), (0.02, 0.003), (0.023, -0.001), (0.018, -0.004)], rgb=(0.92,) * 3, upright=0.6)
+        ribbons = []
+        for q, long in ((-1, 0.15), (1, 0.12)):
+            ts = np.linspace(0, 1, 8)
+            path = self.on_front(blouse, tree, [(q * (0.006 + 0.03 * t ** 0.7), self.neck - 0.062 - long * t) for t in ts])
+            ribbons.append(self.line(blouse, tree, path, 0.021, lift=0.0075, rgb=(0.86,) * 3))
+            ts = np.linspace(0, 1, 6)
+            path = self.on_front(blouse, tree, [(q * (0.004 + 0.04 * t), self.neck - 0.06 + 0.012 * np.sin(np.pi * t) - 0.016 * t) for t in ts])
+            ribbons.append(self.line(blouse, tree, path, 0.022, lift=0.0105, rgb=(0.94,) * 3))
+        knot = self.front_patch(blouse, tree, [[(x, self.neck - 0.0615 + h) for x in np.linspace(-0.009, 0.009, 3)] for h in (-0.009, 0, 0.009)], lift=0.0135, rgb=(0.8,) * 3)
+        out['blouse'] = [blouse, *cuffs, collar, *ribbons, knot]
+
+        # Fine knit with a rolled neck
+        knit = self.top(self.wrist - 0.012, hips + 0.004, (0.07, 0.066, 0.056), up(0.0105), 0.93, arm(0.062, 0.043), folds=0.8, finish=JERSEY, relax=12)
+        roll = self.rim(knit, neckhole, [(-0.004, 0.0), (0.012, 0.001), (0.034, 0.001), (0.043, 0.004), (0.036, 0.0095), (0.014, 0.0115), (0.008, 0.0065)], rgb=(0.9,) * 3, upright=0.75)
+        hem_ = self.rim(knit, lambda p: -p[:, 1].mean(), [(-0.004, 0.0015), (0.004, 0.0), (0.022, -0.0035), (0.04, -0.005), (0.043, -0.01)], rgb=(0.84,) * 3)
+        cuffs = [self.rim(knit, lambda p, q=q: q * p[:, 0].mean(), [(-0.003, 0.001), (0.005, -0.0015), (0.024, -0.004), (0.036, -0.005), (0.038, -0.01)], rgb=(0.84,) * 3) for q in (-1, 1)]
+        out['knit'] = [knit, roll, hem_, *cuffs]
+
+        # Dress to the knee: fitted at the waist, with short sleeves and a belt
+        waist = self.waist - 0.02
+        short = mid(self.shoulder[0], self.elbow) + 0.012
+        bodice = self.top(short, waist - 0.012, (0.08, 0.082, 0.066), up(0.009), 0.86, arm(0.069, 0.084), finish=WOVEN, folds=0.6, relax=12)
+        skirt = self.skirt(waist + 0.004, self.knee - 0.012, 0.085, 0.0095, WOVEN, soft=7)
+        whole = join(tidy(bodice), skirt)
+        whole.n = None
+        tree = self.tree(bodice)
+        band = self.rim(bodice, neckhole, [(-0.002, 0.0012), (0.003, 0.0034), (0.01, 0.003), (0.012, 0.0), (0.009, -0.004)], rgb=(0.86,) * 3)
+        belt = self.girdle(waist + 0.012, waist - 0.014, 0.0145, rgb=(0.62,) * 3, finish=NYLON)
+        buckle = self.buckle(belt, waist - 0.001)
+        out['dress'] = [whole, band, belt, buckle, self.lining()]
+        return out
+
+    # --- skirts --------------------------------------------------------------
+    def outline(self, y, count=48):
+        """How far the body reaches at one height, all around."""
+        p, w = self.solid.p, self.solid.w
+        body = w[:, self.arm_ids].sum(1) < 0.25
+        q = p[body & (np.abs(p[:, 1] - y) < 0.016)] - [0, 0, -0.012]
+        a, r = np.arctan2(q[:, 0], q[:, 2]), np.hypot(q[:, 0], q[:, 2])
+        at = np.arange(count) * TAU / count
+        # The silhouette of both legs together, without the gap between them
+        far = [np.max(r * np.maximum(0, np.cos(a - c)) ** 1.0) for c in at]
+        return at, np.array(far)
+
+    def skirt(self, top, hem_, flare, ease, finish, soft=0, pleats=0, columns=64, rows=12):
+        """Cloth hanging from the hips. It follows both thighs and closes the gap between them."""
+        ys = np.linspace(top, hem_, rows)
+        columns = pleats * 4 if pleats else columns
+        a = np.arange(columns) * TAU / columns
+        rings, widest, shade = [], None, []
+        for y in ys:
+            at, r = self.outline(max(y, self.crotch - 0.06))
+            r = fourier(at / TAU, r, 7)(a / TAU) + ease
+            fall = step(self.hip + 0.02, hem_, y)
+            widest = r if widest is None else np.maximum(r, widest if y < self.hip else r)
+            size = widest + flare * fall
+            tone = np.ones(columns)
+            if pleats:
+                # Sharp folds, all laid the same way
+                f = np.arange(columns) % 4
+                open_ = step(self.hip + 0.05, self.crotch, y)
+                size = size + np.array([0.0, 0.009, 0.0105, -0.001])[f] * (0.25 + 0.75 * open_)
+                tone = np.array([0.86, 1.02, 1.04, 0.66])[f]
+            elif soft:
+                size = size + 0.011 * fall * np.sin(a * soft + 0.6) + 0.004 * fall * np.sin(a * (2 * soft + 1))
+                tone = 1 + 0.1 * fall * np.sin(a * soft + 0.6)
+            rings.append(np.stack([np.sin(a) * size, np.full(columns, y), np.cos(a) * size - 0.012], 1))
+            shade.append(tone)
+        p = np.array(rings).reshape(-1, 3)
+        f = []
+        for j in range(rows - 1):
+            for i in range(columns):
+                x, y = j * columns + i, j * columns + (i + 1) % columns
+                f += [(x, x + columns, y + columns), (x, y + columns, y)]
+        f = np.array(f)
+        if np.einsum('ij,ij->i', normals(p, f), p * [1, 0, 1]).sum() < 0:
+            f = f[:, ::-1]
+        tone = np.array(shade).reshape(-1)
+        m = Mesh(p, f, self.swing(p), rgb=np.repeat(tone[:, None], 3, 1), finish=finish)
+        return tidy(m)
+
+    def swing(self, p):
+        """Weights of cloth over the hips: with the pelvis on top, with the thighs lower."""
+        w = np.zeros((len(p), self.solid.w.shape[1]))
+        low = step(self.hip + 0.01, self.crotch - 0.07, p[:, 1])
+        up = step(self.hip + 0.03, self.waist + 0.02, p[:, 1])
+        left = step(-0.075, 0.075, p[:, 0])
+        w[:, B['thigh_l']], w[:, B['thigh_r']] = low * left, low * (1 - left)
+        w[:, B['pelvis']] = (1 - low) * (1 - up)
+        w[:, B['spine_01']] = (1 - low) * up
+        # Close to the hips it moves like the clothes around it.
+        tree = self.tree(self.solid)
+        mix = step(self.crotch - 0.05, self.crotch + 0.03, p[:, 1])
+        for i in np.nonzero(mix > 0)[0]:
+            _, _, face, _ = tree.find_nearest(Vector(p[i]))
+            near = self.solid.w[self.solid.f[face]].mean(0)
+            w[i] = w[i] * (1 - mix[i]) + near * mix[i]
+        return w
+
+    def girdle(self, top, low, lift, rgb=(0.93,) * 3, slot=0, finish=WOVEN, count=40):
+        at, _ = self.outline(top)
+        s = np.arange(count) / count
+        rows = []
+        for y, h in ((top - 0.002, -0.004), (top, 0.0), (low, 0.0), (low + 0.002, -0.004)):
+            r = fourier(at / TAU, self.outline(y)[1], 7)(s) + lift + h
+            rows.append(np.stack([np.sin(TAU * s) * r, np.full(count, y), np.cos(TAU * s) * r - 0.012], 1))
+        out = np.stack([np.sin(TAU * s), np.zeros(count), np.cos(TAU * s)], 1)
+        part = self.lathe(rows, self.swing(rows[0]), out, None, rgb, slot, finish)
+        part.w = self.swing(part.p)
+        return part
+
+    def buckle(self, belt, y):
+        front = belt.p[np.abs(belt.p[:, 0]) < 0.03][:, 2].max()
+        g = np.array([[(x, y + h, front + 0.0035 - 1.2 * x * x) for x in np.linspace(-0.017, 0.017, 3)] for h in (-0.014, 0.014)])
+        p = np.vstack([g.reshape(-1, 3), g.reshape(-1, 3) - [0, 0, 0.006]])
+        f = np.array([(0, 1, 4), (0, 4, 3), (1, 2, 5), (1, 5, 4), (0, 3, 9), (0, 9, 6), (2, 8, 11), (2, 11, 5), (3, 4, 10), (3, 10, 9), (4, 5, 11), (4, 11, 10), (0, 6, 7), (0, 7, 1), (1, 7, 8), (1, 8, 2)])
+        return Mesh(p, f, self.swing(p), rgb=BRASS, slot=1, finish=TRIM)
+
+    def lining(self):
+        """Dark shorts worn under every skirt."""
+        m = self.legs(self.crotch - 0.075, lambda y: np.full_like(np.asarray(y, float), 0.0), 0.0035, 0.0, JERSEY)
+        # Its upper half would only press against the skirt.
+        m = clip(m, self.crotch + 0.045 - m.p[:, 1])
+        m.rgb[:] = (0.035, 0.035, 0.045)
+        m.slot[:] = 1
+        return tidy(m)
 
     def layers(self):
         """Sleeveless vests worn over any top."""
@@ -764,4 +902,18 @@ class Tailor:
         extra = self.seam(shorts, tree, self.hip, end + 0.02, CREAM, 0.02, 0.0042, 1, finish=NYLON)
         piping = [self.band(shorts, 1, end + 0.014, end + 0.003, 0.0026, side=q, wrap=0.006, rgb=CREAM, slot=1) for q in (-1, 1)]
         out['shorts'] = [shorts, self.waistband(shorts, 0.04, (0.8,) * 3), *piping, *extra]
+        if self.sex == 'f':
+            # Skirts sit at the waist. The game tucks a shirt into them and lets a coat fall over them.
+            top = self.waist - 0.004
+            leggings = self.legs(0.062, r(0.042, 0.052, 0.074), 0.0055, 0.0011, JERSEY, 0.7)
+            tree = self.tree(leggings)
+            ends = [self.band(leggings, 1, 0.08, 0.065, 0.0018, side=q, wrap=0.005, rgb=(0.85,) * 3) for q in (-1, 1)]
+            out['legging'] = [leggings, self.waistband(leggings, 0.05, (0.88,) * 3), *ends, *self.seam(leggings, tree, self.hip - 0.03, 0.2, (0.8,) * 3, 0.004, 0.0012)]
+            skirt = self.skirt(top, self.knee + 0.002, 0.058, 0.0085, WOVEN, soft=5)
+            tree = self.tree(skirt)
+            buttons = [self.button(skirt, tree, self.on_front(skirt, tree, [(0, y)])[0], 0.0065) for y in np.linspace(self.waist - 0.07, self.knee + 0.05, 7)]
+            placket = self.front_patch(skirt, tree, [[(-0.014, y), (0.014, y)] for y in np.linspace(self.waist - 0.04, self.knee + 0.012, 11)], lift=0.0035, rgb=(0.94,) * 3)
+            out['skirt'] = [skirt, self.girdle(top + 0.002, top - 0.036, 0.0125), placket, *buttons, self.lining()]
+            pleated = self.skirt(top - 0.02, self.knee + 0.035, 0.07, 0.0085, WOVEN, pleats=22, rows=11)
+            out['pleats'] = [pleated, self.girdle(top + 0.002, top - 0.042, 0.0135, rgb=(0.9,) * 3), self.lining()]
         return out

@@ -5,8 +5,9 @@ import { clothingOrder } from '../../../page/game/hydratation-city/clothing.js';
 import { clothingStore } from '../../../page/game/hydratation-city/world.js';
 import { command, pose, rentalCar, rentalQuote } from '../../../page/game/hydratation-city/core.js';
 import { readFile } from 'node:fs/promises';
+import { returning } from './returning.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-let b = await chromium.launch({ channel: 'chrome' });
+let b = returning(await chromium.launch({ channel: 'chrome' }));
 try {
   const base = process.env.VC_URL || 'http://127.0.0.1:8914';
   let p = await b.newPage();
@@ -35,10 +36,23 @@ try {
   const key = 'vc.hydratationCity.places.v1';
   const saved = JSON.stringify([{ savedName: 'Park', x: 3, z: 6, y: 0, floor: 'G' }]);
   await p.evaluate(([key, saved]) => localStorage.setItem(key, saved), [key, saved]);
+  // A replay with a name belongs in the backup; the recording of the last minutes does not.
+  const replayId = await p.evaluate(async () => {
+    const { recentReels, replays } = await import('./replay-store.js');
+    const reel = { take: 1, when: Date.now(), ticks: 30, marks: [], text: '{"ticks":30}' };
+    await recentReels.keep(reel);
+    return replays.save({ name: 'Volta 日本', when: 7, from: 0, to: 30, reels: [reel] });
+  });
   await p.goto(base + '/utils/backup.html');
   let [download] = await Promise.all([p.waitForEvent('download'), p.click('#btn-export')]);
   let data = JSON.parse(await readFile(await download.path(), 'utf8'));
   assert.ok(!('HydratationCityIdentityDB' in data.indexedDB));
+  assert.ok(!('HydratationCityRecorderDB' in data.indexedDB));
+  const recordings = data.indexedDB.HydratationCityReplaysDB;
+  assert.deepEqual(
+    [recordings.stores.saved.length, recordings.stores.saved[0].value.name, recordings.stores.tapes[0].value.reels[0].text],
+    [1, 'Volta 日本', '{"ticks":30}'],
+  );
   assert.equal(data.localStorage[key], saved);
   assert.equal(JSON.parse(data.localStorage[prefs]).mapZoom, 64);
   assert.equal(JSON.parse(data.localStorage[prefs]).satellite, true);
@@ -102,9 +116,18 @@ try {
       return JSON.parse(value).pub;
     });
   let before = await pub();
-  data.indexedDB = { HydratationCityDB: orig, HydratationCityIdentityDB: orig };
+  data.indexedDB = {
+    HydratationCityDB: orig,
+    HydratationCityReplaysDB: recordings,
+    HydratationCityIdentityDB: orig,
+    HydratationCityRecorderDB: orig,
+  };
+  const recentCount = () =>
+    p.evaluate(async () => (await (await import('../game/hydratation-city/replay-store.js')).recentReels.all()).length);
+  const recentBefore = await recentCount();
   for (let mode of ['merge', 'replace']) {
     await p.evaluate((keys) => keys.forEach((key) => localStorage.removeItem(key)), [key, prefs]);
+    await p.evaluate(async (id) => (await import('../game/hydratation-city/replay-store.js')).replays.remove(id), replayId);
     const doors = { 0: mode === 'merge' ? 1 : 33, 41: 4 };
     orig.stores.saves[0].value.world.houseDoors = doors;
     await p.locator('#file-input').setInputFiles({
@@ -169,11 +192,18 @@ try {
       trucks,
     });
     assert.equal(await pub(), before);
+    assert.equal(await recentCount(), recentBefore);
+    const { list, tape } = await p.evaluate(async (id) => {
+      const { replays } = await import('../game/hydratation-city/replay-store.js');
+      return { list: await replays.list(), tape: await replays.load(id) };
+    }, replayId);
+    assert.deepEqual(list.map((o) => [o.id, o.name, o.ticks]), [[replayId, 'Volta 日本', 30]]);
+    assert.equal(tape.reels[0].text, '{"ticks":30}');
     assert.equal(await p.evaluate((key) => localStorage.getItem(key), prefs), data.localStorage[prefs]);
     assert.equal(await p.evaluate((key) => localStorage.getItem(key), key), saved);
   }
   console.log(
-    'PASS export, merge and replace preserved doors, skates, boards, buses, trucks and private identity',
+    'PASS export, merge and replace preserved doors, skates, boards, buses, trucks, saved replays and private identity',
   );
 } finally {
   await b.close();

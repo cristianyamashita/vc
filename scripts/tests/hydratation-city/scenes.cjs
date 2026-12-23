@@ -8,6 +8,8 @@ const { chromium } = require('playwright');
   const b = await chromium.launch({ channel: 'chrome' });
   try {
     let p = await b.newPage({ viewport: { width: +process.env.W || 1120, height: +process.env.H || 680 } });
+    // Skip the questions of the first visit.
+    await p.addInitScript(() => localStorage.setItem('vc.hydratationCity.prefs.v1', localStorage['vc.hydratationCity.prefs.v1'] || '{}'));
     const errors = [];
     p.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());

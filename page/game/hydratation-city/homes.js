@@ -11,6 +11,7 @@ import {
   stairBack,
 } from './house-plan.js';
 import { yard } from './roadside.js';
+import { snaps } from './thrown.js';
 import * as T from 'three';
 import { hipRoof, roofing, stucco } from './relief.js';
 import { homeWindow } from './facades.js';
@@ -101,6 +102,7 @@ export function residences({
   const balconyGlass = pane.clone();
   balconyGlass.emissive.set(0xffab60);
   const curtain = new T.MeshStandardMaterial({ color: trim, emissive: 0xffaa64 });
+  const solar = new T.MeshStandardMaterial({ color: 0x1c2c4a, roughness: 0.25, metalness: 0.3 });
   const lots = new Map();
   const sliders = [];
   const shifted = new T.Matrix4();
@@ -108,6 +110,61 @@ export function residences({
   const wheel = new T.CylinderGeometry(0.5, 0.5, 1, 12).rotateX(PI / 2);
   const roofShape = hipRoof();
   const water = new T.MeshStandardMaterial({ color: 0x28b8c3, roughness: 0.1, metalness: 0.15 });
+  function apartments({ w, d, h, floors }, box, look, own, color) {
+    const front = d / 2, accent = [0x2f5d62, 0x9c4a34, 0x3f5476, 0xc98a2e, 0x5b6b45][own % 7 % 5], storey = 3.15;
+    const level = (i) => i * storey;
+    // A balcony on the street side, `side` 1, or on the garden side, -1
+    const balcony = (u, i, wide, out, rail, side = 1) => {
+      const y = level(i), v = side * front;
+      box(trim, u, y + 0.05, v + (side * out) / 2, wide, 0.2, out);
+      box(rail, u, y + 0.62, v + side * (out - 0.04), wide, 0.94, 0.07);
+      for (const k of [-1, 1]) box(rail, u + (k * wide) / 2, y + 0.62, v + (side * out) / 2, 0.06, 0.94, out);
+      box(metal, u, y + 1.12, v + side * (out - 0.04), wide + 0.06, 0.07, 0.1);
+    };
+    if (look === 0) {
+      // Long balconies, a stair tower and a raised parapet
+      box(stucco(accent), w / 2 - 1.5, (h + 1.5) / 2, -front + 1.2, 3.2, h + 1.5, 2.9);
+      for (const v of [-1, 1]) box(stucco(color), 0, h + 0.42, v * (front + 0.2), w + 0.6, 0.85, 0.24);
+      for (let i = 1; i < floors; i++) balcony(-w * 0.2, i, w * 0.42, 1.2, color, -1);
+    } else if (look === 1) {
+      // Shutters, a stone ground floor and little iron balconies
+      box(concrete, 0, storey / 2, 0, w + 0.12, storey, d + 0.12);
+      for (let i = 0; i < floors; i++)
+        for (const s of [-1, 1]) {
+          box(windows[(i + 1) % 3], w * 0.255 * s, level(i) + 1.68, 0, w * 0.2, 1.7, d + 0.2);
+          for (const k of [-1, 1]) for (const v of [-1, 1]) box(accent, s * w * 0.255 + k * w * 0.135, level(i) + 1.68, v * (front + 0.1), w * 0.06, 1.8, 0.08);
+          if (i) balcony(s * w * 0.255, i, w * 0.3, 0.8, metal);
+        }
+    } else if (look === 2) {
+      // Timber between the windows, glass balconies and a roof terrace
+      for (const v of [-1, 1]) box(timber, 0, h / 2 + storey / 2, v * (front + 0.04), w * 0.14, h - storey, 0.12);
+      for (let i = 1; i < floors; i++) for (const s of [-1, 1]) balcony(s * w * 0.27, i, w * 0.4, 1.7, pane, i % 2 ? 1 : s);
+      for (const s of [-1, 1]) {
+        for (const v of [-1, 1]) box(timber, w * 0.22 + s * w * 0.17, h + 1.35, v * d * 0.3, 0.16, 2.6, 0.16);
+        box(timber, w * 0.22 + s * w * 0.17, h + 2.62, 0, 0.18, 0.18, d * 0.72);
+      }
+      for (let n = 0; n < 8; n++) box(timber, w * (0.05 + n * 0.0486), h + 2.78, 0, 0.09, 0.14, d * 0.78);
+      box(pane, 0, h + 0.62, front + 0.2, w, 1, 0.05);
+    } else if (look === 3) {
+      // Bands of two colours, solid corners and a water tank
+      for (let i = 1; i <= floors; i++) box(trim, 0, level(i) - 0.02, 0, w + 0.24, 0.3, d + 0.24);
+      for (const s of [-1, 1]) for (const v of [-1, 1]) box(stucco(trim), s * (w / 2 - 0.35), h / 2, v * (front - 0.35), 0.86, h, 0.86);
+      box(stucco(accent), 0, h / 2 + 0.7, front + 0.02, w * 0.16, h + 1.4, 0.2);
+      for (let i = 1; i < floors; i++) box(windows[i % 3], 0, level(i) + 1.6, front + 0.07, w * 0.1, 2, 0.14);
+      for (const v of [-0.7, 0.7]) box(metal, w * 0.28, h + 0.6, v, 2.4, 0.9, 0.14);
+      box(0x8fb0c4, w * 0.28, h + 1.9, 0, 2.3, 2.3, 1.9, wheel);
+    } else {
+      // Coloured balconies that change sides, between tall fins
+      for (const k of [-1, 1]) for (const v of [-1, 1]) box(trim, k * (w / 2 + 0.02), h / 2 + 0.3, v * (front - 0.2), 0.3, h + 0.7, 1.1);
+      for (let i = 1; i < floors; i++)
+        for (const v of [-1, 1]) {
+          const s = (i % 2 ? 1 : -1) * v;
+          balcony(s * w * 0.255, i, w * 0.42, 1.5, accent, v);
+          balcony(-s * w * 0.255, i, w * 0.26, 0.7, metal, v);
+        }
+      box(solar, w * 0.2, h + 0.6, 0, w * 0.4, 0.08, d * 0.5);
+    }
+  }
   function neighborhood(b) {
     const { x, z, w, d, h, kind, floors, style, facing, walk } = b;
     const villa = kind === 'villa',
@@ -117,7 +174,11 @@ export function residences({
       Math.max(...[-1, 1].flatMap((i) => [-1, 1].map((j) => height(x + (i * w) / 2, z + (j * d) / 2)))) +
       (van ? 0.52 : 0.18);
     const box = (m, u, y, v, W, H, D, geo = cube) => add(m, x + u, base + y, z + facing * v, W, H, D, geo);
-    const color = [0xe2d7c6, 0xd1b5a4, 0xabbab3, 0xc5ac7e, 0xbcb9b0][style];
+    // Five kinds of small apartment blocks, whatever their neighbours are.
+    const own = flat ? Math.floor(Math.abs(x * 7.3 + z * 3.1)) : 0, look = flat ? own % 5 : -1;
+    const color = flat
+      ? [0xe2d7c6, 0xc98a6b, 0xa9bcb2, 0xd9b96f, 0xb9c4cb, 0xb86f55, 0xe8e2d6][Math.floor(own / 5) % 7]
+      : [0xe2d7c6, 0xd1b5a4, 0xabbab3, 0xc5ac7e, 0xbcb9b0][style];
     const tile = [0x874a36, 0x464950, 0x535e66, 0x904f3a, 0x695249][style];
     const front = d / 2;
     if (!van) box(concrete, 0, -1, 0, w + 0.16, 2, d + 0.16);
@@ -129,9 +190,10 @@ export function residences({
     }
     box(van ? trim : stucco(villa ? trim : color), 0, h / 2, 0, w, h, d);
     box(van ? trim : metal, 0, h, 0, w + 0.65, 0.22, d + 0.65);
-    if (!villa && !van && !flat) box(roofing(tile), 0, h + 0.86, 0, w + 1.12, 1.78, d + 1.12, roofShape);
+    if ((!villa && !van && !flat) || look === 1) box(roofing(tile), 0, h + 0.86, 0, w + 1.12, 1.78, d + 1.12, roofShape);
     if (van) box(color, 0, 0.42, 0, w + 0.04, 0.47, d + 0.04);
-    if (flat || villa) box(metal, -w * 0.24, h + 0.52, 0, w * 0.22, 1, d * 0.27);
+    if ((flat && look !== 1) || villa) box(metal, -w * 0.24, h + 0.52, 0, w * 0.22, 1, d * 0.27);
+    if (flat) apartments(b, box, look, own, color);
     for (let i = 0; i < floors; i++) {
       const mid = i * 3.15 + 1.68;
       for (const side of [-1, 1]) {
@@ -139,7 +201,7 @@ export function residences({
         box(windows[(i + style) % 3], w * 0.255 * side, mid, 0, w * span, villa ? 2.43 : 1.54, d + 0.09);
       }
       box(windows[(style + 1) % 3], 0, mid, 0, w + 0.09, 1.39, d * 0.28);
-      if (i > 0 && (flat || villa)) {
+      if (i > 0 && (villa || look === 0)) {
         box(trim, 0, mid - 1.63, front + 0.7, w + 0.7, 0.21, 1.84);
         box(metal, 0, mid - 0.66, front + 1.53, w, 0.09, 0.11);
         box(villa ? pane : color, 0, mid - 1.1, front + 1.53, w, 0.85, 0.08);
@@ -393,7 +455,8 @@ export function residences({
       box(metal, 0, 2.94, -8.49, 15, 0.14, 3.07);
       for (const s of [-1, 1]) box(metal, 7.31 * s, 1.5, -9.9, 0.14, 3, 0.14);
       for (const o of yard(x, z)) {
-        if (o.kind === 'tree') tree(o.x, o.z, b.y, o.k, o.flower, false, r);
+        const grow = () => tree(o.x, o.z, b.y, o.k, o.flower, false, r);
+        if (o.kind === 'tree') snaps(o) ? breakable(o, grow) : grow();
         else
           breakable(o, () => {
             box(timber, o.x - x, 0.57, -18, 2, 1.24, 0.18);

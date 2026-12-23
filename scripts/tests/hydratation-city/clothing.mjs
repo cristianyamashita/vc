@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { action, command, garage, join, pose, restoreCrowd, world } from '../../../page/game/hydratation-city/core.js';
-import { clothingOrder, accessoryColors, garments, redJacket } from '../../../page/game/hydratation-city/clothing.js';
+import { clothingOrder, accessoryColors, fits, garments, rack, redJacket } from '../../../page/game/hydratation-city/clothing.js';
+import { lookOrder } from '../../../page/game/hydratation-city/barber.js';
 import { barber, clothingStore, route, solid } from '../../../page/game/hydratation-city/world.js';
 import { canSkate } from '../../../page/game/hydratation-city/skating.js';
 import { strings } from '../../../page/game/hydratation-city/strings.js';
@@ -23,7 +24,7 @@ assert.equal(action(w, p), 'clothingStore');
 assert.equal(command(w, p, 'use'), 'clothingStore');
 command(w, p, 'drone');
 assert(!p.drone);
-for (const bad of ['kit:0', 'kit:6abcdef0abcdef', 'kit:1abcdef9abcdef', 'kit:0xxxxxx0aaaaaa', 'kit:0abcdef0abcdef0'])
+for (const bad of ['kit:0', 'kit:7abcdef0abcdef', 'kit:9abcdef0abcdef', 'kit:1abcdef7abcdef', 'kit:1abcdef9abcdef', 'kit:0xxxxxx0aaaaaa', 'kit:0abcdef0abcdef0'])
   assert.equal(command(w, p, bad), 'busy');
 assert.equal(command(w, p, clothingOrder(look)), 'poor');
 assert.equal(p.cash, 204);
@@ -95,8 +96,12 @@ delete old.wardrobe.backpack;
 delete old.wardrobe.shoes;
 
 for (const [part, catalog] of Object.entries(garments)) {
+  assert(Object.keys(catalog).length <= 10);
+  for (const body of ['m', 'f']) assert(rack(body, part).every((style) => style in catalog && fits(body, style)));
   for (const [style, price] of Object.entries(catalog)) {
     assert.equal(strings['garment-' + style].filter(Boolean).length, 3);
+    // Some pieces are cut for one body only.
+    p.hair = { ...p.hair, me: fits('m', style) ? 'm2000' : 'f2000' };
     for (const [key, color] of Object.entries(accessoryColors)) {
       assert.equal(strings[key].filter(Boolean).length, 3);
       const choice = { ...initial, [part]: { style, color } };
@@ -110,6 +115,36 @@ for (const [part, catalog] of Object.entries(garments)) {
     }
   }
 }
+// A dress stays in the wardrobe when the body changes, and is not worn by the other one.
+enter(friend, clothingStore);
+friend.cash = 1000;
+friend.owned = [];
+friend.clothes = { ...structuredClone(initial) };
+friend.wardrobe = Object.fromEntries(Object.entries(initial).map(([part, piece]) => [part, [{ ...piece }]]));
+const gown = { ...initial, top: { style: 'dress', color: '#a93635' }, shoes: { style: 'flats', color: '#171a21' } };
+friend.hair = { ...friend.hair, me: 'm2000' };
+assert.equal(command(w, friend, clothingOrder(gown)), 'busy');
+assert.equal(friend.cash, 1000);
+assert.equal(command(w, friend, lookOrder({ me: 'f2000' }, false)), 'lookDone');
+assert.equal(command(w, friend, clothingOrder(gown)), 'clothingDone');
+assert.equal(friend.cash, 1000 - garments.top.dress - garments.shoes.flats);
+assert.equal(command(w, friend, lookOrder({ me: 'm2000' }, false)), 'lookDone');
+assert.deepEqual(friend.clothes, initial);
+assert.equal(friend.wardrobe.top.length, 2);
+assert.equal(command(w, friend, clothingOrder(gown)), 'busy');
+// A save edited to wear it anyway falls back as well.
+friend.clothes = structuredClone(gown);
+const mixed = structuredClone(w);
+restoreCrowd(mixed);
+assert.deepEqual(mixed.players.guest.clothes, initial);
+assert(mixed.players.guest.wardrobe.top.some(({ style }) => style === 'dress'));
+assert.equal(command(w, friend, lookOrder({ me: 'f2000' }, false)), 'lookDone');
+assert.equal(command(w, friend, clothingOrder(gown)), 'ok');
+friend.clothes = { ...structuredClone(initial), top: { ...redJacket } };
+friend.owned = ['outfit'];
+friend.wardrobe.top = [{ ...initial.top }, { ...redJacket }];
+delete friend.clothes;
+delete friend.wardrobe;
 const saved = structuredClone(w);
 restoreCrowd(saved);
 restoreCrowd(saved);

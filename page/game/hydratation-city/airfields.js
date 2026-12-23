@@ -1,4 +1,6 @@
 import { strip as islandField } from './shore.js';
+import { boxDistance as distance, connectRoad, joinRing, roadDistance, smooth } from './spurs.js';
+import { onClubLand } from './clubs.js';
 
 // Local coordinates: v points down the runway from the threshold, u across it.
 // Mirror the terminal side where the regional highway approaches from the right.
@@ -89,50 +91,13 @@ export const flightFields = [...airfields, islandField];
 export const fieldsFor = (p) => p.found?.includes(islandField.id) ? flightFields : airfields;
 export const fieldById = (id) => flightFields.find((f) => f.id === id);
 export const standOf = (craft) => fieldById(craft.field).stands[craft.type];
-const distance = (b, x, z) => Math.max(Math.abs(x - b.x) - b.w / 2, Math.abs(z - b.z) - b.d / 2);
 export const onRunway = (f, x, z) => distance(f.runway, x, z) <= 0;
 export const onApron = (f, x, z) => distance(f.apron, x, z) <= 0;
 
 // Resolve road endpoints only after the loop's vertical profile has been fitted.
 export function connectFields(sample) {
-  for (const f of airfields) {
-    f.driveway = f.station ? sample(f.station) : { x: 1634, z: 0, y: f.y };
-    f.road = [f.driveway, ...f.bends.map(([x, z]) => ({ x, z })), f.gate];
-    const next = f.road[1];
-    if (f.station)
-      f.exitSide = Math.sign(
-        (next.z - f.driveway.z) * Math.cos(f.driveway.a) - (next.x - f.driveway.x) * Math.sin(f.driveway.a),
-      );
-    let length = 0;
-    f.segments = f.road.slice(1).map((b, i) => {
-      const a = f.road[i],
-        dx = b.x - a.x,
-        dz = b.z - a.z,
-        len = Math.hypot(dx, dz);
-      const segment = { a, dx, dz, len, s: length };
-      length += len;
-      return segment;
-    });
-    f.roadLength = length;
-    for (const { a, s } of f.segments) a.y = f.driveway.y + ((f.y - f.driveway.y) * s) / length;
-  }
+  for (const f of airfields) connectRoad(f, f.station ? sample(f.station) : { x: 1634, z: 0, y: f.y });
 }
-function roadDistance(f, x, z) {
-  let best = Infinity,
-    s = 0;
-  for (const seg of f.segments) {
-    const X = x - seg.a.x,
-      Z = z - seg.a.z;
-    const t = Math.max(0, Math.min(1, (X * seg.dx + Z * seg.dz) / (seg.len * seg.len)));
-    const d = (X - t * seg.dx) ** 2 + (Z - t * seg.dz) ** 2;
-    if (d < best) {
-      best = d;
-      s = seg.s + t * seg.len;
-    }
-  }
-  return { d: Math.sqrt(best), s };
-}
-const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 export function urbanGrade(x, z, y) {
   if (x > 1590 && x < 1790 && z >= -20 && z < 1590) {
     const f = airfields[0];
@@ -166,16 +131,13 @@ export function airfieldGrade(x, z, y, ringDistance = Infinity, profile = y) {
     }
     if (pad < 310) land = f.y + (land - f.y) * smooth((pad - 40) / 270);
     if (land === y && road.d >= 225) continue;
-    if (ringDistance >= 106) return land;
-    // Blend directly from the highway profile. Reintroducing the original
-    // mountainside between the two roadbeds creates a crest at the junction.
-    const bench = profile + (y - profile) * smooth((road.d - 44) / 181);
-    return bench + (land - bench) * smooth((ringDistance - 52) / 54);
+    return joinRing(land, y, profile, ringDistance, smooth((road.d - 44) / 181));
   }
   return y;
 }
+// The ground nothing grows on: the airfields, the car branches and the clubs.
 export function clearForFlight(x, z) {
-  if (cityBranches.some((b) => distance(b.lot, x, z) < 2)) return true;
+  if (cityBranches.some((b) => distance(b.lot, x, z) < 2) || onClubLand(x, z)) return true;
   for (const f of airfields) {
     if (Math.abs(x - f.x) > 2100 || Math.abs(z - f.z) > 2100) continue;
     if (

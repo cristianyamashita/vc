@@ -76,7 +76,7 @@ export function weaponView(scene, bind) {
     carriers.set(who.id, actor);
   }
 
-  function firstPerson(w, p, camera, { gun, pose, delta, fraction, t, aimed, outfit }) {
+  function firstPerson(w, p, camera, { gun, pose, delta, fraction, t, aimed, outfit, still }) {
     if (gun !== key) {
       key = gun;
       drawn = 0;
@@ -100,7 +100,8 @@ export function weaponView(scene, bind) {
     }
     const { kick, loaded } = stance(w, p, true, delta, fraction);
     object.userData.show(false, loaded);
-    drawn += (1 - drawn) * ease(9, delta);
+    // A replay that stands still has no time to raise it.
+    drawn = still ? 1 : drawn + (1 - drawn) * ease(9, delta);
     zoom = aimed;
     // The weapon trails a turn of the head a little and moves with the steps.
     const yaw = Math.atan2(sin(pose.a - last.x), cos(pose.a - last.x)), rise = pose.pitch - last.y;
@@ -140,7 +141,7 @@ export function weaponView(scene, bind) {
     const { gun, sighted, used } = view;
     low = view.low;
     rig.visible = !!sighted && !(gun === 'sniper' && cam.zoom);
-    if (rig.visible) firstPerson(w, p, camera, view);
+    if (rig.visible) firstPerson(w, p, camera, { ...view, still: cam.replay && !view.delta });
     else key = '';
     for (const [id, actor] of carriers) if (!used(actor)) carriers.delete(id);
     let i = 0;

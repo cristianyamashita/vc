@@ -273,6 +273,9 @@ def seed_globs(buckets: dict[str, set[str]]) -> None:
         "game/**/audio/*.mp3",
         # Postcard pictures and thumbnails are selected by destination id.
         "game/postcards/art/*.webp",
+        # Bay Flight selects aerial tiles by position at runtime.
+        "game/bay-flight/data/*.webp",
+        "game/bay-flight/data/*.bin",
         # Tokyo Stroll streams neighbourhood scripts by proximity. The HTTP
         # runtime uses WebP, not the separate file: texture bundles.
         "game/tokyo-stroll/*.js",

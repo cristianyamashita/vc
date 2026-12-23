@@ -18,9 +18,9 @@ export const hasPiece = (name) => !!pack?.pieces[name];
 
 export async function loadPeople(low = false) {
   let source = await openPack('people.glb');
-  // The saved copy may predate the hands. Ask the host past the offline worker.
-  if (!source.json.meshes.some(({ name }) => name === 'm.skin.hold.wave'))
-    source = await openPack('people.glb?wave').catch(() => source);
+  // The saved copy may predate the latest pieces. Ask the host past the offline worker.
+  if (!source.json.meshes.some(({ name }) => name === 'f.hair.pony'))
+    source = await openPack('people.glb?wear').catch(() => source);
   const { json, read, image } = source;
   const pieces = {};
   for (const { name, primitives: [{ attributes: a, indices }] } of json.meshes)
@@ -55,7 +55,7 @@ export async function loadPeople(low = false) {
   });
   const rest = {};
   for (const sex of ['m', 'f']) rest[sex] = [...joints[sex].map((p) => new V(...p)), new V()];
-  pack = { pieces, parents, eyes, clips, rest, lid: {}, material: surface(map, normalMap), still: surface(map, normalMap), own: closeUp(surface(map, normalMap, 0.1)) };
+  pack = { pieces, parents, eyes, clips, rest, lid: {}, draped: {}, material: surface(map, normalMap), still: surface(map, normalMap), own: closeUp(surface(map, normalMap, 0.1)) };
   for (const sex of ['m', 'f']) pack.lid[sex] = eyelid(sex);
 }
 
@@ -191,11 +191,69 @@ function figure(sex, { girth = 1, hand = girth, belly = 0, face = 1, jaw = 1 }) 
   };
 }
 
+// A skirt sits at the waist. Shirts are tucked into it and coats fall over it,
+// so nothing of the layer below shows through. The result is kept per pair.
+const coated = ['top.hoodie', 'top.jacket', 'top.blazer'], ringed = 48;
+function drape(name, skirt) {
+  const key = name + '|' + skirt;
+  if (pack.draped[key]) return pack.draped[key];
+  const cloth = pack.pieces[name], below = pack.pieces[skirt], k = 32767 / span;
+  const turnOf = (x, z) => (Math.atan2(z, x + 0.012 * k) / (2 * PI) + 1) * ringed % ringed;
+  const levelOf = (y) => y / k / 0.02;
+  // Radius of the skirt by angle and height
+  const size = [];
+  let line = 0;
+  const p = below.position;
+  for (let i = 0; i < p.length; i += 4) line = max(line, p[i + 1]);
+  for (let i = 0; i < below.index.length; i += 3) {
+    const corner = [0, 1, 2].map((j) => below.index[i + j] * 4);
+    for (let u = 0; u <= 6; u++)
+      for (let v = 0; v <= 6 - u; v++) {
+        const [x, y, z] = [0, 1, 2].map((c) => (p[corner[0] + c] * u + p[corner[1] + c] * v + p[corner[2] + c] * (6 - u - v)) / 6);
+        const at = floor(levelOf(y)) * ringed + floor(turnOf(x, z));
+        size[at] = max(size[at] ?? 0, hypot(x + 0.012 * k, z));
+      }
+  }
+  const radius = (x, y, z) => {
+    const row = floor(levelOf(min(y, line - 0.004 * k))) * ringed, a = turnOf(x, z), i = floor(a), f = a - i;
+    const [here, next] = [size[row + i], size[row + ((i + 1) % ringed)]];
+    return here && next ? here * (1 - f) + next * f : here ?? next ?? 0;
+  };
+  const coat = coated.some((style) => name.includes(style));
+  const position = cloth.position.slice(), q = position;
+  let hem = Infinity;
+  for (let i = 0; i < q.length; i += 4) hem = min(hem, q[i + 1]);
+  for (let i = 0; i < q.length; i += 4) {
+    const [x, y, z] = [q[i], q[i + 1], q[i + 2]], r = hypot(x + 0.012 * k, z);
+    if (y > (coat ? hem + 0.13 * k : line + 0.05 * k) || r > 0.3 * k) continue;
+    const around = radius(x, y, z);
+    if (!around) continue;
+    const want = coat ? max(r, r + (around + 0.009 * k - r) * smooth((hem + 0.13 * k - y) / (0.06 * k)))
+      : min(r, around - 0.011 * k + max(0, y - line) * 1.1);
+    q[i] = (x + 0.012 * k) * want / r - 0.012 * k;
+    q[i + 2] = z * want / r;
+  }
+  const above = (piece, points, y) => {
+    const index = [];
+    for (let i = 0; i < piece.index.length; i += 3) {
+      const [a, b, c] = piece.index.subarray(i, i + 3);
+      if ((points[a * 4 + 1] < y && points[b * 4 + 1] < y && points[c * 4 + 1] < y) === coat) index.push(a, b, c);
+    }
+    return piece.index.constructor.from(index);
+  };
+  return pack.draped[key] = {
+    cloth: { ...cloth, position, index: coat ? cloth.index : above(cloth, position, line - 0.034 * k) },
+    skirt: coat ? { ...below, index: above(below, p, hem + 0.1 * k) } : below,
+  };
+}
+
 function merge(sex, list, extra, shape, far) {
-  const parts = [];
+  const parts = [], level = far ? '.far' : '';
+  const skirt = list.find(({ name }) => name === 'bottom.skirt' || name === 'bottom.pleats');
+  const folded = skirt && drape(sex + '.' + list.find(({ name }) => name.startsWith('top.')).name + level, sex + '.' + skirt.name + level);
   let count = 0, faces = 0;
   for (const part of list) {
-    const piece = pack.pieces[sex + '.' + part.name + (far ? '.far' : '')];
+    const piece = part === skirt ? folded.skirt : folded && part.name.startsWith('top.') ? folded.cloth : pack.pieces[sex + '.' + part.name + level];
     if (!piece) continue;
     parts.push({ ...part, piece, base: count, first: faces });
     count += piece.position.length / 4;
@@ -771,6 +829,73 @@ function solver(sex, rig, { torso, face, limbs }) {
       gesture(i, share);
     }
   }
+  // Knocked back by a hit, bent over a wound, or dragging a leg: `bend` leans the
+  // upper body, more at the top, about an axis on the ground.
+  function bend(x, z, angle, from = 1) {
+    if (Math.abs(angle) < 1e-4) return;
+    for (let b = from; b < 14; b++) {
+      const share = b === 1 ? 0.35 : b === 2 ? 0.7 : 1;
+      turn[b].premultiply(a4.setFromAxisAngle(v.set(x, 0, z), angle * share));
+    }
+    chain(1);
+  }
+  // The leg on the hurt side stays stiff and takes a shorter step.
+  function drag(share, phase, i) {
+    const bone = bones[i], sway = Math.sin(phase * PI * 2);
+    a4.copy(turn[0]);
+    turn[bone.thigh].slerp(a4, 0.42 * share);
+    turn[bone.thigh + 1].slerp(turn[bone.thigh], 0.7 * share);
+    turn[bone.thigh + 2].slerp(a4, 0.5 * share);
+    chain(1);
+    bend(0, 1, -0.17 * share);
+    bend(bone.s, 0, (0.07 + 0.1 * sway) * share);
+    // Press a hand on the side.
+    onChest(0.135, 1.13, bone.s * 0.135);
+    pole.set(-0.45, -0.35, bone.s).applyQuaternion(turn[3]);
+    gesture(i, share);
+  }
+  // A hand that carries something keeps it.
+  function overHead(share, busy) {
+    for (const i of [0, 1]) {
+      if (busy & (1 << i)) continue;
+      const { s } = bones[i];
+      target.set(-0.035, 0.155, s * 0.088).applyQuaternion(turn[5]).add(spot[5]);
+      pole.set(0.75, -0.35, s * 0.9).applyQuaternion(turn[3]);
+      gesture(i, share, s * 0.6);
+    }
+  }
+  function behindBack(share) {
+    for (const i of [0, 1]) {
+      const { s } = bones[i];
+      target.set(-0.185, 0.045, s * 0.052).applyQuaternion(turn[0]).add(spot[0]);
+      pole.set(-0.7, 0.1, s * 0.75).applyQuaternion(turn[3]);
+      gesture(i, share);
+    }
+  }
+  // Both hands on the wrists of whoever stands in front, or one on their arm.
+  function holding(both, one) {
+    for (const i of [0, 1]) {
+      const { s } = bones[i], share = i ? max(both, one) : both;
+      if (share < 0.01) continue;
+      const k = i ? one / max(0.01, both + one) : 0;
+      onChest(0.36 + 0.03 * k, 0.99 + 0.16 * k, s * (0.09 - 0.02 * k));
+      pole.set(-0.35, -1, s * 0.55).applyQuaternion(turn[3]);
+      gesture(i, share);
+    }
+  }
+  const middle = new V(), along = new V();
+  function shackle({ children: [left, right, chainLink] }) {
+    [left, right].forEach((o, i) => {
+      const bone = bones[i], wrist = bone.arm + 2;
+      o.position.copy(spot[wrist]).addScaledVector(along.copy(bone.fore.dir).applyQuaternion(turn[bone.arm + 1]), -0.012);
+      o.quaternion.setFromUnitVectors(axisZ, along);
+    });
+    along.subVectors(right.position, left.position);
+    const gap = along.length() || 1;
+    chainLink.position.copy(middle.addVectors(left.position, right.position).multiplyScalar(0.5));
+    chainLink.quaternion.setFromUnitVectors(axisY, along.divideScalar(gap));
+    chainLink.scale.y = max(0.01, gap - 0.05);
+  }
   // Raise the weapon to the eye, or carry it low, over the walking clip.
   const level = new Q(), carried = new Q(), from = new V();
   function armed(hold, share) {
@@ -888,19 +1013,31 @@ function solver(sex, rig, { torso, face, limbs }) {
         turn[5].premultiply(a4.setFromAxisAngle(axisY, gaze)).multiply(b4.setFromAxisAngle(axisZ, tilt));
         spot[5].subVectors(rest[5], rest[4]).applyQuaternion(turn[4]).add(spot[4]);
       }
+      const { woe } = state;
+      if (woe?.jolt) bend(-Math.sin(woe.from), Math.cos(woe.from), 0.42 * woe.jolt);
+      const limp = woe && !state.hold ? woe.limp * (1 - woe.duck) * (1 - woe.cuffs) : 0;
+      if (limp > 0.01) drag(limp, go > 0.05 ? phase + seed * 0.149 : 0.5, arms & 2 ? 0 : 1);
+      if (woe?.cuffs > 0.01) bend(0, 1, -0.09 * woe.cuffs);
       if (arms & 1) arm(0, false, grip);
       if (arms & 2) arm(1, false, grip);
+      if (woe) {
+        const over = smooth(max(woe.duck, woe.cover));
+        if (over > 0.01) overHead(over, arms);
+        if (woe.cuffs > 0.01) behindBack(smooth(woe.cuffs));
+        if (woe.clasp > 0.01 || woe.lead > 0.01) holding(woe.clasp, woe.lead);
+      }
       if (call && !fallen) listening(smooth(call));
       if (fold && !fallen) folded(smooth(fold));
       if (cheer && !fallen) raised(smooth(cheer), pump);
       if (wave && !fallen) waving(smooth(wave), beat);
       if (state.hold) armed(state.hold, 1 - smooth(fallen * 3));
-      if (go < 1 || dip || fallen) {
+      if (go < 1 || dip || fallen || limp) {
         let low = Infinity;
         for (const [b, clear] of contacts) low = min(low, spot[b].y - (b === 16 || b === 19 ? rest[b].y : clear));
-        if (low < 0 || !fallen) for (const p of spot) p.y -= low * (fallen ? 1 : max(1 - go, dip) * (1 - smooth(air)));
+        if (low < 0 || !fallen) for (const p of spot) p.y -= low * (fallen ? 1 : max(1 - go, dip, limp) * (1 - smooth(air)));
       }
       if (hop) for (const p of spot) p.y += hop;
+      if (state.irons) shackle(state.irons);
     }
     const out = rig.boneMatrices;
     for (let b = 0; b < root; b++) {

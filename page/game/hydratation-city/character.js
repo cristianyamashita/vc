@@ -19,6 +19,7 @@ export function readCharacter(code) {
   const [body, tone, shape, eye, extras] = validCharacter(code) ? code : firstLook;
   return { body, tone: +tone, face: shapes[shape], eyes: eyes[eye], beard: !!(extras & 1), glasses: !!(extras & 2) };
 }
+export const bodyOf = (hair) => validCharacter(hair?.me) ? hair.me[0] : 'm';
 // Only one of the bodies has a beard mesh.
 export const writeCharacter = ({ body, tone, face, eyes: eye, beard, glasses }) =>
   body + tone + shapes.indexOf(face) + eyes.indexOf(eye) + ((beard && body === 'm' ? 1 : 0) + (glasses ? 2 : 0));

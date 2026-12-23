@@ -11,6 +11,7 @@ import {
   tuning,
 } from './speedway.js';
 import { airfields, branches, cityBranches, connectFields, urbanGrade, airfieldGrade } from './airfields.js';
+import { clubGrade, clubGround, clubs, clubWalls, connectClubs } from './clubs.js';
 import { districtAt, subdivision, nearStreet, roadWidth } from './districts.js';
 import { mountainCuts, regionalRoadbed, station } from './roadbed.js';
 import { alignment, radials } from './alignments.js';
@@ -306,7 +307,7 @@ export function height(x, z = 0) {
 function terrainHeight(x, z) {
   if (onOvalGround(x, z)) return bankHeight(x, z);
   let y = naturalHeight(x, z);
-  if (Math.max(Math.abs(x), Math.abs(z)) < 1800) return urbanGrade(x, z, y);
+  if (Math.max(Math.abs(x), Math.abs(z)) < 1800) return clubGround(x, z, urbanGrade(x, z, y));
   const land = roadbed(x, z, valleyHeight(x, z, y));
   if (z >= -1800) return land;
   const lowered = cut(x, z, land);
@@ -389,9 +390,12 @@ export const inner = ring('I', 12),
   outer = ring('II', 24),
   regional = ring('R', 0);
 const roadbed = regionalRoadbed(regional, (x, z, y, d = Infinity, profile) =>
-  skiGrade(x, z, airfieldGrade(x, z, y, d, profile), d),
+  skiGrade(x, z, clubGrade(x, z, airfieldGrade(x, z, y, d, profile), d, profile), d),
 );
 connectFields((s) => point(regional, s));
+connectClubs((s) => point(regional, s), naturalHeight);
+// Places at the end of a road of their own from the ring.
+const spurs = [...airfields, ...clubs].filter((f) => f.station);
 for (const b of cityBranches) b.kiosk.y = b.lot.y = naturalHeight(b.kiosk.x, b.kiosk.z);
 // A single street junction serves both directions of each raised ring.
 export const accesses = [];
@@ -656,8 +660,7 @@ for (const { fork } of paths)
     });
   }
 openings.push({ ring: 'R', side: 0, center: { x: -3900, z: 0 }, radius: 19 });
-for (const { station, driveway: center, exitSide: side } of airfields)
-  if (station) openings.push({ ring: 'R', side, center, radius: 23 });
+for (const { driveway: center, exitSide: side } of spurs) openings.push({ ring: 'R', side, center, radius: 23 });
 export const mergeGap = (path, p, side, margin = 0) =>
   openings.some(
     (o) => o.ring === path.id && (!side || side === o.side) && dist(o.center, p) < (o.radius ?? 43) + margin,
@@ -996,6 +999,7 @@ export const liftSolids = buildLifts(height);
 walls.push(...liftSolids);
 for (const field of airfields) walls.push(field.terminal, field.mast);
 for (const b of branches) walls.push(b.kiosk);
+for (const c of clubs) walls.push(...clubWalls(c));
 for (const side of [-1, 1])
   walls.push({ x: oval.x + oval.radius + side * 21, z: oval.finish, y: 0, w: 1.1, d: 1.5, h: 9.4 });
 walls.push(...displayCars, grandstand);
@@ -1010,6 +1014,12 @@ for (const b of walls) {
     }
 }
 // Use the same footprint index for the airframe and its chase camera.
+// Whether a point inside the outline of a building is also inside its walls.
+// The towers of the centre have setbacks and open floors, see towers.js.
+export const within = (b, x, y, z, r = 0, over = 0, ground = 0) =>
+  b.parts
+    ? b.parts.some((o) => y < o.to + over && y > o.from - r && Math.abs(o.x - x) < o.w / 2 + r && Math.abs(o.z - z) < o.d / 2 + r)
+    : y < (b.y ?? ground) + (b.h ?? b.cover ?? 4.8) + over;
 export function flightBlocked(x, y, z, r, rides) {
   if (hitsCable(x, y, z, r, rides)) return true;
   if (outside(x, z, 10 + r) || y < height(x, z) + 0.3 || coastalWall(x, z, r, y - height(x, z))) return true;
@@ -1032,7 +1042,7 @@ export function flightBlocked(x, y, z, r, rides) {
             b.h &&
             Math.abs(b.x - x) < b.w / 2 + r &&
             Math.abs(b.z - z) < b.d / 2 + r &&
-            y < b.y + b.h + (b.kind === 'compact' || b.kind === 'town' ? 2 : 0.35),
+            within(b, x, y, z, r, b.kind === 'compact' || b.kind === 'town' ? 2 : 0.35),
         )
       )
         return true;
@@ -1050,7 +1060,7 @@ export function shotBlocked(w, { x, y, z }) {
       (b) =>
         Math.abs(b.x - x) <= b.w / 2 &&
         Math.abs(b.z - z) <= b.d / 2 &&
-        y < (b.y ?? ground) + (b.h ?? b.cover ?? 4.8),
+        within(b, x, y, z, 0, 0, ground),
     )
   )
     return true;
@@ -1188,7 +1198,7 @@ function node(x, z) {
 }
 const mouths = localStreets.flatMap((line) => [line[0], line.at(-1)]);
 const driveways = [
-  ...cityBranches.map(({ desk }) => node(desk.x, Math.round(desk.z / 200) * 200)),
+  ...[...cityBranches.map((b) => b.desk), ...clubs.filter((c) => c.city)].map(({ x, z }) => node(x, Math.round(z / 200) * 200)),
   ...[workshop, tuning, barber, clothingStore, ...truckingStops].map(({ x, z }) => node(x, Math.round(z / 200) * 200)),
   ...yards.map((y) => node(y.x, y.streetZ)),
   ...lots.flatMap((h) => [4, 13].map((dx) => node(h.x + dx, Math.round(h.z / 200) * 200))),
@@ -1242,7 +1252,7 @@ for (const line of localStreets) {
     edge(line[i], line[i - 1]);
   }
 }
-for (const f of airfields) {
+for (const f of [airfields[0], ...spurs]) {
   let last = f.station ? f.driveway : node(1600, 0);
   for (const { a, dx, dz, len } of f.segments) {
     const n = Math.ceil(len / 75);
@@ -1267,7 +1277,7 @@ for (let loop of [inner, outer, regional]) {
     }
   }
   if (loop === regional)
-    for (const f of airfields) if (f.station) joins.push({ a: f.driveway, s: f.station });
+    for (const f of spurs) joins.push({ a: f.driveway, s: f.station });
   if (loop === regional) for (let x of [-3900, 3900]) joins.push({ a: node(x, 0), s: nearby(x, 0)[0].s });
   // Intermediate nodes keep navigation on the deck when the street
   // directly below is closer than the next ramp.

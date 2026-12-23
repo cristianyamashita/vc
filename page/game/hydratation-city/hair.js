@@ -158,7 +158,10 @@ function flowing(b, longer, tone) {
   }
 }
 
+// Only the character pack has these cuts. Until it loads, the closest drawn one stands in.
+const drawn = { buns: 'slick', pony: 'slick', bun: 'slick', braids: 'slick', bob: 'waves', wavy: 'long', bangs: 'long', pixie: 'crop' };
 export function hairstyle(b, style, color, skin) {
+  style = drawn[style] ?? style;
   const base = new Color(color);
   const tint = new Color();
   const tone = (scale) => tint.copy(base).multiplyScalar(scale);

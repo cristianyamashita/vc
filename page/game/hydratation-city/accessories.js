@@ -99,8 +99,9 @@ export function backpack(b, pack, form, harness) {
 }
 
 // The ankle is the origin. Keep all soles at the height used by the gait.
-export function footwear(b, item, side, form) {
+export function footwear(b, item, side, form, skin = 0xe2a47d) {
   const { style, color } = item;
+  if (style === 'flats' || style === 'mary') return openShoe(b, style, color, side, form, skin);
   const panel = trim(color), rubber = 0x222329, white = 0xf1ede1;
   const boot = style === 'boots', high = style === 'high', runner = style === 'runner';
   const formal = style === 'oxford' || style === 'loafer';
@@ -161,4 +162,25 @@ export function footwear(b, item, side, form) {
         [x, y - 0.007, 0.025], [x, y - 0.026, 0.043]],
         formal ? 0.003 : 0.005, formal ? rubber : boot ? 0xd6b07a : white);
     }
+}
+
+// Low shoes that leave the instep free.
+function openShoe(b, style, color, side, form, skin) {
+  const mary = style === 'mary', panel = trim(color);
+  form(b, [[-0.066, 0.143, 0.063, 0.055], [-0.04, 0.138, 0.062, 0.051], [-0.018, 0.115, 0.057, 0.032],
+    [0.012, 0.078, 0.052, 0.004], [0.05, 0.055, 0.047, -0.007], [mary ? 0.07 : 0.104, 0.053, 0.048, -0.008]], mary ? 0xf4efdf : skin, 20);
+  form(b, [[-0.092, 0.147, 0.063, 0.055], [-0.083, 0.153, 0.069, 0.055], [-0.074, 0.153, 0.07, 0.055]], 0x3a2a22, 22);
+  form(b, [[-0.074, 0.152, 0.069, 0.055], [-0.05, 0.151, 0.069, 0.054], [-0.033, 0.146, 0.066, 0.051], [-0.031, 0.139, 0.06, 0.049]], color, 22);
+  b.ball(0.152, -0.05, 0, 0.055, 0.031, 0.058, color);
+  // The back rises behind the heel.
+  b.ball(-0.062, -0.03, 0, 0.034, 0.041, 0.048, color);
+  if (mary) {
+    b.box(-0.046, -0.081, 0, 0.074, 0.026, 0.096, 0x3a2a22);
+    b.tube([[0.044, -0.045, -0.066], [0.05, -0.012, -0.058], [0.056, 0.012, -0.03], [0.058, 0.019, 0],
+      [0.056, 0.012, 0.03], [0.05, -0.012, 0.058], [0.044, -0.045, 0.066]], 0.0085, color);
+    b.box(0.048, -0.02, side * 0.066, 0.021, 0.019, 0.008, brass);
+  } else {
+    for (const s of [-1, 1]) b.ball(0.121, -0.013, s * 0.017, 0.011, 0.009, 0.017, panel);
+    b.ball(0.121, -0.012, 0, 0.009, 0.009, 0.008, color);
+  }
 }

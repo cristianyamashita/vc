@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { returning } from './returning.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = returning(await chromium.launch({ channel: 'chrome' }));
 try {
   const page = await browser.newPage({
     viewport: { width: 960, height: 640 }, serviceWorkers: 'block', hasTouch: true,
@@ -55,6 +56,21 @@ try {
     for (const size of [[960, 640], [390, 780], [320, 640], [780, 380]]) await checkLayout(...size);
   }
   await page.setViewportSize({ width: 960, height: 640 });
+  // Each body is offered its own cuts. Going back and forth keeps the choice.
+  const cuts = () => page.locator('.barber-styles[data-part="hair"] button').evaluateAll((all) => all.map((b) => b.dataset.style));
+  const womens = await cuts();
+  assert(womens.length === 12 && womens.includes('pony') && !womens.includes('crop'), womens.join());
+  await page.click('[data-style="braids"]');
+  await key('g');
+  await key('1');
+  await key('h');
+  const mens = await cuts();
+  assert(mens.length === 12 && mens.includes('crop') && !mens.includes('pony'), mens.join());
+  assert.equal(await page.locator('[data-style="crop"]').getAttribute('aria-pressed'), 'true');
+  await key('g');
+  await key('2');
+  await key('h');
+  assert.equal(await page.locator('[data-style="braids"]').getAttribute('aria-pressed'), 'true');
   await page.click('[data-style="long"]');
   await snap('pt');
   // Closing changes nothing. The offer moves to the actions panel.

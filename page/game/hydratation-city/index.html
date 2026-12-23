@@ -16,7 +16,15 @@
     </script>
   </head>
   <body>
-    <header>
+    <section id="loading">
+      <img width="72" height="72" src="../../assets/icons/svg/game-hydratation-city.svg" alt="" />
+      <b>Hydratation City</b>
+      <div id="loading-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+      <p id="loading-step" role="status"></p>
+      <small id="loading-first"></small>
+      <button id="loading-again"></button>
+    </section>
+    <header inert>
       <img width="18" height="18" src="../../assets/icons/svg/game-hydratation-city.svg" alt="" /><b
         >Hydratation City</b
       >
@@ -73,7 +81,7 @@
       </label>
       <button id="theme-switcher" data-shortcut="T">◐</button>
     </header>
-    <main>
+    <main inert>
       <canvas id="city"></canvas>
       <svg id="parking-guides" aria-hidden="true" hidden>
         <path class="outline" />
@@ -81,6 +89,7 @@
         <path stroke="#ffdb38" />
         <path stroke="#45fa91" />
       </svg>
+      <div id="struck" aria-hidden="true"></div>
       <div id="reticle" hidden aria-hidden="true">
         <svg viewBox="-18 -18 36 36"><path d="M-15 0h9M6 0h9M0 -15v9M0 6v9"/><circle r="1"/></svg>
         <output></output>
@@ -90,11 +99,17 @@
         <button id="holster" data-shortcut="H"><span data-t="holster"></span></button>
         <button id="fire" data-key="Space"><kbd aria-hidden="true">␣</kbd><span data-t="fire"></span></button>
       </div>
+      <div id="range-card" hidden role="status">
+        <canvas width="220" height="220" aria-hidden="true"></canvas>
+        <div><b></b><span></span><strong></strong></div>
+      </div>
       <div id="status">
+        <button id="saved" hidden><span></span></button>
         <button id="time" disabled></button><b id="cash"></b><span id="fps"></span><span id="latency"></span>
       </div>
       <div id="goal"></div>
       <button id="create" data-shortcut="Y" hidden><span data-t="createCharacter"></span></button>
+      <section id="tutor" hidden></section>
       <aside id="panels">
         <div class="panel-switches">
           <button id="backpack" hidden data-shortcut="I" aria-controls="bag-options" aria-expanded="false">
@@ -199,6 +214,31 @@
         <button id="photo-save" aria-keyshortcuts="Enter"><kbd aria-hidden="true">Enter</kbd><span data-t="photoSave"></span></button>
         <button id="photo-close" aria-keyshortcuts="Escape"><kbd aria-hidden="true">Esc</kbd><span data-t="photoClose"></span></button>
       </div>
+      <div id="replay" role="group" hidden>
+        <div class="replay-line">
+          <output id="replay-now"></output>
+          <div class="replay-track">
+            <div id="replay-marks" aria-hidden="true"></div>
+            <input id="replay-time" type="range" min="0" value="0" step="1" aria-keyshortcuts="ArrowLeft ArrowRight" />
+          </div>
+          <span id="replay-total"></span>
+        </div>
+        <div class="replay-tools">
+          <button id="replay-before" aria-keyshortcuts="B"><kbd aria-hidden="true">B</kbd><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v12M16 4 7 10l9 6z"/></svg></button>
+          <button id="replay-back" aria-keyshortcuts="ArrowLeft"><kbd aria-hidden="true">←</kbd><span>−5 s</span></button>
+          <button id="replay-play" aria-keyshortcuts="Space"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="go" d="m6 3 10 7-10 7z"/><path class="stop" d="M6.5 4v12M13.5 4v12"/></svg></button>
+          <button id="replay-on" aria-keyshortcuts="ArrowRight"><span>+5 s</span><kbd aria-hidden="true">→</kbd></button>
+          <button id="replay-after" aria-keyshortcuts="N"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4v12M4 4l9 6-9 6z"/></svg><kbd aria-hidden="true">N</kbd></button>
+          <select id="replay-speed" aria-keyshortcuts="ArrowUp ArrowDown"></select>
+          <select id="replay-camera" aria-keyshortcuts="C"></select>
+          <button id="replay-from" aria-pressed="false" aria-keyshortcuts="I"><kbd aria-hidden="true">I</kbd><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H6v12h5M10 10h6"/></svg></button>
+          <button id="replay-to" aria-pressed="false" aria-keyshortcuts="O"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h5v12H9M4 10h6"/></svg><kbd aria-hidden="true">O</kbd></button>
+          <button id="replay-save" aria-keyshortcuts="Enter"><kbd aria-hidden="true">Enter</kbd><span data-t="replaySave"></span><b id="replay-length"></b></button>
+          <button id="replay-photo" aria-keyshortcuts="F4"><kbd aria-hidden="true">F4</kbd><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h4l1-2h6l1 2h4v10H2z"/><circle cx="10" cy="11" r="3"/></svg></button>
+          <button id="replay-list" aria-keyshortcuts="L"><kbd aria-hidden="true">L</kbd><span data-t="replayList"></span></button>
+          <button id="replay-close" aria-keyshortcuts="Escape"><kbd aria-hidden="true">Esc</kbd><span data-t="photoClose"></span></button>
+        </div>
+      </div>
       <div id="feed"></div>
       <button id="chat" data-shortcut="Enter" hidden><span data-t="chat"></span></button>
       <div id="pressed-keys" aria-hidden="true"></div>
@@ -221,6 +261,7 @@
       </div>
       <div id="content"></div>
     </dialog>
+    <script type="module" src="loading.js"></script>
     <script type="module" src="app.js"></script>
   </body>
 </html>

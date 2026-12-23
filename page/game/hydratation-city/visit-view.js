@@ -1,24 +1,38 @@
 import { agency } from './events.js';
 import { wallUnit } from './properties.js';
 import * as T from 'three';
-import { brands, branding, visit, floorY, storey, stairwell } from './addresses.js';
+import { homes, visit, floorY, storey, stairwell } from './addresses.js';
+import { openings, shops, upperUse } from './shops.js';
+import { faceAt } from './towers.js';
+import { backWall, cabinDoors, cabinParts } from './elevator-view.js';
+import { assembly, floorBoards, furnisher, look, palettes, shell, smudge, street } from './shop-rooms.js';
 
 // Keep both ends of an open staircase visible. Recycle just the floor
 // that leaves the three-storey window when crossing a landing.
+// Walls that are mostly glass
+const wideGlass = new Set(['curtain', 'glass', 'ribbon', 'slim', 'doors']);
 export function visitView(scene, label) {
   const box = new T.BoxGeometry(),
     round = new T.CylinderGeometry(0.5, 0.5, 1, 20),
     ball = new T.SphereGeometry(0.5, 14, 10);
   const finish = new T.MeshStandardMaterial({ roughness: 0.74 }),
-    lit = new T.MeshBasicMaterial();
+    lit = new T.MeshBasicMaterial(),
+    pieces = assembly([finish, lit]);
+  // Soft shade under the furniture.
+  const shade = new T.PlaneGeometry().rotateX(-Math.PI / 2),
+    shadeMat = new T.MeshBasicMaterial({ color: 0, map: smudge(), transparent: true, depthWrite: false, opacity: 0.5 });
+  const leaf = new T.MeshStandardMaterial({ color: 0xaab3b6, roughness: 0.42, metalness: 0.35 });
+  const outdoors = new T.MeshBasicMaterial({ map: street() });
   const slots = Array.from({ length: 3 }, () => {
     const group = new T.Group();
     const light = new T.PointLight(0xffe5c6, 28, 13);
-    group.add(light);
+    const doors = cabinDoors(leaf);
+    group.add(light, doors.group);
     scene.add(group);
-    return { group, light };
+    return { group, light, doors };
   });
-  return (room, decor) => {
+  return (room, decor, day, w, tick, delta) => {
+    outdoors.color.setScalar(0.1 + 0.9 * day);
     for (const slot of slots) slot.group.visible = false;
     if (!room) return;
     for (let i = Math.max(0, room.level - 1); i <= Math.min(room.level + 1, room.a.levels - 1); i++) {
@@ -27,17 +41,19 @@ export function visitView(scene, label) {
       slot.group.visible = true;
       const colors = decor?.['a' + plan.a.id + (plan.a.penthouse ? '-' + i : '')] || {};
       const finishKey = JSON.stringify(colors);
+      slot.doors.update(plan, w, tick, delta);
       if (slot.current?.a === plan.a && slot.current.level === i && slot.finishKey === finishKey) continue;
       slot.finishKey = finishKey;
       slot.current = plan;
       build(slot, plan, colors);
     }
   };
-  function build({ group, light }, room, colors) {
+  function build({ group, light, doors }, room, colors) {
     for (const child of [...group.children]) {
-      if (child === light) continue;
+      if (child === light || child === doors.group) continue;
       group.remove(child);
       if (child.isInstancedMesh) child.dispose();
+      else if (child.material === outdoors) child.geometry.dispose();
       else {
         child.material.map.dispose();
         child.geometry.dispose();
@@ -47,18 +63,23 @@ export function visitView(scene, label) {
     const { a, width: W, depth: D, level } = room,
       { type, brand, b } = a,
       L = W / 2;
-    group.position.set(a.x, floorY(level), a.z);
+    // Shops, lobbies and stockrooms of the avenue
+    const kept = brand != null || type === 'lobby' || type === 'depot',
+      shop = shops[brand],
+      palette =
+        kept && (level ? palettes[['depot', 'studio', 'design'][upperUse(a.id, level)]] : shop ? look(shop) : palettes[type]);
+    group.position.set(a.cx, floorY(level), a.cz);
     group.rotation.y = Math.atan2(a.nx, a.nz);
     light.position.set(0, 2.62, -D * 0.45);
     light.intensity = D < 8 ? 8 : 19;
     const dark = 0x25333c,
-      oak = colors.oak ?? 0xa76c45,
+      oak = colors.oak ?? (palette ? palette.wood : 0xa76c45),
       brass = 0xd3a463,
       cream = 0xfff1d3,
       white = 0xf7f4e9;
     const accent =
       colors.artwork ??
-      branding[brand] ??
+      palette?.accent ??
       (type === 'clinic'
         ? 0x147571
         : type === 'precinct'
@@ -75,10 +96,14 @@ export function visitView(scene, label) {
     const glow = (...args) => part(...args, box, lit);
     const sign = (text, x, h, z, w, t, bg, angle = 0) =>
       label(group, text, x, h, z, w, t, bg, '#fff5d5', angle);
-    const wood = !!b.kind || [0, 1, 6].includes(brand);
-    const { stair } = room;
+    const wood = !!b.kind || homes(a, level) || ['planks', 'oak'].includes(palette?.floor);
+    const { stair, lift } = room;
     const { half, width: span, steps } = stairwell;
     function slab(x, z, w, d) {
+      if (palette) {
+        floorBoards(pieces.put, palette, x, z, w, d);
+        return part(white, x, -0.16, z, w, 0.08, d);
+      }
       const rows = Math.ceil(d / (wood ? 0.29 : 1.2));
       for (let i = 0; i < rows; i++) {
         const color = (wood ? [0xb48662, 0xc39874, 0xb88c67, 0xad805f] : [0xbbbeb7, 0xcaccc5])[
@@ -94,10 +119,12 @@ export function visitView(scene, label) {
     } else slab(0, -D / 2, W, D);
     // Each level owns its ceiling so it stays closed when the next
     // floor is outside the rendering window.
-    if (level + 1 === a.levels) part(white, 0, 3.2, -D / 2, W + 0.4, 0.2, D + 0.4);
+    // In a shop it has one even tone, or the lamp would burn a spot into it.
+    const roof = palette ? (...at) => part(palette.ceiling ?? 0xa79c8e, ...at, box, lit) : (...at) => part(white, ...at);
+    if (level + 1 === a.levels) roof(0, 3.2, -D / 2, W + 0.4, 0.2, D + 0.4);
     else {
-      part(white, 0, 3.2, stair.front / 2, W, 0.2, -stair.front);
-      for (const s of [-1, 1]) part(white, (s * (L + half)) / 2, 3.2, stair.z, L - half, 0.2, span);
+      roof(0, 3.2, stair.front / 2, W, 0.2, -stair.front);
+      for (const s of [-1, 1]) roof((s * (L + half)) / 2, 3.2, stair.z, L - half, 0.2, span);
     }
     if (stair) {
       const rail = (x, z, w, d) => {
@@ -135,18 +162,27 @@ export function visitView(scene, label) {
       for (const side of [-1, 1]) {
         const goingUp = side < 0;
         if (goingUp ? level + 1 === a.levels : !level) continue;
-        const x = side * (half + 0.71);
-        sign(goingUp ? '▲ ' + (level + 2) : '▼ ' + level, x, 1.9, -D + 0.04, 1.17, 0.52, '#17574b');
+        const x = side * (half + 0.71), text = goingUp ? '▲ ' + (level + 2) : '▼ ' + level;
+        // In a narrow building the elevator takes the wall. The sign hangs before the landing.
+        if (side > 0 && lift && lift.x - lift.half < x + 0.6) {
+          sign(text, x, 2.8, stair.front + 0.05, 1.02, 0.42, '#17574b');
+          part(dark, x, 2.8, stair.front, 1.08, 0.48, 0.08);
+          continue;
+        }
+        sign(text, x, 1.9, -D + 0.04, 1.17, 0.52, '#17574b');
         glow(0xffecc2, x, 2.48, -D + 0.06, 1.1, 0.07, 0.1);
       }
     }
-    for (const side of [-1, 1]) {
+    if (lift) cabinParts(room, part, glow, accent);
+    if (palette) kit();
+    else for (const side of [-1, 1]) {
       const z = side > 0 ? 0 : -D;
       if (stair && level + 1 < a.levels) {
         part(cream, 0, 3.3, z + side * 0.1, W + 0.4, 0.4, 0.2);
         part(white, side * (L + 0.1), 3.3, -D / 2, 0.2, 0.4, D);
       }
-      part(cream, 0, 1.55, z + side * 0.1, W + 0.4, 3.1, 0.2);
+      if (side < 0) backWall(part, cream, W, D, lift);
+      else part(cream, 0, 1.55, z + 0.1, W + 0.4, 3.1, 0.2);
       part(white, side * (L + 0.1), 1.55, -D / 2, 0.2, 3.1, D);
       part(accent, side * (L - 0.01), 0.48, -D / 2, 0.035, 0.96, D);
       part(dark, side * (L - 0.03), 0.07, -D / 2, 0.065, 0.14, D);
@@ -164,16 +200,20 @@ export function visitView(scene, label) {
       }
       if (side < 0 && stair) continue;
       for (const s of [-1, 1]) {
-        if (side < 0 && (brand != null || (s === 1 && room.items.some((o) => o.kind === 'kitchen'))))
+        if (side < 0 && s === 1 && room.items.some((o) => o.kind === 'kitchen'))
           continue;
-        const glass = type === 'office' && [1, 4].includes(b.style);
+        const face = type === 'office' ? faceAt(b, level) : undefined, glass = wideGlass.has(face);
         const x = s * W * 0.26,
           w = W * (type === 'villa' || type === 'flats' || glass ? 0.35 : 0.23);
         part(dark, x, 1.73, z - side * 0.04, w, 1.77, 0.09);
         glow(0xadcbd5, x, 1.73, z - side * 0.092, w - 0.12, 1.64, 0.025);
         part(dark, x, 1.73, z - side * 0.12, 0.064, 1.7, 0.06);
         part(oak, x, 0.83, z - side * 0.12, w + 0.2, 0.09, 0.27);
-        for (let j = 0; j < 4; j++) part(white, x, 2.53 - j * 0.1, z - side * 0.125, w, 0.05, 0.08);
+        // The same windows as on the street
+        if (face === 'sash' || face === 'loft') {
+          part(dark, x, 1.73, z - side * 0.12, w, 0.06, 0.05);
+          if (face === 'loft') for (const k of [-0.25, 0.25]) part(dark, x + k * w, 1.73, z - side * 0.12, 0.035, 1.7, 0.05), part(dark, x, 1.73 + k * 1.7, z - side * 0.12, w, 0.035, 0.05);
+        } else for (let j = 0; j < 4; j++) part(white, x, 2.53 - j * 0.1, z - side * 0.125, w, 0.05, 0.08);
       }
       if (side < 0 || level) continue;
       part(dark, 0, 1.24, z - side * 0.05, 1.94, 2.48, 0.11);
@@ -182,11 +222,6 @@ export function visitView(scene, label) {
         part(brass, s * 0.13, 1.19, z - side * 0.19, 0.055, 0.59, 0.1);
       }
       sign('↗', 0, 2.72, z - side * 0.13, 1.5, 0.43, '#17574b', side > 0 ? Math.PI : 0);
-    }
-    if (brand != null) {
-      const z = stair ? stair.front + stairwell.aisle : -D + 0.14;
-      part(accent, 0, 2.75, z - 0.06, Math.min(W - 1, 5), 0.7, 0.1);
-      sign(brands[brand], 0, 2.75, z, Math.min(W - 1, 5), 0.7, accent);
     }
     if (type === 'clinic' || type === 'precinct') {
       for (const s of [-1, 1]) {
@@ -227,7 +262,7 @@ export function visitView(scene, label) {
       const geo = shape === 'cylinder' ? round : shape === 'round' ? ball : box;
       part(c, L - 0.2 + x, 1.97 + y, -D * 0.36 + z, w, h, d, geo);
     });
-    for (const { kind, x, z, w, d, h } of room.items) {
+    if (!palette) for (const { kind, x, z, w, d, h } of room.items) {
       const item = (color, u, v, f, ...size) => part(color, x + u, v, z + f, ...size);
       const slab = (color, v, t) => item(color, 0, v, 0, w, t, d);
       const screen = () => {
@@ -270,24 +305,6 @@ export function visitView(scene, label) {
           }
           break;
         }
-        case 'bistro':
-          item(dark, 0, 0.38, 0, 0.12, 0.76, 0.12, round);
-          item(oak, 0, 0.8, 0, 1, 0.09, 1, round);
-          item(white, 0, 0.94, 0, 0.18, 0.19, 0.18, round);
-          for (const s of [-1, 1]) {
-            item(dark, 0, 0.25, s * 0.7, 0.095, 0.5, 0.095, round);
-            item(accent, 0, 0.5, s * 0.7, 0.48, 0.1, 0.48, round);
-          }
-          break;
-        case 'plant':
-          item(oak, 0, 0.34, 0, 0.67, 0.68, 0.67, round);
-          for (let i = 0; i < 12; i++) {
-            const u = 0.35 * Math.sin(i * 2.4),
-              v = 0.35 * Math.cos(i * 2.4);
-            item(0x467346, u, 0.88, v, 0.25, 0.69, 0.24, ball);
-            item(i % 2 ? 0xe77c65 : 0xe4ab41, u, 1.26 + (i % 3) * 0.12, v, 0.28, 0.28, 0.28, ball);
-          }
-          break;
         case 'shelf':
           slab(dark, 1.03, 2.06);
           for (let j = 0; j < 4; j++) {
@@ -304,19 +321,6 @@ export function visitView(scene, label) {
                 0.22,
               );
           }
-          break;
-        case 'exhibit':
-          slab(white, 0.46, 0.92);
-          item(
-            accent,
-            0,
-            1.28,
-            0,
-            0.73,
-            0.73,
-            0.73,
-            type === 'gallery' ? ball : type === 'design' ? box : round,
-          );
           break;
         case 'lift':
           slab(dark, 0.12, 0.24);
@@ -357,28 +361,6 @@ export function visitView(scene, label) {
             item(cream, 0, 2.04, -0.2, w, 0.75, 0.46);
             for (const s of [-1, 1]) item(dark, s * 0.45, 2, -0.2, 0.03, 0.65, 0.49);
           }
-          if (kind === 'counter') {
-            for (let i = -3; i <= 3; i++) {
-              const f = i * 0.55;
-              if (type === 'coffee') {
-                item(cream, 0.19, 1.035, f, 0.22, 0.23, 0.22, round);
-                item(0x472817, 0.19, 1.154, f, 0.19, 0.01, 0.19, round);
-                item(cream, 0.32, 1.04, f, 0.1, 0.085, 0.07);
-              } else if (type === 'bakery') {
-                item(brass, 0, 1.06, f, 0.66, 0.27, 0.39, ball);
-                for (const u of [-0.14, 0, 0.14]) item(cream, u, 1.18, f, 0.04, 0.02, 0.14);
-              } else {
-                item(cream, 0, 1.11, f, 0.26, 0.38, 0.26, round);
-                item(0x467346, 0, 1.42, f, 0.07, 0.48, 0.07);
-                item(i % 2 ? 0xd05d45 : brass, 0, 1.66, f, 0.32, 0.32, 0.32, ball);
-              }
-            }
-            for (const f of [-1.7, 0, 1.7]) {
-              item(dark, 0, 2.77, f, 0.035, 0.64, 0.035);
-              item(brass, 0, 2.41, f, 0.45, 0.2, 0.45, round);
-              item(cream, 0, 2.31, f, 0.27, 0.14, 0.27, ball, lit);
-            }
-          }
       }
     }
     for (const { geo, mat, list } of batches.values()) {
@@ -388,6 +370,61 @@ export function visitView(scene, label) {
         mesh.setColorAt(i, color);
       });
       group.add(mesh);
+    }
+    if (palette) pieces.build(group);
+
+    // Walls, front and furniture of a shop, from the same plans as its window.
+    function kit() {
+      const { put } = pieces;
+      shell(put, palette, W, D, lift);
+      if (level + 1 < a.levels)
+        for (const [x, z, w, d] of [[0, 0.1, W + 0.4, 0.2], [0, -D - 0.1, W + 0.4, 0.2], [-L - 0.1, -D / 2, 0.2, D], [L + 0.1, -D / 2, 0.2, D]])
+          part(palette.wall, x, 3.35, z, w, 0.3, d);
+      const holes = openings(shop, W, level),
+        cuts = [...holes.windows.map((o) => [o.from, o.to, o.low, o.high])];
+      if (holes.door) cuts.push([holes.door.u - holes.door.w / 2, holes.door.u + holes.door.w / 2, 0, holes.door.h]);
+      cuts.sort((p, q) => p[0] - q[0]);
+      let u = -L - 0.2;
+      for (const [from, to, low, high] of [...cuts, [L + 0.2, L + 0.2, 0, 0]]) {
+        if (from > u) part(palette.wall, (u + from) / 2, 1.6, 0.1, from - u, 3.2, 0.2);
+        if (to > from) {
+          if (low) part(palette.dado, (from + to) / 2, low / 2, 0.1, to - from, low, 0.2);
+          part(palette.wall, (from + to) / 2, (high + 3.2) / 2, 0.1, to - from, 3.2 - high, 0.2);
+          if (low) part(oak, (from + to) / 2, low + 0.02, 0.05, to - from + 0.1, 0.05, 0.36);
+          const bars = low ? Math.max(1, Math.round((to - from) / 1.5)) : 2;
+          for (let i = 0; i <= bars; i++) part(palette.metal, from + ((to - from) * i) / bars, (low + high) / 2, 0.08, 0.06, high - low, 0.08);
+          for (const y of low ? [low + 0.05, high - 0.03] : [0.06, 1.02, high - 0.03]) part(palette.metal, (from + to) / 2, y, 0.08, to - from, low ? 0.06 : 0.09, 0.08);
+        }
+        u = to;
+      }
+      const view = new T.Mesh(new T.PlaneGeometry(W + 3, 4.4), outdoors);
+      view.position.set(0, 1.75, 1.1);
+      view.rotation.y = Math.PI;
+      group.add(view);
+      const lamps = level || !['arcade', 'records', 'ramen', 'gallery'].includes(type);
+      if (lamps)
+        for (const f of [-2.1, -5, -8.4]) for (const s of [-1, 1]) glow(0xfff3dc, s * W * 0.25, 3.085, f, W * 0.2, 0.03, 0.2);
+      const draw = furnisher(put, palette, a.id);
+      const under = [];
+      for (const o of room.items) {
+        if (o.kind === 'rail' || o.kind === 'guard') continue;
+        draw(o);
+        if (!o.air) under.push(o);
+      }
+      const shadows = new T.InstancedMesh(shade, shadeMat, under.length);
+      under.forEach((o, i) => shadows.setMatrixAt(i, new T.Matrix4().makeScale(o.w * 1.28 + 0.16, 1, o.d * 1.28 + 0.16).setPosition(o.x, 0.006 + i * 0.0004, o.z)));
+      shadows.renderOrder = 1;
+      group.add(shadows);
+      // Lower than the lamps, so that the ceiling has no bright spot.
+      light.position.y = 1.95;
+      light.intensity = type === 'arcade' && !level ? 7 : 12;
+      light.color.set(type === 'arcade' && !level ? 0xc9a8ff : 0xffe9cf);
+      if (shop && !level) {
+        // Over the way in when tall shelves hide the back wall
+        const w = a.shift ? 2.5 : Math.min(W - 2.2, 4.6), h = a.shift ? 0.44 : 0.56, x = a.shift && a.shift - Math.sign(a.shift) * -0.35, z = a.shift ? -7 : -10.98;
+        put('box', palette.accent, new T.Matrix4().makeScale(w + 0.12, h + 0.1, 0.08).setPosition(x, 2.78, z));
+        sign(shop.name, x, 2.78, z + 0.05, w, h, '#' + new T.Color(palette.accent).getHexString());
+      }
     }
   }
 }

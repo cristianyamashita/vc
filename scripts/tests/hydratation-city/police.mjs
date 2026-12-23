@@ -11,6 +11,7 @@ import {
   restoreCrowd,
   nearest,
   leavingStation,
+  action,
   driver,
   dt,
 } from '../../../page/game/hydratation-city/core.js';
@@ -199,6 +200,13 @@ for (const onFoot of [true, false]) {
   restoreCrowd(restored);
   const player = restored.players.local;
   step(restored);
+  // Handcuffs and the ride come first. F leaves them out.
+  assert.equal(player.arrest.stage, 'hands');
+  assert(!player.pursuit && !driver(restored, player) && player.cash === (onFoot ? 45 : 270));
+  assert.equal(command(restored, player, 'reset'), 'busy');
+  assert.equal(action(restored, player), 'skipArrest');
+  assert.equal(command(restored, player, 'use'), 'ok');
+  for (let i = 0; i < 40 && player.arrest.stage; i++) step(restored);
   assert.equal(player.arrest.fine, onFoot ? 45 : 150);
   assert(!player.pursuit && !player.escapedAt && !driver(restored, player));
   assert.equal(patrols(restored, player).length, 0);

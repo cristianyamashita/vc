@@ -3,14 +3,16 @@
 // is floor, whatever is higher is in the way. Residents and vehicles keep using
 // the flat rules in contacts.js. No Three.js here, the room server runs it too.
 import { benches } from './gestures.js';
-import { footing, visit } from './addresses.js';
+import { hedge } from './plazas.js';
+import { outside, visit } from './addresses.js';
 import { bodyTop, climbable } from './car-tops.js';
 import { clearStep, halfLength, halfWidth, occupied, radius, touchesCar } from './contacts.js';
 import { isIndoors } from './house-plan.js';
 import { visitProps } from './roadside.js';
+import { porch } from './towers.js';
 import { snowGear } from './yuki.js';
 import {
-  buildings, fixtures, floor, height, houseAt, lowWalls, onMedian, policeStation, solid,
+  buildings, fixtures, floor, height, houseAt, lowWalls, onMedian, solid,
 } from './world.js';
 
 // Metres and m/s. A jump on foot rises 1.04 m. A step on the ground climbs
@@ -48,8 +50,8 @@ function furniture() {
     list.push(slab(x, z, along ? long : deep, along ? deep : long, seat));
   }
   for (const x of [-171, -142, -112, -88]) list.push(slab(x, -20, 3.1, 0.65, 0.49));
-  list.push(slab(-257.5, -21, 83, 1.15, 0.67));
-  for (const b of buildings) for (const o of planters(b)) list.push(slab(o.x, o.z, o.w, o.d, o.h));
+  for (const { x, gate } of hedge) if (!gate) list.push(slab(x, -21, 2.06, 1.15, 0.67));
+  for (const b of buildings) for (const o of [...planters(b), ...porch(b)]) list.push(slab(o.x, o.z, o.w, o.d, o.h));
   for (const o of list) {
     const w = (o.car ? 2.6 : o.w) + 1, d = (o.car ? 2.6 : o.d) + 1;
     for (let i = Math.floor((o.x - w) / size); i <= Math.floor((o.x + w) / size); i++)
@@ -60,17 +62,10 @@ function furniture() {
       }
   }
 }
-// The planters in front of every other shop window of the avenue.
-export function planters(b) {
-  const { x, z, w, d } = b;
-  if (b.style === 'house' || b.kind || !footing(b).retail || (x === policeStation.x && z < 0)) return [];
-  const direction = z > 0 ? -1 : 1, front = z + (direction * d) / 2, n = Math.max(1, Math.round(w / 9));
-  const list = [];
-  for (let i = 1; i < n; i += 2)
-    list.push({ x: x - w / 2 + (w / n) * (i + 0.5) - 2, z: front + direction * 0.99, w: 1.64, d: 0.82, h: 0.77 });
-  // One of them would stand inside a bench of the avenue.
-  return list.filter((o) => !benches.some((b) => Math.abs(b.x - o.x) < 2.2 && Math.abs(b.z - o.z) < 0.8));
-}
+// Tables, crates, buckets and seats that the shops put on the pavement. None
+// of them stands inside a bench of the avenue.
+export const planters = (b) =>
+  outside(b).filter((o) => !benches.some((q) => Math.abs(q.x - o.x) < 1.45 + o.w / 2 && Math.abs(q.z - o.z) < 0.4 + o.d / 2));
 
 // Distance from a point to the outline of a box, negative inside it.
 function outline(u, v, w, d) {

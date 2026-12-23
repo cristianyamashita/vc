@@ -42,7 +42,7 @@ function planted(x, z) {
 const fits = (w, p, x, z, people) => !planted(x, z) && !!clearStep(w, p, x, z, people);
 
 const available = (w, p) =>
-  !p.habit && !p.officer && !p.fall && !p.contract && p.id !== 0 && p.route !== 'bar' && p.route !== 'skater' &&
+  !p.habit && !p.officer && !p.fall && !p.panic && !p.contract && p.id !== 0 && p.route !== 'bar' && p.route !== 'skater' &&
   !(p.surrenderUntil > w.tick);
 
 function start(w, p, kind, spot, seconds, extra) {

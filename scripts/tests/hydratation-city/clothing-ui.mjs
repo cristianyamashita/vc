@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { returning } from './returning.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = returning(await chromium.launch({ channel: 'chrome' }));
 try {
   const page = await browser.newPage({
     viewport: { width: 960, height: 640 }, serviceWorkers: 'block', hasTouch: true,
@@ -56,7 +57,7 @@ try {
   const swatch = (part, color) => page.locator('[data-part="' + part + '"] [data-color="' + color + '"]');
   const owned = page.locator('.clothing-editor select');
   const current = () => page.locator('.barber-portrait canvas').evaluate((c) => c.toDataURL());
-  assert.equal(await page.locator('.barber-styles button').count(), 12);
+  assert.equal(await page.locator('.barber-styles button').count(), 13);
   assert.equal(await page.locator('.barber-colors button').count(), 28);
   assert(await checkout.isDisabled());
   await key('5');
@@ -73,7 +74,7 @@ try {
   await ready();
   await page.click('[data-style="hoodie"]');
   await swatch('top', '#ffc043').click();
-  await key('8');
+  await key('9');
   await swatch('bottom', '#376048').click();
   await wait('.barber-checkout button', 'Pagar · $340');
   await checkLayout(960, 640);
@@ -195,6 +196,28 @@ try {
   await wait('.barber-checkout button', 'Vestir · Grátis');
   await checkout.tap();
   assert.deepEqual(await look(), { ...complete, clothes: paid.clothes });
+  // The other body gets its own rack. A dress hides everything below but leggings.
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => Object.assign(game().p, { cash: 290, hair: { ...game().p.hair, me: 'f2000' } }));
+  await page.setViewportSize({ width: 960, height: 640 });
+  await page.selectOption('#lang-switcher', 'pt');
+  await wait('#cash', '290');
+  await key('f');
+  await ready();
+  assert.equal(await page.locator('[data-part="top"] [data-style="dress"]').count(), 1);
+  assert.equal(await page.locator('[data-part="bottom"] [data-style="skirt"]').count(), 1);
+  await page.click('[data-style="dress"]');
+  await wait('.barber-line output', 'Só a legging aparece');
+  await page.click('[data-style="legging"]');
+  assert.equal(await page.locator('.barber-line output', { hasText: 'Só a legging' }).count(), 0);
+  await wait('.barber-checkout button', 'Pagar · $290');
+  for (const size of [[960, 640], [390, 780], [320, 640], [780, 380]]) await checkLayout(...size);
+  await page.setViewportSize({ width: 960, height: 640 });
+  await snap('feminino');
+  await key('p');
+  await wait('#cash', '0');
+  const worn = (await look()).clothes;
+  assert.deepEqual([worn.top.style, worn.bottom.style], ['dress', 'legging']);
   assert.deepEqual(errors, []);
   console.log('PASS map, walk-in, preview, cancel, prices, reload, EN/PT/JA, touch, custom colors and wardrobe');
 } finally {

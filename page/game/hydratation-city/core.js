@@ -6,11 +6,16 @@ import { caring, kneeling } from './medic.js';
 import { housing, address } from './properties.js';
 import { outside } from './shore.js';
 import { lifts, liftRide, cabinAt, stationAt, snowGear, runs } from './yuki.js';
-import { floorY, visitPose, entranceAt, visit, visitAction, visitKeys } from './addresses.js';
+import { blocked as furnished, floorY, visitPose, entranceAt, visit, visitAction, visitKeys } from './addresses.js';
+import { elevatorRide, rideElevator, rideKey, takeElevator } from './elevators.js';
 import { missions, remainingSeconds, missionHours, advanceMission } from './missions.js';
 import { fleet, services, rentalExtras, speedway, tuning, inPaddock, timeLap, parseNeon } from './speedway.js';
-import { weapons, fire, victim, rob } from './weapons.js';
+import { weapons, fire, victim, rob, returnFire, inSight } from './weapons.js';
+import { flee, lies } from './alarm.js';
+import { clearScene, detain, handOver, inCustody, onDuty, release, restoreOfficers, updateCustody } from './officers.js';
 import { habit, homeward } from './habits.js';
+import { deskAt, laneAt } from './clubs.js';
+import { armsFor, beginTraining, endTraining, seriesOn, standAt, trainingOf, updateTraining } from './training.js';
 import { gestureOf, gestures, onBench, seatNear, startGesture, stopGesture, updateGestures } from './gestures.js';
 import { airborne, canLeap, leap, settle, updateJumps } from './footing.js';
 import { garments, restoreClothes, buyRedJacket, buyClothes } from './clothing.js';
@@ -37,6 +42,11 @@ import {
 } from './aviation.js';
 import { districtAt, districts, roadWidth } from './districts.js';
 import { startTransfer, beginTransfer, updateLoad, truckingPay, winchGap } from './trucks.js';
+import { hardSpeed, jolt, ricochet, shove, slide } from './ricochet.js';
+import { bendRadius, circuits, deckOf, laneAngle, laneOf, northStops, ringLane, southStops, streetCorner } from './lanes.js';
+import { vehicles } from './dispatch.js';
+import { backsUp, berth, negotiate, rejoin, shifted, shiftSpeed, stationary } from './right-of-way.js';
+import { bodyMass, lift, loose, loosen, overturn, returned, severeSpeed, tumble } from './tumble.js';
 import { busMove, busPose, busSpeed, following, lines, nearbyBus, nextStop, stopPay } from './transit.js';
 import {
   boardAction,
@@ -59,7 +69,7 @@ import {
   restPose,
   restoreStair,
 } from './house-plan.js';
-import { report, endPursuit, updatePursuit, fatalSpeed } from './police.js';
+import { report, endPursuit, standDown, updatePursuit, fatalSpeed } from './police.js';
 import {
   balanceMotorcycle,
   steerMotorcycle,
@@ -73,7 +83,7 @@ import {
 } from './handling.js';
 import {
   neighborhoodModels,
-  bodyType, hasPilot, gearLimits, isCar, isHeavy, isSport, isTruck, premiumModels,
+  hasPilot, gearLimits, isCar, isHeavy, isTruck, premiumModels,
   sportsPaints, sedanColors, vezelColors, paintOptions, canRepaint,
 } from './drivetrain.js';
 import {
@@ -82,6 +92,7 @@ import {
   strike,
   impactDamage,
   blockedGround,
+  bumperTouches,
   vehiclesTouch,
   vehicleBlocks,
   halfWidth,
@@ -155,7 +166,6 @@ import {
 export const dt = 1 / 30,
   respawnTicks = 150,
   hospitalFee = 1000,
-  rollSeconds = 1.65,
   stationExitTicks = 72,
   types = ['car', 'moto', 'bike'],
   prices = { car: 8000, tesla: 14500, modely: 15800, cybertruck: 18000, estate: 12500, outfit: garments.top.jacket, shop: 5000 },
@@ -242,10 +252,6 @@ function restoreOffer(w, p) {
 export const canDeliver = (c) => c?.type === 'moto' && !!c.courier;
 export const pose = (x, z, a = 0) => ({ x, z, a, y: height(x, z), floor: 'G', v: 0 });
 export const vehicle = (id, type, x, z, a = 0) => ({ ...pose(x, z, a), id, type, damage: 0, fast: false });
-function ringLane(deck, s) {
-  const q = point(deck, s);
-  return { ...q, x: q.x + Math.sin(q.a) * 3.6, z: q.z - Math.cos(q.a) * 3.6 };
-}
 const centralFleet = ['taxi', 'car', 'suv', 'sport', 'tesla', 'model3', 'cybertruck', 'moto', 'modely', 'vezel'];
 export function world() {
   let cars = [];
@@ -274,6 +280,7 @@ export function world() {
     ambulances: [],
     houseInteriors: true,
     houseDoors: {},
+    elevators: {},
     tick: 0,
     hour: 16,
     day: 60,
@@ -290,6 +297,7 @@ export function world() {
     people: initialCrowd(),
     gestures: {},
     jumps: {},
+    training: {},
     red: false,
   };
   restoreAircraft(state);
@@ -322,6 +330,7 @@ function placeWalker(w, p, origin, maxRing = 8) {
       const f = clearStep(w, origin, x, z, others);
       if (f) {
         delete p.rest;
+        if (w.elevators) delete w.elevators[p.lot];
         Object.assign(p, pose(x, z, origin.a), { y: f.y, floor: f.id });
         if (p.packOff && !isIndoors(p)) delete p.packOff;
         return true;
@@ -458,7 +467,23 @@ function dealerParking(w) {
 function recoverWrecks(w) {
   for (let i = w.cars.length - 1; i >= 0; i--) {
     const c = w.cars[i];
+    // A motorcycle that lost its rider lies there until somebody picks it up.
+    if (c.wreck?.dropped && c.wreck.rest && !c.wreck.sunk) {
+      const y = c.floor === 'G' ? height(c.x, c.z) : c.wreck.back.y, next = { ...c, y, wreck: undefined };
+      const near = (q) => q.online && !q.fall && !q.hospitalUntil && !q.drone && !occupiedCar(w, q) && dist(q, c) < 2.8 && Math.abs(q.y - y) < 1.5;
+      if (c.wreck.lift || Object.values(w.players).some(near)) {
+        if (free(w, next, c.x, c.z) && !contact(next, walkers(w)) && lift(c, y)) {
+          delete c.wreck;
+          c.y = y;
+        }
+        continue;
+      }
+    }
     if (!c.wreck || c.driver || c.passenger || w.tick - c.wreck.tick < respawnTicks) continue;
+    if (c.wreck.back) {
+      if (w.tick % 15 === 0) returned(w, c, (q) => free(w, q, q.x, q.z) && !contact(q, walkers(w)));
+      continue;
+    }
     w.cars.splice(i, 1);
     if (c.wreck.shot || isHeavy(c)) continue;
     const unit = w.ambulances.find((u) => u.source === c.id && u.at === c.wreck.tick);
@@ -832,6 +857,7 @@ function restoreAircraft(w) {
 export function restoreCrowd(w) {
   w.gestures ??= {};
   w.jumps ??= {};
+  w.training ??= {};
   w.boats ??= [];
   w.ambulances ??= [];
   for (const b of w.boats) {
@@ -869,12 +895,15 @@ export function restoreCrowd(w) {
   for (const c of w.aircraft) if (c.mission && !activeMissions.has(c.mission)) delete c.mission;
   w.houseInteriors = true;
   w.houseDoors ??= {};
+  w.elevators = {};
   w.broken ??= {};
   if (!w.districts) migrateDistricts(w);
   // A restarted room loads all clients offline. Their patrols must not
   // remain parked in traffic after a disconnect.
+  restoreOfficers(w);
   for (const p of Object.values(w.players))
     if (!p.online) {
+      if (inCustody(p)) jail(w, p);
       endPursuit(w, p);
       leaveLift(w, p);
       stow(w, p);
@@ -883,6 +912,8 @@ export function restoreCrowd(w) {
     const room = visit(p.floor);
     // Older saves placed each floor on a separate, descending plane.
     if (room && p.y === -100 - 6 * room.level) p.y = floorY(room.level);
+    // The shops were refurnished. Nobody wakes up inside a counter.
+    if (room && furnished(room, p.x, p.z, 0.2, false, p.y)) Object.assign(p, visitPose(room.a, room.level));
     if (p.floor === 'HS') restoreStair(houseAt(p.x, p.z), p);
     if (!p.boat && !p.rescue && !isIndoors(p) && !aboard(w, p) && !liftRide(w, p)) p.y = height(p.x, p.z);
     if (p.job?.kind === 'heist' && p.job.goal?.streetZ == null) p.job.goal = closestYard(p);
@@ -911,7 +942,8 @@ export function restoreCrowd(w) {
   // A car saved on the old centre line may now be inside a pier. Move
   // it to the nearest free part of the road while preserving ownership.
   for (const c of w.cars) {
-    if (c.carrier) continue;
+    // A wreck stays as it fell, on its roof or at the bottom of the river.
+    if (c.carrier || c.wreck?.q) continue;
     // Reproject saves onto the revised alignments. A car whose old
     // elevated road no longer exists underneath it stays on the same ring.
     if (c.sinking) {
@@ -1024,6 +1056,7 @@ export function join(w, id, name) {
     if (w.skating) delete w.skating[i];
     if (w.liftRides) delete w.liftRides[i];
     if (w.jumps) delete w.jumps[i];
+    if (w.elevators) delete w.elevators[i];
     let h = home(i);
     p = w.players[id] = {
       ...pose(h.x + 7, h.z + 15.5, 0),
@@ -1059,7 +1092,8 @@ export function join(w, id, name) {
 export const driver = (w, p) => w.cars.find((c) => c.driver === p.id);
 export const occupiedCar = (w, p) => w.cars.find((c) => c.driver === p.id || c.passenger === p.id);
 export const leavingStation = (w, p) => p.arrest?.exitUntil > w.tick;
-export const recovering = (w, p) => !!p.hospitalUntil || leavingStation(w, p);
+export { inCustody };
+export const recovering = (w, p) => !!p.hospitalUntil || leavingStation(w, p) || inCustody(p);
 
 function releaseSeat(c) {
   delete c.passenger;
@@ -1076,6 +1110,8 @@ function returnAircraft(w, craft) {
   }
 }
 export function leave(w, p) {
+  // Leaving the game does not get anybody out of the handcuffs.
+  if (inCustody(p)) jail(w, p);
   abandon(w, p, credit);
   if (p.boat) {
     detachBoat(w, p, true);
@@ -1222,11 +1258,19 @@ function handoffCar(w, p, seat) {
   return car;
 }
 
+// On a lane of a shooting club, or at its reception. Nobody lends a weapon to
+// somebody the police are looking for.
+function clubAction(w, p) {
+  if (p.floor !== 'G' || occupiedCar(w, p) || p.pursuit) return '';
+  if (laneAt(p)) return trainingOf(w, p) && !trainingOf(w, p).over ? 'rangeStop' : 'rangeMenu';
+  return deskAt(p) ? 'rangeDesk' : '';
+}
 const counterAt = (p) => p.floor === 'G' && branches.find((b) => close(p, b.desk, 4.5));
 export const rentalCar = (w, p) => w.cars.find((c) => c.rental && c.loan === p.id);
 const inBay = (c, b) => c.floor === 'G' && Math.abs(c.v) < 0.15 && b.bays.some((bay) => close(c, bay, 3.5));
 export function action(w, p) {
-  if (recovering(w, p) || p.fall || p.boardChase || liftRide(w, p)) return '';
+  if (inCustody(p)) return 'skipArrest';
+  if (recovering(w, p) || p.fall || p.boardChase || liftRide(w, p) || elevatorRide(w, p)) return '';
   let c = occupiedCar(w, p);
   if (c?.sinking || c?.ramp) return '';
   if (p.drone) return 'recall';
@@ -1249,7 +1293,7 @@ export function action(w, p) {
   if (onBench(w, p)) return 'standUp';
   if (!c && stationAt(p) && !pendingFlight(w, p) && Math.abs(p.v) < 2) return 'skiStation';
   const room = visit(p.floor);
-  if (room && !c) return visitAction(room, p);
+  if (room && !c) return visitAction(room, p, w.elevators);
   const rental = reserved(w, p);
   if (rental && !c && !p.job && !p.offer && close(p, rental, 4.5) && p.floor === 'G') return 'boardAircraft';
   if (rental && !rental.visit) return '';
@@ -1318,6 +1362,8 @@ export function action(w, p) {
   if (p.floor === 'G' && close(p, armory, 5)) return 'armory';
   if (inBarberShop(p)) return 'barber';
   if (inClothingStore(p)) return 'clothingStore';
+  const practice = clubAction(w, p);
+  if (practice) return practice;
   if (p.floor === 'G' && close(p, blackMarket, 4) && p.z < blackMarket.z + 2) return 'blackMarket';
   if (victim(w, p)) return 'rob';
   const bar = barAt(p);
@@ -1371,7 +1417,7 @@ export function garage(p) {
   let h = home(p.lot);
   return { x: h.x + 13, z: h.z };
 }
-const free = (w, c, x, z) => !w.cars.some((o) => o.id !== c.id && vehiclesTouch(c, o, x, z));
+const free = (w, c, x, z) => !vehicles(w).some((o) => o.id !== c.id && vehiclesTouch(c, o, x, z));
 function dismount(w, p, c) {
   if (c.floor !== 'G' && c.floor !== 'R') return 'unsafe';
   const riding = c.passenger === p.id;
@@ -1623,6 +1669,36 @@ function relocatePlayer(w, p, destination) {
   return fine;
 }
 
+// On foot next to whatever they were driving, with empty hands.
+function handsFree(w, p, cop) {
+  leaveLift(w, p);
+  stow(w, p);
+  stopGesture(w, p);
+  delete p.weapon;
+  delete p.aim;
+  delete p.fall;
+  delete p.rest;
+  p.drone = null;
+  const c = occupiedCar(w, p);
+  if (!c) return;
+  if (c.passenger === p.id) releaseSeat(c);
+  else {
+    if (gearLimits(c)) resetHandling(c);
+    delete c.driver;
+  }
+  c.v = 0;
+  // On the side where the police is.
+  const right = (cop.z - c.z) * Math.cos(c.a) - (cop.x - c.x) * Math.sin(c.a) > 0;
+  const side = (halfWidth(c) + 0.5) * (right ? 1 : -1);
+  placeWalker(w, p, { ...c, x: c.x - Math.sin(c.a) * side, z: c.z + Math.cos(c.a) * side });
+}
+function jail(w, p) {
+  p.wanted = Math.max(p.wanted, 1);
+  const fine = relocatePlayer(w, p, pose(policeStation.x, policeStation.z, PI / 2));
+  handOver(w, p);
+  p.arrest = { at: w.tick, fine, exitUntil: w.tick + stationExitTicks };
+}
+
 export function flightSeat(w, p) {
   if (recovering(w, p) || p.fall || p.drone || p.boardChase || occupiedCar(w, p) || aboard(w, p)) return;
   return availableFlight(w, p);
@@ -1861,9 +1937,14 @@ function teleport(w, p, c, key) {
 
 export function command(w, p, key) {
   if (!p.online || typeof key !== 'string') return '';
-  if (liftRide(w, p) && key !== 'reset') return 'busy';
+  if ((liftRide(w, p) || elevatorRide(w, p)) && key !== 'reset') return 'busy';
   if (p.rescue && key === 'hurry' && w.soloControls) {
     p.hurry = true;
+    return 'ok';
+  }
+  if (inCustody(p)) {
+    if (key !== 'use' && key !== 'skipArrest') return 'busy';
+    p.arrest.skip = true;
     return 'ok';
   }
   if (p.boat) {
@@ -1976,6 +2057,14 @@ export function command(w, p, key) {
 
   if (snowGear(key) || key === 'takeLift' || key === 'skiStation' || /^run[123]$/.test(key))
     return skiCommand(w, p, key);
+  if (rideKey.test(key)) {
+    const result = action(w, p) === 'elevator' ? takeElevator(w, p, key, placeWalker) : 'busy';
+    if (result === 'ok') {
+      delete p.weapon;
+      delete p.aim;
+    }
+    return result;
+  }
   if (visitKeys.includes(key)) {
     if (action(w, p) !== key) return 'busy';
     const room = visit(p.floor);
@@ -2046,6 +2135,23 @@ export function command(w, p, key) {
     p.weapon = item;
     p.aim = 0;
     return 'armed';
+  }
+  if (key === 'rangeStop') {
+    if (!trainingOf(w, p)) return 'busy';
+    endTraining(w, p);
+    return 'ok';
+  }
+  if (key.startsWith('range-')) {
+    const gun = key.slice(6), spot = laneAt(p);
+    if (c || !w.training || clubAction(w, p) !== 'rangeMenu' || !armsFor(weapons, spot.lane).includes(gun)) return 'busy';
+    const other = seriesOn(w, spot.club, spot.lane.index);
+    if (other && other !== trainingOf(w, p)) return 'laneTaken';
+    endTraining(w, p);
+    stow(w, p);
+    const at = standAt(spot);
+    if (clearStep(w, p, at.x, at.z, walkers(w))) Object.assign(p, at);
+    beginTraining(w, p, spot, gun);
+    return 'rangeStarted';
   }
   if (key === 'rob') {
     const target = !c && !p.boardChase && !isIndoors(p) && !equipment(w, p) && victim(w, p);
@@ -2244,7 +2350,7 @@ export function command(w, p, key) {
   if (key.startsWith('hair:')) return action(w, p) === 'barber' ? styleHair(p, key) : 'busy';
   if (key.startsWith('me:')) return shapeLook(p, key, action(w, p) === 'barber');
   if (key.startsWith('kit:')) return action(w, p) === 'clothingStore' ? buyClothes(p, key) : 'busy';
-  if (['order', 'dealer', 'armory', 'barber', 'clothingStore', 'blackMarket', 'barMenu'].includes(key) && action(w, p) === key)
+  if (['order', 'dealer', 'armory', 'barber', 'clothingStore', 'blackMarket', 'barMenu', 'rangeMenu', 'rangeDesk'].includes(key) && action(w, p) === key)
     return key;
   if (key === 'bar' || key === 'leaveBar') {
     const entering = key === 'bar';
@@ -2489,13 +2595,6 @@ function cornerContact(w, c, people, incoming, normal, blocked, step) {
   return normal;
 }
 
-function bodyMass(c) {
-  if (c.type === 'cybertruck') return 2.9;
-  if (neighborhoodModels[c.type]?.mass) return neighborhoodModels[c.type].mass;
-  if (bodyType(c) === 'suv' || c.type === 'hilux' || c.type === 'modely') return 2.1;
-  return isSport(c.type) ? 1.35 : 1.65;
-}
-
 // Integrate a short impact impulse independently of throttle and gear.
 function settleImpact(w, c, people, step) {
   const { x: dx, z: dz } = c.recoil;
@@ -2515,18 +2614,21 @@ function settleImpact(w, c, people, step) {
 }
 
 function collide(w, c, travel, normal, hits, other) {
-  const speed = Math.abs(c.v);
+  const speed = Math.abs(c.v), heading = travel + (c.v < 0 ? PI : 0);
   const fraction = clamp(Math.cos(normal - travel) * Math.sign(c.v), 0, 1);
   const light = isCar(c) && !isHeavy(c);
   const movable =
-    light && other && isCar(other) && !isHeavy(other) &&
+    light && other && isCar(other) && !isHeavy(other) && !other.patients && !other.race &&
     !other.exhibit && !other.sinking && !other.wreck && !other.loop && !other.police;
-  const otherTravel = movable ? travelHeading(other) : 0;
-  const alignment = movable ? Math.cos(otherTravel - normal) : 0;
-  const otherSpeed = movable ? other.v * alignment : 0;
+  const rolling = other && !other.crew && !other.wreck;
+  const otherTravel = rolling ? travelHeading(other) : 0;
+  const alignment = rolling ? Math.cos(otherTravel - normal) : 0;
+  const otherSpeed = rolling ? (other.v || 0) * alignment : 0;
   const impact = Math.max(0, speed * fraction - otherSpeed);
   const share = movable ? bodyMass(c) / (bodyMass(c) + bodyMass(other)) : 0;
   const side = Math.sin(normal - c.a);
+  // Hard enough to throw the car off its line. See ricochet.js.
+  const hard = isCar(c) && impact >= hardSpeed;
   if (hits) strike(w, c, hits, impact);
   else {
     if (impact > 1) c.impact = { tick: w.tick, speed: impact, metal: true };
@@ -2538,18 +2640,38 @@ function collide(w, c, travel, normal, hits, other) {
     // Resolve both cars from their incoming velocities. Otherwise the first
     // driver's step can stop the oncoming car before its own wreck check.
     const oncoming = otherSpeed < 0;
-    if (!oncoming || !wreck(w, other, Math.abs(other.v), Math.abs(alignment), normal + PI, otherTravel)) {
+    const crash = severe(c, speed - Math.max(0, otherSpeed), fraction);
+    const before = { ...other };
+    if (oncoming && severe(other, Math.abs(other.v), Math.abs(alignment))) {
+      wreck(w, other, { speed: Math.abs(other.v), travel: otherTravel, normal: normal + PI, other: c });
+      // What c ran into is the car as it was, not the one already in the air.
+      if (crash) return wreck(w, c, { speed, travel: heading, normal, other: before });
+    } else if (crash ? !loose(other) : !hard) {
       const push = Math.min(10, impact * share * 0.85);
-      other.recoil = { x: Math.cos(normal) * push, z: Math.sin(normal) * push };
-      if (oncoming) other.v *= 1 - Math.abs(alignment);
+      if (crash) {
+        // Somebody is inside: the car is knocked away, not thrown in the air.
+        const w0 = impact * share, u = Math.cos(otherTravel) * other.v, v = Math.sin(otherTravel) * other.v;
+        shove(w, other, { x: u + Math.cos(normal) * w0, z: v + Math.sin(normal) * w0, w: 2.4 * Math.sin(other.a - normal) });
+      } else other.recoil = { x: Math.cos(normal) * push, z: Math.sin(normal) * push };
+      if (oncoming && !crash) other.v *= 1 - Math.abs(alignment);
       if (impact >= 6) dent(other, impact * share, -Math.cos(other.a - normal), Math.sin(other.a - normal));
     }
   }
-  if (wreck(w, c, speed - Math.max(0, otherSpeed), fraction, normal, travel)) return;
+  if (severe(c, speed - Math.max(0, otherSpeed), fraction)) {
+    const thrown = other && loose(other);
+    wreck(w, c, { speed, travel: heading, normal, hits, other });
+    if (thrown && isCar(other)) dent(other, speed * 0.6, -Math.cos(other.a - normal), Math.sin(other.a - normal));
+    return;
+  }
   if (hits?.every((o) => (o.kind === 'bridge' || o.kind === 'riverfront') && w.broken[o.id])) {
     c.v *= 0.6;
     return;
   }
+  if (hard) {
+    ricochet(w, c, { travel: heading, normal, hits, other }, (x, z, a) => clearBody(w, c, walkers(w), x, z, a));
+    return;
+  }
+  if (!isCar(c) && impact >= unseating && fraction > 0.5) return unseat(w, c, impact, heading, normal, other);
   if (c.type === 'bike' || fraction > 0.98 || speed < 0.6) {
     const following = otherSpeed > 0 && Math.abs(alignment) > 0.9;
     c.v = following ? Math.sign(c.v) * Math.min(speed, otherSpeed) * 0.95 : 0;
@@ -2574,7 +2696,7 @@ function clearBody(w, c, people, x, z, a) {
   if (road?.id !== c.floor || barrierContact(next, road)) return;
   next.y = road.y;
   if (
-    (c.floor === 'G' && blockedGround(next)) ||
+    (c.floor === 'G' && (blockedGround(next) || bumperTouches(next, next.x, next.z, c))) ||
     roadsideHits(w, next).length ||
     !free(w, next, x, z) ||
     contact(next, people)
@@ -2599,29 +2721,22 @@ function hospitalize(w, patient, source) {
   rescue(w, patient, source);
 
   patient.cash -= hospitalFee;
-  endPursuit(w, patient);
+  standDown(w, patient);
   patient.wanted = 0;
 }
-function wreck(w, c, speed, fraction, normal, travel) {
-  // A scrape at top speed should still be a scrape. Require an angle
-  // of at least 30 degrees to the surface, measured from actual travel.
-  if (!isCar(c) || speed <= 200 / 3.6 || fraction < 0.5) return false;
+// A scrape at top speed should still be a scrape. Require an angle of at least
+// 30 degrees to the surface, measured from actual travel.
+const severe = (c, speed, fraction) => isCar(c) && speed > severeSpeed && fraction >= 0.5;
+// tumble.js takes over from here: speed, angle and obstacle decide the rest.
+function wreck(w, c, crash) {
+  const state = overturn(w, c, crash);
+  const side = Math.sin(crash.normal - crash.travel);
   resetHandling(c);
   c.v = c.pitch = c.heave = c.spring = 0;
-  const side = Math.sin(normal - travel);
-  const tangent = Math.sin(travel - normal) * speed * 0.28;
-  const recoil = -fraction * speed * 0.11;
-  c.wreck = {
-    tick: w.tick,
-    sign: Math.sign(side) || 1,
-    speed,
-    dx: recoil * Math.cos(normal) - tangent * Math.sin(normal),
-    dz: recoil * Math.sin(normal) + tangent * Math.cos(normal),
-  };
+  c.wreck = state;
   c.damage = 1;
   c.dents = { front: { depth: 1, offset: side }, rear: { depth: 0.85, offset: -side } };
   wreckOccupants(w, c);
-  return true;
 }
 
 function wreckOccupants(w, c) {
@@ -2693,24 +2808,6 @@ function destroyTarget(w, c) {
       cancel(w, player);
     }
   }
-}
-
-// Carry residual momentum through the roll. The wreck stays on its
-// original deck and stops if it reaches another obstacle.
-function slideWreck(w, c, people) {
-  const wreck = c.wreck;
-  const time = (w.tick - wreck.tick) * dt;
-  if (time >= rollSeconds || (!wreck.dx && !wreck.dz)) return;
-  const elapsed = dt * (1 - time / rollSeconds) ** 2;
-  const x = c.x + elapsed * wreck.dx,
-    z = c.z + elapsed * wreck.dz;
-  const road = clearBody(w, c, people, x, z, c.a);
-  if (!road) {
-    wreck.dx = wreck.dz = 0;
-    return;
-  }
-  Object.assign(c, { x, z, y: road.y });
-  if (w.players[c.driver]) syncPose(w.players[c.driver], c);
 }
 
 function discharge(w, p) {
@@ -2820,9 +2917,91 @@ export function roomInput(message) {
   return input;
 }
 
+// Only the responsible driver's impact can start a pursuit.
+function blame(w, p, hit, speed) {
+  if (!hit.fall || speed < fatalSpeed) return;
+  hit.fall.fatal = true;
+  hit.fall.by = p.id;
+  report(w, p, hit, true);
+}
+function leaveQuay(c, travel) {
+  const end = c.v < 0 ? -1 : 1;
+  const speed = end * clamp(Math.abs(c.v), 3.8, 24);
+  c.sinking = { x: c.x, z: c.z, y: c.y, dx: speed * Math.cos(travel), dz: speed * Math.sin(travel), end, time: 0 };
+  c.v = c.heave = 0;
+  c.damage = clamp(c.damage + impactDamage(c, 0.45), 0, 1);
+  resetHandling(c);
+}
+// A motorcycle or a bicycle stops and its riders do not. They fly on over what
+// it hit and slide along the ground, and the machine tumbles beside them.
+const unseating = 6,
+  hardLanding = 80 / 3.6;
+function unseat(w, c, impact, travel, normal, other) {
+  const speed = Math.abs(c.v), n = 1.25 * impact;
+  const along = { x: Math.cos(travel), z: Math.sin(travel) };
+  const riders = [c.driver, c.passenger].map((id) => w.players[id]).filter(Boolean);
+  const tip = 1.6 * (Math.sign(c.lean || Math.sin(travel - normal)) || (w.tick % 2 ? 1 : -1));
+  delete c.driver;
+  if (c.passenger) releaseSeat(c);
+  resetHandling(c);
+  const damage = clamp((c.damage || 0) + impactDamage(c, impact / 45), 0, 0.9);
+  loosen(
+    w, c,
+    [along.x * speed - Math.cos(normal) * n, 1.4 + impact * 0.05, along.z * speed - Math.sin(normal) * n],
+    // It tips to the side it leaned to, while the blow turns it and lifts the tail.
+    [
+      Math.sin(normal) * 0.06 * impact + Math.cos(c.a) * tip,
+      2.4 * Math.sin(normal - travel),
+      -Math.cos(normal) * 0.06 * impact + Math.sin(c.a) * tip,
+    ],
+  );
+  if (other) jolt(w, other, normal, impact, bodyMass(c) + 0.08 * riders.length, c);
+  c.wreck.dropped = true;
+  c.damage = damage;
+  for (const p of riders) {
+    const pace = Math.min(speed * 0.72, 13);
+    Object.assign(p, { v: 0, a: travel, drone: null });
+    p.fall = { tick: w.tick, a: travel, push: { x: along.x * pace, z: along.z * pace }, own: true };
+    if (impact >= hardLanding) p.fall.fatal = true;
+    if (canLeap(w, p) && p.floor === 'G') {
+      p.y += 0.85;
+      w.jumps[p.lot] = { vy: Math.min(4, 1.8 + impact * 0.09), at: w.tick, base: height(p.x, p.z) };
+    }
+  }
+}
+// The rest of the way of somebody who was thrown off.
+function skidAlong(w, p, people, step) {
+  const { push } = p.fall, speed = Math.hypot(push.x, push.z);
+  const before = { x: p.x, z: p.z };
+  walk(w, p, push.x * step, push.z * step, people, step);
+  const moved = Math.hypot(p.x - before.x, p.z - before.z);
+  // Something stopped the slide, or friction did.
+  const left = moved < speed * step * 0.2 ? 0 : speed - (airborne(w, p) ? 0 : 11 * step);
+  if (left <= 0.3) delete p.fall.push;
+  else Object.assign(push, { x: (push.x * left) / speed, z: (push.z * left) / speed });
+}
+// Knocked off course. The wheels have no say until the car stops sliding.
+function spinOut(w, p, c, input, turn, step, people) {
+  const previousZ = c.z;
+  const end = slide(w, c, people, step, {
+    input, turn, water: openWater, onPerson: (hit, speed) => blame(w, p, hit, speed),
+  });
+  if (end === 'water') {
+    leaveQuay(c, c.bounce);
+    return plunge(w, c, p, step);
+  }
+  c.braking = !!input.brake || +input.go < 0;
+  if (c.lap || c.x < -4000) timeLap(w, c, previousZ);
+  if (!c.v && !c.skid) resetHandling(c, true);
+  suspension(c, step);
+  sync(p, c);
+}
+
 export function move(w, p, input, step = dt, people = walkers(w)) {
+  if (inCustody(p)) return;
   if (p.fall || p.hospitalUntil || p.rest || onBench(w, p) || caring(p)) {
     // Knocked over in the air or on top of a car that drives off.
+    if (p.fall?.push && !p.hospitalUntil) skidAlong(w, p, people, step);
     if (p.fall && upright(w, p)) settle(w, p, step);
     return;
   }
@@ -2833,6 +3012,7 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
     return;
   }
   if (liftRide(w, p)) return rideLift(w, p, step);
+  if (elevatorRide(w, p)) return rideElevator(w, p, placeWalker);
   if (leavingStation(w, p)) {
     // Walk to the sidewalk, respecting other players and parked vehicles.
     const dz = clamp(policeStation.z + 4.5 - p.z, 0, step * 2);
@@ -2881,6 +3061,7 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
   const bike = c.type === 'bike';
   const car = isCar(c);
   const gears = gearLimits(c);
+  if (c.skid) return spinOut(w, p, c, input, turn, step, people);
   if (car && c.recoil) settleImpact(w, c, people, step);
   const previousZ = c.z;
   const oldV = c.v;
@@ -2957,20 +3138,27 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
       z = c.z + (Math.sin(travel) * c.v * step) / n;
     let f = floor(c, x, z, !bike);
     if (!bike && surface) {
-      const speed = Math.abs(c.v);
+      const speed = Math.abs(c.v), dx = x - c.x, dz = z - c.z;
       const rail = rebound(c, f?.id === surface.id ? f : surface, x, z, w.tick);
       if (rail) {
-        if (wreck(w, c, speed, rail.fraction, rail.normal, travel)) c.a = heading;
+        const incoming = travel + (c.v < 0 ? PI : 0);
+        if (severe(c, speed, rail.fraction)) {
+          c.a = heading;
+          wreck(w, c, { speed, travel: incoming, normal: rail.normal, rail });
+        } else if (rail.hard) {
+          const ends = Math.cos(rail.normal - c.a), side = Math.sin(rail.normal - c.a);
+          c.impact = { tick: w.tick, speed: rail.impact, metal: true };
+          dent(c, rail.impact * 0.72, Math.sign(ends), Math.sign(side) * 0.8);
+          ricochet(w, c, { travel: incoming, normal: rail.normal, rail });
+        }
         break;
       }
+      // It may have been pushed off the wall.
+      x = c.x + dx;
+      z = c.z + dz;
     }
     if (!f && car && c.floor === 'G' && openWater(x, z)) {
-      const end = c.v < 0 ? -1 : 1;
-      const speed = end * clamp(Math.abs(c.v), 3.8, 24);
-      c.sinking = { x, z, y: c.y, dx: speed * Math.cos(travel), dz: speed * Math.sin(travel), end, time: 0 };
-      c.v = c.heave = 0;
-      c.damage = clamp(c.damage + impactDamage(c, 0.45), 0, 1);
-      resetHandling(c);
+      leaveQuay(c, travel);
       return plunge(w, c, p, step / n);
     }
     if (!f) {
@@ -2979,16 +3167,18 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
       break;
     }
     const hits = roadsideHits(w, c, x, z, f.id);
-    const ground = f.id === 'G' && blockedGround(c, x, z);
     const previous = i ? c.a : heading;
+    const from = { x: c.x, z: c.z, a: previous };
+    const walled = (u, v) => blockedGround(c, u, v) || bumperTouches(c, u, v, from);
+    const ground = f.id === 'G' && walled(x, z);
     const other =
-      w.cars.find((o) => o !== c && vehicleBlocks(c, o, x, z, f.y, previous)) ||
+      vehicles(w).find((o) => o !== c && vehicleBlocks(c, o, x, z, f.y, previous)) ||
       w.aircraft?.find((o) => !o.crew.length && vehicleBlocks(c, o, x, z, f.y, previous));
     if (hits.length || ground || other) {
       const blocked = hits.length
         ? (u, v) => roadsideHits(w, c, u, v, f.id).length
         : ground
-          ? (u, v) => blockedGround(c, u, v)
+          ? walled
           : (u, v) => vehicleBlocks(c, other, u, v, f.y, previous);
       if (blocked(c.x, c.z)) c.a = previous;
       const incoming = travel + (c.v < 0 ? PI : 0);
@@ -3010,12 +3200,7 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
       for (const hit of people) {
         if (hit.fall || !touchesCar(next, hit.x, hit.y, hit.z)) continue;
         knockDown(w, c, hit, people);
-        // Only the responsible driver's impact can start a pursuit.
-        if (hit.fall && !bike && Math.abs(c.v) >= fatalSpeed) {
-          hit.fall.fatal = true;
-          hit.fall.by = p.id;
-          report(w, p, hit, true);
-        }
+        if (!bike) blame(w, p, hit, Math.abs(c.v));
       }
       if (!i) c.a = heading;
       c.v = 0;
@@ -3023,6 +3208,8 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
     }
     Object.assign(c, { x, z, y: f.y, floor: f.id });
   }
+  // Thrown off: the rider goes on without the machine.
+  if (c.driver !== p.id) return;
   if (c.bounce !== undefined && c.v) alignBounce(w, c, people, step);
   if (car) {
     if (c.lap || c.x < -4000) timeLap(w, c, previousZ);
@@ -3038,37 +3225,6 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
     }
   }
 }
-
-// Clockwise circuits use the OUTSIDE half of each road in left-hand
-// traffic. The larger radius clears the opposite lanes at right turns.
-function circuit(left, top, right, bottom) {
-  const lateral = (x) => (Math.abs(x) === 600 ? 3.5 : Math.abs(x) === 1200 ? 2 : 2.6);
-  const offset = (z) => (!z || Math.abs(z) === 1200 ? 1.7 : 2.6);
-  const west = left - lateral(left),
-    east = right + lateral(right),
-    north = top - offset(top),
-    south = bottom + offset(bottom);
-  return [
-    [west, north],
-    [east, north],
-    [east, south],
-    [west, south],
-  ];
-}
-const southStops = circuit(-600, 0, 600, 200),
-  northStops = circuit(-600, -200, 600, 0);
-const circuits = new Map();
-for (const { id, x, z, zone } of districts) {
-  if (zone === 'center') continue;
-  const cx = Math.sign(x) * 1000,
-    cz = Math.sign(z) * 1000;
-  circuits.set(
-    id,
-    circuit(cx - (x ? 200 : 400), cz - (z ? 200 : 400), cx + (x ? 200 : 400), cz + (z ? 200 : 400)),
-  );
-}
-const bendRadius = 12;
-const streetCorner = (c) => (circuits.get(c.district) ?? (c.north ? northStops : southStops))[c.next ?? 1];
 
 function streetMove(c, dx, dz, travel) {
   const index = c.next ?? 1;
@@ -3109,8 +3265,8 @@ function streetMove(c, dx, dz, travel) {
 }
 
 function signalDistance(w, c) {
-  const dx = Math.cos(c.a),
-    dz = Math.sin(c.a);
+  const dx = Math.cos(laneAngle(c)),
+    dz = Math.sin(laneAngle(c));
   let gap = Infinity;
   if (!c.arc && (Math.abs(dx) > 0.999 || Math.abs(dz) > 0.999)) {
     const east = Math.abs(dx) > 0.999;
@@ -3134,6 +3290,8 @@ function routeOffset(c, metres) {
     const s = c.s + metres;
     return busPose(route, s < 0 ? s + route.length : s);
   }
+  if (c.shift) return shifted(c, metres) ?? {};
+  if (c.loop) return laneOf(c).at(metres, 0);
   return streetMove(c, Math.cos(c.a), Math.sin(c.a), metres);
 }
 
@@ -3147,8 +3305,9 @@ const entryDistance = 14,
 // Keep the entry direction throughout a bend. Signed distance decreases
 // as the driver crosses the centre and becomes negative on the way out.
 function approach(c, x, z) {
+  const a = laneAngle(c);
   let turn,
-    heading = c.a;
+    heading = a;
   if (c.type === 'bus') {
     const part = lines[c.line].sections.findLast((p) => c.s >= p.start);
     heading = part.a;
@@ -3158,7 +3317,7 @@ function approach(c, x, z) {
     turn = Math.abs(tx - x) < 5 && Math.abs(tz - z) < 5;
     if (c.arc) heading = ((((c.next ?? 1) + 3) % 4) * PI) / 2;
   }
-  const d = (x - c.x) * Math.cos(c.a) + (z - c.z) * Math.sin(c.a);
+  const d = (x - c.x) * Math.cos(a) + (z - c.z) * Math.sin(a);
   return { c, d, turn, dir: (Math.round((heading * 2) / PI) + 4) % 4 };
 }
 
@@ -3251,10 +3410,11 @@ function traffic(w, c, people, orders) {
   const bus = c.type === 'bus';
   if (bus && w.tick < c.waitUntil) return;
   const previousSpeed = c.v;
-  const dx = Math.cos(c.a),
-    dz = Math.sin(c.a);
-  if (order === reverse) {
-    const v = Math.max(-1.6, c.v - dt * 3);
+  const dx = Math.cos(laneAngle(c)),
+    dz = Math.sin(laneAngle(c));
+  const backing = order !== reverse && backsUp(c);
+  if (order === reverse || backing) {
+    const v = Math.max(-1.6, Math.min(0, c.v) - dt * 3);
     const next = routeOffset(c, v * dt);
     const proposed = { ...c, ...next };
     c.braking = true;
@@ -3263,14 +3423,18 @@ function traffic(w, c, people, orders) {
       !contact(proposed, people) &&
       !blockedGround(proposed) &&
       !roadsideHits(w, proposed).length &&
-      !w.cars.some((b) => b !== c && vehiclesTouch(proposed, b))
+      !vehicles(w).some((b) => b !== c && vehiclesTouch(proposed, b))
     )
       Object.assign(c, next, { v });
+    if (backing) {
+      c.backing -= dt;
+      if (!c.v || c.backing <= 0) c.held = c.backing = 0;
+    }
     return;
   }
   if (c.v < 0) c.v = 0;
-  let gap = (order ?? Infinity) + 6;
-  for (let b of w.cars) {
+  let gap = (order ?? Infinity) + 6, front;
+  for (let b of vehicles(w)) {
     if (c === b || (b.carrier && !b.onRamp) || Math.abs(c.y - b.y) > 2) continue;
     const x = b.x - c.x,
       z = b.z - c.z,
@@ -3278,29 +3442,39 @@ function traffic(w, c, people, orders) {
     // Only brake for traffic that projects into this lane. At 24 m/s
     // anything beyond 26 m is outside the following-speed calculation.
     if (f <= 0 || f > 26) continue;
-    const angle = b.a - c.a;
+    const angle = b.a - laneAngle(c);
     const lane =
       halfWidth(c) + halfWidth(b) * Math.abs(Math.cos(angle)) + halfLength(b) * Math.abs(Math.sin(angle));
     if (Math.abs(x * dz - z * dx) >= lane - 1e-8) continue;
-    const ahead = f - (isHeavy(c) ? 1.8 : 0) - (isHeavy(b) ? 1.8 : 0);
+    const ahead = f - (isHeavy(c) ? 1.8 : 0) - (isHeavy(b) ? 1.8 : 0) - (!bus && (!b.driver || c.wary === b.id) && stationary(b) ? berth : 0);
     // A driver holding for our turn may be on the tangent but outside
     // the swept path. Proceed slowly only when the bend itself is clear.
     if (c.arc && ahead < 7.5 && order === undefined && orders.has(b) && b.v <= 0 && !blocksRoute(c, b))
       gap = Math.min(gap, 7.5);
-    else gap = Math.min(gap, ahead);
+    else if (ahead < gap) {
+      gap = ahead;
+      front = b;
+    }
   }
+  // Give way to an ambulance, pass what blocks the lane or return to it.
+  const rule = negotiate(w, c, front, order !== undefined);
+  if (c.shift) gap = (order ?? Infinity) + 6;
+  if (rule?.stop !== undefined) gap = Math.min(gap, rule.stop + 6);
   const desired = Math.min(
     c.stopRequested && !bus ? Math.max(0, c.v - dt * 5) : Infinity,
     bus ? busSpeed(c) : c.loop ? 24 : 12,
     c.v + dt * 3,
     gap < 6.09 ? 0 : (gap - 6) * 1.2,
+    rule?.speed === undefined ? Infinity : Math.max(rule.speed, c.v - dt * 6),
+    c.shift ? Math.max(shiftSpeed(w, c), 0) : Infinity,
   );
   c.v = yieldingSpeed(c, people, desired, dt, w.rain);
   let next;
   if (bus) next = busMove(c, w.tick, dt);
+  else if (c.shift) next = shifted(c, c.v * dt);
   else if (c.loop) {
     const s = c.s + dt * c.v;
-    const deck = c.loop === 'I' ? inner : outer;
+    const deck = deckOf(c);
     next = { ...ringLane(deck, s), s, pitch: Math.atan2(point(deck, s + 2).y - point(deck, s - 2).y, 4) };
   } else if (c.turnTo !== undefined) {
     // Finish a pivot saved by the previous version.
@@ -3319,7 +3493,10 @@ function traffic(w, c, people, orders) {
     }
   }
   const proposed = { ...c, ...next };
-  if (w.cars.some((o) => o !== c && vehiclesTouch(proposed, o))) {
+  const meets = c.shift
+    ? (o) => vehicleBlocks({ ...c, a: proposed.a }, o, proposed.x, proposed.z, proposed.y, c.a)
+    : (o) => vehiclesTouch(proposed, o);
+  if (vehicles(w).some((o) => o !== c && meets(o))) {
     c.v = 0;
     c.braking = true;
     return;
@@ -3390,6 +3567,10 @@ function initialCrowd() {
 }
 
 function stroll(w, p, people) {
+  if (p.fall) {
+    delete p.stride;
+    delete p.fear;
+  } else if (p.officer ? onDuty(w, p, people) : !(p.surrenderUntil > w.tick) && flee(w, p, people)) return;
   if (p.fall || p.contract || p.route === 'bar' || p.surrenderUntil > w.tick) {
     // Whatever happened, the break is over.
     if (p.habit) p.habit.until = w.tick;
@@ -3462,7 +3643,7 @@ function stroll(w, p, people) {
 // from the incident.
 function replaceWalker(w, p) {
   w.people.splice(w.people.indexOf(p), 1);
-  if (p.contract) return;
+  if (p.contract || p.unit) return;
   const way = p.route && walkway(p);
   const origin =
     p.route === 'skater'
@@ -3487,14 +3668,19 @@ function recoverWalkers(w, people) {
     if (!p.fall) continue;
     const age = w.tick - p.fall.tick;
     if (!p.fall.fatal) {
-      if (age >= fallTicks) delete p.fall;
+      if (age >= lies(p.fall)) delete p.fall;
       continue;
     }
     if (w.players[p.id] === p) {
       if (age < fallTicks) continue;
+      const { own } = p.fall;
       delete p.fall;
+      if (own) {
+        hospitalize(w, p, p);
+        continue;
+      }
       p.noCharge = true;
-      endPursuit(w, p);
+      standDown(w, p);
       p.wanted = 0;
       rescue(w, p, p);
     } else {
@@ -3544,6 +3730,16 @@ function updateWeather(w, rate) {
     w[k] += ((weather === k || (k === 'cloud' && weather === 'rain') ? 1 : 0) - w[k]) * rate;
 }
 
+// A car that was pushed away: its driver goes back to the lane, or it is taken
+// back to its place once nobody is looking.
+function settleDown(w, c, people) {
+  if (c.driver || c.passenger) return void delete c.moved;
+  if (c.skid || c.wreck) return;
+  c.moved.rest ??= w.tick;
+  rejoin(w, c, people);
+  if (c.moved && w.tick % 15 === 0) returned(w, c, (q) => free(w, q, q.x, q.z) && !contact(q, people), 'moved');
+}
+const policing = { inSight, returnFire, destroy: (...hit) => destroyTarget(...hit) };
 export function step(w, inputs = {}) {
   w.tick++;
   if (w.shots?.length) w.shots = w.shots.filter((shot) => w.tick - shot.tick < 15);
@@ -3600,10 +3796,15 @@ export function step(w, inputs = {}) {
       delete p.aim;
     } else fire(w, p, inputs[p.id] || {}, people, destroyTarget);
   }
+  updateTraining(w);
   for (const p of Object.values(w.players)) {
     if (p.job?.mission !== 'target') continue;
     const target = w.people.find((n) => n.contract === p.job.id);
-    if (target && !target.fall?.fatal) continue;
+    if (target && !target.fall?.fatal) {
+      // The mark on the map follows a target on the run.
+      if (target.panic && dist(target, p.job.goal) > 4) Object.assign(p.job.goal, { x: target.x, z: target.z });
+      continue;
+    }
     if (target?.fall.missionHit) completeMission(w, p);
     else {
       p.job = null;
@@ -3629,19 +3830,38 @@ export function step(w, inputs = {}) {
         job.goal = workshop;
       }
     }
-    if (!c.driver && c.recoil) settleImpact(w, c, people, dt);
-    if (c.wreck) slideWreck(w, c, people);
+    // Nobody at the wheel, or somebody who lost the connection.
+    const driven = w.players[c.driver]?.online;
+    if (!driven && c.recoil) settleImpact(w, c, people, dt);
+    if (!driven && c.skid) slide(w, c, people, dt);
+    if (c.moved) settleDown(w, c, people);
+    if (c.wreck) {
+      tumble(w, c, people);
+      if (w.players[c.driver]) syncPose(w.players[c.driver], c);
+    }
     else if (c.ai && !c.police) traffic(w, c, people, orders);
     else if (c.type === 'bus' && w.tick % 30 === 0) recoverBus(w, c, people);
   }
   // Copy the final pose after both player input and NPC traffic, independent of join order.
   syncPassengers(w);
   for (const p of Object.values(w.players)) {
-    if (p.online && p.pursuit && updatePursuit(w, p, dt, people)) {
-      const fine = relocatePlayer(w, p, pose(policeStation.x, policeStation.z, PI / 2));
-      p.arrest = { at: w.tick, fine, exitUntil: w.tick + stationExitTicks };
+    if (!p.online) continue;
+    if (inCustody(p)) {
+      const end = updateCustody(w, p, people);
+      if (end === 'over') jail(w, p);
+      else if (end) {
+        release(w, p);
+        delete p.arrest;
+        report(w, p, p, false, true);
+      }
+    } else if (p.pursuit && updatePursuit(w, p, dt, people, policing)) {
+      if (!detain(w, p, people, (cop) => handsFree(w, p, cop))) {
+        standDown(w, p);
+        jail(w, p);
+      }
     }
   }
+  clearScene(w);
 }
 
 function skiCommand(w, p, key) {

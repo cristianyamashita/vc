@@ -12,7 +12,7 @@ export const zoomOf = (fov) => (100 * Math.log(fov / wide)) / Math.log(tele / wi
 
 // Camera that the view places. `free` tells whether a point is outside walls
 // and above the ground.
-export function freeCamera() {
+export function freeCamera({ far = reach, fast = pace } = {}) {
   const eye = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, fov: 63, ready: false };
   const speed = [0, 0, 0], subject = { x: 0, y: 0, z: 0 };
   const face = () => {
@@ -27,7 +27,7 @@ export function freeCamera() {
   };
   // `go`, `side` and `lift` from -1 to 1.
   function fly({ go = 0, side = 0, lift = 0, run }, delta, free) {
-    const length = max(1, hypot(go, side)), ease = 1 - exp(-delta * 9), top = pace * (run ? 3 : 1);
+    const length = max(1, hypot(go, side)), ease = 1 - exp(-delta * 9), top = fast * (run ? 3 : 1);
     const c = cos(eye.yaw), s = sin(eye.yaw);
     [(c * go - s * side) / length, lift * 0.7, (s * go + c * side) / length].forEach((aim, i) => {
       speed[i] += (aim * top - speed[i]) * ease;
@@ -41,7 +41,7 @@ export function freeCamera() {
       next[axis] += speed[i] * delta;
       const away = hypot(next.x - subject.x, next.y - subject.y, next.z - subject.z);
       const before = hypot(eye.x - subject.x, eye.y - subject.y, eye.z - subject.z);
-      if ((away > reach && away > before) || !(stuck || free(next.x, next.y, next.z))) speed[i] = 0;
+      if ((away > far && away > before) || !(stuck || free(next.x, next.y, next.z))) speed[i] = 0;
       else eye[axis] = next[axis];
     });
   }
@@ -71,7 +71,7 @@ export function freeCamera() {
 }
 
 // The controls of the page around that camera.
-export function photoMode({ $, city, t, notice, controls, reset }) {
+export function photoMode({ $, city, t, notice, controls, reset, taken }) {
   const bar = $('photo'), slider = $('photo-zoom');
   const fingers = new Map();
   let scene = null, wanted = false, busy = false;
@@ -81,11 +81,13 @@ export function photoMode({ $, city, t, notice, controls, reset }) {
       return !!scene;
     },
     // `shared` worlds go on in the room, so the picture needs its own copy.
-    open({ w, p, cam, time, shared }) {
+    // `eye` starts from the camera of a replay instead of the usual one.
+    open({ w, p, cam, time, shared, eye }) {
       if (scene) return;
       reset();
       const world = shared ? structuredClone(w) : w;
       const camera = freeCamera();
+      if (eye) Object.assign(camera.eye, eye, { ready: true });
       scene = {
         time, w: world, p: shared ? world.players[p.id] : p,
         cam: {
@@ -165,6 +167,7 @@ export function photoMode({ $, city, t, notice, controls, reset }) {
   };
   async function deliver(blob) {
     if (!blob) return notice(t('photoFailed'));
+    taken?.();
     const now = new Date(), two = (n) => String(n).padStart(2, '0');
     const name =
       ['hydratation-city', now.getFullYear(), two(now.getMonth() + 1), two(now.getDate())].join('-') +

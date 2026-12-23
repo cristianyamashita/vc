@@ -1,8 +1,10 @@
 import { skiClearing, onPiste } from './yuki.js';
 import { trackOffset, inWorkshop } from './speedway.js';
 import { airfields, clearForFlight } from './airfields.js';
+import { clubs } from './clubs.js';
 import { fireStation } from './shore.js';
 import { districtAt, roadWidth } from './districts.js';
+import { plazas, plazaLamps, plazaTrees } from './plazas.js';
 // Shared by the renderer and the headless simulation. Coordinates in metres,
 // independent of draw distance, quality and the order blocks are visited.
 import {
@@ -110,6 +112,8 @@ for (let z = -390; z < 380; z += 14)
     for (const s of [-1, 1]) landmarks.push(trunk(s * (85 + rng() * 4), z, 0.92 + rng() * 0.45, z % 5 === 0));
 for (const x of [-146, -110, -174, -90]) landmarks.push(trunk(x, -23, 1.1));
 for (let x = -288; x < -218; x += 12) landmarks.push(trunk(x, -25, 1.3));
+for (const { x, z, k, flower } of plazaTrees) landmarks.push(trunk(x, z, k, flower, { pit: true }));
+for (const { x, z } of plazaLamps) landmarks.push(prop('parkLamp', x, z, 0.08, { lit: true }));
 landmarks.push(trunk(-298, -25, 1.07, true), prop('parking', -177, 16.8, 0.065));
 for (const side of [-1, 1]) {
   const { x, z, w, d } = novaParking.aisle;
@@ -178,7 +182,7 @@ export function approach({ x, z, w, d }) {
     d: alongX ? 4.95 : length,
   };
 }
-const lots = [...buildings, ...yards.map((y) => ({ x: y.x, z: y.z, w: 48, d: 46 }))];
+const lots = [...plazas, ...buildings, ...yards.map((y) => ({ x: y.x, z: y.z, w: 48, d: 46 }))];
 for (const b of buildings) if (b.pool) lots.push(b.pool);
 for (const b of buildings) {
   if (b.style === 'house') {
@@ -369,8 +373,8 @@ for (const { radial, fork } of paths) {
     }),
   );
 }
-// Sign both approaches to each airfield, on the driver's right shoulder.
-for (const field of airfields) {
+// Sign both approaches to each airfield and club, on the driver's right shoulder.
+for (const field of [...airfields, ...clubs]) {
   if (!field.station) continue;
   for (const dir of [-1, 1]) {
     const p = point(regional, field.station - dir * 78);
@@ -382,7 +386,7 @@ for (const field of airfields) {
         y: p.y,
         yaw: -PI / 2 - a,
         right: field.exitSide * dir > 0,
-        airfield: field.id,
+        ...(field.lanes ? { club: field.name } : { airfield: field.id }),
       }),
     );
   }

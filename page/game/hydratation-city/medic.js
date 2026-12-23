@@ -89,7 +89,7 @@ export function nextCall(w, p, replace) {
     (n) =>
       n.id &&
       [undefined, 'shops', 'nova'].includes(n.route) &&
-      !n.fall && !n.officer && !n.contract && !(n.surrenderUntil > w.tick) &&
+      !n.fall && !n.officer && !n.panic && !n.contract && !(n.surrenderUntil > w.tick) &&
       (n.route || Math.abs(n.x + 200) > 14) &&
       clear(n) &&
       lying(w, n) !== undefined,

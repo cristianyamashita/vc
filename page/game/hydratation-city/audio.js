@@ -113,7 +113,7 @@ export function sound() {
     master.gain.setTargetAtTime(on ? 0.31 : 0, t, 0.04);
     let distance = 180;
     for (const unit of w.cars)
-      if (unit.police) distance = Math.min(distance, Math.hypot(unit.x - p.x, unit.z - p.z));
+      if (unit.police && unit.police !== 'off' && !unit.down) distance = Math.min(distance, Math.hypot(unit.x - p.x, unit.z - p.z));
     for (const unit of w.ambulances || [])
       distance = Math.min(distance, Math.hypot(unit.x - p.x, unit.z - p.z));
     if (c?.service != null) distance = 80;
@@ -137,6 +137,21 @@ export function sound() {
       burst.connect(filter).connect(level).connect(master);
       burst.start(t);
       burst.stop(t + duration);
+      // A target of a shooting club answers when the bullet arrives.
+      if (shot.points !== undefined) {
+        const far = Math.hypot(shot.end.x - p.x, shot.end.z - p.z), when = t + 0.06 + far / 343;
+        for (const [pitch, share, fade] of shot.plate ? [[1870, 0.3, 0.55], [2790, 0.2, 0.4], [4610, 0.1, 0.22]] : [[620, 0.12, 0.04]]) {
+          const ring = ctx.createOscillator(), gain = ctx.createGain();
+          ring.type = shot.plate ? 'sine' : 'triangle';
+          ring.frequency.setValueAtTime(pitch, when);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.setValueAtTime(share / (1 + far / 60), when);
+          gain.gain.exponentialRampToValueAtTime(0.0001, when + fade);
+          ring.connect(gain).connect(master);
+          ring.start(when);
+          ring.stop(when + fade);
+        }
+      }
     }
     const hit = c?.impact;
     if (hit && w.tick - hit.tick < 5 && lastImpact !== c.id + ':' + hit.tick) {
@@ -202,7 +217,14 @@ export function sound() {
     // On launch the driven tyres can squeal even at walking speed.
     tyre.frequency.setTargetAtTime(spin ? 1180 + 160 * spin + 80 * Math.sin(t * 67) : 1480, t, 0.014);
     tyre.Q.setTargetAtTime(spin ? 14 : 5, t, 0.015);
-    skid.gain.setTargetAtTime(Math.max(rolling, 3.1 * Math.sqrt(spin)), t, spin ? 0.02 : 0.04);
+    // Bodywork on the asphalt, while the last contact is recent.
+    const wreck = c?.wreck, hard = wreck?.q && wreck.rest === undefined && w.tick - (wreck.hit?.tick ?? -99) < 5;
+    const scrape = hard ? 0.5 * Math.min(1, Math.hypot(...wreck.v) / 18) : 0;
+    if (scrape) {
+      tyre.frequency.setTargetAtTime(620 + 160 * Math.sin(t * 41), t, 0.012);
+      tyre.Q.setTargetAtTime(1.6, t, 0.02);
+    }
+    skid.gain.setTargetAtTime(Math.max(rolling, scrape, 3.1 * Math.sqrt(spin)), t, spin || scrape ? 0.02 : 0.04);
     wind.gain.setTargetAtTime(0.035 + v * 0.009 + w.rain * 0.6, t, 0.15);
     const jump = airborne(w, p);
     if (jump) {

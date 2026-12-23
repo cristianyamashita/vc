@@ -1,6 +1,7 @@
 import { roadWidth } from './districts.js';
 import { localStreets, novaParking } from './world.js';
 import * as T from 'three';
+import { plazas } from './plazas.js';
 import { covers, ironwork, wearPaint } from './street-wear.js';
 import { mix, height, streetAccess, medians, streets, PI, random, bayOffset, stopLine } from './world.js';
 
@@ -299,6 +300,35 @@ export function cityStreets(scene, asphalt, pavement, canvas) {
         }
       }
     }
+  }
+  // The paving beside the shops: slabs of the sidewalk between bands of darker
+  // stone, and a concrete kerb towards the grass.
+  for (const { x, z, w, d, open } of plazas) {
+    const s = Math.sign(z), left = x - w / 2, right = x + w / 2, near = Math.abs(z) - d / 2;
+    const cuts = (from, to, bands, step) => {
+      const list = [from, to, ...bands.flatMap((o) => [o - 0.16, o + 0.16])];
+      for (let u = Math.ceil(from / step + 0.1) * step; u < to; u += step) if (!bands.some((o) => Math.abs(o - u) < 0.3)) list.push(u);
+      return list.filter((u) => u >= from && u <= to).sort((a, b) => a - b);
+    };
+    const inside = (bands, u) => bands.some((o) => Math.abs(o - u) < 0.16);
+    const sloped = height(left, z) !== height(right, z);
+    const along = w > 3 ? [left + 0.65, right - 0.65] : [], across = [];
+    for (let u = near + 0.65; u < near + d - 3; u += 6.4) across.push(u);
+    across.push(near + d - 0.65);
+    const xs = cuts(left, right, along, sloped ? 4 : 1e4), zs = cuts(near, near + d, across, 1e4);
+    for (let i = 1; i < xs.length; i++)
+      for (let j = 1; j < zs.length; j++) {
+        const dark = inside(along, (xs[i] + xs[i - 1]) / 2) || inside(across, (zs[j] + zs[j - 1]) / 2);
+        rect(dark ? paint : pavement, dark ? 0x7d7870 : 0, xs[i - 1], s * zs[j - 1], xs[i], s * zs[j], pavingY);
+      }
+    const kerb = (a, b, u, v) => {
+      panel(paint, 0x908980, [...a, pavingY], [...b, pavingY], [...b, -0.35], [...a, -0.35]);
+      if (u || v)
+        panel(paint, edge, [...a, 0.041], [...b, 0.041], [b[0] - u, b[1] - v, 0.041], [a[0] - u, a[1] - v, 0.041], { wear: 0.5 });
+    };
+    for (let i = 1; i < xs.length; i++) kerb([xs[i - 1], s * (near + d)], [xs[i], s * (near + d)], 0, s * 0.22);
+    for (const [side, u] of [[-1, left], [1, right]])
+      kerb([u, s * near], [u, s * (near + d)], open === side ? side * 0.22 : 0, 0);
   }
   const { aisle, rows, surfaces, bayWidth, bayDepth, count } = novaParking;
   for (const { x, z, w, d } of surfaces)

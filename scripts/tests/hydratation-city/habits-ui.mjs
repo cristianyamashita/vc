@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { returning } from './returning.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = returning(await chromium.launch({ channel: 'chrome' }));
 const base = (process.env.VC_URL || 'http://127.0.0.1:8914') + '/game/hydratation-city/';
 // Once with the character pack and once with the plain shapes that stand in for it.
 async function visit(plain) {
@@ -19,7 +20,7 @@ async function visit(plain) {
   });
   await page.route('**/view.js', async (route) => {
     const response = await route.fetch(), body = await response.text();
-    const hook = '    if (cam.appearancePreview) mirror ??=';
+    const hook = '    for (const [i, look] of [cam.appearancePreview,';
     assert.equal(body.split(hook).length, 2);
     await route.fulfill({ response, body: body.replace(hook, '    window.actors = actors;\n' + hook) });
   });
@@ -41,7 +42,11 @@ async function visit(plain) {
       make(9, -259, 14.6, Math.PI, 'chat', { with: 5 }), make(10, -269.34, 13.2, 0, 'lean'),
     ];
   });
-  await page.waitForTimeout(1800);
+  // Until all five are drawn and the pair looks over, however slow the computer is.
+  await page.waitForFunction(() => {
+    const gaze = (id) => Math.abs(window.actors?.get('n' + id)?.userData.gaze ?? 0);
+    return [1, 3, 5, 9, 10].every((id) => window.actors?.get('n' + id)?.visible) && gaze(5) > 0.42 && gaze(9) > 0.42;
+  }, null, { timeout: 25000 });
   if (process.env.HC_SHOTS) await page.screenshot({ path: process.env.HC_SHOTS + `/habits${plain ? '-plain' : ''}.png` });
   const state = await page.evaluate(() =>
     Object.fromEntries(
@@ -60,9 +65,7 @@ async function visit(plain) {
   assert(Math.abs(state[9].gaze) > 0.4 && Math.sign(state[9].gaze) !== Math.sign(state[5].gaze), 'both turn to the player');
   assert(Math.abs(state[10].gaze) < 0.05, 'too far away to notice');
   // A glance, not a stare, unless the player carries a weapon.
-  await page.waitForTimeout(3800);
-  const later = () => page.evaluate(() => Math.abs(actors.get('n5').userData.gaze));
-  assert((await later()) < 0.2, 'looks away again');
+  await page.waitForFunction(() => Math.abs(actors.get('n5').userData.gaze) < 0.2, null, { timeout: 15000 });
   await page.evaluate(() => Object.assign(game().p, { owned: ['pistol'], weapon: 'pistol' }));
   await page.waitForFunction(() => Math.abs(actors.get('n5').userData.gaze) > 0.4);
   // Ending the break sends everyone back to the walkway.

@@ -106,10 +106,11 @@ for (const sign of [-1, 1]) {
   assert(!c.driver && !c.lean && !c.wheelLift);
 }
 {
-  const { w, c, run } = ride(29);
-  const car = vehicle('other', 'car', -248, 3);
+  // Slowly enough to stay on it. See ricochet.mjs for the falls.
+  const { w, c, run } = ride(4);
+  const car = vehicle('other', 'car', -252, 3);
   w.cars.push(car);
-  run(14, { go: 1 });
+  run(22);
   assert.equal(c.v, 0);
   assert(Math.abs(car.x - c.x - 3.44) < 0.002);
   assert(!vehiclesTouch(car, c));

@@ -3,10 +3,32 @@
 const arrays = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5126: Float32Array };
 const widths = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 
-export async function openPack(name) {
-  const response = await fetch(new URL('./models/' + name, import.meta.url));
+async function download(name, progress, options) {
+  const response = await fetch(new URL('./models/' + name, import.meta.url), options);
   if (!response.ok) throw new Error(name + ' ' + response.status);
-  const data = await response.arrayBuffer();
+  if (!progress) return response.arrayBuffer();
+  const parts = [], reader = response.body.getReader();
+  let size, at = 0;
+  for (let part; !(part = await reader.read()).done; parts.push(part.value)) {
+    // The file itself says how long it is, also when the host compresses it.
+    if (!at && part.value.length > 11) size = new DataView(part.value.buffer, part.value.byteOffset).getUint32(8, true);
+    at += part.value.length;
+    if (size) progress(at / size);
+  }
+  return new Blob(parts).arrayBuffer();
+}
+// Starts a large download while the code that reads the pack is still on its
+// way, without taking the connection from that code.
+const early = new Map();
+export function prefetch(name, progress) {
+  const data = download(name, progress, { priority: 'low' });
+  data.catch(() => {}); // openPack() reports it
+  early.set(name, data);
+}
+
+export async function openPack(name) {
+  const data = await (early.get(name) ?? download(name));
+  early.delete(name);
   const size = new DataView(data).getUint32(12, true);
   const json = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 20, size)));
   const start = 28 + size;

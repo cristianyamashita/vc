@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { clamp, height, PI } from './world.js';
+import { pieceTop, throwTime } from './thrown.js';
+import { clamp, height, PI, smooth } from './world.js';
 
 // Retain the original transforms of just the movable street furniture.
 // Each panel or pole stays in its material batch even while falling.
@@ -25,6 +26,32 @@ export function breakage() {
       objects.delete(id);
     }
   }
+  // Torn off its base: up in an arc, spinning around its middle, then a slide
+  // along the ground. Everything follows from the record, so that a room, a save
+  // and a district that loads later all find the piece in the same place.
+  function fly(o, hit, age, air) {
+    const x = Math.cos(hit.a), z = Math.sin(hit.a), half = pieceTop(o) / 2;
+    const t = Math.min(1, age / air), slide = clamp((age - air) / 27, 0, 1);
+    const along = hit.d * (0.8 * t + 0.2 * (1 - (1 - slide) ** 2));
+    const X = o.x + x * along, Z = o.z + z * along;
+    // Lying flat, the thickest part of a lamp or a sign rests on the ground.
+    const deck = o.floor && o.floor !== 'G';
+    const rest = (deck ? o.y : height(X, Z)) + (o.kind === 'tree' ? 0.5 * o.k : o.dx || o.dz ? 0.07 : 0.14);
+    const seconds = air / 30, rise = 4.905 * seconds * seconds;
+    const y = (o.y + half) * (1 - t) + rest * t + 4 * rise * 0.55 * t * (1 - t);
+    // Light pieces somersault. It ends lying along the direction of the throw.
+    const turns = o.kind === 'tree' ? 0 : half > 3 ? 1 : 2;
+    const bounce = 0.35 * Math.sin(PI * clamp((age - air) / 11, 0, 1)) * Math.min(1, hit.v / 30);
+    const ground = deck ? 0 : Math.atan2(height(X + x, Z + z) - height(X - x, Z - z), 2);
+    axis.set(z, 0, -x);
+    // The car takes the foot of a tree with it, so the trunk goes down at once.
+    const swing = o.kind === 'tree' ? 1 - (1 - t) ** 3 : t;
+    const tilt = (PI / 2 + turns * PI) * (0.9 * swing + 0.1 * smooth(slide * 2)) - ground * t;
+    pivot.makeRotationAxis(axis, tilt).setPosition(X, Math.max(rest, y + (t < 1 ? 0 : bounce)), Z);
+    // A little yaw, different for each piece.
+    pivot.multiply(back.makeRotationY((o.x * 3.7 + o.z * 1.9) % 1.4 * t));
+    pivot.multiply(back.makeTranslation(-o.x, -o.y - half, -o.z));
+  }
   function update({ broken = {}, tick }) {
     for (const id of moved)
       if (!broken[id]) {
@@ -43,11 +70,20 @@ export function breakage() {
         fence = o.dx || o.dz;
       const age = Math.max(0, tick - hit.tick),
         duration = fence ? 10 : 22;
-      const progress = Math.min(1, age / duration);
+      const air = hit.v ? throwTime(hit.v) * 30 : 0;
+      const progress = Math.min(1, age / (hit.v ? air + 27 : duration));
       if (item.last === progress && item.angle === hit.a) continue;
       item.last = progress;
       item.angle = hit.a;
       moved.add(id);
+      if (hit.v) {
+        fly(o, hit, age, air);
+        for (const p of parts) {
+          p.mesh.setMatrixAt(p.index, p.extinguish ? hidden : matrix.multiplyMatrices(pivot, p.original));
+          p.mesh.instanceMatrix.needsUpdate = true;
+        }
+        continue;
+      }
       const x = Math.cos(hit.a),
         z = Math.sin(hit.a),
         reach = fence ? 1 : 5;
@@ -90,6 +126,9 @@ export function bodyDamage(root) {
   if (hinge) panels.push(...hinge.children);
   let previous = '',
     base;
+  // The roof folds down over the seats, more on the side that hit the ground.
+  const crush = ({ depth, offset }, y, z) =>
+    depth * 0.34 * clamp((y - 0.92) / 0.42, 0, 1) * clamp(1 - Math.abs(z - offset) * 0.42, 0.35, 1);
   return (dents) => {
     const key = dents ? JSON.stringify(dents) : '';
     if (previous === key) return;
@@ -112,17 +151,19 @@ export function bodyDamage(root) {
             y = position.getY(j) + oy,
             z = position.getZ(j);
           const hit = x > 0 ? dents.front : dents.rear;
+          const drop = dents.roof ? crush(dents.roof, y, z) : 0;
+          if (drop) position.setY(j, y - oy - drop);
           if (!hit || Math.abs(x) < 1.15) continue;
           const along = clamp((Math.abs(x) - 1.15) / 1.16, 0, 1);
           const lateral = z - hit.offset;
-          const crush = hit.depth * (0.32 + 0.68 * Math.exp(-lateral * lateral * 2.4));
+          const press = hit.depth * (0.32 + 0.68 * Math.exp(-lateral * lateral * 2.4));
           const fold = Math.sin(along * PI);
           const buckle = fold * fold * clamp((y - 0.42) * 2.7, 0, 1);
           position.setXYZ(
             j,
-            x - ox - Math.sign(x) * crush * (0.46 * along * along + 0.04 * fold),
-            y - oy + crush * (0.25 * buckle - 0.105 * along + 0.037 * Math.sin(19 * x + z * 5) * along),
-            z + crush * (0.09 * lateral * along + 0.046 * z * fold),
+            x - ox - Math.sign(x) * press * (0.46 * along * along + 0.04 * fold),
+            y - oy - drop + press * (0.25 * buckle - 0.105 * along + 0.037 * Math.sin(19 * x + z * 5) * along),
+            z + press * (0.09 * lateral * along + 0.046 * z * fold),
           );
         }
         g.computeVertexNormals();

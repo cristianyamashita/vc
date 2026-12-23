@@ -1,4 +1,5 @@
 import { airfields } from './airfields.js';
+import { clubs } from './clubs.js';
 import { roadWidth } from './districts.js';
 // Split the city's road network at the actual start and finish, retaining
 // direction at each merge. A junction on a deck is distinct from one below.
@@ -57,7 +58,8 @@ for (const f of airfields)
     );
     road.joins.push({ s: dist(road.a, f.driveway), node: f.driveway });
   }
-for (const line of [...localStreets, ...airfields.map((f) => f.road)]) {
+const spurs = clubs.filter((c) => c.station);
+for (const line of [...localStreets, ...[...airfields, ...spurs].map((f) => f.road)]) {
   for (let i = 1; i < line.length; i++) {
     const a = line[i - 1],
       b = line[i],
@@ -97,7 +99,7 @@ function joinLoop(node) {
   const hit = nearby(node.x, node.z).find((h) => h.p.loop && abs(h.y - node.y) < 0.12);
   if (hit) decks.find((d) => d.p === hit.p).joins.push({ s: hit.s, node });
 }
-for (const f of airfields) if (f.station) joinLoop(f.driveway);
+for (const f of [...airfields, ...spurs]) if (f.station) joinLoop(f.driveway);
 for (const road of roads)
   for (const node of [road.a, road.b]) if (road.b !== paddock && abs(node.x) === 3900) joinLoop(node);
 for (const d of decks)

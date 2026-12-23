@@ -1,8 +1,11 @@
-import { hospital, height, dist, route, clamp, river, bridge, bank } from './world.js';
+import { hospital, height, dist, route, clamp, river, bridge, bank, solid } from './world.js';
 import { pilotRoute } from './pilot-route.js';
+import { vehiclesTouch, walkers } from './contacts.js';
+import { departed, dispatchTicks, vehicles } from './dispatch.js';
+import { drive, skipAhead } from './right-of-way.js';
+import { moving } from './tumble.js';
 
-const dispatchTicks = 55,
-  approachMetres = 195,
+const approachMetres = 195,
   approachSpeed = 0.66;
 const loadingTicks = 155,
   admissionTicks = 45;
@@ -31,41 +34,82 @@ export function advance(unit, metres) {
   }
   return true;
 }
+// Where the crew works. A car in the river, or an aircraft far from the ground,
+// is attended from the nearest bank or straight below.
+function siteOf(source) {
+  const site = roadPose(source);
+  const water = river(site.x, site.z) && !bridge(site.x, site.z);
+  if (!water && site.z < 4990 && site.y <= height(site.x, site.z) + 40 && !source.crew) return site;
+  site.z = clamp(site.z, -4600, 4970);
+  if (river(site.x, site.z) && !bridge(site.x, site.z)) {
+    const side = source.crew || site.x < (bank(site.z, -1) + bank(site.z, 1)) / 2 ? -1 : 1;
+    site.x = bank(site.z, side) + side * 9;
+  }
+  site.y = height(site.x, site.z);
+  site.floor = 'G';
+  return site;
+}
+// How close a route comes to the scene before its last few metres.
+function passesBy(path, site) {
+  let least = Infinity;
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1], b = path[i], length = dist(a, b);
+    if (Math.abs((a.y ?? 0) - site.y) > 3) continue;
+    for (let s = 0; s < length - (i === path.length - 1 ? 3 : 0); s += 1) {
+      const f = s / length;
+      least = Math.min(least, Math.hypot(a.x + (b.x - a.x) * f - site.x, a.z + (b.z - a.z) * f - site.z));
+    }
+  }
+  return least;
+}
+// The last stretch of the actual approach, modelling a nearby patrol. The
+// ambulance stops 6 m from the car, on whichever side is free, and if possible
+// on the one it comes from.
+function approachTo(w, site, a) {
+  const at = (turn, far) => ({ ...site, x: site.x - far * Math.cos(a + turn), z: site.z - far * Math.sin(a + turn) });
+  const still = vehicles(w).filter((c) => Math.abs(c.v || 0) < 1 && dist(c, site) < 18 && Math.abs(c.y - site.y) < 3);
+  const clear = (q) => site.floor !== 'G' || (!solid(q.x, q.z, 1.4, true) && (!river(q.x, q.z) || bridge(q.x, q.z)));
+  const empty = (q) => [0, Math.PI / 2].every((turn) => !still.some((c) => vehiclesTouch({ ...q, type: 'suv', a: a + turn }, c)));
+  const turns = [0, Math.PI, Math.PI / 2, -Math.PI / 2];
+  const places = [6, 8, 10.5].flatMap((far) => turns.map((turn) => at(turn, far))).filter((q) => clear(q) && empty(q));
+  if (!places.length) places.push(turns.map((turn) => at(turn, 6)).find(clear) ?? at(0, 6));
+  let path;
+  for (const stop of places.slice(0, 3)) {
+    const way = journey({ ...hospital, a: Math.PI / 2 }, stop);
+    if (way.length < 2) way.unshift(roadPose(hospital));
+    path ??= way;
+    if (passesBy(way, site) < 3.4) continue;
+    path = way;
+    break;
+  }
+  let start = path.pop(),
+    d = 0;
+  const tail = [start];
+  while (path.length && d < approachMetres) {
+    const prev = path.pop(),
+      length = dist(prev, start);
+    if (length > approachMetres - d) {
+      const f = (approachMetres - d) / length;
+      for (const k of ['x', 'y', 'z']) prev[k] = start[k] + (prev[k] - start[k]) * f;
+      tail.unshift(prev);
+      break;
+    }
+    d += length;
+    tail.unshift(prev);
+    start = prev;
+  }
+  return tail;
+}
 export function rescue(w, p, source) {
   const units = (w.ambulances ??= []);
   let u = units.find((a) => a.source === source.id && a.at === w.tick);
   if (!u) {
-    const site = roadPose(source);
-    if (site.z >= 4990 || site.y > height(site.x, site.z) + 40 || source.crew) {
-      site.z = clamp(site.z, -4600, 4970);
-      if (river(site.x, site.z) && !bridge(site.x, site.z)) site.x = bank(site.z, -1) - 9;
-      site.y = height(site.x, site.z);
-      site.floor = 'G';
-    }
-    const a = source.a || 0;
-    const stop = { ...site, x: site.x - 6 * Math.cos(a), z: site.z - 6 * Math.sin(a) };
-    // Use the last stretch of the actual approach, modelling a nearby patrol.
-    const path = journey({ ...hospital, a: Math.PI / 2 }, stop);
-    if (path.length < 2) path.unshift(roadPose(hospital));
-    let start = path.pop(),
-      d = 0;
-    const tail = [start];
-    while (path.length && d < approachMetres) {
-      const prev = path.pop(),
-        length = dist(prev, start);
-      if (length > approachMetres - d) {
-        const f = (approachMetres - d) / length;
-        for (const k of ['x', 'y', 'z']) prev[k] = start[k] + (prev[k] - start[k]) * f;
-        tail.unshift(prev);
-        break;
-      }
-      d += length;
-      tail.unshift(prev);
-      start = prev;
-    }
-
+    const site = siteOf(source), a = source.a || 0;
+    // While the car is still rolling nobody knows where it will stop.
+    const tail = moving(source) ? [roadPose(hospital), site] : approachTo(w, site, a);
     u = {
       ...tail.shift(),
+      type: 'suv',
       id: 'ems' + ++w.serial,
       at: w.tick,
       a,
@@ -74,6 +118,7 @@ export function rescue(w, p, source) {
       site,
       source: source.id,
       patients: [],
+      ...(moving(source) && { waiting: true }),
     };
     units.push(u);
   }
@@ -85,36 +130,47 @@ export function rescue(w, p, source) {
 }
 
 // Keep the departure and the approach to the hospital at road speed. Only
-// the middle of a long route is skipped. The clock includes admission.
+// the middle of a long route is skipped. The clock includes admission, and
+// stops while the ambulance is held up by the traffic.
 function scheduleTransfer(u, tick, budget) {
   const distance = u.path.reduce((sum, point, i) => sum + dist(u.path[i - 1] ?? u, point), 0);
   const driving = Math.min(Math.ceil(distance / metresPerTick), budget - admissionTicks);
   u.end = tick + driving + admissionTicks;
+  u.due = u.end;
+  u.late = 0;
   u.skip = Math.max(0, distance - driving * metresPerTick);
   u.cut = u.skip > 0 ? tick + Math.floor(driving / 2) : null;
 }
 
 export function updateRescues(w, discharge) {
   if (!w.ambulances?.length) return;
+  const people = walkers(w);
   w.ambulances = w.ambulances.filter((u) => {
     const patients = u.patients.map((id) => w.players[id]).filter((p) => p?.rescue === u.id);
     if (!patients.length) return false;
-    const age = w.tick - u.at;
-    // A rolling wreck can slide several metres after dispatch. Set the final
-    // stop from its resting place, keeping room for the van and the stretcher.
-    if (u.phase === 'respond' && age === dispatchTicks && u.path.length) {
+    // Leave once the wreck has stopped. Until then the crew has no address.
+    if (u.waiting) {
       const car = w.cars.find((c) => c.id === u.source);
-      if (car?.wreck && car.floor === u.site.floor && dist(car, u.site) < 20) {
-        u.site = roadPose(car);
-        Object.assign(u.path.at(-1), u.site, {
-          x: car.x - 6 * Math.cos(car.a),
-          z: car.z - 6 * Math.sin(car.a),
-        });
-      }
+      if (car && moving(car)) return true;
+      const site = car ? siteOf(car) : u.site;
+      const path = approachTo(w, site, car?.a ?? u.a);
+      Object.assign(u, path.shift(), { path, site, leave: Math.max(u.at + dispatchTicks, w.tick) });
+      delete u.waiting;
+      const late = u.leave - u.at - dispatchTicks;
+      for (const p of patients) p.hospitalUntil += late;
     }
-    if (u.phase === 'respond' && age > dispatchTicks && advance(u, approachSpeed)) {
-      u.phase = 'stretcher';
-      u.load = w.tick;
+    if (u.phase === 'respond' && departed(w, u)) {
+      // Another car may be standing where the unit comes into view.
+      if (!u.track) skipAhead(w, u, 0);
+      const held = Math.floor(u.late || 0);
+      const arrived = drive(w, u, approachSpeed * 30, people);
+      const delay = Math.floor(u.late) - held;
+      if (delay) for (const p of patients) p.hospitalUntil += delay;
+      if (arrived) {
+        u.phase = 'stretcher';
+        u.load = w.tick;
+        u.v = 0;
+      }
     }
     if (u.phase === 'respond' && u.floor === 'G') u.y = height(u.x, u.z);
     if (u.phase === 'stretcher') {
@@ -138,6 +194,7 @@ export function updateRescues(w, discharge) {
         // The unit is parked. Allow the planner to leave in either direction
         // where the road is undivided, regardless of the last parking turn.
         u.path = journey(u, hospital, true);
+        for (const key of ['track', 'o', 'to', 'v', 'least', 'waited', 'backed', 'reversing']) delete u[key];
       }
     }
     if (u.phase === 'transport') {
@@ -145,10 +202,18 @@ export function updateRescues(w, discharge) {
       // Also cover saves made mid-journey before transfers had a deadline.
       const budget = fast ? expressTicks : transferTicks;
       if (u.end == null || u.end > w.tick + budget) scheduleTransfer(u, w.tick, budget);
-      const arrived = advance(u, metresPerTick + (w.tick === u.cut ? u.skip : 0));
+      if (w.tick === u.cut) {
+        skipAhead(w, u, u.skip);
+        u.v = metresPerTick * 30;
+      }
+      const arrived = drive(w, u, metresPerTick * 30, people);
+      if (u.due) u.end = u.due + Math.ceil(u.late - 0.01);
       if (u.floor === 'G' && u.z <= 4970) u.y = height(u.x, u.z);
       for (const p of patients) Object.assign(p, roadPose(u), { v: 0, a: u.a, hospitalUntil: u.end });
-      if (arrived) u.phase = 'admit';
+      if (arrived) {
+        u.phase = 'admit';
+        u.end = Math.max(u.end, w.tick + admissionTicks - 1);
+      }
     }
     if (u.phase === 'admit' && w.tick >= u.end) {
       for (const p of patients) {

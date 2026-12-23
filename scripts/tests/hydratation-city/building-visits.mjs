@@ -28,11 +28,11 @@ const covered = new Set(addresses.map((a) => a.b));
 assert(buildings.every((b) => b.style === 'house' || covered.has(b)));
 const failed = [];
 let flights = 0;
-// Follow a polyline in door-local coordinates using the actual walker.
+// Follow a polyline from the middle of the front wall using the actual walker.
 function follow(a, person, points) {
   for (const [u, v] of points) {
-    const x = a.x + a.nz * u + a.nx * v,
-      z = a.z - a.nx * u + a.nz * v;
+    const x = a.cx + a.nz * u + a.nx * v,
+      z = a.cz - a.nx * u + a.nz * v;
     const n = Math.ceil(Math.hypot(x - person.x, z - person.z) / 0.2);
     for (let i = n; i > 0; i--) {
       const before = person.y;
@@ -52,7 +52,8 @@ for (const a of addresses) {
   assert.equal(command(w, p, 'use'), 'ok');
   assert.equal(visit(p.floor).a, a);
   assert.equal(action(w, p), 'leaveBuilding');
-  // Walk the centre corridor, detouring around the lobby counter.
+  // Walk straight in from the door, detouring around the lobby counter. Upstairs
+  // the way is in the middle.
   for (let level = 0; level < a.levels; level++) {
     const origin = visitPose(a, level);
     const plan = visit(origin.floor);
@@ -64,22 +65,24 @@ for (const a of addresses) {
     const reception = plan.items.find((o) => o.kind === 'reception');
     for (let d = 1; d < -stair.front - 0.8; d += 0.2) {
       const offset = reception && Math.abs(d + reception.z) < 1.6 ? 2.95 : 0;
-      const x = a.x - a.nx * d + a.nz * offset;
-      const z = a.z - a.nz * d - a.nx * offset;
+      const u = offset + (level ? 0 : a.shift);
+      const x = a.cx - a.nx * d + a.nz * u;
+      const z = a.cz - a.nz * d - a.nx * u;
       assert(!blocked(plan, x, z, radius), origin.floor);
     }
     const aisle = stair.front + 1,
       left = -stairwell.half - 0.7,
       right = -left;
     const route = [
-      [0, aisle],
+      [level ? 0 : a.shift, aisle],
       [left, aisle],
       [left, stair.z],
       [right, stair.z],
       [right, aisle],
       [0, aisle],
     ];
-    const walker = { ...origin, x: a.x + a.nx * aisle, z: a.z + a.nz * aisle };
+    const [[start]] = route;
+    const walker = { ...origin, x: a.cx + a.nx * aisle + a.nz * start, z: a.cz + a.nz * aisle - a.nx * start };
     follow(a, walker, route);
     assert.equal(walker.y, floorY(level + 1));
     assert.equal(visit(walker.floor).level, level + 1);

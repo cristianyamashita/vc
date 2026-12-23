@@ -12,9 +12,9 @@ export function trim(b, x, y, z, w, h, d, color, mode = 0, rz = 0) {
 
 // A seated figure has no animated joints. Bake the pose into one mesh per
 // finish so a passing bus doesn't need a draw call for each limb.
-export function seatedPerson(parent, x, y, z, color, passenger = false, pose = passenger ? 'traveler' : 'operator') {
+export function seatedPerson(parent, x, y, z, color, passenger = false, pose = passenger ? 'traveler' : 'operator', look = {}) {
   const group = new T.Group();
-  person(group, passenger ? 1 : 0, color, null, false, false, pose);
+  person(group, passenger ? 1 : 0, color, null, false, false, pose, look.hair, look.clothes);
   if (peopleReady()) {
     parent.add(group);
     group.position.set(x, y, z);

@@ -72,14 +72,20 @@ function scene(gun = 'pistol') {
   assert.equal(command(w, p, 'rob'), 'busy');
   assert.equal(p.cash, cash);
   shoot(w);
-  assert(npc.damage > 0 && !npc.fall);
-  const damage = npc.damage;
+  assert(npc.damage > 0 && !npc.fall?.fatal && npc.hitAt === w.tick);
+  const { damage } = npc;
   for (let i = 1; i < weapons.pistol.delay; i++) shoot(w);
   assert.equal(npc.damage, damage);
-  shoot(w);
-  assert(npc.damage > damage && !npc.fall);
-  for (let i = 0; i < weapons.pistol.delay; i++) shoot(w);
-  assert(npc.fall.fatal);
+  // Three hits are fatal. Whoever fell after one of them gets up first.
+  let hits = 1;
+  for (let i = 0, last = damage; i < 900 && !npc.fall?.fatal; i++) {
+    Object.assign(npc, { x: -3197, z: 0 });
+    if (npc.fall) step(w);
+    else shoot(w);
+    if (npc.damage !== last) hits++;
+    last = npc.damage;
+  }
+  assert(npc.fall.fatal && hits === 3, 'hits ' + hits);
   assert.equal(p.pursuit.limit, 1000);
 }
 {

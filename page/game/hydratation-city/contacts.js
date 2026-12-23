@@ -3,7 +3,9 @@ import { climb, canLeap, footStep, stand } from './footing.js';
 import { bodyTop } from './car-tops.js';
 import { visitStep, visit } from './addresses.js';
 import { visitProps } from './roadside.js';
+import { fell, snaps } from './thrown.js';
 import { neighborhoodModels, isHeavy, resistance } from './drivetrain.js';
+import { vehicles } from './dispatch.js';
 import { houseStep } from './house-plan.js';
 import { clamp, floor, solid, PI, hitsBase, houseAt } from './world.js';
 
@@ -13,7 +15,8 @@ export const radius = 0.34;
 export const fallTicks = 72;
 const dentSpeed = 6,
   fenceSpeed = 8,
-  poleSpeed = 12; // m/s
+  poleSpeed = 12,
+  treeSpeed = 24; // m/s, a young tree
 const sportLength = { lancer: 2.32, supra: 2.33, gtr: 2.4, rx7: 2.22 };
 const sportWidth = { lancer: 0.96, supra: 0.97, gtr: 1.01, rx7: 0.94 };
 export const halfLength = (c) =>
@@ -190,7 +193,7 @@ export function clearStep(w, p, x, z, people) {
   )
     return;
   if (w.aircraft?.some((c) => !c.airborne && touchesCar(c, x, f.y, z))) return;
-  if (w.cars.some((c) => touchesCar(c, x, f.y, z))) return;
+  if (vehicles(w).some((c) => touchesCar(c, x, f.y, z))) return;
   for (const other of people) {
     if (p === other || Math.abs(other.y - f.y) > 1.55) continue;
     if (occupied(other, (u, v) => (x - u) ** 2 + (z - v) ** 2 < (2 * radius) ** 2)) return;
@@ -244,7 +247,7 @@ const yieldLimit = (gap, grip) => Math.sqrt(2 * 4.7 * grip * Math.max(0, gap - 0
 // Walkers cross along X. Wait just outside the driver's approach margin
 // when a vehicle occupies the crossing or is too close to stop.
 export function crossingTarget(w, p, direction, stride, target) {
-  for (const c of w.cars) {
+  for (const c of vehicles(w)) {
     const across = (c.x - p.x) * direction;
     if (across <= 0 || Math.abs(c.y - p.y) > 1.55) continue;
     const reach = halfWidth(c) + radius;
@@ -295,36 +298,46 @@ export function yieldingSpeed(c, people, desired, dt, rain) {
 // each panel on all four separating axes. The substeps in move() are
 // shorter than the narrowest vehicle even at expressway speeds.
 export function roadsideHits(w, c, x = c.x, z = c.z, floor = c.floor) {
+  const hits = [];
+  visitProps(x, z, (o) => {
+    if (reaches(w, c, o, x, z, floor)) hits.push(o);
+  });
+  return hits;
+}
+// The same test for a vehicle that has already gathered what is around it.
+export const propsTouching = (w, c, near) => near.filter((o) => reaches(w, c, o, c.x, c.z, c.floor));
+function reaches(w, c, o, x, z, floor) {
+  if ((o.floor || 'G') !== (floor === 'R' ? 'G' : floor) || w.broken?.[o.id]) return false;
   const C = Math.cos(c.a),
     S = Math.sin(c.a),
     u = Math.abs(C),
     v = Math.abs(S);
   const l = halfLength(c),
     b = halfWidth(c);
-  const hits = [];
-  visitProps(x, z, (o) => {
-    if ((o.floor || 'G') !== (floor === 'R' ? 'G' : floor) || w.broken?.[o.id]) return;
-    const X = o.x - x,
-      Z = o.z - z;
-    const along = X * C + Z * S,
-      side = Z * C - X * S;
-    if (o.dx || o.dz) {
-      const width = o.dx + o.r,
-        depth = o.dz + o.r;
-      if (
-        Math.abs(X) > l * u + b * v + width ||
-        Math.abs(Z) > l * v + b * u + depth ||
-        Math.abs(along) > l + width * u + depth * v ||
-        Math.abs(side) > b + width * v + depth * u
-      )
-        return;
-    } else if (Math.max(0, Math.abs(along) - l) ** 2 + Math.max(0, Math.abs(side) - b) ** 2 > o.r ** 2)
-      return;
-    hits.push(o);
-  });
-  return hits;
+  const X = o.x - x,
+    Z = o.z - z;
+  const along = X * C + Z * S,
+    side = Z * C - X * S;
+  if (!o.dx && !o.dz)
+    return Math.max(0, Math.abs(along) - l) ** 2 + Math.max(0, Math.abs(side) - b) ** 2 <= o.r ** 2;
+  const width = o.dx + o.r,
+    depth = o.dz + o.r;
+  return (
+    Math.abs(X) <= l * u + b * v + width &&
+    Math.abs(Z) <= l * v + b * u + depth &&
+    Math.abs(along) <= l + width * u + depth * v &&
+    Math.abs(side) <= b + width * v + depth * u
+  );
 }
 
+// Take a post or a panel down. A hard hit tears it off its base instead of
+// pushing it over.
+export function knock(w, o, angle, strength) {
+  const a = o.dx ? (Math.sign(Math.sin(angle)) * PI) / 2 : o.dz ? (Math.cos(angle) > 0 ? 0 : PI) : angle;
+  if (strength > 20) fell(w, o, angle, strength);
+  else (w.broken ??= {})[o.id] = { tick: w.tick, a };
+  return true;
+}
 export function strike(w, c, hits, speed = Math.abs(c.v)) {
   const end = c.v < 0 ? -1 : 1;
   // Holding the accelerator against a post must not accumulate damage.
@@ -340,10 +353,8 @@ export function strike(w, c, hits, speed = Math.abs(c.v)) {
     // Only the component normal to a panel pushes it over.
     const normal = fence ? Math.abs(o.dx ? Math.sin(angle) : Math.cos(angle)) : 1;
     const strength = Math.min(speed, Math.abs(c.v) * normal);
-    if (!two && !o.rigid && o.kind !== 'tree' && strength >= (fence ? fenceSpeed : poleSpeed)) {
-      const a = o.dx ? (Math.sign(Math.sin(angle)) * PI) / 2 : o.dz ? (Math.cos(angle) > 0 ? 0 : PI) : angle;
-      (w.broken ??= {})[o.id] = { tick: w.tick, a };
-    }
+    const limit = o.kind === 'tree' ? (snaps(o) ? treeSpeed : Infinity) : fence ? fenceSpeed : poleSpeed;
+    if (!two && !o.rigid && strength >= limit) knock(w, o, angle, strength);
     const load = speed * (fence ? 0.84 : o.kind === 'tree' ? 1.3 : 1);
     if (load > force) {
       force = load;
@@ -380,6 +391,17 @@ export function dent(c, force, end, offset) {
 // At first contact the blocked directions form a half-circle. Bisect
 // its two edges to get the inward normal, including on curved posts and
 // rotated bumpers. Only probe the obstacle we actually touched.
+// The bumpers of a car touch walls as well. One that already overlaps, as in
+// an older save, can still drive out.
+export function bumperTouches(c, x, z, from = c) {
+  if (c.type === 'bike' || isHeavy(c)) return false;
+  const r = halfWidth(c), reach = halfLength(c) - r;
+  return [-reach, reach].some(
+    (d) =>
+      solid(x + d * Math.cos(c.a), z + d * Math.sin(c.a), r, true) &&
+      !(from && solid(from.x + d * Math.cos(from.a), from.z + d * Math.sin(from.a), r, true)),
+  );
+}
 export function contactAngle(c, incoming, blocked) {
   function edge(sign) {
     let lo = 0,
