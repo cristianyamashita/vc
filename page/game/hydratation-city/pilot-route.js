@@ -21,7 +21,7 @@ import {
 
 const { sin, cos, atan2, abs } = Math;
 const angle = (a, b) => atan2(b.z - a.z, b.x - a.x);
-const roads = streets.map(([a, b]) => {
+export const roads = streets.map(([a, b]) => {
   const east = a.z === b.z;
   const divided = medians.some(
     (m) =>

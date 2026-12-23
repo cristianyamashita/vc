@@ -1246,6 +1246,8 @@ export function distantRoadCar(scene, b, type, color) {
   const cyber = type === 'cybertruck',
     taxi = type === 'taxi',
     gt = type === 'fordGT';
+  // Brushed steel looks darker than flat paint of the same tone.
+  if (cyber) color = new T.Color(color).multiplyScalar(0.62).getHex();
   const { axle, track, radius, belt, rails, stations } = cyber
     ? {
         axle: 1.72,
@@ -1297,7 +1299,7 @@ export function distantRoadCar(scene, b, type, color) {
         const [x, y, z] = sections[j - 1 + k];
         return [x, y, (i ? 1 : -1) * z];
       },
-      glass ? trim : color,
+      glass || (cyber && j === 1) ? trim : color,
     );
     for (const s of sides) {
       const sideGlass = cyber ? j === 2 || j === 3 : j > 1 && j < sections.length - 1;
@@ -1318,8 +1320,21 @@ export function distantRoadCar(scene, b, type, color) {
   for (const s of sides) {
     for (const x of [-axle, axle])
       b.cylinder(x, radius, (s * track) / 2, radius, 0.233, black, 0, 1, 12, PI / 2);
+    if (cyber) {
+      // Steel along the edge of the roof and dark arches over the wheels.
+      for (let j = 1; j < rails.length; j++)
+        b.bar(...[rails[j - 1], rails[j]].map(([x, y, z]) => [x, y - 0.02, s * (z - 0.012)]), 0.052, color, 0, 4);
+      for (const x of [-axle, axle]) b.box(x, 0.68, s * (w - 0.02), 0.86, 0.42, 0.07, black), b.box(x, 0.45, s * (w - 0.022), 1.24, 0.3, 0.07, black);
+      continue;
+    }
     b.box(nose + 0.002, h - 0.081, s * w * 0.729, 0.021, 0.078, 0.401, ice);
     b.box(tail - 0.003, h - 0.092, s * w * 0.764, 0.021, 0.082, 0.359, red);
+  }
+  if (cyber) {
+    b.box(0, 0.33, 0, nose - tail + 0.03, 0.31, 2 * w + 0.03, black);
+    b.box(nose + 0.004, 0.612, 0, 0.022, 0.034, 1.7, ice);
+    b.box(nose + 0.004, 1.018, 0, 0.022, 0.046, 1.86, ice);
+    b.box(tail - 0.004, 1.17, 0, 0.022, 0.05, 1.92, red);
   }
   if (!cyber) b.box(nose + 0.003, h * 0.615, 0, 0.019, h * 0.433, w * 1.011, black);
   if (taxi) b.box(-0.32, 1.863, 0, 0.219, 0.206, 0.558, 0xffde8c);

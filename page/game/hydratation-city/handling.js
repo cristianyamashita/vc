@@ -209,6 +209,19 @@ function bankedLimit(c, turn, base, gripLimit) {
   return Math.max(base + support, Math.min(Math.max(gripLimit, loaded), demand));
 }
 
+// How much of the tighter arc a key held for this long asks for, and that arc.
+export function keyEffort(held) {
+  const ramp = clamp((Math.abs(held) - 0.07) / 0.28, 0, 1);
+  return ramp * ramp * (3 - 2 * ramp);
+}
+export function heldLock(steering, corner, wheelbase, grip, v, lock, rack, now = v) {
+  const rate = ((steering === 2 ? 1.38 : 1) * Math.sqrt(corner / 12.6) * grip) / Math.max(1, v / 30);
+  const tight = Math.atan2(wheelbase * rate, Math.max(1, now));
+  // Allow for tyre slip at speed so the steering still loads both axles.
+  const extra = (steering === 2 ? 0.047 : 0.018) * clamp((v - 10) / 25, 0, 1);
+  return Math.max(lock, Math.min(0.7, tight + extra + rack));
+}
+
 export function driveLimit(c, gears, boost) {
   return ((c.fast ? gears.fast : gears.slow) * (boost ? 1.15 : 1)) / 3.6;
 }
@@ -395,8 +408,7 @@ export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, 
   const sustained = keyboard && turn && !drift && old > 5;
   const duration = (c.keyHold || 0) * turn > 0 ? Math.abs(c.keyHold) : 0;
   c.keyHold = sustained ? Math.sign(turn) * Math.min(0.5, duration + dt) : 0;
-  const ramp = clamp((Math.abs(c.keyHold) - 0.07) / 0.28, 0, 1);
-  const effort = ramp * ramp * (3 - 2 * ramp);
+  const effort = keyEffort(c.keyHold);
   const slide = clamp((old - 3.5) / 6, 0, 1);
   const counter = (c.slip || 0) * turn < 0;
   if (!layout) {
@@ -437,11 +449,7 @@ export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, 
     const maxRate = 1.85 * Math.sqrt(grip) / Math.max(1, c.v / 32);
     available = Math.atan2(wheelbase, Math.max(radius, c.v / maxRate));
   } else if (effort) {
-    const rate = ((steering === 2 ? 1.38 : 1) * Math.sqrt(corner / 12.6) * grip) / Math.max(1, v / 30);
-    const tight = Math.atan2(wheelbase * rate, Math.max(1, Math.abs(c.v)));
-    // Allow for tyre slip at speed so the steering still loads both axles.
-    const extra = (steering === 2 ? 0.047 : 0.018) * clamp((v - 10) / 25, 0, 1);
-    available += effort * Math.max(0, Math.min(0.7, tight + extra + rack) - lock);
+    available += effort * (heldLock(steering, corner, wheelbase, grip, v, lock, rack, Math.abs(c.v)) - lock);
   }
   const desired = turn * available;
   // Quick initial bite, then ease into the limit. A reversal unwinds the

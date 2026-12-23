@@ -2,15 +2,98 @@ import * as T from 'three';
 import { pieceTop, throwTime } from './thrown.js';
 import { clamp, height, PI, smooth } from './world.js';
 
+const pivot = new T.Matrix4(),
+  back = new T.Matrix4(),
+  axis = new T.Vector3(),
+  foot = new T.Vector3(),
+  size = new T.Vector3(),
+  turn = new T.Quaternion(),
+  upright = new T.Quaternion();
+const onDeck = (o) => o.floor && o.floor !== 'G';
+const airTime = (hit) => (hit.v ? throwTime(hit.v) * 30 : 0);
+// How long the fall takes, in ticks.
+const fallTime = (o, hit) => (hit.v ? airTime(hit) + 27 : o.dx || o.dz ? 10 : 22);
+
+// Torn off its base: up in an arc, spinning around its middle, then a slide
+// along the ground. Everything follows from the record, so that a room, a save
+// and a district that loads later all find the piece in the same place.
+function fly(o, hit, age) {
+  const air = airTime(hit), x = Math.cos(hit.a), z = Math.sin(hit.a), half = pieceTop(o) / 2;
+  const t = Math.min(1, age / air), slide = clamp((age - air) / 27, 0, 1);
+  const along = hit.d * (0.8 * t + 0.2 * (1 - (1 - slide) ** 2));
+  const X = o.x + x * along, Z = o.z + z * along;
+  // Lying flat, the thickest part of a lamp or a sign rests on the ground.
+  const deck = onDeck(o);
+  const rest = (deck ? o.y : height(X, Z)) + (o.kind === 'tree' ? 0.5 * o.k : o.dx || o.dz ? 0.07 : 0.14);
+  const seconds = air / 30, rise = 4.905 * seconds * seconds;
+  const y = (o.y + half) * (1 - t) + rest * t + 4 * rise * 0.55 * t * (1 - t);
+  // Light pieces somersault. It ends lying along the direction of the throw.
+  const turns = o.kind === 'tree' ? 0 : half > 3 ? 1 : 2;
+  const bounce = 0.35 * Math.sin(PI * clamp((age - air) / 11, 0, 1)) * Math.min(1, hit.v / 30);
+  const ground = deck ? 0 : Math.atan2(height(X + x, Z + z) - height(X - x, Z - z), 2);
+  axis.set(z, 0, -x);
+  // The car takes the foot of a tree with it, so the trunk goes down at once.
+  const swing = o.kind === 'tree' ? 1 - (1 - t) ** 3 : t;
+  const tilt = (PI / 2 + turns * PI) * (0.9 * swing + 0.1 * smooth(slide * 2)) - ground * t;
+  pivot.makeRotationAxis(axis, tilt).setPosition(X, Math.max(rest, y + (t < 1 ? 0 : bounce)), Z);
+  // A little yaw, different for each piece.
+  pivot.multiply(back.makeRotationY((o.x * 3.7 + o.z * 1.9) % 1.4 * t));
+  pivot.multiply(back.makeTranslation(-o.x, -o.y - half, -o.z));
+}
+// Bent over at the base.
+function topple(o, hit, progress) {
+  const x = Math.cos(hit.a),
+    z = Math.sin(hit.a),
+    fence = o.dx || o.dz,
+    reach = fence ? 1 : 5;
+  const slope = onDeck(o) ? 0 : Math.atan2(height(o.x + x * reach, o.z + z * reach) - o.y, reach);
+  const tilt = (PI / 2 - slope) * (progress * (0.57 + 0.43 * progress));
+  const lift = (o.kind === 'timber' ? 0.115 : fence ? 0.06 : 0.13) * progress;
+  axis.set(z, 0, -x);
+  pivot.makeRotationAxis(axis, tilt).setPosition(o.x, o.y + lift, o.z);
+  // A top-heavy arm rolls sideways as the shaft lands.
+  if (!fence) {
+    let arm;
+    if (o.kind === 'highway' || o.kind === 'lamp') arm = Math.atan2(o.lz - o.z, o.lx - o.x);
+    else if (['avenue', 'quay', 'direction'].includes(o.kind)) arm = (-Math.sign(o.z) * PI) / 2;
+    else if (o.kind === 'signal') arm = o.east ? (-o.s * PI) / 2 : o.s === 1 ? 0 : PI;
+    else if (o.kind === 'exit') arm = o.sign === 1 ? PI : 0;
+    if (arm !== undefined) {
+      const roll = arm - hit.a - PI / 2;
+      pivot.multiply(back.makeRotationY(Math.atan(Math.tan(roll)) * progress ** 2));
+    }
+  }
+  pivot.multiply(back.makeTranslation(-o.x, -o.y, -o.z));
+}
+// A crew brings the piece back to its base and stands it up, foot first.
+function raise(o, hit, since) {
+  const brought = hit.bring ? smooth(clamp(since / hit.bring, 0, 1)) : 1;
+  const up = smooth(clamp((since - (hit.bring || 0)) / hit.span, 0, 1));
+  pivot.decompose(foot.set(0, 0, 0), turn, size);
+  foot.set(o.x, o.y, o.z).applyMatrix4(pivot);
+  const X = foot.x + (o.x - foot.x) * brought, Z = foot.z + (o.z - foot.z) * brought;
+  const low = foot.y - (onDeck(o) ? o.y : height(foot.x, foot.z));
+  // Off the ground while it travels, and back down on the base.
+  const carried = (hit.bring ? 0.62 * Math.sin(PI * Math.min(1, brought * 0.86)) ** 0.5 : 0) * (1 - up);
+  foot.set(X, (onDeck(o) || brought === 1 ? o.y : height(X, Z)) + low * (1 - up) + carried, Z);
+  turn.slerp(upright, up);
+  pivot.compose(foot, turn, size.set(1, 1, 1)).multiply(back.makeTranslation(-o.x, -o.y, -o.z));
+}
+// The transform of a fallen piece at a given moment. The matrix is reused.
+export function fallenPose(o, hit, tick) {
+  const age = Math.max(0, (hit.up ?? tick) - hit.tick);
+  if (hit.v) fly(o, hit, hit.up === undefined ? age : fallTime(o, hit));
+  else topple(o, hit, hit.up === undefined ? Math.min(1, age / fallTime(o, hit)) : 1);
+  if (hit.up !== undefined) raise(o, hit, tick - hit.up);
+  return pivot;
+}
+
 // Retain the original transforms of just the movable street furniture.
 // Each panel or pole stays in its material batch even while falling.
 export function breakage() {
   const objects = new Map(),
     moved = new Set();
-  const pivot = new T.Matrix4(),
-    back = new T.Matrix4(),
-    matrix = new T.Matrix4(),
-    axis = new T.Vector3();
+  const matrix = new T.Matrix4();
   const hidden = new T.Matrix4().makeTranslation(0, -1000, 0);
   function attach(parent, mesh, index, original, extinguish) {
     const o = original.prop;
@@ -26,32 +109,6 @@ export function breakage() {
       objects.delete(id);
     }
   }
-  // Torn off its base: up in an arc, spinning around its middle, then a slide
-  // along the ground. Everything follows from the record, so that a room, a save
-  // and a district that loads later all find the piece in the same place.
-  function fly(o, hit, age, air) {
-    const x = Math.cos(hit.a), z = Math.sin(hit.a), half = pieceTop(o) / 2;
-    const t = Math.min(1, age / air), slide = clamp((age - air) / 27, 0, 1);
-    const along = hit.d * (0.8 * t + 0.2 * (1 - (1 - slide) ** 2));
-    const X = o.x + x * along, Z = o.z + z * along;
-    // Lying flat, the thickest part of a lamp or a sign rests on the ground.
-    const deck = o.floor && o.floor !== 'G';
-    const rest = (deck ? o.y : height(X, Z)) + (o.kind === 'tree' ? 0.5 * o.k : o.dx || o.dz ? 0.07 : 0.14);
-    const seconds = air / 30, rise = 4.905 * seconds * seconds;
-    const y = (o.y + half) * (1 - t) + rest * t + 4 * rise * 0.55 * t * (1 - t);
-    // Light pieces somersault. It ends lying along the direction of the throw.
-    const turns = o.kind === 'tree' ? 0 : half > 3 ? 1 : 2;
-    const bounce = 0.35 * Math.sin(PI * clamp((age - air) / 11, 0, 1)) * Math.min(1, hit.v / 30);
-    const ground = deck ? 0 : Math.atan2(height(X + x, Z + z) - height(X - x, Z - z), 2);
-    axis.set(z, 0, -x);
-    // The car takes the foot of a tree with it, so the trunk goes down at once.
-    const swing = o.kind === 'tree' ? 1 - (1 - t) ** 3 : t;
-    const tilt = (PI / 2 + turns * PI) * (0.9 * swing + 0.1 * smooth(slide * 2)) - ground * t;
-    pivot.makeRotationAxis(axis, tilt).setPosition(X, Math.max(rest, y + (t < 1 ? 0 : bounce)), Z);
-    // A little yaw, different for each piece.
-    pivot.multiply(back.makeRotationY((o.x * 3.7 + o.z * 1.9) % 1.4 * t));
-    pivot.multiply(back.makeTranslation(-o.x, -o.y - half, -o.z));
-  }
   function update({ broken = {}, tick }) {
     for (const id of moved)
       if (!broken[id]) {
@@ -65,47 +122,16 @@ export function breakage() {
     for (const id in broken) {
       const item = objects.get(id);
       if (!item) continue;
-      const { o, parts } = item,
-        hit = broken[id],
-        fence = o.dx || o.dz;
-      const age = Math.max(0, tick - hit.tick),
-        duration = fence ? 10 : 22;
-      const air = hit.v ? throwTime(hit.v) * 30 : 0;
-      const progress = Math.min(1, age / (hit.v ? air + 27 : duration));
+      const { o, parts } = item, hit = broken[id];
+      const progress =
+        hit.up === undefined
+          ? Math.min(1, Math.max(0, tick - hit.tick) / fallTime(o, hit))
+          : 2 + Math.min(1, (tick - hit.up) / (hit.span + (hit.bring || 0)));
       if (item.last === progress && item.angle === hit.a) continue;
       item.last = progress;
       item.angle = hit.a;
       moved.add(id);
-      if (hit.v) {
-        fly(o, hit, age, air);
-        for (const p of parts) {
-          p.mesh.setMatrixAt(p.index, p.extinguish ? hidden : matrix.multiplyMatrices(pivot, p.original));
-          p.mesh.instanceMatrix.needsUpdate = true;
-        }
-        continue;
-      }
-      const x = Math.cos(hit.a),
-        z = Math.sin(hit.a),
-        reach = fence ? 1 : 5;
-      const slope =
-        o.floor && o.floor !== 'G' ? 0 : Math.atan2(height(o.x + x * reach, o.z + z * reach) - o.y, reach);
-      const tilt = (PI / 2 - slope) * (progress * (0.57 + 0.43 * progress));
-      const lift = (o.kind === 'timber' ? 0.115 : fence ? 0.06 : 0.13) * progress;
-      axis.set(z, 0, -x);
-      pivot.makeRotationAxis(axis, tilt).setPosition(o.x, o.y + lift, o.z);
-      // A top-heavy arm rolls sideways as the shaft lands.
-      if (!fence) {
-        let arm;
-        if (o.kind === 'highway' || o.kind === 'lamp') arm = Math.atan2(o.lz - o.z, o.lx - o.x);
-        else if (['avenue', 'quay', 'direction'].includes(o.kind)) arm = (-Math.sign(o.z) * PI) / 2;
-        else if (o.kind === 'signal') arm = o.east ? (-o.s * PI) / 2 : o.s === 1 ? 0 : PI;
-        else if (o.kind === 'exit') arm = o.sign === 1 ? PI : 0;
-        if (arm !== undefined) {
-          const roll = arm - hit.a - PI / 2;
-          pivot.multiply(back.makeRotationY(Math.atan(Math.tan(roll)) * progress ** 2));
-        }
-      }
-      pivot.multiply(back.makeTranslation(-o.x, -o.y, -o.z));
+      fallenPose(o, hit, tick);
       for (const p of parts) {
         p.mesh.setMatrixAt(p.index, p.extinguish ? hidden : matrix.multiplyMatrices(pivot, p.original));
         p.mesh.instanceMatrix.needsUpdate = true;

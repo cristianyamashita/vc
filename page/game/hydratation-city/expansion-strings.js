@@ -27,6 +27,7 @@ sol|Private island Sol|Ilha particular Sol|ソル島
 bruma|Mist Island|Ilha da Bruma|霧の島
 coral|Coral Island|Ilha Coral|サンゴ島
 roca|Rock Key|Ilhota da Rocha|岩礁島
+cityUpkeep|CITY REPAIRS|MANUTENÇÃO|道路補修
 ambulanceUnit|AMBULANCE|AMBULÂNCIA|救急車
 fireUnit|FIRE RESCUE|BOMBEIROS|消防
 medic|Paramedic|Paramédico|救急隊

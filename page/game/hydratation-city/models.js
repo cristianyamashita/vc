@@ -1,4 +1,5 @@
 import { cayenneModel } from './cayenne.js';
+import { pajeroModel } from './pajero.js';
 import { bentaygaModel } from './bentayga.js';
 import { upholstery } from './classic-cabin.js';
 import { classicModels } from './classic-body.js';
@@ -12,7 +13,7 @@ import { snowGear } from './yuki.js';
 import { isCoupe, isSport } from './drivetrain.js';
 import { roadModels } from './road-cars.js';
 import { roadWheel } from './coachwork.js';
-import { pickup, truckWheel } from './pickup.js';
+import { pickup, truckWheel, driverSide as truckSide } from './pickup.js';
 import { cabBody } from './cab.js';
 import { vezelBadges, vezelBody, vezelWheel } from './vezel.js';
 import { modelYBody, modelYWheel } from './model-y.js';
@@ -85,9 +86,10 @@ function material(key) {
       envMapIntensity: 1.13,
     });
   else if (key === 'metal') m = new T.MeshStandardMaterial({ ...o, metalness: 0.78, roughness: 0.19 });
+  else if (key === 'steel') m = new T.MeshStandardMaterial({ ...o, metalness: 0.72, roughness: 0.37, envMapIntensity: 1.2 });
   else m = new T.MeshStandardMaterial({ ...o, roughness: 0.78 });
   if (['paint', 'lacquer', 'metal', 'tint'].includes(key)) m.userData.cityFinish = key;
-  if (key === 'satin') m.userData.cityFinish = 'lacquer';
+  if (key === 'satin' || key === 'steel') m.userData.cityFinish = 'lacquer';
   if (key === 'panorama') m.userData.cityFinish = 'tint';
   return (materials[key] = m);
 }
@@ -265,6 +267,7 @@ const customModels = {
   ...classicModels,
   bentayga: bentaygaModel,
   cayenne: cayenneModel,
+  pajero: pajeroModel,
   model3,
   vezel: { body: vezelBody, wheel: vezelWheel, decals: vezelBadges, belt: 1.039, roof: 1.545, axle: 1.305, track: 1.54 },
   modely: { body: modelYBody, wheel: modelYWheel, belt: 1.042, roof: 1.624, axle: 1.445, track: 1.636 },
@@ -285,12 +288,12 @@ export function frontOccupant(body, type, shirt, driving, look, clothes, driver)
   const skin = 0xb77952,
     hair = 0x292329;
   const classic = classicModels[type]?.classic;
-  const z = (driving ? 1 : -1) * (classic?.driverSide ?? customModels[type]?.driverSide ?? driverSide);
+  const z = (driving ? 1 : -1) * (classic?.driverSide ?? customModels[type]?.driverSide ?? (type === 'cybertruck' ? truckSide : driverSide));
   const sport = isSport(type);
   const h = classic ? Math.min(0.278, classic.roof - classic.belt - 0.19)
     : type === 'fordGT' ? 0.173
     : sport ? 0.24
-    : ['taxi', 'suv', 'cybertruck', 'hilux', 'modely', 'vezel', 'bentayga', 'cayenne'].includes(type) ? 0.34 : 0.29;
+    : ['taxi', 'suv', 'cybertruck', 'hilux', 'modely', 'vezel', 'bentayga', 'cayenne', 'pajero'].includes(type) ? 0.34 : 0.29;
   if (peopleReady()) {
     const reach = driving ? [0.355, -0.04, 0.172] : [0.2, h - 0.545, 0.1];
     const g = new T.Group();
@@ -357,7 +360,7 @@ export function automobile(street, color, id, type, interior = false, wing = fal
       brake = new Batch(),
       tag = plate(id);
     spec.body(body, brake, canvasMap, tag, color, interior, wing, spec.performance);
-    if (spec.classic) upholstery(body, spec.classic, interior, canvasMap);
+    if (spec.classic) upholstery(body, { ...spec.classic, color }, interior, canvasMap);
     const cabin = interior
       ? {
           belt: spec.belt,
@@ -379,6 +382,7 @@ export function automobile(street, color, id, type, interior = false, wing = fal
           modelY: type === 'modely',
           bentayga: type === 'bentayga',
           cayenne: type === 'cayenne',
+          pajero: type === 'pajero',
           vezel: type === 'vezel',
           performance: spec.performance,
           color,
@@ -406,9 +410,9 @@ export function automobile(street, color, id, type, interior = false, wing = fal
       tag = plate(id);
     const profile = pickup(b, driver, brake, tag, interior);
     const cabin = interior
-      ? { belt: 1.135, roof: 1.845, profile, driverSide, upholstery: 0x29313a, suv: true, electric: true }
+      ? { belt: 1.135, roof: 1.845, profile, driverSide: truckSide, suv: true, cybertruck: true }
       : null;
-    return staffed(assemble(street, b, driver, brake, tag, cabin, { truckAxle: 1.72 }), id, [0.095, 1.548, 0.41], [0.46, 1.13, 0.17]);
+    return staffed(assemble(street, b, driver, brake, tag, cabin, { truckAxle: 1.72 }), id, [0.095, 1.548, truckSide], [0.46, 1.13, 0.17]);
   }
   const driver = new Batch(),
     brake = new Batch(),
@@ -716,6 +720,14 @@ function head(parent, id, skin, hair, cropped, fixedPose, look) {
   }
   return b.build(parent, 0.024, 0.71, 0);
 }
+// Of somebody who works in the street.
+function hardHat(b, x, y) {
+  b.ball(x, y, 0, 0.143, 0.128, 0.122, 0xf7f3e8);
+  b.cylinder(x + 0.004, y + 0.004, 0, 0.152, 0.014, 0xf7f3e8, 0, 0.95, 20);
+  b.ball(x + 0.112, y - 0.002, 0, 0.078, 0.012, 0.093, 0xf7f3e8);
+  b.box(x - 0.012, y + 0.118, 0, 0.19, 0.028, 0.032, 0xf7f3e8);
+  for (const s of [-1, 1]) b.box(x + 0.005, y + 0.03, s * 0.118, 0.1, 0.022, 0.012, 0xff6a1c);
+}
 // Glasses, a helmet and the badge of a cap follow the head of the model.
 function headgear(parent, cast, fixedPose, officer) {
   const b = new Batch();
@@ -729,6 +741,7 @@ function headgear(parent, cast, fixedPose, officer) {
     }
   }
   if (officer) b.box(0.137, 0.082, 0, 0.012, 0.04, 0.036, brass, chrome);
+  if (fixedPose === 'worker') hardHat(b, 0.008, 0.066);
   return b.build(parent, 0.024, 0.71, 0);
 }
 function umbrella(parent, shade) {
@@ -1040,7 +1053,7 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
       b.box(-0.137, 0.35, 0, 0.018, 0.088, 0.31, 0xd4dfeb);
       b.box(0, 0.034, 0, 0.296, 0.062, 0.405, ink);
       b.box(0.146, 0.034, 0, 0.016, 0.046, 0.065, brass);
-    } else if (['responder', 'attendant', 'medic'].includes(fixedPose)) {
+    } else if (['responder', 'attendant', 'medic', 'worker'].includes(fixedPose)) {
       for (const h of [0.138, 0.203])
         form(b, [[h, 0.128, 0.184], [h + 0.035, 0.132, 0.186]], h < 0.2 ? 0xf9cf36 : 0xecefd9);
       b.box(-0.14, 0.397, 0, 0.017, 0.136, 0.262, 0xf1f4e9);
@@ -1131,6 +1144,11 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     deck.rotation.z = -PI / 2;
   }
   const face = cast ? headgear(torso, cast, fixedPose, officer) : head(torso, id, skin, hair, !!outfit, fixedPose, look);
+  if (fixedPose === 'worker' && !cast) {
+    const hat = new Batch();
+    hardHat(hat, 0, 0.075);
+    hat.build(face);
+  }
   if (officer && !cast) {
     const cap = new Batch();
     cap.cylinder(0, 0.116, 0, 0.139, 0.104, coat);
@@ -1364,10 +1382,16 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
       shoulder.rotation.z = -0.14 - arm * (bag ? 0.13 : 0.33);
       elbow.rotation.x = 0;
       elbow.rotation.z = bag ? 0.11 : 0.25 + 0.12 * arm;
-      if (fixedPose === 'medic') {
+      if (fixedPose === 'medic' || root.userData.toil === 'carry') {
         shoulder.rotation.z = 0.128;
         shoulder.rotation.y = -s * 0.46;
         elbow.rotation.z = 0.93;
+      } else if (root.userData.toil) {
+        // Hands on a pole at chest height, or on the levers of the crane.
+        const reach = root.userData.toil === 'reach', beat = Math.sin(time * 2.6 + s);
+        shoulder.rotation.z = reach ? 1.08 + 0.09 * beat : 0.3;
+        shoulder.rotation.y = -s * (reach ? 0.24 : 0.5);
+        elbow.rotation.z = reach ? 0.5 - 0.09 * beat : 1.15 + 0.07 * beat;
       }
       if (bag) bag.rotation.z = -shoulder.rotation.z - elbow.rotation.z + 0.09 * arm;
       if (open && s === 1) {
@@ -1499,7 +1523,7 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     };
     for (const { s, hip, knee, ankle, shoulder, elbow } of limbs) {
       shoulder.rotation.x = 0;
-      if (fixedPose !== 'medic') shoulder.rotation.y = 0;
+      if (fixedPose !== 'medic' && !root.userData.toil) shoulder.rotation.y = 0;
       elbow.rotation.y = 0;
       if (lean) {
         // One leg carries the weight, the other rests its sole on the wall.
@@ -1669,7 +1693,7 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
       }
       return { mode: 'driver', seated: 1, lap: true };
     }
-    if (fixedPose === 'aid') {
+    if (fixedPose === 'aid' || root.userData.toil === 'kneel') {
       // On one knee, leaning over the patient, with both hands at work.
       const pelvis = 0.5 / scale, work = 0.09 * Math.sin(t * 3.1), lean = 0.52 + 0.05 * Math.sin(t * 1.3);
       torso.position.set(0, pelvis, 0);
@@ -1801,8 +1825,8 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
       // Down at the screen, or a nod while somebody else talks.
       tilt: -0.46 * mood.phone + (mood.chat - mood.talk > 0.5 ? 0.05 * Math.max(0, Math.sin(t * 5.2)) * Math.sin(t * 0.9 + id) : 0),
       formal: cast.formal,
-      arms: fixedPose === 'medic' || (surrender && !down) ? 3 : (serving || mood.phone > 0.02 ? 1 : 0) + (sheltered || bag ? 2 : 0),
-      grip: fixedPose === 'medic' ? 0.4 : 0,
+      arms: fixedPose === 'medic' || root.userData.toil || (surrender && !down) ? 3 : (serving || mood.phone > 0.02 ? 1 : 0) + (sheltered || bag ? 2 : 0),
+      grip: fixedPose === 'medic' || root.userData.toil ? 0.4 : 0,
       hold: root.userData.hold,
       ...(joyful && joy),
       air: vaulting ? bound.air : 0, dip: vaulting ? bound.dip : suffering ? woe.duck : 0,

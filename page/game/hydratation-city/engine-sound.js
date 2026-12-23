@@ -37,6 +37,7 @@ const engines = {
   mustang: tune(muscle, 0.82, 1.12, 'v8', 5000, 6),
   bentayga: tune(muscle, 0.86, 0.86, 'v8', 4700, 8),
   cayenne: tune(muscle, 0.95, 0.89, 'v8', 5100, 8),
+  pajero: tune(six, 0.8, 0.58, 'six', 4200, 4),
   boss429: tune(muscle, 0.73, 1.1, 'v8', 4500, 4),
   singer: tune(boxer, 1.15, 0.98, 'sport', 7700, 6),
   atlantic: tune(muscle, 0.88, 0.81, 'v8', 4100, 4),
@@ -224,7 +225,7 @@ export function engineSound(ctx, out, noise) {
     if (t - searched > 0.2 || t < searched) {
       searched = t;
       near = [];
-      for (const c of [...w.cars, ...(w.ambulances || [])]) {
+      for (const c of [...w.cars, ...(w.ambulances || []), ...(w.crews || [])]) {
         if (c === mine || c.type === 'bike' || c.wreck || c.sinking) continue;
         if (!c.ai && !c.driver && c.source == null && !c.police && Math.abs(c.v || 0) < 0.5) continue;
         const d = Math.hypot(c.x - ears.x, c.z - ears.z, (c.y || 0) - (ears.y || 0));
@@ -235,7 +236,7 @@ export function engineSound(ctx, out, noise) {
     }
     const seen = new Map();
     for (const c of w.cars) if (near.includes(c.id)) seen.set(c.id, c);
-    for (const c of w.ambulances || []) if (near.includes(c.id)) seen.set(c.id, c);
+    for (const c of [...(w.ambulances || []), ...(w.crews || [])]) if (near.includes(c.id)) seen.set(c.id, c);
     for (const [id, car] of traffic)
       if (!seen.has(id) || seen.get(id) === mine || car.body !== bodyType(seen.get(id))) {
         car.stop(t);

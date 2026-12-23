@@ -17,28 +17,30 @@ const metal = 3,
   lit = 1,
   sides = [-1, 1];
 
+const daylight = { land: '#bfced7', water: '#85c8ef', local: '#e3edf3', main: '#ffffff', highway: '#ffdd89' };
+const evening = { land: '#243142', water: '#114978', local: '#53677f', main: '#778ba4', highway: '#a29e85' };
 // These paths are shared across both seats and paint options. The navigation
 // display only traces public roads, without revealing undiscovered places.
 let roads;
-function navigation(g, car, night) {
+export function navigation(g, car, night, width = 462, height = 400, ink = night ? evening : daylight) {
   roads ??= {
     local: trace(localStreets),
     main: trace([...streets, trackLine]),
     highway: trace([...paths, ...accesses.flatMap((a) => a.ramps)].map((p) => p.pts)),
     water: trace([riverOutline]),
   };
-  g.fillStyle = night ? '#243142' : '#bfced7';
-  g.fillRect(0, 0, 462, 400);
+  g.fillStyle = ink.land;
+  g.fillRect(0, 0, width, height);
   g.save();
   g.beginPath();
-  g.rect(0, 0, 462, 400);
+  g.rect(0, 0, width, height);
   g.clip();
-  g.translate(231, 226);
+  g.translate(width / 2, height * 0.565);
   g.save();
   g.rotate(-Math.PI / 2 - (car.a || 0));
   g.scale(0.47, 0.47);
   g.translate(-(car.x || 0), -(car.z || 0));
-  g.fillStyle = night ? '#114978' : '#85c8ef';
+  g.fillStyle = ink.water;
   g.fill(roads.water);
   g.fillRect(-5000, shore, 10000, 5000);
   g.lineCap = g.lineJoin = 'round';
@@ -47,9 +49,9 @@ function navigation(g, car, night) {
     g.lineWidth = width;
     g.stroke(path);
   };
-  stroke(roads.local, night ? '#53677f' : '#e3edf3', 11);
-  stroke(roads.main, night ? '#778ba4' : '#ffffff', 21);
-  stroke(roads.highway, night ? '#a29e85' : '#ffdd89', 25);
+  stroke(roads.local, ink.local, 11);
+  stroke(roads.main, ink.main, 21);
+  stroke(roads.highway, ink.highway, 25);
   if (car.auto && car.pilotRoute?.length) {
     const route = trace([[car, ...car.pilotRoute]]);
     stroke(route, night ? '#0b356d' : '#afcfff', 31);

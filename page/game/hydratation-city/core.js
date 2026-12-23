@@ -46,6 +46,7 @@ import { hardSpeed, jolt, ricochet, shove, slide } from './ricochet.js';
 import { bendRadius, circuits, deckOf, laneAngle, laneOf, northStops, ringLane, southStops, streetCorner } from './lanes.js';
 import { vehicles } from './dispatch.js';
 import { backsUp, berth, negotiate, rejoin, shifted, shiftSpeed, stationary } from './right-of-way.js';
+import { restoreUpkeep, updateUpkeep } from './upkeep.js';
 import { bodyMass, lift, loose, loosen, overturn, returned, severeSpeed, tumble } from './tumble.js';
 import { busMove, busPose, busSpeed, following, lines, nearbyBus, nextStop, stopPay } from './transit.js';
 import {
@@ -208,6 +209,7 @@ const resaleValues = {
   beetleBlack: 2500,
   beetleGreen: 2500,
   willys: 4200,
+  pajero: 6500,
   deluxe: 8000,
   opala: 11000,
   maverick: 14500,
@@ -278,6 +280,7 @@ export function world() {
     version: VERSION,
     boats: [],
     ambulances: [],
+    crews: [],
     houseInteriors: true,
     houseDoors: {},
     elevators: {},
@@ -620,7 +623,10 @@ function neighborhoodTraffic(w) {
 // Distribute the collection across the four compact districts. Remember
 // successful placements individually, so a blocked bay can be tried again
 // without replacing a car already moved, garaged or sold.
+// Factory paint that changed with the model. Cars painted since keep theirs.
+const oldPaint = { beetleGreen: 0x408f48, willys: 0xe11818 };
 function neighborhoodParking(w) {
+  for (const c of w.cars) if (oldPaint[c.type] && c.bodyColor === oldPaint[c.type]) c.bodyColor = neighborhoodModels[c.type].color;
   const placed = w.classicParking ??= {};
   const people = walkers(w);
   const blocks = [
@@ -637,6 +643,7 @@ function neighborhoodParking(w) {
     [9, 800, 738, -1, 'opala'],
     [9, 800, 712, 1, 'bentayga'],
     [9, 800, 739, 1, 'cayenne'],
+    [9, 800, 766, 1, 'pajero'],
     [9, 1000, 916, 1, 'willys'],
     [9, 1000, 1280, -1, 'bmw507'],
     [9, 1400, 1050, 1, 'zagato'],
@@ -897,6 +904,7 @@ export function restoreCrowd(w) {
   w.houseDoors ??= {};
   w.elevators = {};
   w.broken ??= {};
+  restoreUpkeep(w);
   if (!w.districts) migrateDistricts(w);
   // A restarted room loads all clients offline. Their patrols must not
   // remain parked in traffic after a disconnect.
@@ -1043,6 +1051,7 @@ function updateSoloControls(w) {
   if (!w.soloControls) {
     delete w.hourPaused;
     delete w.soloWeather;
+    delete w.soloRepairs;
   }
 }
 
@@ -1855,7 +1864,7 @@ function rentalCommand(w, p, key) {
 
 export const weatherModes = ['auto', 'clear', 'cloud', 'rain', 'fog'];
 function setEnvironment(w, key) {
-  const match = /^sky:(\d{1,4}|-):([01]):([a-z]+)$/.exec(key);
+  const match = /^sky:(\d{1,4}|-):([01]):([a-z]+)(:q|:n)?$/.exec(key);
   if (!match || +match[1] >= 1440 || !weatherModes.includes(match[3])) return 'busy';
   // A weather-only change must not roll back a live room clock.
   if (match[1] !== '-') {
@@ -1864,6 +1873,7 @@ function setEnvironment(w, key) {
     if (!wasOpen && dealerOpen(w.hour)) restock(w);
   }
   w.hourPaused = match[2] === '1';
+  if (match[4]) w.soloRepairs = match[4] === ':q' ? 'quick' : undefined;
   if (match[3] !== (w.soloWeather ?? w.weather)) {
     w.soloWeather = match[3];
     updateWeather(w, 1);
@@ -3758,6 +3768,7 @@ export function step(w, inputs = {}) {
   for (const p of Object.values(w.players))
     if (!p.rescue && p.hospitalUntil && w.tick >= p.hospitalUntil) discharge(w, p);
   recoverWrecks(w);
+  updateUpkeep(w, { remove, clear: clearParking });
   const people = recoverWalkers(w, walkers(w));
   updateGestures(w, (p) => canGesture(w, p));
   updateJumps(w, (p) => upright(w, p));

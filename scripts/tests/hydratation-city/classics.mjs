@@ -31,7 +31,7 @@ import { maverickStripe } from '../../../page/game/hydratation-city/classics.js'
 const w = world();
 const fleet = (game) => game.cars.filter((c) => neighborhoodModels[c.type]);
 const parked = fleet(w);
-assert.equal(parked.length, 15);
+assert.equal(parked.length, 16);
 assert.deepEqual(new Set(parked.map((c) => c.type)), new Set(Object.keys(neighborhoodModels)));
 assert.deepEqual(
   new Set(parked.map((c) => districtAt(c.x, c.z).name)),
@@ -78,7 +78,7 @@ for (const car of parked) {
   assert.equal(nearest(w, player), car);
   assert.equal(car.bodyColor, neighborhoodModels[car.type].color);
   assert(car.mods.turbo);
-  assert.equal(axleLayout(car).drive, ['willys', 'bentayga', 'cayenne'].includes(car.type) ? 'AWD' : 'RWD');
+  assert.equal(axleLayout(car).drive, ['willys', 'bentayga', 'cayenne', 'pajero'].includes(car.type) ? 'AWD' : 'RWD');
   assert.equal(drivingSpecs(car).pull, neighborhoodModels[car.type].pull * 1.2);
   assert.equal(strings[car.type].filter(Boolean).length, 3);
 
@@ -100,6 +100,12 @@ for (const car of parked) {
     assert.equal(gearLimits(c).fast, 275);
     assert(Math.abs(toHundred - 4.4) <= dt);
     console.log('PASS Cayenne 0–100 km/h in', toHundred, 'seconds');
+  }
+  if (car.type === 'pajero') {
+    assert.equal(districtAt(car.x, car.z).name, 'Nova');
+    assert.equal(gearLimits(c).fast, 210);
+    assert(toHundred > 5 && toHundred < 9);
+    console.log('PASS Pajero 0–100 km/h in', toHundred, 'seconds');
   }
   if (car.type === 'bentayga') {
     assert.equal(axleLayout(car).bias, 0.4);
@@ -139,14 +145,14 @@ for (const car of parked) {
 const valueOf = (type) => salePrice(parked.find((c) => c.type === type));
 assert.equal(valueOf('beetleBlack'), valueOf('beetleGreen'));
 for (const group of [
-  ['beetleBlack', 'willys', 'deluxe', 'opala', 'maverick', 'eType', 'boss429'],
+  ['beetleBlack', 'willys', 'pajero', 'deluxe', 'opala', 'maverick', 'eType', 'boss429'],
   ['cayenne', 'bentayga', 'dawn', 'singer', 'bmw507', 'zagato', 'atlantic'],
 ]) {
   const values = group.map(valueOf);
   assert(values.every((n, i) => !i || n > values[i - 1]));
 }
 // Migrate both the original collection and worlds that already have a Bentley.
-for (const missing of [['bentayga', 'cayenne'], ['cayenne']]) {
+for (const missing of [['bentayga', 'cayenne'], ['cayenne'], ['pajero']]) {
   const previous = structuredClone(w);
   for (const type of missing) delete previous.classicParking[type];
   previous.cars = previous.cars.filter((c) => !missing.includes(c.type));
@@ -172,6 +178,17 @@ for (let lot = 0; lot < 42; lot++) {
     assert(!vehiclesTouch(alternate, vehicle('exiting', 'cybertruck', g.x, z, Math.PI / 2)));
   }
 }
+// The new factory paint reaches older saves, but never a car that was painted.
+const faded = structuredClone(w);
+const paintOn = (type) => faded.cars.find((c) => c.type === type);
+paintOn('beetleGreen').bodyColor = 0x408f48;
+paintOn('willys').bodyColor = 0x123456;
+restoreCrowd(faded);
+assert.equal(paintOn('beetleGreen').bodyColor, neighborhoodModels.beetleGreen.color);
+assert.equal(paintOn('willys').bodyColor, 0x123456);
+paintOn('willys').bodyColor = 0xe11818;
+restoreCrowd(faded);
+assert.equal(paintOn('willys').bodyColor, neighborhoodModels.willys.color);
 const old = structuredClone(w);
 delete old.classicParking;
 old.cars = old.cars.filter((c) => !neighborhoodModels[c.type]);

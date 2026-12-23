@@ -1,4 +1,5 @@
 import { distantCayenne } from './cayenne.js';
+import { distantPajero } from './pajero.js';
 import { distantBentayga } from './bentayga.js';
 import { distantClassic } from './classic-body.js';
 import { skiArea } from './ski-view.js';
@@ -34,6 +35,7 @@ import { aboard } from './aviation.js';
 import { quadcopter } from './drone.js';
 import { cityBus, shelters } from './bus-model.js';
 import { truckModel, drawLoad } from './truck-model.js';
+import { upkeepView } from './upkeep-view.js';
 import { equipment, hasBoard, homeBoard } from './skating.js';
 import { storefronts } from './venues.js';
 import {
@@ -362,6 +364,7 @@ function model(scene, c, distant, seated, badge, passenger, nickname, shirt) {
     const color = paintOf(c);
     if (distant) {
       if (type === 'cayenne') return distantCayenne(scene, new Batch(), color);
+      if (type === 'pajero') return distantPajero(scene, new Batch(), color, c.mods?.wing);
       if (type === 'bentayga') return distantBentayga(scene, new Batch(), color, c.mods?.wing);
       if (neighborhoodModels[type]) return distantClassic(scene, new Batch(), type, color, c.mods?.wing);
       if (type === 'ferrari') return distantF40(scene, new Batch(), color);
@@ -597,7 +600,7 @@ export function createView(canvasEl, settings) {
   scene.fog = new T.FogExp2(0xc9dbea, 0.0016);
   let rng = random(758),
     batches = new Map();
-  const debris = breakage();
+  const debris = breakage(), crews = upkeepView();
   let prop;
   function breakable(o, draw) {
     prop = o;
@@ -1712,6 +1715,7 @@ export function createView(canvasEl, settings) {
       const load = transports.get(car.cargo);
       if (load) drawLoad(car, g, load.car, load.g, cam.fraction ?? 0);
     }
+    crews(w, { scene, actor, q, delta, fraction: cam.fraction, loads: transports, near: (ultra ? 156 : 104) * res });
     const beamsOn = c && (day < 0.86 || w.rain > 0.2 || hills(c.x, c.z));
     headlights(driven, c, beamsOn ? (atDealer(q) ? 24 : 970) : 0);
     skids(q, driven, t);

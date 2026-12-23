@@ -25,10 +25,10 @@ const seen = `id online x y z a v lot hair clothes packOff fall floor boat rescu
   readyAt owned drone arrest hospitalUntil rest lean toastUntil barItem surrenderUntil boardChase homeBoardTaken
   damage hitAt hitFrom`.split(/\s+/);
 // Bookkeeping of the simulation that never shows.
-const hidden = new Set(`s arc path lane least waited backed reversing yielding wary backing turnTo next held keyHold
+const hidden = new Set(`s arc path track lane least waited backed reversing yielding wary backing turnTo next held keyHold
   recoil spring rollRate loadShift slideTime hardBrakeTime moved skid recovery stopRequested bounce yawRate owner stolen
   idleSince sprung habitAt nextBreak skipSpot reportAt healAt panic stride beat late warnAt calm jam behind sidle flank`.split(/\s+/));
-const lists = { cars: 440, people: 200, players: 440, aircraft: 850, boats: 440, ambulances: 440, rivals: 440 };
+const lists = { cars: 440, people: 200, players: 440, aircraft: 850, boats: 440, ambulances: 440, rivals: 440, crews: 440 };
 const fields = `hour rain fog cloud weather red doors transit houseInteriors barInteriors cityLife characters gestures jumps
   liftRides elevators shots skating boards training broken houseDoors decor`.split(/\s+/);
 const maps = new Set(['broken', 'houseDoors', 'decor']);

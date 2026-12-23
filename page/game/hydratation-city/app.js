@@ -41,6 +41,7 @@ import { busStops, lines, nearbyBus, nextStop, stopDistance, stopPay } from './t
 import { arrestTicks } from './police.js';
 import { custodyCut } from './officers.js';
 import { createPilot } from './pilot.js';
+import { laneAssist } from './lane-assist.js';
 import { steeringSpeed, stickTurn } from './handling.js';
 import { platformAction, truckingPay } from './trucks.js';
 import { maverickStripe } from './classics.js';
@@ -119,6 +120,7 @@ const pref = 'vc.hydratationCity.prefs.v1',
     shadows: true,
     reflections: true,
     steering: 1,
+    laneAssist: false,
     fps: true,
     showKeys: false,
     sound: true,
@@ -198,6 +200,7 @@ let solo = world(),
   pin = null,
   entries = [],
   muted = new Set();
+const lane = laneAssist();
 const pilot = createPilot((key) => {
   if (key === 'arrived') pin = null;
   notice(t(key));
@@ -352,6 +355,8 @@ function help() {
     'rampTip',
     'mapGuide',
     'soloControlsGuide',
+    'cityRepairsGuide',
+    'laneHelp',
     'pilotHelp',
     'districtHelp',
     'characterHelp',
@@ -385,6 +390,7 @@ $('config').onclick = () => {
     settings.steering = Number(steering.value);
     localStorage.setItem(pref, JSON.stringify(settings));
   };
+  settingRow('laneAssist', 'Z');
   let row = element('label', t('quality')),
     select = element('select', '', row);
   select.id = 'quality';
@@ -397,17 +403,19 @@ $('config').onclick = () => {
     localStorage.setItem(pref, JSON.stringify(settings));
     for (let k of switches) document.getElementById('hc-' + k).checked = settings[k];
   };
-  for (let k of [...switches, 'fps', 'showKeys', 'sound']) {
-    let l = element('label', t(k)),
-      b = element('input', '', l);
-    b.id = 'hc-' + k;
-    b.type = 'checkbox';
-    shortcut(b, k === 'sound' ? 'V' : choiceKey(choiceIndex++), l);
-    b.checked = settings[k];
-    b.onchange = () => change(k);
-  }
+  for (const k of [...switches, 'fps', 'showKeys']) settingRow(k, choiceKey(choiceIndex++));
+  settingRow('sound', 'V');
   recordingRow();
 };
+function settingRow(k, key) {
+  const row = element('label', t(k)),
+    box = element('input', '', row);
+  box.id = 'hc-' + k;
+  box.type = 'checkbox';
+  shortcut(box, key, row);
+  box.checked = settings[k];
+  box.onchange = () => change(k);
+}
 // How much is recorded, here and in the list of replays.
 function recordingRow() {
   const row = element('label', t('replayKeep')),
@@ -451,6 +459,15 @@ function environmentPanel() {
   shortcut(weather, 'W', row);
   for (const mode of weatherModes) element('option', t('weather-' + mode), weather).value = mode;
   weather.value = w.soloWeather ?? w.weather;
+  let repairs;
+  // A room that was started before the crews existed does not know them.
+  if (w.crews) {
+    repairs = element('select', '', element('label', t('cityRepairs'), form));
+    repairs.name = 'repairs';
+    for (const mode of ['normal', 'quick']) element('option', t('repairs-' + mode), repairs).value = mode;
+    repairs.value = w.soloRepairs ?? 'normal';
+    shortcut(repairs, 'R', repairs.parentElement);
+  }
   const apply = element('button', t('airUpdate'), form);
   shortcut(apply, 'Enter');
   form.onsubmit = (event) => {
@@ -458,7 +475,7 @@ function environmentPanel() {
     if (!w.soloControls) return;
     const minutes = time.value === initial && !pause.checked ? '-' : time.valueAsNumber / 60000;
     close();
-    act(`sky:${minutes}:${Number(pause.checked)}:${weather.value}`);
+    act(`sky:${minutes}:${Number(pause.checked)}:${weather.value}${repairs ? ':' + repairs.value[0] : ''}`);
   };
 }
 $('time').onclick = environmentPanel;
@@ -1482,6 +1499,11 @@ function togglePilot() {
   else map();
 }
 $('pilot').onclick = togglePilot;
+function toggleLane() {
+  change('laneAssist');
+  notice(t('laneAssist') + ' · ' + t(settings.laneAssist ? 'laneOn' : 'laneOff'));
+}
+$('lane').onclick = toggleLane;
 function quickButton(parent, onToggle) {
   const control = button(
     'Hacked Bad Boy',
@@ -2305,6 +2327,7 @@ function input() {
   if (recovering(w, p)) {
     resetKeys();
     pilot.cancel();
+    lane.release();
     return {};
   }
   let side = held('KeyD') - held('KeyA'),
@@ -2352,6 +2375,8 @@ function input() {
   spring = Math.max(0, spring - 1);
   trigger = false;
   yaw = 0;
+  if (settings.laneAssist && driving && !pilot.active) return lane.controls(w, car, a, dt);
+  lane.release();
   return pilot.controls(w, car, a, dt);
 }
 // Use the room socket so this measures a full round trip, independently
@@ -2614,6 +2639,13 @@ function hud(vehicle) {
   );
   $('pilot').setAttribute('aria-pressed', String(craft ? !!craft.autopilot : pilot.active));
   $('pilot').classList.toggle('airborne', !!craft);
+  // Lit while it keeps a lane, only outlined while there is none to keep.
+  $('lane').hidden = !c || !isCar(c) || !!c.wreck;
+  $('lane').title = t('laneAssist');
+  $('lane').setAttribute('aria-pressed', String(settings.laneAssist));
+  $('lane').classList.toggle('keeping', !!lane.lane);
+  $('lane').classList.toggle('fast', !!lane.limit);
+  if (lane.limit && !$('lane').hidden) status.push(t('laneFast').replace('{n}', Math.floor(lane.limit * 0.36) * 10));
   $('goal').classList.toggle('air-hold', !!craft?.autopilot);
   if (assisted) status.push(t(c.type === 'taxi' ? 'cab' : c.type) + (pilot.quick ? ' · Hacked Bad Boy' : ''));
   if (!assisted && namedModel(vehicle?.type)) status.push(t(vehicle.type));
@@ -2688,6 +2720,7 @@ function hud(vehicle) {
     const meters = Math.min(escapeMeters, Math.floor(dist(p, p.boardChase)));
     status.unshift(t('boardEscape') + ' · ' + meters + ' / ' + escapeMeters + ' m');
   } else if (w.tick - p.boardResult?.at < 105) status.unshift(t(p.boardResult.key));
+  if (w.tick - p.towed?.at < 270) status.unshift(t(p.towed.type) + ' · ' + t('carAtWorkshop'));
   if (p.fall?.fatal)
     status.push(
       t('respawning') + ' · ' + Math.max(0, Math.ceil((respawnTicks - w.tick + p.fall.tick) * dt)) + ' s',

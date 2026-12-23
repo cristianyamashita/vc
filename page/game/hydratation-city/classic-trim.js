@@ -20,7 +20,7 @@ const ring = (b, x, y, z, r, t, c, m = metal) =>
 export function classicWheel(b, p) {
   const { radius: r, rim, tyre, kind } = p,
     d = tyre / 2;
-  const R = r * (rim === 'fuchs' ? 0.698 : rim === 'jeep' ? 0.57 : 0.61);
+  const R = r * (rim === 'fuchs' ? 0.698 : 0.61);
   const disc = (radius, z, w, c, m = metal) => b.cylinder(0, 0, z, radius, w, c, m, 1, 44, PI / 2);
   const polar = (a, r, z) => [r * cos(a), r * sin(a), z];
   // Rounded tyre shoulders around a flat tread, with a recessed barrel.
@@ -90,30 +90,14 @@ export function classicWheel(b, p) {
     disc(0.034, d + 0.035, 0.009, dark);
     disc(0.017, d + 0.041, 0.004, fuchs ? 0xd5a350 : 0x9d1822);
   } else {
-    const jeep = rim === 'jeep';
-    disc(
-      R - 0.009,
-      d + 0.013,
-      0.018,
-      jeep ? p.color : rim === 'steel' ? steel : 0x424347,
-      jeep ? paint : metal,
-    );
-    for (let i = 0; i < (jeep ? 5 : 10); i++) {
-      const a = (i * 2 * PI) / (jeep ? 5 : 10);
-      b.ball(...polar(a, R * 0.797, d + 0.022), 0.018, jeep ? 0.035 : 0.022, 0.004, dark, 0, a);
+    disc(R - 0.009, d + 0.013, 0.018, 0x424347);
+    for (let i = 0; i < 10; i++) {
+      const a = (i * PI) / 5;
+      b.ball(...polar(a, R * 0.797, d + 0.022), 0.018, 0.022, 0.004, dark, 0, a);
     }
-    if (jeep) {
-      disc(0.089, d + 0.036, 0.04, p.color, paint);
-      disc(0.052, d + 0.063, 0.048, dark);
-      for (let i = 0; i < 32; i++) {
-        const a = (i * PI) / 16;
-        b.box(...polar(a, r - 0.002, 0), 0.026, 0.047, tyre * 0.93, rubber, 0, '', null, 0, 0, a);
-      }
-    } else {
-      b.ball(0, 0, d + 0.025, R * 0.664, R * 0.664, 0.049, silver, metal);
-      ring(b, 0, 0, d + 0.054, R * 0.506, 0.004, steel);
-      disc(0.027, d + 0.075, 0.008, kind === 'dawn' ? 0x551422 : dark);
-    }
+    b.ball(0, 0, d + 0.025, R * 0.664, R * 0.664, 0.049, silver, metal);
+    ring(b, 0, 0, d + 0.054, R * 0.506, 0.004, steel);
+    disc(0.027, d + 0.075, 0.008, kind === 'dawn' ? 0x551422 : dark);
   }
   const wheel = b.build(new T.Group());
   wheel.userData.radius = r;
@@ -493,54 +477,7 @@ function vintage(b, brake, p, map, color) {
   const { kind, hull: h } = p,
     { nose: x, tail: r } = h;
   const bug = kind === 'atlantic',
-    royce = kind === 'dawn',
-    vw = kind === 'beetle';
-  if (vw) {
-    bumper(b, x + 0.031, 0.367, 0.674);
-    bumper(b, r - 0.032, 0.354, 0.659);
-    for (const s of sides) {
-      b.ball(1.621, 0.612, s * 0.589, 0.169, 0.133, 0.129, color, paint);
-      roundLamp(b, 1.758, 0.639, s * 0.59, 0.099, 0.265);
-      b.ball(1.367, 0.799, s * 0.621, 0.121, 0.036, 0.053, silver, metal);
-      b.ball(1.398, 0.809, s * 0.621, 0.081, 0.036, 0.047, amber, lit);
-      tailLight(b, brake, -1.759, 0.569, s * 0.603, 0.114, 0.076);
-      b.box(-1.803, 0.513, s * 0.603, 0.015, 0.035, 0.116, 0xf6efdf, lit);
-      b.tube(
-        arc(35, (t) => {
-          const x = mix(0.748, 1.93, t);
-          return h.deck(x, s * (0.383 - 0.177 * t), 0.008);
-        }),
-        0.008,
-        silver,
-        metal,
-      );
-      b.tube(
-        arc(35, (t) => h.side(mix(-1.356, 1.206, t), 0.835, s, 0.007)),
-        0.011,
-        silver,
-        metal,
-      );
-      exhaust(b, r, s * 0.233);
-      for (let i = 0; i < 11; i++) {
-        const z = s * (0.04 + i * 0.032);
-        b.tube(
-          arc(5, (t) => h.deck(-1.56 + t * 0.134, z, 0.013)),
-          0.009,
-          dark,
-        );
-      }
-    }
-    b.tube(
-      arc(26, (t) => h.deck(0.753 + 1.095 * t, 0, 0.009)),
-      0.009,
-      silver,
-      metal,
-    );
-    b.ball(1.777, 0.659, 0, 0.039, 0.025, 0.039, steel, metal, -0.715);
-    b.ball(1.872, 0.584, 0, 0.046, 0.029, 0.02, silver, metal, -0.685);
-    b.ball(-1.87, 0.66, 0, 0.051, 0.047, 0.156, color, paint);
-    return;
-  }
+    royce = kind === 'dawn';
   if (bug) {
     // Horseshoe radiator, exposed centre joint and six small outlets.
     grille(b, x + 0.022, 0.602, 0, 0.235, 0.34, 17, true, 0.71);
@@ -636,7 +573,7 @@ export function details(b, brake, p, map, tag, color, inside) {
   if (p.muscle) muscle(b, brake, p, map, color);
   else if (p.pods) vintage(b, brake, p, map, color);
   else european(b, brake, p, map, color);
-  const plates = { dawn: 0.704, deluxe: 0.613, atlantic: 0.437, beetle: 0.517, singer: 0.255, eType: 0.497 };
+  const plates = { dawn: 0.704, deluxe: 0.613, atlantic: 0.437, singer: 0.255, eType: 0.497 };
   const plateY = p.muscle ? 0.321 : plates[kind] ?? 0.463;
   b.box(h.tail - 0.048, plateY, 0, 0.033, 0.155, 0.353, steel, metal);
   b.face(h.tail - 0.066, plateY, 0, 0.336, 0.143, tag, 0xffffff, 0, 0, -PI / 2);
@@ -687,74 +624,4 @@ export function details(b, brake, p, map, tag, color, inside) {
       b.ball(mx - 0.029, belt + 0.103, s * (p.width / 2 + 0.061), 0.022, 0.056, 0.081, 0x586877, metal);
     }
   }
-}
-
-// CJ-3A body tub, separate flat wings, exposed hinges, fender steps and
-// fold-down windscreen. Leave both door apertures open to the footwell.
-export function willysBody(b, brake, p, map, tag, color, inside, far) {
-  b.box(0, 0.354, 0, 2.931, 0.134, 0.908, rubber);
-  b.box(-0.448, 0.487, 0, 1.989, 0.108, 1.372, color, paint);
-  b.box(-1.437, 0.748, 0, 0.089, 0.557, 1.391, color, paint);
-  b.box(0.946, 0.766, 0, 0.944, 0.544, 0.883, color, paint);
-  b.box(0.954, 1.047, 0, 1.062, 0.067, 0.926, color, paint);
-  b.box(0.491, 0.796, 0, 0.085, 0.497, 1.345, color, paint);
-  b.box(1.432, 0.753, 0, 0.101, 0.586, 1.133, color, paint);
-  b.box(1.576, 0.396, 0, 0.128, 0.121, 1.487, 0x383b3a, metal);
-  b.box(-1.491, 0.405, 0, 0.106, 0.107, 1.44, rubber);
-  b.box(0.484, 1.106, 0, 0.061, 0.18, 1.427, color, paint);
-  b.box(-0.866, 0.594, 0, 0.769, 0.187, 0.892, color, paint);
-  b.box(0.396, 1.669, 0, 0.053, 0.055, 1.438, color, paint);
-  if (!inside) b.box(0.441, 1.417, 0, 0.007, 0.454, 1.363, 0xffffff, 0, far ? '' : 'tint', null, 0, 0, 0.174);
-  for (let i = -3; i <= 3; i++) {
-    b.box(1.491, 0.752, i * 0.09, 0.024, 0.386, 0.056, dark);
-    for (const s of sides) b.ball(1.492, 0.752 + s * 0.193, i * 0.09, 0.012, 0.032, 0.028, dark);
-  }
-  for (const s of sides) {
-    b.box(0.443, 1.412, s * 0.698, 0.059, 0.527, 0.045, color, paint, '', null, 0, 0, 0.174);
-    b.box(-0.941, 0.914, s * 0.577, 1.071, 0.211, 0.242, color, paint);
-    b.box(-1.089, 0.603, s * 0.446, 0.696, 0.271, 0.048, color, paint);
-    b.box(-1.411, 0.672, s * 0.575, 0.08, 0.321, 0.262, color, paint);
-    b.box(-0.941, 1.026, s * 0.694, 1.065, 0.027, 0.034, color, paint);
-    b.box(-0.484, 0.752, s * 0.655, 0.243, 0.435, 0.082, color, paint);
-    b.box(1.034, 0.861, s * 0.577, 0.963, 0.064, 0.332, color, paint);
-    b.box(0.465, 0.675, s * 0.61, 0.453, 0.051, 0.279, color, paint, '', null, 0, 0, 1.015);
-    b.box(0, 0.442, s * 0.656, 0.564, 0.047, 0.206, rubber);
-    if (far) continue;
-    roundLamp(b, 1.494, 0.901, s * 0.422, 0.099);
-    b.ball(1.506, 0.717, s * 0.433, 0.027, 0.038, 0.039, amber, lit);
-    b.bar([0.471, 1.175, s * 0.696], [0.439, 1.296, s * 0.835], 0.016, steel, metal);
-    if (!inside) b.ball(0.439, 1.322, s * 0.835, 0.03, 0.075, 0.065, steel, metal);
-    b.bar([0.492, 1.201, s * 0.346], [0.467, 1.324, s * 0.187], 0.009, rubber);
-    b.bar([0.474, 1.35, s * 0.091], [0.471, 1.289, s * 0.484], 0.011, rubber);
-    b.bar([1.209, 0.908, s * 0.475], [1.209, 1.043, s * 0.475], 0.012, steel, metal);
-    b.box(1.205, 1.029, s * 0.476, 0.067, 0.029, 0.027, dark);
-    b.box(-0.71, 0.952, s * 0.704, 0.137, 0.021, 0.032, silver, metal);
-    tailLight(b, brake, -1.489, 0.647, s * 0.592, 0.058, 0.058);
-  }
-  if (far) return;
-  b.box(0.517, 1.114, 0, 0.026, 0.105, 0.447, rubber);
-  b.box(0.531, 1.132, 0, 0.012, 0.06, 0.424, color, paint);
-  b.face(-1.492, 0.793, 0.23, 0.329, 0.074, inscription(map, 'WILLYS'), 0xffffff, 0, 0, -PI / 2);
-  b.face(-1.496, 0.581, 0.266, 0.349, 0.15, tag, 0xffffff, 0, 0, -PI / 2);
-  // Spare and clamp on the tailgate.
-  b.cylinder(-1.558, 0.889, -0.242, 0.339, 0.182, rubber, 0, 1, 32, 0, PI / 2);
-  b.cylinder(-1.658, 0.889, -0.242, 0.208, 0.049, color, paint, 1, 28, 0, PI / 2);
-  b.cylinder(-1.695, 0.889, -0.242, 0.054, 0.058, dark, 0, 1, 16, 0, PI / 2);
-  for (let i = 0; i < 32; i++) {
-    const a = (i * PI) / 16;
-    b.box(
-      -1.559,
-      0.889 + 0.338 * cos(a),
-      -0.242 + 0.338 * sin(a),
-      0.172,
-      0.032,
-      0.043,
-      rubber,
-      0,
-      '',
-      null,
-      a,
-    );
-  }
-  exhaust(b, -1.479, 0.463);
 }

@@ -48,8 +48,8 @@ try {
     assert((await option.textContent()).includes(strings[type][1]));
   }
   await snap('classics-map');
-  for (const model of ['bentayga', 'cayenne']) {
-    if (model === 'cayenne') await page.keyboard.press('m');
+  for (const model of ['bentayga', 'cayenne', 'pajero']) {
+    if (model !== 'bentayga') await page.keyboard.press('m');
     await list.selectOption(model);
     await list.waitFor({ state: 'hidden' });
     assert(
@@ -118,7 +118,7 @@ try {
       { timeout: 6000 },
     );
     await page.keyboard.press('2');
-    if (type === 'bentayga' || type === 'cayenne') {
+    if (['bentayga', 'cayenne', 'pajero'].includes(type)) {
       await page.waitForFunction(() => window.game().w.cars.some((c) => c.driver === 'local' && c.fast));
       await snap(type + '-chase');
     }
