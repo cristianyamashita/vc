@@ -5,7 +5,9 @@ import { atLift, brands, entranceAt, onFlight, visit, visitKeys } from './addres
 import { elevatorRide, rideState } from './elevators.js';
 import { elevatorPanel, floorName } from './elevator-panel.js';
 import { missions, missionHours, remainingSeconds } from './missions.js';
-import { fleet, services, rentalExtras, onTrack, neonModes, neonSettings, neonOrder } from './speedway.js';
+import {
+  fleet, services, workshopParts, rentalExtras, onTrack, neonSettings, neonOrder, vinyls, wrapOrder,
+} from './speedway.js';
 import { weapons, maxPitch } from './weapons.js';
 import { fabrics, accessoryColors, fits, rack, pieceCost, clothingCost, clothingOrder } from './clothing.js';
 import { hairStyles, cutsFor, cutOn, hairColors, hairPrices, hairSettings, lookCost, hairOrder, lookOrder, firstVisit } from './barber.js';
@@ -41,7 +43,7 @@ import { busStops, lines, nearbyBus, nextStop, stopDistance, stopPay } from './t
 import { arrestTicks } from './police.js';
 import { custodyCut } from './officers.js';
 import { createPilot } from './pilot.js';
-import { steeringSpeed, stickTurn } from './handling.js';
+import { arcadeSteering, drivingSpecs, steeringSpeed, stickTurn } from './handling.js';
 import { platformAction, truckingPay } from './trucks.js';
 import { maverickStripe } from './classics.js';
 import {
@@ -49,6 +51,8 @@ import {
   axleLayout,
   paintOptions,
   canRepaint,
+  canWrap,
+  paintOf,
   sportsPaints,
   premiumModels,
   isModel3,
@@ -118,7 +122,7 @@ const pref = 'vc.hydratationCity.prefs.v1',
     animation: true,
     shadows: true,
     reflections: true,
-    steering: 1,
+    steering: arcadeSteering,
     fps: true,
     showKeys: false,
     sound: true,
@@ -282,7 +286,7 @@ function clearMap() {
   $('map-help').onclick = null;
 }
 function dialog(title) {
-  delete cam.neonPreview;
+  delete cam.shopPreview;
   delete cam.appearancePreview;
   clearMap();
   resetKeys();
@@ -299,7 +303,7 @@ function close() {
 $('close').onclick = close;
 modal.onclose = () => {
   if (modal.open) return;
-  delete cam.neonPreview;
+  delete cam.shopPreview;
   delete cam.appearancePreview;
   delete cam.preview;
   delete cam.previewSlot;
@@ -378,7 +382,7 @@ $('config').onclick = () => {
   steering.id = 'keyboard-steering';
   steering.setAttribute('aria-label', t('keyboardSteering'));
   shortcut(steering, 'S', steeringRow);
-  for (const [value, key] of ['steerSoft', 'steerQuick', 'steerSharp'].entries())
+  for (const [value, key] of ['steerSoft', 'steerQuick', 'steerSharp', 'steerArcade'].entries())
     element('option', t(key), steering).value = value;
   steering.value = settings.steering;
   steering.onchange = () => {
@@ -623,6 +627,93 @@ function serviceRow(row, item, description, cost) {
   element('span', cost, row);
 }
 
+function wrapEditor(car) {
+  dialog('wrap');
+  modal.scrollTop = 0;
+  const draft = { bodyColor: paintOf(car), pattern: 0, ink: '#ffffff', ...car.mods?.vinyl };
+  cam.shopPreview = { id: car.id, wrap: draft };
+  const editor = element('div');
+  editor.className = 'neon-editor wrap-editor';
+  const palette = {
+    white: '#f6f7fa', silver: '#a8b4bd', black: '#101218', red: '#e01528', orange: '#ff640e',
+    yellow: '#ffcf08', neonLime: '#a3ec32', neonCyan: '#08e3ce', blue: '#1747ee',
+    neonViolet: '#9045ff', neonPink: '#ff3199', green: '#146347',
+  };
+  function picker(name, value, apply) {
+    const label = element('label', t(name), editor);
+    const output = element('output', '', label);
+    const custom = element('input', '', label);
+    custom.type = 'color';
+    custom.setAttribute('aria-label', t(name));
+    custom.onchange = () => select(custom.value);
+    const colors = element('div', '', editor);
+    colors.className = 'neon-colors';
+    for (const [key, hex] of Object.entries(palette)) {
+      const swatch = element('button', '', colors);
+      swatch.dataset.color = hex;
+      swatch.style.setProperty('--neon', hex);
+      swatch.title = t(key);
+      swatch.setAttribute('aria-label', t(key));
+      swatch.onclick = () => select(hex);
+    }
+    function select(hex) {
+      apply(hex);
+      custom.value = hex;
+      output.value = hex.toUpperCase();
+      for (const item of colors.children) item.setAttribute('aria-pressed', String(item.dataset.color === hex));
+    }
+    select(value);
+    return (off) => {
+      custom.disabled = off;
+      for (const item of colors.children) item.disabled = off;
+    };
+  }
+  picker('bodyTone', '#' + draft.bodyColor.toString(16).padStart(6, '0'), hex => {
+    draft.bodyColor = parseInt(hex.slice(1), 16);
+  });
+  element('strong', t('vinyl'), editor);
+  const modes = element('div', '', editor);
+  modes.className = 'neon-modes';
+  vinyls.forEach((name, i) => {
+    const row = button(t(name), () => pattern(i), modes);
+    row.dataset.pattern = i;
+  });
+  const disableInk = picker('vinylTone', draft.ink, hex => { draft.ink = hex; });
+  function pattern(index) {
+    draft.pattern = index;
+    for (const item of modes.children) item.setAttribute('aria-pressed', String(+item.dataset.pattern === index));
+    disableInk(!index);
+  }
+  pattern(draft.pattern);
+  const footer = element('div', '', editor);
+  footer.className = 'neon-line';
+  button(t('rentalBack'), () => after('tuning'), footer, 'B');
+  button(t('applyWrap') + ' · ' + t('noCharge'), () => {
+    close();
+    if (driver(w, p)?.id !== car.id) return notice(t('busy'));
+    act(wrapOrder(draft));
+  }, footer, 'S').className = 'neon-apply';
+}
+
+// Derived from the same limits as the simulation, including factory turbos.
+function garageStats(car) {
+  const stats = element('div');
+  stats.className = 'garage-stats';
+  const base = drivingSpecs({ ...car, mods: null });
+  const now = drivingSpecs(car);
+  const gain = (actual, stock) => '+' + Math.round(100 * (actual / stock - 1)) + '%';
+  for (const [name, value] of [
+    ['topGear', Math.round(gearLimits(car).fast) + ' km/h'],
+    ['pullStat', gain(now.pull, base.pull)],
+    ['gripStat', gain(now.corner, base.corner)],
+    ['brakeStat', gain(now.brake ?? 16, base.brake ?? 16)],
+  ]) {
+    const stat = element('div', '', stats);
+    element('small', t(name), stat);
+    element('strong', value, stat);
+  }
+}
+
 function neonEditor(shop) {
   const car = driver(w, p);
   if (!car || Math.abs(car.v) > 1) return notice(t('stop'));
@@ -633,26 +724,16 @@ function neonEditor(shop) {
   const draft = { ...neonSettings(car.mods?.neon) };
   const editor = element('div');
   editor.className = 'neon-editor';
-  cam.neonPreview = { id: car.id, draft };
+  cam.shopPreview = { id: car.id, draft };
   const top = element('div', '', editor);
   top.className = 'neon-line';
-  element('strong', t('neonShape'), top);
+  element('strong', t('neonPlacement'), top);
   const power = button('', () => {
     draft.on = !draft.on;
     refresh();
   }, top, 'P');
   power.className = 'neon-power';
   const status = element('span', '', power);
-  const modes = element('div', '', editor);
-  modes.className = 'neon-modes';
-  for (const mode of neonModes) {
-    const item = button(t(mode), () => {
-      draft.mode = mode;
-      draft.on = true;
-      refresh();
-    }, modes);
-    item.dataset.mode = mode;
-  }
   const label = element('label', t('neonColor'), editor);
   label.htmlFor = 'neon-custom';
   const hex = element('output', '', label);
@@ -683,8 +764,6 @@ function neonEditor(shop) {
   function refresh() {
     status.textContent = t(draft.on ? 'neonOn' : 'neonOff');
     power.setAttribute('aria-pressed', String(draft.on));
-    for (const item of modes.children)
-      item.setAttribute('aria-pressed', String(item.dataset.mode === draft.mode));
     for (const item of colors.children)
       item.setAttribute('aria-pressed', String(item.dataset.color === draft.color));
     custom.value = draft.color;
@@ -1096,37 +1175,56 @@ function after(key) {
       'b',
       (shop && c ? t(c.type === 'taxi' ? 'cab' : c.type) + ' · ' : '') + t('balance') + ' · $' + p.cash,
     );
+    if (shop) modal.scrollTop = 0;
+    if (shop && c) garageStats(c);
     if (preview) element('p', t('tuningHelp'));
     if (!shop) {
       element('p', t('trackOffer'));
       element('p', t('rentalExchange'));
     }
     const models = shop ? null : element('div');
-    for (const [item, price] of Object.entries(shop ? services : fleet)) {
+    const parts = shop ? element('div') : null;
+    if (parts) parts.className = 'garage-parts';
+    for (const [item, price] of Object.entries(shop ? { ...services, ...workshopParts } : fleet)) {
       const fitted = shop && c && (c.mods?.[item] || (item === 'autopilot' && hasPilot(c)));
       if (shop && item === 'neon') {
         const kit = neonSettings(fitted);
-        const row = button('', () => neonEditor(true));
+        const row = button('', () => neonEditor(true), parts);
         const description = fitted
-          ? t(kit.on ? kit.mode : 'neonOff') + ' · ' + kit.color.toUpperCase()
+          ? t(kit.on ? 'neonOn' : 'neonOff') + ' · ' + kit.color.toUpperCase()
           : t('neonEffect');
         serviceRow(row, item, description, fitted ? t('neonEdit') : '$' + price);
         row.disabled = preview || (!fitted && p.cash < price);
         continue;
       }
-      const row = shop ? option('fit-' + item, '') : button('', () => rentalOptions(item), models);
+      const row = shop ? option('fit-' + item, '', parts) : button('', () => rentalOptions(item), models);
       if (!shop) row.dataset.price = price;
-      const description = shop ? t(item + 'Effect') : gearLimits({ type: item }).fast + ' km/h';
+      const locked = item === 'turbo2' && !c?.mods?.turbo;
+      let description = shop ? t(item + 'Effect') : gearLimits({ type: item }).fast + ' km/h';
+      if (shop) row.dataset.part = item;
+      if (shop && c && isTesla(c) && (item === 'turbo' || item === 'turbo2'))
+        description = t(item + 'Electric');
+      if (locked) description = t('needsTurbo') + ' · ' + description;
+      else if (shop && c && !fitted && (item === 'turbo' || item === 'turbo2')) {
+        const next = { ...c, mods: { ...c.mods, [item]: true } };
+        description += ' · ' + Math.round(gearLimits(c).fast) + ' → ' + Math.round(gearLimits(next).fast) + ' km/h';
+      }
       serviceRow(row, item, description, fitted ? '✓ ' + t('installed') : '$' + price);
-      row.disabled = preview || fitted || p.cash < price;
+      row.disabled = preview || locked || fitted || p.cash < price;
     }
     if (models) carList(models, t);
+    if (shop && c && canWrap(c)) {
+      const row = button('', () => wrapEditor(c), parts, 'V');
+      serviceRow(row, 'wrap', t(vinyls[c.mods?.vinyl?.pattern ?? 0]), t('noCharge'));
+      row.classList.add('wrap-open');
+      row.style.setProperty('--tone', '#' + paintOf(c).toString(16).padStart(6, '0'));
+    }
     if (shop && c && canRepaint(c.type)) {
       const paints = paintOptions(c.type);
       const current = c.bodyColor == null
         ? c.paint ?? Object.keys(paints)[0]
         : Object.keys(paints).find((key) => paints[key] === c.bodyColor) ?? null;
-      const row = button('', () => choosePaint(c.type, 'fit-paint-', t('noCharge'), current));
+      const row = button('', () => choosePaint(c.type, 'fit-paint-', t('noCharge'), current), parts);
       serviceRow(row, 'repaint', current ? t(current) : t('choosePaint'), t('noCharge'));
     }
     if (!shop && canReturnAtDesk(w, p, key)) option('returnCar');
@@ -1928,6 +2026,7 @@ function showKey(code, key) {
 pressedKeys.onanimationend = (e) => {
   if (e.target.classList.contains('released')) e.target.remove();
 };
+const steerKeys = new Map([['KeyA', -1], ['ArrowLeft', -1], ['KeyD', 1], ['ArrowRight', 1]]);
 const keys = new Set(),
   steerTaps = new Set(),
   sticks = { x: 0, z: 0 },
@@ -2030,8 +2129,13 @@ addEventListener('keydown', (e) => {
   if (e.repeat) return;
   if (settings.showKeys) showKey(e.code, key);
   // A quick correction can start and end between two 30 Hz physics ticks.
-  if (['KeyA', 'KeyD', 'ArrowLeft', 'ArrowRight'].includes(e.code) && !p.drone && steeringSpeed(driver(w, p)))
-    steerTaps.add(e.code);
+  if (steerKeys.has(e.code) && !p.drone) {
+    const car = driver(w, p);
+    if (steeringSpeed(car) || (settings.steering === arcadeSteering && car && gearLimits(car))) {
+      steerTaps.delete(e.code);
+      steerTaps.add(e.code);
+    }
+  }
   if (key === 'Enter' && e.target.matches('button')) return;
   if (e.code === 'Space' && disengageFlight()) return;
   if (e.code === 'Space' && p.weapon) trigger = true;
@@ -2314,8 +2418,14 @@ function input() {
   const motor = car && gearLimits(car);
   const reverse = back || (motor ? held('KeyX') : 0);
   const speed = p.drone ? 0 : steeringSpeed(car);
+  const arcade = motor && !p.drone && !sticks.x && settings.steering === arcadeSteering;
   let turn;
-  if (speed) {
+  if (arcade) {
+    // Sets preserve press order. Honour the newest tap even if released
+    // between ticks, then fall back to the most recently held direction.
+    turn = 0;
+    for (const code of steerTaps.size ? steerTaps : keys) turn = steerKeys.get(code) ?? turn;
+  } else if (speed) {
     const steer = (key) => keys.has(key) || steerTaps.has(key);
     const right = steer('KeyD') || steer('ArrowRight');
     const left = steer('KeyA') || steer('ArrowLeft');
@@ -2328,7 +2438,10 @@ function input() {
   const driving = car && isCar(car) && !p.drone;
   let lift = driving ? held('KeyE') * Math.sign(car.slideSide || turn || 1) : held('KeyE') - held('KeyQ');
   if (motor && reverse) lift = 0;
-  if (motor && handbrake && !reverse) lift = Math.sign(car.slideSide || turn || car.steer || 0);
+  if (motor && handbrake && !reverse) {
+    const residual = driving && arcade ? 0 : car.steer;
+    lift = Math.sign(car.slideSide || turn || residual || 0);
+  }
   let a = {
     yaw,
     go: forward - reverse - sticks.z,
@@ -2339,7 +2452,7 @@ function input() {
     run: held('ShiftLeft') || held('ShiftRight') || sticks.z < -0.8,
   };
   if (driving && !isTesla(car) && held('KeyQ')) a.rev = 1;
-  if (driving && !sticks.x) a.steering = settings.steering;
+  if (motor && !p.drone && !sticks.x) a.steering = settings.steering;
   if (p.weapon && !car && !p.drone && !aboard(w, p)) {
     a.brake = handbrake || trigger ? -1 : 0;
     a.lift = cam.pitch / maxPitch;
@@ -3272,15 +3385,15 @@ async function launch() {
       );
     } else cam.zoom = false;
     cam.auto = pilot.active;
-    if (cam.neonPreview) {
-      if (!modal.open || vehicle?.id !== cam.neonPreview.id || vehicle.driver !== p.id) {
-        delete cam.neonPreview;
+    if (cam.shopPreview) {
+      if (!modal.open || vehicle?.id !== cam.shopPreview.id || vehicle.driver !== p.id) {
+        delete cam.shopPreview;
         if (modal.open) close();
       } else {
         const rect = modal.getBoundingClientRect();
         const side = rect.left > city.clientWidth / 3;
-        cam.neonPreview.width = side ? rect.left - 8 : city.clientWidth;
-        cam.neonPreview.height = side ? city.clientHeight : rect.top - city.getBoundingClientRect().top - 8;
+        cam.shopPreview.width = side ? rect.left - 8 : city.clientWidth;
+        cam.shopPreview.height = side ? city.clientHeight : rect.top - city.getBoundingClientRect().top - 8;
       }
     }
     let scene;

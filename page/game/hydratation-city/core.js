@@ -9,7 +9,9 @@ import { lifts, liftRide, cabinAt, stationAt, snowGear, runs } from './yuki.js';
 import { blocked as furnished, floorY, visitPose, entranceAt, visit, visitAction, visitKeys } from './addresses.js';
 import { elevatorRide, rideElevator, rideKey, takeElevator } from './elevators.js';
 import { missions, remainingSeconds, missionHours, advanceMission } from './missions.js';
-import { fleet, services, rentalExtras, speedway, tuning, inPaddock, timeLap, parseNeon } from './speedway.js';
+import {
+  fleet, services, workshopParts, parseWrap, rentalExtras, speedway, tuning, inPaddock, timeLap, parseNeon,
+} from './speedway.js';
 import { weapons, fire, victim, rob, returnFire, inSight } from './weapons.js';
 import { flee, lies } from './alarm.js';
 import { clearScene, detain, handOver, inCustody, onDuty, release, restoreOfficers, updateCustody } from './officers.js';
@@ -71,6 +73,7 @@ import {
 } from './house-plan.js';
 import { report, endPursuit, standDown, updatePursuit, fatalSpeed } from './police.js';
 import {
+  arcadeSteering,
   balanceMotorcycle,
   steerMotorcycle,
   barrierContact,
@@ -84,7 +87,7 @@ import {
 import {
   neighborhoodModels,
   hasPilot, gearLimits, isCar, isHeavy, isTruck, premiumModels,
-  sportsPaints, sedanColors, vezelColors, paintOptions, canRepaint,
+  sportsPaints, sedanColors, vezelColors, paintOptions, canRepaint, canWrap,
 } from './drivetrain.js';
 import {
   roadsideHits,
@@ -2214,11 +2217,21 @@ export function command(w, p, key) {
       delete c.bodyColor;
       return 'repainted';
     }
-    if (!Object.hasOwn(services, part) || c.mods?.[part] || (part === 'autopilot' && hasPilot(c)))
+    const wrap = parseWrap(key);
+    if (wrap && canWrap(c)) {
+      c.bodyColor = wrap.bodyColor;
+      delete c.paint;
+      if (wrap.pattern) (c.mods ??= {}).vinyl = { pattern: wrap.pattern, ink: wrap.ink };
+      else if (c.mods) delete c.mods.vinyl;
+      return 'repainted';
+    }
+    const prices = Object.hasOwn(workshopParts, part) ? workshopParts : services;
+    if (part === 'turbo2' && !c.mods?.turbo) return 'busy';
+    if (!Object.hasOwn(prices, part) || c.mods?.[part] || (part === 'autopilot' && hasPilot(c)))
       return 'busy';
-    if (p.cash < services[part]) return 'poor';
+    if (p.cash < prices[part]) return 'poor';
     (c.mods ??= {})[part] = kit ?? true;
-    p.cash -= services[part];
+    p.cash -= prices[part];
     return 'installed';
   }
   if (
@@ -2910,7 +2923,7 @@ const inputAxes = ['go', 'side', 'lift', 'turn', 'yaw', 'brake', 'run'];
 export function roomInput(message) {
   const input = {};
   for (const key of inputAxes) input[key] = clamp(Number(message[key]) || 0, -1, 1);
-  if ([0, 1, 2].includes(message.steering)) input.steering = message.steering;
+  if ([0, 1, 2, arcadeSteering].includes(message.steering)) input.steering = message.steering;
   if (message.pilot === 1) input.pilot = 1;
   if (message.rev === 1) input.rev = 1;
   if (message.jump === 1) input.jump = 1;
@@ -3125,7 +3138,7 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
       c.a += omega * step;
       c.lean = (omega * c.v) / 15;
       travel = c.a;
-    } else travel = steerMotorcycle(c, turn, grip, braking, step);
+    } else travel = steerMotorcycle(c, turn, grip, braking, step, input.steering === arcadeSteering);
   }
   if (!c.v) delete c.bounce;
   if (c.bounce !== undefined) {

@@ -121,8 +121,9 @@ export function drivingSpecs(c) {
   if (!c.mods) return base;
   return {
     ...base,
-    corner: base.corner * (c.mods.wing ? 1.25 : 1),
-    pull: base.pull * (c.mods.turbo ? 1.2 : 1),
+    corner: base.corner * (c.mods.wing ? 1.25 : 1) * (c.mods.tires ? 1.15 : 1),
+    pull: base.pull * (c.mods.turbo ? (c.mods.turbo2 ? 1.45 : 1.2) : 1),
+    brake: (base.brake ?? 16) * (c.mods.brakes ? 1.25 : 1),
   };
 }
 
@@ -343,6 +344,63 @@ export function updateClutch(c, go, rev, braking, dt) {
   return go;
 }
 
+// Stable profile id used by browser preferences and room input.
+export const arcadeSteering = 3;
+
+// Arcade steers the direction of travel. A short press makes a lane
+// correction, while a held key asks for a tighter arc. The body can still
+// rotate relative to the path without pushing the car into the opposite lane.
+function arcadeTurn(c, turn, layout, corner, wheelbase, grip, braking, dt) {
+  const v = c.v;
+  const held = (c.keyHold || 0) * turn > 0 ? Math.abs(c.keyHold) : 0;
+  c.keyHold = turn * Math.min(0.5, held + dt);
+  const fast = clamp((v - 14) / 34, 0, 1);
+  const ramp = clamp((Math.abs(c.keyHold) - 0.055) / (0.17 + 0.1 * fast), 0, 1);
+  const effort = ramp * ramp * (3 - 2 * ramp);
+  const response = 0.54 - 0.41 * fast;
+  // A short tap has the same arc at speed. Only a committed turn gains lock.
+  const highway = clamp((v - 23) / 17, 0, 1);
+  const heldTurn = clamp((Math.abs(c.keyHold) - 0.1) / 0.14, 0, 1);
+  const bite = response + (1 - response) * effort + highway * heldTurn * 0.22;
+  const previous = c.yawRate || 0;
+  const reversing = previous * turn < 0;
+  const drift = c.brakeSlide;
+  const counter = drift && turn * c.slideSide < 0;
+  const balance = 1 + (0.5 - layout.bias) * 0.1 * Math.abs(c.throttle);
+  const traction = Math.sqrt(grip) * clamp(Math.sqrt(corner / 13), 0.9, c.mods?.tires ? 1.18 : 1.1);
+  // Limit rotation at speed, without making the turning radius grow as v².
+  const rate = Math.min(v / 5.5, 1.26, 26 / v) * balance * (braking ? 0.76 : 1);
+  const slideRate = Math.min(v / 11.5, 1.53, 36 / v);
+  // The opposite key catches the rear before it starts a new bend.
+  const target = turn * traction * (counter ? 0.3 * slideRate : drift ? slideRate : rate * bite);
+  // A new direction gets its first arc immediately. Carrying the old yaw into
+  // the midpoint would keep the car turning the wrong way for another tick.
+  // Keep the existing weight transfer and countersteer during a slide.
+  const entry = reversing && !drift ? 0 : previous;
+  let gain = held ? 17 : 40;
+  if (!turn) gain = 39 + 12 * highway;
+  else if (drift) gain = reversing ? 32 + 8 * highway : 10;
+  const yaw = target + (entry - target) * Math.exp(-gain * dt);
+  c.yawRate = Math.abs(yaw) < 0.001 ? 0 : yaw;
+  c.steer = clamp(Math.atan2(wheelbase * c.yawRate, v), -0.7, 0.7);
+
+  const start = c.a - (c.slip || 0);
+  const arc = dt * (entry + c.yawRate) * 0.5;
+  const slip =
+    drift && !counter
+      ? c.slideSide * (0.34 - 0.032 * layout.bias) * Math.abs(turn)
+      : c.yawRate * (0.046 - 0.021 * layout.bias) * clamp((v - 4) / 8, 0, 1);
+  const settle = counter ? 17 : drift ? 5 * Math.min(1, c.slideTime * 4) : 12;
+  c.slip = slip + ((c.slip || 0) - slip) * Math.exp(-settle * dt);
+  if (Math.abs(c.slip) < 0.001 && !turn) c.slip = 0;
+  c.a = start + arc + c.slip;
+  c.loadShift = 0;
+  c.axleMotion = true;
+  const roll = -clamp((v * yaw * layout.height) / 12, -1, 1);
+  c.lean = roll + ((c.lean || 0) - roll) * Math.exp(-11 * dt);
+  return start + arc * 0.5;
+}
+
 export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, dt, boost = false, input = {}) {
   const { corner, pull, wheelbase, brake = 16 } = drivingSpecs(c);
   const load = c.cargo ? 0.8 : 1;
@@ -355,6 +413,8 @@ export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, 
   const layout = manual && (drift || !onTrack(c)) ? axleLayout(c) : null;
   const steering = input.steering;
   const keyboard = layout && (steering === 1 || steering === 2);
+  // Reverse keeps the rolling axle geometry used by the parking guides.
+  const arcade = layout && steering === arcadeSteering && !c.recovery;
   // Space supplies both brake and a side. S alone never initiates a slide.
   const engaged = c.brakeSlide && c.slideSide;
   const drifting = manual && go >= 0 && !!drift && old >= (engaged ? 5 : 30 / 3.6);
@@ -369,7 +429,7 @@ export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, 
   if (braking) c.v = approach(old, 0, dt * (c.brakeSlide ? 8 : brake) * grip * load);
   else {
     const ratio = c.fast && go > 0 ? 0.7 + 0.3 * clamp((v * 3.6) / gears.slow, 0, 1) : 1;
-    const power = drifting ? 0.19 : boost && go > 0 ? 1.5 : 1 + 0.32 * (c.wheelspin || 0);
+    const power = drifting ? (arcade ? 0.24 : 0.19) : boost && go > 0 ? 1.5 : 1 + 0.32 * (c.wheelspin || 0);
     let acceleration = c.throttle * pull * power * load * ratio * (1 - 0.55 * c.damage) * grip;
     if (layout && acceleration > 0) {
       // Solve the driven axle's traction limit with longitudinal weight transfer.
@@ -377,11 +437,18 @@ export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, 
       const transfer = (mu * layout.height) / (9.81 * wheelbase);
       const front = (mu * layout.front) / (layout.bias + transfer);
       const rear = (mu * (1 - layout.front)) / Math.max(0.01, 1 - layout.bias - transfer);
-      const traction = Math.min(front, rear);
+      // Stage II adds boost progressively once rolling, without bypassing launch grip.
+      const boostGrip = c.mods?.turbo && c.mods.turbo2 && !drifting ? 0.12 * clamp((v - 8) / 22, 0, 1) : 0;
+      const traction = Math.min(front, rear) * (1 + boostGrip);
       // Traction control feeds power back in as the lateral load comes off.
       const demand = keyboard && turn ? clamp(Math.abs(c.keyHold || 0) / 0.34, 0, 1) : 0;
       const reserve = Math.sqrt(1 - 0.88 * Math.max(demand, Math.abs(clamp(c.lean || 0, -1, 1))) ** 2);
       acceleration = Math.min(acceleration, traction * reserve);
+      if (arcade && !drifting && turn) {
+        // Restrict drive torque only once the turn is committed.
+        const held = (c.keyHold || 0) * turn > 0 ? Math.abs(c.keyHold) : 0;
+        acceleration *= 1 - 0.92 * clamp((held - 0.1) / 0.2, 0, 1) * clamp((v - 10) / 10, 0, 1);
+      }
     }
     c.v = go ? old + acceleration * dt : approach(old, 0, dt * (1.5 + 0.0008 * v * v));
     if (v > 0.4 && c.v) c.v -= 9.81 * slope * dt;
@@ -390,13 +457,6 @@ export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, 
   c.v = clamp(c.v, -9, Math.max(limit, old - 8 * grip * dt));
   if ((braking || !go) && Math.abs(c.v) < 0.14) c.v = 0;
 
-  // Keep taps precise. Holding a key asks for a progressively tighter arc.
-  // A direction change starts a fresh ramp, even without a neutral tick.
-  const sustained = keyboard && turn && !drift && old > 5;
-  const duration = (c.keyHold || 0) * turn > 0 ? Math.abs(c.keyHold) : 0;
-  c.keyHold = sustained ? Math.sign(turn) * Math.min(0.5, duration + dt) : 0;
-  const ramp = clamp((Math.abs(c.keyHold) - 0.07) / 0.28, 0, 1);
-  const effort = ramp * ramp * (3 - 2 * ramp);
   const slide = clamp((old - 3.5) / 6, 0, 1);
   const counter = (c.slip || 0) * turn < 0;
   if (!layout) {
@@ -414,11 +474,22 @@ export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, 
     // The initial handbrake pull scrubs speed even under power. Ease
     // the extra braking away as the slide settles and the tires roll.
     const entry = Math.max(0, 1 - c.slideTime / 0.85);
-    const handbrakeDrag = Math.min(brake, v * 0.88) * entry * grip;
-    const tireDrag = 0.5 + v * 0.16;
+    const stockBrake = specs[bodyType(c)].brake ?? 16;
+    const handbrakeDrag = Math.min(stockBrake, v * (arcade ? 0.72 : 0.88)) * entry * grip;
+    const tireDrag = 0.5 + v * (arcade ? 0.135 : 0.16);
     c.v = approach(c.v, 0, dt * (handbrakeDrag + tireDrag));
     turn = clamp(turn * 0.82 + drift * 0.18, -1, 1);
   }
+  c.pitch = (c.pitch || 0) * 0.75 + clamp(slope + (c.v - old) * 0.076, -0.27, 0.27) * 0.25;
+  if (arcade && c.v > 0) return arcadeTurn(c, turn, layout, corner, wheelbase, grip, braking, dt);
+
+  // Keep taps precise. Holding a key asks for a progressively tighter arc.
+  // A direction change starts a fresh ramp, even without a neutral tick.
+  const sustained = keyboard && turn && !drift && old > 5;
+  const duration = (c.keyHold || 0) * turn > 0 ? Math.abs(c.keyHold) : 0;
+  c.keyHold = sustained ? Math.sign(turn) * Math.min(0.5, duration + dt) : 0;
+  const ramp = clamp((Math.abs(c.keyHold) - 0.07) / 0.28, 0, 1);
+  const effort = ramp * ramp * (3 - 2 * ramp);
   const base = corner * grip * (braking ? 0.78 : 1 - 0.08 * Math.abs(c.throttle));
   const speed = drift || (!layout && c.slip) ? 0 : steeringSpeed(c);
   const gripLimit = base * steeringGain(speed);
@@ -462,7 +533,6 @@ export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, 
     const returnRate = keyboard ? Math.max(lock * 9, Math.abs(steer) * 18) : lock * 9;
     c.steer = approach(keyboard ? steer : bounded, 0, dt * returnRate);
   }
-  c.pitch = (c.pitch || 0) * 0.75 + clamp(slope + (c.v - old) * 0.076, -0.27, 0.27) * 0.25;
 
   // Recover along this deck, including on bends and in reverse. A fresh
   // steering input can take over once the car is clear of the barrier.
@@ -567,19 +637,28 @@ export function rebound(c, road, x, z, tick) {
 
 // At low speed the fork sets the turning circle. Above walking speed
 // the rider first rolls the bike, then the lean determines curvature.
-export function steerMotorcycle(c, turn, grip, braking, dt) {
+export function steerMotorcycle(c, turn, grip, braking, dt, arcade = false) {
   const speed = Math.abs(c.v);
   const blend = clamp((speed - 2) / 6, 0, 1);
   const contact = 1 - 0.88 * Math.min(1, Math.abs(c.wheelLift || 0) / 0.5);
   const limit = 12.8 * grip * contact * (braking ? 0.62 : 1);
   const wanted = Math.atan2(turn * Math.min(limit, speed * speed * 0.23), 9.81);
   const roll = (c.lean || 0) * 0.88;
-  const response = 13 - 4 * blend;
-  c.rollRate = (c.rollRate || 0) + ((wanted - roll) * response ** 2 - 2 * response * (c.rollRate || 0)) * dt;
-  const angle = clamp(roll + c.rollRate * dt, -0.94, 0.94);
+  let angle;
+  if (arcade) {
+    // Roll into a bend, but stand the bike up promptly on release or reversal.
+    const gain = !turn || turn * roll < 0 ? 21 : 10;
+    angle = wanted + (roll - wanted) * Math.exp(-gain * dt);
+    c.rollRate = (angle - roll) / dt;
+  } else {
+    const response = 13 - 4 * blend;
+    c.rollRate = (c.rollRate || 0) + ((wanted - roll) * response ** 2 - 2 * response * (c.rollRate || 0)) * dt;
+    angle = clamp(roll + c.rollRate * dt, -0.94, 0.94);
+  }
   c.lean = angle / 0.88;
   const lateral = clamp(9.81 * Math.tan(angle), -limit, limit);
-  const lock = Math.atan2(1.42 * lateral, Math.max(1, speed * speed));
+  const assist = arcade ? 1 + 1.05 * clamp((speed - 8) / 16, 0, 1) : 1;
+  const lock = Math.atan2(1.42 * lateral * assist, Math.max(1, speed * speed));
   const slow = approach(c.steer || 0, turn * 0.48 * contact, dt * 2.4);
   c.steer = slow + blend * (lock - slow);
   const yaw = (c.v * Math.tan(c.steer)) / 1.42;

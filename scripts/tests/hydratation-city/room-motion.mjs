@@ -16,7 +16,7 @@ const near = (a, b, tolerance = 1e-6) => assert(Math.abs(a - b) < tolerance, a +
     for (let i = 0; i < 30; i++) move(w, p, input);
     return c;
   };
-  for (const mode of [{ steering: 0 }, { steering: 1 }, { steering: 2 }, { pilot: 1 }]) {
+  for (const mode of [{ steering: 0 }, { steering: 1 }, { steering: 2 }, { steering: 3 }, { pilot: 1 }]) {
     const raw = { go: 1, turn: 0.8, ...mode };
     const filtered = roomInput(raw);
     assert.deepEqual(drive(filtered), drive(raw));

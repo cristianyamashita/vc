@@ -62,13 +62,35 @@ trackRented|Rental ready · Return with F at the office|Carro alugado · Devolva
 lap|Lap|Volta|ラップ
 lastLap|Last|Última|前回
 bestLap|Best|Melhor|ベスト
-tuningHelp|Stop at Laguna Tuning and press F for permanent upgrades or a free repaint on selected cars. Choose rental extras at the rental desk instead. Press H for nitro, then wait 15 s to recharge.|Pare em frente à Oficina Laguna e aperte F para instalar peças permanentes ou trocar a pintura de alguns modelos de graça. Em carros alugados, escolha os extras no balcão antes de pagar. Use H para o nitro e aguarde 15 s para recarregar.|ラグーナ改造工房前に停車してFを押すと、パーツを装着したり、一部の車種のボディカラーを無料で変更したりできます。レンタカーのオプションは貸出時に窓口で選びます。Hでニトロ発動、再充填は15秒です。
+tuningHelp|Map → Laguna Tuning. Stop there and press F for permanent parts, paint and stripes. Turbo II requires Turbo. Choose rental extras at the rental desk. Press H for nitro, then wait 15 s.|No mapa, escolha Oficina Laguna. Pare em frente e aperte F para instalar peças permanentes ou testar pinturas e faixas. O Turbo II exige o Turbo básico. Escolha extras de aluguel no balcão. Use H para o nitro e aguarde 15 s.|マップでラグーナ改造工房を選択。店の前に停車しFでパーツの装着や塗装とストライプの試着ができます。ターボIIにはターボが必要です。レンタカーのオプションは窓口で選択。Hでニトロ発動、再充填は15秒です。
+turbo2|Turbo II|Turbo II|ターボII
+turbo2Effect|+45% drive force, +32% D2 speed vs. stock|+45% de força e +32% de máxima em D2 sobre o original|標準比で駆動力 +45%、D2最高速 +32%
+turboElectric|Electric drive · +20% force and speed|Motor elétrico · +20% de força e velocidade|モーターの駆動力と最高速 +20%
+turbo2Electric|Inverter · +45% force, +32% D2 speed vs. stock|Inversor · +45% de força e +32% de máxima em D2 sobre o original|インバーター · 標準比で駆動力 +45%、D2最高速 +32%
+needsTurbo|Requires Turbo|Requer Turbo|ターボが必要
+tires|Sport tires|Pneus esportivos|スポーツタイヤ
+tiresEffect|+15% cornering grip|+15% de aderência nas curvas|コーナリンググリップ +15%
+brakes|Sport brakes|Freios esportivos|スポーツブレーキ
+brakesEffect|+25% foot brake force|+25% de força no freio de pedal|フットブレーキの制動力 +25%
+topGear|D2 limit|Máxima em D2|D2最高速
+pullStat|Drive force|Força|駆動力
+gripStat|Grip|Aderência|グリップ
+brakeStat|Braking|Frenagem|制動力
+wrap|Paint & stripes|Pintura e faixas|塗装とストライプ
+bodyTone|Body color|Cor do carro|ボディカラー
+vinyl|Vinyl design|Adesivo|デカール
+vinylTone|Vinyl color|Cor do adesivo|デカールの色
+noVinyl|No stripes|Sem faixas|なし
+twinStripes|Twin stripes|Faixa dupla|ダブル
+offsetStripe|Asymmetric|Assimétrica|オフセット
+raceBand|Wide stripe|Faixa larga|ワイド
+applyWrap|Apply|Aplicar|適用
 installed|Installed|Instalado|装着済み
 turbo|Turbo|Turbo|ターボ
-turboEffect|+20% acceleration and top speed|+20% de aceleração e velocidade máxima|加速と最高速度 +20%
+turboEffect|+20% drive force and speed|+20% de força e velocidade|駆動力と最高速度 +20%
 nitro|Nitro|Nitro|ニトロ
 boost|Activate nitro|Ativar nitro|ニトロ発動
-nitroEffect|H · +50% acceleration, +15% speed for 5 s|H · +50% de aceleração e +15% de velocidade por 5 s|Hで5秒間、加速 +50%、速度 +15%
+nitroEffect|H · +50% acceleration, +15% speed for 5 s|H · +50% de força e +15% de velocidade por 5 s|Hで5秒間、加速 +50%、速度 +15%
 armor|Armor|Blindagem|装甲
 armorEffect|+50% resistance to impacts and gunfire|+50% de resistência a impactos e tiros|衝撃と銃撃への耐性 +50%
 wing|Rear wing|Aerofólio|リアウイング
@@ -76,22 +98,16 @@ wingEffect|+25% cornering grip|+25% de aderência nas curvas|コーナリング�
 autopilot|Autopilot|Piloto automático|自動運転
 autopilotEffect|P · Follow a map destination|P · Seguir o destino no mapa|Pで地図上の目的地へ
 neon|Underglow|Neon inferior|アンダーネオン
-neonEffect|Ground projections · Choose a pattern and color|Projeção no chão · Escolha a forma e a cor|路面に投影する模様と色を選択
-neonHelp|Install underglow once at Laguna Tuning. When stopped, open Actions → Underglow to change the pattern, color or power for free. You can also adjust a rental's lights until you return it.|Instale o neon uma vez na Oficina Laguna. Com o carro parado, abra Ações → Neon inferior para mudar a forma, trocar a cor ou desligar a luz de graça. Nos carros alugados com neon, os ajustes valem até a devolução.|ラグーナ改造工房でネオンを一度装着すれば、停車中に「行動 → アンダーネオン」で模様・色・点灯を無料で変更できます。ネオン付きのレンタカーは返却まで設定を変更できます。
+neonEffect|Underbody light · Pick a color|Luz sob o carro · Escolha a cor|車体下のライトの色を選択
+neonHelp|Install underglow at Laguna Tuning. Light runs under the doors and bumpers. When stopped, open Actions → Underglow to change the color or turn it off for free. Rental kits last until you return the car.|Instale o neon na Oficina Laguna. A luz fica embaixo das portas e dos para-choques. Com o carro parado, abra Ações → Neon inferior para trocar a cor ou desligar a luz de graça. Nos carros alugados, o kit vale até a devolução.|ラグーナ改造工房でアンダーネオンを装着するとドアとバンパーの下が光ります。停車中に「行動 → アンダーネオン」で色や点灯を無料で変更できます。レンタカーでは返却まで有効です。
 neonEdit|Configure|Configurar|設定
 neonInstall|Install|Instalar|装着
 neonSaved|Underglow updated|Neon atualizado|ネオン設定を保存しました
-neonShape|Pattern|Forma|模様
+neonPlacement|Sills and bumpers|Soleiras e para-choques|ドアとバンパーの下
 neonColor|Color|Cor|色
 neonCustom|Custom color|Cor personalizada|色を選択
 neonOn|On|Ligado|オン
 neonOff|Off|Desligado|オフ
-neonSolid|Steady glow|Luz fixa|常時点灯
-neonWings|Flapping wings|Asas animadas|羽ばたく翼
-neonFlames|Flames|Chamas|炎
-neonRays|Light rays|Raios de luz|光の筋
-neonPulse|Pulse|Pulsação|パルス
-neonChase|Chase|Sequencial|流れる光
 neonCyan|Cyan|Ciano|シアン
 neonBlue|Electric blue|Azul elétrico|エレクトリックブルー
 neonViolet|Violet|Violeta|バイオレット
@@ -554,6 +570,7 @@ rooms|Rooms|Salas|ルーム
 help|Help|Ajuda|ヘルプ
 config|Settings|Configurações|設定
 keyboardSteering|Keyboard steering|Direção no teclado|キーボード操舵
+steerArcade|Arcade|Arcade|アーケード
 steerSoft|Soft|Suave|穏やか
 steerQuick|Quick|Ágil|クイック
 steerSharp|Very quick|Muito ágil|超クイック

@@ -60,6 +60,20 @@ try {
   assert(await page.evaluate(() => !window.game().car.brakeSlide && !window.game().car.a));
   await page.keyboard.up('q');
   console.log('PASS Q revs, W launches and Q alone coasts without drifting');
+  // Rolling a finger onto the opposite key should not create a neutral interval.
+  for (const [right, left] of [['d', 'a'], ['ArrowRight', 'ArrowLeft']]) {
+    await scene();
+    await page.keyboard.down(right);
+    await page.waitForFunction(() => game().car.yawRate > 0);
+    await page.keyboard.down(left);
+    await page.waitForFunction(() => game().car.yawRate < 0, null, { timeout: 3000 });
+    await page.keyboard.up(left);
+    await page.waitForFunction(() => game().car.yawRate > 0);
+    await page.keyboard.up(right);
+    await page.waitForFunction(() => !game().car.yawRate);
+    assert(!await page.evaluate(() => game().car.damage));
+  }
+  console.log('PASS overlapping A/D and arrow keys, release and centering');
   for (const key of ['s', 'ArrowDown']) {
     await scene();
     await page.keyboard.down('d');
