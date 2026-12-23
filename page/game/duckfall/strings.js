@@ -1,0 +1,85 @@
+export const messages = {
+  campaign: ['Campaign', 'Campanha', 'ステージ'],
+  daily: ['Daily challenge', 'Desafio diário', 'デイリー'],
+  audio: ['Sound', 'Som', 'サウンド'],
+  fullscreen: ['Full screen', 'Tela cheia', '全画面'],
+  help: ['How to play', 'Como jogar', '遊び方'],
+  lang: ['Language', 'Idioma', '言語'],
+  theme: ['Toggle theme', 'Trocar tema', 'テーマ切替'],
+  level: ['Level {n}', 'Fase {n}', 'ステージ {n}'],
+  levels: ['Choose a level', 'Escolher fase', 'ステージ選択'],
+  retry: ['Try again', 'Tentar de novo', 'もう一度'],
+  next: ['Next level', 'Próxima fase', '次へ'],
+  loading: ['Preparing the bay…', 'Preparando a baía…', '入り江を準備中…'],
+  error: [
+    'Couldn’t open the bay. Check your connection and enable WebGL 2.',
+    'Não foi possível abrir a baía. Confira a conexão e ative o WebGL 2.',
+    '読み込めませんでした。ネット接続と WebGL 2 の設定をご確認ください。',
+  ],
+  saved: ['Ducks in the water', 'Patinhos na água', '水に落ちたアヒル'],
+  ammo: ['Balls left', 'Bolas restantes', '残りのボール'],
+  watch: ['Replay', 'Replay', 'リプレイ'],
+  try: ['Your turn', 'Sua vez', '挑戦する'],
+  video: ['Save replay video', 'Salvar vídeo do replay', 'リプレイ動画を保存'],
+  cancel: ['Recording · Cancel', 'Gravando · Cancelar', '録画中・キャンセル'],
+  failed: [
+    'Recording failed. You can still share the replay link.',
+    'A gravação falhou. Você ainda pode compartilhar o link do replay.',
+    '録画に失敗しました。リプレイのリンクは共有できます。',
+  ],
+  share: ['Challenge a friend', 'Desafiar alguém', '友達に挑戦'],
+  copy: ['Copy link', 'Copiar link', 'リンクをコピー'],
+  copied: ['Challenge link copied!', 'Link do desafio copiado!', '挑戦リンクをコピーしました！'],
+  challenge: [
+    '{level} · {n} throws in Duckfall. Can you beat me?',
+    '{level} · {n} arremessos no Duckfall. Consegue me vencer?',
+    'Duckfall {level} を {n} 投でクリア！この記録に挑戦してみよう。',
+  ],
+  oneShot: [
+    '{level} in ONE throw! Can you do it too?',
+    '{level} em UM arremesso! Você consegue também?',
+    '{level} を一発クリア！君にもできるかな？',
+  ],
+  win: ['All afloat!', 'Todos na água!', '全員着水！'],
+  perfect: ['Perfect splash!', 'Mergulho perfeito!', 'パーフェクト！'],
+  lose: ['Out of balls!', 'Acabaram as bolas!', 'ボール切れ！'],
+  finish: ['Bay complete!', 'Baía completa!', '全ステージクリア！'],
+  throws: ['Throws', 'Arremessos', '投球数'],
+  glass: ['Blocks shattered', 'Blocos quebrados', '壊したブロック'],
+  best: ['Best', 'Recorde', 'ベスト'],
+  close: ['Close', 'Fechar', '閉じる'],
+  goal: [
+    'Knock every duck into the water before you run out of balls. Hit a duck directly or bring down its tower.',
+    'Derrube todos os patinhos na água antes que acabem as bolas. Acerte o patinho ou destrua a torre que o sustenta.',
+    'ボールを使い切る前に、すべてのアヒルを水に落とそう。直接当てても、塔を崩してもOK！',
+  ],
+  aim: [
+    'Click to throw. On a touchscreen, tap or drag to aim and release to throw. Slide outside the game to cancel.',
+    'Clique para lançar. Na tela de toque, toque ou arraste para mirar e solte para lançar. Arraste para fora do jogo para cancelar.',
+    'クリックまたはタップで投球。ドラッグして狙いを定めてから指を離しても投げられます。ゲームの外に出すとキャンセル。',
+  ],
+  power: [
+    'Red lightning blocks explode on impact. Steel beams stay intact. Moving lifebuoys bounce balls back.',
+    'Blocos vermelhos com raio explodem no impacto. Vigas de aço não quebram. Boias em movimento rebatem a bola.',
+    '赤い稲妻ブロックは衝撃で爆発します。鉄の梁は壊れず、動く浮き輪はボールを跳ね返します。',
+  ],
+  rating: [
+    'Earn a star for clearing the level, a second for saving a ball, and a third for saving two and breaking glass.',
+    'Ganhe uma estrela ao completar a fase, a segunda se sobrar uma bola e a terceira se sobrarem duas e você quebrar vidro.',
+    'クリアで星1個、ボールを1球残すと星2個、2球以上残してガラスも壊すと星3個。',
+  ],
+  dailyHelp: [
+    'The daily tower changes at midnight UTC. Share a winning replay so friends can try the same layout.',
+    'A torre diária muda à meia-noite UTC. Compartilhe o replay de uma vitória para os amigos tentarem a mesma fase.',
+    'デイリーは毎日午前0時（UTC）に更新。クリア後にリプレイを共有すると、友達も同じステージに挑戦できます。',
+  ],
+  keys: [
+    'Arrows to aim · Space to throw · R to retry · M for sound · ? for help',
+    'Setas para mirar · Espaço para lançar · R para recomeçar · M para som · ? para ajuda',
+    '方向キーで照準 · スペースで投球 · R でリトライ · M で音声切替 · ? でヘルプ',
+  ],
+};
+export function translator(lang) {
+  const i = ['en', 'pt', 'ja'].indexOf(lang);
+  return (key, vars = {}) => messages[key][i].replace(/{(\w+)}/g, (_, name) => vars[name]);
+}

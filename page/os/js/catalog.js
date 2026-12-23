@@ -1605,6 +1605,126 @@ window.OSCatalog = (function () {
     }
   },
   {
+    "id": "game-duckfall",
+    "href": "game/duckfall/index.html",
+    "icon": "../assets/icons/svg/game-duckfall.svg",
+    "kind": "site",
+    "uninstallable": true,
+    "defaultInstalled": false,
+    "channel": "stable",
+    "tag": {
+      "en": "3D",
+      "pt": "3D",
+      "ja": "3D"
+    },
+    "name": {
+      "en": "Duckfall",
+      "pt": "Duckfall",
+      "ja": "ダックフォール"
+    },
+    "desc": {
+      "en": "Shatter glass towers and send every rubber duck into the water in as few throws as possible. Try a new challenge every day.",
+      "pt": "Quebre torres de vidro e derrube todos os patinhos de borracha na água com o mínimo de arremessos. Encare um novo desafio a cada dia.",
+      "ja": "ボールでガラスの塔を崩して、アヒルのおもちゃを全部水に落とそう。何投でクリアできるかな？ 毎日変わるステージにも挑戦！"
+    }
+  },
+  {
+    "id": "game-aurelia",
+    "href": "game/aurelia/index.html",
+    "icon": "../assets/icons/svg/game-aurelia.svg",
+    "kind": "site",
+    "uninstallable": true,
+    "defaultInstalled": false,
+    "channel": "stable",
+    "tag": {
+      "en": "3D",
+      "pt": "3D",
+      "ja": "3D"
+    },
+    "name": {
+      "en": "Aurelia",
+      "pt": "Aurélia",
+      "ja": "アウレリア"
+    },
+    "desc": {
+      "en": "Build an empire across four ages. Trade, form alliances and conquer cities in a valley shared with four rival civilizations.",
+      "pt": "Construa um império ao longo de quatro eras. Negocie, forme alianças e conquiste cidades em um vale com quatro civilizações rivais.",
+      "ja": "4つの時代を通じて帝国を築きましょう。4つの文明がひしめく谷で交易し、同盟を結び、都市を征服します。"
+    }
+  },
+  {
+    "id": "game-river-raid-3d",
+    "href": "game/river-raid-3d/index.html",
+    "icon": "../assets/icons/svg/game-river-raid-3d.svg",
+    "kind": "site",
+    "uninstallable": true,
+    "defaultInstalled": false,
+    "channel": "stable",
+    "tag": {
+      "en": "3D",
+      "pt": "3D",
+      "ja": "3D"
+    },
+    "name": {
+      "en": "River Strike 3D",
+      "pt": "River Strike 3D",
+      "ja": "リバーストライク 3D"
+    },
+    "desc": {
+      "en": "Fly low through a mountain valley. Dodge bridge piers, intercept patrols and hit fuel barges to keep flying.",
+      "pt": "Voe baixo pelo vale, desvie dos pilares das pontes e intercepte patrulhas. Acerte as balsas de combustível para reabastecer.",
+      "ja": "渓谷を低空飛行し、橋脚をかわしながら敵を迎撃。燃料船を撃って給油しよう。"
+    }
+  },
+  {
+    "id": "game-driving-school",
+    "href": "game/driving-school/index.html",
+    "icon": "../assets/icons/svg/game-driving-school.svg",
+    "kind": "site",
+    "uninstallable": true,
+    "defaultInstalled": false,
+    "channel": "stable",
+    "tag": {
+      "en": "3D",
+      "pt": "3D",
+      "ja": "3D"
+    },
+    "name": {
+      "en": "Aoba Driving School",
+      "pt": "Autoescola Aoba",
+      "ja": "あおば自動車学校"
+    },
+    "desc": {
+      "en": "Study Japanese road signs, take the theory test and drive a 3D course with spoken Japanese instructions and seven replay angles.",
+      "pt": "Estude placas e regras do Japão, faça a prova teórica e dirija em 3D com instruções em japonês e replay em sete ângulos.",
+      "ja": "日本の道路標識や交通ルールを学んで学科試験と技能試験に挑戦。日本語の音声案内で3Dコースを走り、7つの視点で走行を振り返れます。"
+    }
+  },
+  {
+    "id": "game-bay-flight",
+    "href": "game/bay-flight/index.html",
+    "icon": "../assets/icons/svg/game-bay-flight.svg",
+    "kind": "site",
+    "uninstallable": true,
+    "defaultInstalled": false,
+    "channel": "stable",
+    "tag": {
+      "en": "3D",
+      "pt": "3D",
+      "ja": "3D"
+    },
+    "name": {
+      "en": "Bay Flight",
+      "pt": "Bay Flight",
+      "ja": "Bay Flight"
+    },
+    "desc": {
+      "en": "Fly 12 aircraft over Tokyo and San Francisco in 3D. Explore 15 airports with GPS, cockpit instruments and changing weather.",
+      "pt": "Pilote 12 aviões em Tóquio e São Francisco em 3D. Explore 15 aeroportos com GPS, clima variável e instrumentos de cabine.",
+      "ja": "東京湾とサンフランシスコ湾を12機種で自由に飛行。天候を変えながら計器とGPSで羽田・成田を含む15空港へ。"
+    }
+  },
+  {
     "id": "game-hydratation-city",
     "href": "game/hydratation-city/index.html",
     "icon": "../assets/icons/svg/game-hydratation-city.svg",

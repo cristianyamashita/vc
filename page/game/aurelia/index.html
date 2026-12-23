@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Aurelia</title>
+    <link rel="icon" href="../../assets/icons/ico/game-aurelia.ico" type="image/x-icon" />
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./diplomacy.css" />
+    <link rel="stylesheet" href="./empire.css" />
+    <script type="importmap">
+      { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js" } }
+    </script>
+  </head>
+  <body>
+    <header>
+      <h1>
+        <img width="18" height="18" alt="" src="../../assets/icons/svg/game-aurelia.svg" />
+        <span data-t="title">Aurelia</span>
+      </h1>
+      <div id="stocks"></div>
+      <div class="tools">
+        <button id="audio" data-action="audio" data-label="sound"></button>
+        <button data-action="settings" data-label="settings" data-icon="settings"></button>
+        <button id="help" data-action="help" data-label="help">?</button>
+        <select id="lang-switcher" data-label="lang">
+          <option value="en">EN</option>
+          <option value="pt">PT</option>
+          <option value="ja">JA</option>
+        </select>
+        <button id="theme-switcher" data-action="theme" data-label="theme"></button>
+      </div>
+    </header>
+    <main id="game">
+      <canvas id="world" tabindex="0" data-label="view"></canvas>
+      <div id="points"></div>
+      <div id="hud">
+        <div id="town">
+          <button class="plaque polity" data-action="research" id="polity"></button>
+          <button class="plaque" data-action="task" id="task"></button>
+        </div>
+        <div id="actions" class="plaque">
+          <button data-action="research" data-label="research" id="research">
+            <i data-icon="quill"></i>
+            <span data-t="research"></span>
+            <i id="research-dot" hidden></i>
+          </button>
+          <button data-action="trade" data-label="trade">
+            <i data-icon="scales"></i>
+            <span data-t="trade"></span>
+          </button>
+          <button data-action="empire" id="empire" data-label="empire">
+            <i data-icon="castle"></i>
+            <span data-t="empire"></span>
+            <b id="city-count"></b>
+          </button>
+          <button data-action="diplomacy" id="diplomacy" data-label="diplomacy">
+            <i data-icon="treaty"></i>
+            <span data-t="diplomacy"></span>
+            <b id="letter-count" hidden></b>
+          </button>
+          <button data-action="goals" data-label="goals">
+            <i data-icon="scroll"></i>
+            <span data-t="goals"></span>
+          </button>
+        </div>
+        <div id="courts"></div>
+        <button id="front" class="plaque" hidden></button>
+        <div id="camera" class="plaque">
+          <button data-action="photo" data-icon="camera" data-label="photo"></button>
+          <button id="grid" data-action="grid" data-icon="grid" data-label="grid"></button>
+          <button data-action="home" data-icon="home" data-label="center"></button>
+          <span class="divider"></span>
+          <button data-action="in" data-icon="plus" data-label="zoomIn"></button>
+          <button data-action="out" data-icon="minus" data-label="zoomOut"></button>
+        </div>
+        <aside id="details" class="plaque" hidden></aside>
+        <div id="mini">
+          <button id="map" data-label="map"><canvas id="map-surface" width="330" height="330"></canvas></button>
+          <button data-action="map" class="map-more" data-icon="expand" data-label="mapWide"></button>
+          <button data-action="rotateLeft" class="spin left" data-icon="rotateL" data-label="turnLeft"></button>
+          <button
+            data-action="rotateRight"
+            class="spin right"
+            data-icon="rotateR"
+            data-label="turnRight"
+          ></button>
+        </div>
+        <div id="construction">
+          <div id="blueprint" class="plaque" hidden></div>
+          <div id="dock" class="plaque"></div>
+        </div>
+        <div id="next" class="plaque">
+          <div class="orders">
+            <button data-action="undo" class="undo" data-label="undo" data-icon="undo"></button>
+            <strong id="turn"></strong>
+            <button data-action="income" data-label="actions" id="orders"></button>
+          </div>
+          <button data-action="turn" id="end" class="primary">
+            <i data-icon="sun"></i>
+            <span data-t="end"></span>
+            <i data-icon="forward"></i>
+          </button>
+        </div>
+        <button id="warning" data-action="income" class="plaque" hidden></button>
+      </div>
+      <div id="photo-tools" class="plaque" hidden>
+        <button data-action="lighting" data-label="lighting" data-icon="sun"></button>
+        <button data-action="saveImage" class="primary">
+          <i data-icon="camera"></i>
+          <span data-t="saveImage"></span>
+        </button>
+        <button data-action="photo" data-label="close" data-icon="close"></button>
+      </div>
+      <div id="review" hidden></div>
+      <div id="toast" role="status" hidden></div>
+      <div id="loading">
+        <div class="loaderArt"></div>
+        <div class="load-status">
+          <i class="asset seal"></i>
+          <strong data-t="loading">Aurelia</strong>
+          <span></span>
+          <button data-action="reload" data-t="retry" hidden></button>
+        </div>
+      </div>
+    </main>
+    <dialog id="modal" aria-labelledby="dialog-title">
+      <div class="dialog-head">
+        <h2 id="dialog-title"></h2>
+        <button data-action="dipHelp" data-label="help" hidden>?</button>
+        <button data-action="close" data-icon="close" data-label="close"></button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <div id="tip" role="tooltip" hidden></div>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

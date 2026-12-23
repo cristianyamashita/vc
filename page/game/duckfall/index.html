@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Duckfall</title>
+    <link rel="icon" href="../../assets/icons/ico/game-duckfall.ico" type="image/x-icon" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/",
+          "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header>
+      <h1><img width="18" height="18" src="../../assets/icons/svg/game-duckfall.svg" alt="" />Duckfall</h1>
+      <nav>
+        <button id="campaign" data-label="campaign" aria-pressed="true">
+          <i data-icon="flag"></i><span data-t="campaign"></span>
+        </button>
+        <button id="daily" data-label="daily">
+          <i data-icon="calendar"></i><span data-t="daily"></span>
+        </button>
+      </nav>
+      <div class="tools">
+        <button id="audio" data-label="audio"><i data-icon="volume"></i></button>
+        <button id="fullscreen" data-label="fullscreen"><i data-icon="expand"></i></button>
+        <button id="help" data-label="help">?</button>
+        <select id="lang-switcher" data-label="lang">
+          <option value="en">EN</option>
+          <option value="pt">PT</option>
+          <option value="ja">JA</option>
+        </select>
+        <button id="theme-switcher" data-label="theme"><i data-icon="moon"></i></button>
+      </div>
+    </header>
+    <main>
+      <canvas id="game" tabindex="0"></canvas>
+      <div id="hud" hidden>
+        <button class="badge" id="choose" data-label="levels">
+          <i data-icon="grid"></i><span id="stage"></span><i data-icon="down"></i>
+        </button>
+        <div class="badge" id="ammo"></div>
+        <div class="badge" id="counter"><i class="ducky"></i><span id="progress"></span></div>
+        <button class="badge" id="retry" data-label="retry"><i data-icon="retry"></i></button>
+      </div>
+      <div id="reticle" hidden></div>
+      <div id="loading" role="status">
+        <div class="orb"></div>
+        <span data-t="loading">Duckfall</span>
+      </div>
+      <button id="myTurn" hidden><i data-icon="watch"></i><span data-t="try"></span></button>
+      <section id="result" hidden aria-live="polite">
+        <div id="stars"></div>
+        <h2 id="outcome"></h2>
+        <div id="stats"></div>
+        <div class="actions">
+          <button id="again" data-label="retry"><i data-icon="retry"></i></button>
+          <button id="watch" data-label="watch"><i data-icon="watch"></i></button>
+          <button id="video" data-label="video"><i data-icon="video"></i></button>
+          <button id="share" data-label="share"><i data-icon="share"></i></button>
+          <button id="next" class="primary"><span></span><i data-icon="next"></i></button>
+        </div>
+      </section>
+      <div id="toast" role="status" hidden></div>
+    </main>
+    <dialog id="guide" aria-labelledby="guide-title">
+      <div class="heading">
+        <h2 data-t="help" id="guide-title"></h2>
+        <button data-close data-label="close"><i data-icon="close"></i></button>
+      </div>
+      <p data-t="goal"></p>
+      <p data-t="aim"></p>
+      <p data-t="power"></p>
+      <p data-t="rating"></p>
+      <p data-t="dailyHelp"></p>
+      <p data-t="keys"></p>
+    </dialog>
+    <dialog id="picker" aria-labelledby="picker-title">
+      <div class="heading">
+        <h2 id="picker-title" data-t="levels"></h2>
+        <span id="total"></span><button data-close data-label="close"><i data-icon="close"></i></button>
+      </div>
+      <div id="levels"></div>
+      <button id="today" class="primary">
+        <i data-icon="calendar"></i><span data-t="daily"></span><span id="dailyBest"></span>
+      </button>
+    </dialog>
+    <dialog id="clipboard" aria-labelledby="copy-title">
+      <div class="heading">
+        <h2 id="copy-title" data-t="share"></h2>
+        <button data-close data-label="close"><i data-icon="close"></i></button>
+      </div>
+      <input id="url" readonly data-label="copy" />
+      <button class="primary" id="copy" data-t="copy"></button>
+    </dialog>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

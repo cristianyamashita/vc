@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>River Strike 3D</title>
+    <link rel="icon" href="../../assets/icons/ico/game-river-raid-3d.ico" type="image/x-icon" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="importmap">
+      { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js" } }
+    </script>
+  </head>
+  <body data-state="loading">
+    <svg xmlns="http://www.w3.org/2000/svg" style="display: none" aria-hidden="true">
+      <symbol id="i-sun" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4.5" />
+        <path
+          d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.4 1.4m11.34 11.34 1.4 1.4M4.93 19.07l1.4-1.4M17.67 6.33l1.4-1.4"
+        />
+      </symbol>
+      <symbol id="i-day" viewBox="0 0 24 24">
+        <path d="M2 17h20M5 21h14M12 2v3M4 5l2.5 2.5M20 5l-2.5 2.5M2 12h2m16 0h2M6 17a6 6 0 1 1 12 0" />
+      </symbol>
+      <symbol id="i-night" viewBox="0 0 24 24">
+        <path d="M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z" />
+      </symbol>
+      <symbol id="i-rain" viewBox="0 0 24 24">
+        <path d="M5 15a4 4 0 1 1 1-8 6 6 0 0 1 11 1 4 4 0 0 1 2 7M9 14l-2 5m7-5-3 8m7-5-1 3" />
+      </symbol>
+      <symbol id="i-snow" viewBox="0 0 24 24">
+        <path
+          d="M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3M3 7l18 10M3 10l4-1-1-4M18 19l-1-4 4-1M3 17 21 7M3 14l4 1-1 4M18 5l-1 4 4 1"
+        />
+      </symbol>
+      <symbol id="i-camera" viewBox="0 0 24 24">
+        <path d="M2 6h5l2-3h6l2 3h5v14H2Z" />
+        <circle cx="12" cy="13" r="4" />
+      </symbol>
+      <symbol id="i-next" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4" /></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 3 21 12 5 21Z" fill="currentColor" /></symbol>
+      <symbol id="i-full" viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6" /></symbol>
+      <symbol id="i-audio" viewBox="0 0 24 24">
+        <path d="M3 9h4l5-5v16l-5-5H3Zm13-1a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
+      </symbol>
+      <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Zm13 1 5 5m0-5-5 5" /></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18" /></symbol>
+      <symbol id="i-fuel" viewBox="0 0 24 24">
+        <path d="M3 21h13M5 21V3h10v18M5 11h10m0 3h2a2 2 0 0 1 2 2v2a1.5 1.5 0 0 0 3 0V9l-4-4m4 4h-2v2h2" />
+      </symbol>
+      <symbol id="i-plane" viewBox="0 0 24 24">
+        <path
+          stroke="none"
+          fill="currentColor"
+          d="M12 .5Q10 1 10 9L1 15v2l9-3v5l-3 2v2l5-1 5 1v-2l-3-2v-5l9 3v-2l-9-6Q14 1 12 .5"
+        />
+      </symbol>
+      <symbol id="i-best" viewBox="0 0 24 24">
+        <path d="M6 3h12v5c0 10-12 10-12 0zm0 2H2c0 4 1 6 5 6m11-6h4c0 4-1 6-5 6m-5 4v5m-4 1h8" />
+      </symbol>
+      <symbol id="i-target" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8" />
+        <path d="M12 1v6m0 10v6M1 12h6m10 0h6" />
+        <circle cx="12" cy="12" r="1" />
+      </symbol>
+    </svg>
+    <header>
+      <img width="18" height="18" src="../../assets/icons/svg/game-river-raid-3d.svg" alt="" />
+      <h1>River Strike <b>3D</b></h1>
+      <nav>
+        <label class="choice" id="skyButton">
+          <svg><use href="#i-sun" /></svg><span></span><svg class="arrow"><use href="#i-next" /></svg>
+          <select id="weather" data-hint="weather">
+            <option value="auto" data-i="autoWeather"></option>
+            <option value="clear" data-i="clear"></option>
+            <option value="rain" data-i="rain"></option>
+            <option value="snow" data-i="snow"></option>
+          </select>
+        </label>
+        <label class="choice" id="hourButton">
+          <svg><use href="#i-day" /></svg><span></span><svg class="arrow"><use href="#i-next" /></svg>
+          <select id="hour" data-hint="hour">
+            <option value="auto" data-i="autoHour"></option>
+            <option value="day" data-i="day"></option>
+            <option value="night" data-i="night"></option>
+          </select>
+        </label>
+        <button id="camera" data-hint="camera">
+          <svg><use href="#i-camera" /></svg><span></span>
+        </button>
+      </nav>
+      <button id="pause" data-hint="pause" hidden>
+        <svg><use href="#i-pause" /></svg>
+      </button>
+      <button id="sound" data-hint="sound">
+        <svg><use href="#i-audio" /></svg>
+      </button>
+      <button id="expand" data-hint="full">
+        <svg><use href="#i-full" /></svg>
+      </button>
+      <button id="help" data-hint="help">?</button>
+      <select id="lang-switcher" data-hint="language">
+        <option value="en">EN</option>
+        <option value="pt">PT</option>
+        <option value="ja">JA</option>
+      </select>
+      <button id="theme-switcher" data-hint="theme">
+        <svg><use href="#i-sun" /></svg>
+      </button>
+    </header>
+    <main>
+      <canvas id="scene" tabindex="0" aria-label="River Strike 3D"></canvas>
+      <div id="shading"></div>
+      <canvas id="aim" aria-hidden="true"></canvas>
+      <section class="score hud">
+        <span data-i="score" class="caption"></span>
+        <strong id="points">000000</strong>
+        <div class="record">
+          <svg><use href="#i-best" /></svg><span data-i="best"></span> <b id="record">000000</b>
+        </div>
+      </section>
+      <canvas id="compass" class="hud" width="600" height="92" aria-hidden="true"></canvas>
+      <section class="resources hud">
+        <div id="lives" data-hint="lives">
+          <svg><use href="#i-plane" /></svg><svg><use href="#i-plane" /></svg
+          ><svg><use href="#i-plane" /></svg>
+        </div>
+        <div id="gas">
+          <svg><use href="#i-fuel" /></svg>
+          <div id="gauge" role="meter" aria-valuemin="0" aria-valuemax="100" data-hint="fuel"><i></i></div>
+          <b id="percent">100%</b>
+        </div>
+      </section>
+      <section id="speed" class="hud">
+        <canvas id="dial" width="320" height="320" aria-hidden="true"></canvas>
+        <div><strong id="velocity">146</strong><span>km/h</span></div>
+        <b id="distance">0.00 km</b>
+      </section>
+      <canvas id="radar" class="hud" width="320" height="320" data-hint="radar"></canvas>
+      <div id="notice" role="status"></div>
+      <section id="launch">
+        <div id="result" hidden><b></b><span></span></div>
+        <button id="start" hidden>
+          <svg><use href="#i-play" /></svg><span></span><kbd>Enter</kbd>
+        </button>
+      </section>
+      <div id="touch">
+        <div id="stick" data-hint="steer"><i></i></div>
+        <button id="shoot" data-hint="shoot">
+          <svg><use href="#i-target" /></svg>
+        </button>
+      </div>
+      <div id="loading" role="status"><i></i><span data-i="load"></span></div>
+    </main>
+    <dialog id="guide">
+      <div class="dialog-top">
+        <h2 data-i="help"></h2>
+        <button id="close" data-hint="close">
+          <svg><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <p data-i="mission"></p>
+      <ul>
+        <li><kbd>← → / A D</kbd><span data-i="steer"></span></li>
+        <li><kbd>↑ ↓ / W S</kbd><span data-i="power"></span></li>
+        <li><kbd data-i="space"></kbd><span data-i="shoot"></span></li>
+        <li><kbd>Enter</kbd><span data-i="begin"></span></li>
+        <li><kbd>P / Esc</kbd><span data-i="pause"></span></li>
+        <li><kbd>C / M / ?</kbd><span data-i="shortcuts"></span></li>
+      </ul>
+      <p data-i="mobile"></p>
+      <h3 data-i="radar"></h3>
+      <p data-i="targets"></p>
+      <p data-i="refuel"></p>
+      <p data-i="sky"></p>
+    </dialog>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

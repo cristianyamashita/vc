@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Aoba Driving School</title>
+    <link rel="icon" href="../../assets/icons/ico/game-driving-school.ico" type="image/x-icon" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="school.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header>
+      <img width="18" height="18" src="../../assets/icons/svg/game-driving-school.svg" alt="" />
+      <h1 data-t="title">Aoba Driving School</h1>
+      <button id="toSchool" class="action" data-label="schoolHome" hidden>
+        <span data-icon="home"></span><span data-t="schoolHome"></span>
+      </button>
+      <button id="pause" class="action" data-label="pause" aria-keyshortcuts="Escape" hidden>
+        <span data-icon="pause"></span><span data-t="pause"></span><kbd>Esc</kbd>
+      </button>
+      <button id="toResults" class="action" hidden><span data-t="report"></span><kbd>Esc</kbd></button>
+      <button id="retry" class="action" data-label="retry" aria-keyshortcuts="Backspace" hidden>
+        <span data-icon="retry"></span><span data-t="retry"></span><kbd>Backspace</kbd>
+      </button>
+      <div class="spacer"></div>
+      <button
+        id="keys"
+        data-icon="keyboard"
+        data-label="keyLabels"
+        aria-controls="legend"
+        aria-pressed="true"
+        hidden
+      ></button>
+      <button id="sound"></button>
+      <button id="screen" data-label="fullscreen" data-icon="screen"></button>
+      <button id="help" data-label="help">?</button>
+      <select id="lang-switcher" data-label="lang">
+        <option value="en">EN</option>
+        <option value="pt">PT</option>
+        <option value="ja">JA</option>
+      </select>
+      <button id="theme-switcher" data-label="theme"></button>
+    </header>
+    <main>
+      <canvas id="scene"></canvas>
+      <div id="loading" role="status"><span class="spinner"></span><span id="message"></span></div>
+      <section id="lobby" class="panel" hidden>
+        <div class="row">
+          <h2><span data-icon="lesson"></span><span data-t="classes"></span></h2>
+          <small id="learned"></small>
+        </div>
+        <button id="study" class="schoolLink">
+          <canvas id="lobbySign" width="120" height="120" aria-hidden="true"></canvas>
+          <span data-t="study"></span><span data-icon="next"></span>
+        </button>
+        <button id="quickQuiz" class="schoolLink">
+          <span data-icon="cards"></span><span data-t="quickQuiz"></span> <small data-t="tenItems"></small
+          ><span data-icon="next"></span>
+        </button>
+        <button id="tutorial" class="schoolLink" aria-keyshortcuts="T" disabled>
+          <span data-icon="wheel"></span><span id="tutorialLabel"></span><kbd>T</kbd
+          ><span data-icon="next"></span>
+        </button>
+        <button id="trainCourse" class="schoolLink" disabled>
+          <span data-icon="route"></span><span data-t="trainCourse"></span><span data-icon="next"></span>
+        </button>
+        <button id="mistakes" class="schoolLink" hidden>
+          <span data-icon="retry"></span><span data-t="mistakes"></span><b id="mistakeCount"></b
+          ><span data-icon="next"></span>
+        </button>
+        <div class="row examsHeading">
+          <h2><span data-icon="score"></span><span data-t="exams"></span></h2>
+          <span id="examBadge"></span>
+        </div>
+        <button id="written" class="schoolLink">
+          <span data-icon="paper"></span><span data-t="written"></span><small id="theoryBest"></small
+          ><span data-icon="next"></span>
+        </button>
+        <button id="practical" class="schoolLink" disabled>
+          <span data-icon="car"></span><span data-t="practical"></span><small id="driveBest"></small
+          ><span data-icon="next"></span>
+        </button>
+        <div id="driveStatus" class="muted" role="status" data-t="loading"></div>
+      </section>
+      <div id="setup" class="panel" hidden>
+        <div class="options" id="driveMode">
+          <button data-t="trainingMode"></button><button data-t="practical"></button>
+        </div>
+        <div class="row">
+          <h2><span data-icon="route"></span><span data-t="course"></span></h2>
+          <div class="options" id="courses" role="group" data-label="course">
+            <button>A</button><button>B</button><button>C</button>
+          </div>
+        </div>
+        <button id="preview" data-label="planTitle" aria-keyshortcuts="M">
+          <canvas id="map" width="700" height="280"></canvas>
+          <span><span data-t="planTitle"></span><kbd>M</kbd></span>
+        </button>
+        <div>
+          <div class="row">
+            <h2 id="courseName"></h2>
+            <span class="muted numeric" id="length"></span>
+          </div>
+          <div class="muted" id="features"></div>
+        </div>
+        <div id="trainingOptions" class="section" hidden>
+          <div class="row">
+            <label for="activity" data-t="trainingTask"></label>
+            <select id="activity" aria-describedby="trainingSummary"></select>
+          </div>
+          <p class="muted" id="trainingSummary" data-t="trainingSummary"></p>
+        </div>
+        <div class="stats">
+          <span><i data-icon="timer"></i><b id="timer"></b></span>
+          <span><i data-icon="score"></i><b id="threshold"></b></span>
+          <span><i data-icon="trophy"></i><b id="best"></b></span>
+        </div>
+        <div class="section">
+          <h3 data-t="difficulty"></h3>
+          <div class="options" id="levels" role="group" data-label="difficulty">
+            <button data-t="learn"></button><button data-t="standard"></button><button data-t="expert"></button>
+          </div>
+        </div>
+        <div class="row">
+          <h3 data-t="gearing"></h3>
+          <div class="options" id="gears" role="group" data-label="gearing">
+            <button data-label="automatic">AT</button><button data-label="manual">MT</button>
+          </div>
+        </div>
+        <button class="primary" id="start"><span id="startAction"></span><kbd>Enter</kbd></button>
+      </div>
+      <section id="classroom" hidden>
+        <div id="library" class="desk" hidden>
+          <div id="shelf">
+            <div class="options" id="shelves">
+              <button data-t="signs"></button><button data-t="ruleCards"></button>
+            </div>
+            <select id="subject" data-label="topic"></select>
+            <div id="libraryList"></div>
+          </div>
+          <article id="reader" class="sheet">
+            <div class="row">
+              <h2 id="readerTitle"></h2>
+              <span id="readerCounter" class="muted numeric"></span>
+            </div>
+            <div id="studyBody">
+              <div id="sample"></div>
+              <div id="sampleName">
+                <h3 id="studyName"></h3>
+                <span id="japanese" lang="ja"></span>
+              </div>
+              <p id="ruleText"></p>
+              <span id="studied"></span>
+            </div>
+            <div class="row" id="readerNav">
+              <button id="studyPrev" data-label="previous" data-icon="prev"></button>
+              <button id="studyQuiz" class="primary">
+                <span data-icon="cards"></span><span id="studyButton"></span>
+              </button>
+              <button id="studyDrive" hidden>
+                <span data-icon="wheel"></span><span data-t="studyDrive"></span>
+              </button>
+              <button id="studyNext" data-label="next" data-icon="next"></button>
+            </div>
+          </article>
+        </div>
+        <section id="testIntro" class="sheet summarySheet" hidden>
+          <div class="row">
+            <h2><span data-icon="paper"></span><span data-t="written"></span></h2>
+            <span class="sealText" lang="ja">仮免許</span>
+          </div>
+          <div id="coverSigns" class="paperArt"></div>
+          <h3 data-t="mockName"></h3>
+          <div class="metrics">
+            <div><b id="paperLength"></b><small data-t="questions"></small></div>
+            <div><b id="paperDuration"></b><small data-t="time"></small></div>
+            <div><b id="paperPass"></b><small data-t="passScore"></small></div>
+          </div>
+          <p data-t="testSummary"></p>
+          <div id="lastInfo" class="row">
+            <span id="previousMark"></span><button id="lastPaper" data-t="lastPaper"></button>
+          </div>
+          <button id="beginTheory" class="primary" data-t="startExam"></button>
+          <button id="introStudy" data-t="study"></button>
+        </section>
+        <section class="desk" id="questionSheet" hidden>
+          <article id="question" class="sheet">
+            <div class="row">
+              <h2 id="qHeading"></h2>
+              <div class="row">
+                <span id="paperTime" class="numeric" role="timer"></span>
+                <button id="flag" data-label="flag" aria-keyshortcuts="F">
+                  <span data-icon="flag"></span><kbd>F</kbd>
+                </button>
+              </div>
+            </div>
+            <progress id="paperProgress" aria-labelledby="qHeading"></progress>
+            <div id="questionBody">
+              <div id="questionArt"></div>
+              <p id="statement" aria-live="polite"></p>
+              <div id="choices" role="group" aria-labelledby="statement">
+                <button id="yes" aria-keyshortcuts="1">
+                  <span data-icon="yes"></span><span data-t="trueChoice"></span><kbd>1</kbd>
+                </button>
+                <button id="no" aria-keyshortcuts="2">
+                  <span data-icon="close"></span><span data-t="falseChoice"></span><kbd>2</kbd>
+                </button>
+              </div>
+              <div id="explain" role="status" hidden>
+                <b id="judgment"></b><span id="correctChoice"></span>
+                <p id="reason"></p>
+              </div>
+            </div>
+            <div class="row" id="paperNav">
+              <button id="previousQ" aria-keyshortcuts="ArrowLeft">
+                <span data-icon="prev"></span><span data-t="previous"></span>
+              </button>
+              <button
+                id="sheetToggle"
+                data-icon="grid"
+                data-label="answerSheet"
+                aria-controls="palette"
+              ></button>
+              <button id="paperBack" data-t="resultTitle"></button>
+              <button id="nextQ" class="primary" aria-keyshortcuts="ArrowRight">
+                <span id="nextText"></span><span data-icon="next"></span>
+              </button>
+            </div>
+          </article>
+          <aside id="palette" class="sheet">
+            <div class="row">
+              <h3 data-t="answerSheet"></h3>
+              <span id="sheetTime" class="numeric" role="timer"></span
+              ><button id="closePalette" data-icon="close" data-label="close"></button>
+            </div>
+            <div id="countLabel" class="muted numeric"></div>
+            <div id="itemGrid"></div>
+            <button id="submitPaper" class="primary" data-t="submit"></button>
+            <button id="nextMistake" data-t="nextMistake" hidden></button>
+            <button id="backToReport" data-t="resultTitle"></button>
+          </aside>
+        </section>
+        <section id="schoolResult" class="sheet summarySheet" hidden>
+          <div class="row">
+            <h2 id="resultsHeading"></h2>
+            <span id="elapsed" class="muted numeric"></span>
+          </div>
+          <div id="scoreDial"><strong id="paperScore"></strong><span id="paperVerdict"></span></div>
+          <div id="timedOut" data-t="timedOut" hidden></div>
+          <div class="metrics">
+            <div><b id="correctN"></b><small data-t="rightAnswers"></small></div>
+            <div><b id="wrongN"></b><small data-t="mistakesLabel"></small></div>
+            <div><b id="blankN"></b><small data-t="unanswered"></small></div>
+          </div>
+          <div id="categoryBreakdown"></div>
+          <button id="reviewPaper" data-t="reviewPaper"></button>
+          <button id="retryErrors"></button>
+          <div class="row">
+            <button id="newQuiz" data-t="retry"></button>
+            <button id="nextActivity" class="primary"></button>
+          </div>
+        </section>
+      </section>
+      <div id="hud" hidden>
+        <div class="glass" id="coach" hidden>
+          <div class="row">
+            <span data-icon="lesson"></span>
+            <b id="stepCount"></b>
+            <div id="steps"></div>
+            <button id="repeatCue" data-icon="wave" data-label="repeatCue"></button>
+          </div>
+          <div id="lessonText" role="status"></div>
+          <div id="lessonControls">
+            <span id="gesture"></span><span id="lessonKeys"></span><span id="lineDistance"></span>
+          </div>
+        </div>
+        <button id="skip" class="glass" data-t="exitLesson" hidden></button>
+        <div class="glass" id="time"><span data-icon="timer"></span><b id="remaining"></b></div>
+        <div class="glass" id="score">
+          <span data-icon="score"></span><b id="points"></b><small>/ 100</small>
+        </div>
+        <div class="glass" id="nav">
+          <span id="maneuver"></span>
+          <div>
+            <b id="task"></b>
+            <div id="next"></div>
+          </div>
+          <span id="gap"></span>
+        </div>
+        <div id="notice" hidden role="status"></div>
+        <button class="glass" id="radar" data-label="siteMap" aria-keyshortcuts="M">
+          <canvas id="mini" width="400" height="284"></canvas><kbd>M</kbd
+          ><progress id="progress" max="1"></progress>
+        </button>
+        <div id="dash" class="glass">
+          <div class="row">
+            <span id="indL">◀</span><span id="gear"></span>
+            <span id="gearKeys"><kbd data-key="1–5">1–5</kbd> <span data-t="gears"></span></span>
+            <span id="parking">Ⓟ</span><span id="indR">▶</span>
+          </div>
+          <div class="row"><b id="velocity"></b><small>km/h</small><span id="limit"></span></div>
+          <div id="pedals"></div>
+        </div>
+        <div id="legend" class="glass" role="group" data-label="controls"></div>
+        <div id="touch" hidden></div>
+      </div>
+      <div id="subtitle" class="glass" role="status" hidden>
+        <span data-icon="wave"></span><span id="phrase"></span>
+      </div>
+      <div class="panel" id="paused" hidden>
+        <h2 id="pauseTitle"></h2>
+        <button class="primary" id="resume"><span data-t="resume"></span><kbd>Esc</kbd></button>
+        <button id="retryPaused" aria-keyshortcuts="Backspace">
+          <span data-icon="retry"></span><span data-t="retry"></span><kbd>Backspace</kbd>
+        </button>
+        <button id="recenter"><span data-t="reset"></span><kbd>G</kbd></button>
+        <button id="end"></button>
+      </div>
+      <div class="panel" id="result" hidden>
+        <h2><span data-icon="score"></span><span id="reportTitle"></span></h2>
+        <div class="row"><strong id="verdict"></strong><b id="total"></b></div>
+        <div class="muted" id="summary"></div>
+        <div id="log"></div>
+        <button class="primary" id="afterLesson" data-t="startExam" hidden></button>
+        <button class="primary" id="watch"><span data-icon="video"></span><span data-t="replay"></span></button>
+        <div class="row">
+          <button id="menu" data-t="schoolHome"></button>
+          <button id="again" aria-keyshortcuts="Backspace">
+            <span data-t="retry"></span><kbd>Backspace</kbd>
+          </button>
+        </div>
+      </div>
+      <div class="glass" id="replay" hidden>
+        <div id="telemetry"><b id="replayScore"></b><span id="incident"></span><b id="replaySpeed"></b></div>
+        <input type="range" id="seek" min="0" max="1" step="0.01" value="0" data-label="seek" />
+        <div class="row">
+          <button id="play" aria-keyshortcuts="Space"></button><kbd>Space</kbd
+          ><span id="stamp" class="numeric"></span>
+          <div class="spacer"></div>
+          <select id="rate" data-label="rate">
+            <option value="0.5">0.5×</option>
+            <option selected value="1">1×</option>
+            <option value="2">2×</option>
+            <option value="4">4×</option>
+          </select>
+          <span data-icon="video"></span><kbd>C</kbd>
+          <select id="camera" data-label="camera">
+            <option value="cinema" data-t="cinema"></option>
+            <option value="cabin" data-t="cabin"></option>
+            <option value="chase" data-t="chase"></option>
+            <option value="front" data-t="front"></option>
+            <option value="track" data-t="track"></option>
+            <option value="overhead" data-t="overhead"></option>
+            <option value="orbit" data-t="orbit"></option>
+          </select>
+        </div>
+      </div>
+    </main>
+    <dialog id="decision" aria-labelledby="decisionTitle">
+      <h2 id="decisionTitle"></h2>
+      <p id="decisionInfo"></p>
+      <div class="row">
+        <button id="cancelDecision" data-t="cancel" autofocus></button>
+        <button id="acceptDecision" class="primary"></button>
+      </div>
+    </dialog>
+    <dialog id="plan">
+      <div class="row">
+        <h2><span data-icon="route"></span><span id="planName"></span></h2>
+        <button id="closePlan" data-label="close" data-icon="close"></button>
+      </div>
+      <div id="planView">
+        <canvas id="aerial"></canvas>
+        <div id="pins"></div>
+      </div>
+      <div id="training">
+        <h3 data-t="practice"></h3>
+        <div id="drills"></div>
+      </div>
+    </dialog>
+    <dialog id="dialog">
+      <div class="row">
+        <h2 data-t="help"></h2>
+        <button id="close" data-label="close" data-icon="close"></button>
+      </div>
+      <div id="guide"></div>
+    </dialog>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

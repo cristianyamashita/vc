@@ -1,0 +1,434 @@
+/* Empire, city districts and conquest reports */
+#city-count {
+  font-size: 11px;
+  min-width: 16px;
+  padding: 1px 4px;
+  line-height: 14px;
+  color: var(--gold);
+  background: var(--shade);
+  border-radius: 5px;
+}
+#points .city-sign.own-city {
+  background: #123a3ddd;
+}
+#points button.city-sign b {
+  white-space: nowrap;
+}
+#game.defeated
+  :is(#research, #actions [data-action='trade'], #orders, .undo, #construction, #courts, #warning, #front) {
+  display: none;
+}
+#game.defeated #polity strong {
+  color: var(--negative);
+}
+#game.defeated #task {
+  justify-content: center;
+}
+#game.defeated .orders {
+  justify-content: center;
+}
+#game.defeated #end {
+  margin-top: 3px;
+}
+#game.defeated #end svg {
+  display: none;
+}
+#modal[data-panel='empire'] {
+  width: min(758px, calc(100vw - 20px));
+}
+#modal[data-panel='conquest'],
+#modal[data-panel='defeat'] {
+  width: min(448px, calc(100vw - 20px));
+}
+#content .empire-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: 12px;
+  align-items: start;
+}
+.atlas-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: var(--deep);
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+#atlas {
+  display: block;
+  width: 100%;
+  max-width: min(64vh, 365px);
+  height: auto;
+  cursor: pointer;
+  outline: 0;
+}
+.atlas-info,
+.city-focus,
+.fallen-nations,
+.siege-record {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+}
+.atlas-info {
+  grid-template-columns: minmax(0, 1fr);
+}
+.city-rows {
+  position: relative;
+  display: grid;
+  max-height: 169px;
+  overflow-y: auto;
+  gap: 5px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+#content .city-row {
+  border-radius: 6px;
+  display: flex;
+  gap: 8px;
+  text-align: left;
+  justify-content: flex-start;
+  min-height: 53px;
+  padding: 4px 8px;
+  background: var(--shade);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--flag);
+}
+#content .city-row:is(:hover, [aria-pressed='true']) {
+  background: var(--hover);
+  border-color: var(--gold);
+}
+#content .city-row:focus-visible {
+  outline-offset: -3px;
+}
+.city-row div {
+  display: grid;
+  gap: 2px;
+}
+.city-row strong,
+.city-focus h3,
+.city-stats,
+.city-stat,
+.city-production,
+.found-bar,
+.siege-buttons,
+.siege-title,
+.last-stand > div:last-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.city-row strong,
+.city-focus h3,
+.city-stats svg,
+.siege-title > svg {
+  color: var(--gold);
+}
+.city-row strong {
+  line-height: 1.25;
+}
+.city-stats {
+  margin-left: auto;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 12px;
+}
+.city-stat {
+  gap: 4px;
+  white-space: nowrap;
+}
+.city-focus,
+.fallen-nations,
+.siege-record {
+  background: var(--shade);
+  border: 1px solid var(--line);
+  padding: 10px;
+  border-radius: 7px;
+}
+.city-focus .row {
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 12px;
+}
+.city-focus .row > span {
+  color: var(--quiet);
+}
+.city-production {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.city-production .amount {
+  flex-wrap: wrap;
+}
+.local-totals,
+.local-totals > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.local-totals {
+  color: var(--quiet);
+  justify-content: space-between;
+}
+.local-totals b {
+  color: var(--ink);
+}
+.local-totals svg {
+  color: var(--gold);
+}
+.city-focus .city-production {
+  border-block: 1px solid var(--line);
+  padding-block: 7px;
+}
+.siege-buttons {
+  gap: 8px;
+}
+.siege-buttons button {
+  flex: 1;
+  padding-inline: 6px;
+}
+.found-bar {
+  gap: 10px;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: linear-gradient(105deg, var(--glow), var(--shade));
+  border: 1px solid var(--line);
+}
+.found-bar > div {
+  display: grid;
+  gap: 5px;
+}
+#content .found-bar button {
+  flex: none;
+  padding: 8px 14px;
+}
+.fallen-nations .row {
+  justify-content: start;
+  gap: 8px;
+}
+.fallen-nations .portrait {
+  filter: grayscale(60%);
+}
+.fallen-nations .row small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.siege-title {
+  gap: 9px;
+}
+.siege-title > div {
+  display: grid;
+  gap: 4px;
+}
+#content .loss h3,
+#content .last-stand h3 {
+  color: var(--negative);
+}
+#content .siege-title h3 {
+  line-height: 1.25;
+}
+#content .last-stand p {
+  margin: 4px 0 0;
+}
+.last-stand > div:last-child {
+  padding: 5px;
+  gap: 12px;
+}
+.last-art {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  height: 110px;
+  border-radius: 6px;
+  margin-bottom: 6px;
+}
+.last-stand .age-picture {
+  flex: none;
+  filter: grayscale(0.6) sepia(0.32) brightness(0.81);
+  margin-bottom: 5px;
+}
+.province-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding-block: 7px;
+  border-block: 1px solid var(--line);
+}
+.province-stats div {
+  display: grid;
+  text-align: center;
+}
+.province-stats div + div {
+  border-left: 1px solid var(--line);
+}
+.province-stats strong {
+  color: var(--gold);
+  font-size: 16px;
+}
+.siege-stakes {
+  display: grid;
+  gap: 4px;
+  padding: 7px 9px;
+  background: var(--glow);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.siege-stakes b {
+  font-size: 12px;
+}
+#content .siege-stakes > .row {
+  flex-wrap: wrap;
+}
+#content .dispatch .city-stats {
+  display: inline-flex;
+  margin-left: 0;
+  vertical-align: middle;
+}
+#content .profile .census {
+  gap: 5px;
+}
+#content .leader-row {
+  grid-template-columns: repeat(auto-fit, minmax(min(148px, 22%), 1fr));
+}
+@media (min-height: 755px) and (min-width: 720px) {
+  .city-rows {
+    max-height: 227px;
+  }
+}
+@media (min-width: 720px) {
+  .atlas-info:has(.city-row:only-child) .city-focus {
+    padding: 12px;
+    gap: 14px;
+  }
+  .atlas-info:has(.city-row:only-child) .city-production {
+    padding-block: 13px;
+  }
+}
+@media (max-width: 839px) {
+  #actions button {
+    padding-inline: 5px;
+    gap: 4px;
+  }
+  #actions #city-count {
+    display: none;
+  }
+}
+@media (max-width: 759px) {
+  #actions button {
+    font-size: 11px;
+  }
+}
+@media (max-width: 719px) {
+  #town {
+    max-width: min(calc(100vw - 181px), 237px);
+  }
+  #actions button {
+    width: 31px;
+  }
+  #actions #city-count {
+    display: none;
+  }
+  #modal[data-panel='empire'] {
+    width: calc(100vw - 12px);
+  }
+  #modal[data-panel='empire'] #content {
+    padding: 8px;
+  }
+  #content .empire-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  #atlas {
+    max-width: min(100%, 29vh, 244px);
+  }
+  .atlas-wrap {
+    background: radial-gradient(#245554, #182f30);
+  }
+  .city-rows {
+    max-height: 101px;
+  }
+  .city-focus {
+    gap: 7px;
+  }
+  #content .city-row {
+    min-height: 48px;
+    padding-block: 2px;
+  }
+  #content .found-bar {
+    padding: 8px;
+  }
+  .siege-buttons button {
+    min-height: 32px;
+  }
+  #content .profile .census {
+    flex-wrap: wrap;
+  }
+  #content .leader-row {
+    grid-template-columns: repeat(auto-fit, minmax(42%, 1fr));
+  }
+}
+@media (max-width: 380px) {
+  #town {
+    max-width: calc(100vw - 163px);
+  }
+  #actions button {
+    width: 28px;
+  }
+  .city-stats {
+    gap: 6px;
+  }
+  .city-stat {
+    gap: 3px;
+  }
+  #content .city-row,
+  #content .siege-buttons button,
+  #content .found-bar button {
+    font-size: 11px;
+  }
+  #content .city-row .asset.structure {
+    width: 32px;
+    height: 32px;
+  }
+  #content .city-row,
+  #content .found-bar button {
+    padding-inline: 5px;
+  }
+  .city-row strong {
+    flex-wrap: wrap;
+  }
+  .found-bar {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 344px) {
+  #actions button {
+    width: 26px;
+  }
+  #town {
+    max-width: calc(100vw - 151px);
+  }
+  .city-rows .city-stat svg {
+    width: 13px;
+  }
+  .city-rows .city-stats {
+    font-size: 11px;
+  }
+  #content .city-row .asset.structure {
+    display: none;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #content .empire-layout {
+    display: grid;
+    grid-template-columns: minmax(148px, 0.75fr) minmax(276px, 1.25fr);
+  }
+  #atlas {
+    max-width: min(100%, 66vh);
+  }
+}
