@@ -30,6 +30,7 @@ function cruise(c, speed, seconds, { input = () => ({}), each, stop } = {}) {
   for (let i = 0; i < seconds / dt; i++) {
     const wish = { go: c.v < speed - 0.3 ? 1 : 0, turn: 0, lift: 0, brake: c.v > speed + 1.2 ? 1 : 0, steering: 1 };
     const command = help.controls(w, c, { ...wish, ...input(i, c, help) }, dt);
+    assert(Number.isFinite(command.turn) && abs(command.turn) <= 1, 'a wheel that can be turned');
     const { x, z } = c;
     move(w, me, command, dt);
     w.tick++;
@@ -53,7 +54,7 @@ const fine = (r, worst, name) => assert(!r.damage && !r.lost && r.worst < worst,
 }
 for (const [id, off, runs] of [
   ['R', 3.7, [['car', 30], ['sport', 45], ['gtr', 70], ['bus', 24], ['flatbed', 22]]],
-  ['I', 2.7, [['car', 22], ['sport', 34], ['bus', 20], ['boxTruck', 22]]],
+  ['I', 2.7, [['car', 22], ['sport', 29], ['bus', 20], ['boxTruck', 22]]],
   ['II', 2.7, [['suv', 24], ['cybertruck', 30], ['pajero', 28], ['flatbed', 22]]],
 ])
   for (const dir of [1, -1])
@@ -158,7 +159,8 @@ for (const side of [1, -1])
       input: (i, c) => ((done ||= c.a * side > at), c.x > -207 && !done ? { turn: side } : {}),
     });
     assert(!r.damage && abs(abs(c.z) - 58) < 14, JSON.stringify([side, at, c.x, c.z]));
-    if (at > 1) assert(abs(c.a - (side * PI) / 2) < 0.02 && abs(c.x + 202) < 0.2, JSON.stringify([side, c.x, c.a]));
+    // In the left-hand lane, the right side of the road here.
+    assert(abs(c.a - (side * PI) / 2) < 0.02 && abs(c.x + 200 - 2 * side) < 0.2, JSON.stringify([side, c.x, c.a]));
   }
 {
   // Space and the brake only slow down while it steers: no spin.
@@ -167,11 +169,184 @@ for (const side of [1, -1])
   assert(abs(c.v) < 0.1 && abs(c.z + 1.7) < 0.05 && abs(c.a) < 0.01);
 }
 
-// Too fast for the bend ahead: it says so, with a speed, and braking is enough.
+// Too fast for the bend ahead, with the pedal down: it slows down by itself and says so.
+for (const [id, off, types] of [['I', -2.7, ['suv', 'ferrari']], ['II', -7.9, ['gtr', 'bus']]])
+  for (const type of types) {
+    const r = cruise(deck(type, id, 60, off), 95, 45);
+    assert(!r.damage && !r.lost && r.worst < 3, type + ' flat out ' + JSON.stringify(r));
+    if (type !== 'bus') assert(r.warned > 20 && r.limit * 3.6 > 70 && r.limit * 3.6 < 180, JSON.stringify(r));
+  }
+for (const side of [1, -1])
+  for (const type of ['car', 'gtr', 'bus']) {
+    const c = put(type, side * 1430, side * 1600 - 2 * side, side > 0 ? 0 : PI), a = c.a;
+    const r = cruise(c, 30, 16);
+    assert(!r.damage && r.worst < 1.5 && abs(abs(sin(c.a - a)) - 1) < 0.02, type + ' ' + JSON.stringify(r));
+  }
 {
-  const c = deck('sport', 'I', 700, 2.7);
-  const r = cruise(c, 45, 40, { input: (i, c, help) => (help.limit ? { go: 0, brake: 1 } : {}) });
-  assert(r.warned > 20 && r.limit * 3.6 > 90 && r.limit * 3.6 < 140, JSON.stringify(r));
-  assert(!r.damage && r.worst < 1.5, JSON.stringify(r));
+  // A rested foot stays rested, and there is no brake in a bend it can take.
+  const c = deck('car', 'I', 700, -2.7);
+  const r = cruise(c, 20, 20, { each: (i, c, help, command) => assert(!command.brake || c.v > 20) });
+  assert(!r.warned);
+}
+
+// A driver who turns with the bend, for as long as it lasts, stays in the lane.
+const { nearby } = await import(root + 'world.js');
+const wrap = (a) => Math.atan2(sin(a), cos(a));
+for (const [id, off, dir, start] of [['I', -2.7, 1, 820], ['II', -2.7, -1, 3500], ['NER1', -2.2, 1, 60], ['SEII1', -2.2, 1, 60]])
+  for (const [type, v] of [['car', 16], ['suv', 26], ['ferrari', 38], ['gtr', 80]]) {
+    const c = deck(type, id, start, off, dir), line = paths.find((p) => p.id === id);
+    let key = 0, pressed = 0, out = 0, all = 0;
+    const r = cruise(c, v, line.loop ? 32 : 26, {
+      stop: (c) => !nearby(c.x, c.z).some((h) => h.p === line),
+      input: (i, c) => {
+        const h = nearby(c.x, c.z).find((h) => h.p === line);
+        if (i % 9 === 0 && h) {
+          const on = (s) => point(line, line.loop ? (s + line.len) % line.len : max(0, min(line.len, s))).a;
+          const look = max(15, c.v * 0.9), bend = wrap(on(h.s + dir * look) - on(h.s));
+          key = abs(bend) > look * 0.0033 ? Math.sign(bend) : 0;
+        }
+        pressed += abs(key);
+        return { turn: key };
+      },
+      each: (i, c, help) => {
+        all++;
+        const h = nearby(c.x, c.z).find((h) => h.p === line);
+        if (h && help.lane?.line.p === line && abs(help.lane.d * help.lane.dir - off) > 0.1) out++;
+      },
+    });
+    assert(!r.damage, [id, type, v, JSON.stringify(r)].join(' '));
+    assert(pressed > all * 0.15, id + ' has bends to press for: ' + pressed + ' of ' + all);
+    assert(out < all * 0.35, [id, type, v, 'changed lane', out, 'of', all].join(' '));
+  }
+
+// Somebody nervous who pushes the keys to and fro, flat out and in the rain:
+// it neither weaves nor meets a wall, and calms down once they stop.
+for (const rain of [0, 1])
+  for (const [type, id, start, dir] of [['suv', 'II', 5000, -1], ['ferrari', 'I', 60, 1], ['flatbed', 'I', 60, 1], ['gtr', 'II', 60, 1]]) {
+    const c = deck(type, id, start, -2.7, dir);
+    let calm = 0;
+    w.rain = rain;
+    const r = cruise(c, 38, 40, {
+      input: (i) => (i < 900 && i % 26 < 9 ? { turn: i % 52 < 26 ? 1 : -1 } : {}),
+      each: (i, c, help) => i > 1080 && (calm = max(calm, abs(help.gap))),
+    });
+    w.rain = 0;
+    assert(!r.damage && !r.lost && calm < 0.6, [type, id, rain, calm, JSON.stringify(r)].join(' '));
+  }
+
+// At a crossing, a press of a third of a second takes the street on that side.
+{
+  const crossings = [...network.corners.values()].filter((l) => l.length === 4 && l.every((x) => x.line.len > 150));
+  let n = 0, taken = 0;
+  for (const [i, ways] of crossings.entries()) {
+    if (i % 11) continue;
+    for (const side of [1, -1])
+      for (const [type, v] of [['car', 9], ['sport', 13], ['bus', 9], ['suv', 17]]) {
+        const { line, dir } = ways[(i + n) % 4], back = 60, s = dir > 0 ? back : line.len - back;
+        const node = dir > 0 ? line.a : line.b, a = line.angle + (dir > 0 ? PI : 0), off = -line.lanes[n % line.lanes.length];
+        const q = network.at(line, s), c = put(type, q.x - sin(a) * off, q.z + cos(a) * off, a), to = a + (side * PI) / 2;
+        let from;
+        const r = cruise(c, v, back / v + 6, {
+          input: (i, c) => {
+            const left = (node.x - c.x) * cos(a) + (node.z - c.z) * sin(a);
+            if (left < (side < 0 ? 12 : 9)) from ??= i;
+            return from !== undefined && i - from < 11 ? { turn: side } : {};
+          },
+        });
+        const across = (c.z - node.z) * cos(to) - (c.x - node.x) * sin(to);
+        const lanes = ways.find((x) => abs(wrap(x.a - to)) < 0.1).line.lanes;
+        n++;
+        if (!r.damage && abs(wrap(c.a - to)) < 0.05 && lanes.some((l) => abs(across + l) < 0.4)) taken++;
+      }
+  }
+  assert(n > 100 && taken >= n * 0.95, 'crossings ' + taken + ' of ' + n);
+}
+{
+  // A touch there only corrects, and the other side calls it off.
+  for (const [ticks, other] of [[4, false], [5, true]]) {
+    const c = put('car', -240, -1.7, 0);
+    let from;
+    cruise(c, 11, 9, {
+      input: (i, c) => {
+        if (c.x > -213) from ??= i;
+        const t = i - from;
+        return t >= 0 && t < ticks ? { turn: 1 } : other && t >= ticks && t < ticks + 4 ? { turn: -1 } : {};
+      },
+    });
+    assert(!c.damage && c.x > -170 && abs(c.a) < 0.05, JSON.stringify([ticks, other, c.x, c.z, c.a]));
+  }
+}
+{
+  // In and out of the lanes of the districts, which meet the grid between two crossings.
+  let n = 0, fine = 0;
+  const grid = network.blocks.filter((b) => !b.local && !b.p);
+  for (const [i, [way, more]] of [...network.corners.values()].entries()) {
+    if (more || !way.line.local || i % 5) continue;
+    const q = way.dir > 0 ? way.line.a : way.line.b;
+    const host = grid.find((b) => {
+      const s = (q.x - b.a.x) * b.dx + (q.z - b.a.z) * b.dz;
+      return s > 40 && s < b.len - 40 && abs((q.z - b.a.z) * b.dx - (q.x - b.a.x) * b.dz) < 1;
+    });
+    if (!host) continue;
+    for (const side of [1, -1]) {
+      const into = host.angle + (sin(way.a - host.angle) * side > 0 ? 0 : PI);
+      for (const [a, off, local] of [[into, -host.lanes.at(-1), true], [way.a + PI, -1.85, false]]) {
+        const c = put('car', q.x - cos(a) * 32 - sin(a) * off, q.z - sin(a) * 32 + cos(a) * off, a);
+        let from, end;
+        const r = cruise(c, 9, 7, {
+          input: (i, c) => {
+            if ((q.x - c.x) * cos(a) + (q.z - c.z) * sin(a) < 9) from ??= i;
+            return from !== undefined && i - from < 12 ? { turn: side } : {};
+          },
+          each: (i, c, help) => (end = help.lane),
+        });
+        n++;
+        if (!r.damage && end && !!end.line.local === local) fine++;
+      }
+    }
+  }
+  assert(n > 100 && fine >= n * 0.98, 'side streets ' + fine + ' of ' + n);
+}
+{
+  // Held towards a ramp, the key leaves the ring by it. A touch doesn't.
+  let n = 0, left = 0, touched = 0;
+  for (const p of paths.filter((q) => !q.loop))
+    for (const end of [0, p.len]) {
+      const o = point(p, end), hit = nearby(o.x, o.z).find((h) => h.p.loop && abs(h.y - o.y) < 0.4);
+      if (!hit) continue;
+      const q = point(hit.p, hit.s), inner = point(p, end ? end - 60 : 60);
+      const dir = (inner.x - q.x) * cos(q.a) + (inner.z - q.z) * sin(q.a) > 0 ? 1 : -1;
+      const side = ((inner.z - q.z) * cos(q.a) - (inner.x - q.x) * sin(q.a)) * dir > 0 ? 1 : -1;
+      if (side > 0) continue;
+      for (const firm of [true, false]) {
+        const c = deck('car', hit.p.id, hit.s - dir * 45, -network.decks.get(hit.p).lanes.at(-1), dir);
+        let ramp = false, from;
+        const r = cruise(c, 17, 8, {
+          input: (i, c) => {
+            const on = ((c.x - q.x) * cos(q.a) + (c.z - q.z) * sin(q.a)) * dir;
+            if (on > -6) from ??= i;
+            return from !== undefined && !ramp && (firm ? on < 45 : i - from < 5) ? { turn: side } : {};
+          },
+          each: (i, c, help) => (ramp ||= help.lane?.line.p === p),
+        });
+        assert(!r.damage, p.id + ' ' + JSON.stringify(r));
+        if (firm) (n++, (left += ramp));
+        else touched += ramp;
+      }
+    }
+  assert(n > 15 && left >= n * 0.9 && !touched, 'ramps ' + left + ' of ' + n + ', touched ' + touched);
+}
+{
+  // On a deck a firm press moves over by one lane, and holding it never meets the wall.
+  for (const [ticks, to] of [[6, -3.7], [24, -10.9], [150, -10.9]]) {
+    const c = deck('sport', 'R', 100, -3.7);
+    const r = cruise(c, 26, 9, { ...press(-1, 20, 20 + ticks) });
+    const d = across(c);
+    assert(!r.damage && abs(d - to) < 0.6, JSON.stringify([ticks, d, to]));
+  }
+}
+function across(c) {
+  const h = nearby(c.x, c.z).find((h) => h.p.id === 'R'), o = point(h.p, h.s);
+  return (c.z - o.z) * cos(o.a) - (c.x - o.x) * sin(o.a);
 }
 console.log('lane-assist ok');

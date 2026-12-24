@@ -446,14 +446,17 @@ O volante fica à esquerda, como no original, e não há painel de instrumentos:
 
 Todos os carros, vans, ônibus e caminhões têm um assistente que ajuda a ficar na faixa. Ao volante, pressione **3** ou o botão **Faixa** na barra superior para ligar ou desligar. A opção também está em **Configurações**, vem desligada e fica guardada para a próxima vez.
 
-Você continua dirigindo: acelerador e freio são seus. Enquanto você não mexe no volante, o carro fica no centro da faixa e acompanha as curvas das ruas, das rampas, da Via Expressa e do autódromo.
+Você continua dirigindo. O carro segura a faixa e faz as curvas das ruas, das rampas, da Via Expressa e do autódromo, com ou sem a sua mão no volante.
 
-- **Trocar de faixa** — vire com firmeza e solte. O carro segue na faixa nova, mesmo na contramão. Um toque leve só corrige a posição e ele volta ao centro.
-- **Entrar em outra rua** — comece a curva. Perto do fim, pode soltar: o carro se alinha na rua nova. Sem comando no cruzamento, ele segue em frente. Onde a rua termina em outra, a escolha é sua.
-- **Curva rápida demais** — o botão fica vermelho e o painel mostra a velocidade a que você deve reduzir, conforme o carro e a chuva. Sem reduzir, o carro sai da faixa.
+- **Virar junto com a curva** — o carro acompanha a curva e não sai da faixa, mesmo que você segure a tecla a curva inteira.
+- **Curva rápida demais** — o carro reduz sozinho antes da curva, conforme o modelo e a chuva, mesmo com o acelerador apertado. Enquanto freia, o botão fica vermelho e o painel mostra a velocidade. No autódromo ele não freia.
+- **Entrar em outra rua** — ao chegar ao cruzamento, ou à entrada de uma rua lateral, aperte o lado que você quer. O carro reduz, faz a curva e se alinha na faixa da esquerda da rua nova. Pode soltar a tecla logo depois de começar. Para desistir, vire para o outro lado. Sem comando, ele segue em frente. Onde a rua termina em outra, a escolha é sua.
+- **Sair por uma rampa** — nos anéis, segure a tecla para o lado da rampa ao chegar perto dela. Se der tempo, o carro reduz e entra. Rápido demais, ele fica na via.
+- **Trocar de faixa** — numa reta, vire com firmeza e solte. O carro segue na faixa nova, mesmo na contramão. Um toque curto só corrige a posição e ele volta ao centro.
+- **Volante com você** — numa rua reta, enquanto a tecla está apertada, a direção é toda sua. Nas vias elevadas isso só acontece abaixo de 29 km/h, porque há muretas dos dois lados.
 - **Freio de mão** — com o assistente segurando a faixa, **Espaço** só freia. Vire o volante para derrapar.
 
-O botão fica cheio enquanto há uma faixa para seguir e só com o contorno quando não há. O assistente solta o volante abaixo de 8 km/h, de ré, derrapando e fora da pista. Ele não freia, não vê semáforos e não desvia de outros carros. As motos não têm assistente. Nos carros elétricos, o piloto automático tem prioridade enquanto estiver ligado.
+O botão fica cheio enquanto há uma faixa para seguir e só com o contorno quando não há. O assistente solta o volante abaixo de 8 km/h, de ré, derrapando e fora da pista. Ele não vê semáforos e não desvia de outros carros. As motos não têm assistente. Nos carros elétricos, o piloto automático tem prioridade enquanto estiver ligado.
 
 ### Piloto automático
 

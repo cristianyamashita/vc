@@ -88,11 +88,43 @@ try {
   });
   assert(bend.turned > 0.7 && bend.worst < 0.6 && !bend.damage && bend.floor === 'I', JSON.stringify(bend));
   await snap('ring');
-  // Too fast for the next one: red, with a speed.
+  // Too fast for the next one, with the pedal down: red, with a speed, and it
+  // slows down for it. Then the driver steers into it too, and stays in the lane.
   await page.evaluate(() => ring('ferrari', 'I', 700, 2.7, 62));
-  await page.locator('#goal').filter({ hasText: /Curva à frente · reduza a \d+0 km\/h/ }).waitFor({ timeout: 15000 });
-  assert.match(await button.getAttribute('class'), /fast/);
+  await page.waitForFunction(
+    () => /Curva à frente · reduzindo para \d+0 km\/h/.test(document.getElementById('goal').textContent) &&
+      document.getElementById('lane').classList.contains('fast') && car.v < 60,
+    null,
+    { timeout: 15000 },
+  );
   await snap('fast');
+  await page.waitForFunction(() => car.v < 48, null, { timeout: 15000 });
+  const start = await page.evaluate(() => car.a);
+  await page.waitForFunction((a) => Math.abs(car.a - a) > 0.12, start, { timeout: 15000 });
+  const side = (await page.evaluate((a) => car.a > a, start)) ? 'ArrowRight' : 'ArrowLeft';
+  await page.keyboard.down(side);
+  const pressed = await page.evaluate(async () => {
+    const from = car.a, d = game().lane.lane.d;
+    let lost = 0;
+    for (let i = 0; i < 600 && Math.abs(car.a - from) < 0.5; i++) {
+      await new Promise(requestAnimationFrame);
+      if (!game().lane.lane) lost++;
+    }
+    return { lost, same: game().lane.lane?.d === d, damage: car.damage, turned: Math.abs(car.a - from), floor: car.floor };
+  });
+  await page.keyboard.up(side);
+  assert(pressed.turned > 0.4 && !pressed.lost && pressed.same && !pressed.damage && pressed.floor === 'I', JSON.stringify(pressed));
+
+  // A short press at the crossing takes the street on that side.
+  await page.evaluate(() => (game().lane.release(), drive('car', -238, -1.7, 0, 'G', undefined, 9)));
+  await page.waitForFunction(() => car.x > -214, null, { polling: 5, timeout: 20000 });
+  await page.keyboard.down('ArrowRight');
+  await page.waitForFunction(() => game().lane.lane?.plan, null, { polling: 5, timeout: 5000 });
+  await page.waitForTimeout(350);
+  await page.keyboard.up('ArrowRight');
+  await page.waitForFunction(() => Math.abs(car.a - Math.PI / 2) < 0.03 && Math.abs(car.x + 198) < 0.3, null, { timeout: 20000 });
+  assert(await page.evaluate(() => !car.damage && !!game().lane.lane), 'straight in the next street');
+  await snap('turned');
   await page.keyboard.up('ArrowUp');
 
   // Off again: the same car goes straight on where the road bends.
