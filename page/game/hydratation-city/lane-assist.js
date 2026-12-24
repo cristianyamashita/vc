@@ -1,15 +1,19 @@
 // Lane keeping for the person at the wheel, who chooses the road, the lane and
-// the pace. In a bend, on a deck and at a crossing, the keys say where to go and
-// the assistant drives the line, slowing down for what the tyres can't hold.
-// On a straight street the wheel is the driver's as soon as they turn it. Like
-// the autopilot it works on the inputs of a tick, so solo, the prediction of a
-// room and the room itself all see an ordinary driver.
+// the pace: the pedals are always theirs. In a bend, on a deck and at a crossing,
+// the keys say where to go and the assistant drives the line, at whatever speed
+// that is. On a straight street the wheel is the driver's as soon as they turn
+// it, up to about 120 km/h. Like the autopilot it works on the inputs of a tick.
+// They carry the bend of the road, which handling.js drives without asking the
+// tyres, so solo, the prediction of a room and the room itself all agree.
 import { height, nearby, paths, point, PI } from './world.js';
 import { roads } from './pilot-route.js';
-import { isCar, isHeavy } from './drivetrain.js';
-import { drivingSpecs, heldLock, keyEffort, steeringGain, steeringSpeed } from './handling.js';
+import { halfWidth } from './contacts.js';
+import { isCar } from './drivetrain.js';
+import { barrierContact, drivingSpecs, laneHold } from './handling.js';
+import { travelHeading } from './motion.js';
+import { around, passing, sidle } from './passing.js';
 import { onTrack, outsideEdge, oval, trackOffset } from './speedway.js';
-const { abs, atan, atan2, cos, hypot, max, min, sign, sin, sqrt, tan } = Math;
+const { abs, asin, atan, atan2, cos, exp, hypot, max, min, sign, sin, tan } = Math;
 const clamp = (v, a, b) => max(a, min(b, v));
 const wrap = (a) => atan2(sin(a), cos(a));
 
@@ -199,7 +203,7 @@ function along(now, s, reach) {
     }
     // Straight on behind the end where it began.
     const q = at(line, k), more = line.loop ? 0 : k - clamp(k, 0, line.len);
-    pts.push({ x: q.x + cos(q.a) * more - sin(q.a) * d, z: q.z + sin(q.a) * more + cos(q.a) * d });
+    pts.push({ x: q.x + cos(q.a) * more - sin(q.a) * d, z: q.z + sin(q.a) * more + cos(q.a) * d, y: q.y });
   }
   return pts;
 }
@@ -281,41 +285,48 @@ function round(knots) {
 
 // ------------------------------------------------------------------ The wheel
 // Where the car is to the side of the lane, in metres and their pace, dt later:
-// it eases back into it, or moves over while the driver asks for it.
-function drift(aside, pace, v, dt, push) {
+// it eases back into it, or moves over while the driver asks for it. `edge` is
+// how far it can go to the left and to the right before it meets something, and
+// `past` the place next to the lane from which it passes somebody.
+function drift(aside, pace, v, dt, push, edge, past) {
+  if (past !== undefined) return sidle(aside, pace, past, dt);
   if (push) {
     const goal = clamp(push.pace, 2 * (push.lo - aside), 2 * (push.hi - aside));
-    // No faster than the car can follow: it turns in later at speed.
-    const hard = clamp(140 / v, 4, 9);
-    pace += clamp(goal - pace, -hard * dt, hard * dt);
+    // No faster than people can follow: it turns in later at speed.
+    const most = clamp(140 / v, 5.4, 9) * dt;
+    pace += clamp(goal - pace, -most, most);
   } else {
-    const most = max(min(3, 0.24 * v), abs(pace)), hard = 3 + 2.4 * max(0, abs(pace) - 1.2);
-    pace = clamp(pace + clamp(-1.2 * aside - 2.2 * pace, -hard, hard) * dt, -most, most);
+    const most = max(min(3, 0.24 * v), abs(pace)), firm = 3 + 2.4 * max(0, abs(pace) - 1.2);
+    // Without tyres to wait for, it is there sooner.
+    const [pull, calm] = v < laneHold ? [1.2, 2.2] : [4, 4];
+    pace = clamp(pace + clamp(-pull * aside - calm * pace, -firm, firm) * dt, -most, most);
   }
+  // Heading for the edge of the road, it stops before that.
+  const left = max(0.2, pace > 0 ? edge[1] - aside : aside - edge[0]), need = (pace * pace) / (2 * left);
+  if (need > 3) pace -= sign(pace) * min(abs(pace), 1.3 * need * dt);
   return [aside + pace * dt, pace];
 }
-const slowest = 2.2;
-// The square of a speed that only asks for a part of the grip, less and less
-// of it the faster it is.
-const share = (all, part, swift) => (swift / 2) * (sqrt(1 + (4 * part * all) / swift) - 1);
+const slowest = 2.2, tick = 1 / 30;
+// Faster than this, in m/s, a street is driven like a deck: the keys choose a
+// lane, and leaving the road is not something that anybody means.
+const swift = 34;
 export function laneAssist() {
   // `now` is the lane in use, `wheel` the angle asked of the front wheels.
-  let now, car, wheel, wait = 0, gap = 0, tight = false, limit, slowing = false;
+  let now, car, wheel, wait = 0, gap = 0;
   // What is left of a change of lane: metres to the right, and their pace.
-  let aside, pace = 0, trim = 0;
+  let aside, pace = 0;
   // The side the driver turns to, for how long, and what that does. A key that
   // followed a bend, or took a crossing, does nothing else until they let go,
   // and a moment after it they may still hold it.
   let hand = 0, held = 0, guiding = false, push, follows = false, turned = false, calm = 0;
-  // The turn at a crossing under way, the pace that the road allows here and
-  // the one for a ramp they want, and whether the lane has just changed. Last,
-  // the metres that it runs wide with the wheel as far as it helps.
-  let turning = 0, room = Infinity, ramp, moved = false, wide = 0;
+  // The turn at a crossing under way, and whether the lane has just changed.
+  let turning = 0, moved = false;
+  // Where it passes a slower vehicle, in metres next to the lane.
+  let past;
   function release() {
-    now = aside = wheel = limit = push = ramp = undefined;
-    turning = calm = trim = wide = 0;
-    room = Infinity;
-    slowing = guiding = false;
+    now = aside = wheel = push = past = undefined;
+    turning = calm = 0;
+    guiding = false;
   }
   // Passing the end of a block, or joining a ring from a ramp.
   function advance(c, q, hits) {
@@ -357,7 +368,7 @@ export function laneAssist() {
     now = { ...next, from: { line, dir, d, plan } };
     return true;
   }
-  // The lane from a little behind to beyond braking distance, and the car on it.
+  // The lane from a little behind to a second or so ahead, and the car on it.
   function place(c) {
     for (let i = 0; i < 4; i++) {
       const hits = now.line.p ? nearby(c.x, c.z, 6) : [], q = project(now.line, c, hits);
@@ -367,12 +378,11 @@ export function laneAssist() {
     }
   }
   function locate(c, q) {
-    const { wheelbase } = drivingSpecs(c), v = max(1, c.v);
-    // Slowly, the rear axle follows the nose. With speed the tyres slip, and
-    // the middle of the car goes somewhat outside of where the nose points.
-    const slips = c.axleMotion ? clamp((v - 9) / 8, 0, 1) : 0, back = wheelbase * 0.5 * (1 - slips);
-    const me = { x: c.x - cos(c.a) * back, z: c.z - sin(c.a) * back, a: c.a - (c.slip || 0) * slips };
-    const pts = trail(now, q.s, max(v * 0.39 + wheelbase + 11, (v * v) / 17 + v + 24)), far = [0];
+    // Slowly, the rear axle follows the nose. With speed it is about the middle
+    // of the car, and where that goes.
+    const { wheelbase } = drivingSpecs(c), v = max(1, c.v), held = v >= laneHold, back = held ? 0 : wheelbase * 0.5;
+    const me = { x: c.x - cos(c.a) * back, z: c.z - sin(c.a) * back, a: held ? travelHeading(c) : c.a };
+    const pts = trail(now, q.s, v * (v > swift ? 2.4 : 1.2) + wheelbase + 20), far = [0];
     for (let i = 1; i < pts.length; i++) far.push(far[i - 1] + hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z));
     // The nearest point of the lane, and how far to the right of it we are.
     const u = travelled(now, q.s), deck = now.line.p || now.line.oval;
@@ -405,7 +415,7 @@ export function laneAssist() {
       right = max(right, k);
       if (far[i] > here + v * 0.7) from = m;
     }
-    return { q, pts, far, near, here, n, me, error, slips, bend, left, right };
+    return { q, pts, far, near, here, n, me, error, bend, left, right };
   }
   const veer = (n, m) => atan2(n.x * m.z - n.z * m.x, n.x * m.x + n.z * m.z);
   function normal(pts, i) {
@@ -416,23 +426,27 @@ export function laneAssist() {
   // ------------------------------------------------------------- The driver
   // Whether the assistant can do what the turned wheel asks for. If not, the
   // wheel is the driver's.
-  function guided(c, pose, amount, wet) {
-    push = ramp = undefined;
+  function guided(c, pose, amount) {
+    push = undefined;
     // Around the corner, or the other way after all.
     if (turning) return turning === hand && !finish(c);
     if (crossing(c, pose)) return true;
-    const { line, dir, d } = now, free = line.p || line.oval;
+    const deck = now.line.p || now.line.oval, free = deck || c.v > swift;
     const into = (hand > 0 ? pose.right : -pose.left) > 0.045, bends = into || abs(pose.bend) > 0.045;
-    if (free ? c.v < 8 || leaving(c, pose) : !bends && !(calm > 0)) return false;
-    if (exit(c, pose, wet, into ? 0.4 : 0.22)) return true;
+    if (free ? c.v < 8 || (deck && leaving(c, pose)) : !bends && !(calm > 0)) return false;
+    // A key held into a fast bend is about the bend.
+    if (!(into && c.v > swift) && held > (c.v > swift ? 0.4 : 0.32) && exit(c, pose)) return true;
     if (!free && !into && calm <= 0 && held > 0.35) return false;
     if (into) calm = 0.45;
-    // Pressed for a bend, it isn't a change of lane once that is over. Neither
-    // is there grip for one in a bend that already needs most of it.
-    follows ||= into || (bends && c.v > 0.8 * room);
-    const o = d * dir;
+    // Pressed for a bend, it isn't a change of lane once that is over.
+    follows ||= into;
+    // Well on the way to the next lane, that is the one it is in.
+    if (abs(aside) > 3.8) settle(c, aside);
+    const { line, dir, d } = now, o = d * dir;
     let [lo, hi] = [-99, 99].map((side) => nearestLane(line, side * dir, c) * dir - o);
-    let most = clamp(0.2 * c.v, 0, 5 - 0.03 * c.v);
+    // Nobody means to jump the central reservation.
+    if (free && line.divided) o < 0 ? (hi = min(hi, -line.lanes[0] - o)) : (lo = max(lo, line.lanes[0] - o));
+    let most = clamp(0.2 * c.v, 0, 4.4);
     if (follows && !line.oval) {
       // The key of a bend means to follow it: the lane stays the same, and the
       // car keeps a little to the inside.
@@ -445,7 +459,7 @@ export function laneAssist() {
   }
   // Let go: the lane it is heading for, and the turn at the crossing goes on.
   function letGo(c, held, followed) {
-    push = ramp = undefined;
+    push = undefined;
     if (turning && held < 0.2 && !now.from?.plan) {
       delete now.plan;
       turning = 0;
@@ -462,7 +476,7 @@ export function laneAssist() {
   // A side street on that side, close enough to turn the wheel for it.
   function crossing(c, pose) {
     const { line, dir } = now, v = c.v;
-    if (line.p || line.oval || turned || held > 1.2 || v < 3 || v > 34) return;
+    if (line.p || line.oval || turned || v < 3 || v > 2 * swift || (v > swift ? held < 0.4 : held > 1.2)) return;
     const u = travelled(now, pose.q.s), o = pose.q.d * dir, a = heading(now), { wheelbase } = drivingSpecs(c);
     const [last, next] = (dir > 0 ? [line.a, line.b] : [line.b, line.a]).map(id);
     const places = [{ leave: line.len, ways: corners.get(next) }, { leave: line.len, ways: mouths.get(next) ?? [] }];
@@ -501,10 +515,9 @@ export function laneAssist() {
     turned = follows = true;
     calm = 0.9;
   }
-  // A ramp that leaves this deck on that side takes the car, if it can still
-  // turn into it.
-  function exit(c, pose, wet, firmly) {
-    if (!(now.line.loop || now.line.p?.radial) || now.line.oval || held < firmly) return;
+  // A ramp that leaves this deck on that side takes the car.
+  function exit(c, pose) {
+    if (!(now.line.loop || now.line.p?.radial) || now.line.oval) return;
     const v = c.v, i = pose.pts.findIndex((_, k) => pose.far[k] > pose.here + 32);
     if (i < 0) return;
     for (const h of nearby(c.x, c.z, 6)) {
@@ -515,126 +528,139 @@ export function laneAssist() {
       const q = project(line, c, [h]), d = nearestLane(line, q.d + dir * clamp(v * sin(yaw) * 0.5, -2.2, 2.2), c);
       const there = at(line, s), x = there.x - sin(there.a) * d, z = there.z + cos(there.a) * d;
       const p = pose.pts[i], n = normal(pose.pts, i);
-      if (abs(q.d - d) > 2.6 || ((x - p.x) * n.x + (z - p.z) * n.z) * hand < 3) continue;
+      if (abs(q.d - d) > 2.6 || abs(q.d) > line.width - clamp(0.07 * v - 0.8, 0.4, 1.3) || (v > swift && d * dir > 0) || ((x - p.x) * n.x + (z - p.z) * n.z) * hand < 3) continue;
+      // Nor so late that it would meet the rail on the other side.
+      const out = v * sin(yaw), left = line.width - halfWidth(c) - 0.5 - sign(out) * dir * q.d;
+      if (out * out > 60 * left) continue;
+      // Not where the rail between the two has already begun.
+      const reach = [6, 12, 18, 24, 30].map((k) => at(line, clamp(h.s + dir * k, 0, line.len)));
+      if (reach.some((o) => railed(c, now.line.p, o.x - sin(o.a) * d, o.z + cos(o.a) * d, o.a + (dir < 0 ? PI : 0)))) continue;
       const stay = now, still = aside;
       now = { line, dir, d };
-      const next = place(c);
-      const fits = next ? allowed(c, next, wet, 60)[1] : 0;
-      if (fits > v - 2) {
+      if (place(c)) {
         aside = undefined;
         moved = true;
         calm = 0.6;
         return true;
       }
       [now, aside] = [stay, still];
-      // Not at this speed, but there is still room to slow down for it.
-      if (fits > v * 0.78) {
-        ramp = fits;
-        return true;
-      }
     }
+  }
+  function railed(c, p, x, z, a) {
+    const road = nearby(x, z).find((h) => h.p === p);
+    return !!road && !!barrierContact({ type: c.type, x, z, a }, road);
   }
   // Off a deck at the level of the ground, or off the race track.
   function leaving(c, pose) {
     const { line, dir, d } = now;
-    if (line.oval) return abs(pose.bend) < 0.05 && held > 1.2;
+    if (line.oval) return c.v < swift && abs(pose.bend) < 0.05 && held > 1.2;
     if (line.loop) return c.v < 20 && gates.some((q) => hypot(q.x - c.x, q.z - c.z) < 34);
     return !line.p.radial && (dir > 0 ? line.len - pose.q.s : pose.q.s) < 14 && c.y - height(c.x, c.z) < 1;
   }
 
-  // -------------------------------------------------------------- The pedals
-  // The pace that the bends allow here, to be slow enough when they come.
-  function allowed(c, pose, wet, only) {
-    if (now.line.oval) return [Infinity, Infinity];
-    const { corner, brake = 16 } = drivingSpecs(c), { pts, far, here } = pose, every = 5;
-    let most = Infinity, safe = Infinity;
-    for (let i = every * 2; i < pts.length; i++) {
-      if (far[i] < here) continue;
-      if (only && far[i] > here + only) break;
-      const [a, b, d] = [pts[i - every * 2], pts[i - every], pts[i]];
-      const bend = abs(wrap(atan2(d.z - b.z, d.x - b.x) - atan2(b.z - a.z, b.x - a.x)));
-      if (bend < 0.003) continue;
-      // City bends follow one another. The long ones of the regional ring only
-      // need a steady hand. Rain asks for more care than it takes of the grip.
-      const all = (corner * wet ** 1.4 * (far[i] - far[i - every * 2])) / 2 / bend;
-      const hold = max(share(all, 0.75, 66 ** 2), share(all, 0.53, 110 ** 2));
-      const left = only ? 0 : max(0, far[i - every * 2 + 1] - here - c.v * 0.2);
-      const v = sqrt(hold + 1.5 * brake * wet * left);
-      if (v < most) {
-        most = v;
-        safe = sqrt(hold);
+  // Where the lane goes at `s` along the path, without the corners of its pieces.
+  function bearing({ pts, far, near }, s, span) {
+    const spot = (s) => {
+      let i = near;
+      while (i > 1 && far[i - 1] > s) i--;
+      while (i < pts.length - 1 && far[i] < s) i++;
+      const a = pts[i - 1], b = pts[i], t = (s - far[i - 1]) / (far[i] - far[i - 1] || 1);
+      return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
+    };
+    const a = spot(s - span), b = spot(s + span);
+    return atan2(b.z - a.z, b.x - a.x);
+  }
+  const spread = (c) => max(3, 1.2 * c.v * tick);
+  // From where it is, and as it moves.
+  function begin(c, pose) {
+    aside = pose.error;
+    pace = c.v * sin(wrap(pose.me.a - bearing(pose, pose.here, spread(c))));
+  }
+  function edges(c) {
+    const { line, dir, d } = now, half = line.width - halfWidth(c) - 0.9;
+    return [-half - d * dir, half - d * dir];
+  }
+  // Fast, it steers around whoever is slower, and back into the lane after it.
+  function pass(w, c, pose) {
+    if (c.v <= swift || turning) return void (past = undefined);
+    const { pts, far, here } = pose, { dir, d } = now, [lo, hi] = edges(c);
+    const others = around(w, c, min(far.at(-1) - here, c.v * 2.4 + 20), (o) => {
+      let best, least = 400;
+      for (let i = 1; i < pts.length; i++) {
+        const off = (pts[i].x - o.x) ** 2 + (pts[i].z - o.z) ** 2;
+        if (off < least) {
+          least = off;
+          best = i;
+        }
       }
-    }
-    return [most, safe, most < safe + 0.2];
+      if (!best) return;
+      const n = normal(pts, best), p = pts[best];
+      const along = (o.x - p.x) * n.z - (o.z - p.z) * n.x;
+      const right = (o.x - p.x) * n.x + (o.z - p.z) * n.z;
+      // At either end of the path it is only near it by chance.
+      if (abs(along) > 8) return;
+      return { ahead: far[best] - here + along, right, a: atan2(-n.x, n.z), y: p.y ?? height(o.x, o.z) };
+    });
+    const middle = now.line.oval ? Infinity : -d * dir - 1.2;
+    const place = passing(others, c.v, aside, pace, max(lo, -14), min(hi, 14, now.line.divided && d * dir < 0 ? middle - 1.8 : 14), middle);
+    // Back in the lane, the driver moves over again as they like.
+    past = place || (past !== undefined && abs(aside) > 0.3) ? place : undefined;
   }
-  function pedals(c, pose, wet, input) {
-    let [most, safe, inside] = allowed(c, pose, wet);
-    const v = c.v;
-    room = most;
-    if (ramp < most) [most, safe, inside] = [ramp, ramp, false];
-    if (slowing ? v < safe + 0.2 || v < most - 5 : v < most + (inside ? 1.2 : 0.3)) slowing = false;
-    else slowing = true;
-    limit = slowing ? safe : undefined;
-    if (slowing || (wide > 1.4 && v > 8)) return { go: 0, brake: 1 };
-    if (wide > 0.6 && v > 8 && input.go > 0) return { go: 0 };
-    const go = input.go > 0 ? min(input.go, clamp((most - v) * 0.7, 0, 1)) : input.go;
-    return go === input.go ? undefined : { go };
+  // The bend to drive in this tick, in 1/m: that of the lane, that of moving over
+  // in it, and a little more or less for what it is off.
+  function carry(c, pose, dt) {
+    const v = c.v, step = v * dt, span = spread(c), { here } = pose;
+    aside = clamp(aside, pose.error - 3, pose.error + 3);
+    const at = bearing(pose, here, span), off = pose.error - aside, side = aside;
+    const slant = asin(clamp(pace / v, -0.9, 0.9));
+    [aside, pace] = drift(aside, pace, v, dt, push, edges(c), past);
+    gap = pose.error - side;
+    // Nearer to the middle of a bend, the same distance is more of it.
+    const bend = wrap(bearing(pose, here + step, span) - at) / step;
+    const turn = wrap(bearing(pose, here + step / max(0.5, 1 - bend * side), span) - at);
+    const keep = exp(-dt / 0.13), near = (1 - keep) ** 2, straight = 2 - 2 * keep - near / 2;
+    const lean = wrap(pose.me.a - at - slant);
+    return (turn + asin(clamp(pace / v, -0.9, 0.9)) - slant - (near * off) / step - straight * lean) / step;
   }
-
-  function follow(c, pose, wet, braking, dt) {
-    const { wheelbase, corner } = drivingSpecs(c), v = max(1, c.v);
-    const { me, n, pts, far, near, error, here, slips } = pose, look = 4.7 + v * 0.39;
+  // Slowly, the wheel does it all.
+  function follow(c, pose, wet, dt) {
+    const { wheelbase } = drivingSpecs(c), v = max(1, c.v);
+    const { me, pts, far, near, error, here } = pose, look = 4.7 + v * 0.39;
     // Move over like a person would, from wherever and however the car goes.
-    [aside, pace] = drift(clamp(aside, error - 3, error + 3), pace, v, dt, push);
+    [aside, pace] = drift(clamp(aside, error - 3, error + 3), pace, v, dt, push, edges(c));
     gap = error - aside;
     let i = near;
     while (i < pts.length - 1 && far[i] < here + look) i++;
     const m = normal(pts, i), b = pts[i - 1], u = (here + look - far[i - 1]) / m.l;
     let soon = aside, still = pace;
-    for (let k = 0; k < 8; k++) [soon, still] = drift(soon, still, v, look / v / 8, push);
-    // It steers back gently: at speed, pulling harder than half of the grip
-    // makes the car weave.
-    const back = look * min(0.22, 2.4 / v, (0.5 * corner * wet * look) / (2 * v * v));
-    const rest = soon + sign(gap) * max(0, abs(gap) - back);
+    for (let k = 0; k < 8; k++) [soon, still] = drift(soon, still, v, look / v / 8, push, edges(c));
+    const rest = soon + sign(gap) * max(0, abs(gap) - look * 0.22);
     const aim = {
       x: b.x + (pts[i].x - b.x) * u + m.x * rest,
       z: b.z + (pts[i].z - b.z) * u + m.z * rest,
     };
     const angle = wrap(atan2(aim.z - me.z, aim.x - me.x) - me.a);
     const curve = (2 * sin(angle)) / max(1, hypot(aim.x - me.x, aim.z - me.z));
-    // The wheels turn further than the pure arc as the tyres slip, and what is
-    // still missing after a while is added little by little.
-    trim = clamp(trim * (1 - 0.4 * dt) - 0.05 * clamp(gap, -1.5, 1.5) * min(1, 12 / v) * dt, -0.06, 0.06);
     const yaw = 0.12 * clamp(curve * v - (c.yawRate || 0), -0.5, 0.5) * min(1, v / 12);
-    const ideal = atan(wheelbase * curve) + yaw + trim * slips;
     // Hands turn a wheel, they don't snap it.
     wheel ??= c.steer || 0;
     const most = min(2.6, wheelbase * (36 / (v * v) + 0.024)) * dt;
-    wheel += clamp(ideal - wheel, -most, most);
-    const fast = steeringSpeed(c);
-    const base = corner * wet * (braking ? 0.78 : 1 - 0.08 * abs(c.throttle || 0));
-    const rack = 0.07 * fast ** 6;
-    const free = !isHeavy(c) && !now.line.oval;
-    const lock = min(0.7, atan2(wheelbase * base * steeringGain(fast), v * v) + (free ? rack : 0));
-    // A bend that needs more than the grip of a steady hand is taken like
-    // somebody who holds the key down.
-    tight = free && v > 5 && abs(wheel) > lock * (tight ? 0.6 : 0.85);
-    let reach = lock;
-    if (tight) {
-      const held = (c.keyHold || 0) * wheel > 0 ? abs(c.keyHold) : 0;
-      reach += keyEffort(min(0.5, held + dt)) * (heldLock(1, corner, wheelbase, wet, v, lock, rack) - lock);
-    }
-    wide = abs(wheel) > reach * 0.97 ? max(0, -gap * sign(wheel)) : 0;
-    return clamp(wheel / reach, -1, 1);
+    wheel += clamp(atan(wheelbase * curve) + yaw - wheel, -most, most);
+    return wheels(c, wheel, wet);
+  }
+  // The same, as a part of how far the wheels turn at this speed.
+  function wheels(c, angle, wet) {
+    const { wheelbase, corner } = drivingSpecs(c);
+    return clamp(angle / min(0.7, atan2(wheelbase * corner * wet * (1 - 0.08 * abs(c.throttle || 0)), max(1, c.v * c.v))), -1, 1);
   }
   return {
     // Off, looking for a lane, or keeping one.
     get lane() {
       return now;
     },
-    // Metres per second it slows down to for the bend ahead.
-    get limit() {
-      return limit;
+    // Metres to the right of the lane from which it passes somebody.
+    get past() {
+      return past ?? 0;
     },
     // Metres to the right of where it means to be.
     get gap() {
@@ -670,7 +696,7 @@ export function laneAssist() {
       let pose = now && place(c);
       const own = () => {
         release();
-        if (side) wait = 0.12;
+        if (side && c.v < swift) wait = 0.12;
         return input;
       };
       const pressed = held, followed = follows;
@@ -678,13 +704,10 @@ export function laneAssist() {
       if (!held) follows = turned = false;
       hand = side;
       if (!pose) return own();
-      if (aside === undefined) {
-        aside = pose.error;
-        pace = c.v * sin(wrap(pose.me.a - atan2(-pose.n.x, pose.n.z)));
-      }
+      if (aside === undefined) begin(c, pose);
       moved = false;
       if (side) {
-        if (!guided(c, pose, input.turn, wet)) return own();
+        if (!guided(c, pose, input.turn)) return own();
       } else {
         if (guiding) letGo(c, pressed, followed);
         if (turning) finish(c);
@@ -694,16 +717,15 @@ export function laneAssist() {
         // Another line from here on.
         pose = place(c);
         if (!pose) return own();
-        if (aside === undefined) {
-          aside = pose.error;
-          pace = c.v * sin(wrap(pose.me.a - atan2(-pose.n.x, pose.n.z)));
-        }
+        if (aside === undefined) begin(c, pose);
       }
-      const foot = pedals(c, pose, wet, input), braking = !!(foot?.brake ?? input.brake);
-      const turn = follow(c, pose, wet, braking, dt);
-      const { steering: _, ...command } = input;
-      if (tight) command.steering = 1;
-      return { ...command, ...foot, turn, lift: 0 };
+      wait = 0;
+      const { steering: _, ...command } = { ...input, lift: 0 };
+      if (c.v < laneHold) return { ...command, turn: follow(c, pose, wet, dt) };
+      wheel = undefined;
+      pass(w, c, pose);
+      const arc = carry(c, pose, dt);
+      return { ...command, turn: wheels(c, atan(drivingSpecs(c).wheelbase * arc), wet), arc };
     },
   };
 }

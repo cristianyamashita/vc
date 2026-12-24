@@ -2,7 +2,7 @@
 // it does when the driver takes it.
 import assert from 'node:assert/strict';
 const root = '../../../page/game/hydratation-city/';
-const { dt, join, move, vehicle, world } = await import(root + 'core.js');
+const { dt, join, move, roomInput, vehicle, world } = await import(root + 'core.js');
 const { laneAssist, network } = await import(root + 'lane-assist.js');
 const { gearLimits, isCar } = await import(root + 'drivetrain.js');
 const { specs } = await import(root + 'handling.js');
@@ -25,19 +25,20 @@ const deck = (type, id, s, off, dir = 1) => {
 };
 // The pedals hold a speed. The wheel is left alone unless `input` turns it.
 function cruise(c, speed, seconds, { input = () => ({}), each, stop } = {}) {
-  const help = laneAssist(), r = { worst: 0, lost: 0, met: 0, damage: 0, warned: 0, limit: Infinity };
+  const help = laneAssist(), r = { worst: 0, lost: 0, met: 0, damage: 0 };
   c.v = min(speed, gearLimits(c).fast / 3.6);
   for (let i = 0; i < seconds / dt; i++) {
     const wish = { go: c.v < speed - 0.3 ? 1 : 0, turn: 0, lift: 0, brake: c.v > speed + 1.2 ? 1 : 0, steering: 1 };
     const command = help.controls(w, c, { ...wish, ...input(i, c, help) }, dt);
     assert(Number.isFinite(command.turn) && abs(command.turn) <= 1, 'a wheel that can be turned');
+    assert(command.arc === undefined || Number.isFinite(command.arc), 'a bend that can be driven');
+    assert(command.go === (input(i, c, help).go ?? wish.go) && !!command.brake === !!(input(i, c, help).brake ?? wish.brake), 'the pedals are the driver\'s');
     const { x, z } = c;
     move(w, me, command, dt);
     w.tick++;
     r.met += hypot(c.x - x, c.z - z);
     if (!help.lane) r.lost++;
     else if (i > 45) r.worst = max(r.worst, abs(help.gap));
-    if (help.limit) r.limit = min(r.limit, (r.warned++, help.limit));
     r.damage = c.damage;
     each?.(i, c, help, command);
     if (stop?.(c, help) || c.damage) break;
@@ -61,7 +62,7 @@ for (const [id, off, runs] of [
     for (const [type, v] of runs) {
       const r = cruise(deck(type, id, 700, off, dir), v, 40);
       fine(r, 0.5, [id, dir, type].join(' '));
-      assert(r.met > v * 38 && !r.warned, id + ' ' + type + ' at a pace it can take');
+      assert(r.met > v * 38, id + ' ' + type + ' at its own pace');
     }
 for (const [type, v] of [['sport', 50], ['ferrari', 88]]) {
   const c = put(type, oval.x + oval.radius, 0, PI / 2);
@@ -169,24 +170,84 @@ for (const side of [1, -1])
   assert(abs(c.v) < 0.1 && abs(c.z + 1.7) < 0.05 && abs(c.a) < 0.01);
 }
 
-// Too fast for the bend ahead, with the pedal down: it slows down by itself and says so.
-for (const [id, off, types] of [['I', -2.7, ['suv', 'ferrari']], ['II', -7.9, ['gtr', 'bus']]])
-  for (const type of types) {
-    const r = cruise(deck(type, id, 60, off), 95, 45);
-    assert(!r.damage && !r.lost && r.worst < 3, type + ' flat out ' + JSON.stringify(r));
-    if (type !== 'bus') assert(r.warned > 20 && r.limit * 3.6 > 70 && r.limit * 3.6 < 180, JSON.stringify(r));
-  }
+// Flat out, up to 490 km/h with turbo and nitro, around every bend there is: it
+// neither slows down nor leaves the lane, with the key held into the bend or not.
+for (const [id, off, dir] of [['I', -2.7, 1], ['I', -7.9, -1], ['II', -2.7, -1], ['II', -7.9, 1], ['R', -3.7, 1]])
+  for (const kmh of [250, 400, 490])
+    for (const rain of [0, 1]) {
+      const c = Object.assign(deck('lamborghini', id, 60, off, dir), { mods: { turbo: true, nitro: true }, nitroUntil: Infinity });
+      const v = kmh / 3.6;
+      w.rain = rain;
+      c.nitroUntil = kmh > 420 ? Infinity : 0;
+      let slowest = Infinity;
+      const help = laneAssist();
+      c.v = v;
+      let worst = 0;
+      for (let i = 0; i < 35 / dt; i++) {
+        const turn = rain && abs(help.lane?.line.p ? c.yawRate || 0 : 0) > 0.25 ? Math.sign(c.yawRate) : 0;
+        const command = help.controls(w, c, { go: c.v < v ? 1 : 0.2, turn, lift: 0, steering: 1 }, dt);
+        move(w, me, command, dt);
+        w.tick++;
+        slowest = min(slowest, c.v);
+        if (i > 20) worst = max(worst, abs(help.gap));
+        assert(help.lane && !c.damage, [id, dir, kmh, rain, i].join(' '));
+      }
+      assert(slowest > v * 0.97 && worst < 0.25, [id, dir, kmh, rain, slowest * 3.6, worst].join(' '));
+    }
+w.rain = 0;
+// The four street corners without a crossing, at the same speeds.
 for (const side of [1, -1])
-  for (const type of ['car', 'gtr', 'bus']) {
-    const c = put(type, side * 1430, side * 1600 - 2 * side, side > 0 ? 0 : PI), a = c.a;
-    const r = cruise(c, 30, 16);
-    assert(!r.damage && r.worst < 1.5 && abs(abs(sin(c.a - a)) - 1) < 0.02, type + ' ' + JSON.stringify(r));
+  for (const [type, kmh] of [['car', 108], ['bus', 90], ['gtr', 300], ['lamborghini', 350]]) {
+    const c = put(type, side * 1430, side * 1600 - 1.8 * side, side > 0 ? 0 : PI), a = c.a, v = kmh / 3.6;
+    const r = cruise(c, v, 330 / v);
+    assert(!r.damage && r.worst < 1.1 && c.v > v * 0.93 && abs(abs(sin(c.a - a)) - 1) < 0.05, type + ' ' + kmh + ' ' + JSON.stringify(r));
   }
 {
-  // A rested foot stays rested, and there is no brake in a bend it can take.
+  // Without it the same car meets the rail, and a stranger's input can't bend the road at will.
+  const c = Object.assign(deck('lamborghini', 'I', 60, -2.7), { v: 100 });
+  for (let i = 0; i < 300 && !c.damage && !c.wreck; i++) move(w, me, { go: 1, turn: 0, lift: 0, steering: 1 }, dt);
+  assert(c.damage || c.wreck, 'nobody steers');
+  assert.equal(roomInput({ go: 1, arc: 9 }).arc, 0.25);
+  assert.equal(roomInput({ go: 1, arc: 'x' }).arc, undefined);
+  assert.equal(roomInput({ go: 1 }).arc, undefined);
+}
+{
+  // A room receives the same command as a message, and moves the car the same way.
+  const run = (send) => {
+    const c = Object.assign(deck('ferrari', 'II', 60, -2.7), { v: 90 }), help = laneAssist();
+    for (let i = 0; i < 400; i++) {
+      move(w, me, send(help.controls(w, c, { go: 1, turn: 0, side: 0, yaw: 0, lift: 0, brake: 0, run: 0, steering: 2 }, dt)), dt);
+      w.tick++;
+    }
+    return [c.x, c.z, c.a, c.v, c.damage];
+  };
+  assert.deepEqual(run((a) => a), run((a) => roomInput(JSON.parse(JSON.stringify(a)))));
+}
+// It passes slower vehicles above 120 km/h, and is back in its lane after them.
+for (const kmh of [150, 300, 490])
+  for (const beside of [false, true]) {
+    const v = kmh / 3.6, c = Object.assign(deck('lamborghini', 'II', 60, -2.7), { mods: { turbo: true, nitro: true }, nitroUntil: Infinity });
+    const p = paths.find((q) => q.id === 'II'), slow = [];
+    for (const [i, off] of (beside ? [-2.7, -7.9] : [-2.7]).entries()) {
+      const s = 60 + v * 3 + i * 30, q = point(p, s);
+      slow.push(Object.assign(vehicle('slow' + i, 'car', q.x - sin(q.a) * off, q.z + cos(q.a) * off, q.a), { floor: 'II', y: q.y }));
+    }
+    w.cars.push(...slow);
+    let aside = 0;
+    const help = laneAssist();
+    c.v = v;
+    for (let i = 0; i < 6 / dt; i++) {
+      move(w, me, help.controls(w, c, { go: c.v < v ? 1 : 0.2, turn: 0, lift: 0, steering: 1 }, dt), dt);
+      w.tick++;
+      aside = max(aside, abs(help.past));
+      assert(!c.damage && !slow.some((o) => o.damage), [kmh, beside, i].join(' '));
+    }
+    assert(aside > 1.5 && help.past === 0 && abs(help.gap) < 0.1 && c.v > v * 0.96, [kmh, beside, aside, help.past].join(' '));
+  }
+{
+  // A rested foot stays rested.
   const c = deck('car', 'I', 700, -2.7);
-  const r = cruise(c, 20, 20, { each: (i, c, help, command) => assert(!command.brake || c.v > 20) });
-  assert(!r.warned);
+  assert(cruise(c, 20, 20, { each: (i, c, help, command) => assert(!command.brake || c.v > 20) }).met > 380);
 }
 
 // A driver who turns with the bend, for as long as it lasts, stays in the lane.

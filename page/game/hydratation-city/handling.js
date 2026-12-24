@@ -2,6 +2,7 @@ import { oval, onTrack, trackRoll } from './speedway.js';
 import { roadWidth } from './districts.js';
 import { onLocalStreet, onMedian, novaParking } from './world.js';
 import { plazaAt } from './plazas.js';
+import { travelHeading } from './motion.js';
 // Adapted from Tokyo Stroll's driving.js. All motion, including slide and
 // suspension, runs on the same fixed clock in solo play and in shared rooms.
 import { dent, halfWidth, halfLength } from './contacts.js';
@@ -324,6 +325,27 @@ function driveAxles(c, layout, wheelbase, grip, corner, acceleration, braking, d
   return !blend ? (start + c.a) / 2 + low : (start + c.a - before - slip) / 2;
 }
 
+// With lane assist the road itself takes the car around a bend, at any speed and
+// in any weather: `input.arc` is that bend, in 1/m to the right. Below this
+// speed, in m/s, the tyres are always enough.
+export const laneHold = 8;
+function carry(c, arc, layout, wheelbase, dt) {
+  // Go on in the direction in which the car already moves.
+  const start = c.a, from = travelHeading(c), to = from + arc * c.v * dt;
+  const lateral = arc * c.v * c.v;
+  const ease = (value, target, rate) => target + ((value || 0) - target) * Math.exp(-dt * rate);
+  c.keyHold = 0;
+  c.loadShift = ease(c.loadShift, 0, 9);
+  c.steer = ease(c.steer, Math.atan(wheelbase * arc), 16);
+  c.axleMotion = !!layout;
+  // The nose points a little into the bend, as it does on its tyres.
+  c.slip = ease(c.slip, layout ? clamp(lateral / 300, -0.05, 0.05) : 0, 7);
+  c.a = to + c.slip - (layout ? 0 : Math.atan(Math.tan(c.steer) * 0.5));
+  c.yawRate = (c.a - start) / dt;
+  c.lean = layout ? ease(c.lean, -clamp((lateral * layout.height) / 7.5, -1, 1), 8) : ease(c.lean, clamp(lateral / 15, -1, 1), 8);
+  return (from + to) / 2;
+}
+
 // Q disconnects the engine. Latch the clutch position while both keys
 // are held so a launch keeps pulling, and a coasting car can't self-launch.
 export function updateClutch(c, go, rev, braking, dt) {
@@ -378,6 +400,7 @@ export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, 
   if (drifting) braking = false;
   if (manual) drift = c.slideSide;
   if (braking && !c.brakeSlide) drift = 0;
+  const arc = !drifting && !c.recovery && old >= laneHold && Number.isFinite(input.arc) ? clamp(input.arc, -0.25, 0.25) : undefined;
   c.throttle = braking || !go ? 0 : approach(c.throttle || 0, go, dt * 6);
   if (braking) c.v = approach(old, 0, dt * (c.brakeSlide ? 8 : brake) * grip * load);
   else {
@@ -393,7 +416,7 @@ export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, 
       const traction = Math.min(front, rear);
       // Traction control feeds power back in as the lateral load comes off.
       const demand = keyboard && turn ? clamp(Math.abs(c.keyHold || 0) / 0.34, 0, 1) : 0;
-      const reserve = Math.sqrt(1 - 0.88 * Math.max(demand, Math.abs(clamp(c.lean || 0, -1, 1))) ** 2);
+      const reserve = arc !== undefined ? 1 : Math.sqrt(1 - 0.88 * Math.max(demand, Math.abs(clamp(c.lean || 0, -1, 1))) ** 2);
       acceleration = Math.min(acceleration, traction * reserve);
     }
     c.v = go ? old + acceleration * dt : approach(old, 0, dt * (1.5 + 0.0008 * v * v));
@@ -402,6 +425,11 @@ export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, 
   }
   c.v = clamp(c.v, -9, Math.max(limit, old - 8 * grip * dt));
   if ((braking || !go) && Math.abs(c.v) < 0.14) c.v = 0;
+
+  if (arc !== undefined) {
+    c.pitch = (c.pitch || 0) * 0.75 + clamp(slope + (c.v - old) * 0.076, -0.27, 0.27) * 0.25;
+    return carry(c, arc, layout, wheelbase, dt);
+  }
 
   // Keep taps precise. Holding a key asks for a progressively tighter arc.
   // A direction change starts a fresh ramp, even without a neutral tick.

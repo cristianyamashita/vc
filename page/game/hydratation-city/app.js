@@ -1499,11 +1499,19 @@ function togglePilot() {
   else map();
 }
 $('pilot').onclick = togglePilot;
-function toggleLane() {
+$('lane').onclick = (e) => {
   change('laneAssist');
+  laneButton();
   notice(t('laneAssist') + ' · ' + t(settings.laneAssist ? 'laneOn' : 'laneOff'));
+  // Enter goes back to the game after a click with the mouse or a finger.
+  if (e.detail) e.currentTarget.blur();
+};
+// Lit while it is on. The lines of the icon are broken while there is no lane to keep.
+function laneButton() {
+  $('lane').title = t('laneAssist') + ' · ' + t(settings.laneAssist ? 'laneOn' : 'laneOff');
+  $('lane').setAttribute('aria-pressed', String(settings.laneAssist));
+  $('lane').classList.toggle('keeping', settings.laneAssist && !!lane.lane);
 }
-$('lane').onclick = toggleLane;
 function quickButton(parent, onToggle) {
   const control = button(
     'Hacked Bad Boy',
@@ -2639,13 +2647,8 @@ function hud(vehicle) {
   );
   $('pilot').setAttribute('aria-pressed', String(craft ? !!craft.autopilot : pilot.active));
   $('pilot').classList.toggle('airborne', !!craft);
-  // Lit while it keeps a lane, only outlined while there is none to keep.
   $('lane').hidden = !c || !isCar(c) || !!c.wreck;
-  $('lane').title = t('laneAssist');
-  $('lane').setAttribute('aria-pressed', String(settings.laneAssist));
-  $('lane').classList.toggle('keeping', !!lane.lane);
-  $('lane').classList.toggle('fast', !!lane.limit);
-  if (lane.limit && !$('lane').hidden) status.push(t('laneFast').replace('{n}', Math.floor(lane.limit * 0.36) * 10));
+  laneButton();
   $('goal').classList.toggle('air-hold', !!craft?.autopilot);
   if (assisted) status.push(t(c.type === 'taxi' ? 'cab' : c.type) + (pilot.quick ? ' · Hacked Bad Boy' : ''));
   if (!assisted && namedModel(vehicle?.type)) status.push(t(vehicle.type));

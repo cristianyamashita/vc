@@ -2924,6 +2924,8 @@ export function roomInput(message) {
   if (message.pilot === 1) input.pilot = 1;
   if (message.rev === 1) input.rev = 1;
   if (message.jump === 1) input.jump = 1;
+  // The bend that lane assist follows, no tighter than a street corner.
+  if (Number.isFinite(message.arc)) input.arc = clamp(message.arc, -0.25, 0.25);
   return input;
 }
 

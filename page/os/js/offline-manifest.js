@@ -1534,6 +1534,7 @@
     "game/hydratation-city/officers.js",
     "game/hydratation-city/pajero-cabin.js",
     "game/hydratation-city/pajero.js",
+    "game/hydratation-city/passing.js",
     "game/hydratation-city/people.js",
     "game/hydratation-city/photo.js",
     "game/hydratation-city/pickup.js",
@@ -2521,6 +2522,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "57cf152348bf"
+  "version": "56210891eee7"
 };
 })(typeof self !== "undefined" ? self : window);

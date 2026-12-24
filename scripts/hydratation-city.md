@@ -449,14 +449,15 @@ Todos os carros, vans, ônibus e caminhões têm um assistente que ajuda a ficar
 Você continua dirigindo. O carro segura a faixa e faz as curvas das ruas, das rampas, da Via Expressa e do autódromo, com ou sem a sua mão no volante.
 
 - **Virar junto com a curva** — o carro acompanha a curva e não sai da faixa, mesmo que você segure a tecla a curva inteira.
-- **Curva rápida demais** — o carro reduz sozinho antes da curva, conforme o modelo e a chuva, mesmo com o acelerador apertado. Enquanto freia, o botão fica vermelho e o painel mostra a velocidade. No autódromo ele não freia.
-- **Entrar em outra rua** — ao chegar ao cruzamento, ou à entrada de uma rua lateral, aperte o lado que você quer. O carro reduz, faz a curva e se alinha na faixa da esquerda da rua nova. Pode soltar a tecla logo depois de começar. Para desistir, vire para o outro lado. Sem comando, ele segue em frente. Onde a rua termina em outra, a escolha é sua.
-- **Sair por uma rampa** — nos anéis, segure a tecla para o lado da rampa ao chegar perto dela. Se der tempo, o carro reduz e entra. Rápido demais, ele fica na via.
+- **Qualquer velocidade** — os pedais são sempre seus. O carro faz a curva na velocidade em que você estiver, até no máximo com turbo e nitro (490 km/h), com sol ou chuva, e nunca reduz sozinho.
+- **Desviar dos outros** — acima de 120 km/h, ele passa ao lado dos veículos mais lentos e volta para a sua faixa.
+- **Entrar em outra rua** — ao chegar ao cruzamento, ou à entrada de uma rua lateral, aperte o lado que você quer. O carro faz a curva e se alinha na faixa da esquerda da rua nova. Pode soltar a tecla logo depois de começar. Para desistir, vire para o outro lado. Acima de 120 km/h, segure a tecla por quase meio segundo; acima de 245 km/h, ele segue reto. Sem comando, ele segue em frente. Onde a rua termina em outra, a escolha é sua.
+- **Sair por uma rampa** — nos anéis, segure a tecla para o lado da rampa ao chegar perto dela. Acima de 120 km/h, uma tecla apertada para dentro de uma curva só acompanha a curva.
 - **Trocar de faixa** — numa reta, vire com firmeza e solte. O carro segue na faixa nova, mesmo na contramão. Um toque curto só corrige a posição e ele volta ao centro.
-- **Volante com você** — numa rua reta, enquanto a tecla está apertada, a direção é toda sua. Nas vias elevadas isso só acontece abaixo de 29 km/h, porque há muretas dos dois lados.
+- **Volante com você** — numa rua reta, abaixo de 120 km/h, enquanto a tecla está apertada, a direção é toda sua. Mais rápido que isso, a tecla só troca de faixa. Nas vias elevadas o volante é seu abaixo de 29 km/h, porque há muretas dos dois lados.
 - **Freio de mão** — com o assistente segurando a faixa, **Espaço** só freia. Vire o volante para derrapar.
 
-O botão fica cheio enquanto há uma faixa para seguir e só com o contorno quando não há. O assistente solta o volante abaixo de 8 km/h, de ré, derrapando e fora da pista. Ele não vê semáforos e não desvia de outros carros. As motos não têm assistente. Nos carros elétricos, o piloto automático tem prioridade enquanto estiver ligado.
+O botão fica verde, com a luz acesa, enquanto o assistente está ligado. As linhas do ícone ficam tracejadas quando não há faixa para seguir. O assistente solta o volante abaixo de 8 km/h, de ré, derrapando e fora da pista. Ele não vê semáforos nem pedestres. Numa sala, o servidor precisa ter sido iniciado com esta versão do jogo. As motos não têm assistente. Nos carros elétricos, o piloto automático tem prioridade enquanto estiver ligado.
 
 ### Piloto automático
 

@@ -57,6 +57,28 @@ try {
   assert.equal(await button.getAttribute('aria-pressed'), 'true');
   assert.equal(await saved(), true);
   assert(!/keeping/.test(await button.getAttribute('class') || ''), 'nothing to keep while it stands still');
+  // Green says it is on, also at a standstill, and only that: not the pointer
+  // over it, nor a finger that has just left it.
+  const green = 'rgb(0, 116, 101)', colour = () => button.evaluate((o) => getComputedStyle(o).backgroundColor);
+  assert.equal(await colour(), green, 'lit while it stands still');
+  await snap('on');
+  const plain = await page.locator('#view').evaluate((o) => getComputedStyle(o).backgroundColor);
+  for (let i = 0; i < 6; i++) {
+    await button.click();
+    const on = i % 2 === 1;
+    // At once, with the pointer still there, and the same after the screen has been drawn again.
+    for (const wait of [0, 260]) {
+      await page.waitForTimeout(wait);
+      assert.deepEqual([await colour(), await button.getAttribute('aria-pressed'), await saved()], [on ? green : plain, String(on), on], 'click ' + i);
+    }
+    assert(await page.evaluate(() => document.activeElement.id !== 'lane'), 'the keys go to the game');
+    if (!i) await snap('off');
+  }
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Enter');
+  assert.equal(await saved(), true, 'neither the handbrake nor Enter touches it');
+  await page.mouse.move(480, 400);
+  assert.equal(await colour(), green);
 
   // One key from here on: away, along the avenue, straight as an arrow.
   await page.keyboard.down('ArrowUp');
@@ -88,17 +110,29 @@ try {
   });
   assert(bend.turned > 0.7 && bend.worst < 0.6 && !bend.damage && bend.floor === 'I', JSON.stringify(bend));
   await snap('ring');
-  // Too fast for the next one, with the pedal down: red, with a speed, and it
-  // slows down for it. Then the driver steers into it too, and stays in the lane.
-  await page.evaluate(() => ring('ferrari', 'I', 700, 2.7, 62));
-  await page.waitForFunction(
-    () => /Curva à frente · reduzindo para \d+0 km\/h/.test(document.getElementById('goal').textContent) &&
-      document.getElementById('lane').classList.contains('fast') && car.v < 60,
-    null,
-    { timeout: 15000 },
-  );
+  // Flat out with turbo and nitro around an empty ring: it never slows down and
+  // meets no rail. Then the driver steers into a bend too, and stays in the lane.
+  await page.evaluate(() => {
+    ring('lamborghini', 'I', 700, 2.7, 134);
+    Object.assign(car, { mods: { turbo: true, nitro: true }, nitroUntil: Infinity });
+  });
+  const flat = await page.evaluate(async () => {
+    const r = { slowest: Infinity, worst: 0, turned: 0, metres: 0, lost: 0 };
+    let { a, x, z } = car;
+    for (let from = performance.now(); performance.now() - from < 14000; ) {
+      await new Promise(requestAnimationFrame);
+      r.slowest = Math.min(r.slowest, car.v * 3.6);
+      r.worst = Math.max(r.worst, Math.abs(game().lane.gap));
+      r.turned += Math.abs(Math.atan2(Math.sin(car.a - a), Math.cos(car.a - a)));
+      r.metres += Math.hypot(car.x - x, car.z - z);
+      r.lost += !game().lane.lane;
+      ({ a, x, z } = car);
+    }
+    return { ...r, damage: car.damage, floor: car.floor, end: car.v * 3.6, yaw: car.a };
+  });
   await snap('fast');
-  await page.waitForFunction(() => car.v < 48, null, { timeout: 15000 });
+  assert(flat.slowest > 470 && flat.end > 485 && flat.worst < 0.4 && !flat.damage && !flat.lost && flat.turned > 3, JSON.stringify(flat));
+  await page.evaluate(() => ring('ferrari', 'I', 700, 2.7, 48));
   const start = await page.evaluate(() => car.a);
   await page.waitForFunction((a) => Math.abs(car.a - a) > 0.12, start, { timeout: 15000 });
   const side = (await page.evaluate((a) => car.a > a, start)) ? 'ArrowRight' : 'ArrowLeft';
