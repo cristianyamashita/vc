@@ -60,20 +60,19 @@ for (const id of visits) {
 }
 
 // Inside, the building's own rooms are named in each language and shops keep their name.
-const label = async (type) => {
+const label = async (type, words) => {
   await page.evaluate(async (type) => {
     const { bays, visitPose } = await import('./addresses.js');
     Object.assign(game().p, visitPose(bays.find((b) => b.address.type === type).address, 0));
   }, type);
-  await page.waitForTimeout(400);
-  return page.evaluate(() => document.body.innerText);
+  // The room is built on the way in, which takes a slow computer a moment.
+  await page.waitForFunction((words) => new RegExp(words).test(document.body.innerText.replaceAll("'", '’')), words, { timeout: 8000 });
 };
 for (const [lang, lobby, depot] of [['pt', 'Portaria', 'Depósito'], ['ja', 'マンション入口', '倉庫'], ['en', 'Residents’ entrance', 'Stockroom']]) {
   await page.selectOption('#lang-switcher', lang);
-  const text = [await label('lobby'), await label('depot'), await label('ramen')];
-  assert.ok(text[0].replaceAll("'", '’').includes(lobby), lang + ' ' + lobby);
-  assert.ok(text[1].includes(depot), lang + ' ' + depot);
-  assert.ok(/MENYA|TOKO/.test(text[2]), lang + ' ramen');
+  await label('lobby', lobby);
+  await label('depot', depot);
+  await label('ramen', 'MENYA|TOKO');
 }
 
 // Far away and in the Low preset the things on the pavement are left out.

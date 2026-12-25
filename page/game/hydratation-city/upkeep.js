@@ -1,7 +1,8 @@
 // The city repairs itself. Some time after a crash a crew comes with a crane
 // truck, puts the posts, signs, fences and young trees back and drives off. The
 // same truck takes away a car that was left with a tenth of its condition or
-// less. With nobody around the work is simply done. No Three.js here, the
+// less, and what is left of one that burnt out. With nobody around the work is
+// simply done. No Three.js here, the
 // room server runs it too.
 import { contact, propsTouching, blockedGround, halfLength, halfWidth, roadsideHits, vehiclesTouch, walkers } from './contacts.js';
 import { vehicles } from './dispatch.js';
@@ -25,12 +26,15 @@ const cruise = 14, walking = 1.5; // m/s
 export const depot = { x: workshop.x, z: workshop.z, floor: 'G' };
 
 // ----------------------------------------------------------------------- When
-// 10 to 30 minutes for the street and 10 to 15 for a car, counted while the city
-// is running. The player can ask for a crew that takes a tenth of that.
+// 10 to 30 minutes for the street, 10 to 15 for a car and 3 to 5 for one that burnt
+// out, counted while the city is running. The player can ask for a crew that takes a tenth of that.
 export const pace = (w) => (w.soloRepairs === 'quick' ? 0.1 : 1);
 const luck = (text) => (vehicleHash(text) % 1000) / 1000;
 export const mendAt = (w, id, hit) => hit.tick + minute * pace(w) * (10 + 20 * luck(id + hit.tick));
-export const towAt = (w, c) => c.failed + minute * pace(w) * (10 + 5 * luck(c.id + c.failed));
+export const towAt = (w, c) => c.failed + minute * pace(w) * (burnt(c) ? 3 + 2 * luck(c.id + c.failed) : 10 + 5 * luck(c.id + c.failed));
+// Shot until it exploded.
+export const burnt = (c) => !!c.wreck?.shot;
+const mostBurnt = 12;
 
 const eyes = (w) => Object.values(w.players).filter((p) => p.online).map((p) => p.drone ?? p);
 const watched = (w, q, far) => eyes(w).some((e) => dist(e, q) < far);
@@ -66,6 +70,7 @@ const busyCar = (w, c) =>
   );
 // Left in the street, by the player or by whoever it was stolen from.
 export function abandoned(w, c) {
+  if (burnt(c)) return !c.driver && !c.passenger && !c.sinking && !c.carrier && !c.cargo;
   if (!((c.damage || 0) >= wornOut) || c.type === 'bike' || (!isCar(c) && c.type !== 'moto')) return false;
   if (c.ai || c.driver || c.passenger || c.police || c.type === 'bus') return false;
   if (c.exhibit || c.stored || c.breakdown || c.carrier || c.cargo || c.ramp) return false;
@@ -76,7 +81,7 @@ export function abandoned(w, c) {
 
 // Nothing lifts a lorry, and a restaurant or a hospital needs its vehicle where
 // it is. A mechanic sees to those once the street is empty.
-const mendedThere = (c) => isHeavy(c) || !!c.courier || c.service != null;
+const mendedThere = (c) => isHeavy(c) || !!c.courier || c.service != null || (burnt(c) && c.type === 'bike');
 
 // ---------------------------------------------------------------------- Where
 const roadPose = (q) => ({ x: q.x, z: q.z, y: q.y ?? height(q.x, q.z), floor: q.floor || 'G' });
@@ -204,6 +209,9 @@ function survey(w, tools) {
       if (clearBase(w, o, people)) delete w.broken[id];
     } else if (!(hit.wait > w.tick) && !taken(o)) jobs.push({ due: hit.tick, o, hit });
   }
+  // The oldest go first when there are too many of them.
+  const hulks = w.cars.filter((c) => burnt(c) && abandoned(w, c)).sort((a, b) => a.wreck.tick - b.wreck.tick);
+  for (const c of hulks.slice(0, -mostBurnt)) if (!watched(w, c, 60)) haul(w, c, tools);
   for (const c of [...w.cars]) {
     if (!abandoned(w, c)) {
       if (c.failed !== undefined && !c.carrier) {
@@ -212,10 +220,10 @@ function survey(w, tools) {
       }
       continue;
     }
-    c.failed ??= w.tick;
+    c.failed ??= burnt(c) ? c.wreck.tick : w.tick;
     if (w.tick < towAt(w, c)) continue;
     if (mendedThere(c)) {
-      if (!watched(w, c, alone)) restore(c);
+      if (!watched(w, c, alone)) burnt(c) ? haul(w, c, tools) : restore(c);
     } else if (!watched(w, c, sight) || (c.wait && !watched(w, c, alone))) haul(w, c, tools);
     else if (!(c.wait > w.tick) && !w.crews.some((u) => u.car === c.id)) jobs.push({ due: c.failed, c });
   }
@@ -388,7 +396,7 @@ function restore(c) {
 function haul(w, c, tools) {
   for (const key of ['carrier', 'onRamp', 'failed', 'wait']) delete c[key];
   tools.remove(w, c);
-  if (c.loan) return;
+  if (c.loan || burnt(c)) return;
   if (c.owner) {
     (w.towed ??= []).push(c);
     return void returnTowed(w, tools);

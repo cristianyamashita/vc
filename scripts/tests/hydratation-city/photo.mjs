@@ -73,4 +73,49 @@ const run = ({ cam, camera }, input, seconds, free = open) => {
   run(s, { go: -1 }, 1, (x) => x < -5);
   assert.ok(s.cam.eye.x < -5);
 }
+// The slider goes around the player at the same distance, looking at them.
+{
+  const s = start(), { cam } = s, far = distance(cam.eye);
+  const seen = () => {
+    const { x, y, z, yaw, pitch } = cam.eye, d = distance(cam.eye);
+    return -(x * Math.cos(yaw) + z * Math.sin(yaw)) / Math.hypot(x, z) > 0.9999 && Math.abs(Math.sin(pitch) - (1.15 - y) / d) < 1e-6;
+  };
+  assert.ok(Math.abs(cam.bearing()) < 1e-9, 'it opens behind the player');
+  for (const [angle, x, z] of [[Math.PI, 4, 0], [Math.PI / 2, 0, 4], [-Math.PI / 2, 0, -4], [0, -4, 0], [-Math.PI, 4, 0]]) {
+    cam.orbit(angle);
+    run(s, {}, 1 / 60);
+    assert.ok(Math.hypot(cam.eye.x - x, cam.eye.z - z) < 1e-6 && Math.abs(cam.eye.y - 3) < 1e-6, 'at ' + angle);
+    assert.ok(seen() && cam.held);
+  }
+  // It follows the heading of the player: the front is always the front.
+  q.a = 1.1;
+  cam.orbit(Math.PI);
+  run(s, {}, 1 / 60);
+  assert.ok(Math.hypot(cam.eye.x - 4 * Math.cos(1.1), cam.eye.z - 4 * Math.sin(1.1)) < 1e-6);
+  delete q.a;
+  // A name under the bar glides there, by the shorter way.
+  cam.orbit(-Math.PI / 2);
+  run(s, {}, 1 / 60);
+  cam.orbit(Math.PI, true);
+  run(s, {}, 0.1);
+  assert.ok(!cam.held && cam.eye.x > 0.5 && cam.eye.z < -0.5, 'on the way');
+  run(s, {}, 2);
+  assert.ok(Math.hypot(cam.eye.x - 4, cam.eye.z) < 1e-3 && seen());
+  // A wall brings it closer only while it is in the way.
+  const wall = (x) => x < 2;
+  cam.orbit(Math.PI);
+  run(s, {}, 1 / 60, wall);
+  assert.ok(cam.eye.x < 2 && cam.eye.x > 1.7 && seen());
+  cam.orbit(0);
+  run(s, {}, 1 / 60, wall);
+  assert.ok(Math.abs(distance(cam.eye) - far) < 1e-6, 'back at the first distance');
+  // Any other movement takes over from there.
+  run(s, { side: 1 }, 0.5);
+  assert.ok(!cam.held && Math.abs(cam.bearing()) > 0.1);
+  // From right above, it still goes to the side.
+  Object.assign(cam.eye, { x: 0.01, y: 9, z: 0 });
+  cam.orbit(Math.PI / 2);
+  run(s, {}, 1 / 60);
+  assert.ok(cam.eye.z > 1.49 && seen());
+}
 console.log('photo ok');

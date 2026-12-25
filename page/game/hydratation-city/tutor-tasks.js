@@ -7,7 +7,7 @@ import { aboard, aircraftTypes, landingField, ticketPrice } from './aviation.js'
 import { hairPrices } from './barber.js';
 import { garments } from './clothing.js';
 import { clubs } from './clubs.js';
-import { catalog, driver, garage, occupiedCar } from './core.js';
+import { catalog, driver, garage, homeFood, occupiedCar } from './core.js';
 import { hasPilot, isCar, isTesla } from './drivetrain.js';
 import { elevatorRide } from './elevators.js';
 import { bankFront, bases, meet, night } from './events.js';
@@ -77,8 +77,8 @@ export function snapshot(w, p) {
   const house = !room && isIndoors(p) && houseAt(p.x, p.z, 0, 2);
   return {
     x: p.x, z: p.z, foot, gear: (foot && equipment(w, p)) || '', jump: foot && !!jump && !jump.edge,
-    act: gestureOf(w, p)?.kind, rest: p.rest?.kind, apple: p.barItem === 'apple' ? p.toastUntil : 0,
-    toast: p.barItem !== 'apple' ? p.toastUntil || 0 : 0,
+    act: gestureOf(w, p)?.kind, rest: p.rest?.kind, apple: ['apple', 'sandwich'].includes(p.barItem) ? p.toastUntil : 0,
+    toast: !homeFood.includes(p.barItem) ? p.toastUntil || 0 : 0,
     car: car?.id, type: car?.type, drives: car?.driver === p.id, isCar: !!car && isCar(car), kmh: car ? Math.abs(car.v) * 3.6 : 0,
     damage: car?.damage || 0, cargo: car?.cargo, radio: car?.fm || 0, lap: car?.lastLap,
     cash: p.cash, job: p.job && { id: p.job.id, kind: p.job.kind, reward: p.job.reward || 0 },
@@ -168,7 +168,7 @@ const table = {
     clothes: { cost: Math.min(...Object.values(garments.bottom)), at: () => place(clothingStore, 'clothingStore'), near: 9, done: (now, was, seen) => seen.has('clothingDone') },
     home: { at: myHome, near: 5, done: (now, was) => now.atHome && !was.atHome },
     sleep: { at: (w, p) => !isIndoors(p) && myHome(w, p), near: 5, phase: (w, p) => +isIndoors(p), done: (now, was) => now.rest === 'sleep' && was.rest !== 'sleep' },
-    eat: { at: (w, p) => !isIndoors(p) && myHome(w, p), near: 5, phase: (w, p) => +isIndoors(p), done: (now, was, seen) => seen.has('ate') || now.apple > was.apple },
+    eat: { at: (w, p) => !isIndoors(p) && myHome(w, p), near: 5, phase: (w, p) => +isIndoors(p), done: (now, was, seen) => seen.has('ate') || seen.has('ateSandwich') || now.apple > was.apple },
     decorate: { cost: 250, at: (w, p) => !isIndoors(p) && myHome(w, p), near: 5, phase: (w, p) => +isIndoors(p), had: (p) => !!p.styles?.length, done: (now, was) => now.styles > was.styles },
     property: { cost: propertyPrices.flat, at: (w, p) => !isIndoors(p) && myHome(w, p), near: 5, phase: (w, p) => +isIndoors(p), had: (p) => !!p.homes?.length, done: (now, was) => now.homes > was.homes },
   },

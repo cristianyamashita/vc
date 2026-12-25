@@ -1,4 +1,5 @@
 import { sportsPaints } from './drivetrain.js';
+import { houseStops } from './house-plan.js';
 import { buildLifts, hitsCable, skiGrade, skiSurface } from './yuki.js';
 import {
   oval,
@@ -16,7 +17,7 @@ import { districtAt, subdivision, nearStreet, roadWidth } from './districts.js';
 import { mountainCuts, regionalRoadbed, station } from './roadbed.js';
 import { alignment, radials } from './alignments.js';
 // World coordinates in metres. +X east, +Z south, heading 0 east.
-import { outside, shore, isleAt, islandHeight, radial, strand, sea, coastalWall } from './shore.js';
+import { outside, shore, isleAt, islandHeight, radial, strand, sea, coastalShot, coastalWall } from './shore.js';
 export const VERSION = 'hc-1',
   PI = Math.PI,
   TAU = 2 * PI,
@@ -742,7 +743,7 @@ for (let i = 0; i < 42; i++) {
   house.lot = i;
   houses.push(house);
   for (const side of [-1, 1])
-    for (const end of [-1, 1]) walls.push({ x: x + 13 + side * 3.2, z: z + end * 4.7, w: 0.24, d: 0.24 });
+    for (const end of [-1, 1]) walls.push({ x: x + 13 + side * 3.2, z: z + end * 4.7, w: 0.24, d: 0.24, low: 2.94 });
   walls.push({ x: x - 3.04, z: z + 9.06, w: 9.45, d: 1.58, low: 0.48 });
 }
 // The spatial index is shared by foliage placement, suspension and piers.
@@ -912,7 +913,7 @@ export const barWalls = venues.flatMap(({ x }) => [
 export const barberShop = { x: barber.x, z: 27, w: 16, d: 12, entrance: 4 };
 export const clothingShop = { ...barberShop, x: clothingStore.x };
 const insideShop = (p, shop) =>
-  p.floor === 'G' && Math.abs(p.x - shop.x) < shop.w / 2 && Math.abs(p.z - shop.z) < shop.d / 2;
+  p.floor === 'G' && !(p.y > 4.7) && Math.abs(p.x - shop.x) < shop.w / 2 && Math.abs(p.z - shop.z) < shop.d / 2;
 export const inBarberShop = (p) => insideShop(p, barberShop);
 export const inClothingStore = (p) => insideShop(p, clothingShop);
 export const clothingCounter = { x: clothingShop.x, z: 29, w: 4, d: 1.2, cover: 1.12 };
@@ -992,7 +993,8 @@ export const fixtures = [
   [-128, -28, 10, 1, 1.2],
 ];
 for (let x of [-135, -121]) for (let z of [-22, -30]) fixtures.push([x, z, 1.7, 1.6, 1]);
-export const inside = (q) => Math.abs(q.x + 128) < 10 && q.z < -18 && q.z > -34;
+// On the roof above them, nobody is in the cafe or in a shop.
+export const inside = (q) => Math.abs(q.x + 128) < 10 && q.z < -18 && q.z > -34 && !(q.y > 4.7);
 // Index static footprints once. A pedestrian step or a parking probe
 // only visits the 50 m cells actually covered by its collision radius.
 export const liftSolids = buildLifts(height);
@@ -1051,13 +1053,19 @@ export function flightBlocked(x, y, z, r, rides) {
 }
 // Sample the same indexed walls as walking and flight, but allow a shot
 // to pass over low counters and under elevated roads.
-export function shotBlocked(w, { x, y, z }) {
+export function shotBlocked(w, { x, y, z }, blast) {
   const ground = height(x, z);
   if (y <= ground || nearby(x, z).some((deck) => y < deck.y + 0.1 && y > deck.y - 1)) return true;
+  if (coastalShot(x, z, y - ground)) return true;
+  // The houses of the players are hollow.
+  const house = w.houseInteriors && houseAt(x, z, 0.4, 1.9);
+  if (house && houseStops(house, x, y, z, w.houseDoors?.[house.lot], blast)) return true;
   const cell = wallCells.get(Math.floor(x / 50) * 1000 + Math.floor(z / 50));
   if (
     cell?.some(
       (b) =>
+        b !== house &&
+        !(y > ground + (b.low ?? Infinity)) &&
         Math.abs(b.x - x) <= b.w / 2 &&
         Math.abs(b.z - z) <= b.d / 2 &&
         within(b, x, y, z, 0, 0, ground),
@@ -1100,7 +1108,26 @@ export function solid(x, z, r, drive, climbing = false) {
     Math.abs(z) < tunnel.outside + r
   )
     return true;
-  return hitsBase(x, z, r, drive || climbing) || wall(x, z, r, climbing);
+  // Officers step over a median ('kerb'), but not over tables and fences.
+  return hitsBase(x, z, r, drive || climbing) || wall(x, z, r, climbing === true);
+}
+// For somebody up on a roof: only what reaches as high as their feet. The
+// buildings themselves, which have a style, are in roofs.js.
+export function solidAloft(x, z, r, y) {
+  const ground = height(x, z);
+  if (outside(x, z, 10 + r) || coastalWall(x, z, r, y - ground, true)) return true;
+  for (let i = Math.floor((x - r) / 50); i <= Math.floor((x + r) / 50); i++)
+    for (let j = Math.floor((z - r) / 50); j <= Math.floor((z + r) / 50); j++)
+      if (
+        wallCells.get(i * 1000 + j)?.some(
+          (b) =>
+            b.style === undefined && Math.abs(b.x - x) < b.w / 2 + r && Math.abs(b.z - z) < b.d / 2 + r &&
+            // The roof is drawn a little lower than some of these walls.
+            y < (b.y ?? ground) + (b.low ?? b.h ?? b.cover ?? 4.8) - 0.15,
+        )
+      )
+        return true;
+  return fixtures.some(([X, Z, w, d, h]) => Math.abs(x - X) < w / 2 + r && Math.abs(z - Z) < d / 2 + r && y < ground + h);
 }
 // Median ends are semicircles. The spine runs from lo to hi in street
 // coordinates, leaving the full crossing and both sidewalks unobstructed.

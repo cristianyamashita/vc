@@ -10,6 +10,7 @@ import { escapeMeters, hasBoard, nearestBoard } from './skating.js';
 import { busGuide, busStops, lines } from './transit.js';
 import { marinas, secrets, docks } from './harbor.js';
 import { meet, bases, bankFront } from './events.js';
+import { chasing } from './dispatch.js';
 import { residence as mainResidence } from './properties.js';
 import { outside, shore } from './shore.js';
 import { drawTerrain, riverOutline } from './map-terrain.js';
@@ -377,7 +378,13 @@ export function chart(
     circle(poi, large ? 7 : 4, '#0c252b');
     circle(poi, large ? 4.5 : 2.7, poi === bars ? markers.bars : markers.shops);
   }
-  const patrols = w.cars.filter((c) => c.police && c.police !== 'off');
+  // The ones on their round are smaller.
+  const patrols = w.cars.filter(chasing);
+  for (const c of w.cars)
+    if (c.police === 'beat' || c.police === 'home') {
+      circle(c, large ? 5.5 : 4, '#fff');
+      circle(c, large ? 4 : 2.8, '#156df4');
+    }
   for (const unit of p.pursuit?.distant || []) if (!patrols.some((c) => c.id === unit.id)) patrols.push(unit);
   for (const unit of patrols) {
     const x = X(unit) - W / 2,

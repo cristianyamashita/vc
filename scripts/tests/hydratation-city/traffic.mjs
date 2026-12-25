@@ -3,6 +3,7 @@ import { pose, restoreCrowd, step, vehicle, world } from '../../../page/game/hyd
 import { touchesCar, vehiclesTouch } from '../../../page/game/hydratation-city/contacts.js';
 import { busPose, lines } from '../../../page/game/hydratation-city/transit.js';
 import { dist } from '../../../page/game/hydratation-city/world.js';
+import { noPatrols } from './on-call.mjs';
 
 function bus(line, s, id) {
   const route = lines[line];
@@ -31,7 +32,7 @@ function advance(w) {
 
 // Right turn across line 104 at the unsignalled junction of X -600 and Z 200.
 for (const reverseOrder of [false, true]) {
-  const w = world();
+  const w = noPatrols(world());
   const pickup = { ...westbound(-573, 'pickup'), type: 'cybertruck', v: 12 };
   const buses = [0, 1, 2].map((i) => ({ ...eastbound(-627 - i * 13, 'bus' + i), v: 15 }));
   w.cars = [pickup, ...buses];
@@ -50,7 +51,7 @@ for (const reverseOrder of [false, true]) {
 // A saved game may already have two packed queues nose to nose. The
 // pickup is committed to its curve, with a line 102 bus behind the cars.
 for (const reverseOrder of [false, true]) {
-  const w = world();
+  const w = noPatrols(world());
   const arc = { x: -591.5, z: 190.6, radius: 12 };
   const a = Math.PI + 0.605;
   const pickup = {
@@ -88,7 +89,7 @@ for (const reverseOrder of [false, true]) {
 // Line 101 turns away from 103. The tangent crosses the waiting bus,
 // but the actual bend clears it without any reverse manoeuvre.
 {
-  const w = world();
+  const w = noPatrols(world());
   const part = lines[0].sections[1];
   const turning = bus(0, part.start + part.run + 7.58, 'turn');
   const waiting = bus(2, 985.91 - lines[2].sections[0].x, 'wait');

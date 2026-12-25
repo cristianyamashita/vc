@@ -53,7 +53,8 @@ async function visit(phone) {
       const { p, w } = game(), { x, y, z } = lens.position;
       const d = lens.getWorldDirection(lens.position.clone());
       const to = { x: p.x - x, y: p.y + 1.15 - y, z: p.z - z }, far = Math.hypot(to.x, to.y, to.z);
-      return { x, y: y - p.y, z, far, fov: lens.fov, tick: w.tick, at: (d.x * to.x + d.y * to.y + d.z * to.z) / far };
+      const side = Math.atan2(z - p.z, x - p.x) - p.a;
+      return { x, y: y - p.y, z, far, fov: lens.fov, tick: w.tick, front: Math.cos(side), right: Math.sin(side), at: (d.x * to.x + d.y * to.y + d.z * to.z) / far };
     });
   const settle = () => page.waitForTimeout(350);
   const shot = async (name) => {
@@ -73,6 +74,36 @@ async function visit(phone) {
   const opened = await eye();
   assert.ok(opened.far > 2, 'behind the player');
   await shot('open');
+  // The bar turns the camera around the player and tells the side on view.
+  const said = () => page.locator('#photo-orbit').getAttribute('aria-valuetext');
+  assert.equal(await said(), await page.locator('[data-orbit="0"]').textContent());
+  const track = await page.locator('#photo-orbit').boundingBox();
+  const slide = async (share) => {
+    const x = track.x + 8 + (track.width - 16) * share, y = track.y + track.height / 2;
+    if (phone) await page.touchscreen.tap(x, y);
+    else {
+      await page.mouse.move(track.x + track.width / 2, y);
+      await page.mouse.down();
+      await page.mouse.move(x, y, { steps: 6 });
+      await page.mouse.up();
+    }
+    await settle();
+    return eye();
+  };
+  for (const [share, front, right, name] of [[0.75, 0, 1, 'side'], [1, 1, 0, 'front'], [0.25, 0, -1, 'left']]) {
+    const e = await slide(share);
+    assert.ok(Math.abs(e.front - front) < 0.12 && Math.abs(e.right - right) < 0.12, name + ' ' + JSON.stringify(e));
+    assert.ok(e.at > 0.999 && Math.abs(e.far - opened.far) < 0.3, name + ' keeps looking at the player');
+    await shot('around-' + name);
+  }
+  if (phone) await page.tap('[data-orbit="180"]');
+  else await page.keyboard.press('1');
+  await page.waitForTimeout(1200);
+  assert.ok((await eye()).front > 0.999, 'the front with one press');
+  if (phone) await page.tap('[data-orbit="0"]');
+  else await page.keyboard.press('3');
+  await page.waitForTimeout(1200);
+  assert.ok((await eye()).front < -0.999, 'and the back');
   // Only the picture and its controls remain, inside the window.
   for (const id of ['status', 'panels', 'radar', 'use', 'help']) assert.ok(await page.locator('#' + id).isHidden(), id);
   assert.equal(await page.locator('header').isHidden(), true);
@@ -83,7 +114,7 @@ async function visit(phone) {
   for (const lang of ['en', 'pt', 'ja'])
     assert.ok(await page.evaluate(async (lang) => {
       const { strings } = await import('./strings.js');
-      return ['photo', 'photoFrame', 'photoSave', 'photoClose', 'photoHelp', 'photoSaved', 'photoFailed', 'photoHint', 'photoZoom']
+      return ['photo', 'photoFrame', 'photoSave', 'photoClose', 'photoHelp', 'photoSaved', 'photoFailed', 'photoHint', 'photoZoom', 'photoOrbit', 'photoFront', 'photoSide', 'photoBack', 'photoLeft', 'photoRight']
         .every((k) => strings[k]?.[['en', 'pt', 'ja'].indexOf(lang)]);
     }, lang), lang);
   let file;

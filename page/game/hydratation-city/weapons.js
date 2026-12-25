@@ -1,7 +1,9 @@
 import { resistance } from './drivetrain.js';
 // Shared by solo and the room simulation. Damage is expressed in points,
 // range in metres and time between shots in 30 Hz simulation ticks.
-import { clamp, dist, shotBlocked } from './world.js';
+import { roomStops, visit } from './addresses.js';
+import { roofStops, upHigh } from './roofs.js';
+import { clamp, dist, height, shotBlocked } from './world.js';
 import { halfLength, halfWidth, knockDown, walkers } from './contacts.js';
 import { isHeavy } from './drivetrain.js';
 import { aircraftTypes } from './aviation.js';
@@ -66,6 +68,14 @@ function entry(o, d, target, length, width, bottom, top) {
   return near;
 }
 
+// What stops a shot depends on where it was fired: in a room of a building, or
+// in the open and on the roofs.
+function stopper(w, floor, blast) {
+  const room = visit(floor);
+  if (room) return (q) => roomStops(room, q.x, q.y, q.z);
+  return (q, over) => shotBlocked(w, q, blast) || (q.y > height(q.x, q.z) + 2.4 && roofStops(q.x, q.y, q.z, 0, over));
+}
+
 function trace(w, p, people, range, pitch) {
   const origin = { x: p.x, y: p.y + sightHeight, z: p.z };
   const d = { x: Math.cos(p.a) * Math.cos(pitch), z: Math.sin(p.a) * Math.cos(pitch), y: Math.sin(pitch) };
@@ -101,8 +111,11 @@ function trace(w, p, people, range, pitch) {
     target = undefined;
   }
   const at = (t) => ({ x: origin.x + d.x * t, y: origin.y + d.y * t, z: origin.z + d.z * t });
+  const stops = stopper(w, p.floor, !!weapons[p.weapon]?.blast);
+  // On a roof the weapon goes over the parapet at the edge.
+  const edge = upHigh(p) ? 1.3 : 0;
   for (let t = 0.1; t < distance; t += 0.2) {
-    if (shotBlocked(w, at(t))) return { origin, end: at(t), impact: true };
+    if (stops(at(t), t < edge)) return { origin, end: at(t), impact: true };
   }
   return { origin, end: at(distance), target, mark, impact: !!(target || mark) };
 }
@@ -155,16 +168,18 @@ function strength(o) {
   return 310;
 }
 
-// A hit takes most people off their feet. Those who stand are hurt, and it shows.
-function wound(w, o, power, a, people) {
+// Whoever a shot takes off their feet does not get up again. Most people go down
+// with the first one. An officer in a vest takes more, and less with every hit.
+function falls(w, o, power) {
+  if (o.damage >= 1) return true;
+  if (w.players[o.id] === o) return false;
+  return dice(o.id, w.tick % 1013) < Math.min(0.96, o.officer ? 0.6 * o.damage : (2.1 * power) / strength(o));
+}
+// Those who are still standing are hurt, and it shows.
+function wound(w, o, a) {
   o.hitAt = w.tick;
   o.hitFrom = Math.round((a + Math.PI) * 100) / 100;
-  if (w.players[o.id] === o) return;
-  o.healAt = w.tick + 900;
-  const chance = Math.min(0.96, (power / strength(o)) * (o.officer ? 1.1 : 2.1));
-  if (dice(o.id, w.tick % 1013) > chance) return;
-  knockDown(w, { v: 2, a }, o, people);
-  if (o.fall) o.fall.stay = Math.floor(o.officer ? 78 : 130 + 110 * dice(o.id, w.tick % 1019));
+  if (w.players[o.id] !== o) o.healAt = w.tick + 900;
 }
 
 // The server already transmits brake and lift. On foot with a weapon
@@ -210,7 +225,7 @@ function discharge(w, p, spec, people, destroy) {
     if (o.officer || o.police) severe = true;
     if (!o.type) {
       o.healAt = w.tick + 450;
-      if (o.damage < 1) return wound(w, o, power, p.a, people);
+      if (!falls(w, o, power)) return wound(w, o, p.a);
       knockDown(w, { v: 2, a: p.a }, o, people);
       o.fall.fatal = true;
       o.fall.by = p.id;
@@ -233,6 +248,7 @@ function discharge(w, p, spec, people, destroy) {
     }
   }
   if (spec.blast && impact) {
+    const stops = stopper(w, p.floor, true);
     for (const o of [...people, ...w.cars, ...(w.aircraft || [])]) {
       if (o === target) continue;
       const gap = Math.hypot(dist(o, end), o.y + 1 - end.y);
@@ -241,7 +257,7 @@ function discharge(w, p, spec, people, destroy) {
       for (let t = 0.25; t < gap; t += 0.2) {
         const f = t / gap;
         if (
-          shotBlocked(w, {
+          stops({
             x: end.x + (o.x - end.x) * f,
             y: end.y + (o.y + 1 - end.y) * f,
             z: end.z + (o.z - end.z) * f,
@@ -280,10 +296,11 @@ export function returnFire(w, cop, p, people, destroy) {
 export function inSight(w, from, to, range) {
   const gap = dist(from, to);
   if (gap > range) return false;
-  const y = from.y + sightHeight, rise = to.y + 1.3 - y;
+  if (visit(from.floor)?.a !== visit(to.floor)?.a) return false;
+  const y = from.y + sightHeight, rise = to.y + 1.3 - y, stops = stopper(w, from.floor);
   for (let t = 0.4; t < gap - 0.3; t += 0.4) {
     const f = t / gap;
-    if (shotBlocked(w, { x: from.x + (to.x - from.x) * f, y: y + rise * f, z: from.z + (to.z - from.z) * f })) return false;
+    if (stops({ x: from.x + (to.x - from.x) * f, y: y + rise * f, z: from.z + (to.z - from.z) * f })) return false;
   }
   return true;
 }

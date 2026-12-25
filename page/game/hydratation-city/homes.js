@@ -2,6 +2,8 @@ import {
   groundLevel,
   balconyFront,
   facadeZ,
+  groundPanes,
+  upperPanes,
   upperLevel,
   groundWalls,
   housePlan,
@@ -291,7 +293,7 @@ export function residences({
     box(concrete, 0, 0, 0, w + 0.14, groundLevel * 2, d + 0.14);
     // Living room and bedroom windows retain a solid sill for movement
     // but have clear glazing, so the actual street is visible from inside.
-    function windowWall(shape, base, top, mid, width, y, h, side = 0) {
+    function windowWall(shape, base, top, { at: mid, y, w: width, h }, side = 0) {
       const axis = side ? 'z' : 'x',
         size = side ? 'd' : 'w',
         centre = shape[axis];
@@ -324,18 +326,18 @@ export function residences({
     }
     const oakSill = 0x926340;
     for (const shape of groundWalls) {
-      if (shape.z > 6 && shape.x < 0) windowWall(shape, groundLevel, 3.4, -3.34, 7.78, 1.71, 2.12);
-      else if (shape.d > 13 && shape.x < 0) windowWall(shape, groundLevel, 3.4, -1.87, 2.22, 1.95, 1.24, -1);
-      else if (shape.d > 13) windowWall(shape, groundLevel, 3.4, 1.15, 4.16, 1.75, 1.8, 1);
+      if (shape.z > 6 && shape.x < 0) windowWall(shape, groundLevel, 3.4, groundPanes.front);
+      else if (shape.d > 13 && shape.x < 0) windowWall(shape, groundLevel, 3.4, groundPanes.left, -1);
+      else if (shape.d > 13) windowWall(shape, groundLevel, 3.4, groundPanes.right, 1);
       else part(shape, wall, groundLevel, 3.4);
     }
     for (const shape of slab) part(shape, trim, 3.38, upperLevel);
     for (const shape of upperWalls) {
-      if (shape.d > 12) windowWall(shape, upperLevel, 6.76, 2.36, 3.38, 5.23, 1.81, Math.sign(shape.x));
+      if (shape.d > 12) windowWall(shape, upperLevel, 6.76, upperPanes.side, Math.sign(shape.x));
       else if (shape.z < -6) {
         for (const s of [-1, 1]) {
-          const x = upper + (s * shape.w) / 4;
-          windowWall({ ...shape, x, w: shape.w / 2 }, upperLevel, 6.76, x + s * 0.55, 4, 5.23, 1.81);
+          const x = upper + (s * shape.w) / 4, { rear } = upperPanes;
+          windowWall({ ...shape, x, w: shape.w / 2 }, upperLevel, 6.76, { ...rear, at: upper + s * rear.at });
         }
       } else part(shape, stucco(trim), upperLevel, 6.76);
     }

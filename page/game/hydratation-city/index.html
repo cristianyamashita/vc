@@ -216,6 +216,16 @@
             stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 5 5" /></svg>
           <input id="photo-zoom" type="range" min="0" max="100" step="any" aria-keyshortcuts="+ -" />
         </label>
+        <div id="photo-around">
+          <input id="photo-orbit" type="range" min="-180" max="180" step="any" />
+          <div>
+            <button data-orbit="-180" data-t="photoFront" tabindex="-1"></button>
+            <button data-orbit="-90" data-t="photoSide" tabindex="-1"></button>
+            <button data-orbit="0" data-t="photoBack" tabindex="-1"></button>
+            <button data-orbit="90" data-t="photoSide" tabindex="-1"></button>
+            <button data-orbit="180" data-t="photoFront" tabindex="-1"></button>
+          </div>
+        </div>
         <button id="photo-frame" aria-keyshortcuts="R"><kbd aria-hidden="true">R</kbd><span data-t="photoFrame"></span></button>
         <button id="photo-save" aria-keyshortcuts="Enter"><kbd aria-hidden="true">Enter</kbd><span data-t="photoSave"></span></button>
         <button id="photo-close" aria-keyshortcuts="Escape"><kbd aria-hidden="true">Esc</kbd><span data-t="photoClose"></span></button>

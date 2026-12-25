@@ -44,7 +44,7 @@ export function weaponView(scene, bind) {
   scene.add(rig);
   const toCamera = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI / 2);
   const held = new Map(), stances = new Map(), carriers = new Map(), effects = [];
-  const spark = new T.IcosahedronGeometry(1, 1);
+  const spark = new T.IcosahedronGeometry(1, 1), ball = new T.IcosahedronGeometry(1, 4);
   let flare, arms, worn = '', key = '', drawn = 0, zoom = 0, stride = 0, low = false;
   const swing = new T.Vector2(), last = new T.Vector2();
   const from = new T.Vector3(), to = new T.Vector3(), turn = new T.Quaternion(), euler = new T.Euler();
@@ -179,11 +179,14 @@ export function weaponView(scene, bind) {
       positions.setXYZ(1, to.x, to.y, to.z);
       positions.needsUpdate = true;
       impact.visible = shot.impact;
+      impact.geometry = blast ? ball : spark;
       impact.position.copy(to);
       const f = age / (blast ? 15 : 6);
       impact.scale.setScalar(blast ? 0.4 + Math.sqrt(f) * 3.6 : 0.058 + 0.073 * f);
-      impact.material.color.setHex(blast ? (f < 0.22 ? 0xffd46c : f < 0.5 ? 0xff782c : 0x4c4845) : 0xffdc88);
-      impact.material.opacity = 1 - f;
+      impact.material.color.setHex(blast ? (f < 0.22 ? 0xffd46c : 0xff782c) : 0xffdc88);
+      if (blast) impact.material.color.multiplyScalar(2.2);
+      // A flash that is gone when the smoke comes.
+      impact.material.opacity = blast ? 0.75 * (1 - f) ** 1.6 : 1 - f;
     }
     for (; i < effects.length; i++) for (const o of Object.values(effects[i])) o.visible = false;
   }

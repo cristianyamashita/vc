@@ -116,7 +116,7 @@ const restitution = (speed) => clamp(0.34 - 0.0055 * speed, 0.13, 0.34);
 // Remember where a vehicle nobody is driving belongs. returned() in tumble.js
 // takes it back there once the street has been cleared.
 function displace(c) {
-  if (c.driver || c.passenger || c.police || c.moved) return;
+  if (c.driver || c.passenger || (c.police && c.police !== 'beat') || c.moved) return;
   const { x, y, z, a } = lanePose(c), back = { x, y, z, a, floor: c.floor, damage: c.damage || 0 };
   if (c.ai) back.ai = true;
   if (c.dents) back.dents = structuredClone(c.dents);

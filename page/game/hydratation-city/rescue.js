@@ -1,5 +1,6 @@
 import { hospital, height, dist, route, clamp, river, bridge, bank, solid } from './world.js';
 import { pilotRoute } from './pilot-route.js';
+import { doorstep } from './manhunt.js';
 import { vehiclesTouch, walkers } from './contacts.js';
 import { departed, dispatchTicks, vehicles } from './dispatch.js';
 import { drive, skipAhead } from './right-of-way.js';
@@ -37,7 +38,8 @@ export function advance(unit, metres) {
 // Where the crew works. A car in the river, or an aircraft far from the ground,
 // is attended from the nearest bank or straight below.
 function siteOf(source) {
-  const site = roadPose(source);
+  // Somebody in a building or on a roof is taken from the street in front.
+  const site = roadPose((!source.type && doorstep(source)) || source);
   const water = river(site.x, site.z) && !bridge(site.x, site.z);
   if (!water && site.z < 4990 && site.y <= height(site.x, site.z) + 40 && !source.crew) return site;
   site.z = clamp(site.z, -4600, 4970);
@@ -185,6 +187,7 @@ export function updateRescues(w, discharge) {
             x: u.site.x + (u.x - u.site.x) * f,
             z: u.site.z + (u.z - u.site.z) * f,
             y: u.y,
+            floor: u.floor || 'G',
             v: 0,
           });
         }

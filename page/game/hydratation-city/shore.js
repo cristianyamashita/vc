@@ -66,16 +66,25 @@ for (const i of islands) {
 for (let j = -125; j <= 15; j += 5)
   villas.push({ x: -560 + j * 19, z: 4860, color: j % 2 ? 0xf4502a : 0x008f7d });
 export const fireStation = { x: 623, z: 379 };
-export function coastalWall(x, z, r, h = 0) {
-  if (h < 6.4 && Math.abs(x - fireStation.x) < 6 + r && Math.abs(z - fireStation.z) < 4.3 + r) return true;
+// `aloft`: whoever is up there, where roofs.js knows the houses better.
+export function coastalWall(x, z, r, h = 0, aloft = false) {
+  if (!aloft && h < 6.4 && Math.abs(x - fireStation.x) < 6 + r && Math.abs(z - fireStation.z) < 4.3 + r) return true;
   if (z < 4800) {
     if (Math.abs(z) < 2000 || h > 6) return false;
     return passages.some((s) => Math.abs(z - s.z) < 11 + r && Math.abs(Math.abs(x - s.x) - 4) < 1 + r);
   }
   const { kiosk } = strip;
-  if (h < kiosk.h && Math.abs(x - kiosk.x) < kiosk.w / 2 + r && Math.abs(z - kiosk.z) < kiosk.d / 2 + r)
+  if (!aloft && h < kiosk.h && Math.abs(x - kiosk.x) < kiosk.w / 2 + r && Math.abs(z - kiosk.z) < kiosk.d / 2 + r)
     return true;
-  if (h < 9 && villas.some((v) => Math.abs(x - v.x) < 7.6 + r && Math.abs(z - v.z) < 4.6 + r)) return true;
+  if (!aloft && h < 9 && villas.some((v) => Math.abs(x - v.x) < 7.6 + r && Math.abs(z - v.z) < 4.6 + r)) return true;
   const light = islands[0];
   return h < 31 && Math.hypot(x - light.x - 14, z - light.z) < 4 + r;
+}
+// The same walls for a shot, no higher than they are drawn.
+export function coastalShot(x, z, h) {
+  if (h > 7.95) return false;
+  const at = (q, w, d, u = 0) => Math.abs(x - q.x - u) < w && Math.abs(z - q.z) < d;
+  if (z < 4800) return h < 6.4 && at(fireStation, 6, 4.3);
+  if (h < strip.kiosk.h && at(strip.kiosk, 5, 2.5)) return true;
+  return villas.some((v) => (h < 4 && at(v, 7.5, 4.5)) || at(v, 5.29, 3.89, -1.916));
 }

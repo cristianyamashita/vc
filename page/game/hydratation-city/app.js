@@ -41,6 +41,7 @@ import { anonymous, createRecorder, fromFile, largest, rate, toFile } from './ta
 import { choosing, kneeling, treatments } from './medic.js';
 import { busStops, lines, nearbyBus, nextStop, stopDistance, stopPay } from './transit.js';
 import { arrestTicks } from './police.js';
+import { forceSize } from './precinct.js';
 import { custodyCut } from './officers.js';
 import { createPilot } from './pilot.js';
 import { laneAssist } from './lane-assist.js';
@@ -102,6 +103,8 @@ import {
   garage,
   prices,
   barPrices,
+  fridgeMenu,
+  withBeer,
   catalog,
   canDeliver,
   canSell,
@@ -172,6 +175,7 @@ function translate() {
   $('photo').setAttribute('aria-label', t('photo'));
   $('care').setAttribute('aria-label', t('care'));
   $('photo-zoom').setAttribute('aria-label', t('photoZoom'));
+  $('photo-orbit').setAttribute('aria-label', t('photoOrbit'));
   replay?.translate();
 }
 let replay;
@@ -355,6 +359,7 @@ function help() {
     'truckHelp',
     'truckingHelp',
     'pursuits',
+    'roofs',
     'tips',
     'rampTip',
     'mapGuide',
@@ -548,7 +553,7 @@ function act(k) {
     )
       k = primary;
     if (primary === 'rob' || (p.job?.mission && primary)) k = primary;
-    if (['sit', 'standUp', 'sleep', 'wakeUp', 'eat', 'removePack', 'wearPack'].includes(primary)) k = primary;
+    if (['sit', 'standUp', 'sleep', 'wakeUp', 'eat', 'removePack', 'wearPack', 'fridge', 'drinkBeer', 'jumpOff', 'climbUp', 'climbDown', 'slideDown'].includes(primary)) k = primary;
     if (primary === 'takeBoard' || primary === 'stealBoard') k = primary;
     if (['serveStop', 'truckCompany', 'winch', 'deliverCar', 'deliverLoad'].includes(primary)) k = primary;
     if (visitKeys.includes(primary)) k = primary;
@@ -1373,6 +1378,10 @@ function after(key) {
     }
     option('drink');
     option('leaveBar');
+  } else if (key === 'fridge') {
+    dialog('fridgeTitle');
+    for (const item of fridgeMenu) option(item, t(item === 'drinkBeer' ? 'fridgeBeer' : item));
+    if (withBeer(w, p)) option('putBeer');
   } else if (Object.hasOwn(barPrices, key)) {
     notice(t(key) + ' · −$' + barPrices[key]);
   } else if (key === 'barber' || key === 'clothingStore') {
@@ -1783,7 +1792,7 @@ function updatePanels(
   const outside = !unavailable && canSkate(p);
   const guns = unavailable ? [] : Object.keys(weapons).filter((key) => p.owned.includes(key));
   const pack = !unavailable && isIndoors(p) && packAction(houseAt(p.x, p.z, 0, 2), p);
-  if (panelChanged(bag, [gear, owned, outside, unavailable, !!p.boardChase, guns, p.weapon, p.floor, pack])) {
+  if (panelChanged(bag, [gear, owned, outside, unavailable, !!p.boardChase, guns, p.weapon, p.floor, pack, !!p.rest])) {
     if (snowGear(gear)) button(t('putAway') + ' · ' + t(gear), () => act(gear), bag, '0');
     if (pack) button(t(pack), () => act(pack), bag, '5');
     if (p.boardChase) {
@@ -1811,7 +1820,7 @@ function updatePanels(
           ['6', '7', 'X', 'J', 'N'][i],
         );
         row.className = 'equipment';
-        row.disabled = isIndoors(p);
+        row.disabled = !!p.rest || !!p.climb;
         row.setAttribute('aria-pressed', String(active));
         element('strong', t(item), row);
         element('span', t(active ? 'putAway' : 'equip'), row);
@@ -1856,6 +1865,7 @@ function updatePanels(
       cam.cinema,
       guide.hidden,
       !!p.weapon,
+      withBeer(w, p),
       canGesture(w, p),
       gestureOf(w, p)?.kind,
     ])
@@ -1924,6 +1934,10 @@ function updatePanels(
   }
   if ((p.job || p.offer) && vehicle?.passenger !== p.id) row('8', 'cancel');
   if (!vehicle && w.characters) row('Y', 'character', undefined, () => appearanceMenu('character'));
+  if (withBeer(w, p)) {
+    if (primary !== 'drinkBeer') row('J', 'drinkBeer');
+    row('N', 'putBeer');
+  }
   if (canGesture(w, p))
     for (const [code, key] of Object.entries(gestureKeys))
       row(code, key).setAttribute('aria-pressed', String(gestureOf(w, p)?.kind === key));
@@ -2610,7 +2624,7 @@ function hud(vehicle) {
       : '';
   $('use').classList.toggle(
     'long-action',
-    !!model || atBar || ['enterBuilding', 'takeBoard', 'stealBoard', 'removePack', 'wearPack'].includes(a),
+    !!model || atBar || ['enterBuilding', 'takeBoard', 'stealBoard', 'removePack', 'wearPack', 'fridge', 'jumpOff', 'drinkBeer', 'climbUp', 'climbDown', 'slideDown'].includes(a),
   );
   const detail =
     a === 'enterBuilding' ? brands[entranceAt(p)?.brand] : a === 'bus'
@@ -2807,21 +2821,14 @@ function hud(vehicle) {
   const custody = p.arrest?.stage, arrested = p.arrest && !custody && w.tick - p.arrest.at < 150;
   $('goal').classList.toggle('pursuit', !!chase || !!arrested || !!custody);
   if (chase) {
-    const call = chase.calls[0];
-    const incoming = chase.calls.reduce((sum, c) => sum + (c.at === call.at ? c.count : 0), 0);
-    const units = chase.active || incoming;
-    const line = [t('wanted'), units + ' ' + t(units === 1 ? 'patrol' : 'patrols')];
-    if (call)
-      line.push(
-        (chase.active ? '+' + incoming + ' ' : '') +
-          t('arrival') +
-          ' ' +
-          Math.max(0, Math.ceil((call.at - w.tick) * dt)) +
-          ' s',
-      );
+    const units = chase.active, there = units - (chase.coming || 0);
+    // Between two crews nobody is around: the moment to run.
+    const line = [t('wanted'), units ? units + ' ' + t(units === 1 ? 'patrol' : 'patrols') : t('calling')];
+    if (chase.coming) line.push((there ? '+' + chase.coming + ' ' : '') + t('arrival') + ' ' + chase.eta + ' s');
+    if (chase.left < forceSize) line.push(t('copsLeft') + ' ' + chase.left + ' / ' + forceSize);
     status.push(line.join(' · '));
     if (chase.held) status.unshift(t('arrestIn') + ' ' + Math.ceil((arrestTicks - chase.held) * dt) + ' s');
-    if (chase.active) status.push(t('escape') + ' · ' + chase.nearest + ' / ' + chase.limit + ' m');
+    if (there && chase.nearest != null) status.push(t('escape') + ' · ' + chase.nearest + ' / ' + chase.limit + ' m');
     if (w.tick - chase.fatalAt < 90) status.push(t('fatal'));
     if (p.weapon && w.people.some((n) => n.duty === p.id && n.weapon)) status.unshift(t('dropGun'));
   } else if (custody) {
@@ -2830,6 +2837,7 @@ function hud(vehicle) {
   } else if (arrested) {
     status.unshift(t('arrested') + (p.arrest.fine ? ' · ' + t('fine') + ' $' + p.arrest.fine : ''));
   } else if (p.wanted) status.push(t('wanted') + ' ' + Math.ceil(p.wanted));
+  else if (w.tick - p.sweptAt < 300) status.push(t('swept'));
   else if (w.tick - p.escapedAt < 90) status.push(t('escaped'));
   $('goal').classList.toggle('board-chase', !!p.boardChase);
   if (p.boardChase) {

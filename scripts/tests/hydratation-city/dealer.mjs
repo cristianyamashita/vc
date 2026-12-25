@@ -15,7 +15,7 @@ import {
 import { dealer, showroom, PI } from '../../../page/game/hydratation-city/world.js';
 import { tuning } from '../../../page/game/hydratation-city/speedway.js';
 import { modelYColors, vezelColors, sportsPaints } from '../../../page/game/hydratation-city/drivetrain.js';
-import { responseTicks } from '../../../page/game/hydratation-city/police.js';
+import { radioTicks } from '../../../page/game/hydratation-city/police.js';
 const exhibits = (w) => w.cars.filter((c) => c.exhibit);
 const w = world(),
   p = join(w, 'a', 'Ana'),
@@ -43,7 +43,7 @@ assert.equal(driver(w, p), demo);
 assert.equal(demo.stolen, p.id);
 assert(!demo.exhibit && !demo.owner);
 assert.equal(p.pursuit.limit, 500);
-assert.equal(p.pursuit.calls[0].at, w.tick + responseTicks);
+assert.equal(p.pursuit.radioAt, w.tick + radioTicks);
 assert.equal(command(w, q, 'steal'), 'busy');
 assert(!driver(w, q));
 assert.equal(command(w, q, 'ride'), 'ok');
@@ -53,7 +53,7 @@ const saved = structuredClone(w);
 restoreCrowd(saved);
 assert.equal(exhibits(saved).length, showroom.length - 1);
 assert.equal(driver(saved, saved.players.a).id, demo.id);
-for (let i = 0; i < responseTicks; i++) step(w);
+for (let i = 0; i <= radioTicks; i++) step(w);
 assert.equal(w.cars.filter((c) => c.police === p.id).length, 1);
 w.hour = 7.99999;
 step(w);

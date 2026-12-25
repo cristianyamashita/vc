@@ -932,11 +932,44 @@ function solver(sex, rig, { torso, face, limbs }) {
     hands(hold);
   }
 
+  // Hand over hand on a ladder or a downpipe, `high` metres above its foot. The
+  // hands and the opposite feet take turns, and each one stays on its rung, one
+  // every 0.3 m, while the body goes past it.
+  function rungs({ high, scale, pipe, away }) {
+    [0.03, 0, -0.03, -0.05, 0.16, 0.34].forEach((angle, b) => turn[b].setFromAxisAngle(axisZ, angle));
+    const sway = Math.sin((high / 0.6) * 2 * PI);
+    spot[0].copy(rest[0]);
+    spot[0].x += away / scale - 0.36;
+    spot[0].y -= 0.12;
+    spot[0].z += 0.025 * sway;
+    chain(1);
+    const hold = (i) => {
+      const f = (((high / 0.6 + i / 2) % 1) + 1) % 1, swing = f < 0.5 ? 0 : (f - 0.5) * 2;
+      return { rise: f < 0.5 ? 0.15 - 0.6 * f : 0.3 * smooth(swing) - 0.15, back: 0.09 * Math.sin(swing * PI) };
+    };
+    bones.forEach((bone, i) => {
+      const { s } = bone, up = hold(i), low = hold(1 - i);
+      turn[bone.clavicle].copy(turn[3]).multiply(a4.setFromAxisAngle(axisX, -s * 0.3));
+      spot[bone.clavicle].subVectors(rest[bone.clavicle], rest[3]).applyQuaternion(turn[3]).add(spot[3]);
+      spot[bone.arm].subVectors(rest[bone.arm], rest[bone.clavicle]).applyQuaternion(turn[bone.clavicle]).add(spot[bone.clavicle]);
+      target.set(away - 0.075 - up.back, 1.47 + up.rise, s * (pipe ? 0.045 : 0.16)).divideScalar(scale);
+      pole.set(-0.35, -1, s * 0.75);
+      reach(bone.arm, bone.upper, bone.fore, bone.elbow);
+      turn[bone.arm + 2].copy(turn[bone.arm + 1]).multiply(a4.setFromAxisAngle(axisZ, -0.35));
+      target.set(away - 0.12 - low.back, max(low.rise + 0.1, 0.09 - high), s * (pipe ? 0.12 : 0.13)).divideScalar(scale);
+      pole.set(1, 0.25, s * 0.55);
+      reach(bone.thigh, bone.femur, bone.shin, axisZ);
+      turn[bone.thigh + 2].setFromAxisAngle(axisZ, 0.12);
+      turn[bone.ball].copy(turn[bone.thigh + 2]);
+    });
+  }
+
   let phase = 0, pace = 0, clock = 0;
   return (state, dt) => {
     const { mode = 'walk', v: speed = 0, t = 0, scale = 1, seed = 0, item, down: fallen = 0, arms = 0, grip = 0, seated = 0, still, talk = 0, formal, gaze = 0, tilt = 0, lean = 0, call = 0, fold = 0, wave = 0, cheer = 0, dance = 0, pump = 0, hop = 0, beat = 0, air = 0, dip = 0 } = state;
     if (mode === 'aboard') aboard(state);
     else if (mode === 'sighted') sighted(state.hold);
+    else if (mode === 'rungs') rungs(state);
     else if (mode === 'driver') {
       driven(grip, seated);
       if (state.lap) onLap();

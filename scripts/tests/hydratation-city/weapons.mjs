@@ -14,6 +14,7 @@ import {
   respawnTicks,
 } from '../../../page/game/hydratation-city/core.js';
 import { armory, blackMarket, solid } from '../../../page/game/hydratation-city/world.js';
+import { dice } from '../../../page/game/hydratation-city/alarm.js';
 import { sightline, weapons, maxPitch } from '../../../page/game/hydratation-city/weapons.js';
 import { districtAt } from '../../../page/game/hydratation-city/districts.js';
 import { strings } from '../../../page/game/hydratation-city/strings.js';
@@ -71,21 +72,22 @@ function scene(gun = 'pistol') {
   const cash = p.cash;
   assert.equal(command(w, p, 'rob'), 'busy');
   assert.equal(p.cash, cash);
+  // This one takes the first hit standing.
+  while (dice(npc.id, (w.tick + 1) % 1013) < 0.714 || w.tick < (p.readyAt ?? 0)) w.tick++;
   shoot(w);
-  assert(npc.damage > 0 && !npc.fall?.fatal && npc.hitAt === w.tick);
+  assert(npc.damage > 0 && !npc.fall && npc.hitAt === w.tick);
   const { damage } = npc;
   for (let i = 1; i < weapons.pistol.delay; i++) shoot(w);
   assert.equal(npc.damage, damage);
-  // Three hits are fatal. Whoever fell after one of them gets up first.
+  // Three hits are fatal at the latest.
   let hits = 1;
-  for (let i = 0, last = damage; i < 900 && !npc.fall?.fatal; i++) {
+  for (let i = 0, last = damage; i < 900 && !npc.fall; i++) {
     Object.assign(npc, { x: -3197, z: 0 });
-    if (npc.fall) step(w);
-    else shoot(w);
+    shoot(w);
     if (npc.damage !== last) hits++;
     last = npc.damage;
   }
-  assert(npc.fall.fatal && hits === 3, 'hits ' + hits);
+  assert(npc.fall.fatal && hits <= 3, 'hits ' + hits);
   assert.equal(p.pursuit.limit, 1000);
 }
 {
@@ -94,7 +96,7 @@ function scene(gun = 'pistol') {
   w.people.push(cop);
   assert.notEqual(action(w, p), 'rob');
   shoot(w);
-  assert(cop.fall.fatal && p.pursuit.calls[0].count === 2);
+  assert(cop.fall.fatal && p.pursuit.want === 2);
 }
 {
   const { w, p } = scene('sniper');
@@ -128,10 +130,11 @@ function scene(gun = 'pistol') {
   w.cars = [car];
   driver.hurry = true;
   for (let i = 0; i < 6000 && driver.rescue; i++) step(w);
-  w.cars.push(police, truck);
+  assert(w.cars.includes(car) && car.wreck.shot && !car.driver && !driver.hospitalUntil);
+  w.cars = [police, truck];
   shoot(w);
-  assert(!w.cars.includes(car) && !driver.hospitalUntil);
-  assert(police.wreck && !police.police);
+  assert(police.wreck.shot && police.police === 'off' && !police.cops);
+  w.cars = [truck];
   w.tick += respawnTicks;
   shoot(w);
   assert(!truck.wreck && truck.damage > 0.5);

@@ -30,7 +30,7 @@ const words = {
 // file by file and byte by byte. The other two keep the page busy.
 const share = { code: 0.4, people: 0.26, build: 0.17, picture: 0.17 };
 // Files that the code consists of, Three.js included. scripts/tests/hydratation-city/loading.mjs counts them.
-export const codeFiles = 176;
+export const codeFiles = 181;
 
 const $ = (id) => document.getElementById(id);
 const screen = $('loading'), bar = $('loading-bar');

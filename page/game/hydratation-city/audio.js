@@ -3,6 +3,7 @@ import { aboard } from './aviation.js';
 import { engineSound } from './engine-sound.js';
 import { equipment } from './skating.js';
 import { airborne } from './footing.js';
+import { chasing } from './dispatch.js';
 
 // Engines, footsteps, tyres and filtered wind. Only unlock on input.
 export function sound() {
@@ -113,7 +114,7 @@ export function sound() {
     master.gain.setTargetAtTime(on ? 0.31 : 0, t, 0.04);
     let distance = 180;
     for (const unit of w.cars)
-      if (unit.police && unit.police !== 'off' && !unit.down) distance = Math.min(distance, Math.hypot(unit.x - p.x, unit.z - p.z));
+      if (chasing(unit) && !unit.down && !unit.out) distance = Math.min(distance, Math.hypot(unit.x - p.x, unit.z - p.z));
     for (const unit of w.ambulances || [])
       distance = Math.min(distance, Math.hypot(unit.x - p.x, unit.z - p.z));
     if (c?.service != null) distance = 80;

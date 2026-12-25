@@ -24,6 +24,7 @@ import {
 import { isTruck, gearLimits } from '../../../page/game/hydratation-city/drivetrain.js';
 import { platformAction, deckHeight } from '../../../page/game/hydratation-city/trucks.js';
 import { dist } from '../../../page/game/hydratation-city/world.js';
+import { noPatrols } from './on-call.mjs';
 import { strings } from '../../../page/game/hydratation-city/strings.js';
 const trucks = (w) => w.cars.filter(isTruck);
 const byId = (w, id) => w.cars.find((c) => c.id === id);
@@ -63,7 +64,7 @@ function advance(w, n, input = {}) {
   console.log('PASS truck parking, contacts, languages, old saves and no duplicates');
 }
 function setup() {
-  const w = world(),
+  const w = noPatrols(world()),
     p = join(w, 'local', 'Sol');
   const truck = byId(w, 'flatbed0'),
     car = byId(w, 'platform-car');

@@ -1,18 +1,21 @@
 import { liftRide } from './yuki.js';
 import { climb, canLeap, footStep, stand } from './footing.js';
 import { bodyTop } from './car-tops.js';
+import { roofBlocks, roofUnder, upHigh } from './roofs.js';
 import { visitStep, visit } from './addresses.js';
 import { visitProps } from './roadside.js';
 import { fell, snaps } from './thrown.js';
 import { neighborhoodModels, isHeavy, resistance } from './drivetrain.js';
 import { vehicles } from './dispatch.js';
 import { houseStep } from './house-plan.js';
-import { clamp, floor, solid, PI, hitsBase, houseAt } from './world.js';
+import { clamp, floor, solid, PI, hitsBase, houseAt, onMedian } from './world.js';
 
 // Metres, measured from the centre of each model. The same footprint is
 // used when walking up to a parked car and when the car moves past someone.
 export const radius = 0.34;
 export const fallTicks = 72;
+// Somebody who will not get up again. The others step over them.
+export const dead = (p) => !!p.fall?.fatal;
 const dentSpeed = 6,
   fenceSpeed = 8,
   poleSpeed = 12,
@@ -167,19 +170,28 @@ export function clearStep(w, p, x, z, people) {
     const step = visitStep(room, p, x, z, radius);
     if (!step) return;
     for (const q of people) {
-      if (q === p || Math.abs(q.y - step.y) > 1.55 || visit(q.floor)?.a !== room.a) continue;
+      if (q === p || dead(q) || Math.abs(q.y - step.y) > 1.55 || visit(q.floor)?.a !== room.a) continue;
       if (occupied(q, (u, v) => Math.hypot(x - u, z - v) < 2 * radius)) return;
     }
     return step;
   }
+  // Officers on a roof stay on it.
+  if (upHigh(p)) {
+    const y = roofUnder(x, z, p.y, climb);
+    if (y < p.y - 0.6 || roofBlocks(p, x, z, p.y, radius)) return;
+    for (const q of people)
+      if (q !== p && !dead(q) && Math.abs(q.y - y) < 1.55 && Math.hypot(q.x - x, q.z - z) < 2 * radius) return;
+    return { id: 'G', y };
+  }
   const house = w.houseInteriors && houseAt(x, z, radius, p.floor === 'H1' ? 2 : radius);
-  const f = house ? houseStep(house, p, x, z, radius, w.houseDoors?.[house.lot]) : floor(p, x, z, false);
+  let f = house ? houseStep(house, p, x, z, radius, w.houseDoors?.[house.lot]) : floor(p, x, z, false);
   if (
     !f ||
-    (!house && solid(x, z, radius)) ||
+    (!house && solid(x, z, radius, false, p.officer && 'kerb')) ||
     (!w.doors && Math.abs(z + 18) <= 0.36 && Math.abs(x + 128) <= 2)
   )
     return;
+  if (p.officer && !house && f.id === 'G' && onMedian(x, z)) f = { ...f, y: f.y + 0.23 };
   if (
     visitProps(
       x,
@@ -195,7 +207,7 @@ export function clearStep(w, p, x, z, people) {
   if (w.aircraft?.some((c) => !c.airborne && touchesCar(c, x, f.y, z))) return;
   if (vehicles(w).some((c) => touchesCar(c, x, f.y, z))) return;
   for (const other of people) {
-    if (p === other || Math.abs(other.y - f.y) > 1.55) continue;
+    if (p === other || dead(other) || Math.abs(other.y - f.y) > 1.55) continue;
     if (occupied(other, (u, v) => (x - u) ** 2 + (z - v) ** 2 < (2 * radius) ** 2)) return;
   }
   return f;

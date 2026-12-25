@@ -3,6 +3,7 @@
 // stops: it draws a copy of the world while everybody else goes on.
 const { asin, atan2, cos, exp, hypot, max, min, sin, tan, PI } = Math;
 const clamp = (x, a, b) => max(a, min(b, x));
+const wrap = (a) => atan2(sin(a), cos(a));
 
 export const reach = 25; // metres between the camera and the player
 const wide = 90, tele = 14, pace = 3.4;
@@ -14,13 +15,16 @@ export const zoomOf = (fov) => (100 * Math.log(fov / wide)) / Math.log(tele / wi
 // and above the ground.
 export function freeCamera({ far = reach, fast = pace } = {}) {
   const eye = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, fov: 63, ready: false };
-  const speed = [0, 0, 0], subject = { x: 0, y: 0, z: 0 };
+  const speed = [0, 0, 0], subject = { x: 0, y: 0, z: 0, a: 0 };
+  // The circle that the slider follows, until the camera moves by itself.
+  let ring = null;
   const face = () => {
     const dx = subject.x - eye.x, dy = subject.y - eye.y, dz = subject.z - eye.z;
     eye.yaw = atan2(dz, dx);
     eye.pitch = clamp(atan2(dy, hypot(dx, dz)), -1.5, 1.5);
   };
   const look = (dx, dy) => {
+    if (dx || dy) ring = null;
     const rate = (0.004 * eye.fov) / 63;
     eye.yaw += dx * rate;
     eye.pitch = clamp(eye.pitch - dy * rate, -1.5, 1.5);
@@ -45,16 +49,39 @@ export function freeCamera({ far = reach, fast = pace } = {}) {
       else eye[axis] = next[axis];
     });
   }
+  // Where the camera is around the player, in radians: 0 behind, PI in front
+  // and PI / 2 on the right-hand side.
+  const bearing = () => (ring ? wrap(ring.angle) : -wrap(atan2(eye.z - subject.z, eye.x - subject.x) - subject.a - PI));
+  // Around the player at the same distance and height. A wall in the way brings
+  // the camera closer, only while it is there.
+  function circle(free) {
+    ring.angle = ring.to - wrap(ring.to - ring.angle) * exp(-ring.glide);
+    const a = subject.a + PI - ring.angle, long = hypot(ring.r, ring.y), step = max(0.1, long / 50);
+    const at = (d) => [subject.x + (cos(a) * ring.r * d) / long, subject.y + (ring.y * d) / long, subject.z + (sin(a) * ring.r * d) / long];
+    let d = min(0.7, long);
+    while (d < long && free(...at(min(long, d + step)))) d = min(long, d + step);
+    [eye.x, eye.y, eye.z] = at(d);
+    face();
+  }
   return {
-    eye, look, face, fly,
+    eye, look, face, fly, bearing,
     input: {}, delta: 0,
+    // The slider is being dragged, and not one of its names was pressed.
+    get held() {
+      return !!ring && !ring.glides;
+    },
+    orbit(angle, glides = false) {
+      ring ??= { r: max(1.5, hypot(eye.x - subject.x, eye.z - subject.z)), y: eye.y - subject.y, angle: bearing() };
+      Object.assign(ring, { to: angle, glides });
+      speed.fill(0);
+    },
     zoom(value) {
       eye.fov = fovAt(clamp(value, 0, 100));
     },
     // Called by the view once the usual camera is in place. The first time it
     // takes over from there, so nothing jumps.
     place(camera, direction, q, free) {
-      Object.assign(subject, { x: q.x, y: q.y + 1.15, z: q.z });
+      Object.assign(subject, { x: q.x, y: q.y + 1.15, z: q.z, a: q.a ?? 0 });
       if (!eye.ready) {
         const { x, y, z } = camera.position;
         Object.assign(eye, {
@@ -63,7 +90,12 @@ export function freeCamera({ far = reach, fast = pace } = {}) {
       }
       const { turn = 0, tilt = 0 } = this.input;
       look(turn * this.delta * 320, tilt * this.delta * 320);
-      fly(this.input, this.delta, free);
+      const { go = 0, side = 0, lift = 0 } = this.input;
+      if (go || side || lift) ring = null;
+      if (ring) {
+        ring.glide = ring.glides ? this.delta * 8 : Infinity;
+        circle(free);
+      } else fly(this.input, this.delta, free);
       camera.position.set(eye.x, eye.y, eye.z);
       camera.lookAt(eye.x + cos(eye.yaw), eye.y + tan(eye.pitch), eye.z + sin(eye.yaw));
     },
@@ -72,7 +104,8 @@ export function freeCamera({ far = reach, fast = pace } = {}) {
 
 // The controls of the page around that camera.
 export function photoMode({ $, city, t, notice, controls, reset, taken }) {
-  const bar = $('photo'), slider = $('photo-zoom');
+  const bar = $('photo'), slider = $('photo-zoom'), around = $('photo-orbit');
+  const sliders = [slider, around];
   const fingers = new Map();
   let scene = null, wanted = false, busy = false;
   const coarse = matchMedia('(pointer: coarse)');
@@ -132,19 +165,25 @@ export function photoMode({ $, city, t, notice, controls, reset, taken }) {
     },
     // Whether the key moves the camera.
     key(e, name) {
-      if (e.target === slider && /^(Arrow|Home|End|Page)/.test(e.code)) return false;
-      if (bar.contains(e.target) && e.target !== slider && /^(Enter|Space|Tab)$/.test(e.code)) return false;
+      if (sliders.includes(e.target) && /^(Arrow|Home|End|Page)/.test(e.code)) return false;
+      if (bar.contains(e.target) && !sliders.includes(e.target) && /^(Enter|Space|Tab)$/.test(e.code)) return false;
       if (name === 'Tab') return false;
       const run = { Escape: mode.close, F4: mode.close, Enter: mode.save, ' ': mode.save, R: mode.face }[name];
-      const zoom = { '+': 4, '-': -4 }[name];
+      const zoom = { '+': 4, '-': -4 }[name], turn = { 1: 180, 2: 90, 3: 0, 4: -90 }[name];
       if (run || zoom || e.code.startsWith('Arrow')) e.preventDefault();
       if (zoom) mode.zoomBy(zoom);
+      if (turn !== undefined) mode.turnTo(turn);
       if (run && !e.repeat) run();
-      return !run && !zoom;
+      return !run && !zoom && turn === undefined;
     },
     zoomBy(amount) {
       slider.value = +slider.value + amount;
       slider.oninput();
+    },
+    // In degrees: 180 is the front, 90 the right, 0 the back and -90 the left.
+    turnTo(degrees) {
+      scene?.cam.photo.orbit((degrees * PI) / 180, true);
+      city.focus({ preventScroll: true });
     },
     save() {
       if (scene && !busy) wanted = true;
@@ -156,6 +195,7 @@ export function photoMode({ $, city, t, notice, controls, reset, taken }) {
       photo.input = controls();
       photo.pixels = wanted ? (coarse.matches ? 2560 : 3840) : 0;
       view(w, p, cam, time, 0, null);
+      follow(photo);
       if (!wanted) return;
       wanted = false;
       busy = true;
@@ -165,6 +205,13 @@ export function photoMode({ $, city, t, notice, controls, reset, taken }) {
       }, 'image/jpeg', 0.95);
     },
   };
+  // The slider shows where the camera is, however it got there.
+  function follow(photo) {
+    if (!photo.held) around.value = (photo.bearing() * 180) / PI;
+    const side = Math.round(+around.value / 90) + 2;
+    around.setAttribute('aria-valuetext', t(['photoFront', 'photoLeft', 'photoBack', 'photoRight', 'photoFront'][side]));
+    names.forEach((o, i) => o.classList.toggle('on', i === side));
+  }
   async function deliver(blob) {
     if (!blob) return notice(t('photoFailed'));
     taken?.();
@@ -189,8 +236,11 @@ export function photoMode({ $, city, t, notice, controls, reset, taken }) {
     notice(t('photoSaved'));
   }
   slider.oninput = () => scene?.cam.photo.zoom(+slider.value);
+  around.oninput = () => scene?.cam.photo.orbit((+around.value * PI) / 180);
   // Give the arrow keys back to the camera after a drag.
-  slider.onpointerup = () => city.focus({ preventScroll: true });
+  for (const o of sliders) o.onpointerup = () => city.focus({ preventScroll: true });
+  const names = [...bar.querySelectorAll('[data-orbit]')];
+  for (const o of names) o.onclick = () => mode.turnTo(+o.dataset.orbit);
   $('photo-save').onclick = mode.save;
   $('photo-frame').onclick = mode.face;
   $('photo-close').onclick = mode.close;

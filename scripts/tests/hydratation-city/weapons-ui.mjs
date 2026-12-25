@@ -103,7 +103,12 @@ try {
   await page.waitForFunction(() => !document.querySelector('#use').textContent.includes('Assaltar'));
   await snap('aim-touch');
   await page.tap('#fire');
-  await page.waitForFunction(() => game().w.people[0].damage > 0);
+  // The first hit wounds or kills. The next weapon gets somebody unhurt.
+  await page.waitForFunction(() => game().w.people[0].damage > 0 || game().w.people[0].fall?.fatal);
+  await page.evaluate(async () => {
+    const { pose } = await import('./core.js');
+    game().w.people = [{ ...pose(-247, 14, Math.PI), id: 102, route: 'bar' }];
+  });
   await page.setViewportSize({ width: 960, height: 640 });
   await page.selectOption('#lang-switcher', 'ja');
   await page.click('#theme-switcher');

@@ -2898,6 +2898,14 @@ main #photo {
 #photo label { display: flex; align-items: center; gap: 6px; padding-inline: 6px; min-width: 0; }
 #photo svg { flex: none; }
 #photo-zoom { width: 130px; min-width: 40px; min-height: 30px; padding: 0; background: none; border: 0; accent-color: #38bda7; }
+/* Around the player: the name under the handle tells which side is on view. */
+#photo-around { width: 270px; padding-inline: 4px; }
+#photo-around input { display: block; width: 100%; min-height: 18px; margin: 0; padding: 0; background: none; border: 0; accent-color: #38bda7; }
+#photo-around div { display: flex; justify-content: space-between; }
+#photo #photo-around button { flex: 0 0 48px; justify-content: center; min-height: 18px; height: 18px; padding: 0; background: none; border: 0; font-size: 11px; opacity: 0.72; }
+#photo #photo-around button:first-child { margin-left: -14px; }
+#photo #photo-around button:last-child { margin-right: -14px; }
+#photo #photo-around button:is(.on, :hover) { opacity: 1; color: #7fe3d2; }
 #photo button { display: inline-flex; align-items: center; gap: 6px; background: #ffffff1c; border-color: #ffffff2e; color: white; white-space: nowrap; }
 #photo button:is(:hover, :focus-visible) { background: #ffffff33; }
 #photo #photo-save { background: #007465; border-color: #38bda7; }
@@ -2906,6 +2914,12 @@ main #photo {
   main #photo { top: 10px; bottom: auto; }
   #photo kbd { display: none; }
   #photo button { min-height: 38px; font-size: 13px; padding-inline: 9px; }
+  main #photo { flex-wrap: wrap; justify-content: center; width: min(460px, calc(100% - 16px)); }
+  #photo label { flex: 1 1 60px; }
+  #photo-zoom { flex: 1; width: 60px; }
+  #photo-around { order: -1; flex: 1 1 100%; padding-inline: 18px; }
+  #photo-around input { min-height: 28px; }
+  #photo #photo-around button { min-height: 28px; height: 28px; font-size: 12px; }
   body.photo main #pad { display: block !important; }
   body.photo #touch { display: block !important; }
   body.photo #touch button { display: none !important; }

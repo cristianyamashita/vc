@@ -1,6 +1,7 @@
 // The arrest on the page: warning, red flash, handcuffs, ride, skip and texts.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { callOnPage } from './on-call.mjs';
 import { returning } from './returning.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const browser = returning(await chromium.launch({ channel: 'chrome' }));
@@ -28,7 +29,6 @@ async function open(lang, width, height, touch) {
   await page.evaluate(async () => {
     window.hold = true;
     const { w, p } = game();
-    const { report } = await import('./police.js');
     const { height, dist } = await import('./world.js');
     const { command } = await import('./core.js');
     w.hour = 11;
@@ -39,9 +39,8 @@ async function open(lang, width, height, touch) {
     p.owned.push('pistol');
     command(w, p, 'draw-pistol');
     window.order = (key) => command(w, p, key);
-    report(w, p, p);
-    for (const call of p.pursuit.calls) call.at = w.tick + 10;
   });
+  await page.evaluate(callOnPage, {});
   return { page, errors };
 }
 const turn = (page, code) => page.evaluate((c) => turn(1500, eval(c)), code);

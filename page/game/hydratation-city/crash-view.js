@@ -5,7 +5,7 @@ import { bridge, clamp, height, river, waterLevel } from './world.js';
 import { massHeight, moving } from './tumble.js';
 import { blend } from './motion.js';
 
-const { random, max, min, hypot, exp, cos, sin } = Math;
+const { random, max, min, hypot, exp, cos, sin, PI } = Math;
 const turned = new T.Quaternion(), base = new T.Vector3();
 
 // Solo has no buffer of snapshots, so remember the step before the last one.
@@ -116,12 +116,14 @@ export function crashView(scene, canvas) {
     last = w.tick;
     for (const c of w.cars) {
       const k = c.wreck;
-      if (!k?.q || hypot(c.x - near.x, c.z - near.z) > 170) continue;
+      if (!(k?.q || k?.shot) || hypot(c.x - near.x, c.z - near.z) > 170) continue;
       let s = seen.get(c.id);
       if (!s || s.wreck !== k.tick) {
         seen.set(c.id, (s = { wreck: k.tick, hit: -1, steam: 0 }));
-        if (w.tick - k.tick < 6) splinters(c, paintOf(c), share * (k.back ? 0.5 : 1));
+        if (w.tick - k.tick < 6) splinters(k.q ? c : { ...c, wreck: { heading: c.a + PI * random() } }, paintOf(c), share * (k.back ? 0.5 : 1));
       }
+      // The fire is in burnt.js.
+      if (!k.q) continue;
       const { hit } = k;
       if (hit && hit.tick !== s.hit && w.tick - hit.tick < 6) {
         s.hit = hit.tick;

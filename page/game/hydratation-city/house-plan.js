@@ -9,6 +9,8 @@ const back = stair.z - stair.half,
 export const tread = (stair.top - stair.foot) / stair.steps;
 export const stepX = (i) => stair.foot + (i + 0.5) * tread;
 export const doorX = 4;
+// Inside one of the houses of the players, not in a room of another building.
+export const atHouse = (p) => ['H0', 'H1', 'HS'].includes(p.floor);
 export const isIndoors = (p) => p.floor?.startsWith('I:') || p.floor === 'H0' || p.floor === 'H1' || p.floor === 'HS';
 
 const footprint = (x, z, w, d) => ({ x, z, w, d });
@@ -49,6 +51,17 @@ export const upperFurniture = {
   rightCloset: footprint(0.55, 0, 0.82, 2.5),
 };
 
+// Panes in the outer walls: position along the wall, height and size.
+export const groundPanes = {
+  front: { at: -3.34, y: 1.71, w: 7.78, h: 2.12 },
+  left: { at: -1.87, y: 1.95, w: 2.22, h: 1.24 },
+  right: { at: 1.15, y: 1.75, w: 4.16, h: 1.8 },
+};
+export const upperPanes = {
+  side: { at: 2.36, y: 5.23, w: 3.38, h: 1.81 },
+  rear: { at: 4.125, y: 5.23, w: 4, h: 1.81 },
+};
+
 // Each lot saves one bit per opening. Solid leaves slide into the wall,
 // and each pair of glass leaves slides behind its fixed outer panes.
 function door(bit, x, z, width, base, height, slide) {
@@ -58,6 +71,9 @@ const entry = door(1, doorX, 6.88, 2, groundLevel, 2.66, 1);
 const bathroom = door(2, 5.25, -2.29, 1.7, groundLevel, 2.31, 1);
 const bedrooms = [-1, 1].map((s) => door(s < 0 ? 4 : 8, s * 2.765, -2.41, 1.77, upperLevel, 2.48, s));
 export const balconyFront = 8.48;
+export const railTop = upperLevel + 1;
+// Outer faces of the upper slab, which is also the floor of the balcony.
+export const slabEdge = { x: 8.83, back: -7.3, front: 8.8, bottom: 3.38 };
 export const facadeZ = 5.76;
 function plan(offset) {
   const l = offset - 7.15,
@@ -90,7 +106,7 @@ function plan(offset) {
     rect(l, stair.foot, back, frontEdge),
     rect(stair.top, r, back, frontEdge),
   ];
-  const slab = aroundStair(-8.83, 8.83, -7.3, 8.8);
+  const slab = aroundStair(-slabEdge.x, slabEdge.x, slabEdge.back, slabEdge.front);
   const flooring = aroundStair(l + 0.2, r - 0.2, -6.8, 5.72);
   return {
     offset,
@@ -137,7 +153,31 @@ export function furnitureAction(b, p) {
   const { sofa, kitchen, fridge, island, hallTable } = lowerFurniture;
   if (near(sofa)) return 'sit';
   if (near(hallTable)) return packAction(b, p);
-  if ([kitchen, fridge, island].some(near)) return 'eat';
+  if (near(fridge)) return 'fridge';
+  if ([kitchen, island].some(near)) return 'eat';
+}
+
+// How far the walker can go on the balcony, whose rails are on three sides.
+const onDeck = (layout, x, z, r) => Math.abs(x - layout.offset) <= 7.15 - r && z <= balconyFront - r - 0.04;
+// Over the rail of the balcony, or back over it, for whoever is in the air.
+export function pastRail(b, x, z, r) {
+  return z - b.z > facadeZ + 0.12 && !onDeck(housePlan(b), x - b.x, z - b.z, r);
+}
+// At the front rail and looking out. Facing the house, F is for its doors.
+export function balconyAction(b, p) {
+  if (b && p.floor === 'H1' && p.z - b.z > balconyFront - 1.15 && Math.sin(p.a) > 0.35) return 'jumpOff';
+}
+// What the balcony, the roof beside it and the carport are to somebody outside
+// and that high: { x, z, w, d, top }, with half sizes, in world coordinates.
+export function balconyLedges(b) {
+  const { offset } = housePlan(b);
+  const box = (l, r, back, front, top) => ({ x: b.x + (l + r) / 2, z: b.z + (back + front) / 2, w: (r - l) / 2, d: (front - back) / 2, top: b.y + top });
+  return [
+    box(-slabEdge.x, slabEdge.x, 6.9, slabEdge.front, upperLevel),
+    box(offset - 7.3, offset + 7.3, balconyFront - 0.04, balconyFront + 0.04, railTop),
+    ...[-1, 1].map((s) => box(offset + s * 7.2 - 0.04, offset + s * 7.2 + 0.04, 5.94, balconyFront, railTop)),
+    box(9.3, 16.7, -5.4, 5.4, 3.265),
+  ];
 }
 
 const bedAt = (x) => (x < 0 ? upperFurniture.double : upperFurniture.twin);
@@ -196,6 +236,8 @@ export function houseCameraBlocked(b, X, Y, Z, open = 0) {
     y = Y - b.y,
     z = Z - b.z;
   const layout = housePlan(b);
+  // Outside, only the balcony itself is in the way.
+  if (Math.abs(z) > 7.15) return z > 0 && z < slabEdge.front + 0.15 && y >= slabEdge.bottom - 0.12 && y <= upperLevel + 0.1;
   if (y >= 6.64) return true;
   if (y >= upperLevel - 0.45 && y <= upperLevel + 0.1 && !onStair(x, z)) return true;
   if (onStair(x, z) && y < rise(x) + 0.15) return true;
@@ -213,6 +255,35 @@ export function houseCameraBlocked(b, X, Y, Z, open = 0) {
     (hit(stairSide, x, z, 0.15) && y < rise(x) + 0.2) ||
     hit(stairBack, x, z, 0.15)
   );
+}
+
+// What stops a bullet. It goes through open doors and glass, a rocket only
+// through open doors. The balcony has rails with gaps, so nothing stops there.
+export function houseStops(b, X, Y, Z, open = 0, blast = false) {
+  const x = X - b.x, y = Y - b.y, z = Z - b.z, r = 0.05;
+  if (y < groundLevel) return Math.abs(x) < 8.57 && Math.abs(z) < 7.07;
+  const layout = housePlan(b), side = x - layout.offset;
+  if (y >= slabEdge.bottom && y <= upperLevel)
+    return Math.abs(x) < slabEdge.x && z > slabEdge.back && z < slabEdge.front && !onStair(x, z);
+  if (y >= 6.64) return y < 7.05 && Math.abs(side) < 7.56 && Math.abs(z + 0.56) < 6.9;
+  if (Math.abs(x) > 8.6 || Math.abs(z) > 7.1) return false;
+  if (onStair(x, z) && y < rise(x)) return true;
+  const up = y > upperLevel;
+  const pane = (g, along, at = g.at) => Math.abs(along - at) < g.w / 2 && Math.abs(y - g.y) < g.h / 2;
+  const window = up
+    ? (z < -6.7 && [-1, 1].some((s) => pane(upperPanes.rear, side, s * upperPanes.rear.at))) ||
+      (Math.abs(side) > 6.85 && z < 5.6 && pane(upperPanes.side, z))
+    : (z > 6.7 && pane(groundPanes.front, x)) ||
+      (x < -8.2 && pane(groundPanes.left, z)) || (x > 8.2 && pane(groundPanes.right, z));
+  if (window) return blast;
+  for (const d of layout.doors) {
+    const glass = layout.glazing.includes(d), free = Math.abs(x - d.x) < d.w / 2 && !!(open & d.bit);
+    if ((d.base === upperLevel) !== up || Math.abs(x - d.x) >= (glass ? d.w : d.w / 2) || Math.abs(z - d.z) >= 0.12 + r) continue;
+    return y > d.base + d.height || (!free && (!glass || blast));
+  }
+  const { fridge } = lowerFurniture, { leftCloset, rightCloset } = upperFurniture;
+  if (up) return [...layout.upperWalls, ...layout.front, leftCloset, rightCloset].some((a) => hit(a, x, z, r));
+  return [...groundWalls, stairBack].some((a) => hit(a, x, z, r)) || (y < 2.46 && hit(fridge, x, z, 0));
 }
 
 export function roomName(p, b) {

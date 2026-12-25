@@ -13,13 +13,13 @@ import {
   fleet, services, workshopParts, parseWrap, rentalExtras, speedway, tuning, inPaddock, timeLap, parseNeon,
 } from './speedway.js';
 import { weapons, fire, victim, rob, returnFire, inSight } from './weapons.js';
-import { flee, lies } from './alarm.js';
-import { clearScene, detain, handOver, inCustody, onDuty, release, restoreOfficers, updateCustody } from './officers.js';
+import { flee } from './alarm.js';
+import { clearScene, detain, handOver, inCustody, onDuty, release, restoreOfficers, returnToCar, updateCustody } from './officers.js';
 import { habit, homeward } from './habits.js';
 import { deskAt, laneAt } from './clubs.js';
 import { armsFor, beginTraining, endTraining, seriesOn, standAt, trainingOf, updateTraining } from './training.js';
 import { gestureOf, gestures, onBench, seatNear, startGesture, stopGesture, updateGestures } from './gestures.js';
-import { airborne, canLeap, leap, settle, updateJumps } from './footing.js';
+import { airborne, canLeap, leap, settle, updateJumps, vaultRail } from './footing.js';
 import { garments, restoreClothes, buyRedJacket, buyClothes } from './clothing.js';
 import { hairSettings, shapeLook, styleHair } from './barber.js';
 import { flightFields, fieldsFor, fieldById, standOf, branches, carRent } from './airfields.js';
@@ -46,9 +46,9 @@ import { districtAt, districts, roadWidth } from './districts.js';
 import { startTransfer, beginTransfer, updateLoad, truckingPay, winchGap } from './trucks.js';
 import { hardSpeed, jolt, ricochet, shove, slide } from './ricochet.js';
 import { bendRadius, circuits, deckOf, laneAngle, laneOf, northStops, ringLane, southStops, streetCorner } from './lanes.js';
-import { vehicles } from './dispatch.js';
+import { bodies, vehicles } from './dispatch.js';
 import { backsUp, berth, negotiate, rejoin, shifted, shiftSpeed, stationary } from './right-of-way.js';
-import { restoreUpkeep, updateUpkeep } from './upkeep.js';
+import { burnt, restoreUpkeep, updateUpkeep } from './upkeep.js';
 import { bodyMass, lift, loose, loosen, overturn, returned, severeSpeed, tumble } from './tumble.js';
 import { busMove, busPose, busSpeed, following, lines, nearbyBus, nextStop, stopPay } from './transit.js';
 import {
@@ -67,12 +67,15 @@ import {
   nearbyDoor,
   inDoorway,
   isIndoors,
+  balconyAction,
   furnitureAction,
   packAction,
   restPose,
   restoreStair,
 } from './house-plan.js';
 import { report, endPursuit, standDown, updatePursuit, fatalSpeed } from './police.js';
+import { createForce, footOfficers, mourn, nextShift, updateForce } from './precinct.js';
+import { climbStep, ladderAt, ladderBy, roofUnder, startClimb, upHigh } from './roofs.js';
 import {
   arcadeSteering,
   balanceMotorcycle,
@@ -111,6 +114,7 @@ import {
   touchesCar,
   crossingTarget,
   yieldingSpeed,
+  dead,
   fallTicks,
 } from './contacts.js';
 import {
@@ -175,6 +179,11 @@ export const dt = 1 / 30,
   prices = { car: 8000, tesla: 14500, modely: 15800, cybertruck: 18000, estate: 12500, outfit: garments.top.jacket, shop: 5000 },
   counter = { x: -128, z: -27 };
 export const barPrices = { beer: 8, fries: 6, friedChicken: 12 };
+// From the fridge at home, for free. A beer to walk around with lasts 4 min.
+export const fridgeMenu = ['sandwich', 'drinkBeer', 'carryBeer'];
+const beerTicks = 7200;
+export const homeFood = ['apple', 'sandwich', 'bottle', 'carriedBeer'];
+export const withBeer = (w, p) => p.barItem === 'carriedBeer' && p.toastUntil > w.tick;
 export const catalog = {
   car: prices.car,
   taxi: 9000,
@@ -321,6 +330,7 @@ export function world() {
   neighborhoodParking(state);
   footPatrols(state);
   neighbors(state);
+  createForce(state);
   return state;
 }
 // A saved position can be occupied when a player rejoins. Search
@@ -490,8 +500,10 @@ function recoverWrecks(w) {
       if (w.tick % 15 === 0) returned(w, c, (q) => free(w, q, q.x, q.z) && !contact(q, walkers(w)));
       continue;
     }
+    // What is left of a burnt car stays until it is towed.
+    if (burnt(c)) continue;
     w.cars.splice(i, 1);
-    if (c.wreck.shot || isHeavy(c)) continue;
+    if (isHeavy(c)) continue;
     const unit = w.ambulances.find((u) => u.source === c.id && u.at === c.wreck.tick);
     if (!unit) continue;
     const car = { id: c.id, type: c.type };
@@ -834,7 +846,7 @@ function migrateDistricts(w) {
   for (const p of [...w.people, ...(w.replacements ?? []).map((r) => r.person)])
     if (p.route === 'bar' && p.x > 400) p.x -= 350;
   for (const c of w.cars) {
-    if (c.ai && !c.loop && !c.police && c.type !== 'bus') {
+    if (c.ai && !c.loop && (!c.police || c.police === 'beat') && c.type !== 'bus') {
       if (/^cab[0-9]+$/.test(c.id) && !c.passenger)
         c.type = centralFleet[Number(c.id.slice(3)) % centralFleet.length];
       const stops = c.north ? northStops : southStops;
@@ -851,7 +863,7 @@ function migrateDistricts(w) {
 // Two existing walking routes cover the west and east shopping streets.
 function footPatrols(w) {
   for (const npc of [...w.people, ...(w.replacements || []).map((r) => r.person)])
-    if (npc.id === 7 || npc.id === 25) npc.officer = true;
+    if (footOfficers.includes(npc.id)) npc.officer = true;
 }
 function restoreAircraft(w) {
   w.aircraft ??= [];
@@ -911,6 +923,7 @@ export function restoreCrowd(w) {
   if (!w.districts) migrateDistricts(w);
   // A restarted room loads all clients offline. Their patrols must not
   // remain parked in traffic after a disconnect.
+  createForce(w);
   restoreOfficers(w);
   for (const p of Object.values(w.players))
     if (!p.online) {
@@ -926,7 +939,12 @@ export function restoreCrowd(w) {
     // The shops were refurnished. Nobody wakes up inside a counter.
     if (room && furnished(room, p.x, p.z, 0.2, false, p.y)) Object.assign(p, visitPose(room.a, room.level));
     if (p.floor === 'HS') restoreStair(houseAt(p.x, p.z), p);
-    if (!p.boat && !p.rescue && !isIndoors(p) && !aboard(w, p) && !liftRide(w, p)) p.y = height(p.x, p.z);
+    if (p.climb && !ladderBy(p.climb.on)) delete p.climb;
+    if (!p.boat && !p.rescue && !isIndoors(p) && !aboard(w, p) && !liftRide(w, p) && !p.climb) {
+      // Whoever was on a roof is still there.
+      const ground = height(p.x, p.z), roof = upHigh(p) ? roofUnder(p.x, p.z, p.y, 0.5, 0.2) : -Infinity;
+      p.y = roof > p.y - 1 ? roof : ground;
+    }
     if (p.job?.kind === 'heist' && p.job.goal?.streetZ == null) p.job.goal = closestYard(p);
     if (p.offer) restoreOffer(w, p);
     if (p.job?.kind === 'taxi' && w.cars.find((c) => c.id === p.job.car)?.type !== 'taxi') p.job = null;
@@ -1306,6 +1324,13 @@ export function action(w, p) {
   if (!c && stationAt(p) && !pendingFlight(w, p) && Math.abs(p.v) < 2) return 'skiStation';
   const room = visit(p.floor);
   if (room && !c) return visitAction(room, p, w.elevators);
+  if (!c && canLeap(w, p)) {
+    // On a ladder, or on a roof, nothing of the street below is within reach.
+    if (p.climb) return p.climb.slide ? '' : 'slideDown';
+    const way = !airborne(w, p) && ladderAt(p);
+    if (way) return way.down ? 'climbDown' : 'climbUp';
+    if (upHigh(p)) return '';
+  }
   const rental = reserved(w, p);
   if (rental && !c && !p.job && !p.offer && close(p, rental, 4.5) && p.floor === 'G') return 'boardAircraft';
   if (rental && !rental.visit) return '';
@@ -1349,12 +1374,13 @@ export function action(w, p) {
   const house = houseAt(p.x, p.z, 2.8);
   const furniture = furnitureAction(house, p);
   if (furniture) return furniture;
+  if (balconyAction(house, p)) return canLeap(w, p) && !airborne(w, p) ? 'jumpOff' : '';
   const door = nearbyDoor(house, p);
   if (door) return w.houseDoors?.[house.lot] & door.bit ? 'closeDoor' : 'openDoor';
   if (entranceAt(p)) return 'enterBuilding';
   const board = boardAction(w, p);
   if (board) return board;
-  if (isIndoors(p)) return '';
+  if (isIndoors(p)) return withBeer(w, p) ? 'drinkBeer' : '';
   if (p.job?.mission === 'airlift' && !p.job.stage && p.floor === 'G' && close(p, p.job.goal, 4.5))
     return 'collectPlane';
   if (p.floor === 'G' && close(p, speedway, 7)) {
@@ -2136,7 +2162,7 @@ export function command(w, p, key) {
   }
   if (key.startsWith('gun-') || key.startsWith('draw-')) {
     const item = key.slice(key.indexOf('-') + 1);
-    if (c || p.boardChase || isIndoors(p) || !Object.hasOwn(weapons, item)) return 'busy';
+    if (c || p.boardChase || p.climb || p.rest || !Object.hasOwn(weapons, item)) return 'busy';
     const spec = weapons[item];
     if (key.startsWith('gun-')) {
       if (action(w, p) !== spec.shop || p.owned.includes(item)) return 'busy';
@@ -2323,6 +2349,8 @@ export function command(w, p, key) {
       return 'ok';
     }
     p.rest = { kind: key, x, y, z, a, floor };
+    delete p.weapon;
+    delete p.aim;
     Object.assign(p, restPose(houseAt(x, z), p, key));
     delete p.toastUntil;
     return 'ok';
@@ -2333,11 +2361,49 @@ export function command(w, p, key) {
   }
   if (key === 'eat') {
     if (action(w, p) !== key) return 'busy';
+    delete p.weapon;
+    delete p.aim;
     p.barItem = 'apple';
     p.toastUntil = w.tick + 120;
     delete p.damage;
     delete p.healAt;
     return 'ate';
+  }
+  if (key === 'fridge') return action(w, p) === key ? key : 'busy';
+  if (fridgeMenu.includes(key)) {
+    // A beer already in hand can be finished anywhere.
+    const open = action(w, p) === 'fridge';
+    if (!open && !(key === 'drinkBeer' && withBeer(w, p))) return 'busy';
+    delete p.weapon;
+    delete p.aim;
+    p.barItem = { sandwich: 'sandwich', drinkBeer: 'bottle', carryBeer: 'carriedBeer' }[key];
+    p.toastUntil = w.tick + (key === 'carryBeer' ? beerTicks : 180);
+    if (key === 'carryBeer') return 'beerInHand';
+    if (key === 'drinkBeer') return 'cheers';
+    delete p.damage;
+    delete p.healAt;
+    return 'ateSandwich';
+  }
+  if (key === 'putBeer') {
+    if (!withBeer(w, p)) return 'busy';
+    delete p.toastUntil;
+    return 'ok';
+  }
+  if (key === 'jumpOff') {
+    if (action(w, p) !== key) return 'busy';
+    vaultRail(w, p);
+    return 'ok';
+  }
+  if (key === 'climbUp' || key === 'climbDown' || key === 'slideDown') {
+    if (action(w, p) !== key) return 'busy';
+    if (key === 'slideDown') p.climb.slide = true;
+    else {
+      stow(w, p);
+      delete p.weapon;
+      delete p.aim;
+      startClimb(p, ladderAt(p));
+    }
+    return key;
   }
   if (key === 'openDoor' || key === 'closeDoor') {
     if (!w.houseDoors || action(w, p) !== key) return 'busy';
@@ -2804,9 +2870,11 @@ function destroyTarget(w, c) {
     return;
   }
   if (c.police) {
-    const chase = w.players[c.police]?.pursuit;
-    if (chase) chase.active = Math.max(0, chase.active - 1);
-    delete c.police;
+    // Whoever was inside is lost with it. It is still a police car, burnt out.
+    mourn(w, c);
+    c.police = 'off';
+    delete c.path;
+    c.cops = 0;
   }
   if (c.cargo) {
     const load = w.cars.find((o) => o.id === c.cargo);
@@ -3022,8 +3090,48 @@ function spinOut(w, p, c, input, turn, step, people) {
   sync(p, c);
 }
 
+// Off the edge of a roof. A house of two floors hurts, and from higher up it takes
+// an ambulance. The hop over the rail of a balcony, up to 5.4 m, is still safe.
+function landFrom(w, p) {
+  const { dropped } = p;
+  delete p.dropped;
+  if (dropped < 6 || p.hospitalUntil) return;
+  p.damage = Math.min(1, (p.damage || 0) + (dropped - 4) * 0.1);
+  p.healAt = w.tick + 450;
+  p.fall ??= { tick: w.tick, a: p.a, own: true };
+  if (dropped < 9.5 && p.damage < 1) return;
+  p.fall.fatal = p.fall.own = true;
+  delete p.damage;
+  delete p.healAt;
+}
+function climbing(w, p, input, step) {
+  // Whoever is hit or taken away lets go.
+  const ladder = ladderBy(p.climb.on);
+  if (p.fall || p.hospitalUntil || !upright(w, p) || !ladder || dist(p, ladder) > 4) {
+    delete p.climb;
+    return;
+  }
+  // Space lets go.
+  if (!input.jump) delete p.sprung;
+  else if (!p.sprung && w.jumps && p.climb.over === undefined && !p.climb.down) {
+    delete p.climb;
+    p.sprung = true;
+    w.jumps[p.lot] = { vy: 0, at: w.tick, base: height(p.x, p.z) };
+    return;
+  }
+  const end = climbStep(p, clamp(+input.go || 0, -1, 1), { hurry: !!input.run, slide: p.climb.slide }, step);
+  if (end) {
+    delete p.climb;
+    p.v = 0;
+    if (end === 'foot') p.y = Math.max(height(p.x, p.z), roofUnder(p.x, p.z, p.y + 0.3, 0.3));
+  }
+  return true;
+}
+
 export function move(w, p, input, step = dt, people = walkers(w)) {
   if (inCustody(p)) return;
+  if (p.dropped) landFrom(w, p);
+  if (p.climb && climbing(w, p, input, step)) return;
   if (p.fall || p.hospitalUntil || p.rest || onBench(w, p) || caring(p)) {
     // Knocked over in the air or on top of a car that drives off.
     if (p.fall?.push && !p.hospitalUntil) skidAlong(w, p, people, step);
@@ -3070,7 +3178,9 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
       oz = q.z;
     const forward = throttle * (input.run ? 6.4 : 2.5);
     if (leaps) leap(w, p, input);
-    walk(
+    const over = leaps && airborne(w, p)?.over;
+    if (Number.isFinite(over)) walk(w, p, Math.cos(over) * 2.6 * step, Math.sin(over) * 2.6 * step, people, step);
+    else walk(
       w,
       p,
       (Math.cos(q.a) * forward - Math.sin(q.a) * side * 3) * step,
@@ -3079,13 +3189,15 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
       step,
     );
     if (leaps) settle(w, p, step);
-    if (p.packOff && !isIndoors(p)) delete p.packOff;
+    if (p.packOff && !isIndoors(p) && !airborne(w, p)) delete p.packOff;
     p.v = Math.hypot(q.x - ox, q.z - oz) / step;
     return;
   }
   const bike = c.type === 'bike';
   const car = isCar(c);
   const gears = gearLimits(c);
+  const lying = people.find((o) => dead(o) && touchesCar(c, o.x, o.y, o.z));
+  people = walking(w, people);
   if (c.skid) return spinOut(w, p, c, input, turn, step, people);
   if (car && c.recoil) settleImpact(w, c, people, step);
   const previousZ = c.z;
@@ -3239,6 +3351,10 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
   if (car) {
     if (c.lap || c.x < -4000) timeLap(w, c, previousZ);
     if (!c.v) resetHandling(c, true);
+    // The car rides up over somebody on the ground.
+    if (lying && c.over !== lying.id) c.spring = (c.spring || 0) + 0.7 * Math.min(1, Math.abs(c.v) / 6);
+    if (lying) c.over = lying.id;
+    else delete c.over;
     suspension(c, step);
   } else if (!bike) balanceMotorcycle(c, oldV, throttle, braking, step);
   sync(p, c);
@@ -3368,7 +3484,7 @@ function makeRoom(w, c, orders) {
   const dx = Math.cos(c.a),
     dz = Math.sin(c.a);
   for (const b of w.cars) {
-    if (!b.ai || b.police || b.loop || b === c || Math.abs(c.y - b.y) >= 2) continue;
+    if (!b.ai || (b.police && b.police !== 'beat') || b.loop || b === c || Math.abs(c.y - b.y) >= 2) continue;
     const x = c.x - b.x,
       z = c.z - b.z;
     const behind = dx * x + dz * z;
@@ -3388,7 +3504,7 @@ function junctionOrders(w) {
   const groups = new Map(),
     orders = new Map();
   for (const c of w.cars) {
-    if (!c.ai || c.police || c.loop || c.turnTo !== undefined) continue;
+    if (!c.ai || (c.police && c.police !== 'beat') || c.loop || c.turnTo !== undefined) continue;
     if (c.v > 0) stoppedSince.delete(c);
     const stop = signalDistance(w, c);
     if (Number.isFinite(stop)) {
@@ -3459,7 +3575,7 @@ function traffic(w, c, people, orders) {
   }
   if (c.v < 0) c.v = 0;
   let gap = (order ?? Infinity) + 6, front;
-  for (let b of vehicles(w)) {
+  for (let b of [...vehicles(w), ...bodies(w)]) {
     if (c === b || (b.carrier && !b.onRamp) || Math.abs(c.y - b.y) > 2) continue;
     const x = b.x - c.x,
       z = b.z - c.z,
@@ -3481,6 +3597,8 @@ function traffic(w, c, people, orders) {
       front = b;
     }
   }
+  // Where nobody can drive around it, the body does not stay as long.
+  if (front?.body && c.v < 0.4 && !(c.held < 150)) front.body.held = (front.body.held || 0) + 1;
   // Give way to an ambulance, pass what blocks the lane or return to it.
   const rule = negotiate(w, c, front, order !== undefined);
   if (c.shift) gap = (order ?? Infinity) + 6;
@@ -3681,11 +3799,33 @@ function replaceWalker(w, p) {
             : pose(way.start, way.middle(way.start), 0)
           : initialCrowd()[p.id] || pose(-276, -10);
   (w.replacements ??= []).push({
-    at: w.tick + 750,
+    // The station sends nobody else to walk the beat before the next shift.
+    at: p.officer ? nextShift : Math.max(w.tick + 150, (p.fall?.tick ?? w.tick) + 750),
     person: { ...origin, id: p.id, route: p.route, officer: p.officer },
   });
 }
 const eventTools = { credit, vehicle, replace: replaceWalker, place: placeWalker };
+
+// Whoever died stays where they fell for a minute, and for up to two and a half
+// while somebody is near. Then they fade away, unless nobody can see it.
+export const bodyTicks = 60 * 30;
+const longestBody = 150 * 30,
+  mostBodies = 16,
+  blockingTicks = 12 * 30; // spent by the traffic behind them
+export const fadeTicks = 50;
+function carriedOff(w, p, age) {
+  const { fall } = p;
+  if (fall.gone !== undefined) return w.tick - fall.gone >= fadeTicks;
+  const near = Object.values(w.players).some((q) => q.online && dist(q.drone ?? q, p) < 45);
+  const others = age > respawnTicks ? w.people.filter((q) => dead(q) && q.fall.gone === undefined && q.fall.tick > fall.tick).length : 0;
+  if (!(age >= (near ? longestBody : bodyTicks) || p.held >= blockingTicks || others >= mostBodies)) return false;
+  if (!near) return true;
+  fall.gone = w.tick;
+  return false;
+}
+// Everybody who is in the way of a car. It passes over the dead, but not over
+// a player who is waiting for the ambulance.
+const walking = (w, people) => people.filter((p) => !dead(p) || w.players[p.id] === p);
 
 function recoverWalkers(w, people) {
   let changed = false;
@@ -3693,7 +3833,7 @@ function recoverWalkers(w, people) {
     if (!p.fall) continue;
     const age = w.tick - p.fall.tick;
     if (!p.fall.fatal) {
-      if (age >= lies(p.fall)) delete p.fall;
+      if (age >= fallTicks) delete p.fall;
       continue;
     }
     if (w.players[p.id] === p) {
@@ -3708,8 +3848,7 @@ function recoverWalkers(w, people) {
       standDown(w, p);
       p.wanted = 0;
       rescue(w, p, p);
-    } else {
-      if (age < respawnTicks) continue;
+    } else if (carriedOff(w, p, age)) {
       replaceWalker(w, p);
       changed = true;
     }
@@ -3806,6 +3945,13 @@ export function step(w, inputs = {}) {
       delete p.healAt;
     }
   for (const p of Object.values(w.players)) {
+    // Both hands are needed for almost everything else.
+    if (
+      p.toastUntil > w.tick &&
+      homeFood.includes(p.barItem) &&
+      (p.weapon || p.drone || p.fall || p.rest || p.boat || p.rescue || recovering(w, p) || equipment(w, p) || occupiedCar(w, p) || aboard(w, p))
+    )
+      delete p.toastUntil;
     if (!p.online || !p.weapon) continue;
     if (
       p.drone ||
@@ -3816,7 +3962,9 @@ export function step(w, inputs = {}) {
       occupiedCar(w, p) ||
       aboard(w, p) ||
       pendingFlight(w, p) ||
-      isIndoors(p)
+      p.rest ||
+      p.climb ||
+      elevatorRide(w, p)
     ) {
       delete p.weapon;
       delete p.aim;
@@ -3838,7 +3986,7 @@ export function step(w, inputs = {}) {
     }
   }
   for (const p of w.people) stroll(w, p, people);
-  const orders = junctionOrders(w);
+  const orders = junctionOrders(w), afoot = walking(w, people);
   for (let c of w.cars) {
     if (c.cargo) {
       const unloaded = updateLoad(w, c, people);
@@ -3865,7 +4013,7 @@ export function step(w, inputs = {}) {
       tumble(w, c, people);
       if (w.players[c.driver]) syncPose(w.players[c.driver], c);
     }
-    else if (c.ai && !c.police) traffic(w, c, people, orders);
+    else if (c.ai && (!c.police || c.police === 'beat')) traffic(w, c, afoot, orders);
     else if (c.type === 'bus' && w.tick % 30 === 0) recoverBus(w, c, people);
   }
   // Copy the final pose after both player input and NPC traffic, independent of join order.
@@ -3887,6 +4035,7 @@ export function step(w, inputs = {}) {
       }
     }
   }
+  updateForce(w, people, returnToCar);
   clearScene(w);
 }
 

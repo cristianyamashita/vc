@@ -566,8 +566,9 @@ export function patrolKit(root, distant, word) {
     return lens.build(root);
   });
   root.userData.flash = (phase) => {
-    lamps[0].visible = phase;
-    lamps[1].visible = !phase;
+    // Neither while the car is on its round.
+    lamps[0].visible = phase === true;
+    lamps[1].visible = phase === false;
   };
 }
 export function disposeActor(root) {
@@ -890,6 +891,20 @@ function barServing(elbow, item) {
     for (const side of [-1, 1]) b.ball(side * 0.012, -0.057, 0, 0.017, 0.017, 0.017, 0xfff5d8);
     b.ball(0, 0.064, 0, 0.039, 0.05, 0.039, 0xbc5817);
     b.ball(0, 0.105, 0, 0.058, 0.059, 0.055, 0xe08726);
+  } else if (item === 'sandwich') {
+    // Two slices with the filling showing around them.
+    for (const y of [-0.022, 0.03]) b.box(0, y, 0, 0.105, 0.021, 0.115, 0xe9c48c);
+    for (const y of [-0.0325, 0.0415]) b.box(0, y, 0, 0.099, 0.003, 0.109, 0xb9793c);
+    b.box(0, -0.006, 0, 0.116, 0.009, 0.126, 0x7fae3f);
+    b.box(0, 0.003, 0, 0.108, 0.009, 0.118, 0xd2452f);
+    b.box(0, 0.0125, 0, 0.114, 0.01, 0.12, 0xf7cf55);
+  } else if (item === 'bottle') {
+    b.cylinder(0, -0.01, 0, 0.031, 0.13, 0x6b3a14, 0, 1, 16);
+    b.ball(0, 0.056, 0, 0.031, 0.03, 0.031, 0x6b3a14);
+    b.cylinder(0, 0.098, 0, 0.0125, 0.075, 0x6b3a14, 0, 1, 12);
+    b.cylinder(0, 0.138, 0, 0.0145, 0.011, 0x4a270c, 0, 1, 12);
+    b.cylinder(0, -0.008, 0, 0.0318, 0.066, 0xf6ead0, 0, 1, 16);
+    b.cylinder(0, -0.008, 0, 0.0322, 0.022, 0x0b8f7d, 0, 1, 16);
   } else if (item === 'beer') {
     b.cylinder(0, 0, 0, 0.055, 0.16, 0xf29a17);
     b.cylinder(0, 0.082, 0, 0.057, 0.032, 0xfff5d8);
@@ -1625,12 +1640,33 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
       skateLeg(leg, 0.02 + leg.s * 0.1 * k, 0.092, leg.s * (0.09 + 0.05 * k), 0);
     }
   }
+  // At home without the backpack, everything else works as in the street.
+  const fixed = fixedPose && fixedPose !== 'unpacked';
+  let sip = 0;
   const drive = (v, t, ride, dt, rain, detail, down = 0, item, lean = 0, surrender = false) => {
     if (held) held.visible = false;
-    const { leap, lift = 0 } = root.userData;
-    const vaulting = vault(down || fixedPose || ride ? null : leap, dt || 0) && !down;
+    const { leap, lift = 0, climb } = root.userData;
+    // On the rungs of a ladder. The simple figure only lifts its limbs.
+    if (climb && !down && !gear && !ride) {
+      contactShadow.visible = false;
+      if (parasol) parasol.visible = false;
+      torso.position.set(0, 0.9, 0);
+      torso.rotation.set(0, 0, 0);
+      face.rotation.set(0, 0, 0.3);
+      for (const { s, hip, knee, ankle, shoulder, elbow } of limbs) {
+        const beat = s * Math.sin((climb.high / 0.6) * 2 * PI);
+        hip.position.set(0, 0.9, s * 0.09);
+        hip.rotation.set(-s * 0.1, 0, 0.75 - 0.4 * beat);
+        knee.rotation.z = -1.25 + 0.55 * beat;
+        ankle.rotation.z = 0.45;
+        shoulder.rotation.set(-s * 0.12, 0, 2.1 + 0.4 * beat);
+        elbow.rotation.z = 0.65 - 0.3 * beat;
+      }
+      return { mode: 'rungs', scale, ...climb };
+    }
+    const vaulting = vault(down || fixed || ride ? null : leap, dt || 0) && !down;
     // The shadow stays on whatever is below.
-    if (!fixedPose) contactShadow.position.y = -lift / scale;
+    if (!fixed) contactShadow.position.y = -lift / scale;
     if (snowGear(gear)) {
       const board = gear === 'snowboard';
       const tuck = Math.min(1, v / 16);
@@ -1726,20 +1762,30 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
       return { mode: 'driver', seated: asleep ? 0 : 1, grip: asleep ? 0 : 0.8 };
     }
     const carry = [];
-    const serving = item && !down && !v && !surrender;
+    // A beer from the fridge goes along, with a sip now and then.
+    const bottle = item === 'bottle' || item === 'carriedBeer';
+    const serving = item && !down && (!v || bottle) && !surrender;
     if (serving) {
       if (parasol) parasol.visible = false;
       const { shoulder, elbow } = limbs.find((l) => l.s === -1);
       servings ??= new Map();
-      if (!servings.has(item)) servings.set(item, barServing(elbow, item));
-      held = servings.get(item);
+      const thing = bottle ? 'bottle' : item;
+      if (!servings.has(thing)) servings.set(thing, barServing(elbow, thing));
+      held = servings.get(thing);
       held.visible = true;
-      const beat = detail ? Math.sin(t * 3.5 + id) : 0;
-      torso.rotation.y = beat * 0.23;
+      const beat = detail ? Math.sin(t * 3.5 + id) : 0, bite = (1 + beat) / 2;
+      if (!bottle) torso.rotation.y = beat * 0.23;
       shoulder.rotation.z = 0.42 + beat * 0.16;
       elbow.rotation.z = 1.4 + beat * 0.35;
-      if (item === 'apple') {
-        const bite = (1 + beat) / 2;
+      if (bottle) {
+        const every = item === 'bottle' ? 2.9 : 9, drinking = item === 'bottle' || !v;
+        const aim = drinking && (detail ? (t + id) % every < 1.9 : item === 'bottle') ? 1 : 0;
+        sip += (aim - sip) * (1 - Math.exp(-(dt || 0) * 7));
+        shoulder.rotation.set(0.1 * (1 - sip), 0, 0.2 + 0.95 * sip);
+        elbow.rotation.x = -0.12 * sip;
+        elbow.rotation.z = 1.22 + 1.2 * sip;
+        face.rotation.z += 0.16 * sip;
+      } else if (item === 'apple' || item === 'sandwich') {
         shoulder.rotation.z = 0.66 + 0.58 * bite;
         elbow.rotation.x = -0.44 * bite;
         elbow.rotation.z = 1.68 + 0.88 * bite;
@@ -1747,14 +1793,14 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
       }
       if (cast) {
         root.add(held);
-        held.rotation.z = 0;
-        carry.push({ object: held, s: -1, y: item === 'apple' ? -0.03 : 0.02 });
-      } else held.rotation.z = -elbow.rotation.z - shoulder.rotation.z;
+        held.rotation.z = bottle ? 1.25 * sip : 0;
+        carry.push({ object: held, s: -1, y: item === 'apple' ? -0.03 : bottle ? 0.01 : 0.02 });
+      } else held.rotation.z = (bottle ? 1.25 * sip : 0) - elbow.rotation.z - shoulder.rotation.z;
     }
     const { habit, gaze = 0, act } = root.userData;
     const busy = pause(down || v || surrender ? null : habit, t, dt);
     const joyful = rejoice(down || surrender ? null : act, t, dt);
-    const suffering = suffer(down || fixedPose ? null : root.userData.plight, dt || 0) && !down;
+    const suffering = suffer(down || fixed ? null : root.userData.plight, dt || 0) && !down;
     if (parasol && (busy || joyful || vaulting || suffering)) parasol.visible = false;
     if (vaulting) spring();
     else if (suffering && woe.duck) cower();
@@ -1818,9 +1864,9 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     if (handset?.visible) carry.push({ object: handset, s: -1, y: 0.035 * mood.call });
     return {
       v, t: detail ? t : 0, scale, seed: id, down, carry,
-      item: serving && !look ? 'dance' : '',
-      nod: serving && item === 'apple' ? face.rotation.z * 0.5 : 0,
-      talk: ['unpacked', 'medic'].includes(fixedPose) || (outfit && !officer && index % 5 === 2) ? 1 : mood.talk,
+      item: serving && !look && !bottle && item !== 'sandwich' ? 'dance' : '',
+      nod: serving && (item === 'apple' || item === 'sandwich' || bottle) ? face.rotation.z * 0.5 : 0,
+      talk: root.userData.hold || bottle ? 0 : ['unpacked', 'medic'].includes(fixedPose) || (outfit && !officer && index % 5 === 2) ? 1 : mood.talk,
       gaze, lean: mood.lean, call: mood.call, fold: bag || sheltered ? 0 : mood.fold,
       // Down at the screen, or a nod while somebody else talks.
       tilt: -0.46 * mood.phone + (mood.chat - mood.talk > 0.5 ? 0.05 * Math.max(0, Math.sin(t * 5.2)) * Math.sin(t * 0.9 + id) : 0),

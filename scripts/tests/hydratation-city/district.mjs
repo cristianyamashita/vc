@@ -1,3 +1,4 @@
+import { noPatrols } from './on-call.mjs';
 import assert from 'node:assert/strict';
 import {
   world,
@@ -43,10 +44,10 @@ restoreCrowd(save);
 for (const c of save.cars.filter((c) => c.stored)) assert.equal(dist(c, garage(save.players[c.owner])), 0);
 assert.equal(save.people.filter((p) => p.route !== 'nova').length, 30);
 assert.equal(save.people.length, 44);
-assert.equal(save.cars.filter((c) => c.north).length, 16);
+assert.equal(save.cars.filter((c) => c.north && !c.police).length, 16);
 save.cars = save.cars.filter((c) => c.id !== 'cross0');
 restoreCrowd(save);
-assert.equal(save.cars.filter((c) => c.north).length, 15);
+assert.equal(save.cars.filter((c) => c.north && !c.police).length, 15);
 
 for (const x of signals) {
   const w = world(),
@@ -65,7 +66,7 @@ for (const x of signals) {
 }
 // One virtual lap of both city circuits. Cornering must move the car,
 // stay clear of the central supports and maintain a continuous heading.
-const w = world();
+const w = noPatrols(world());
 w.people = [];
 w.cars = w.cars.filter((c) => c.id === 'cab0' || c.id === 'cross0');
 const seen = [new Set(), new Set()];

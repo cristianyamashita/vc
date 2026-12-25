@@ -324,7 +324,7 @@ function obstacles(w, b, near, hit) {
 export const moving = (c) => !!c.wreck?.q && c.wreck.rest === undefined;
 // Only what nobody is using is thrown. A player in another car is pushed.
 export const loose = (c) =>
-  !c.crew && !c.patients && !c.race && !isHeavy(c) && !c.driver && !c.passenger && !c.exhibit && !c.sinking && !c.police &&
+  !c.crew && !c.patients && !c.race && !isHeavy(c) && !c.driver && !c.passenger && !c.exhibit && !c.sinking && (!c.police || c.police === 'beat') &&
   !c.carrier && !c.cargo && !c.onRamp && (!c.wreck || (c.wreck.q && c.wreck.back));
 
 // Turn a parked car, or one in traffic, into another moving body. It returns to

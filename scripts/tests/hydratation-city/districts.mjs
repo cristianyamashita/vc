@@ -35,7 +35,7 @@ const area = (p) => districtAt(p.x, p.z);
 assert.equal(new Set(districts.map((d) => d.name)).size, 9);
 for (const d of districts) {
   const blocks = buildings.filter((b) => area(b) === d);
-  const movers = w.cars.filter((c) => c.ai && !c.loop && c.type !== 'bus' && area(c) === d);
+  const movers = w.cars.filter((c) => c.ai && !c.loop && !c.police && c.type !== 'bus' && area(c) === d);
   assert(blocks.length > 20 && movers.length >= 4, d.name);
   if (d.id === 5) {
     assert(blocks.some((b) => b.h > 100));

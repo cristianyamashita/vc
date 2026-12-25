@@ -2,6 +2,7 @@ import * as T from 'three';
 import { bays } from './addresses.js';
 import { approach } from './roadside.js';
 import { relief } from './relief.js';
+import { screenHeight } from './roofs.js';
 import { buildingNames, glazes, porch, storeyAt, toMap, towerOf } from './towers.js';
 import { height, random, street } from './world.js';
 
@@ -351,8 +352,8 @@ export function towerView({ add, canvas, cladding, concrete, pavement, facades, 
           ring(edges, 'concrete', pale, top + 0.02, 0.08, 0.36, 0.3);
           break;
         case 'screen':
-          ring(edges, 'louvre', dark, top + 1.1, -0.1, 2.2, 0.16);
-          ring(edges, 'metal', dark, top + 2.24, -0.1, 0.12, 0.3);
+          ring(edges, 'louvre', dark, top + screenHeight / 2, -0.1, screenHeight, 0.16);
+          ring(edges, 'metal', dark, top + screenHeight + 0.04, -0.1, 0.12, 0.3);
           break;
         case 'rail':
           ring(edges, 'plain', pale, top + 0.12, -0.16, 0.26, 0.36);

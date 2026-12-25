@@ -6,13 +6,14 @@ import { benches } from './gestures.js';
 import { hedge } from './plazas.js';
 import { outside, visit } from './addresses.js';
 import { bodyTop, climbable } from './car-tops.js';
-import { clearStep, halfLength, halfWidth, occupied, radius, touchesCar } from './contacts.js';
-import { isIndoors } from './house-plan.js';
+import { clearStep, dead, halfLength, halfWidth, occupied, radius, touchesCar } from './contacts.js';
+import { balconyLedges, facadeZ, isIndoors, pastRail, upperLevel } from './house-plan.js';
 import { visitProps } from './roadside.js';
 import { porch } from './towers.js';
+import { besideWall, roofBlocks, roofUnder } from './roofs.js';
 import { snowGear } from './yuki.js';
 import {
-  buildings, fixtures, floor, height, houseAt, lowWalls, onMedian, solid,
+  buildings, fixtures, floor, height, houseAt, lowWalls, onMedian, solid, solidAloft,
 } from './world.js';
 
 // Metres and m/s. A jump on foot rises 1.04 m. A step on the ground climbs
@@ -27,6 +28,13 @@ const leaps = { foot: 5.2, roller: 4.95, skate: 4.75 },
   hands = 0.66,
   // Nobody lets go of the board to climb.
   wheels = 0.38;
+
+// Metres above the ground from which the roofs count, and the roof of the
+// houses of the players, whose inside has rules of its own.
+const overhead = 1.9, eaves = 6.4;
+const below = (b, p) => !!b && p.y < b.y + eaves;
+// Indoors, or at the door. The ledge around the upper floor is outside.
+const inside = (b, p) => below(b, p) && (p.floor !== 'G' || p.y < b.y + 2.6);
 
 export const airborne = (w, p) => w.jumps?.[p.lot];
 // Rooms on an older server have no jumps. Snow gear follows the slope.
@@ -97,23 +105,48 @@ function around(w, x, z, y, test) {
     if (gap(o, x, z) < radius) test(o);
   }
 }
+// From above, the balcony of a house is one more thing to climb over or stand on.
+// Down in the garden it is a ceiling, out of reach.
+const ledges = new Map();
+function aloft(w, x, z, y, test) {
+  if (!w.houseInteriors) return;
+  // The second one is the house whose carport this is.
+  for (const u of [x, x - 13]) {
+    const b = houseAt(u, z, 0.7, 2.2);
+    // Low enough to pass below it with the head.
+    if (!b || y < b.y + 1.65) continue;
+    if (!ledges.has(b)) ledges.set(b, balconyLedges(b));
+    for (const o of ledges.get(b)) if (gap(o, x, z) < radius) test(o);
+  }
+}
 // The highest thing under the feet, no higher than one step above them.
 export function support(w, x, z, y, ground = height(x, z), up = climb) {
   // The planted strip between the lanes of the wide streets is one step high.
   let top = ground + (onMedian(x, z) ? 0.23 : 0);
-  around(w, x, z, y, (o) => {
+  const under = (o) => {
     if (gap(o, x, z) > sole || (o.car && !climbable(o.car))) return;
     const h = topOf(o, x, z);
     // A car that drives off lifts whoever stands on it over the windscreen.
     if (h > top && (h <= y + up || (o.car && y > o.car.y + 0.4))) top = h;
-  });
-  return top;
+  };
+  around(w, x, z, y, under);
+  aloft(w, x, z, y, under);
+  return y > ground + overhead ? Math.max(top, roofUnder(x, z, y, up, sole)) : top;
 }
 
 // Where the feet would be after one step, or nothing if something is in the way.
 export function footStep(w, p, x, z, people) {
   const jump = airborne(w, p);
-  if (visit(p.floor) || (w.houseInteriors && houseAt(x, z, radius, p.floor === 'H1' ? 2 : radius))) {
+  const lot = w.houseInteriors && houseAt(x, z, radius, 2), deck = below(lot, p) && lot;
+  const over = deck && pastRail(deck, x, z, radius);
+  if (deck && !over && z > deck.z + facadeZ + 0.12 && p.floor === 'G' && p.y > deck.y + upperLevel - 0.05) {
+    // Back over the rail of the balcony.
+    const f = clearStep(w, { ...p, floor: 'H1', y: deck.y + upperLevel }, x, z, people);
+    return f && { ...f, room: true };
+  }
+  // In the air, the rail is something to climb over like any other.
+  const leaving = jump && over && p.floor === 'H1';
+  if (!leaving && (visit(p.floor) || (w.houseInteriors && inside(houseAt(x, z, radius, p.floor === 'H1' ? 2 : radius), p)))) {
     // Rooms have their own floors and furniture. Up in the air the walls stay the same.
     const y = p.y;
     p.y = jump ? jump.base : p.floor === 'G' ? height(p.x, p.z) : y;
@@ -125,21 +158,25 @@ export function footStep(w, p, x, z, people) {
   if (!floor({ floor: 'G', y: ground }, x, z, false) || rise >= 1.4) return;
   // Do not walk off a cliff. Getting down from something tall is fine.
   if (!jump && rise <= -1.4 && p.y - height(p.x, p.z) < 0.05) return;
-  if (solid(x, z, radius, false, true)) return;
+  const up = reach(w, p);
+  if (p.y > ground + overhead) {
+    if (solidAloft(x, z, radius, p.y) || roofBlocks(p, x, z, p.y, radius, up)) return;
+  } else if (solid(x, z, radius, false, true)) return;
   if (!w.doors && Math.abs(z + 18) <= 0.36 && Math.abs(x + 128) <= 2) return;
   if (w.aircraft?.some((c) => !c.airborne && touchesCar(c, x, p.y, z))) return;
-  const up = reach(w, p);
   let blocked = false;
-  around(w, x, z, p.y, (o) => {
+  const meet = (o) => {
     if (blocked || topOf(o, x, z) - up <= p.y) return;
     // Whoever is already touching it, after landing beside it or standing up
     // from a bench, can still step away.
     const before = gap(o, p.x, p.z);
     if (before >= radius || gap(o, x, z) < before - 1e-9) blocked = true;
-  });
+  };
+  around(w, x, z, p.y, meet);
+  aloft(w, x, z, p.y, meet);
   if (blocked) return;
   for (const other of people)
-    if (other !== p && Math.abs(other.y - p.y) <= 1.55 && occupied(other, (u, v) => Math.hypot(x - u, z - v) < 2 * radius)) return;
+    if (other !== p && !dead(other) && Math.abs(other.y - p.y) <= 1.55 && occupied(other, (u, v) => Math.hypot(x - u, z - v) < 2 * radius)) return;
   return { id: 'G', y: ground };
 }
 
@@ -169,7 +206,14 @@ export function leap(w, p, input) {
   const base = isIndoors(p) || inHouse(w, p) ? p.y : height(p.x, p.z);
   w.jumps[p.lot] = { vy: leaps[w.skating?.[p.lot]] ?? leaps.foot, at: w.tick, base };
 }
-const inHouse = (w, p) => w.houseInteriors && !!houseAt(p.x, p.z, radius);
+// Over the rail of the balcony and down. `over` is the way to go, straight to
+// the street: the player has already decided, so the keys do not matter until
+// the landing, and neither does the way they look or aim.
+export function vaultRail(w, p) {
+  p.sprung = true;
+  w.jumps[p.lot] = { vy: 5.8, at: w.tick, base: p.y, over: Math.PI / 2 };
+}
+const inHouse = (w, p) => w.houseInteriors && inside(houseAt(p.x, p.z, radius), p);
 
 // Gravity, once per tick and also for whoever stands still.
 export function settle(w, p, step) {
@@ -180,16 +224,33 @@ export function settle(w, p, step) {
   }
   const jump = airborne(w, p);
   if (!jump) return;
+  // Taken somewhere else in the middle of it, such as by a teleport: no fall there.
+  if (Math.hypot(p.x - (jump.x ?? p.x), p.z - (jump.z ?? p.z)) > 3) return void delete w.jumps[p.lot];
+  jump.x = p.x;
+  jump.z = p.z;
   const top = room ? jump.base : support(w, p.x, p.z, p.y, undefined, reach(w, p));
   const y = p.y + (jump.vy - (gravity * step) / 2) * step;
   jump.vy = Math.max(-20, jump.vy - gravity * step);
+  jump.peak = Math.max(jump.peak ?? p.y, p.y);
+  if (!room && y > height(p.x, p.z) + 0.3) {
+    // Down along a wall, not through it.
+    const wall = besideWall(p.x, p.z, p.y, radius + 0.02);
+    if (wall) {
+      const by = Math.min(wall.by, 3 * step);
+      p.x += wall.away[0] * by;
+      p.z += wall.away[1] * by;
+    }
+  }
   if (y > top) {
     p.y = y;
     return;
   }
   // The feet caught an edge above them. Pull up instead of snapping to it.
   p.y = Math.min(top, Math.max(y, p.y + haul * step));
-  if (p.y === top && jump.vy <= 0) delete w.jumps[p.lot];
+  if (p.y !== top || jump.vy > 0) return;
+  delete w.jumps[p.lot];
+  // How far down it was, for core.js.
+  if (jump.peak - top > 4.2) p.dropped = jump.peak - top;
 }
 
 // A car, a boat, the hospital or leaving the game end a jump in the air.

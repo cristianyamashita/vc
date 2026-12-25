@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict';
 import { action, command, driver, join, leave, move, occupiedCar, recovering, restoreCrowd, step, vehicle, world } from '../../../page/game/hydratation-city/core.js';
 import { custodyCut, inCustody } from '../../../page/game/hydratation-city/officers.js';
-import { arrestTicks, report } from '../../../page/game/hydratation-city/police.js';
+import { arrestTicks } from '../../../page/game/hydratation-city/police.js';
 import { dist, height, policeStation } from '../../../page/game/hydratation-city/world.js';
+import { callPolice } from './on-call.mjs';
 
 const stages = ['hands', 'cuff', 'walk', 'board', 'drive'];
 function scene(x, z, a = 0) {
@@ -18,9 +19,8 @@ function scene(x, z, a = 0) {
 }
 const officerOf = (w, p) => w.people.find((n) => n.escort === p.id);
 function caught(w, p) {
-  report(w, p, p);
-  for (const call of p.pursuit.calls) call.at = w.tick + 10;
-  for (let i = 0; i < 900 && !inCustody(p); i++) step(w);
+  callPolice(w, p);
+  for (let i = 0; i < 1500 && !inCustody(p); i++) step(w);
   assert(inCustody(p), 'arrested');
 }
 // Runs one stage after the other and measures every step of the way.

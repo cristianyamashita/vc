@@ -29,6 +29,9 @@ import { gestureOf, gestures } from './gestures.js';
 import { airborne, support } from './footing.js';
 import { holds } from './arsenal.js';
 import { sightHeight, sightline } from './weapons.js';
+import { chasing } from './dispatch.js';
+import { body as armLength, onRungs, roofStops } from './roofs.js';
+import { roofsView } from './roofs-view.js';
 import { buildAirfields, aircraftView } from './air-model.js';
 import { airfields, branches, clearForFlight } from './airfields.js';
 import { aboard } from './aviation.js';
@@ -68,8 +71,8 @@ import { atmosphere, lightCycle, localLights, vehicleHeadlights } from './lighti
 import { roadDeck, accessSigns } from './expressway.js';
 import { renderPose } from './motion.js';
 import { cockpit } from './cockpit.js';
-import { halfLength, halfWidth } from './contacts.js';
-import { hurt, lies } from './alarm.js';
+import { fallTicks, halfLength, halfWidth } from './contacts.js';
+import { hurt } from './alarm.js';
 import { inCustody } from './officers.js';
 import { adaptiveQuality } from './quality.js';
 import { loadPeople, peopleReady } from './people.js';
@@ -131,8 +134,9 @@ import {
   tunnel,
   inside,
 } from './world.js';
+import { burn, fires, flat } from './burnt.js';
 import { crashView, orient, wreckPoses } from './crash-view.js';
-import { atDealer, occupiedCar, dt, leavingStation, stationExitTicks } from './core.js';
+import { atDealer, occupiedCar, dt, fadeTicks, leavingStation, stationExitTicks } from './core.js';
 const cos = Math.cos,
   sin = Math.sin;
 // How far behind the front seats a prisoner sits.
@@ -608,7 +612,7 @@ export function createView(canvasEl, settings) {
   scene.fog = new T.FogExp2(0xc9dbea, 0.0016);
   let rng = random(758),
     batches = new Map();
-  const debris = breakage(), crews = upkeepView();
+  const debris = breakage(), crews = upkeepView(), ladders = roofsView(scene);
   let prop;
   function breakable(o, draw) {
     prop = o;
@@ -1287,7 +1291,8 @@ export function createView(canvasEl, settings) {
     columns = [],
     centre = { x: Infinity, z: Infinity };
   const arsenal = weaponView(scene, reflections.bind);
-  const crashes = crashView(scene, canvas), wreckPose = wreckPoses();
+  const crashes = crashView(scene, canvas), wreckPose = wreckPoses(), blazes = fires(scene, canvas);
+  const bulk = (c) => ({ l: halfLength(c), w: 1.5 * halfWidth(c), h: isHeavy(c) ? 2.6 : ['bike', 'moto'].includes(c.type) ? 0.9 : 1.42 });
   const reticle = new T.Vector3(), sightAt = new T.Vector3();
   let aimed = 0, cramped = false, facing = 0, raised = 0, chase = null, guard = null;
   const mirrors = [];
@@ -1419,7 +1424,7 @@ export function createView(canvasEl, settings) {
     const fallPose = (item) => {
       if (!item.fall) return 0;
       const age = w.tick - item.fall.tick;
-      return smooth(age / 13) * (item.fall.fatal ? 1 : smooth((lies(item.fall) - age) / 24));
+      return smooth(age / 13) * (item.fall.fatal ? 1 : smooth((fallTicks - age) / 24));
     };
     const down = fallPose(p);
     // Who is being arrested, and how far it has got. A room does not send the
@@ -1502,6 +1507,11 @@ export function createView(canvasEl, settings) {
         const ground = street ? height(item.x, item.z) : jump?.base ?? item.y;
         if (w.jumps && entity.lot !== undefined && item.y > ground) offset = mix(offset, 0.004, Math.min(1, (item.y - ground) / 0.3));
         g.userData.leap = jump;
+        const own = w.players[entity.id] === entity && item.y > height(item.x, item.z) + 0.1;
+        const rung = (entity.climb ? entity.climb.over === undefined : own) && onRungs(item);
+        g.userData.climb = rung ? { high: item.y - rung.foot, pipe: rung.kind === 'pipe', away: armLength } : null;
+        // Somebody dead is gone after a while.
+        if (item.fall?.gone !== undefined) offset -= 0.6 * smooth((w.tick - item.fall.gone + (cam.fraction ?? 0)) / fadeTicks);
         g.userData.lift = jump ? Math.max(0, item.y - (street ? support(w, item.x, item.z, item.y) : ground)) : 0;
       }
       let target = new T.Vector3(item.x, item.y + offset, item.z);
@@ -1567,6 +1577,13 @@ export function createView(canvasEl, settings) {
           else {
             settleWheels(g, item, delta);
             g.rotation.x += trackRoll(item);
+            if (g.userData.burnt) {
+              // On its rims, and not quite level.
+              g.position.y -= flat;
+              g.userData.lift -= flat;
+              g.rotation.x += g.userData.burnt.roll;
+              g.rotation.z += g.userData.burnt.pitch;
+            }
           }
           const kit = entity === c && preview && !preview.wrap ? preview.draft : entity.mods?.neon;
           if (kit || g.userData.underglow) updateUnderglow(g, item, kit);
@@ -1621,7 +1638,8 @@ export function createView(canvasEl, settings) {
         car === c && !parking && !car.sinking && !car.wreck && !car.ramp && cam.first && !two && !p.drone;
       // Eight additional display and street cars share the same city block.
       const detailRange = sportsPaints[car.type] ? (ultra ? 84 : 62) : (ultra ? 156 : 104);
-      const distant = car.type !== 'bike' && !car.wreck && car !== c && dist(car, q) > detailRange * res;
+      const hulk = !!car.wreck?.shot;
+      const distant = car.type !== 'bike' && (!car.wreck || hulk) && car !== c && dist(car, q) > detailRange * res;
       const badge = car.service != null ? serviceName(car.service) : car.police ? serviceName(2) : '';
       const nickname = cam.motion && !cam.replay && !distant && !two && car.driver ? w.players[car.driver]?.name : '';
       const shirt =
@@ -1649,6 +1667,7 @@ export function createView(canvasEl, settings) {
           car.id +
           ':' +
           car.type +
+          (hulk ? '-burnt' : '') +
           (isHeavy(car) && !car.driver && !car.ai ? '-empty' : '') +
           (car.courier ? '-courier' : '') +
           (car.mods?.wing ? '-wing' : '') +
@@ -1669,6 +1688,8 @@ export function createView(canvasEl, settings) {
         () => {
           const body = model(scene, look, distant, seated, badge, passengerView, nickname, shirt);
           if (car.mods && !distant) addTuning(body, car, box);
+          // Whoever was in it is with the ambulance.
+          if (hulk) return burn(body, car);
           if (car.prisoner && passengerShirt)
             frontOccupant(body, bodyType(car), passengerShirt, false, occupant?.hair, occupant?.clothes).position.x -= backSeat;
           else if (car.service !== 0 && !isHeavy(car) && (passengerShirt || driverShirt))
@@ -1689,7 +1710,7 @@ export function createView(canvasEl, settings) {
           return body;
         },
       );
-      g?.userData.flash?.((w.tick + (car.slot || 0) * 4) % 18 < 9);
+      g?.userData.flash?.(car.police && !chasing(car) ? undefined : (w.tick + (car.slot || 0) * 4) % 18 < 9);
       g?.userData.updateBus?.(car, w.tick, delta);
       if (g?.userData.doors && car.service === 0) {
         // Rooms hide from the others whose loan a car is, but not their shift.
@@ -1698,7 +1719,7 @@ export function createView(canvasEl, settings) {
       }
       g?.userData.deform?.(car.dents);
       g?.userData.spoiler?.(car.v, delta);
-      if (g?.userData.contactShadow) g.userData.contactShadow.visible = !car.sinking && !car.wreck;
+      if (g?.userData.contactShadow) g.userData.contactShadow.visible = !car.sinking && (!car.wreck || hulk);
       if (g?.userData.bulbs) {
         const active = car.ai || car.driver;
         const lightsOn = active && (day < 0.84 || w.rain > 0.15 || hills(car.x, car.z));
@@ -1713,7 +1734,7 @@ export function createView(canvasEl, settings) {
         g.userData.redress(player ? hairKey(player.hair) + outfitKey(player.clothes) : 'resident', player);
       }
       if (g?.userData.driver)
-        g.userData.driver.visible = (!seated || (passengerView && (car.service === 0 || isTruck(car)))) && !!(car.driver || car.ai) && !car.out;
+        g.userData.driver.visible = (!seated || (passengerView && (car.service === 0 || isTruck(car)))) && !!(car.driver || (car.police ? car.cops > 0 : car.ai && !car.out));
       if (car === c && !p.drone) driven = g;
       if (seated) seat = g?.userData.cockpit;
       if (g?.userData.rider) g.userData.rider.visible = car !== c || !cam.first;
@@ -1730,11 +1751,13 @@ export function createView(canvasEl, settings) {
       const load = transports.get(car.cargo);
       if (load) drawLoad(car, g, load.car, load.g, cam.fraction ?? 0);
     }
+    if (!room) ladders.update(q);
     crews(w, { scene, actor, q, delta, fraction: cam.fraction, loads: transports, near: (ultra ? 156 : 104) * res });
     const beamsOn = c && (day < 0.86 || w.rain > 0.2 || hills(c.x, c.z));
     headlights(driven, c, beamsOn ? (atDealer(q) ? 24 : 970) : 0);
     skids(q, driven, t);
     crashes.update(w, q, delta, settings.quality === 'low', paintOf);
+    blazes.update(w, q, delta, settings.quality === 'low', bulk);
     function showBoard(b) {
       if (dist(b, q) > 75) return;
       const g = actor({ y: height(b.x, b.z), floor: 'G', a: 0.32, ...b }, 'board:' + b.x + ':' + b.z, () => {
@@ -1781,7 +1804,7 @@ export function createView(canvasEl, settings) {
         const waving = act?.kind === 'wave' ? 'wave' : '';
         const age = act ? (w.tick - act.at + (cam.fraction ?? 0)) / 30 : 0;
         const armed =
-          other === p ? gun : !other.fall && !other.drone && !other.hospitalUntil && !gear && !homePose && other.weapon;
+          other === p ? gun : !other.fall && !other.drone && !other.hospitalUntil && !gear && (!homePose || homePose === 'unpacked') && other.weapon;
         let g = actor(other, 'p' + other.id + look + gear + packed + homePose + hairKey(other.hair) + (armed || waving), () => {
           const o = person(scene, other.lot + 1, shirtColor(other), gear, packed, false, homePose, other.hair, other.clothes, armed || waving);
           o.userData.armed = armed;
@@ -1918,14 +1941,15 @@ export function createView(canvasEl, settings) {
         blockers.some(
           (b) =>
             Math.abs(b.x - x) < b.w / 2 + 0.15 &&
-            Math.abs(b.z - z) < b.d / 2 + 0.15 &&
+            Math.abs(b.z - z) < b.d / 2 + (b.style === 'house' ? 1.95 : 0.15) &&
             y > b.y - 0.2 &&
             within(b, x, y, z, 0.15) &&
             (b.style !== 'house' || houseCameraBlocked(b, x, y, z, w.houseDoors?.[b.lot])),
         ) ||
+        (y > height(x, z) + 2.4 && roofStops(x, y, z, 0.15)) ||
         columns.some((column) => y < column.y && (x - column.x) ** 2 + (z - column.z) ** 2 < 3.1) ||
         (hills(x, z) && Math.abs(z) > tunnel.inside - 0.2) ||
-        inside({ x, z }) !== inside(p)
+        inside({ x, y, z }) !== inside(p)
       );
     }
     if (parking) {

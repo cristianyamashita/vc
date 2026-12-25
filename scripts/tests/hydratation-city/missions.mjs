@@ -10,6 +10,7 @@ import {
   restoreCrowd,
   leave,
   move,
+  fadeTicks,
 } from '../../../page/game/hydratation-city/core.js';
 import { missions, missionHours, remainingSeconds } from '../../../page/game/hydratation-city/missions.js';
 import { fieldAt, fieldById } from '../../../page/game/hydratation-city/airfields.js';
@@ -122,7 +123,13 @@ for (const key of ['transfer', 'haul', 'theft']) {
   assert.equal(command(w, p, 'draw-sniper'), 'armed');
   step(w, { local: { brake: -1 } });
   paid(w, p, job);
+  // The body stays for a while.
   w.tick += 151;
+  step(w);
+  assert(w.people.some((n) => n.contract));
+  w.tick += 151 * 30;
+  step(w);
+  w.tick += fadeTicks;
   step(w);
   assert(!w.people.some((n) => n.contract));
   assert(!w.replacements?.some(({ person }) => person.contract));

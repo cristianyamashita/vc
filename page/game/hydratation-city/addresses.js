@@ -247,6 +247,19 @@ export function visitCameraBlocked(room, X, Y, Z) {
   const clearance = gap - Math.floor(gap / storey) * storey;
   return clearance < 0.2 || clearance > storey - 0.55;
 }
+// Whether something of a building stops a shot inside it.
+export function roomStops(room, X, Y, Z) {
+  const { a, width, depth, stair } = room, { x, z } = local(a, X, Z);
+  if (Math.abs(x) > width / 2 || z > -0.05 || z < -depth) return true;
+  const up = Y - floorY(0), level = Math.floor(up / storey);
+  if (level < 0 || level >= a.levels) return true;
+  // The flights, and the slab everywhere else.
+  if (stair && z < stair.front && Math.abs(x) < stairwell.half) return Math.abs(((up - riseAt(x) + storey / 2) % storey) - storey / 2) < 0.12;
+  const above = up - level * storey;
+  if (above < 0.05 || above > storey - 0.35) return true;
+  const here = level === room.level ? room : visit(`I:${a.id}:${level}`);
+  return here.items.some((o) => !o.air && !['rail', 'guard', 'bars'].includes(o.kind) && above < o.h && Math.abs(x - o.x) < o.w / 2 && Math.abs(z - o.z) < o.d / 2);
+}
 export function blocked(room, X, Z, r, camera = false, y = floorY(room.level)) {
   const { x, z } = local(room.a, X, Z);
   const { lift } = room;

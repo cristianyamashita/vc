@@ -1454,6 +1454,7 @@
     "game/hydratation-city/bentayga.js",
     "game/hydratation-city/body-panels.js",
     "game/hydratation-city/boulevard.js",
+    "game/hydratation-city/burnt.js",
     "game/hydratation-city/bus-model.js",
     "game/hydratation-city/cab.js",
     "game/hydratation-city/car-tops.js",
@@ -1518,6 +1519,7 @@
     "game/hydratation-city/light-plane.js",
     "game/hydratation-city/lighting.js",
     "game/hydratation-city/loading.js",
+    "game/hydratation-city/manhunt.js",
     "game/hydratation-city/map-terrain.js",
     "game/hydratation-city/maverick-cabin.js",
     "game/hydratation-city/maverick.js",
@@ -1542,6 +1544,7 @@
     "game/hydratation-city/pilot.js",
     "game/hydratation-city/plazas.js",
     "game/hydratation-city/police.js",
+    "game/hydratation-city/precinct.js",
     "game/hydratation-city/properties.js",
     "game/hydratation-city/quality.js",
     "game/hydratation-city/radio.js",
@@ -1557,6 +1560,8 @@
     "game/hydratation-city/road-cars.js",
     "game/hydratation-city/roadbed.js",
     "game/hydratation-city/roadside.js",
+    "game/hydratation-city/roofs-view.js",
+    "game/hydratation-city/roofs.js",
     "game/hydratation-city/room-motion.js",
     "game/hydratation-city/saved-copy.js",
     "game/hydratation-city/shop-props.js",
@@ -2522,6 +2527,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "56210891eee7"
+  "version": "7c8b0bb9a82a"
 };
 })(typeof self !== "undefined" ? self : window);

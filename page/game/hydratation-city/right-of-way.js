@@ -6,7 +6,7 @@
 import {
   blockedGround, bumperTouches, contact, halfLength, roadsideHits, touchesCar, vehiclesTouch,
 } from './contacts.js';
-import { underway, vehicles } from './dispatch.js';
+import { bodies, chasing, underway, vehicles } from './dispatch.js';
 import { barrierContact } from './handling.js';
 import { laneOf, nearestLane, settled, steerShift, wrap } from './lanes.js';
 import { travelHeading } from './motion.js';
@@ -29,6 +29,7 @@ export function sirens(w) {
     const c = w.cars.find((o) => o.id === j.car && o.driver === p.id);
     if (c && c.v > 3 && !c.wreck) list.push({ ...c, way: straight(c) });
   }
+  for (const c of w.cars) if (c.path?.length && chasing(c) && c.v > 3 && !c.wreck) list.push({ ...c, way: wayOf(c) });
   heard.set(w, { tick: w.tick, list });
   return list;
 }
@@ -81,7 +82,7 @@ function giveWay(w, c, lane) {
 }
 
 const around = (w, c, reach) =>
-  vehicles(w).filter((o) => o !== c && o.id !== c.id && abs(o.y - c.y) < 2.4 && hypot(o.x - c.x, o.z - c.z) < reach);
+  [...vehicles(w), ...bodies(w)].filter((o) => o !== c && o.id !== c.id && abs(o.y - c.y) < 2.4 && hypot(o.x - c.x, o.z - c.z) < reach);
 // Where another vehicle will be after some seconds, if it keeps going.
 const later = (o, seconds) => {
   if (abs(o.v || 0) < 0.5 || o.wreck) return o;
@@ -136,7 +137,7 @@ function kerb(w, c, lane) {
 // player who stopped, an ambulance at work.
 export const stationary = (o) =>
   abs(o.v || 0) < 0.3 && !o.recoil && !o.skid && (!o.wreck || o.wreck.rest !== undefined || !o.wreck.q) &&
-  (!o.ai || !!o.wreck || !!o.police);
+  (!o.ai || !!o.wreck || (!!o.police && o.police !== 'beat'));
 
 // Stop early enough to pull out from behind it.
 export const berth = 5.5;
@@ -346,7 +347,7 @@ export function drive(w, u, top, people) {
   const way = [...course(u, lookAhead, 1.5)];
   if (!way.length) return true;
   // How long it has made no progress, going back and trying again included.
-  const left = remaining(u);
+  const left = metresLeft(u);
   if (left < (u.least ?? Infinity) - 2) Object.assign(u, { least: left, waited: 0, backed: 0 });
   else u.waited = (u.waited || 0) + 1;
   const near = vehicles(w).filter((c) => c.id !== u.id && abs(c.y - u.y) < 3 && hypot(c.x - u.x, c.z - u.z) < 62);
@@ -442,7 +443,7 @@ function stuck(w, u, near) {
   }
   return false;
 }
-function remaining(u) {
+export function metresLeft(u) {
   let from = u.track, sum = 0;
   for (const q of u.path) {
     sum += hypot(q.x - from.x, q.z - from.z);

@@ -55,12 +55,9 @@ export function alarm(w, noise, people, reach) {
     if (!resident(w, p) || abs(p.y - (noise.y ?? p.y)) > 9 || dist(p, noise) > reach) continue;
     // A skater after a stolen board has other worries.
     if (p.route === 'skater' && !p.board) continue;
-    startle(w, p, noise, p.surrenderUntil > w.tick ? p.surrenderUntil - w.tick : p.fall ? lies(p.fall) - (w.tick - p.fall.tick) : 0);
+    startle(w, p, noise, p.surrenderUntil > w.tick ? p.surrenderUntil - w.tick : p.fall ? fallTicks - (w.tick - p.fall.tick) : 0);
   }
 }
-// How long somebody stays down.
-export const lies = (fall) => fall.stay ?? fallTicks;
-
 export function turn(p, a, rate = 6) {
   const left = wrap(a - p.a);
   p.a = wrap(p.a + max(-rate * tick, min(rate * tick, left)));

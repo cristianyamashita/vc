@@ -172,6 +172,12 @@ Em **Mapa → Minha casa**, o destino a pé é a entrada da casa. De veículo, o
 
 Na sua casa, abra a mochila com **I** e escolha **Tirar mochila**, ou use **F** junto ao aparador à direita da entrada. Para colocá-la de volta, use o mesmo comando ou saia da casa. Use **F** perto do sofá para sentar, na cozinha para comer uma maçã e recuperar a vida, ou perto de uma das camas para dormir. Pressione **F** de novo para levantar ou acordar.
 
+A geladeira fica no canto dos fundos da cozinha. Com **F**, ela abre um menu, tudo de graça: **Comer um sanduíche**, que recupera a vida, **Beber uma cerveja** ali mesmo, ou **Levar uma cerveja na mão** para andar com ela por até 4 minutos. Com a cerveja na mão, **F** longe de portas e móveis bebe o resto. **Ações (O)** também tem **Largar a cerveja**. Ela é deixada de lado ao empunhar uma arma, sentar, dormir, subir em um veículo ou calçar os patins.
+
+Suas armas continuam na **Mochila (I)** dentro de casa e na varanda, mesmo sem a mochila nas costas. Paredes, lajes e portas fechadas param os tiros. Janelas, portas de vidro e o vão do guarda-corpo deixam passar, então dá para atirar da varanda ou da janela para a rua. Foguetes só passam por portas abertas. Dentro de lojas e prédios visitáveis, as armas também funcionam. A polícia estaciona em frente e entra atrás de você: veja [Perseguição policial](#perseguição-policial).
+
+Para descer da varanda direto para o jardim, encoste no guarda-corpo de frente para a rua e use **F · Pular da varanda**, que também funciona com uma arma na mão. Desarmado, dá para pular com **Espaço** andando em direção ao guarda-corpo. A queda não machuca, e a mochila volta às costas ao chegar ao chão.
+
 Ao entrar, vire à esquerda para a sala e a cozinha. O banheiro fica nos fundos, à direita. A escada fica junto à parede dos fundos. Passe por trás da ilha da cozinha e vire à direita para subir ao corredor dos dois quartos. Cada quarto tem uma porta de vidro de correr para a varanda da frente. Você pode atravessar a varanda e entrar no outro quarto. A câmera em primeira pessoa pode ser ativada com **C**. Visitar uma casa não transfere a propriedade nem dá acesso aos carros guardados por outro jogador.
 
 ### Recarregar a sala
@@ -224,14 +230,20 @@ Use **C** para ver o interior. Fora do menu, **1** e **2** continuam selecionand
 
 ### Perseguição policial
 
-A polícia chega ao local da ocorrência após 10 segundos de simulação. O radar destaca as viaturas em vermelho e azul. O painel mostra a contagem regressiva e depois a distância até a viatura mais próxima. A perseguição acompanha o jogador a pé e ao trocar de veículo.
+A cidade tem 30 policiais. Dez viaturas patrulham as ruas com dois policiais cada uma, e outros dez são da delegacia, dois deles em ronda a pé. No radar, as viaturas em ronda aparecem como pontos azuis pequenos.
+
+Quando há uma ocorrência, a viatura mais próxima dirige até o local a cerca de 80 km/h. O tempo depende de onde ela está. O painel mostra **Chamando uma viatura** e, em seguida, em quantos segundos ela chega, depois a distância até a mais próxima, e quantos policiais ainda restam. O radar destaca em vermelho e azul as viaturas que procuram você. A perseguição acompanha o jogador a pé e ao trocar de veículo.
 
 | Ocorrência | Reforços | Distância para escapar |
 | --- | ---: | ---: |
 | Roubo de veículo | 1 viatura | 500 m |
-| Atropelamento fatal | 2 viaturas por vítima | 1 km |
+| Morte ou ataque à polícia | 2 viaturas, e mais uma a cada morte | 1 km |
 
-Cada chamado mantém seu próprio horário e local. As viaturas se somam até o limite de dez por jogador. Após uma vítima fatal, a distância para escapar passa a 1 km para todo o grupo. Se já estiver fora do raio quando a polícia chegar, o jogador escapa. Caso contrário, precisa se afastar de todas as viaturas. O tempo sozinho não encerra a perseguição.
+Até cinco viaturas perseguem o mesmo jogador ao mesmo tempo. Para escapar, ele precisa se afastar de todas as que já chegaram. O tempo sozinho não encerra a perseguição.
+
+Quem entra em uma casa ou em um prédio, ou sobe em um telhado, não está a salvo. A viatura estaciona na frente, e os policiais entram a pé, abrem portas, sobem escadas, usam o elevador ou escalam a calha.
+
+Quando uma dupla é abatida, a próxima viatura só é chamada 15 segundos depois e ainda precisa vir dirigindo. Esse é o momento de fugir. Se os 30 caírem, a perseguição acaba e ninguém mais vem. O próximo turno começa cerca de 5 minutos após a última baixa, e os novos policiais não procuram pelo que passou.
 
 A pé ou em um veículo, se o procurado ficar abaixo de 7,2 km/h a até 7 m de uma das viaturas que o perseguem, o painel mostra **Prisão em 2 s**. A contagem reinicia se ele acelerar ou sair do alcance. Uma parede ou um desnível entre a rua e a via elevada impede a prisão. A presença de mais viaturas não encurta o prazo. Com uma arma na mão, ninguém é preso: veja [Armas e assaltos](#armas-e-assaltos).
 
@@ -324,7 +336,7 @@ A compra equipa a arma. O personagem segura cada modelo com as duas mãos, e a c
 
 Para assaltar um pedestre, mire em um civil a até 4 m e pressione **F** quando aparecer **Assaltar pedestre**. O mesmo pedestre não entrega dinheiro novamente por um minuto. Disparos e assaltos atraem viaturas. Atingir policiais aumenta a perseguição.
 
-Quem é atingido costuma cair e fica no chão de 4 a 8 segundos. Quem continua em pé, ou se levanta depois, foge mancando com a mão no ferimento e se recupera em 30 segundos. Três tiros de pistola derrubam de vez. Todos que ouvem o disparo param, olham e correm para longe. Alguns se abaixam com as mãos na cabeça. Quando fica quieto, eles observam por uns instantes e voltam ao caminho. Cada arma é ouvida a uma distância:
+Quem cai com um tiro morre e não levanta mais. O corpo fica no chão por um minuto, ou por até dois minutos e meio se você estiver a menos de 45 m, e depois desaparece aos poucos. Os outros passam por cima e os carros desviam. O primeiro tiro costuma derrubar um pedestre, e três tiros de pistola sempre derrubam. Quem continua em pé foge mancando com a mão no ferimento e se recupera em 30 segundos. Todos que ouvem o disparo param, olham e correm para longe. Alguns se abaixam com as mãos na cabeça. Quando fica quieto, eles observam por uns instantes e voltam ao caminho. Cada arma é ouvida a uma distância:
 
 | Arma | Alcance do barulho |
 | --- | ---: |
@@ -334,7 +346,28 @@ Quem é atingido costuma cair e fica no chão de 4 a 8 segundos. Quem continua e
 | Rifle de precisão | 78 m |
 | Lança-foguetes | 95 m |
 
-Diante de alguém armado, os policiais descem da viatura, apontam a arma e mandam guardar a sua. O painel mostra **Polícia! Guarde a arma (H)**. Você tem cerca de 2,5 segundos. Se guardar, eles abaixam a arma e prendem você. Se não guardar, ou se atirar, eles atiram. Cada tiro tira 15% da vida e deixa a borda da tela vermelha. Quem cai é levado de ambulância e a perseguição termina. Policiais também se ferem: atingidos, eles caem, se protegem atrás da viatura ou não levantam mais, e outras viaturas são chamadas. Os policiais que fazem ronda a pé reagem do mesmo jeito.
+Diante de alguém armado, os policiais descem da viatura, apontam a arma e mandam guardar a sua. O painel mostra **Polícia! Guarde a arma (H)**. Você tem cerca de 2,5 segundos. Se guardar, eles abaixam a arma e prendem você. Se não guardar, ou se atirar, eles atiram. Cada tiro tira 15% da vida e deixa a borda da tela vermelha. Quem cai é levado de ambulância e a perseguição termina. Policiais usam colete e aguentam até quatro tiros de pistola, com mais chance de cair a cada um. Feridos, eles se protegem atrás da viatura. Quem cai não levanta mais, e outras viaturas são chamadas. Os policiais que fazem ronda a pé reagem do mesmo jeito.
+
+### Veículos destruídos
+
+Um carro, caminhão ou moto que levou tiros até explodir continua sendo o mesmo veículo, só que queimado: sem vidros, com os pneus murchos, a lataria torta e coberta de fuligem e ferrugem. Na viatura ainda dá para ler **POLÍCIA** na porta. O fogo dura uns 45 segundos e a fumaça, quase três minutos. Ninguém consegue dirigir a sucata. O caminhão-guindaste a leva de 3 a 5 minutos depois, e o carro não volta. Sem ninguém por perto, ela some nesse mesmo prazo.
+
+### Telhados
+
+Toda casa, todo prédio e toda loja tem um caminho para o telhado do lado de fora. Nas casas e nas lojas térreas é uma calha com cano de descida. Nos prédios e galpões é uma escada de aço amarela. Os dois ficam em geral nos fundos ou em uma das laterais. Prédios com recuos têm uma escada para cada nível.
+
+Fique de frente para a calha ou para a escada e use **F · Subir ao telhado**.
+
+| Tecla | Na escada ou na calha |
+| --- | --- |
+| **W** e **S** | Sobe e desce |
+| **Shift** | Sobe e desce mais rápido |
+| **F** | Escorrega até o chão, sem se machucar |
+| **Espaço** | Solta e cai |
+
+No telhado, você anda, pula e usa todas as armas. Perto da borda, os tiros passam por cima da mureta. Para descer, vá até o topo da escada e use **F · Descer do telhado**. Pular de uma casa baixa não machuca. De 6 m a 9,5 m, a queda machuca. De mais alto, ela termina no hospital. As muretas dos prédios altos seguram quem chega andando na borda.
+
+Os policiais atiram da rua e sobem um de cada vez, com a arma guardada enquanto escalam.
 
 ### Clubes de tiro
 
@@ -601,6 +634,8 @@ node scripts/tests/hydratation-city/tickets.mjs
 node scripts/tests/hydratation-city/airfields-ui.mjs
 node scripts/tests/hydratation-city/districts.mjs
 node scripts/tests/hydratation-city/houses.mjs
+node scripts/tests/hydratation-city/at-home.mjs
+node scripts/tests/hydratation-city/at-home-ui.mjs
 node scripts/tests/hydratation-city/building-visits.mjs
 node scripts/tests/hydratation-city/city-life-ui.mjs
 node scripts/tests/hydratation-city/standalone.mjs
@@ -632,9 +667,15 @@ node scripts/tests/hydratation-city/handling.mjs
 node scripts/tests/hydratation-city/electric.mjs
 node scripts/tests/hydratation-city/electric-ui.mjs
 node scripts/tests/hydratation-city/police.mjs
+node scripts/tests/hydratation-city/precinct.mjs
+node scripts/tests/hydratation-city/manhunt.mjs
+node scripts/tests/hydratation-city/roofs.mjs
+node scripts/tests/hydratation-city/roofs-ui.mjs
 node scripts/tests/hydratation-city/custody.mjs
 node scripts/tests/hydratation-city/loading.mjs
 node scripts/tests/hydratation-city/gunfire.mjs
+node scripts/tests/hydratation-city/aftermath.mjs
+node scripts/tests/hydratation-city/aftermath-ui.mjs
 node scripts/tests/hydratation-city/arrest-ui.mjs
 node scripts/tests/hydratation-city/loading-ui.mjs
 node scripts/tests/hydratation-city/roads.mjs

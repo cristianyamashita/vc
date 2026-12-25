@@ -24,7 +24,8 @@ try {
   await snapshot('steal');
   await keys.press('f');
   await page.locator('#speed').filter({ hasText: 'D2' }).waitFor();
-  assert.match(await page.locator('#goal').textContent(), /^Procurado · 1 viatura · Chegada em \d+ s$/);
+  assert.match(await page.locator('#goal').textContent(), /^Procurado · (Chamando uma viatura|1 viatura · Chegada em \d+ s)$/);
+  await page.locator('#goal').filter({ hasText: /^Procurado · 1 viatura · Chegada em \d+ s$/ }).waitFor();
   assert.equal(await page.locator('dialog').isVisible(), false);
   await keys.press('1');
   await page.locator('#speed').filter({ hasText: 'D1' }).waitFor();
@@ -45,7 +46,7 @@ try {
   await page
     .locator('#goal')
     .filter({ hasText: /Fuga · \d+ \/ 500 m/ })
-    .waitFor();
+    .waitFor({ timeout: 90000 }); // it drives through the city
   await snapshot('police');
   await page.locator('#goal').filter({ hasText: 'Prisão em' }).waitFor();
   await snapshot('arrest-countdown');
