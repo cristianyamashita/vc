@@ -120,10 +120,33 @@ export function axleLayout(c) {
   return layouts[neighborhoodModels[type]?.layout ?? driveByBody[type]];
 }
 
+// The taxi and stainless pickup use fixed body materials.
+export const canWrap = (c) => isCar(c) && !isHeavy(c) && !['taxi', 'cybertruck'].includes(c.type);
+export function paintOf(c) {
+  const type = bodyType(c), paints = paintOptions(type);
+  return (
+    c.bodyColor ??
+    (paints && paints[Object.hasOwn(paints, c.paint) ? c.paint : Object.keys(paints)[0]]) ??
+    neighborhoodModels[type]?.color ??
+    premiumModels[type]?.color ??
+    (c.type === 'tesla'
+      ? 0xf5f6f8
+      : c.type === 'cybertruck'
+        ? 0xb9bdc0
+        : c.police
+          ? 0xf0f2f6
+          : type === 'taxi'
+            ? 0x15232f
+            : c.loan
+              ? 0x246895
+              : [0x10404b, 0xb82118, 0xdedfd9, 0x284f80, 0x28323f, 0xdca137][vehicleHash(c.id) % 6])
+  );
+}
+
 export function gearLimits(car) {
   const gears = speeds[bodyType(car)];
   if (!gears || !car.mods?.turbo) return gears;
-  return { slow: gears.slow * 1.2, fast: gears.fast * 1.2 };
+  return { slow: gears.slow * 1.2, fast: gears.fast * (car.mods.turbo2 ? 1.32 : 1.2) };
 }
 
 export function isCar(c) {

@@ -33,20 +33,33 @@ export const displayCars = Object.keys(fleet).map((type, i) => ({
 }));
 export const grandstand = { x: oval.x + oval.radius - 36, z: oval.finish, y: 0, w: 16, d: 116, h: 10 };
 export const services = { turbo: 1200, nitro: 900, armor: 1500, wing: 700, autopilot: 2400, neon: 350 };
-// Stable indices keep a complete workshop order within the 18-character room limit.
-export const neonModes = ['neonSolid', 'neonWings', 'neonFlames', 'neonRays', 'neonPulse', 'neonChase'];
-const defaultNeon = { mode: 'neonSolid', color: '#00ffff', on: true };
-// Older saves, rental extras and reward cars have a boolean installation flag.
-export function neonSettings(kit) {
-  return neonModes.includes(kit?.mode) && /^#[0-9a-f]{6}$/i.test(kit.color) ? kit : defaultNeon;
+// Permanent upgrades only. Keep the rental bit mask and its prices unchanged.
+export const workshopParts = { turbo2: 1800, tires: 850, brakes: 650 };
+export const vinyls = ['noVinyl', 'twinStripes', 'offsetStripe', 'raceBand'];
+// Body colour, pattern index and vinyl colour fit the 18-character room limit.
+export function wrapOrder({ bodyColor, pattern, ink }) {
+  return 'fit-v' + bodyColor.toString(16).padStart(6, '0') + pattern + ink.slice(1);
 }
-export function neonOrder({ mode, color, on }, install) {
-  return (install ? 'fit-' : '') + 'led:' + neonModes.indexOf(mode) + ':' + Number(on) + ':' + color.slice(1);
+export function parseWrap(key) {
+  const match = /^fit-v([0-9a-f]{6})([0-9])([0-9a-f]{6})$/i.exec(key);
+  if (!match || !vinyls[+match[2]]) return null;
+  return { bodyColor: parseInt(match[1], 16), pattern: +match[2], ink: '#' + match[3].toLowerCase() };
+}
+// Slot 0 is steady underbody light. Accept the retired projection slots
+// from older clients and saves without changing colour, power or ownership.
+const defaultNeon = { mode: 'neonSolid', color: '#00ffff', on: true };
+export function neonSettings(kit) {
+  if (!/^#[0-9a-f]{6}$/i.test(kit?.color)) return defaultNeon;
+  if (kit.mode === 'neonSolid') return kit;
+  return { mode: 'neonSolid', color: kit.color, on: kit.on };
+}
+export function neonOrder({ color, on }, install) {
+  return (install ? 'fit-' : '') + 'led:0:' + Number(on) + ':' + color.slice(1);
 }
 export function parseNeon(key) {
-  const parts = /^(?:fit-)?led:(\d):([01]):([0-9a-f]{6})$/i.exec(key);
-  if (!parts || !neonModes[parts[1]]) return;
-  return { mode: neonModes[parts[1]], on: parts[2] === '1', color: '#' + parts[3].toLowerCase() };
+  const parts = /^(?:fit-)?led:[0-5]:([01]):([0-9a-f]{6})$/i.exec(key);
+  if (!parts) return;
+  return { mode: 'neonSolid', on: parts[1] === '1', color: '#' + parts[2].toLowerCase() };
 }
 // One bit per option keeps even a fully equipped Lamborghini within the
 // room's 18-character action limit. Keep the order stable across clients.

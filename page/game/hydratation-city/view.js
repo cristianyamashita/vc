@@ -48,9 +48,8 @@ import { pavement as onPavement, reversePath, roadSteer, wheelHeights } from './
 import {
   axleLayout,
   neighborhoodModels,
-  paintOptions,
+  paintOf,
   sportsPaints,
-  premiumModels,
   isModel3,
   bodyType,
   vehicleHash,
@@ -332,25 +331,33 @@ function skidMarks(scene) {
     previous = pair;
   };
 }
-function paintOf(c) {
-  const type = bodyType(c), paints = paintOptions(type);
-  return (
-    c.bodyColor ??
-    (paints && paints[Object.hasOwn(paints, c.paint) ? c.paint : Object.keys(paints)[0]]) ??
-    neighborhoodModels[type]?.color ??
-    premiumModels[type]?.color ??
-    (c.type === 'tesla'
-      ? 0xf5f6f8
-      : c.type === 'cybertruck'
-        ? 0xb9bdc0
-        : c.police
-          ? 0xf0f2f6
-          : type === 'taxi'
-            ? 0x15232f
-            : c.loan
-              ? 0x246895
-              : [0x10404b, 0xb82118, 0xdedfd9, 0x284f80, 0x28323f, 0xdca137][vehicleHash(c.id) % 6])
-  );
+// Paint batches are in vehicle space. Keep the decal on bodywork only, never
+// on glass, trim, wheels or other cars sharing the original material.
+function addVinyl(body, color, vinyl) {
+  if (!vinyl?.pattern) return;
+  for (const mesh of body.children) {
+    if (!['paint', 'lacquer'].includes(mesh.material?.userData?.cityFinish)) continue;
+    const material = mesh.material = mesh.material.clone();
+    (body.userData.localMaterials ??= []).push(material);
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.bodyTone = { value: new T.Color(color) };
+      shader.uniforms.vinylInk = { value: new T.Color(vinyl.ink) };
+      shader.uniforms.vinylStyle = { value: vinyl.pattern };
+      shader.vertexShader = 'varying vec3 panel;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>', '#include <begin_vertex>\npanel = position;'
+      );
+      shader.fragmentShader = 'varying vec3 panel; uniform vec3 bodyTone, vinylInk; uniform float vinylStyle;\n'
+        + shader.fragmentShader.replace('#include <color_fragment>', `
+          #include <color_fragment>
+          float stripe = abs(abs(panel.z) - 0.154) - 0.114;
+          if (vinylStyle > 1.5) stripe = min(abs(panel.z + 0.32) - 0.118, abs(panel.z + 0.14) - 0.027);
+          if (vinylStyle > 2.5) stripe = abs(panel.z) - 0.212;
+          float edge = max(fwidth(stripe), 0.001);
+          if (panel.y > 0.25 && distance(diffuseColor.rgb, bodyTone) < 0.005)
+            diffuseColor.rgb = mix(vinylInk, diffuseColor.rgb, smoothstep(-edge, edge, stripe));
+        `);
+    };
+  }
 }
 function model(scene, c, distant, seated, badge, passenger, nickname, shirt) {
   if (c.service === 0) return ambulance(scene, c, seated, passenger);
@@ -379,6 +386,7 @@ function model(scene, c, distant, seated, badge, passenger, nickname, shirt) {
     }
     const plate = nickname || 'HC ' + (1000 + (hash % 9000));
     const body = automobile(scene, color, plate, type, seated, c.mods?.wing);
+    addVinyl(body, color, c.mods?.vinyl);
     if (c.race && c.mods) addTuning(body, c, box);
     if (c.police) patrolKit(body, false, badge);
     else body.userData.deform = bodyDamage(body);
@@ -1310,11 +1318,13 @@ export function createView(canvasEl, settings) {
     const ratio = photo?.pixels
       ? Math.max(sharpness, Math.min(photo.pixels, gpu.capabilities.maxTextureSize) / Math.max(W, H))
       : sharpness;
-    const preview = c && cam.neonPreview?.id === c.id && cam.neonPreview;
+    const preview = c && cam.shopPreview?.id === c.id && cam.shopPreview;
     const parking = c && (preview || cam.parking === c.id) && parkingFrame(c, W, H);
     if (preview) {
-      // Centre the car and both wings in the space beside or above the controls.
-      const span = Math.max(11.6 / preview.width, 8 / preview.height);
+      // Fit the car and the light directly below its sills beside or above the controls.
+      const span = preview.wrap
+        ? Math.max(3.5 / preview.width, 6.6 / preview.height)
+        : Math.max(4.3 / preview.width, 7.2 / preview.height);
       parking.fov = 2 * T.MathUtils.radToDeg(Math.atan((span * H) / (2 * parking.altitude)));
       camera.setViewOffset(W, H, (W - preview.width) / 2, (H - preview.height) / 2, W, H);
     } else if (camera.view?.enabled) camera.clearViewOffset();
@@ -1558,8 +1568,8 @@ export function createView(canvasEl, settings) {
             settleWheels(g, item, delta);
             g.rotation.x += trackRoll(item);
           }
-          const kit = entity === c && preview ? preview.draft : entity.mods?.neon;
-          if (kit || g.userData.underglow) updateUnderglow(g, item, kit, t);
+          const kit = entity === c && preview && !preview.wrap ? preview.draft : entity.mods?.neon;
+          if (kit || g.userData.underglow) updateUnderglow(g, item, kit);
         } else {
           g.rotation.z += Math.atan2(tyres[1] - tyres[0], item.type === 'moto' ? 1.42 : 1.194);
           g.userData.balance((item.lean || 0) * (item.type === 'moto' ? 0.88 : 0.28), item.wheelLift || 0);
@@ -1629,6 +1639,10 @@ export function createView(canvasEl, settings) {
       const riderHair = shirt && car.type === 'bike' && w.players[car.driver]?.hair;
       const occupant = (passengerShirt || driverShirt) && (w.players[passengerView ? car.driver : car.passenger] ?? beside);
       const clothes = (shirt && !car.ai ? w.players[car.driver] : occupant)?.clothes;
+      // Preview changes appearance only. Keep the real car as the movement key.
+      const wrap = car === c && preview?.wrap;
+      const look = wrap ? { ...car, bodyColor: wrap.bodyColor, mods: { ...car.mods, vinyl: wrap } } : car;
+      const vinyl = look.mods?.vinyl;
       let g = actor(
         car,
         'vehicle:' +
@@ -1639,7 +1653,8 @@ export function createView(canvasEl, settings) {
           (car.courier ? '-courier' : '') +
           (car.mods?.wing ? '-wing' : '') +
           (car.service === 0 && car.driver ? 'staffed' : '') +
-          (car.bodyColor || '') +
+          (vinyl?.pattern ? '-v' + vinyl.pattern + vinyl.ink : '') +
+          (look.bodyColor ?? '') +
           (car.paint || '') +
           ':' +
           (passengerView ? 'passenger' : seated ? 'interior' + (car.fm || 0) : distant) +
@@ -1652,7 +1667,7 @@ export function createView(canvasEl, settings) {
           ':' +
           (nickname || ''),
         () => {
-          const body = model(scene, car, distant, seated, badge, passengerView, nickname, shirt);
+          const body = model(scene, look, distant, seated, badge, passengerView, nickname, shirt);
           if (car.mods && !distant) addTuning(body, car, box);
           if (car.prisoner && passengerShirt)
             frontOccupant(body, bodyType(car), passengerShirt, false, occupant?.hair, occupant?.clothes).position.x -= backSeat;

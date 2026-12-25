@@ -423,18 +423,27 @@ O oval tem cerca de 7,05 km, com duas retas de 2,74 km e 36 m de largura. Nos 40
 
 ### Oficina Laguna
 
-No mapa, selecione **Oficina Laguna** (I). Pare em frente aos portões e use **F**. Cada instalação é cobrada uma vez por carro. A oficina não instala peças em carros alugados ou emprestados. No autódromo e nas locadoras, escolha os extras no balcão antes de pagar. Eles têm os mesmos efeitos por 20% do preço e duram até a devolução ou troca do carro.
+No mapa, selecione **Oficina Laguna** (I). Pare em frente aos portões e use **F**. Cada instalação é cobrada uma vez por carro. A oficina não instala peças em carros alugados ou emprestados. No autódromo e nas locadoras, escolha os extras no balcão antes de pagar. Os extras disponíveis para aluguel custam 20% do preço da oficina e duram até a devolução ou troca do carro.
 
 | Peça | Oficina | Aluguel | Efeito |
 | --- | ---: | ---: | --- |
-| Turbo | $1.200 | $240 | +20% de aceleração e velocidade máxima em cada marcha |
+| Turbo | $1.200 | $240 | +20% de força e velocidade máxima em cada marcha |
+| Turbo II | $1.800 | — | Exige Turbo. Em relação ao carro original, +45% de força e +32% de velocidade máxima em D2. Em D1 mantém o limite do Turbo |
+| Pneus esportivos | $850 | — | +15% de aderência nas curvas |
+| Freios esportivos | $650 | — | +25% de força no freio de pedal, sem mudar o freio de mão |
 | Nitro | $900 | $180 | **H** ou **Ações** ativa +50% de aceleração e +15% de velocidade por 5 s. Recarga em 15 s |
 | Blindagem | $1.500 | $300 | +50% de resistência a impactos e tiros. Capotamentos graves ainda destroem o carro |
 | Aerofólio | $700 | $140 | +25% de aderência nas curvas |
 | Piloto automático | $2.400 | $480 | Habilita **P** e os mesmos modos de navegação dos elétricos |
-| Neon inferior | $350 | $70 | Projeção no piso com forma, cor e interruptor configuráveis |
+| Neon inferior | $350 | $70 | Luz sob as portas e os para-choques com cor e interruptor configuráveis |
 
-**Neon inferior.** Na oficina, pressione **6** para ver a prévia no próprio carro. Escolha **1** para luz fixa, **2** para asas que batem, **3** para chamas, **4** para raios de luz, **5** para pulsação ou **6** para luz sequencial. Há nove cores prontas. Toque na amostra ao lado do código da cor para escolher outra. **P** liga ou desliga a projeção, **S** confirma e **Esc** descarta a prévia.
+Os indicadores no alto da oficina mostram os limites do carro sem nitro e os ganhos em relação ao modelo de série. A tração disponível, a chuva e os danos podem reduzir o ganho de aceleração. Nos elétricos, os dois estágios de potência representam ajustes do motor e do inversor.
+
+Em **Direção no teclado → Arcade**, segure **A/D** por mais de um décimo de segundo para fechar a curva em alta velocidade. Toques breves permitem corrigir a trajetória. Se as duas direções estiverem pressionadas, vale a última tecla. Ao soltá-la, a direção volta para a tecla que continua pressionada.
+
+**Pintura e faixas** abre com **V** na oficina. Escolha uma amostra ou clique no seletor ao lado do código da cor. Use **1** para remover o adesivo, **2** para a faixa dupla, **3** para a assimétrica e **4** para a larga. A pintura e o adesivo têm cores independentes. **S** aplica de graça e **Esc** descarta a prévia. Táxi e Cybertruck têm acabamento fixo.
+
+**Neon inferior.** Na oficina, pressione **6** para ver a luz sob as portas e os para-choques. Escolha uma das nove cores ou toque na amostra ao lado do código para definir outra. **P** liga ou desliga a luz, **S** confirma e **Esc** descarta a prévia. Quem já tinha o kit mantém a cor e o estado ligado ou desligado.
 
 A instalação custa $350 uma única vez por carro. Depois, pare e abra **Ações → Neon inferior** (**O**, depois **5**) ou volte à oficina para reconfigurar de graça. Desligar preserva a forma e a cor. O ajuste pelo menu Ações também funciona nos carros alugados com o extra de $70 até a devolução.
 
@@ -483,7 +492,7 @@ Na **moto**, a marcha **1** limita a velocidade a 80 km/h e mantém as duas roda
 
 A roda traseira só levanta se você começar a frear a **120 km/h ou mais** e segurar **Espaço**, **S** ou **↓** por **mais de um segundo** sem interrupção. Ela volta ao chão ao soltar o freio ou quando a moto perde velocidade. O piloto acompanha a inclinação nas curvas. Para passar entre veículos, o jogo considera a orientação e as dimensões de cada um.
 
-Em **Configurações**, escolha a **Direção no teclado** entre **Suave**, **Ágil** (padrão) e **Muito ágil**. Nas ruas, dê toques curtos para corrigir a trajetória em alta velocidade. Nos dois modos ágeis, segure a tecla para fechar a curva aos poucos. A pista inclinada mantém a direção própria do autódromo.
+Em **Configurações**, escolha a **Direção no teclado** entre **Arcade** (padrão), **Suave**, **Ágil** e **Muito ágil**. O jogo mantém o perfil que você já salvou. Nas ruas, dê toques curtos para corrigir a trajetória em alta velocidade. No modo **Arcade**, segure a tecla para fechar a curva e solte para manter a trajetória de saída. Na moto, a troca de inclinação também é mais rápida. Os outros perfis mantêm a simulação de aderência dos eixos. A pista inclinada mantém a direção própria do autódromo.
 
 Nos carros, **S** ou **↓** freia sem iniciar o drift. Segure para engatar a ré. Para fazer **drift com o freio de mão**, vire com **A/D** ou as setas e pressione **Espaço** a partir de 30 km/h. O carro perde velocidade na entrada da curva, mesmo com o acelerador pressionado. Solte para recuperar a aderência ou vire no sentido contrário para corrigir. O atalho **E** (ou **↷** no toque) inicia o drift na direção da curva. Sem virar, o carro faz drift para a direita.
 

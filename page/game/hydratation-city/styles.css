@@ -2097,6 +2097,45 @@ main:has(#combat:not([hidden])) #touch :is([data-key='Space'], [data-key='KeyE']
     display: none;
   }
 }
+/* Laguna workshop */
+#modal:has(.garage-parts) {
+  width: min(780px, 96vw);
+}
+.garage-parts, .garage-stats {
+  display: grid;
+  gap: 7px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.garage-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: #103d3c;
+  color: white;
+  border-radius: 10px;
+  padding: 10px 6px;
+  text-align: center;
+}
+.garage-stats small { color: #b2e4db; }
+.garage-stats strong { display: block; font-size: 16px; }
+#content .garage-parts .service {
+  gap: 7px;
+  padding: 7px 9px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.garage-parts small { text-wrap: pretty; }
+.garage-parts .service:enabled:hover { border-color: #008f7d; }
+.garage-parts .wrap-open { box-shadow: inset -6px 0 var(--tone); }
+#content .wrap-editor .neon-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#content .wrap-editor .neon-colors { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+#content .wrap-editor .neon-colors button {
+  min-height: 28px;
+  background: radial-gradient(circle closest-side, var(--neon) 82%, #10212855 86% 92%, transparent 96%);
+}
+.wrap-editor .neon-colors button:disabled { opacity: 0.32; }
+@media (max-width: 720px) {
+  .garage-parts { grid-template-columns: minmax(0, 1fr); }
+  .garage-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 #content .service {
   text-align: left;
 }

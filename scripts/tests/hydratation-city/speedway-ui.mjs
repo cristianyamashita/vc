@@ -130,15 +130,15 @@ try {
     if (n === 6) {
       await wait('.neon-apply', '$350');
       const cash = await page.evaluate(() => game().p.cash);
-      await page.locator('[data-mode="neonWings"]').tap();
+      assert.equal(await page.locator('.neon-editor [data-mode]').count(), 0);
+      await wait('.neon-line', 'Soleiras e para-choques');
       await page.locator('.neon-colors [data-color="#ab56ff"]').tap();
       assert.equal(await page.evaluate(() => game().c.mods.neon), undefined);
-      await snap('wings-mobile');
+      await snap('underglow-mobile');
       await key('Escape');
       assert.equal(await page.evaluate(() => game().p.cash), cash);
       await key('f');
       await key('6');
-      await key('2');
       await page.locator('.neon-editor input[type=color]').fill('#8877ff');
       await page.locator('.neon-apply').tap();
       assert.equal(await page.evaluate(() => game().p.cash), cash - 350);
@@ -150,7 +150,7 @@ try {
   await page.reload();
   await page.waitForSelector('#pilot:visible');
   assert.equal(await page.evaluate(() => Object.keys(game().c.mods).length), 6);
-  const kit = { mode: 'neonWings', on: true, color: '#8877ff' };
+  const kit = { mode: 'neonSolid', on: true, color: '#8877ff' };
   assert.deepEqual(await page.evaluate(() => game().c.mods.neon), kit);
   await page.evaluate(() => { game().p.cash = 0; });
   await key('f');
@@ -176,10 +176,9 @@ try {
   await key('s');
   assert.deepEqual(await page.evaluate(() => game().c.mods.neon), kit);
   await key('5');
-  await key('3');
   await page.locator('.neon-colors [data-color="#ff820b"]').tap();
   await key('s');
-  assert.deepEqual(await page.evaluate(() => game().c.mods.neon), { mode: 'neonFlames', on: true, color: '#ff820b' });
+  assert.deepEqual(await page.evaluate(() => game().c.mods.neon), { mode: 'neonSolid', on: true, color: '#ff820b' });
   assert.equal(await page.evaluate(() => game().p.cash), 0);
   await key('o');
   console.log('PASS underglow preview, paid installation, free editing, power, reload and roadside controls');

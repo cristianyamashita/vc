@@ -74,7 +74,7 @@ try {
   assert(await parking.isHidden());
   const steering = page.locator('#keyboard-steering');
   await page.click('#config');
-  assert.equal(await steering.inputValue(), '1');
+  assert.equal(await steering.inputValue(), '3');
   await key('s');
   await page.locator('#choices .choice-list button').nth(2).click();
   assert.equal(await steering.inputValue(), '2');
@@ -82,7 +82,7 @@ try {
   await page.waitForSelector('#time:not(:empty)');
   await page.click('#config');
   assert.equal(await steering.inputValue(), '2');
-  await steering.selectOption('1');
+  await steering.selectOption('3');
   await key('Escape');
   const drive = (type) =>
     page.evaluate(async (type) => {

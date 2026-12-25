@@ -96,7 +96,11 @@ try {
   assert.deepEqual(rental.mods, { turbo: true, nitro: true });
   const tuned = world.cars.find(c => c.type === 'mustang');
   Object.assign(tuned, {
-    mods: { turbo: true, neon: { mode: 'neonWings', color: '#9862ff', on: false }, autopilot: true },
+    bodyColor: 0x1747ee,
+    mods: {
+      turbo: true, turbo2: true, tires: true, brakes: true, autopilot: true,
+      vinyl: { pattern: 1, ink: '#ffffff' }, neon: { mode: 'neonWings', color: '#9862ff', on: false },
+    },
     bestLap: 3500, nitroReady: 480,
   });
   player.owned.push('pistol','sniper');
