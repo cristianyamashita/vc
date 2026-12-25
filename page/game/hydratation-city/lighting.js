@@ -98,6 +98,8 @@ function headlightMount(body, car) {
   // The raised lights are on separate hinges, outside the fixed bulb mesh.
   if (car.type === 'rx7') return [1.81, 0.67, 0.538];
   if (car.type === 'ferrari') return [2.12, 0.65, 0.646];
+  // The light bar runs across the whole nose, above the lamps.
+  if (car.type === 'cybertruck') return [2.79, 0.612, 0.62];
   const { position, color } = body.userData.bulbs?.geometry.attributes ?? {};
   const front = [];
   for (let i = 0; position && i < position.count; i++) {

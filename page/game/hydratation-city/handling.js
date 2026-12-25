@@ -2,6 +2,7 @@ import { oval, onTrack, trackRoll } from './speedway.js';
 import { roadWidth } from './districts.js';
 import { onLocalStreet, onMedian, novaParking } from './world.js';
 import { plazaAt } from './plazas.js';
+import { travelHeading } from './motion.js';
 // Adapted from Tokyo Stroll's driving.js. All motion, including slide and
 // suspension, runs on the same fixed clock in solo play and in shared rooms.
 import { dent, halfWidth, halfLength } from './contacts.js';
@@ -210,6 +211,19 @@ function bankedLimit(c, turn, base, gripLimit) {
   return Math.max(base + support, Math.min(Math.max(gripLimit, loaded), demand));
 }
 
+// How much of the tighter arc a key held for this long asks for, and that arc.
+export function keyEffort(held) {
+  const ramp = clamp((Math.abs(held) - 0.07) / 0.28, 0, 1);
+  return ramp * ramp * (3 - 2 * ramp);
+}
+export function heldLock(steering, corner, wheelbase, grip, v, lock, rack, now = v) {
+  const rate = ((steering === 2 ? 1.38 : 1) * Math.sqrt(corner / 12.6) * grip) / Math.max(1, v / 30);
+  const tight = Math.atan2(wheelbase * rate, Math.max(1, now));
+  // Allow for tyre slip at speed so the steering still loads both axles.
+  const extra = (steering === 2 ? 0.047 : 0.018) * clamp((v - 10) / 25, 0, 1);
+  return Math.max(lock, Math.min(0.7, tight + extra + rack));
+}
+
 export function driveLimit(c, gears, boost) {
   return ((c.fast ? gears.fast : gears.slow) * (boost ? 1.15 : 1)) / 3.6;
 }
@@ -310,6 +324,27 @@ function driveAxles(c, layout, wheelbase, grip, corner, acceleration, braking, d
   c.lean = roll + ((c.lean || 0) - roll) * Math.exp(-dt * 8);
   // Rolling constrains the entire step, including the first tick in reverse.
   return !blend ? (start + c.a) / 2 + low : (start + c.a - before - slip) / 2;
+}
+
+// With lane assist the road itself takes the car around a bend, at any speed and
+// in any weather: `input.arc` is that bend, in 1/m to the right. Below this
+// speed, in m/s, the tyres are always enough.
+export const laneHold = 8;
+function carry(c, arc, layout, wheelbase, dt) {
+  // Go on in the direction in which the car already moves.
+  const start = c.a, from = travelHeading(c), to = from + arc * c.v * dt;
+  const lateral = arc * c.v * c.v;
+  const ease = (value, target, rate) => target + ((value || 0) - target) * Math.exp(-dt * rate);
+  c.keyHold = 0;
+  c.loadShift = ease(c.loadShift, 0, 9);
+  c.steer = ease(c.steer, Math.atan(wheelbase * arc), 16);
+  c.axleMotion = !!layout;
+  // The nose points a little into the bend, as it does on its tyres.
+  c.slip = ease(c.slip, layout ? clamp(lateral / 300, -0.05, 0.05) : 0, 7);
+  c.a = to + c.slip - (layout ? 0 : Math.atan(Math.tan(c.steer) * 0.5));
+  c.yawRate = (c.a - start) / dt;
+  c.lean = layout ? ease(c.lean, -clamp((lateral * layout.height) / 7.5, -1, 1), 8) : ease(c.lean, clamp(lateral / 15, -1, 1), 8);
+  return (from + to) / 2;
 }
 
 // Q disconnects the engine. Latch the clutch position while both keys
@@ -425,6 +460,7 @@ export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, 
   if (drifting) braking = false;
   if (manual) drift = c.slideSide;
   if (braking && !c.brakeSlide) drift = 0;
+  const arc = !drifting && !c.recovery && old >= laneHold && Number.isFinite(input.arc) ? clamp(input.arc, -0.25, 0.25) : undefined;
   c.throttle = braking || !go ? 0 : approach(c.throttle || 0, go, dt * 6);
   if (braking) c.v = approach(old, 0, dt * (c.brakeSlide ? 8 : brake) * grip * load);
   else {
@@ -442,9 +478,9 @@ export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, 
       const traction = Math.min(front, rear) * (1 + boostGrip);
       // Traction control feeds power back in as the lateral load comes off.
       const demand = keyboard && turn ? clamp(Math.abs(c.keyHold || 0) / 0.34, 0, 1) : 0;
-      const reserve = Math.sqrt(1 - 0.88 * Math.max(demand, Math.abs(clamp(c.lean || 0, -1, 1))) ** 2);
+      const reserve = arc !== undefined ? 1 : Math.sqrt(1 - 0.88 * Math.max(demand, Math.abs(clamp(c.lean || 0, -1, 1))) ** 2);
       acceleration = Math.min(acceleration, traction * reserve);
-      if (arcade && !drifting && turn) {
+      if (arcade && arc === undefined && !drifting && turn) {
         // Restrict drive torque only once the turn is committed.
         const held = (c.keyHold || 0) * turn > 0 ? Math.abs(c.keyHold) : 0;
         acceleration *= 1 - 0.92 * clamp((held - 0.1) / 0.2, 0, 1) * clamp((v - 10) / 10, 0, 1);
@@ -456,6 +492,11 @@ export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, 
   }
   c.v = clamp(c.v, -9, Math.max(limit, old - 8 * grip * dt));
   if ((braking || !go) && Math.abs(c.v) < 0.14) c.v = 0;
+
+  if (arc !== undefined) {
+    c.pitch = (c.pitch || 0) * 0.75 + clamp(slope + (c.v - old) * 0.076, -0.27, 0.27) * 0.25;
+    return carry(c, arc, layout, wheelbase, dt);
+  }
 
   const slide = clamp((old - 3.5) / 6, 0, 1);
   const counter = (c.slip || 0) * turn < 0;
@@ -488,8 +529,7 @@ export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, 
   const sustained = keyboard && turn && !drift && old > 5;
   const duration = (c.keyHold || 0) * turn > 0 ? Math.abs(c.keyHold) : 0;
   c.keyHold = sustained ? Math.sign(turn) * Math.min(0.5, duration + dt) : 0;
-  const ramp = clamp((Math.abs(c.keyHold) - 0.07) / 0.28, 0, 1);
-  const effort = ramp * ramp * (3 - 2 * ramp);
+  const effort = keyEffort(c.keyHold);
   const base = corner * grip * (braking ? 0.78 : 1 - 0.08 * Math.abs(c.throttle));
   const speed = drift || (!layout && c.slip) ? 0 : steeringSpeed(c);
   const gripLimit = base * steeringGain(speed);
@@ -508,11 +548,7 @@ export function driveCar(c, go, turn, braking, drift, grip, slope, gears, road, 
     const maxRate = 1.85 * Math.sqrt(grip) / Math.max(1, c.v / 32);
     available = Math.atan2(wheelbase, Math.max(radius, c.v / maxRate));
   } else if (effort) {
-    const rate = ((steering === 2 ? 1.38 : 1) * Math.sqrt(corner / 12.6) * grip) / Math.max(1, v / 30);
-    const tight = Math.atan2(wheelbase * rate, Math.max(1, Math.abs(c.v)));
-    // Allow for tyre slip at speed so the steering still loads both axles.
-    const extra = (steering === 2 ? 0.047 : 0.018) * clamp((v - 10) / 25, 0, 1);
-    available += effort * Math.max(0, Math.min(0.7, tight + extra + rack) - lock);
+    available += effort * (heldLock(steering, corner, wheelbase, grip, v, lock, rack, Math.abs(c.v)) - lock);
   }
   const desired = turn * available;
   // Quick initial bite, then ease into the limit. A reversal unwinds the

@@ -70,7 +70,7 @@ function casual(id, sex) {
   };
 }
 
-const rescue = ['responder', 'attendant', 'medic'];
+const rescue = ['responder', 'attendant', 'medic', 'worker'];
 export function resident({ index, shirtColor, officer, pose, look, clothes, weapon }) {
   const player = !!clothes, id = player ? 13 : index;
   const uniform = !!shirtColor && !player;
@@ -94,7 +94,7 @@ export function resident({ index, shirtColor, officer, pose, look, clothes, weap
   const grey = !shirtColor && dice(id, 9) > 0.86;
   const shade = look?.color ?? (grey ? 0x9a9691 : pick(dark ? natural.slice(0, 5) : natural, id, 10));
   const hat = officer ? 'cap' : !shirtColor && sex === 'm' && dice(id, 11) < 0.2 ? pick(['beanie', 'cap'], id, 12) : '';
-  const cut = hat ? 'buzz' : worn(sex, 'hair', look?.style ?? pick(cuts[sex].filter((style) => dark || style !== 'afro'), id, 13));
+  const cut = hat || pose === 'worker' ? 'buzz' : worn(sex, 'hair', look?.style ?? pick(cuts[sex].filter((style) => dark || style !== 'afro'), id, 13));
   // Dye covers the scalp only. Eyebrows and beard keep a natural color.
   const brow = dyed(player || look ? 0x251c1a : shade, 0.7);
   const eye = self ? self.eyes : player ? 'brown' : dark ? 'brown' : pick(['brown', 'brown', 'hazel', 'green', 'blue'], id, 14);
@@ -116,7 +116,7 @@ export function resident({ index, shirtColor, officer, pose, look, clothes, weap
     parts.push({ name: 'hair.beard', dye: self ? brow : dyed(shade) });
   if (hat) parts.push({ name: 'hat.' + hat, dye: dyed(officer ? shirtColor : pick(coats, id, 16)) });
   if (marine) parts.push({ name: 'layer.float', dye: dyed(0xff6822) });
-  else if (uniform && rescue.includes(pose)) parts.push({ name: 'layer.rescue', dye: dyed(0xf0c52a) });
+  else if (uniform && rescue.includes(pose)) parts.push({ name: 'layer.rescue', dye: dyed(pose === 'worker' ? 0xff6a1c : 0xf0c52a) });
   const vary = (n, amount) => (dice(id, n) - 0.5) * 2 * amount;
   return {
     sex, parts, shoes, bare, skin, top: top.style, formal: top.style === 'blazer',

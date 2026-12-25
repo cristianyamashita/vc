@@ -1,4 +1,5 @@
 import { cayennePanel } from './cayenne-cabin.js';
+import { pajeroPanel } from './pajero-cabin.js';
 import { bentaygaPanel } from './bentayga-cabin.js';
 import { classicPanel } from './classic-cabin.js';
 import * as T from 'three';
@@ -6,6 +7,7 @@ import { trim as pad, display, readout } from './transport-detail.js';
 import { Batch, canvasMap } from './models.js';
 import { vezelPanel } from './vezel-cabin.js';
 import { teslaPanel } from './tesla-cabin.js';
+import { truckInterior, truckMirrors, truckPanel } from './cybertruck-cabin.js';
 import { instruments, gearText } from './drivetrain.js';
 
 const pi = Math.PI,
@@ -121,107 +123,6 @@ function steering(parent, accent, sport, badge) {
   return wheel;
 }
 
-function electricPanel(parent, cabin) {
-  const b = new Batch();
-  b.box(0.84, -0.175, 0, 0.65, 0.35, 1.63, charcoal);
-  b.box(0.508, -0.098, 0, 0.024, 0.052, 1.59, 0x846849);
-  b.box(0.49, -0.055, 0, 0.014, 0.007, 1.57, 0x9bedff, lit);
-  b.bar([0.39, -0.092, cabin.driverSide], [0.66, -0.226, cabin.driverSide], 0.034, black, 0, 24);
-  b.build(parent);
-  const column = new T.Group();
-  column.position.z = cabin.driverSide;
-  parent.add(column);
-  const wheel = mount(column, 0.391, -0.087, 0, 0.33);
-  // Squared rim and paired touch pads on the stainless pickup.
-  for (const s of [-1, 1]) {
-    b.tube(
-      [
-        [0, 0.132, 0],
-        [s * 0.101, 0.132, 0],
-        [s * 0.156, 0.108, 0],
-        [s * 0.185, 0.055, 0],
-        [s * 0.185, -0.063, 0],
-        [s * 0.148, -0.118, 0],
-        [s * 0.097, -0.131, 0],
-        [0, -0.131, 0],
-      ],
-      0.02,
-      rubber,
-      0,
-      12,
-    );
-    b.box(s * 0.116, 0, 0, 0.129, 0.049, 0.029, black);
-    b.box(s * 0.126, 0, 0.017, 0.036, 0.025, 0.006, charcoal);
-    b.bar([s * 0.059, -0.019, 0.014], [s * 0.16, -0.019, 0.014], 0.003, steel, metal);
-    b.bar([s * 0.064, -0.027, 0], [s * 0.08, -0.131, 0], 0.012, charcoal);
-  }
-  b.box(0, -0.013, 0.004, 0.153, 0.089, 0.053, charcoal);
-  const word = canvasMap('cyber-wheel', 384, 72, (g) => {
-    g.fillStyle = '#15191f';
-    g.fillRect(0, 0, 384, 72);
-    g.font = 'bold 47px Arial';
-    g.fillStyle = '#c4d3df';
-    g.fillText('T  E  S  L  A', 59, 54);
-  });
-  b.face(0, 0, 0.032, 0.105, 0.021, word);
-  b.build(wheel);
-  const tablet = mount(parent, 0.478, 0.002, -0.066, 0.25);
-  const frame = new Batch();
-  frame.box(0, 0, 0, 0.396, 0.249, 0.02, black);
-  frame.build(tablet);
-  const screen = document.createElement('canvas');
-  screen.width = 768;
-  screen.height = 456;
-  const ctx = screen.getContext('2d'),
-    map = new T.CanvasTexture(screen);
-  map.colorSpace = T.SRGBColorSpace;
-  const face = new T.Mesh(new T.PlaneGeometry(0.38, 0.23), new T.MeshBasicMaterial({ map }));
-  face.position.z = 0.011;
-  tablet.add(face);
-  let last;
-  return {
-    update(car) {
-      wheel.rotation.z = wheelAngle(car);
-      const speed = Math.round(Math.abs(car.v) * 3.6),
-        gear = gearText(car.v < -0.05 ? 'R' : car.fast ? 2 : 1);
-      const status = car.auto ? 'AUTO' : gear;
-      if (last === status + speed) return;
-      last = status + speed;
-      ctx.fillStyle = '#111e2d';
-      ctx.fillRect(0, 0, 768, 456);
-      ctx.fillStyle = '#dce9ee';
-      ctx.font = 'bold 31px Arial';
-      ctx.fillText(cabin.suv ? 'CYBERTRUCK' : 'T E S L A', 34, 56);
-      ctx.fillStyle = car.auto ? '#3bf2c5' : '#88b8d2';
-      ctx.font = 'bold 44px Arial';
-      ctx.fillText(status, 35, 144);
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 158px Arial';
-      ctx.fillText(speed, 28, 310);
-      ctx.font = '38px Arial';
-      ctx.fillText('km/h', 38, 374);
-      for (const side of [-1, 1]) {
-        ctx.beginPath();
-        ctx.moveTo(540 + side * 36, 70);
-        ctx.lineTo(540 + side * 178, 428);
-        ctx.lineWidth = 9;
-        ctx.strokeStyle = car.auto ? '#31dfbb' : '#708eae';
-        ctx.stroke();
-      }
-      ctx.fillStyle = '#f2f7ff';
-      ctx.beginPath();
-      ctx.roundRect(491, 204, 98, 178, 28);
-      ctx.fill();
-      ctx.fillStyle = '#26394d';
-      ctx.fillRect(502, 241, 76, 105);
-      map.needsUpdate = true;
-    },
-    dispose() {
-      map.dispose();
-      face.material.dispose();
-    },
-  };
-}
 // A compact, three-spoke rim, drilled spokes and the yellow horn button.
 function classicSteering(parent) {
   const pivot = mount(parent, 0.397, -0.098, 0, 0.294);
@@ -1014,17 +915,20 @@ function performanceMonitor(parent) {
   });
 }
 
+// Handed over, because models.js needs the car before the cockpit is ready.
+const pajeroTools = () => ({ Batch, map: canvasMap, display, readout, mount, wheelAngle });
 function panel(parent, cabin, station) {
   if (cabin.classic)
     return classicPanel(parent, cabin.classic, station, { Batch, map: canvasMap, mount, ring, disc, wheelAngle });
   if (cabin.cayenne) return cayennePanel(parent, cabin, station, { mount, wheelAngle, ring, disc });
+  if (cabin.pajero) return pajeroPanel(parent, cabin, station, pajeroTools());
   if (cabin.bentayga) return bentaygaPanel(parent, cabin, station, mount, wheelAngle);
   if (cabin.fordGT) return fordPanel(parent, cabin, station);
   if (cabin.vezel) return vezelPanel(parent, cabin, station, mount);
   if (cabin.evo) return evoDashboard(parent, cabin, station);
   if (cabin.mustang) return mustangPanel(parent, cabin, station);
   if (cabin.model3 || cabin.modelY) return teslaPanel(parent, cabin, station, mount);
-  if (cabin.electric) return electricPanel(parent, cabin);
+  if (cabin.cybertruck) return truckPanel(parent, cabin, station, { mount, wheelAngle });
   const { sport, driverSide, suv, f40 } = cabin;
   const shift = f40 && classicInterior(parent, cabin, station);
   const accent = cabin.accent ?? (sport ? 0xd23726 : suv ? 0x9e6544 : 0x5c849a);
@@ -1215,18 +1119,20 @@ function mirrors(root, cabin) {
   const { glass } = monitor;
   const backing = new Batch();
   const classic = cabin.classic;
-  const y = cabin.roof - cabin.belt - (classic ? (classic.open ? 0.161 : 0.129) : cabin.suv ? 0.184 : 0.143);
+  const y = cabin.roof - cabin.belt - (classic ? (classic.open ? 0.161 : 0.129) : cabin.pajero ? 0.246 : cabin.suv ? 0.184 : 0.143);
   function mirror(side, x, y, z, w, h, angle) {
     const frame = new T.Group();
     frame.rotation.y = angle;
     frame.position.set(x, y, z);
     root.add(frame);
     const rim = new Batch();
-    const shape = side ? new T.CircleGeometry(0.5, 48) : new T.PlaneGeometry();
-    if (side) rim.cylinder(0, 0, -0.021, 0.061, 0.042, rubber, 0, 1, 48, pi / 2);
+    const square = side && (cabin.pajero || classic?.kind === 'willys');
+    const shape = side && !square ? new T.CircleGeometry(0.5, 48) : new T.PlaneGeometry();
+    if (square) rim.box(0, 0, -0.016, w + 0.018, h + 0.018, 0.034, steel, metal);
+    else if (side) rim.cylinder(0, 0, -0.021, 0.061, 0.042, rubber, 0, 1, 48, pi / 2);
     else rim.box(0, 0, -0.012, w + 0.021, h + 0.016, 0.025, black);
     const housing = rim.build(frame);
-    if (side) housing.scale.x = classic ? 1.19 : 1.85;
+    if (side && !square) housing.scale.x = classic ? 1.19 : 1.85;
     const uv = shape.attributes.uv;
     for (let i = 0; i < uv.count; i++) {
       const u = uv.getX(i) - 0.5,
@@ -1238,15 +1144,19 @@ function mirrors(root, cabin) {
     face.scale.set(w, h, 1);
     frame.add(face);
   }
-  const mountX = classic ? classic.glass[2] - classic.seat : 0.363;
-  backing.bar([mountX, y + (classic ? 0.099 : 0.172), 0], [0.463, y + 0.015, 0], 0.012, rubber);
+  const mountX = classic ? classic.glass[2] - classic.seat : cabin.pajero ? 0.315 : 0.363;
+  backing.bar([mountX, y + (classic ? 0.099 : 0.172), 0], [cabin.pajero ? 0.4 : 0.463, y + 0.015, 0], 0.012, rubber);
   backing.build(root);
   const angle = -pi / 2 + Math.sign(cabin.driverSide) * 0.3;
-  mirror(0, classic ? 0.367 : 0.426, y, 0, classic ? 0.213 : 0.24, 0.066, angle);
+  mirror(0, classic ? 0.367 : cabin.pajero ? 0.362 : 0.426, y, 0, classic ? 0.213 : 0.24, 0.066, angle);
   for (const s of [-1, 1]) {
     if (classic) {
       const jeep = classic.kind === 'willys';
-      mirror(s, jeep ? 0.59 : 0.561, jeep ? 0.266 : 0.103, (classic.width / 2 + 0.061) * s, 0.132, 0.107, -pi / 2 - s * 0.42);
+      mirror(s, jeep ? 0.59 : 0.561, jeep ? 0.266 : 0.103, (classic.width / 2 + 0.061) * s, jeep ? 0.137 : 0.132, jeep ? 0.165 : 0.107, -pi / 2 - s * 0.42);
+      continue;
+    }
+    if (cabin.pajero) {
+      mirror(s, 0.52, 0.155, 0.955 * s, 0.17, 0.118, -pi / 2 - s * 0.42);
       continue;
     }
     mirror(
@@ -1269,9 +1179,11 @@ export function cockpit(vehicle, passenger = false, station = 0) {
   root.position.y = cabin.belt;
   root.position.x = cabin.classic?.seat ?? 0;
   vehicle.add(root);
-  if (cabin.profile) interior(root, cabin, side);
+  if (cabin.cybertruck) truckInterior(root, cabin, side);
+  else if (cabin.profile) interior(root, cabin, side);
   const cluster = panel(root, cabin, station);
-  const rearView = mirrors(root, cabin);
+  const rearView = cabin.cybertruck ? truckMirrors(root, rearMonitor) : mirrors(root, cabin);
+  cluster.camera?.(rearView.glass);
   const eye = new T.Vector3();
   const head = new T.Euler();
   const eyeHeight = cabin.classic ? Math.min(0.28, cabin.roof - cabin.belt - 0.166)

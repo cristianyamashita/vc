@@ -1448,6 +1448,8 @@
     "game/hydratation-city/audio/v8.mp3",
     "game/hydratation-city/aviation.js",
     "game/hydratation-city/barber.js",
+    "game/hydratation-city/beetle-cabin.js",
+    "game/hydratation-city/beetle.js",
     "game/hydratation-city/bentayga-cabin.js",
     "game/hydratation-city/bentayga.js",
     "game/hydratation-city/body-panels.js",
@@ -1473,6 +1475,7 @@
     "game/hydratation-city/contacts.js",
     "game/hydratation-city/core.js",
     "game/hydratation-city/crash-view.js",
+    "game/hydratation-city/cybertruck-cabin.js",
     "game/hydratation-city/damage.js",
     "game/hydratation-city/dispatch.js",
     "game/hydratation-city/districts.js",
@@ -1506,8 +1509,11 @@
     "game/hydratation-city/huracan.js",
     "game/hydratation-city/identity.js",
     "game/hydratation-city/interior.js",
+    "game/hydratation-city/jeep-cabin.js",
+    "game/hydratation-city/jeep.js",
     "game/hydratation-city/kit.js",
     "game/hydratation-city/landscape.js",
+    "game/hydratation-city/lane-assist.js",
     "game/hydratation-city/lanes.js",
     "game/hydratation-city/light-plane.js",
     "game/hydratation-city/lighting.js",
@@ -1526,6 +1532,9 @@
     "game/hydratation-city/mustang.js",
     "game/hydratation-city/navigation.js",
     "game/hydratation-city/officers.js",
+    "game/hydratation-city/pajero-cabin.js",
+    "game/hydratation-city/pajero.js",
+    "game/hydratation-city/passing.js",
     "game/hydratation-city/people.js",
     "game/hydratation-city/photo.js",
     "game/hydratation-city/pickup.js",
@@ -1559,6 +1568,7 @@
     "game/hydratation-city/shore.js",
     "game/hydratation-city/skating.js",
     "game/hydratation-city/ski-view.js",
+    "game/hydratation-city/skins.js",
     "game/hydratation-city/speedway-view.js",
     "game/hydratation-city/speedway.js",
     "game/hydratation-city/sports-cars.js",
@@ -1585,6 +1595,8 @@
     "game/hydratation-city/tutor-tasks.js",
     "game/hydratation-city/tutor.js",
     "game/hydratation-city/underglow.js",
+    "game/hydratation-city/upkeep-view.js",
+    "game/hydratation-city/upkeep.js",
     "game/hydratation-city/vehicle-parts.js",
     "game/hydratation-city/venues.js",
     "game/hydratation-city/vezel-cabin.js",
@@ -2510,6 +2522,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "43a022246a8f"
+  "version": "56210891eee7"
 };
 })(typeof self !== "undefined" ? self : window);

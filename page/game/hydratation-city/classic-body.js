@@ -1,6 +1,8 @@
 import { maverickBody, maverickHull, maverickProfile, maverickDecals, maverickWheel } from './maverick.js';
+import { beetleBody, beetleProfile, beetleWheel } from './beetle.js';
 import { classics } from './classics.js';
-import { classicWheel, details, willysBody } from './classic-trim.js';
+import { classicWheel, details } from './classic-trim.js';
+import { jeepBody, jeepDecals, jeepProfile, jeepWheel } from './jeep.js';
 
 // Axle midpoint is the origin, +X towards the grille. Each section records
 // longitudinal position, half breadth, shoulder and crown. The last two can
@@ -176,15 +178,7 @@ const profiles = {
       [2.339, 0.228, 0.657, 0.745],
     ],
   },
-  willys: {
-    belt: 1.053,
-    roof: 1.692,
-    radius: 0.367,
-    rim: 'jeep',
-    seat: -0.177,
-    open: true,
-    glass: [-1.379, -1, 0.382, 0.496, 0.71, 0],
-  },
+  willys: jeepProfile,
   opala: {
     belt: 0.881,
     roof: 1.354,
@@ -205,27 +199,7 @@ const profiles = {
     ],
   },
   maverick: maverickProfile,
-  beetle: {
-    belt: 0.945,
-    roof: 1.499,
-    radius: 0.315,
-    rim: 'steel',
-    seat: -0.021,
-    pods: true,
-    glass: [-1.395, -0.702, 0.205, 0.719, 0.548, 0.362],
-    sections: [
-      [-1.974, 0.342, 0.421, 0.472],
-      [-1.836, 0.502, 0.592, 0.714],
-      [-1.387, 0.644, 0.848, 1.039],
-      [-1.036, 0.683, 0.941, 1.002],
-      [-0.372, 0.69, 0.953, 0.98],
-      [0.697, 0.685, 0.948, 0.989],
-      [0.928, 0.568, 0.879, 0.956],
-      [1.353, 0.43, 0.726, 0.868],
-      [1.737, 0.371, 0.583, 0.678],
-      [1.97, 0.301, 0.399, 0.437],
-    ],
-  },
+  beetle: beetleProfile,
 };
 
 const { PI, sin, cos, abs, sqrt, max, min } = Math;
@@ -383,21 +357,19 @@ function contours(p) {
   return { section, side, deck, edge, tail, nose, axle, arch, shell };
 }
 
-// The pre-war fenders and Beetle wings project out from the narrower
-// centre shell. The return lip follows the wheel opening, not the bonnet.
+// The pre-war fenders project out from the narrower centre shell. The return lip follows the wheel opening, not the bonnet.
 function fenders(b, p, h, color, far) {
   const { axle, arch } = h,
     { radius: r, kind } = p;
-  const beetle = kind === 'beetle',
-    bug = kind === 'atlantic',
+  const bug = kind === 'atlantic',
     royce = kind === 'dawn';
   for (const s of sides) {
     for (const end of sides) {
       const a = end * axle,
         front = end > 0;
-      const left = front ? (bug ? 1.47 : beetle ? 0.69 : 1.23) : -h.tail - axle - 0.025;
-      const right = front ? (bug ? 0.8 : h.nose - axle - 0.026) : beetle ? 0.615 : 0.895;
-      const cap = 2 * r + (beetle ? 0.186 : bug ? 0.201 : 0.21);
+      const left = front ? (bug ? 1.47 : 1.23) : -h.tail - axle - 0.025;
+      const right = front ? (bug ? 0.8 : h.nose - axle - 0.026) : 0.895;
+      const cap = 2 * r + (bug ? 0.201 : 0.21);
       const top = (t) => {
         const dx = t * (t < 0 ? left : right);
         const x = a + dx;
@@ -470,7 +442,7 @@ function fenders(b, p, h, color, far) {
       });
       b.tube(lip, 0.009, royce ? silver : color, royce ? metal : paint);
     }
-    const step = beetle ? 0.727 : p.width * 0.458;
+    const step = p.width * 0.458;
     b.box(0, 0.223, s * step, 2 * (axle - arch), 0.056, 0.168, rubber);
     b.box(0, 0.23, s * (step + 0.081), 2 * (axle - arch), 0.026, 0.012, silver, metal);
   }
@@ -483,8 +455,7 @@ function greenhouse(b, p, h, color, inside, far) {
     kind,
   } = p;
   const bug = kind === 'atlantic',
-    vw = kind === 'beetle',
-    round = bug || vw || kind === 'deluxe';
+    round = bug || kind === 'deluxe';
   const bow = round ? 0.104 : p.muscle ? 0.046 : 0.075;
   const frame = p.muscle ? color : silver;
   const mode = p.muscle ? paint : metal;
@@ -649,11 +620,11 @@ function greenhouse(b, p, h, color, inside, far) {
     if (!bug)
       b.tube(
         sample(8, (t) => at(max(division(t), boundary(t)), t)),
-        vw ? 0.041 : 0.014,
-        vw ? color : silver,
-        vw ? paint : metal,
+        0.014,
+        silver,
+        metal,
       );
-    if (vw || p.kind === 'deluxe' || kind === 'opala')
+    if (kind === 'deluxe' || kind === 'opala')
       b.tube(
         sample(8, (t) => at(0.874 + 0.092 * t, t)),
         0.012,
@@ -671,8 +642,9 @@ function greenhouse(b, p, h, color, inside, far) {
 
 function build(p, b, brake, map, tag, color, inside, wing, far = false) {
   const h = p.hull;
-  if (p.kind === 'willys') willysBody(b, brake, p, map, tag, color, inside, far);
+  if (p.kind === 'willys') jeepBody(b, brake, p, map, tag, color, inside, far);
   else if (p.kind === 'maverick') maverickBody(b, brake, p, map, tag, color, inside, far);
+  else if (p.kind === 'beetle') beetleBody(b, brake, p, map, tag, color, inside, far);
   else {
     h.shell(b, color, far);
     if (p.pods) fenders(b, p, h, color, far);
@@ -681,7 +653,7 @@ function build(p, b, brake, map, tag, color, inside, wing, far = false) {
   }
   if (wing) {
     const x = -p.length * 0.397;
-    const y = h ? h.deck(x, 0)[1] : 1.04;
+    const y = p.deck ?? (h ? h.deck(x, 0)[1] : 1.04);
     for (const s of sides) b.box(x, y + 0.159, s * 0.37, 0.12, 0.34, 0.036, rubber);
     b.box(x, y + 0.328, 0, 0.307, 0.05, p.width * 0.92, rubber, 0, '', null, 0, 0, -0.104);
   }
@@ -691,7 +663,7 @@ export const classicModels = Object.fromEntries(
   Object.entries(classics).map(([type, spec]) => {
     const kind = type.startsWith('beetle') ? 'beetle' : type;
     const p = { ...spec, ...profiles[kind], kind };
-    p.tyre = kind === 'singer' ? 0.238 : p.rim === 'wire' ? 0.165 : p.pods ? 0.172 : 0.204;
+    p.tyre = kind === 'singer' ? 0.238 : p.rim === 'wire' ? 0.165 : p.pods ? 0.172 : kind === 'willys' ? 0.264 : 0.204;
     p.muscle = ['boss429', 'opala', 'maverick'].includes(kind);
     p.driverSide = (p.right ? 1 : -1) * (kind === 'atlantic' ? 0.304 : min(0.382, p.width * 0.211));
     if (kind === 'maverick') p.hull = maverickHull(p, sectionAt(p.sections));
@@ -705,8 +677,8 @@ export const classicModels = Object.fromEntries(
         axle: p.wheelbase / 2,
         track: p.track,
         body: (b, brake, map, tag, color, inside, wing) => build(p, b, brake, map, tag, color, inside, wing),
-        decals: kind === 'maverick' ? maverickDecals : undefined,
-        wheel: (b) => (kind === 'maverick' ? maverickWheel(b, p) : classicWheel(b, p)),
+        decals: { maverick: maverickDecals, willys: jeepDecals }[kind],
+        wheel: (b) => ({ maverick: maverickWheel, beetle: beetleWheel, willys: jeepWheel }[kind] ?? classicWheel)(b, p),
       },
     ];
   }),

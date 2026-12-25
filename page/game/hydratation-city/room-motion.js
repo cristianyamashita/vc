@@ -90,6 +90,7 @@ export function createRoomMotion(step) {
       next.set(id, { current, before, at, span, rate, drawn: continuous ? old.drawn : null });
     }
     for (const c of w.cars) record(c);
+    for (const u of w.crews ?? []) record(u);
     for (const p of Object.values(w.players)) record(p);
     tracks = next;
   }

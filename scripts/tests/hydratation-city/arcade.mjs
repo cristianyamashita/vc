@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { join, move, vehicle, world } from '../../../page/game/hydratation-city/core.js';
+import { dt, join, move, roomInput, vehicle, world } from '../../../page/game/hydratation-city/core.js';
+import { laneAssist } from '../../../page/game/hydratation-city/lane-assist.js';
 import { isHeavy } from '../../../page/game/hydratation-city/drivetrain.js';
 import { specs } from '../../../page/game/hydratation-city/handling.js';
 
@@ -84,3 +85,23 @@ for (const sign of [-1, 1]) {
   assert(Math.abs(moto.lean) < 0.01);
 }
 console.log('PASS Arcade street corners with and without drift, motorcycle lean and reversal');
+
+// Lane assist supplies the bend until the driver takes over. The room must
+// honour a guided arc even when a keyboard profile travels with the input.
+{
+  const car = launch('car', 46.8, -380, -1.7);
+  const assist = laneAssist();
+  const straight = { go: 1, turn: 0, steering: 3 };
+  const guided = assist.controls(w, car, straight, dt);
+  assert(assist.lane && Number.isFinite(guided.arc));
+  move(w, p, roomInput(guided));
+  const manual = { ...straight, turn: 1 };
+  assert.equal(assist.controls(w, car, manual, dt), manual);
+  const before = course(car);
+  move(w, p, roomInput(manual));
+  assert(course(car) > before && !assist.lane);
+  const bend = launch('sport', 180);
+  move(w, p, roomInput({ steering: 3, arc: -0.01, turn: 1, go: 1 }));
+  assert(Math.abs(course(bend) + 0.01 * bend.v * dt) < 1e-6 && !bend.keyHold);
+}
+console.log('PASS lane assist, room curvature and manual Arcade takeover');

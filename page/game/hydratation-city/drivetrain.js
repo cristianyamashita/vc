@@ -46,6 +46,11 @@ export const neighborhoodModels = {
     color: 0xdb001d, length: 4.93, width: 1.989, height: 1.654, wheelbase: 2.895, track: 1.689,
     fast: 275 / 1.2, pull: 6.35, corner: 13.7, brake: 19.5, layout: 'sportUtility',
   },
+  pajero: {
+    id: 'pajero-exceed', mass: 2.07,
+    color: 0xb8b6ad, length: 4.72, width: 1.785, height: 1.875, wheelbase: 2.725, track: 1.48,
+    fast: 210 / 1.2, pull: 4.9, corner: 10.2, brake: 15.5, layout: 'utility',
+  },
 };
 
 export const premiumModels = {

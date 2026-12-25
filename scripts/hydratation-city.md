@@ -146,12 +146,13 @@ Cada mundo recebe um exemplar de cada linha da tabela, inclusive ao carregar um 
 | Nova | [Porsche Cayenne GTS Coupé](https://www.porsche.com/brazil/pt/models/cayenne/cayenne-coupe-models/cayenne-coupe-gts/) · [Medidas](https://newsroom.porsche.com/dam/jcr%3Aedd6154d-3289-4094-bad9-ed6f215c2ea0/pag-cayenne-gts-coupe-td-en.pdf.PDF#page=3) · [Aerofólio](https://newsroom.porsche.com/en_AU/2019/products/porsche-cayenne-turbo-coupe-suv-rear-section-spoiler-roof-concepts-17277.html) | Vermelho com teto preto, rodas de cinco raios, quatro ponteiras, aerofólio retrátil e painel de três mostradores | 275 km/h |
 | Nova | [Bentley Bentayga S Black Edition](https://cdn.bentleymotors.com/downloads/e-brochures/New_Bentayga_CustomerBook.pdf#page=61) · [Black Edition](https://www.autocarindia.com/car-news/bentley-bentayga-s-black-edition-revealed-431301) | SUV grafite com frisos laranja, grade preta em losangos, lanternas ovais e relógio entre as saídas de ar | 290 km/h |
 | Nova | [Chevrolet Opala SS 1978](https://retroauto.com.br/chevrolet-opala-safra-1975-a-1979-muitas-novidades-para-este-campeao-chevrolet/) · [Evolução das faixas](https://sistemabu.udesc.br/pergamumweb/vinculos/000000/000000000006/000006E5.pdf#page=82) | Cupê preto, faixas em dois tons, quatro lanternas redondas e volante perfurado | 252 km/h |
-| Nova | [Jeep Willys CJ-3A](https://www.jeepdatabase.com/cj3a) · [Carroceria](https://www.jeep-willys-world.de/en/Willys-Military-Jeep-Spare-Parts-Accessories/Jeep-CJ3A-49-53-Spare-Parts-and-Accessories/) | Vermelho, sete fendas, para-brisa inteiro, estepe externo e três alavancas | 210 km/h |
+| Nova | Jeep CJ-5 | Vermelho, sete fendas, santantônio, pneus de lama com letras brancas, estepe na traseira, painel vermelho e três alavancas | 210 km/h |
+| Nova | Mitsubishi Pajero Wide Exceed | Prata e preto com filete dourado, quebra-mato com faróis amarelos, estepe com capa, volante à direita e três relógios no alto do painel | 210 km/h |
 | Nova | [BMW 507 1956](https://www.bmwgroup-classic.com/en/models/bmw-classics/product-description-page.ad-2771-1.bmw-507-roadster.html) · [Interior](https://supercarnostalgia.com/blog/bmw-507) | Roadster marfim com bancos vermelhos, grade dupla baixa, saídas de ar laterais e relógio entre os mostradores | 258 km/h |
 | Nova | [Aston Martin DB4 GT Zagato](https://astonmartinzagato.com/The-Cars/aston-martin-db4-gt-zagato/) · [Instrumentos](https://supercarnostalgia.com/blog/aston-martin-db4-gt-zagato) | Verde escuro, rodas raiadas, sete instrumentos e volante de madeira com raios pretos | 300 km/h |
 | Porto | [Ford Mustang Boss 429 1969](https://over-drive-magazine.com/wp-content/uploads/2023/04/1969-Boss-429-Mustang-Foldout-Brochure-1-4C.pdf#page=4) · [Acabamento](https://rmsothebys.com/auctions/fl14/lots/r0407-1969-ford-mustang-boss-429/) | Entrada de ar elevada, quatro faróis, lanternas triplas e bancos pretos altos | 294 km/h |
 | Porto | [Bugatti Type 57 SC Atlantic 1938](https://newsroom.bugatti.com/press-releases/bugatti-type-57-sc-atlantic-a-style-icon) · [Interior do chassi 57591](https://commons.wikimedia.org/wiki/File:RL_1938_Bugatti_57SC_Atlantic_interior.jpg) | Friso central rebitado, para-lamas separados, painel de madeira e volante à direita | 270 km/h |
-| Porto | [Volkswagen Fusca 1300 L 1975 preto](https://farolredondo.com.br/fusca-1973-1979-bizorrao-1300l-1600/) | Carroceria preta, estribos, calotas cromadas, interior marrom e velocímetro único | 216 km/h |
+| Porto | [Volkswagen Fusca 1300 L 1975 preto](https://farolredondo.com.br/fusca-1973-1979-bizorrao-1300l-1600/) | Carroceria preta, estribos, calotas cromadas, painel na cor do carro, bancos pretos e velocímetro único | 216 km/h |
 | Nori | [Porsche 911 Singer Classic](https://singervehicledesign.com/ja/singer-in-the-world/classic-services/) · [Personalização](https://singervehicledesign.com/press/unique-hand-painted-porsche-911-reimagined-by-singer/) | Para-lamas largos, rodas de cinco pétalas, bancos com trama e conta-giros verde central | 318 km/h |
 | Nori | [Rolls-Royce Silver Dawn 1949](https://newsroom.rolls-roycemotorcars.com/models-of-the-marque---the-1940s-the-rolls-royce-silver-dawn) · [Drophead de referência](https://commons.wikimedia.org/wiki/File:Rolls-Royce_Silver_Dawn_Drophead_Coup%C3%A9_by_Park_Ward,_interior.jpg) | Conversível vinho, grade vertical, bancos claros, painel de madeira e pneus com faixa branca | 222 km/h |
 | Nori | [Ford Maverick GT V8 1975](https://quatrorodas.abril.com.br/carros-classicos/ford-maverick-v8-e-antigo-raro-e-seu-preco-ate-supera-os-r-300-000/) | Cupê de duas portas, faróis redondos, calotas cromadas e conta-giros sobre a coluna | 264 km/h |
@@ -161,7 +162,7 @@ Cada mundo recebe um exemplar de cada linha da tabela, inclusive ao carregar um 
 
 O Maverick começa laranja em Nori. Na **Oficina Laguna**, use **Trocar pintura** para escolher outra cor de graça. Laranja, branco, vermelho e amarelo têm faixas pretas. O preto tem faixas prateadas. Essas cinco versões também levam entrada de ar no capô e faróis auxiliares. Azul-neblina, verde-floresta, prata e vinho têm capô liso e grade cromada.
 
-Em Nova, o Cayenne fica na mesma rua do Bentley, 27 m à frente, em frente ao Opala. O aerofólio da tampa traseira sobe a partir de 90 km/h e volta a baixar ao reduzir a velocidade. Com a asa da oficina, ele permanece levantado.
+Em Nova, o Cayenne fica na mesma rua do Bentley, 27 m à frente, em frente ao Opala. O aerofólio da tampa traseira sobe a partir de 90 km/h e volta a baixar ao reduzir a velocidade. Com a asa da oficina, ele permanece levantado. O Pajero fica na mesma fila, 27 m depois do Cayenne. O motorista senta à direita, e o mostrador central do painel indica a tração 4×4 e a marcha.
 
 As velocidades foram medidas na simulação em reta seca, sem danos e sem nitro. A modelagem 3D adapta as referências ao estilo do jogo. As escalas dos instrumentos acompanham o desempenho modificado. Para o Silver Dawn, usei o ano de lançamento do modelo e o interior de um Drophead Park Ward de cerca de 1952 como referência de acabamento.
 
@@ -308,7 +309,8 @@ O preço de compra vale na Aura Auto. O aluguel do sedã fica nas locadoras e os
 | Tesla Model 3 | $5.400 | $13.500 | — |
 | Honda Vezel RS 2026 | $5.120 | $12.800 | — |
 | SUV | $4.720 | $11.800 | — |
-| Jeep Willys CJ-3A | $4.200 | — | — |
+| Mitsubishi Pajero Wide Exceed | $6.500 | — | — |
+| Jeep CJ-5 | $4.200 | — | — |
 | Volkswagen Fusca 1975 · Preto | $2.500 | — | — |
 | Volkswagen Fusca 1975 · Verde | $2.500 | — | — |
 | Táxi | $2.250 | $9.000 | — |
@@ -368,7 +370,7 @@ Clique ou toque no mapa para ver a rota pontilhada. O ícone amarelo no topo mos
 
 No modo solo ou quando você é a única pessoa na sala, selecione um ponto no mapa e use **TelePort (Z)**. Sem uma nova seleção, o botão usa o destino indicado no mapa. Você chega em um espaço livre próximo, com o veículo que estiver usando, inclusive como passageiro. Veículos terrestres chegam parados. Fora de uma pista ou pátio, aeronaves chegam em voo.
 
-Clique no relógio ou abra **Configurações → Hora e clima**. Ajuste a hora, marque **Pausar relógio** para manter o horário fixo e escolha entre clima automático, céu limpo, nublado, chuva e neblina. Pressione **Aplicar**. A pausa afeta apenas a hora do dia. Quando outra pessoa entra na sala, o relógio volta a andar a partir da hora atual e o clima volta à configuração do servidor.
+Clique no relógio ou abra **Configurações → Hora e clima**. Ajuste a hora, marque **Pausar relógio** para manter o horário fixo e escolha entre clima automático, céu limpo, nublado, chuva e neblina. **Consertos da cidade** define quanto tempo a equipe de manutenção demora. Pressione **Aplicar**. A pausa afeta apenas a hora do dia. Quando outra pessoa entra na sala, o relógio volta a andar a partir da hora atual e o clima volta à configuração do servidor.
 
 No topo, a posição do jogador aparece em metros, com o centro do mundo em **0 / 0**. A primeira coordenada cresce para leste e a segunda para sul. O visor arredonda a cada 3 m. Use **?** para consultar a legenda. Em **Registrar local atual**, dê um nome à posição e salve. **Locais salvos** marca a posição original no GPS, com a altura da pista. Os locais ficam neste navegador, disponíveis no modo solo e nas salas, e entram no backup.
 
@@ -445,6 +447,27 @@ Em **Direção no teclado → Arcade**, segure **A/D** por mais de um décimo de
 
 A instalação custa $350 uma única vez por carro. Depois, pare e abra **Ações → Neon inferior** (**O**, depois **5**) ou volte à oficina para reconfigurar de graça. Desligar preserva a forma e a cor. O ajuste pelo menu Ações também funciona nos carros alugados com o extra de $70 até a devolução.
 
+### Cybertruck
+
+O volante fica à esquerda, como no original, e não há painel de instrumentos: velocidade, marcha, mapa e rádio aparecem na tela central de 18,5 polegadas. Em marcha à ré, a tela mostra a câmera traseira com as linhas de distância. Parado, mostra o carro de perfil. As setas ficam em botões no volante, sem alavancas.
+
+### Assistente de faixa
+
+Todos os carros, vans, ônibus e caminhões têm um assistente que ajuda a ficar na faixa. Ao volante, pressione **3** ou o botão **Faixa** na barra superior para ligar ou desligar. A opção também está em **Configurações**, vem desligada e fica guardada para a próxima vez.
+
+Você continua dirigindo. O carro segura a faixa e faz as curvas das ruas, das rampas, da Via Expressa e do autódromo, com ou sem a sua mão no volante.
+
+- **Virar junto com a curva** — o carro acompanha a curva e não sai da faixa, mesmo que você segure a tecla a curva inteira.
+- **Qualquer velocidade** — os pedais são sempre seus. O carro faz a curva na velocidade em que você estiver, até no máximo com turbo e nitro (490 km/h), com sol ou chuva, e nunca reduz sozinho.
+- **Desviar dos outros** — acima de 120 km/h, ele passa ao lado dos veículos mais lentos e volta para a sua faixa.
+- **Entrar em outra rua** — ao chegar ao cruzamento, ou à entrada de uma rua lateral, aperte o lado que você quer. O carro faz a curva e se alinha na faixa da esquerda da rua nova. Pode soltar a tecla logo depois de começar. Para desistir, vire para o outro lado. Acima de 120 km/h, segure a tecla por quase meio segundo; acima de 245 km/h, ele segue reto. Sem comando, ele segue em frente. Onde a rua termina em outra, a escolha é sua.
+- **Sair por uma rampa** — nos anéis, segure a tecla para o lado da rampa ao chegar perto dela. Acima de 120 km/h, uma tecla apertada para dentro de uma curva só acompanha a curva.
+- **Trocar de faixa** — numa reta, vire com firmeza e solte. O carro segue na faixa nova, mesmo na contramão. Um toque curto só corrige a posição e ele volta ao centro.
+- **Volante com você** — numa rua reta, abaixo de 120 km/h, enquanto a tecla está apertada, a direção é toda sua. Mais rápido que isso, a tecla só troca de faixa. Nas vias elevadas o volante é seu abaixo de 29 km/h, porque há muretas dos dois lados.
+- **Freio de mão** — com o assistente segurando a faixa, **Espaço** só freia. Vire o volante para derrapar.
+
+O botão fica verde, com a luz acesa, enquanto o assistente está ligado. As linhas do ícone ficam tracejadas quando não há faixa para seguir. O assistente solta o volante abaixo de 8 km/h, de ré, derrapando e fora da pista. Ele não vê semáforos nem pedestres. Numa sala, o servidor precisa ter sido iniciado com esta versão do jogo. As motos não têm assistente. Nos carros elétricos, o piloto automático tem prioridade enquanto estiver ligado.
+
 ### Piloto automático
 
 A pé, abra **Mapa** e escolha **Tesla**, **Tesla Model 3** ou **Cybertruck** para localizar o exemplar livre mais próximo. Há três sedãs Model 3 em frente à Aura Auto. Dentro da loja, selecione o modelo e escolha branco, vermelho ou preto. A garagem de casa vende o Tesla original e a Cybertruck. Entrar em um carro de rua segue as regras de perseguição da cidade.
@@ -505,6 +528,14 @@ O seu personagem também tem gestos. A pé e com as mãos livres, **5** acena, *
 
 Para tirar uma foto, aperte **F4** ou abra **Ações → Modo foto**. A cena para e a câmera fica livre: **WASD** move, **Q/E** muda a altura, **Shift** acelera, arrastar ou usar as setas muda a direção, e a roda do mouse ou **+/−** controla o zoom. **R** enquadra o personagem, **Enter** salva a foto e **Esc** sai. No celular, use o direcional, arraste para olhar e faça a pinça para dar zoom. A câmera vai até 25 m do personagem e não atravessa paredes. Para sair em uma pose, comece o gesto antes. No computador, a imagem vai para os Downloads em JPG, com 3840 pixels no lado maior. No celular, ela tem 2560 pixels e abre a tela de compartilhar do aparelho, onde dá para salvar em Fotos. Nas salas, a cidade continua para todos: só a sua tela para, e o seu personagem fica parado no lugar.
 
+### Manutenção da cidade
+
+Postes, placas, semáforos, cercas e árvores jovens que foram derrubados são consertados **de 10 a 30 minutos** depois da batida. O tempo conta só enquanto o jogo está aberto. Se você estiver por perto, um caminhão-guindaste chega pela rua, a equipe põe os cones, busca a peça que voou longe, levanta tudo no lugar e vai embora. As luzes voltam a acender quando o serviço termina. Se não houver ninguém a menos de 230 m, o conserto acontece sem o caminhão aparecer. Peças longe da rua, como as árvores no meio de um parque, são repostas quando você se afasta.
+
+Um carro ou uma moto que ficou parado e vazio com **10% de condição ou menos** é rebocado **de 10 a 15 minutos** depois. O guindaste o coloca na plataforma e o caminhão o leva. Entrar no veículo ou consertá-lo cancela o reboque. O veículo que é seu vai para a oficina **Mira Auto**, em Mira, com o dano que tinha, e um aviso aparece na tela. Entre nele e use **Ações → Consertar** para voltar a rodar. Os demais voltam consertados para a frente da **Aura Auto**. Caminhões, motos de entrega, ambulâncias e carros de bombeiros não são rebocados: são consertados no lugar quando não há ninguém por perto.
+
+No solo, clique no relógio e troque **Consertos da cidade** para **Depois de 1 a 3 min** se quiser ver a equipe trabalhar mais cedo. O reboque também fica dez vezes mais rápido. Quando outra pessoa entra na sala, valem os tempos normais.
+
 ### Replay
 
 O jogo grava sozinho os últimos **30 minutos**. A gravação guarda posições e acontecimentos, não vídeo, e ocupa de 2 a 4 MB no navegador. Aperte **F8** ou abra **Ações → Replay** para assistir. A reprodução começa 20 segundos antes do fim.
@@ -519,7 +550,7 @@ Em **Configurações → Gravar a partida** você escolhe 30 minutos, 15 minutos
 
 Os carros de NPCs freiam para pedestres. A frenagem é mais longa na chuva. Em um impacto não fatal a partir de 1,6 m/s, o pedestre cai e se levanta sozinho em 2,4 segundos. Durante esse tempo ele ocupa espaço no chão. As colisões consideram a altura da via, os ocupantes de cada veículo e a posição dos pedestres. A simulação usa volumes simples e a animação da queda é articulada.
 
-Árvores, postes e cercas usam as mesmas posições na cena e na simulação. Ao raspar em outro veículo, numa parede, cerca ou poste, o carro ou a moto ricocheteia conforme a velocidade e o ângulo de contato. A velocidade perpendicular ao obstáculo determina a força da batida. Abaixo de 6 m/s (21,6 km/h), o toque não causa danos. Acima disso, o impacto pode deformar a frente ou a traseira. O conserto restaura a carroceria. Postes cedem a partir de 12 m/s (43,2 km/h). Para derrubar um painel de cerca, a velocidade perpendicular à cerca precisa atingir 8 m/s (28,8 km/h). Os troncos e pórticos estruturais permanecem de pé. Os trechos derrubados ficam registrados no mundo. Um carro pode cair no rio pela margem ou ao romper a grade de uma ponte urbana. O reboque leva o carro e os ocupantes até uma margem livre após cerca de três segundos. A queda acrescenta 15 pontos percentuais de dano, além da batida.
+Árvores, postes e cercas usam as mesmas posições na cena e na simulação. Ao raspar em outro veículo, numa parede, cerca ou poste, o carro ou a moto ricocheteia conforme a velocidade e o ângulo de contato. A velocidade perpendicular ao obstáculo determina a força da batida. Abaixo de 6 m/s (21,6 km/h), o toque não causa danos. Acima disso, o impacto pode deformar a frente ou a traseira. O conserto restaura a carroceria. Postes cedem a partir de 12 m/s (43,2 km/h). Para derrubar um painel de cerca, a velocidade perpendicular à cerca precisa atingir 8 m/s (28,8 km/h). Os troncos e pórticos estruturais permanecem de pé. Os trechos derrubados ficam registrados no mundo até a equipe de manutenção consertá-los. Um carro pode cair no rio pela margem ou ao romper a grade de uma ponte urbana. O reboque leva o carro e os ocupantes até uma margem livre após cerca de três segundos. A queda acrescenta 15 pontos percentuais de dano, além da batida.
 
 De moto ou bicicleta, uma batida de frente a partir de 22 km/h derruba quem está em cima, que passa por cima do obstáculo e se levanta sozinho. A partir de 80 km/h, a queda leva ao hospital. A moto fica caída no lugar. Chegue perto a pé para levantá-la e use **F** para subir de novo.
 
@@ -562,6 +593,8 @@ A simulação de trânsito, as missões secundárias, os imóveis, o sistema de 
 Com Node, Playwright e o canal Chrome disponíveis, use os comandos abaixo. Os testes de navegador usam perfis descartáveis. O teste de LAN requer o serviço externo em 8787.
 
 ```sh
+node scripts/tests/hydratation-city/upkeep.mjs
+node scripts/tests/hydratation-city/upkeep-ui.mjs
 node scripts/tests/hydratation-city/drone.mjs
 node scripts/tests/hydratation-city/drone-ui.mjs
 node scripts/tests/hydratation-city/tickets.mjs

@@ -32,9 +32,9 @@ export const classics = {
   dawn: classic(0x542234, 4.98, 1.88, 3.048, 1.42, 185, 8.6, 10.4, 16),
   eType: classic(0xc82720, 4.45, 1.66, 2.438, 1.27, 240, 11.7, 13.1, 17),
   deluxe: classic(0x183963, 4.88, 1.82, 2.87, 1.48, 180, 8.8, 10.7, 16),
-  willys: classic(0xe11818, 3.32, 1.51, 2.032, 1.23, 175, 8.9, 11.6, 16, 'utility'),
+  willys: classic(0xd3141a, 3.66, 1.74, 2.13, 1.4, 175, 8.9, 11.6, 16, 'utility'),
   opala: classic(0x101115, 4.61, 1.76, 2.667, 1.42, 210, 11, 12, 17),
   maverick: classic(maverickPaints.orange, 4.56, 1.79, 2.619, 1.42, 220, 11.5, 12.1, 17),
   beetleBlack: classic(0x0c0e13, 4.08, 1.54, 2.4, 1.31, 180, 9.2, 11.4, 16, 'rearEngine'),
-  beetleGreen: classic(0x408f48, 4.08, 1.54, 2.4, 1.31, 180, 9.2, 11.4, 16, 'rearEngine'),
+  beetleGreen: classic(0x0a7d3c, 4.08, 1.54, 2.4, 1.31, 180, 9.2, 11.4, 16, 'rearEngine'),
 };
