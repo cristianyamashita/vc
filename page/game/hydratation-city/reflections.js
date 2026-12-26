@@ -53,7 +53,8 @@ export function cityReflections(scene, gpu) {
   const center = new T.Vector3(),
     observer = new T.Vector3();
   function update(q, settings, scale, t, w) {
-    const enabled = settings.reflections && scale >= 0.8 && !['balanced', 'low'].includes(settings.quality);
+    const enabled = settings.reflections &&
+      (settings.reflectionPixels || (scale >= 0.8 && !['balanced', 'low'].includes(settings.quality)));
     if (!enabled) {
       amount.value = 0;
       if (rt) {
@@ -64,7 +65,7 @@ export function cityReflections(scene, gpu) {
       return;
     }
     const ultra = settings.quality === 'ultra';
-    const size = ultra ? 256 : 128;
+    const size = settings.reflectionPixels ?? (ultra ? 256 : 128);
     observer.set(q.x, q.y + 1.55, q.z);
     const shift = observer.distanceTo(center);
     const reset =

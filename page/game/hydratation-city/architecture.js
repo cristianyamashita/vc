@@ -19,11 +19,12 @@ function cladding(map, unit, finish) {
  #ifdef USE_INSTANCING
  vec3 size=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
  vec2 span=abs(normal.x)>.5?size.zy:abs(normal.y)>.5?size.xz:size.xy;
- vMapUv=uv*max(vec2(.25),floor(span/vec2(${unit.toFixed(3)})*4.+.5)*.25);
+ vMapUv=uv*max(vec2(.25),floor(span/reliefSpan*4.+.5)*.25);
  #endif`,
     );
   };
-  m.customProgramCacheKey = () => 'cladding-' + unit;
+  // Wall dimensions belong to the material, not to separate GPU programs.
+  m.customProgramCacheKey = () => 'cladding';
   return relief(m, { ...finish, unit });
 }
 // Four by four bays of windows. tower-view.js counts the bays of each wall.

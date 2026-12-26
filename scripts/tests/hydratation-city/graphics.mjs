@@ -69,7 +69,15 @@ try {
     if (level === 'ultra') assert.equal(details[0], 1920);
   }
   await page.click('#config');
+  const overrides = {
+    renderScale: '85', shadowPixels: '1024', reflectionPixels: '64',
+    contactSamples: '6', bloomPower: '75', surfaceDetail: '0',
+  };
+  const panel = '#advanced-graphics';
+  await page.click(panel + ' summary');
+  for (const [key, value] of Object.entries(overrides)) await page.selectOption('#hc-' + key, value);
   await page.uncheck('#hc-bloom');
+  assert(await page.isDisabled('#hc-bloomPower'));
   assert(await page.locator('#hc-reflections').isChecked());
   await page.uncheck('#hc-reflections');
   await page.reload();
@@ -78,6 +86,17 @@ try {
   assert.equal(await page.locator('#quality').inputValue(), 'auto');
   assert.equal(await page.locator('#hc-reflections').isChecked(), false);
   assert.equal(await page.locator('#hc-bloom').isChecked(), false);
+  await page.click(panel + ' summary');
+  for (const [key, value] of Object.entries(overrides))
+    assert.equal(await page.inputValue('#hc-' + key), value);
+  await page.click(panel + ' button');
+  for (const key of Object.keys(overrides)) assert.equal(await page.inputValue('#hc-' + key), '');
+  assert.equal(await page.isChecked('#hc-bloom'), false);
+  assert.equal(await page.isChecked('#hc-reflections'), false);
+  await page.selectOption('#hc-contactSamples', '20');
+  await page.selectOption('#quality', 'high');
+  assert.equal(await page.inputValue('#hc-contactSamples'), '');
+  assert.equal(await page.isDisabled('#hc-bloomPower'), false);
   assert.deepEqual(errors, []);
   console.log('PASS presets and saved individual overrides');
 } finally {

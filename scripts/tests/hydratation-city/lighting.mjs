@@ -88,9 +88,12 @@ try {
     const beams = () => {
       render();
       const lamps = [];
+      let slots = 0;
       draw.scene.traverseVisible((o) => {
+        if (o.isSpotLight) slots++;
         if (o.isSpotLight && o.intensity > 0) lamps.push(o);
       });
+      if (slots !== 2) throw Error('Headlight transition changes the shader light count');
       return lamps;
     };
     state.hour = 22;

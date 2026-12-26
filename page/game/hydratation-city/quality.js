@@ -48,7 +48,22 @@ const profiles = {
 };
 export const levels = ['auto', ...Object.keys(profiles)];
 export const switches = Object.keys(profiles.high).slice(2);
+// A missing override always follows the preset. Validate restored preferences
+// before using them to allocate textures or control shader loops.
+export const advanced = {
+  renderScale: [70, 85, 100, 115, 125],
+  shadowPixels: [1024, 2048, 4096],
+  reflectionPixels: [64, 128, 256, 512],
+  contactSamples: [0, 6, 12, 20],
+  bloomPower: [50, 75, 100, 125, 150],
+  surfaceDetail: [0, 1],
+};
+export function restoreGraphics(settings, reset = false) {
+  for (const [key, choices] of Object.entries(advanced))
+    if (reset || !choices.includes(settings[key])) delete settings[key];
+}
 export function preset(settings, key) {
+  restoreGraphics(settings, true);
   settings.quality = key;
   for (let k of switches) settings[k] = (profiles[key] || profiles.high)[k];
 }
@@ -76,12 +91,13 @@ export function adaptiveQuality() {
         elapsed = 0;
       }
     } else scale = profile.scale;
-    const ratio = Math.min(devicePixelRatio, profile.dpr) * scale;
+    // Supersampling changes the buffer only. Do not change fog, LOD or range.
+    const ratio = Math.min(devicePixelRatio, profile.dpr) * scale * ((settings.renderScale ?? 100) / 100);
     return {
       ratio,
       scale,
       ultra: level === 'ultra',
-      shadowSize: level === 'ultra' ? 4096 : scale < 0.8 || level === 'balanced' ? 1024 : 2048,
+      shadowSize: settings.shadowPixels ?? (level === 'ultra' ? 4096 : scale < 0.8 || level === 'balanced' ? 1024 : 2048),
       far: scale < 0.8 ? 950 : level === 'ultra' ? 4200 : 2300,
     };
   };

@@ -23,7 +23,7 @@ try {
   await page.route('**/view.js', async (route) => {
     const response = await route.fetch();
     const body = (await response.text()).replace(
-      'present(scene, camera, settings, res, day, !!photo?.pixels);',
+      /present\(scene, camera, [^;]+\);/,
       '$&\nwindow.shot = {camera, q, seat, driven};',
     );
     await route.fulfill({ response, body });

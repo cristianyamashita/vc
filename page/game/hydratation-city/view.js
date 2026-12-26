@@ -1366,7 +1366,7 @@ export function createView(canvasEl, settings) {
   runningLights.color.setScalar(9);
   const parkingLights = new T.MeshBasicMaterial({ vertexColors: true });
   parkingLights.color.setScalar(0.7);
-  const headlights = vehicleHeadlights();
+  const headlights = vehicleHeadlights(scene);
   const quality = adaptiveQuality();
   // A short list around the player replaces a scan of the whole city
   // for each quarter metre of camera travel.
@@ -1382,6 +1382,37 @@ export function createView(canvasEl, settings) {
   let clock = 0;
   let aimed = 0, cramped = false, facing = 0, raised = 0, chase = null, guard = null, angle = { of: '', turn: PI - 0.62 };
   const mirrors = [];
+  // Many parked cars enter the detail radius within a single second at the
+  // dealership. Stage their actual bodies once, behind the loading screen.
+  // Each one goes to exactly one actor, so damage, plates and tuning stay local.
+  const staged = new Map();
+  let warmup;
+  function bindFinish(o) {
+    const finish = o.material?.userData?.cityFinish;
+    if (finish) reflections.bind(o.material, finish);
+  }
+  draw.prepare = (w) => {
+    if (settings.quality === 'low') return;
+    const cars = new T.Group();
+    warmup = [cars];
+    // Include a representative of each textured instance batch, even if
+    // the first block with that facade detail is outside the initial view.
+    const materials = new Set();
+    for (const mesh of scene.children) {
+      const m = mesh.material;
+      if (!mesh.isInstancedMesh || !mesh.instanceColor || !m.isMeshStandardMaterial || !m.map || materials.has(m)) continue;
+      materials.add(m);
+      warmup.push(mesh);
+    }
+    for (const car of w.cars) {
+      if (staged.size >= 26) break;
+      if (car.ai || car.driver || car.mods || car.wreck || car.police || car.service != null ||
+          isHeavy(car) || ['bike', 'moto'].includes(car.type) || dist(car, dealer) > 70) continue;
+      const body = model(cars, car, false, false);
+      body.traverse(bindFinish);
+      staged.set(car.id, { body, type: bodyType(car), paint: paintOf(car) });
+    }
+  };
   function draw(w, p, cam, t, delta, goal) {
     const tutor = cam.replay ? null : cam.tutor;
     const language = ['en', 'pt-BR', 'ja'].indexOf(document.documentElement.lang);
@@ -1480,7 +1511,10 @@ export function createView(canvasEl, settings) {
     const day = lightCycle(scene, sky, sun, ambient, q, w, t, settings, res);
     white.color.set(0xffebc1).multiplyScalar(1.03 + 8 * (1 - day));
     asphalt.roughness = settings.wet ? 0.93 - 0.72 * w.rain : 0.93;
-    gpu.shadowMap.enabled = settings.shadows && sun.intensity > 0.04;
+    // Keep the same shader at sunset. With no direct light a cached map
+    // costs no shadow pass, and the first lit frame refreshes it.
+    gpu.shadowMap.enabled = settings.shadows;
+    sun.shadow.autoUpdate = sun.intensity > 0 || !sun.shadow.map;
     pool.opacity = 0.32 * (1 - day);
     for (let group = 0; group < lights.length; group++)
       for (let axis = 0; axis < 2; axis++) {
@@ -1582,10 +1616,7 @@ export function createView(canvasEl, settings) {
       let g = actors.get(id);
       if (!g) {
         g = make();
-        g.traverse((o) => {
-          const finish = o.material?.userData?.cityFinish;
-          if (finish) reflections.bind(o.material, finish);
-        });
+        g.traverse(bindFinish);
         actors.set(id, g);
         g.userData.id = id;
       }
@@ -1802,7 +1833,18 @@ export function createView(canvasEl, settings) {
           ':' +
           (nickname || ''),
         () => {
-          const body = model(scene, look, distant, seated, badge, passengerView, nickname, shirt);
+          const ready = !distant && staged.get(car.id);
+          let body;
+          if (ready) {
+            staged.delete(car.id);
+            ready.body.removeFromParent();
+            if (!seated && !nickname && !badge && !look.mods && !look.police && look.service == null &&
+                ready.type === bodyType(look) && ready.paint === paintOf(look)) {
+              body = ready.body;
+              scene.add(body);
+            } else disposeActor(ready.body);
+          }
+          body ??= model(scene, look, distant, seated, badge, passengerView, nickname, shirt);
           if (car.mods && !distant) addTuning(body, car, box);
           // Whoever was in it is with the ambulance.
           if (hulk) return burn(body, car);
@@ -2425,7 +2467,8 @@ export function createView(canvasEl, settings) {
       reticle.lerp(sightAt, cam.reticle ? 1 - Math.exp(-delta * 28) : 1);
       cam.reticle = { x: clamp(0.5 + reticle.x / 2, 0.03, 0.97), y: clamp(0.5 - reticle.y / 2, 0.03, 0.97) };
     } else cam.reticle = null;
-    present(scene, camera, settings, res, day, !!photo?.pixels);
+    present(scene, camera, settings, res, day, !!photo?.pixels, warmup);
+    warmup = null;
   }
   return draw;
 }
