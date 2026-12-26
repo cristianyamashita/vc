@@ -430,6 +430,21 @@ dialog::backdrop {
 #content p {
   margin: 0;
 }
+#advanced-graphics {
+  border-block: 1px solid var(--line);
+  padding-block: 8px;
+}
+#advanced-graphics summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+#advanced-graphics > :is(label, button) {
+  margin-top: 8px;
+}
+#advanced-graphics select {
+  width: 43%;
+  flex-shrink: 0;
+}
 #content label {
   display: flex;
   gap: 8px;

@@ -76,7 +76,7 @@ import { tutorGuide } from './tutor-panel.js';
 import { createBill } from './bill-panel.js';
 import { createWelcome } from './welcome.js';
 import { createRoomMotion } from './room-motion.js';
-import { preset, levels, switches } from './quality.js';
+import { advanced, restoreGraphics, preset, levels, switches } from './quality.js';
 import { VERSION, dist, height, snowCover, clamp, dealerOpen, barAt, inYard, houseAt } from './world.js';
 import {
   world,
@@ -138,6 +138,7 @@ const pref = 'vc.hydratationCity.prefs.v1',
   };
 settings.quality ??= settings.auto === false ? 'high' : 'auto';
 delete settings.auto;
+restoreGraphics(settings);
 settings.replay ??= 30;
 settings.bloom ??= !['low', 'balanced'].includes(settings.quality);
 city.parentElement.classList.toggle('show-keys', settings.showKeys);
@@ -414,15 +415,55 @@ $('config').onclick = () => {
   shortcut(select, 'Q', row);
   for (let k of levels) element('option', t(k), select).value = k;
   select.value = settings.quality;
+  const refresh = graphicsPanel();
   select.onchange = () => {
     preset(settings, select.value);
+    refresh();
     localStorage.setItem(pref, JSON.stringify(settings));
     for (let k of switches) document.getElementById('hc-' + k).checked = settings[k];
   };
   for (const k of [...switches, 'fps', 'showKeys']) settingRow(k, choiceKey(choiceIndex++));
+  for (const k of ['shadows', 'bloom', 'reflections']) $('hc-' + k).addEventListener('change', refresh);
   settingRow('sound', 'V');
   recordingRow();
 };
+function graphicsPanel() {
+  const panel = element('details');
+  panel.id = 'advanced-graphics';
+  element('summary', t('advancedGraphics'), panel);
+  const requirements = { shadowPixels: 'shadows', reflectionPixels: 'reflections', bloomPower: 'bloom' };
+  const controls = {};
+  for (const [key, values] of Object.entries(advanced)) {
+    const row = element('label', t(key), panel);
+    const select = controls[key] = element('select', '', row);
+    select.id = 'hc-' + key;
+    select.setAttribute('aria-label', t(key));
+    element('option', t('followPreset'), select).value = '';
+    for (const v of values) {
+      const label = v === 0 ? t('effectOff') : key === 'surfaceDetail' ? t('effectOn') :
+        key === 'contactSamples' ? String(v) : v + (key.endsWith('Pixels') ? ' px' : '%');
+      element('option', label, select).value = v;
+    }
+    select.onchange = () => {
+      if (select.value === '') delete settings[key];
+      else settings[key] = Number(select.value);
+      localStorage.setItem(pref, JSON.stringify(settings));
+    };
+  }
+  function refresh() {
+    for (const [key, select] of Object.entries(controls)) {
+      select.value = settings[key] ?? '';
+      select.disabled = !!requirements[key] && !settings[requirements[key]];
+    }
+  }
+  element('button', t('restoreGraphics'), panel).onclick = () => {
+    restoreGraphics(settings, true);
+    refresh();
+    localStorage.setItem(pref, JSON.stringify(settings));
+  };
+  refresh();
+  return refresh;
+}
 function settingRow(k, key) {
   const row = element('label', t(k)),
     box = element('input', '', row);
@@ -3493,6 +3534,7 @@ async function launch() {
   // change everybody to the detailed models. On a slow connection the city opens
   // with the simple ones instead, and they change when the rest arrives.
   await loading.stage('picture');
+  draw.prepare(w);
   frame(performance.now());
   loading.waiting();
   if (await Promise.race([draw.people, new Promise((ok) => setTimeout(ok, patience))]))

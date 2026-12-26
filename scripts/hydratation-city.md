@@ -596,6 +596,10 @@ O meio-fio tem 7 cm. Cada roda sobe separadamente e a suspensão absorve o desn�
 
 O jogo começa em qualidade automática. A engrenagem oferece os perfis Baixa, Equilibrada, Alta e Ultra, além das opções individuais. Mudar o perfil redefine os efeitos gráficos. O modo automático varia a resolução interna, a distância de desenho e os níveis de detalhe de veículos, sombras e reflexos. A simulação continua em passos de 1/30 s.
 
+Em **K → Gráficos avançados**, a resolução é uma porcentagem da resolução do perfil. Acima de 100% o jogo desenha mais pixels para suavizar as bordas. Aumentar os mapas de sombras e reflexos melhora a definição desses efeitos. Mais amostras de oclusão ambiente suavizam o sombreado junto aos pneus e às quinas. Também é possível regular a intensidade do brilho e ligar ou desligar o relevo das superfícies.
+
+Ative as caixas de sombras, reflexos e brilho para liberar os respectivos ajustes. **Restaurar ajustes avançados** remove apenas as seis escolhas avançadas. Trocar de perfil restaura também as caixas de efeitos. As preferências ficam salvas no navegador.
+
 Nos prédios urbanos, a altura da primeira fileira de janelas leva em conta o ponto mais alto do lote. Os arbustos são decorativos. Os vasos, as floreiras de concreto e as colunas ao lado das portas param quem anda, e dá para subir nos dois primeiros com **Espaço**. O gramado combina texturas de grama e terra em todos os perfis. Na qualidade Equilibrada, as folhas em 3D aparecem até 19 m da câmera. Em Alta e Ultra, o alcance é de 27 m. A qualidade Baixa usa apenas as texturas do solo.
 
 Os 42 lotes residenciais deixam espaço livre para as calçadas e as saídas das garagens. O acesso às compras e ao estacionamento continua na garagem. Ao carregar uma partida anterior, os veículos guardados acompanham a mudança de lote se a nova vaga estiver livre.

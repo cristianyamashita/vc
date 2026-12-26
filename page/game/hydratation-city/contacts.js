@@ -161,7 +161,12 @@ export function touchesCar(c, x, y, z) {
 }
 
 export function contact(c, people) {
-  return people.find((p) => occupied(p, (x, z) => touchesCar(c, x, p.y, z)));
+  // Include all four discs of a fallen pedestrian (up to 1.47 m).
+  const range = (isHeavy(c) ? 4.7 : 3.4) + 1.48;
+  for (const p of people) {
+    if (Math.abs(p.x - c.x) > range || Math.abs(p.z - c.z) > range) continue;
+    if (occupied(p, (x, z) => touchesCar(c, x, p.y, z))) return p;
+  }
 }
 
 export function clearStep(w, p, x, z, people) {
@@ -208,7 +213,9 @@ export function clearStep(w, p, x, z, people) {
   )
     return;
   if (w.aircraft?.some((c) => !c.airborne && touchesCar(c, x, f.y, z))) return;
-  if (vehicles(w).some((c) => touchesCar(c, x, f.y, z))) return;
+  for (const c of vehicles(w)) {
+    if (Math.abs(c.x - x) <= 4.7 && Math.abs(c.z - z) <= 4.7 && touchesCar(c, x, f.y, z)) return;
+  }
   for (const other of people) {
     if (p === other || dead(other) || Math.abs(other.y - f.y) > 1.55) continue;
     if (occupied(other, (u, v) => (x - u) ** 2 + (z - v) ** 2 < (2 * radius) ** 2)) return;

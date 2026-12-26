@@ -3598,7 +3598,7 @@ function junctionOrders(w) {
   return orders;
 }
 
-function traffic(w, c, people, orders) {
+function traffic(w, c, people, orders, nearby) {
   const order = orders.get(c);
   const bus = c.type === 'bus';
   if (bus && w.tick < c.waitUntil) return;
@@ -3626,8 +3626,17 @@ function traffic(w, c, people, orders) {
     return;
   }
   if (c.v < 0) c.v = 0;
+  // Read live positions in simulation order. A 26 m lookahead plus the
+  // widest projected footprint fits inside 30 m, even on diagonal lanes.
+  const cars = vehicles(w);
+  nearby.length = 0;
+  for (const b of cars) {
+    if (b !== c && Math.abs(b.x - c.x) <= 30 && Math.abs(b.z - c.z) <= 30) nearby.push(b);
+  }
+  const count = nearby.length;
+  for (const b of bodies(w)) nearby.push(b);
   let gap = (order ?? Infinity) + 6, front;
-  for (let b of [...vehicles(w), ...bodies(w)]) {
+  for (let b of nearby) {
     if (c === b || (b.carrier && !b.onRamp) || Math.abs(c.y - b.y) > 2) continue;
     const x = b.x - c.x,
       z = b.z - c.z,
@@ -3686,10 +3695,15 @@ function traffic(w, c, people, orders) {
     }
   }
   const proposed = { ...c, ...next };
-  const meets = c.shift
-    ? (o) => vehicleBlocks({ ...c, a: proposed.a }, o, proposed.x, proposed.z, proposed.y, c.a)
+  // The collision test reaches at most 8.6 m. Fall back to all cars
+  // for discontinuous moves, e.g. a route reset from an old save.
+  nearby.length = count;
+  const candidates = Math.abs(proposed.x - c.x) > 20 || Math.abs(proposed.z - c.z) > 20 ? cars : nearby;
+  const shiftedBody = c.shift && { ...c, a: proposed.a };
+  const meets = shiftedBody
+    ? (o) => vehicleBlocks(shiftedBody, o, proposed.x, proposed.z, proposed.y, c.a)
     : (o) => vehiclesTouch(proposed, o);
-  if (vehicles(w).some((o) => o !== c && meets(o))) {
+  if (candidates.some((o) => o !== c && meets(o))) {
     c.v = 0;
     c.braking = true;
     return;
@@ -4064,7 +4078,7 @@ export function step(w, inputs = {}) {
     }
   }
   for (const p of w.people) stroll(w, p, people);
-  const orders = junctionOrders(w), afoot = walking(w, people);
+  const orders = junctionOrders(w), afoot = walking(w, people), nearby = [];
   for (let c of w.cars) {
     if (c.cargo) {
       const unloaded = updateLoad(w, c, people);
@@ -4094,7 +4108,7 @@ export function step(w, inputs = {}) {
         syncPose(author, c);
       } else tumble(w, c, people);
     }
-    else if (c.ai && (!c.police || c.police === 'beat')) traffic(w, c, afoot, orders);
+    else if (c.ai && (!c.police || c.police === 'beat')) traffic(w, c, afoot, orders, nearby);
     else if (c.type === 'bus' && w.tick % 30 === 0) recoverBus(w, c, people);
   }
   // Copy the final pose after both player input and NPC traffic, independent of join order.

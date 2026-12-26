@@ -122,23 +122,28 @@ function headlightMount(body, car) {
 
 // Move one pair of lights and their targets with the occupied body, including
 // suspension, bank and pitch. Traffic uses the cheaper instanced road texture.
-export function vehicleHeadlights() {
+export function vehicleHeadlights(scene) {
   const rig = new T.Group();
   const lamps = Array.from({ length: 2 }, () => {
     const lamp = new T.SpotLight(0xfff1d0, 0, 62);
     lamp.decay = 1.55;
+    lamp.target.position.x = 1;
     rig.add(lamp, lamp.target);
     return lamp;
   });
+  // Three includes the number of spotlights in every lit program key.
+  // Keep both slots even on foot, in sunshine or on a single-beam bike.
+  let paired = false;
   return (body, car, power) => {
     if (!body || !power) {
-      rig.removeFromParent();
+      if (rig.parent !== scene) scene.add(rig);
+      lamps[0].intensity = lamps[1].intensity = 0;
       return;
     }
     if (rig.parent !== body) {
       const [x, y, offset] = headlightMount(body, car);
       body.add(rig);
-      lamps[1].visible = offset > 0;
+      paired = offset > 0;
       lamps.forEach((lamp, i) => {
         const z = i ? offset : -offset;
         // Keep the single beam on two-wheelers. Paired beams fan out slightly
@@ -149,7 +154,7 @@ export function vehicleHeadlights() {
         lamp.target.position.set(x + 17, 0, z * 2);
       });
     }
-    lamps[1].intensity = lamps[1].visible ? power / 2 : 0;
+    lamps[1].intensity = paired ? power / 2 : 0;
     lamps[0].intensity = power - lamps[1].intensity;
   };
 }
@@ -216,7 +221,9 @@ export function localLights(scene) {
     for (let i = 0; i < slots.length; i++) {
       const light = slots[i],
         s = near[i];
-      light.visible = i < count;
+      // Automatic resolution crosses the 0.8 threshold while driving.
+      // Zero unused slots without changing the shader's light count.
+      light.visible = settings.quality === 'auto' || i < count;
       light.intensity = s && i < count ? power * (s.intensity ?? 88) * smooth((edge - s.d) / 7) : 0;
       if (s && i < count) light.position.set(s.x, s.y, s.z);
     }

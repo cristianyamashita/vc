@@ -620,6 +620,17 @@ steerArcade|Arcade|Arcade|アーケード
 steerSoft|Soft|Suave|穏やか
 steerQuick|Quick|Ágil|クイック
 steerSharp|Very quick|Muito ágil|超クイック
+advancedGraphics|Advanced graphics|Gráficos avançados|詳細な画質設定
+followPreset|Preset default|Padrão do perfil|プリセットに従う
+renderScale|Resolution × preset|Resolução do perfil|解像度の倍率
+shadowPixels|Shadow map|Mapa de sombras|シャドウマップ
+reflectionPixels|Reflection map|Mapa de reflexos|反射マップ
+contactSamples|Ambient occlusion · samples|Oclusão ambiente · amostras|環境遮蔽のサンプル数
+bloomPower|Bloom intensity|Intensidade do brilho|ブルームの強さ
+surfaceDetail|Surface relief|Relevo das superfícies|表面の凹凸
+effectOff|Off|Desligado|オフ
+effectOn|On|Ligado|オン
+restoreGraphics|Reset advanced settings|Restaurar ajustes avançados|詳細設定をリセット
 quality|Graphics|Qualidade gráfica|画質
 auto|Automatic|Automática|自動
 low|Low|Baixa|低

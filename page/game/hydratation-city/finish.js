@@ -18,6 +18,7 @@ export function finish(gpu) {
     lens: { value: new T.Vector2() },
     clipRange: { value: new T.Vector2() },
     strength: { value: 0 },
+    taps: { value: 12 },
     bloom: { value: 1 },
     gain: { value: 1 },
   };
@@ -29,7 +30,7 @@ export function finish(gpu) {
       vertexShader: 'varying vec2 st; void main(){st=uv; gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader:
         `varying vec2 st;uniform sampler2D frame,zBuffer,glare;
-    uniform vec2 pixel,lens,clipRange;uniform float strength,gain,bloom;
+    uniform vec2 pixel,lens,clipRange;uniform float strength,gain,bloom;uniform int taps;
     ` + fragmentShader,
     });
   const bright = pass(`
@@ -63,14 +64,16 @@ export function finish(gpu) {
       float sum=0.;
       float radius=clamp(.62/(-p.z*2.*lens.y),pixel.y*4.,.064);
       vec2 axis=vec2(.866,.5);
-      for(int i=0;i<12;i++){
-        vec2 uv=st+axis*vec2(lens.y/lens.x,1.)*radius*(.14+.078*float(i));
+      float stride=12./float(taps);
+      for(int i=0;i<20;i++){
+        if(i>=taps)break;
+        vec2 uv=st+axis*vec2(lens.y/lens.x,1.)*radius*(.14+.078*float(i)*stride);
         vec3 d=positionAt(uv)-p;
         float len=max(.001,length(d));
         sum+=max(0.,dot(n,d)/len-.12-.008/len)*(1.-smoothstep(.12,.91,len));
         axis=mat2(-.73737,.67549,-.67549,-.73737)*axis;
       }
-      return 1.-min(.49,sum*.156)*(1.-smoothstep(28.,65.,-p.z));
+      return 1.-min(.49,sum*.156*stride)*(1.-smoothstep(28.,65.,-p.z));
     }
     vec3 blur(float level){
       vec2 a=exp2(level)*pixel*1.75;
@@ -87,9 +90,9 @@ export function finish(gpu) {
     void main(){
       vec3 c=texture2D(frame,st).rgb;
       if(strength>0.)c*=mix(1.,contact(),strength);
-      if(bloom>.5){
+      if(bloom>0.){
         vec3 halo=blur(1.)*.13+blur(2.6)*.175+blur(4.2)*.215;
-        c+=halo*mix(.85,.25,smoothstep(.04,.48,dot(c,vec3(.23,.68,.09))));
+        c+=bloom*halo*mix(.85,.25,smoothstep(.04,.48,dot(c,vec3(.23,.68,.09))));
       }
       vec2 d=st-.5;
       c=film(c*gain*(1.03-.29*dot(d,d)));
@@ -103,13 +106,18 @@ export function finish(gpu) {
     target = glow = null;
     uniforms.frame.value = uniforms.glare.value = uniforms.zBuffer.value = null;
   }
-  return (scene, camera, settings, res, day, still) => {
+  return (scene, camera, settings, res, day, still, warmup) => {
     const ultra = settings.quality === 'ultra';
-    const bloom = settings.bloom ?? !['low', 'balanced'].includes(settings.quality);
-    const active =
-      capable && ((res >= 0.8 && settings.quality !== 'balanced') || (bloom && settings.quality !== 'auto'));
+    const auto = settings.quality === 'auto';
+    const bloom = (settings.bloom ?? !['low', 'balanced'].includes(settings.quality)) &&
+      (!auto || res >= 0.8 || !!settings.bloomPower);
+    const taps = settings.contactSamples ?? (settings.shadows && res > 0.89 ? 12 : 0);
+    // Switching between the canvas and a linear target recompiles the whole
+    // scene. Keep the same output space as automatic resolution fluctuates.
+    const active = capable && (auto || ultra || settings.quality === 'high' || bloom || settings.contactSamples > 0);
     if (!active) {
       if (target) release();
+      if (warmup) for (const object of warmup) gpu.compile(object, camera, scene);
       gpu.render(scene, camera);
       return;
     }
@@ -137,11 +145,15 @@ export function finish(gpu) {
     const m = camera.projectionMatrix.elements;
     uniforms.lens.value.set(1 / m[0], 1 / m[5]);
     uniforms.clipRange.value.set(camera.near, 1 - camera.near / camera.far);
-    uniforms.strength.value = settings.shadows && res > 0.89 ? 1 : 0;
+    uniforms.taps.value = taps || 12;
+    uniforms.strength.value = taps ? 1 : 0;
     uniforms.gain.value = 1.12 + 0.17 * (1 - day);
     gpu.setRenderTarget(target);
+    // Compile with the actual light rig and linear render target. These
+    // objects stay out of the visible scene until the player reaches them.
+    if (warmup) for (const object of warmup) gpu.compile(object, camera, scene);
     gpu.render(scene, camera);
-    uniforms.bloom.value = bloom ? 1 : 0;
+    uniforms.bloom.value = bloom ? (settings.bloomPower ?? 100) / 100 : 0;
     if (bloom) {
       gpu.setRenderTarget(glow);
       plane.material = bright;

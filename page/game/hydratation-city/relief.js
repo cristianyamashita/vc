@@ -166,20 +166,21 @@ export function relief(
   };
   const compile = material.onBeforeCompile,
     key = material.customProgramCacheKey();
-  const kind = (unit ? 'drawn' + unit + '-' + across : roof ? 'roof' : 'world') + (recessed ? '-recessed' : '');
+  const kind = (unit ? 'drawn' : roof ? 'roof' : 'world') + (recessed ? '-recessed' : '');
   // Behind a recessed window the drawn map is read at another place.
   const lit = recessed ? shade.replaceAll('vMapUv', 'wallUv').replace('pane*5.', 'max(pane,jamb)*5.') : shade;
   material.customProgramCacheKey = () => key + '::relief-' + kind;
   material.onBeforeCompile = function (shader, renderer) {
     compile.call(this, shader, renderer);
     Object.assign(shader.uniforms, uniforms);
+    if (unit) shader.uniforms.reliefSpan = { value: new T.Vector2(across, unit) };
     shader.vertexShader =
-      'varying vec2 vRelief;\n' +
+      'uniform vec2 reliefSpan; varying vec2 vRelief;\n' +
       (unit
         ? // Cladding has already fitted the map to whole bays.
           shader.vertexShader.replace(
             '#include <begin_vertex>',
-            `#include <begin_vertex>\nvRelief=vMapUv*vec2(${across.toFixed(3)},${unit.toFixed(3)});`,
+            `#include <begin_vertex>\nvRelief=vMapUv*reliefSpan;`,
           )
         : shader.vertexShader.replace('#include <begin_vertex>', roof ? pitched : worldSpace));
     shader.fragmentShader =
@@ -210,7 +211,7 @@ export function hipRoof() {
 }
 
 export function updateRelief(settings) {
-  const wanted = settings.quality !== 'low';
+  const wanted = settings.surfaceDetail ?? (settings.quality !== 'low');
   if (wanted && !requested) {
     requested = true;
     for (const [path, texture] of photos) {
