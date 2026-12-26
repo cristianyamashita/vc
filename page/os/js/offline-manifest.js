@@ -1609,6 +1609,7 @@
     "game/hydratation-city/view.js",
     "game/hydratation-city/visit-view.js",
     "game/hydratation-city/watercraft.js",
+    "game/hydratation-city/way-out.js",
     "game/hydratation-city/weapon-view.js",
     "game/hydratation-city/weapons.js",
     "game/hydratation-city/weather.js",
@@ -2527,6 +2528,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "7c8b0bb9a82a"
+  "version": "ac8cfddbadd3"
 };
 })(typeof self !== "undefined" ? self : window);

@@ -128,9 +128,10 @@ try {
   );
   await page.setViewportSize({ width: 960, height: 640 });
   await snap('awake');
-  await page.keyboard.down('s');
+  // They face the street, with the hospital behind them.
+  await page.keyboard.down('w');
   await page.waitForFunction(() => window.game().p.z > -13.5);
-  await page.keyboard.up('s');
+  await page.keyboard.up('w');
   await page.evaluate(async () => {
     const { w, p } = window.game();
     const { pose } = await import('./core.js');

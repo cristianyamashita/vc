@@ -1304,6 +1304,8 @@ export function createView(canvasEl, settings) {
     hospitalSigns.forEach((sign, i) => (sign.visible = i === Math.max(0, language)));
     stationSigns.forEach((sign, i) => (sign.visible = i === Math.max(0, language)));
     const exiting = leavingStation(w, p), held = inCustody(p);
+    // A replay only knows the walk out of the police station.
+    const left = exiting ? p.arrest.exitUntil - w.tick - (cam.fraction ?? 0) : 0, faced = cam.out?.front ?? Math.min(1, left / 43);
     if (!held) guard = null;
     const open = Object.values(w.players).some((v) => v.online && dist(v, policeStation) < 1.6);
     stationDoors.forEach((door, i) => {
@@ -2087,12 +2089,13 @@ export function createView(canvasEl, settings) {
         back = guard.far;
         y = q.y + guard.up;
         pitch = guard.tilt;
-      } else if (exiting) {
-        // Show the doorway first, then swing behind the player as control returns.
-        const front = smooth((p.arrest.exitUntil - w.tick - (cam.fraction ?? 0)) / (stationExitTicks * 0.6));
-        dir = q.a - PI * front;
-        back = mix(3.9, 7.4, front);
-        pitch = mix(-0.105, -0.055, front);
+      } else if (faced && !first) {
+        // Their face and the building, until they walk. The doorway of the police
+        // station is seen from further away.
+        const front = smooth(faced) * (1 - facing), door = smooth(left / stationExitTicks);
+        dir += PI * front;
+        back = mix(back, mix(camera.aspect < 0.8 ? 5.2 : 4.7, 7.4, door), front);
+        pitch += 0.05 * front;
       }
       if (c?.wreck?.q) {
         // Behind the crash and a little to the side. The camera rises late, so

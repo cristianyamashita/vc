@@ -166,6 +166,7 @@ for (const degrees of [29, 31]) {
   assert.equal(cuts, 1);
   assert.equal((driver.dischargedAt - departure) * dt, 10);
   assert.equal(passenger.dischargedAt, driver.dischargedAt);
+  assert(driver.a === Math.PI / 2 && passenger.a === Math.PI / 2, 'with the hospital behind them');
   assert(!occupiedCar(saved, driver) && !occupiedCar(saved, passenger) && !saved.cars.includes(wreck));
   assert(dist(driver, hospital) < 1 && dist(passenger, hospital) < 1 && dist(driver, passenger) >= 0.68);
   assert.equal(driver.cash, -750);

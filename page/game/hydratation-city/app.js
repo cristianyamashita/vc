@@ -29,6 +29,7 @@ import { isIndoors, roomName, packAction } from './house-plan.js';
 import { activate, carList, choiceKey, keyName, shortcut, showChoices } from './menus.js';
 import { canSkate, equipment, escapeMeters, hasBoard } from './skating.js';
 import { gestureOf, posing } from './gestures.js';
+import { wayOut } from './way-out.js';
 import { canLeap } from './footing.js';
 import { rangeCard, rangeDesk, rangeMenu } from './club-ui.js';
 import { clubById, clubs, laneAt } from './clubs.js';
@@ -2381,7 +2382,7 @@ city.onpointermove = (e) => {
   const sensitivity =
     p.weapon && cam.zoom ? (p.weapon === 'sniper' ? 0.0008 : 0.002) * (fine ? clamp(25 / fine.lane.at, 0.3, 1) : 1) : 0.004;
   let dx = e.movementX * sensitivity;
-  if (p.boat || p.rescue || liftRide(w, p) || aboard(w, p) || posing(w, p) || kneeling(p) || (occupiedCar(w, p) && !p.drone))
+  if (p.boat || p.rescue || liftRide(w, p) || aboard(w, p) || posing(w, p) || kneeling(p) || cam.out?.waiting || (occupiedCar(w, p) && !p.drone))
     cam.yaw += dx;
   else yaw += dx;
   if (p.drone && cam.flight) cam.flight.pitch = clamp(cam.flight.pitch - e.movementY * 0.005, -1.56, 1.5);
@@ -3368,7 +3369,7 @@ async function launch() {
         }
         // Closer on an upright phone, which shows little to the sides.
         guide.tutor.narrow = city.clientWidth < city.clientHeight;
-        if (!photo.on) guide.tick(w, p, dt, p.a + cam.yaw);
+        if (!photo.on) guide.tick(w, p, dt, p.a + cam.yaw + Math.PI * (cam.out?.front || 0));
         acc -= dt;
       }
     }
@@ -3376,6 +3377,12 @@ async function launch() {
       cam.yaw = cam.pitch = 0;
       cam.first = cam.cinema = false;
     }
+    cam.out = wayOut(
+      cam.out ?? {}, w, p,
+      cam.first || cam.cinema || !!p.weapon || !!p.drone || !!p.fall || !!p.boat || !!p.rescue || !!p.hospitalUntil || posing(w, p) || kneeling(p) ||
+        !!liftRide(w, p) || !!aboard(w, p) || !!occupiedCar(w, p) || isIndoors(p),
+      delta,
+    );
     checkCabin();
     if (p.drone) cam.flight ??= { first: false, pitch: levelPitch };
     else cam.flight = null;
@@ -3394,7 +3401,7 @@ async function launch() {
       lastRadar = now;
       lastHeading = focus.a;
     }
-    if (drag === null && !cam.parking && !seated(vehicle) && !posing(w, p) && !kneeling(p)) cam.yaw *= Math.exp(-delta * 2.5);
+    if (drag === null && !cam.parking && !seated(vehicle) && !posing(w, p) && !kneeling(p) && !cam.out.waiting) cam.yaw *= Math.exp(-delta * 2.5);
     cam.fraction = paused ? 1 : acc / dt;
     cam.motion?.frame(w.tick, pending.length, cam.fraction, delta);
     card(w, lensOn() || vehicle ? null : p, document.documentElement.lang);
@@ -3457,7 +3464,7 @@ async function launch() {
     }
     if (scene) audio(scene.p, scene.car, scene.w, settings.sound && scene.sound && !modal.open, scene.ears);
     else audio(p, vehicle, w, settings.sound && !modal.open && !lensOn() && !$('choices')?.open, {
-      a: (vehicle || p).a + cam.yaw,
+      a: (vehicle || p).a + cam.yaw + Math.PI * cam.out.front,
       cabin: seated(vehicle),
       indoors: !vehicle && !p.drone && isIndoors(p),
     });

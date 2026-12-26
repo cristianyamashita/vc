@@ -249,7 +249,7 @@ A pé ou em um veículo, se o procurado ficar abaixo de 7,2 km/h a até 7 m de u
 
 A prisão é uma cena de cerca de 18 segundos. O jogador levanta as mãos, um policial vem por trás e coloca as algemas, segura o jogador pelo braço até a viatura e o coloca no banco de trás. A viatura sai, a imagem escurece e o jogador aparece na delegacia. Quem está ao volante desce do carro primeiro, e o carro fica onde estava. Pressione **F** ou toque em **Pular** para ir direto à delegacia. Em uma sala, os outros jogadores veem a cena.
 
-Na delegacia, no bairro Central, o jogador sai pela porta e caminha automaticamente até a calçada. A missão em andamento é cancelada e a perseguição termina. A multa é de até $150, limitada ao saldo disponível, como ao usar a ação de voltar para casa durante uma perseguição. Um passageiro sem ocorrência não recebe multa.
+Na delegacia, no bairro Central, o jogador sai pela porta e caminha automaticamente até a calçada. Ali, como na saída do hospital, ele fica de frente para a câmera, com o prédio ao fundo. Quando começa a andar, a câmera dá a volta e passa para trás dele. A missão em andamento é cancelada e a perseguição termina. A multa é de até $150, limitada ao saldo disponível, como ao usar a ação de voltar para casa durante uma perseguição. Um passageiro sem ocorrência não recebe multa.
 
 Como regra de jogo, um atropelamento por carro ou moto de um jogador a partir de 60 km/h no impacto é fatal. O personagem atingido fica caído por cinco segundos. A ambulância leva os jogadores atingidos ao hospital. No caso de um pedestre, outra pessoa entra na rota 30 segundos após o acidente.
 
@@ -672,6 +672,8 @@ node scripts/tests/hydratation-city/manhunt.mjs
 node scripts/tests/hydratation-city/roofs.mjs
 node scripts/tests/hydratation-city/roofs-ui.mjs
 node scripts/tests/hydratation-city/custody.mjs
+node scripts/tests/hydratation-city/way-out.mjs
+node scripts/tests/hydratation-city/way-out-ui.mjs
 node scripts/tests/hydratation-city/loading.mjs
 node scripts/tests/hydratation-city/gunfire.mjs
 node scripts/tests/hydratation-city/aftermath.mjs

@@ -2902,7 +2902,7 @@ function destroyTarget(w, c) {
 }
 
 function discharge(w, p) {
-  if (!placeWalker(w, p, pose(hospital.x, hospital.z, -PI / 2), 20)) return;
+  if (!placeWalker(w, p, pose(hospital.x, hospital.z, PI / 2), 20)) return;
   if (w.dealerReturns?.some((entry) => entry.rescue === p.rescue)) p.towedAt = w.tick;
   const c = occupiedCar(w, p);
   if (c?.driver === p.id) delete c.driver;
