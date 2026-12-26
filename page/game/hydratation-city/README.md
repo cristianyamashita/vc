@@ -46,6 +46,7 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 - **Sentar e deitar em qualquer móvel.** **F** deita em toda cama e senta em todo sofá, poltrona, cadeira, banqueta, espreguiçadeira e banco de praça, também na casa dos outros.
 - **Portas entre os cômodos** de casas, apartamentos e suítes, e as portas de vidro das varandas. **F** abre e fecha. Fechadas, barram pessoas e balas.
 - **Marcas de tiro** em paredes, portas, móveis, vidros, chão e veículos. Cada uma dura três minutos e depois sai da memória.
+- **Gráficos avançados**, do Rafael ([cristianyamashita/vc#22](https://github.com/cristianyamashita/vc/pull/22)). Em **K → Gráficos avançados** dá para ajustar resolução, sombras, reflexos, oclusão ambiente, brilho e relevo das superfícies, cada um separado do perfil.
 - **Placas com o nome das ruas** nos cruzamentos. As ruas de norte a sul são **V1, V2…**, as de leste a oeste são **H1, H2…** e a estrada que circula a cidade é a **C**.
 - **Trânsito permanente na estrada C**, com cinco caminhões e um carro pequeno em cada sentido. Todos podem ser roubados, e outro entra no lugar.
 
@@ -87,6 +88,7 @@ O carro do próprio jogador não entra na conta.
 
 ### Corrigido ou melhorado
 
+- **Menos engasgos ao dirigir**, do Rafael ([cristianyamashita/vc#22](https://github.com/cristianyamashita/vc/pull/22)). As luzes e as fachadas não travam mais a imagem durante o trajeto, e os carros da concessionária são preparados na abertura do jogo.
 - **Grade lateral da via expressa.** Faltavam quase 3 km de grade em entradas, saídas e cruzamentos. Agora ela segura pessoas e carros em toda a borda.
 - **Mitsubishi Pajero.** Saiu o espelho em cima do capô e entrou a tomada de ar. A bússola, o inclinômetro e o altímetro do painel funcionam de verdade.
 - **Saída do hospital e da delegacia.** O personagem começa de frente para a câmera, com o prédio ao fundo. A câmera vai para trás dele quando ele começa a andar.
