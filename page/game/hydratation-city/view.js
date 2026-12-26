@@ -6,9 +6,11 @@ import { skiArea } from './ski-view.js';
 import { liftRide, skiClearing, snowGear } from './yuki.js';
 import { cabinMate, nameOf } from './tutor.js';
 import { palettes, wallUnit } from './properties.js';
-import { floorY, stairCamera, visitCameraBlocked, visit } from './addresses.js';
+import { floorY, stairCamera, together, visitCameraBlocked, visit } from './addresses.js';
+import { speaking } from './guests.js';
 import { elevatorRide } from './elevators.js';
 import { coast } from './coast-view.js';
+import { villaView } from './villa-view.js';
 import { ambulance, serviceName, stretcher } from './emergency.js';
 import { boarding, kneeling } from './medic.js';
 import { watercraft, updateCraft } from './watercraft.js';
@@ -65,7 +67,8 @@ import { destinations } from './roadside.js';
 import { breakage, bodyDamage } from './damage.js';
 import { cityReflections } from './reflections.js';
 import { finish } from './finish.js';
-import { passages, strip as islandField } from './shore.js';
+import { passages, sea, strip as islandField } from './shore.js';
+import { waterRings } from './wade-view.js';
 import { wearAsphalt } from './street-wear.js';
 import { groundPhoto, lend, updateRelief } from './relief.js';
 import { atmosphere, lightCycle, localLights, vehicleHeadlights } from './lighting.js';
@@ -100,6 +103,7 @@ import {
   patrolKit,
   automobile,
   frontOccupant,
+  slump,
   person,
   disposeActor,
   skateboard,
@@ -113,6 +117,7 @@ import {
   hospital,
   policeStation,
   houseAt,
+  villaAt,
   deckHeight,
   signalColor,
   fixtures,
@@ -129,6 +134,7 @@ import {
   height,
   elevated,
   groundBelow,
+  depthOf,
   nearby,
   river,
   bank,
@@ -141,6 +147,7 @@ import {
   piers,
   tunnel,
   inside,
+  shotBlocked,
 } from './world.js';
 import { burn, fires, flat } from './burnt.js';
 import { crashView, orient, wreckPoses } from './crash-view.js';
@@ -520,6 +527,43 @@ function nameTag(name, tutor) {
   tag.scale.set(...(tutor ? [1.05, 0.2, 1] : [2.3, 0.46, 1]));
   return tag;
 }
+// What somebody says, in one or two lines over their head
+function speech(text) {
+  const map = canvas(768, 200, (c) => {
+    c.font = '600 46px sans-serif';
+    c.textAlign = 'center';
+    // Japanese has no spaces, so its lines may end anywhere.
+    const spaced = text.includes(' '), words = spaced ? text.split(' ') : [...text], lines = [''];
+    for (const word of words) {
+      const next = lines.at(-1) + (lines.at(-1) && spaced ? ' ' : '') + word;
+      if (c.measureText(next).width > 690 && lines.length < 2) lines.push(word);
+      else lines[lines.length - 1] = next;
+    }
+    const wide = Math.min(744, Math.max(...lines.map((l) => c.measureText(l).width)) + 52), high = 28 + 58 * lines.length;
+    const x = 384 - wide / 2, y = 172 - high;
+    c.fillStyle = '#fffdf6f2';
+    c.beginPath();
+    c.roundRect(x, y, wide, high, 26);
+    c.moveTo(362, 170);
+    c.lineTo(384, 198);
+    c.lineTo(406, 170);
+    c.fill();
+    c.fillStyle = '#1b2a2c';
+    lines.forEach((l, i) => c.fillText(l, 384, y + 58 + i * 58, 712));
+  });
+  const tag = new T.Sprite(new T.SpriteMaterial({ map, depthWrite: false, depthTest: false }));
+  tag.center.set(0.5, 0);
+  tag.renderOrder = 20;
+  return tag;
+}
+function hush(o) {
+  const { speech: tag } = o.userData;
+  if (!tag) return;
+  tag.material.map.dispose();
+  tag.material.dispose();
+  tag.removeFromParent();
+  delete o.userData.speech;
+}
 function outfitKey(clothes) {
   if (!clothes) return '';
   const { top, bottom, backpack, shoes } = clothes;
@@ -647,7 +691,10 @@ export function createView(canvasEl, settings) {
       let o = new T.InstancedMesh(geo, m, items.length);
       items.forEach((v, i) => {
         o.setMatrixAt(i, v);
-        if (v.slider) v.slider.parts.push({ mesh: o, index: i, original: v, travel: v.travel });
+        if (v.slider) {
+          v.slider.parts.push({ mesh: o, index: i, original: v, travel: v.travel });
+          o.userData.moves = true;
+        }
         if (v.prop)
           debris.attach(
             parent,
@@ -668,7 +715,7 @@ export function createView(canvasEl, settings) {
       )
         o.layers.enable(1);
       parent.add(o);
-      if (kind === 'leaf') leaves.add(o);
+      if (kind === 'leaf') leaves.add(o), (o.userData.foliage = true);
     }
     batches.clear();
   }
@@ -892,6 +939,7 @@ export function createView(canvasEl, settings) {
 
   const renderCoast = coast(scene, { add, flush, cylinder, label, group });
   const drawVisit = visitView(scene, label, gpu, dome);
+  const beachHouse = villaView(scene);
   const furniture = group(scene);
   const floorboards = furnish({ add, canvas, cylinder, sphere });
   flush(furniture);
@@ -1326,12 +1374,13 @@ export function createView(canvasEl, settings) {
   let blockers = [],
     columns = [],
     centre = { x: Infinity, z: Infinity };
+  const drawRings = waterRings(scene);
   const arsenal = weaponView(scene, reflections.bind);
   const crashes = crashView(scene, canvas), wreckPose = wreckPoses(), blazes = fires(scene, canvas);
   const bulk = (c) => ({ l: halfLength(c), w: 1.5 * halfWidth(c), h: isHeavy(c) ? 2.6 : ['bike', 'moto'].includes(c.type) ? 0.9 : 1.42 });
   const reticle = new T.Vector3(), sightAt = new T.Vector3();
   let clock = 0;
-  let aimed = 0, cramped = false, facing = 0, raised = 0, chase = null, guard = null;
+  let aimed = 0, cramped = false, facing = 0, raised = 0, chase = null, guard = null, angle = { of: '', turn: PI - 0.62 };
   const mirrors = [];
   function draw(w, p, cam, t, delta, goal) {
     const tutor = cam.replay ? null : cam.tutor;
@@ -1423,8 +1472,8 @@ export function createView(canvasEl, settings) {
     // Follow the travel direction as the rear swings out.
     const follow = q.axleMotion && !q.brakeSlide ? Math.min(1, Math.abs(q.v) / 12) : 1;
     // Dancing, celebrating and sitting are seen from the front.
-    const act = followed === p && (gestureOf(w, p) || (kneeling(p) && { kind: 'aid' })), bench = act?.kind === 'bench';
-    facing += (+(!!act && act.kind !== 'wave' && !cam.cinema && !(bench && cam.first)) - facing) * (1 - Math.exp(-delta * 4));
+    const act = followed === p && (gestureOf(w, p) || (kneeling(p) && { kind: 'aid' })), bench = act?.kind === 'bench', lying = bench && act.pose === 'sleep';
+    facing += (+(!!act && act.kind !== 'wave' && !cam.cinema && !(bench && cam.first && !lying)) - facing) * (1 - Math.exp(-delta * 4));
     let dir = q.a + cam.yaw - (cam.first ? 0 : (q.slip || 0) * follow);
     const m = sky.uniforms;
     updateRelief(settings);
@@ -1452,8 +1501,11 @@ export function createView(canvasEl, settings) {
     for (const stop of stations.children)
       stop.visible = dist(stop.userData.stop, q) < (ultra ? 390 : 230) * res;
     debris.update(w);
-    drawVisit(room, cam.preview ?? w.decor, day, w, w.tick + (cam.fraction ?? 0), delta, q);
-    const house = !room && houseAt(q.x, q.z, 4.4, 16);
+    drawVisit(room, cam.preview ?? w.decor, day, w, w.tick + (cam.fraction ?? 0), delta, q, p);
+    // The beach house right there is hollow, see villa-view.js.
+    const villa = room || !w.houseInteriors ? undefined : beachHouse.near(q);
+    beachHouse.update(villa, w.houseDoors?.[villa?.lot], day, delta);
+    const lot = !room && houseAt(q.x, q.z, 4.4, 16), house = lot?.villa ? undefined : lot;
     furniture.visible = !!house;
     const palette = JSON.stringify((cam.preview ?? w.decor)?.['h' + house?.lot] ?? {});
     if (house && palette !== lastFinish) {
@@ -1597,10 +1649,16 @@ export function createView(canvasEl, settings) {
           delta,
         });
       if (g.userData.pose) {
-        const bend = fallPose(item);
+        let bend = fallPose(item);
         if (item.fall) {
           const turn = item.fall.a - item.a;
           g.rotation.y = -item.a - Math.atan2(sin(turn), cos(turn)) * bend;
+        }
+        if (item.officer) {
+          // Thrown at somebody's legs, and then on one knee beside them.
+          const age = w.tick - entity.lunge + (cam.fraction ?? 0);
+          if (!item.fall && age >= 0 && age < 26) bend = 0.62 * smooth(age / 5) * smooth((26 - age) / 14);
+          g.userData.toil = entity.task === 'floor' && !(item.v > 0.4) ? 'kneel' : '';
         }
         const plight = (g.userData.plight = entity.type || entity.a === undefined ? null : plightOf(entity));
         g.userData.pose(
@@ -1661,7 +1719,7 @@ export function createView(canvasEl, settings) {
     }
     drawSeafront(q, day, t);
     drawPier(w, q, clock, day, t);
-    const loading = renderCoast(w, t, actor, model, delta, p.rescue, q);
+    const loading = renderCoast(w, t, actor, model, delta, p.rescue, q, villa);
     let vessel;
     for (const b of w.boats ?? []) {
       const local = b.id === p.boat && !p.drone;
@@ -1726,7 +1784,7 @@ export function createView(canvasEl, settings) {
           ':' +
           car.type +
           (hulk ? '-burnt' : '') +
-          (isHeavy(car) && !car.driver && !car.ai ? '-empty' : '') +
+          (isHeavy(car) && !car.driver && !car.ai && car.slain === undefined ? '-empty' : '') +
           (car.courier ? '-courier' : '') +
           (car.mods?.wing ? '-wing' : '') +
           (car.service === 0 && car.driver ? 'staffed' : '') +
@@ -1779,7 +1837,7 @@ export function createView(canvasEl, settings) {
       g?.userData.spoiler?.(car.v, delta);
       if (g?.userData.contactShadow) g.userData.contactShadow.visible = !car.sinking && (!car.wreck || hulk);
       if (g?.userData.bulbs) {
-        const active = car.ai || car.driver;
+        const active = car.ai || car.driver || car.slain !== undefined;
         const lightsOn = active && (day < 0.84 || w.rain > 0.15 || hills(car.x, car.z));
         g.userData.bulbs.material = lightsOn ? runningLights : parkingLights;
         g.userData.popUp?.(lightsOn, delta);
@@ -1792,7 +1850,9 @@ export function createView(canvasEl, settings) {
         g.userData.redress(player ? hairKey(player.hair) + outfitKey(player.clothes) : 'resident', player);
       }
       if (g?.userData.driver)
-        g.userData.driver.visible = (!seated || (passengerView && (car.service === 0 || isTruck(car)))) && !!(car.driver || (car.police ? car.cops > 0 : car.ai && !car.out));
+        g.userData.driver.visible = (!seated || (passengerView && (car.service === 0 || isTruck(car)))) && !!(car.driver || car.slain !== undefined || (car.police ? car.cops > 0 : (car.ai || car.moved?.back.ai) && !car.out));
+      const victim = g?.userData.pilot ?? g?.userData.driver;
+      if (victim) slump(victim, car.slain === undefined ? 0 : smooth((w.tick - car.slain + (cam.fraction ?? 0)) / 11));
       if (car === c && !p.drone) driven = g;
       if (seated) seat = g?.userData.cockpit;
       if (g?.userData.rider) g.userData.rider.visible = car !== c || !cam.first;
@@ -1833,31 +1893,50 @@ export function createView(canvasEl, settings) {
     if (w.skating && !p.homeBoardTaken && house?.lot === p.lot) showBoard(homeBoard(p));
     for (let npc of w.people) {
       if (dist(npc, q) >= (gun === 'sniper' ? 410 : (ultra ? 188 : 130) * res)) continue;
+      // Those in a resort are on the same floor, or not seen at all.
+      if (npc.inn && !(room && together(room, visit(npc.floor)))) continue;
       const gear = npc.board && !npc.fall && !(npc.surrenderUntil > w.tick) ? 'skate' : '';
       // Officers draw their weapon in front of an armed suspect.
-      const weapon = (!npc.fall && npc.weapon) || '', key = 'n' + npc.id + gear + weapon;
+      const weapon = (!npc.fall && npc.weapon) || '', sits = !npc.fall && npc.sits;
+      const pose = sits ? sits.pose ?? (sits.lean ? 'recline' : 'bench') : npc.inn && !npc.fall ? 'unpacked' : '', key = 'n' + npc.id + gear + weapon + pose;
       const known = actors.get(key);
       if (known) notice(w, npc, known, delta);
-      actor(npc, key, () => {
-        const uniform = npc.officer ? 0x153459 : npc.contract ? 0xd8242e : null;
-        const o = person(scene, npc.id, uniform, gear, false, npc.officer, '', undefined, undefined, weapon || undefined);
+      const g = actor(npc, key, () => {
+        const uniform = npc.officer ? 0x153459 : npc.contract ? 0xd8242e : npc.shirt ?? null;
+        const o = person(scene, npc.cast ?? npc.id, uniform, gear, false, npc.officer, pose, undefined, undefined, weapon || undefined);
         if (weapon) o.userData.armed = weapon;
         return o;
       });
+      if (!g || !npc.inn) continue;
+      g.userData.seat = sits?.seat;
+      g.userData.lean = sits?.lean;
+      const words = !photo && !npc.fall && npc.says && w.tick - npc.says.at < speaking && npc.says.line, language = document.documentElement.lang.slice(0, 2);
+      if (g.userData.speech?.name !== (words ? words + language : undefined)) {
+        hush(g);
+        if (words) {
+          g.add((g.userData.speech = speech((strings[words] ?? [words])[Math.max(0, ['en', 'pt', 'ja'].indexOf(language))])));
+          g.userData.speech.name = words + language;
+        }
+      }
+      if (!words) continue;
+      // As large on the screen when they are a few metres away
+      const size = clamp(camera.position.distanceTo(g.position) / 3.6, 0.7, 2.6) / (g.scale.y || 1);
+      g.userData.speech.scale.set(1.92 * size, 0.5 * size, 1);
+      g.userData.speech.position.y = (!sits ? 1.94 : sits.pose === 'sleep' ? sits.seat + 0.62 : sits.seat + 1.08) / (g.scale.y || 1);
     }
     for (let other of Object.values(w.players))
       if (
         !other.boat &&
         !other.rescue &&
         other.online &&
-        (!room || visit(other.floor)?.a === room.a) &&
+        (!room || together(room, visit(other.floor))) &&
         !occupiedCar(w, other) &&
         !aboard(w, other)
       ) {
         const gear = other.fall ? '' : equipment(w, other);
         const act = funRide(w, other) ? { kind: 'bench', at: 0, seat: 0.5 } : gestureOf(w, other), bench = act?.kind === 'bench';
-        const homePose = bench ? 'bench' : kneeling(other) ? 'aid' : other.rest?.kind || (other.packOff ? 'unpacked' : '');
-        const packed = (!homePose || bench || homePose === 'aid') && gear !== 'skate' && hasBoard(other);
+        const homePose = bench ? act.pose ?? (act.lean ? 'recline' : 'bench') : kneeling(other) ? 'aid' : other.rest?.kind || (other.packOff ? 'unpacked' : '');
+        const packed = (!homePose || homePose === 'bench' || homePose === 'aid') && gear !== 'skate' && hasBoard(other);
         const look = outfitKey(other.clothes) || shirtColor(other);
         const waving = act?.kind === 'wave' ? 'wave' : '';
         const age = act ? (w.tick - act.at + (cam.fraction ?? 0)) / 30 : 0;
@@ -1870,6 +1949,7 @@ export function createView(canvasEl, settings) {
         });
         if (g) {
           g.userData.seat = act?.seat;
+          g.userData.lean = act?.lean;
           g.userData.act = age < gestures[act?.kind]?.lasts - 0.4 ? { kind: act.kind, age } : null;
         }
         if (g && other !== p && !g.userData.tag) {
@@ -1902,6 +1982,7 @@ export function createView(canvasEl, settings) {
           o.userData.tag.material.map.dispose();
           o.userData.tag.material.dispose();
         }
+        hush(o);
         o.userData.cockpit?.dispose?.();
         // The shape of a weapon is shared by everyone who holds one.
         o.userData.hold?.object.removeFromParent();
@@ -1916,8 +1997,9 @@ export function createView(canvasEl, settings) {
         actors.delete(k);
       }
     recast = false;
+    drawRings([...(cam.first ? [] : [followed === p ? { ...p, x: q.x, y: q.y, z: q.z } : p]), ...Object.values(w.players).filter((o) => o !== p && o.online)], t, day);
     if (playerActor)
-      playerActor.visible = !sighted && (!!p.drone || !!p.rest || (!!act && !bench) || !cam.first || !!p.fall || exiting || held);
+      playerActor.visible = !sighted && (!!p.drone || !!p.rest || (!!act && (!bench || lying)) || !cam.first || !!p.fall || exiting || held);
     doors.forEach((o, i) => (o.position.x = -128 + (i ? 1 : -1) * (w.doors ? 2.96 : 1)));
     localizeSigns();
     homes.update(day, w.houseDoors, delta);
@@ -1982,9 +2064,30 @@ export function createView(canvasEl, settings) {
       back = Math.min(back, reach);
       return { ...at(side, back), back };
     }
+    // Whoever sits or lies down is seen from the front, or from the first other
+    // side without a wall, a closet or a counter in the way.
+    function seatedFrom(act, q) {
+      const of = act.at + ':' + act.x;
+      if (angle.of === of) return;
+      surround(q);
+      const front = PI - 0.62, high = q.y + (room ? 2.14 : act.seat + 1.3);
+      const free = (turn) => {
+        let r = 0.5;
+        for (; r < 2.7; r += 0.2) {
+          const x = q.x - cos(q.a + turn) * r, z = q.z - sin(q.a + turn) * r;
+          if (hides(x, high, z) || (!room && shotBlocked(w, { x, y: act.seat + q.y + 0.1, z }))) break;
+        }
+        return r;
+      };
+      let most = 0;
+      for (const turn of [front, -front, 1.95, -1.95, 1.3, -1.3, 0.7, -0.7]) {
+        const r = free(turn);
+        if (r > most + 0.1) (most = r), (angle = { of, turn });
+      }
+    }
     // Whether a wall would come between the camera and the player.
     function hides(x, y, z) {
-      if (room) return visitCameraBlocked(room, x, y, z);
+      if (room) return visitCameraBlocked(room, x, y, z, w.roomDoors);
       return (
         (Math.abs(x - bars.x) < 46 &&
           z > 22 &&
@@ -2005,6 +2108,7 @@ export function createView(canvasEl, settings) {
             within(b, x, y, z, 0.15) &&
             (b.style !== 'house' || houseCameraBlocked(b, x, y, z, w.houseDoors?.[b.lot])),
         ) ||
+        (villaAt(x, z, 0.6, 0.9) && houseCameraBlocked(villaAt(x, z, 0.6, 0.9), x, y, z, w.houseDoors?.[villaAt(x, z, 0.6, 0.9).lot])) ||
         (y > height(x, z) + 2.4 && roofStops(x, y, z, 0.15)) ||
         columns.some((column) => y < column.y && (x - column.x) ** 2 + (z - column.z) ** 2 < 3.1) ||
         (hills(x, z) && Math.abs(z) > tunnel.inside - 0.2) ||
@@ -2063,13 +2167,15 @@ export function createView(canvasEl, settings) {
       const car = cam.auto ? { ...q, auto: true, pilotRoute: cam.pilotRoute } : q;
       seat.update(camera, car, cam.yaw, cam.pitch, delta, day, w);
     } else if (!flight) {
-      let first = (cam.first && !c?.sinking && !c?.wreck && !c?.ramp && !p.fall && !exiting && !held && (!act || bench)) || !!p.drone,
-        eye = p.drone ? 0 : c ? 1.33 : fun ? 1.22 : bench ? act.seat + 0.72 : 1.69;
+      let first = (cam.first && !c?.sinking && !c?.wreck && !c?.ramp && !p.fall && !exiting && !held && (!act || (bench && !lying))) || !!p.drone,
+        eye = p.drone ? 0 : c ? 1.33 : fun ? 1.22 : lying ? act.seat + 0.62 : bench ? act.seat + (act.pose ? 0.6 : 0.72) : 1.69;
       let back = first ? 0 : cam.cinema ? 12 : motorcycle ? 5.1 : c ? 7.5 : inside(p) ? 1.65 : 3.9;
       if (indoors && !first) back = Math.min(back, 2.65);
       if (!first && atDealer(q)) back = Math.min(back, c ? 5.7 : 3);
       if (cam.cinema && !first) dir += t * 0.28;
-      if (!first) dir += facing * (PI - 0.62);
+      if (bench && !fun) seatedFrom(act, q);
+      else if (act) angle = { of: '', turn: PI - 0.62 };
+      if (!first) dir += facing * angle.turn;
       let y =
         q.y + eye + (q.heave || 0) + (first ? 0 : motorcycle ? 0.98 : c ? 1.86 : inside(p) ? 0.65 : 0.68);
       let pitch = cam.pitch * (1 - down) - 0.225 * down - (p.drone ? 0.52 : first ? 0 : c ? 0.172 : 0.105);
@@ -2089,8 +2195,11 @@ export function createView(canvasEl, settings) {
       const lift = !c && !p.drone && !fun && w.jumps && (p.floor === 'G' || elevated(p.floor)) && !p.boat ? q.y - groundBelow(q) : 0;
       raised = Math.abs(lift - raised) > 3 ? lift : raised + (lift - raised) * (1 - Math.exp(-delta * 7));
       if (!first && !c) y += raised - lift;
+      // Above the waves, also when only the head is
+      if (depthOf(p) > 0) y = Math.max(y, sea + (first ? 0.26 : 1.3));
       // Keep the patient in the picture.
       if (act?.kind === 'aid') pitch -= 0.3 * facing;
+      if (lying) pitch -= 0.24 * facing;
       if (snowGear(equipment(w, p))) {
         // Look across the crest instead of pitching at each terrain triangle.
         const along = (d) => height(q.x + cos(dir) * d, q.z + sin(dir) * d);
@@ -2145,10 +2254,10 @@ export function createView(canvasEl, settings) {
         }
         const away = stage === 'drive' ? smooth(age / 3) : 0;
         // On the way to the car the camera stays on the side of the door.
-        const unit = !c && stage !== 'hands' && stage !== 'cuff' && w.cars.find((o) => o.id === p.arrest.unit);
+        const unit = !c && stage !== 'floor' && stage !== 'hands' && stage !== 'cuff' && w.cars.find((o) => o.id === p.arrest.unit);
         const ahead = unit ? Math.atan2(unit.z - q.z, unit.x - q.x) : q.a;
         const [turn, far, up, tilt] = c ? [mix(0.95, 0.3, away), mix(6.6, 9.2, away), mix(2.5, 3.5, away), -0.2]
-          : stage === 'hands' ? [PI - 0.72, 3.5, 1.72, -0.1] : stage === 'cuff' ? [1.32, 2.75, 1.62, -0.16] : [0.72, 4.3, 2.05, -0.15];
+          : stage === 'floor' ? [PI - 1.05, 4.2, 2.1, -0.24] : stage === 'hands' ? [PI - 0.72, 3.5, 1.72, -0.1] : stage === 'cuff' ? [1.32, 2.75, 1.62, -0.16] : [0.72, 4.3, 2.05, -0.15];
         const wide = camera.aspect < 0.8 ? 1.25 : 1, aim = { turn: guard.side * turn, far: far * wide, up, tilt };
         const ease = guard.far === undefined ? 1 : 1 - Math.exp(-delta * 2.6);
         for (const k in aim) guard[k] = (guard[k] ?? aim[k]) + (aim[k] - (guard[k] ?? aim[k])) * ease;
@@ -2210,7 +2319,7 @@ export function createView(canvasEl, settings) {
         for (let r = 0.25; r < back; r += 0.25) {
           let x = q.x - r * cos(dir),
             z = q.z - r * sin(dir);
-          if (room ? visitCameraBlocked(room, x, y + (followStair ? followStair(r) : 0), z) : hides(x, y, z)) {
+          if (room ? visitCameraBlocked(room, x, y + (followStair ? followStair(r) : 0), z, w.roomDoors) : hides(x, y, z)) {
             back = r - 0.14;
             break;
           }

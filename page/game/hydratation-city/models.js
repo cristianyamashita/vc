@@ -13,6 +13,7 @@ import { snowGear } from './yuki.js';
 import { isCoupe, isSport } from './drivetrain.js';
 import { roadModels } from './road-cars.js';
 import { roadWheel } from './coachwork.js';
+import { castOf } from './drivers.js';
 import { pickup, truckWheel, driverSide as truckSide } from './pickup.js';
 import { cabBody } from './cab.js';
 import { vezelBadges, vezelBody, vezelWheel } from './vezel.js';
@@ -306,6 +307,7 @@ export function frontOccupant(body, type, shirt, driving, look, clothes, driver)
       close: !driver || !!clothes,
     }));
     g.position.set(classic ? classic.seat : 0, beltHeight(type), 0);
+    g.userData.hip = new T.Vector3(g.position.x - 0.04, g.position.y + h - 0.7, z);
     body.add(g);
     return g;
   }
@@ -437,7 +439,7 @@ export function automobile(street, color, id, type, interior = false, wing = fal
 // Who drives: a resident chosen by the plate, an officer in a patrol car, or
 // the player who took the wheel.
 const chauffeur = (car, id) => {
-  const index = 200 + [...String(id)].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 997, 7);
+  const index = castOf(id);
   return car.userData.patrol ? { index, shirtColor: 0x153459, officer: true } : { index };
 };
 function redress(car, id, seat) {
@@ -452,6 +454,15 @@ function redress(car, id, seat) {
     car.userData.driver.visible = driver.visible;
   };
 }
+// A driver who was shot falls forward over the wheel: from 0, upright, to 1.
+const upright = new T.Vector3();
+export function slump(g, amount) {
+  const { hip } = g.userData;
+  if (!hip || (!amount && !g.userData.seated)) return;
+  const seated = (g.userData.seated ??= g.position.clone());
+  g.rotation.set(0.16 * amount, 0, -0.6 * amount);
+  g.position.copy(upright.subVectors(seated, hip).applyEuler(g.rotation)).add(hip);
+}
 export function staffed(car, id, eyes, [x, y, wide], shins) {
   car.userData.crew = chauffeur(car, id);
   car.userData.driver ??= new T.Group();
@@ -459,6 +470,7 @@ export function staffed(car, id, eyes, [x, y, wide], shins) {
     const g = new T.Group();
     const cast = resident(clothes ? { shirtColor: clothes.top.color, look, clothes } : driver);
     g.add(occupant(cast, { eyes, hands: [-1, 1].map((s) => [x, y, eyes[2] + s * wide]), close: !!clothes, shins }));
+    g.userData.hip = new T.Vector3(eyes[0] - 0.04, eyes[1] - 0.7, eyes[2]);
     car.add(g);
     return g;
   });
@@ -1712,20 +1724,22 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     animate(detail ? t : 0, rain > 0.1 ? 1 : 2, travel, Math.abs(v) > 0.1);
     const rest = fixedPose === 'sit' || fixedPose === 'sleep';
     contactShadow.visible = !rest && !root.userData.aloft;
-    if (fixedPose === 'bench') {
-      // Pelvis on the planks and both soles on the ground.
-      const pelvis = ((root.userData.seat ?? 0.52) + 0.125) / scale, shin = 0.14;
-      const bend = Math.acos(Math.max(-0.2, Math.min(1, (pelvis - 0.092 - 0.43 * Math.cos(shin)) / 0.43)));
+    if (fixedPose === 'bench' || fixedPose === 'recline') {
+      // Pelvis on the planks and both soles on the ground. The legs hang from a
+      // high stool, and lie on the cushion of a sun lounger.
+      const { seat = 0.52, lean = 0.05 } = root.userData, high = seat > 0.66, flat = lean > 0.5;
+      const pelvis = (seat + 0.125) / scale, shin = high ? 0.08 : 0.14;
+      const bend = flat ? 1.6 : high ? 1.3 : Math.acos(Math.max(-0.2, Math.min(1, (pelvis - 0.092 - 0.43 * Math.cos(shin)) / 0.43)));
       torso.position.set(0, pelvis + 0.004 * Math.sin(t * 2), 0);
-      torso.rotation.set(0, 0, 0.05);
-      face.rotation.set(0, 0.42 * Math.sin(t * 0.37 + id) * Math.sin(t * 0.13), -0.03);
+      torso.rotation.set(0, 0, lean);
+      face.rotation.set(0, 0.42 * Math.sin(t * 0.37 + id) * Math.sin(t * 0.13), -0.03 - 0.45 * (lean - 0.05));
       for (const { s, hip, knee, ankle, shoulder, elbow } of limbs) {
         hip.position.set(0, pelvis, s * 0.09);
         hip.rotation.set(-s * 0.075, 0, bend);
-        knee.rotation.z = shin - bend;
-        ankle.rotation.z = -shin;
+        knee.rotation.z = flat ? -0.14 : shin - bend;
+        ankle.rotation.z = flat ? -0.25 : -shin;
         shoulder.rotation.set(-s * 0.07, 0, 0.02);
-        elbow.rotation.z = 1.42;
+        elbow.rotation.z = flat ? 1.05 : 1.42;
       }
       return { mode: 'driver', seated: 1, lap: true };
     }
@@ -1747,7 +1761,9 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     }
     if (rest) {
       const asleep = fixedPose === 'sleep';
-      const pelvis = ((asleep ? 1.19 : 0.76) - 0.032) / scale;
+      // On the beds of a house, or on whichever bed they found elsewhere.
+      const { seat } = root.userData;
+      const pelvis = (asleep && seat ? seat + 0.093 : (asleep ? 1.19 : 0.76) - 0.032) / scale;
       torso.position.set(0, pelvis + 0.005 * Math.sin(t * 2), 0);
       torso.rotation.set(0, 0, asleep ? PI / 2 : 0.085);
       face.rotation.set(0, asleep ? 0.4 : Math.sin(t) * 0.08, -0.05);

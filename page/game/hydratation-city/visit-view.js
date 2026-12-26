@@ -5,7 +5,9 @@ import { homes, local, visit, floorY, storey, stairwell } from './addresses.js';
 import { openings, shops, upperUse } from './shops.js';
 import { faceAt } from './towers.js';
 import { backWall, cabinDoors, cabinParts } from './elevator-view.js';
-import { resortView } from './resort-view.js';
+import { leafView } from './leaf-view.js';
+import { doorLights, resortView } from './resort-view.js';
+import { statusOf } from './hotel.js';
 import { strings } from './strings.js';
 import { assembly, floorBoards, furnisher, look, palettes, shell, smudge, street } from './shop-rooms.js';
 
@@ -24,52 +26,86 @@ export function visitView(scene, label, gpu, dome) {
   const shade = new T.PlaneGeometry().rotateX(-Math.PI / 2),
     shadeMat = new T.MeshBasicMaterial({ color: 0, map: smudge(), transparent: true, depthWrite: false, opacity: 0.5 });
   const leaf = new T.MeshStandardMaterial({ color: 0xaab3b6, roughness: 0.42, metalness: 0.35 });
+  const steel = new T.MeshStandardMaterial({ roughness: 0.32, metalness: 0.7 });
   const outdoors = new T.MeshBasicMaterial({ map: street() });
   const hotels = resortView(scene, gpu, dome);
-  const slots = Array.from({ length: 3 }, () => {
-    const group = new T.Group();
-    const light = new T.PointLight(0xffe5c6, 28, 13);
-    const doors = cabinDoors(leaf);
-    group.add(light, doors.group);
+  // Three floors of one building, and the same floor of its neighbours in a
+  // resort. The lamps belong to the first three, so there are always as many.
+  const slots = Array.from({ length: 5 }, () => {
+    const group = new T.Group(), doors = cabinDoors(leaf), leaves = leafView(), lights = doorLights();
+    group.add(doors.group, leaves.group, lights.group);
     scene.add(group);
-    return { group, light, doors };
+    return { group, doors, leaves, lights, glow: { at: new T.Vector3(), intensity: 28, color: 0xffe5c6 } };
   });
+  const lamps = Array.from({ length: 3 }, () => new T.PointLight(0xffe5c6, 28, 13));
   // After the camera has its place: what is seen through the glass of a hotel
   draw.outlook = (room, p, camera, w, quality) => {
     if (room && room.a.type === 'resort') hotels.outlook(room, p, camera, w, quality, floorY(room.level));
     else hotels.leave();
   };
   return draw;
-  function draw(room, decor, day, w, tick, delta, p) {
+  // `p` is where the player is drawn, and `me` the player.
+  function draw(room, decor, day, w, tick, delta, p, me) {
     outdoors.color.setScalar(0.1 + 0.9 * day);
     for (const slot of slots) slot.group.visible = false;
+    for (const lamp of lamps) lamp.visible = false;
     if (!room) return;
     hotels.daylight(day);
-    for (let i = Math.max(0, room.level - 1); i <= Math.min(room.level + 1, room.a.levels - 1); i++) {
-      const slot = slots[i % 3];
-      const plan = visit('I:' + room.a.id + ':' + i);
+    const hotel = room.a.type === 'resort', wanted = [room];
+    for (const i of [room.level - 1, room.level + 1]) if (i >= 0 && i < room.a.levels) wanted.push(visit(`I:${room.a.id}:${i}`));
+    if (hotel && p) wanted.push(...nextDoor(room, p));
+    const holds = (slot, plan) => slot.current?.a === plan.a && slot.current.level === plan.level;
+    const placed = wanted.map((plan) => slots.find((slot) => holds(slot, plan)));
+    // A hotel has a lot in it: the floor of the player at once and the others
+    // one after the other.
+    let budget = hotel ? 1 : 3;
+    for (const [i, plan] of wanted.entries()) {
+      const colors = decor?.['a' + plan.a.id + (plan.a.penthouse ? '-' + plan.level : '')] || {};
+      const finishKey = JSON.stringify(colors), slot = placed[i] ?? slots.find((o) => !placed.includes(o));
+      placed[i] = slot;
+      if (!holds(slot, plan) || slot.finishKey !== finishKey) {
+        if (budget-- <= 0) continue;
+        slot.finishKey = finishKey;
+        slot.current = plan;
+        build(slot, plan, colors);
+      }
       slot.group.visible = true;
-      const colors = decor?.['a' + plan.a.id + (plan.a.penthouse ? '-' + i : '')] || {};
-      const finishKey = JSON.stringify(colors);
       slot.doors.update(plan, w, tick, delta);
-      if (plan.a.type === 'resort' && p) {
+      slot.leaves.update(w.roomDoors && (w.roomDoors[plan.floor] ?? []), delta);
+      slot.lights.update(plan, w.hotel && ((id) => statusOf(w, me ?? {}, id)));
+      const own = plan === room, lamp = plan.a === room.a && lamps[plan.level % 3];
+      if (hotel && p) {
+        if (slot.fine) slot.fine.visible = own;
+        if (slot.hallway) slot.hallway.visible = plan.level === room.level;
         // The lamps are everywhere. One of them follows, so that nobody is dark.
-        const { x, z } = local(plan.a, p.x, p.z);
-        slot.light.position.set(x, 1.9, Math.min(-1.4, z + 0.8));
-        slot.light.visible = i === room.level;
-        if (slot.fine) slot.fine.visible = i === room.level;
-      } else slot.light.visible = true;
-      if (slot.current?.a === plan.a && slot.current.level === i && slot.finishKey === finishKey) continue;
-      slot.finishKey = finishKey;
-      slot.current = plan;
-      build(slot, plan, colors);
+        // It changes to the other side of whoever stands close to the front.
+        const { x, z } = local(plan.a, p.x, p.z), near = Math.max(0, Math.min(1, (z + 3.4) / 1.2));
+        slot.glow.at.set(x + 1.1 * Math.sin(Math.PI * near), 1.9, z + 0.8 - 2 * near);
+      }
+      if (!lamp) continue;
+      if (lamp.parent !== slot.group) slot.group.add(lamp);
+      lamp.position.copy(slot.glow.at);
+      lamp.color.set(slot.glow.color);
+      lamp.intensity = slot.glow.intensity;
+      lamp.visible = own || !hotel;
     }
   }
+  // The buildings whose corridors one sees from here. From inside a suite there
+  // is nothing of them, and what lies behind the main one is seen through it.
+  function nextDoor(room, p) {
+    const { x, z } = local(room.a, p.x, p.z), nook = room.items.find((o) => o.kind === 'lounge');
+    const near = z < -6 && (z > -15.5 || Math.abs(x) < 11), seated = nook && Math.abs(x - nook.x) < nook.w / 2 + 1;
+    if (!room.gates.length || !(near || seated)) return [];
+    const list = room.gates.map((g) => g.to), [main] = list;
+    if (nook) list.push(...main.links.map((g) => g.to).filter((a) => a !== room.a));
+    return list.map((a) => visit(`I:${a.id}:${room.level}`));
+  }
   function build(slot, room, colors) {
-    const { group, light, doors } = slot;
-    slot.fine = null;
+    const { group, glow: light, doors, leaves, lights } = slot;
+    slot.fine = slot.hallway = null;
+    Object.assign(light, { intensity: 28, color: 0xffe5c6 });
     for (const child of [...group.children]) {
-      if (child === light || child === doors.group) continue;
+      if (child.isLight || child === doors.group || child === leaves.group || child === lights.group) continue;
       group.remove(child);
       if (child.userData.hotel) hotels.clear(child);
       else if (child.isInstancedMesh) child.dispose();
@@ -90,7 +126,7 @@ export function visitView(scene, label, gpu, dome) {
         kept && (level ? palettes[['depot', 'studio', 'design'][upperUse(a.id, level)]] : shop ? look(shop) : palettes[type]);
     group.position.set(a.cx, floorY(level), a.cz);
     group.rotation.y = Math.atan2(a.nx, a.nz);
-    light.position.set(0, 2.62, -D * 0.45);
+    light.at.set(0, 2.62, -D * 0.45);
     light.intensity = D < 8 ? 8 : 19;
     const dark = 0x25333c,
       oak = colors.oak ?? (palette ? palette.wood : 0xa76c45),
@@ -135,9 +171,9 @@ export function visitView(scene, label, gpu, dome) {
       part(white, x, -0.16, z, w, 0.08, d);
     }
     if (hotel) {
-      slot.fine = hotels.build(group, room).fine;
+      Object.assign(slot, (({ fine, hallway }) => ({ fine, hallway }))(hotels.build(group, room)));
       light.intensity = 3.6;
-      light.color.set(0xffe9cf);
+      light.color = 0xffe9cf;
       const wall = room.items.find((o) => o.logo);
       if (wall) sign(strings[b.resort.name][0], wall.x, 1.98, wall.z + 0.3, 6.3, 0.9, '#24292c');
     } else if (stair && level) {
@@ -202,6 +238,8 @@ export function visitView(scene, label, gpu, dome) {
         glow(0xffecc2, x, 2.48, -D + 0.06, 1.1, 0.07, 0.1);
       }
     }
+    if (hotel) leaves.build(room, hotels.finish, hotels.leaf(b.resort.id));
+    else leaves.build(room, { matte: finish, metal: steel }, { panel: oak, inset: new T.Color(oak).multiplyScalar(0.86).getHex(), handle: brass, trim: oak, wall: cream, deep: 0.14 });
     if (lift) cabinParts(room, part, glow, accent);
     if (palette) kit();
     else if (!hotel) for (const side of [-1, 1]) {
@@ -303,6 +341,7 @@ export function visitView(scene, label, gpu, dome) {
       switch (kind) {
         case 'rail':
         case 'guard':
+        case 'leaf':
           break;
         case 'console':
           slab(oak, 0.32, 0.64);
@@ -311,7 +350,7 @@ export function visitView(scene, label, gpu, dome) {
           break;
         case 'partition':
           slab(cream, h / 2, h);
-          slab(oak, 0.1, 0.2);
+          item(oak, 0, 0.1, 0, w + 0.03, 0.2, d + 0.03);
           break;
         case 'bars':
           for (let i = -7; i <= 7; i++) item(dark, i * 0.2, 1.52, 0, 0.06, 3.04, 0.06);
@@ -436,7 +475,7 @@ export function visitView(scene, label, gpu, dome) {
       const draw = furnisher(put, palette, a.id);
       const under = [];
       for (const o of room.items) {
-        if (o.kind === 'rail' || o.kind === 'guard') continue;
+        if (o.kind === 'rail' || o.kind === 'guard' || o.kind === 'leaf') continue;
         draw(o);
         if (!o.air) under.push(o);
       }
@@ -445,9 +484,9 @@ export function visitView(scene, label, gpu, dome) {
       shadows.renderOrder = 1;
       group.add(shadows);
       // Lower than the lamps, so that the ceiling has no bright spot.
-      light.position.y = 1.95;
+      light.at.y = 1.95;
       light.intensity = type === 'arcade' && !level ? 7 : 12;
-      light.color.set(type === 'arcade' && !level ? 0xc9a8ff : 0xffe9cf);
+      light.color = type === 'arcade' && !level ? 0xc9a8ff : 0xffe9cf;
       if (shop && !level) {
         // Over the way in when tall shelves hide the back wall
         const w = a.shift ? 2.5 : Math.min(W - 2.2, 4.6), h = a.shift ? 0.44 : 0.56, x = a.shift && a.shift - Math.sign(a.shift) * -0.35, z = a.shift ? -7 : -10.98;

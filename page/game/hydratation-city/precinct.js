@@ -26,6 +26,9 @@ const rounds = [
 ];
 export const patrolCars = rounds.length;
 export const forceSize = patrolCars * seats + deskOfficers + footOfficers.length;
+// Somebody on the other side of the city, or at the beach, does not wait five
+// minutes: the stretch that nobody sees is covered faster.
+const lastLeg = 45, rush = 5; // seconds at the usual speed and how many times faster before them
 const unseen = 160, // metres from a player at which things may simply happen
   far = 330; // and at which a car needs no steering around others
 
@@ -43,7 +46,7 @@ const fits = (w, c, people) =>
 
 const driving = [
   'path', 'track', 'o', 'to', 'least', 'waited', 'backed', 'reversing', 'late', 'steer', 'aim', 'arc', 'shift', 'turnTo', 'next',
-  'held', 'wary', 'backing', 'yielding', 'jam', 'slot', 'call', 'out', 'moved', 'bound', 'near',
+  'held', 'wary', 'backing', 'yielding', 'jam', 'slot', 'call', 'out', 'moved', 'bound', 'near', 'slain', 'drop', 'tail',
 ];
 const forget = (c) => {
   for (const key of driving) delete c[key];
@@ -103,7 +106,7 @@ export function mourn(w, c) {
   }
 }
 
-const free = (c) => (c.police === 'beat' || c.police === 'home') && c.cops > 0 && !c.wreck && !c.skid && !c.recoil && !onBoard(c);
+const free = (c) => (c.police === 'beat' || c.police === 'home') && c.cops > 0 && c.slain === undefined && !c.wreck && !c.skid && !c.recoil && !onBoard(c);
 const onBoard = (c) => c.driver || c.passenger;
 export const canSend = (w) =>
   w.force.desk > 0 || w.cars.some(free) || w.people.some((n) => footOfficers.includes(n.id) && living(n) && !n.duty);
@@ -177,7 +180,7 @@ export function travel(w, c, top, people) {
     // Nobody can tell how it gets past the others.
     delete c.track;
     Object.assign(c, { o: 0, to: 0, v: top });
-    const there = advance(c, top * tick);
+    const there = advance(c, top * tick * (c.call && left(c) > lastLeg ? rush : 1));
     if (c.floor === 'G') c.y = height(c.x, c.z);
     c.hidden = true;
     return there;
@@ -189,7 +192,8 @@ export function travel(w, c, top, people) {
   c.braking = c.v < top * 0.5;
   return drive(w, c, top, people);
 }
-export const secondsAway = (c) => (c.path?.length ? metresLeft({ ...c, track: c.track ?? c }) / urgent : 0);
+const left = (c) => (c.path?.length ? metresLeft({ ...c, track: c.track ?? c }) / urgent : 0);
+export const secondsAway = (c) => { const n = left(c); return n > lastLeg ? lastLeg + (n - lastLeg) / rush : n; };
 
 // The end of a call: the crew gets in and the car goes back to its round, or to
 // the station. `goTo` walks an officer there and says when they are at the door.
@@ -211,6 +215,8 @@ function goHome(w, c, people, goTo) {
     c.police = 'off';
     return;
   }
+  // The other one of the crew takes the wheel.
+  delete c.slain;
   if (hidden) {
     if (c.reserve) {
       w.force.desk += c.cops;

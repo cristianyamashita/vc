@@ -20,7 +20,11 @@ import { habit, homeward } from './habits.js';
 import { deskAt, laneAt } from './clubs.js';
 import { armsFor, beginTraining, endTraining, seriesOn, standAt, trainingOf, updateTraining } from './training.js';
 import { carried, leaveRide, rideAction, rideCommand, snackPrice, snacks, stallAt, strolls, updateRides, visitors } from './pier.js';
+import { pullOut } from './drivers.js';
 import { gestureOf, gestures, onBench, seatNear, startGesture, stopGesture, updateGestures } from './gestures.js';
+import { inLeaf, leafNear, toggleLeaf } from './places.js';
+import { atDesk, checkout, hotelCommand, newHotel, noon } from './hotel.js';
+import { guestCommand, guestStep, personNear, restoreGuests, updateGuests } from './guests.js';
 import { airborne, canLeap, leap, settle, updateJumps, vaultRail } from './footing.js';
 import { garments, restoreClothes, buyRedJacket, buyClothes } from './clothing.js';
 import { hairSettings, shapeLook, styleHair } from './barber.js';
@@ -79,6 +83,7 @@ import {
 import { report, endPursuit, standDown, updatePursuit, fatalSpeed } from './police.js';
 import { createForce, footOfficers, mourn, nextShift, updateForce } from './precinct.js';
 import { swimming } from './seafront.js';
+import { sandUnder, sink } from './sand.js';
 import { climbStep, ladderAt, ladderBy, roofUnder, startClimb, upHigh } from './roofs.js';
 import {
   arcadeSteering,
@@ -167,6 +172,7 @@ import {
   deckUnder,
   elevated,
   groundBelow,
+  depthOf,
   point,
   regional,
   inner,
@@ -304,6 +310,8 @@ export function world() {
     crews: [],
     houseInteriors: true,
     houseDoors: {},
+    roomDoors: {},
+    hotel: newHotel(),
     elevators: {},
     tick: 0,
     hour: 16,
@@ -801,7 +809,8 @@ function populateBuses(w) {
 // Resume in place if the driver left the bus in its lane. Otherwise reuse
 // its fleet slot at a free stop only after all players have left the area.
 function recoverBus(w, c, people) {
-  if (c.driver || c.passenger || c.sinking) return;
+  // With the driver dead at the wheel it waits, see settleDown.
+  if (c.driver || c.passenger || c.sinking || (c.slain !== undefined && c.moved)) return;
   c.idleSince ??= w.tick;
   if (w.tick - c.idleSince < 900) return;
   const route = lines[c.line];
@@ -823,6 +832,7 @@ function recoverBus(w, c, people) {
       const stop = route.stops.findIndex((s) => s.s > q.s + 1);
       Object.assign(c, q, { ai: true, fast: false, stop: Math.max(stop, 0), waitUntil: w.tick + 180 });
       delete c.stolen;
+      delete c.slain;
       delete c.idleSince;
       return;
     }
@@ -930,6 +940,8 @@ export function restoreCrowd(w) {
   for (const c of w.aircraft) if (c.mission && !activeMissions.has(c.mission)) delete c.mission;
   w.houseInteriors = true;
   w.houseDoors ??= {};
+  w.roomDoors ??= {};
+  restoreGuests(w);
   w.elevators = {};
   w.broken ??= {};
   restoreUpkeep(w);
@@ -1253,6 +1265,7 @@ export function availableSeat(w, p) {
       c.sinking ||
       c.breakdown ||
       c.wreck ||
+      c.slain !== undefined ||
       c.police ||
       c.carrier ||
       c.ramp ||
@@ -1337,12 +1350,12 @@ export function action(w, p) {
     return atStand(flight) || atVisitorBay(flight) ? 'exit' : '';
   }
   if (p.rest) return p.rest.kind === 'sit' ? 'standUp' : 'wakeUp';
-  if (onBench(w, p)) return 'standUp';
+  if (onBench(w, p)) return w.gestures[p.lot].pose === 'sleep' ? 'wakeUp' : 'standUp';
   if (!c && stationAt(p) && !pendingFlight(w, p) && Math.abs(p.v) < 2) return 'skiStation';
   const fun = !c && upright(w, p) && !airborne(w, p) && (rideAction(w, p) || (stallAt(p) && 'snack'));
   if (fun) return fun;
   const room = visit(p.floor);
-  if (room && !c) return visitAction(room, p, w.elevators);
+  if (room && !c) return visitAction(room, p, w.elevators) || roomAction(w, room, p);
   if (!c && canLeap(w, p)) {
     // On a ladder, or on a roof, nothing of the street below is within reach.
     if (p.climb) return p.climb.slide ? '' : 'slideDown';
@@ -1397,10 +1410,14 @@ export function action(w, p) {
     return 'exit';
   }
   const house = houseAt(p.x, p.z, 2.8);
+  if (house?.villa) {
+    const way = villaAction(w, house, p);
+    if (way) return way;
+  }
   const furniture = furnitureAction(house, p);
   if (furniture) return furniture;
   if (balconyAction(house, p)) return canLeap(w, p) && !airborne(w, p) ? 'jumpOff' : '';
-  const door = nearbyDoor(house, p);
+  const door = !house?.villa && nearbyDoor(house, p);
   if (door) return w.houseDoors?.[house.lot] & door.bit ? 'closeDoor' : 'openDoor';
   if (entranceAt(p)) return 'enterBuilding';
   const board = boardAction(w, p);
@@ -1412,6 +1429,9 @@ export function action(w, p) {
     const parked = nearest(w, p);
     if (!parked || parked.owner === p.id || parked.rental) return 'speedway';
   }
+  // A chair, a stool or a bench right there comes before a counter that
+  // serves from farther away.
+  if (seatAtHand(w, p)) return restKey(seatNear(w, p, 1.1));
   const branch = counterAt(p);
   if (branch) {
     const car = rentalCar(w, p);
@@ -1443,17 +1463,46 @@ export function action(w, p) {
   if (p.floor === 'G' && close(p, tuning, 8)) return 'tuning';
   if (atDealer(p) && dealerOpen(w.hour)) return 'dealer';
   if (close(p, garage(p), 5)) return 'shop';
-  if (canSit(w, p)) return 'sit';
+  if (canSit(w, p)) return restKey(seatNear(w, p));
   return '';
+}
+// Not before somebody to rob, the open door of a bar or a car that is closer.
+function seatAtHand(w, p) {
+  if (!canSit(w, p, 1.1) || victim(w, p)) return false;
+  const bar = barAt(p), car = nearest(w, p), bus = nearbyBus(w, p);
+  if (bar && Math.abs(p.x - bar.x) <= 0.6) return false;
+  const gap = (c) => dist(c, p) - halfWidth(c) - 0.5 - 0.3 * Math.cos(Math.atan2(c.z - p.z, c.x - p.x) - p.a);
+  return ![car, bus].some((c) => c && gap(c) < seatNear(w, p, 1.1).score);
+}
+const restKey = (seat) => (seat.pose === 'sleep' ? 'sleep' : 'sit');
+// Inside a building: whichever is closer and more in front, a door between two
+// rooms, a place to sit or lie down or somebody to talk to. Older servers have
+// none of them.
+function roomAction(w, room, p) {
+  if (!w.roomDoors || airborne(w, p)) return '';
+  if (w.hotel && atDesk(room, p)) return 'hotelDesk';
+  const leaf = leafNear(room, p), seat = canRest(w, p) && seatNear(w, p), other = personNear(w, p);
+  if (other && !(leaf?.score < other.score) && !(seat?.score < other.score)) return other.key;
+  if (leaf && !(seat?.score < leaf.score)) return w.roomDoors[room.floor]?.includes(leaf.index) ? 'closeDoor' : 'openDoor';
+  return seat ? restKey(seat) : '';
+}
+
+// In a beach house: the rail of the terrace, a door or a place to rest.
+function villaAction(w, house, p) {
+  if (airborne(w, p) || balconyAction(house, p)) return '';
+  const door = nearbyDoor(house, p), seat = canRest(w, p) && seatNear(w, p);
+  if (door && !(seat?.score < door.score)) return w.houseDoors?.[house.lot] & door.bit ? 'closeDoor' : 'openDoor';
+  return seat && p.floor !== 'G' ? restKey(seat) : '';
 }
 
 // On their own feet, and so subject to gravity.
 const upright = (w, p) =>
   !p.rest && !p.drone && !p.boat && !p.rescue && !p.hospitalUntil && canLeap(w, p) && !carried(w, p) && !aboard(w, p) && !occupiedCar(w, p);
 // Gestures need free hands and both feet on the ground.
-export const canGesture = (w, p) =>
+export const canGesture = (w, p) => !p.weapon && canRest(w, p);
+// Whoever sits or lies down puts the weapon away.
+const canRest = (w, p) =>
   !!w.gestures &&
-  !p.weapon &&
   !p.rest &&
   !p.drone &&
   !p.boat &&
@@ -1466,7 +1515,7 @@ export const canGesture = (w, p) =>
   !carried(w, p) &&
   !aboard(w, p) &&
   !occupiedCar(w, p);
-const canSit = (w, p, reach) => p.floor === 'G' && canGesture(w, p) && !!seatNear(w, p, reach);
+const canSit = (w, p, reach) => p.floor === 'G' && canRest(w, p) && !!seatNear(w, p, reach);
 // Stand up where the player was before sitting down.
 function leaveBench(w, p) {
   if (!placeWalker(w, p, gestureOf(w, p).from, 3)) return false;
@@ -2038,7 +2087,7 @@ export function command(w, p, key) {
   if (onBench(w, p)) {
     // Anything else starts by getting up.
     if (!leaveBench(w, p)) return 'busy';
-    if (key === 'standUp') return 'ok';
+    if (key === 'standUp' || key === 'wakeUp') return 'ok';
   }
   if (Object.hasOwn(gestures, key)) {
     if (!canGesture(w, p)) return 'busy';
@@ -2357,6 +2406,7 @@ export function command(w, p, key) {
     } else {
       if (bus.driver || p.job || p.offer) return 'busy';
       stow(w, p);
+      pullOut(w, bus, walkers(w));
       if (bus.stolen !== p.id) {
         sentence(p, 'theft');
         report(w, p, bus);
@@ -2388,16 +2438,21 @@ export function command(w, p, key) {
   if (key === 'sit' || key === 'sleep') {
     if (action(w, p) !== key) return 'busy';
     const { x, y, z, a, floor } = p;
-    if (key === 'sit' && floor === 'G') {
-      const seat = seatNear(w, p);
-      Object.assign(p, { x: seat.x, z: seat.z, y: height(seat.x, seat.z), a: seat.a });
+    if (floor === 'G' || visit(floor) || houseAt(x, z, 0, 2)?.villa) {
+      const { score, far, ...seat } = seatNear(w, p);
+      delete p.weapon;
+      delete p.aim;
+      Object.assign(p, { x: seat.x, z: seat.z, y: seat.y, a: seat.a });
       startGesture(w, p, 'bench', { ...seat, from: { x, y, z, a, floor } });
       return 'ok';
     }
+    const others = walkers(w).filter((q) => q !== p && Math.abs(q.y - y) < 1.5);
+    const place = restPose(houseAt(x, z), p, key, (at) => others.some((q) => dist(q, at) < 0.6));
+    if (!place) return 'busy';
     p.rest = { kind: key, x, y, z, a, floor };
     delete p.weapon;
     delete p.aim;
-    Object.assign(p, restPose(houseAt(x, z), p, key));
+    Object.assign(p, place);
     delete p.toastUntil;
     return 'ok';
   }
@@ -2453,6 +2508,13 @@ export function command(w, p, key) {
   }
   if (key === 'openDoor' || key === 'closeDoor') {
     if (!w.houseDoors || action(w, p) !== key) return 'busy';
+    const room = visit(p.floor);
+    if (room) {
+      const { index, door } = leafNear(room, p);
+      if (key === 'closeDoor' && walkers(w).some((q) => inLeaf(room, door, q, radius))) return 'doorBlocked';
+      toggleLeaf(w, room, index);
+      return 'ok';
+    }
     const house = houseAt(p.x, p.z, 2.8);
     const door = nearbyDoor(house, p);
     if (key === 'closeDoor' && walkers(w).some((q) => inDoorway(house, door, q, radius)))
@@ -2485,8 +2547,10 @@ export function command(w, p, key) {
   if (key.startsWith('hair:')) return action(w, p) === 'barber' ? styleHair(p, key) : 'busy';
   if (key.startsWith('me:')) return shapeLook(p, key, action(w, p) === 'barber');
   if (key.startsWith('kit:')) return action(w, p) === 'clothingStore' ? buyClothes(p, key) : 'busy';
-  if (['order', 'dealer', 'armory', 'barber', 'clothingStore', 'blackMarket', 'barMenu', 'rangeMenu', 'rangeDesk'].includes(key) && action(w, p) === key)
+  if (['order', 'dealer', 'armory', 'barber', 'clothingStore', 'blackMarket', 'barMenu', 'rangeMenu', 'rangeDesk', 'hotelDesk'].includes(key) && action(w, p) === key)
     return key;
+  if (key.startsWith('stay:')) return action(w, p) === 'hotelDesk' ? hotelCommand(w, p, key) : 'busy';
+  if (key === 'greet' || key === 'throwOut') return action(w, p) === key ? guestCommand(w, p, key, walkers(w)) : 'busy';
   if (key === 'bar' || key === 'leaveBar') {
     const entering = key === 'bar';
     const venue = barAt(p);
@@ -2538,6 +2602,7 @@ export function command(w, p, key) {
     c = nearest(w, p);
     if (!c) return 'busy';
     stow(w, p);
+    pullOut(w, c, walkers(w));
     if (theft(c)) {
       c.stolen = p.id;
       sentence(p, 'theft');
@@ -2935,6 +3000,7 @@ function destroyTarget(w, c) {
     }
   }
   resetHandling(c);
+  delete c.slain;
   c.ai = false;
   c.v = 0;
   c.wreck = { tick: w.tick, sign: 1, speed: 0, dx: 0, dz: 0, shot: true };
@@ -3226,8 +3292,8 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
     if (p.drone) return fly(q, throttle, side, clamp(+input.lift || 0, -1, 1), step, w.liftRides);
     const ox = q.x,
       oz = q.z;
-    // The water of a pool holds one back.
-    const wet = swimming(p) ? 0.6 : 1;
+    // The water of a pool holds one back, and the sea more and more.
+    const wet = swimming(p) ? 0.6 : 1 - 0.55 * Math.min(1, depthOf(p) / 1.2);
     const forward = throttle * wet * (input.run ? 6.4 : 2.5);
     if (leaps) leap(w, p, input);
     const over = leaps && airborne(w, p)?.over;
@@ -3259,6 +3325,8 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
   let grip = 1 - w.rain * 0.27,
     braking = input.brake || throttle * c.v < 0;
   c.braking = !!braking;
+  const sand = sandUnder(c);
+  if (sand) grip *= sand.grip;
   let slope =
     (height(c.x + Math.cos(c.a), c.z + Math.sin(c.a)) - height(c.x - Math.cos(c.a), c.z - Math.sin(c.a))) / 2;
   if (c.floor !== 'G') {
@@ -3316,6 +3384,7 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
       travel = c.a;
     } else travel = steerMotorcycle(c, turn, grip, braking, step, input.steering === arcadeSteering);
   }
+  if (sand) c.v = sink(sand, oldV, c.v, step);
   if (!c.v) delete c.bounce;
   if (c.bounce !== undefined) {
     c.a = heading;
@@ -3768,6 +3837,7 @@ function initialCrowd() {
 }
 
 function stroll(w, p, people) {
+  if (p.guest) return guestStep(w, p, people);
   if (p.fall) {
     delete p.stride;
     delete p.fear;
@@ -3844,7 +3914,7 @@ function stroll(w, p, people) {
 // from the incident.
 function replaceWalker(w, p) {
   w.people.splice(w.people.indexOf(p), 1);
-  if (p.contract || p.unit) return;
+  if (p.contract || p.unit || p.once) return;
   const way = p.route && walkway(p);
   const origin =
     p.route === 'skater'
@@ -3959,6 +4029,8 @@ function settleDown(w, c, people) {
   if (c.driver || c.passenger) return void delete c.moved;
   if (c.skid || c.wreck) return;
   c.moved.rest ??= w.tick;
+  // Another one already goes round the ring road in its place. See keepRing.
+  if (c.slain !== undefined && c.loop === 'R') return;
   rejoin(w, c, people);
   if (c.moved && w.tick % 15 === 0) returned(w, c, (q) => free(w, q, q.x, q.z) && !contact(q, people), 'moved');
 }
@@ -3979,8 +4051,9 @@ export function step(w, inputs = {}) {
       w.aircraft.push(parked(fieldById(r.field), r.type));
       return false;
     });
-  const wasOpen = dealerOpen(w.hour);
+  const wasOpen = dealerOpen(w.hour), hour = w.hour;
   if (!w.hourPaused) w.hour = (w.hour + (24 * dt) / (60 * w.day)) % 24;
+  if (hour < checkout && w.hour >= checkout) noon(w);
   if (dealerOpen(w.hour) && (!wasOpen || (w.awaitingStock && w.tick % 150 === 0))) restock(w);
   updateWeather(w, 0.004);
   w.red = signalColor(w.tick, 0, true) === 'red';
@@ -4063,6 +4136,7 @@ export function step(w, inputs = {}) {
       p.missionResult = { at: w.tick, reward: 0 };
     }
   }
+  updateGuests(w, people);
   for (const p of w.people) stroll(w, p, people);
   const orders = junctionOrders(w), afoot = walking(w, people);
   for (let c of w.cars) {

@@ -175,11 +175,11 @@ export const sheds = [
   ...villas.map(({ x, z }) => {
     const u = x - 1.916;
     return shed(inset(u, z, 11.68, 9.34), inset(u, z, 10.58, 7.78), [1, 0], height(x, z), 7.67, 7.985, {
-      wide: 0.3,
+      // Below the eaves villa-plan.js knows every wall.
+      wide: 0.3, hollow: 7.2,
       more: [
         [x, z, 15, 9, -3, 4.017], [x, z, 16.1, 10.56, 3.7, 4.017],
         ...[-1, 1].map((s) => [x, z + s * 4.789, 13.7, 0.08, 4, 5.1, true]),
-        [x + 5.418, z, 1.757, 1.153, 4, 4.85],
         ...[-1, 1].flatMap((s) => [3.935, 6.819].map((v) => [x + v, z + s * 3.807, 0.18, 0.18, 4, 6.9])),
         [x + 5.476, z, 3.57, 8.58, 6.85, 7.035], [x - 4.487, z, 0.74, 0.74, 7.9, 8.33],
       ],
@@ -351,7 +351,7 @@ export const buildingsWithin = (x, z, far) => roofed.filter((b) => abs(b.x - x) 
 const above = 2.2;
 export const upHigh = (p) => p.floor === 'G' && p.y > height(p.x, p.z) + above;
 const shapesBy = (x, z, y) =>
-  buildingsBy(x, z).flatMap((b) => (b.style === 'house' && y < b.y + 5 ? [] : crown(b).shapes));
+  buildingsBy(x, z).flatMap((b) => (y < b.y + (b.style === 'house' ? 5 : b.hollow ?? -Infinity) ? [] : crown(b).shapes));
 const outsideBy = (x, z) => buildingsBy(x, z).flatMap((b) => crown(b).outside);
 
 // The roof under the feet, no higher than `up` above them.

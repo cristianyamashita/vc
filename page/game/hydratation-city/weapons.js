@@ -1,16 +1,18 @@
 import { resistance } from './drivetrain.js';
 // Shared by solo and the room simulation. Damage is expressed in points,
 // range in metres and time between shots in 30 Hz simulation ticks.
-import { roomStops, visit } from './addresses.js';
+import { roomStops, together, visit } from './addresses.js';
 import { roofStops, upHigh } from './roofs.js';
 import { clamp, dist, height, shotBlocked } from './world.js';
 import { halfLength, halfWidth, knockDown, walkers } from './contacts.js';
 import { isHeavy } from './drivetrain.js';
 import { aircraftTypes } from './aviation.js';
 import { sentence } from './billing.js';
-import { report } from './police.js';
+import { enlist, report } from './police.js';
 import { alarm, dice, loudness, startle } from './alarm.js';
 import { answer } from './officers.js';
+import { driverOf, seatOf, slay } from './drivers.js';
+import { shove } from './ricochet.js';
 import { lent, markAt, onRange, score, trainingOf } from './training.js';
 
 export const weapons = {
@@ -73,9 +75,12 @@ function entry(o, d, target, length, width, bottom, top) {
 // in the open and on the roofs.
 function stopper(w, floor, blast) {
   const room = visit(floor);
-  if (room) return (q) => roomStops(room, q.x, q.y, q.z);
+  if (room) return (q) => roomStops(room, q.x, q.y, q.z, w.roomDoors);
   return (q, over) => shotBlocked(w, q, blast) || (q.y > height(q.x, q.z) + 2.4 && roofStops(q.x, q.y, q.z, 0, over));
 }
+
+// A door or a pane inside a building is only 10 cm thick.
+const strideOf = (p) => (visit(p.floor) ? 0.08 : 0.2);
 
 function trace(w, p, people, range, pitch) {
   const origin = { x: p.x, y: p.y + sightHeight, z: p.z };
@@ -96,7 +101,8 @@ function trace(w, p, people, range, pitch) {
   }
   for (const o of w.cars) {
     if (o.sinking || o.carrier) continue;
-    const top = isHeavy(o) ? 3.1 : o.type === 'bike' || o.type === 'moto' ? 1.45 : 1.65;
+    // Whoever rides is taller than the machine.
+    const top = isHeavy(o) ? 3.1 : o.type === 'bike' || o.type === 'moto' ? (driverOf(w, o) ? 1.78 : 1.45) : 1.65;
     probe(o, halfLength(o), halfWidth(o), 0.08, top);
   }
   for (const o of w.aircraft || []) {
@@ -115,10 +121,22 @@ function trace(w, p, people, range, pitch) {
   const stops = stopper(w, p.floor, !!weapons[p.weapon]?.blast);
   // On a roof the weapon goes over the parapet at the edge.
   const edge = upHigh(p) ? 1.3 : 0;
-  for (let t = 0.1; t < distance; t += 0.2) {
-    if (stops(at(t), t < edge)) return { origin, end: at(t), impact: true };
+  const step = strideOf(p);
+  for (let t = 0.1; t < distance; t += step) {
+    if (stops(at(t), t < edge)) return { origin, d, end: at(t), impact: true };
   }
-  return { origin, end: at(distance), target, mark, impact: !!(target || mark) };
+  return { origin, d, end: at(distance), target, mark, impact: !!(target || mark) };
+}
+
+// The driver a bullet meets on its way through a vehicle, or nobody.
+function atWheel(w, c, origin, d) {
+  const driver = c.type && driverOf(w, c);
+  if (!driver) return;
+  const { x, z, long, wide, low, high } = seatOf(c), C = Math.cos(c.a), S = Math.sin(c.a);
+  // Behind a lorry or a bus there is a lot more than glass in between.
+  if (isHeavy(c) && d.x * C + d.z * S > 0.8) return;
+  const seat = { x: c.x + x * C - z * S, z: c.z + x * S + z * C, y: c.y, a: c.a };
+  return entry(origin, d, seat, long, wide, low, high) < Infinity ? driver : undefined;
 }
 
 // Where a shot from `pose` would end, for the reticle seen over the shoulder.
@@ -208,13 +226,16 @@ export function fire(w, p, input, people, destroy) {
   }
   answer(w, p, p, people, loudness[p.weapon]);
   if (p.pursuit && (target?.officer || target?.police)) p.pursuit.attackAt = w.tick;
+  // The other one in that car does not wait for the radio.
+  if (target?.police && target.slain === w.tick) enlist(w, target, p);
 }
 
 // One shot along the line of sight of whoever holds the weapon, and all it does.
 function discharge(w, p, spec, people, destroy) {
-  const { origin, end, target, mark, impact } = trace(w, p, people, spec.range, p.aim);
+  const { origin, d, end, target, mark, impact } = trace(w, p, people, spec.range, p.aim);
   const shot = { tick: w.tick, by: p.id, weapon: p.weapon, origin, end, impact, hit: !!target };
   if (mark) shot.points = mark.points;
+  if (target && !target.type) shot.body = true;
   if (mark?.plate !== undefined) shot.plate = true;
   (w.shots ??= []).push(shot);
   let severe = false,
@@ -249,6 +270,25 @@ function discharge(w, p, spec, people, destroy) {
       }
     }
   }
+  function atDriver(c, { player, officer }) {
+    shot.driver = true;
+    if (player) {
+      // Players are as strong as on foot. With the last hit they fall out.
+      damage(player, spec.power);
+      shot.remaining = Math.ceil(100 * (1 - Math.min(1, player.damage ?? 1)));
+      if (!player.fall) return void (severe = true);
+      delete c.driver;
+      shove(w, c, { x: Math.cos(c.a) * c.v, z: Math.sin(c.a) * c.v, w: 0 });
+      sentence(p, 'people');
+      return;
+    }
+    shot.remaining = 0;
+    severe = fatal = true;
+    slay(w, c, people);
+    // The window. Even a car that was about to give up holds on.
+    c.damage = Math.max(c.damage || 0, Math.min(0.97, (c.damage || 0) + 0.02));
+    sentence(p, officer ? 'officers' : 'people');
+  }
   if (spec.blast && impact) {
     const stops = stopper(w, p.floor, true);
     for (const o of [...people, ...w.cars, ...(w.aircraft || [])]) {
@@ -256,7 +296,7 @@ function discharge(w, p, spec, people, destroy) {
       const gap = Math.hypot(dist(o, end), o.y + 1 - end.y);
       if (gap >= spec.blast) continue;
       let blocked = false;
-      for (let t = 0.25; t < gap; t += 0.2) {
+      for (let t = 0.25; t < gap; t += strideOf(p)) {
         const f = t / gap;
         if (
           stops({
@@ -272,7 +312,11 @@ function discharge(w, p, spec, people, destroy) {
       if (!blocked) damage(o, spec.power * (1 - gap / spec.blast));
     }
   }
-  if (target) damage(target, spec.power);
+  // One shot at the driver is enough, and it does not blow the car up. Officers
+  // shoot at the suspect only.
+  const driver = target && !spec.blast && !p.officer && atWheel(w, target, origin, d);
+  if (driver) atDriver(target, driver);
+  else if (target) damage(target, spec.power);
   return { severe, fatal, target, mark };
 }
 
@@ -298,7 +342,7 @@ export function returnFire(w, cop, p, people, destroy) {
 export function inSight(w, from, to, range) {
   const gap = dist(from, to);
   if (gap > range) return false;
-  if (visit(from.floor)?.a !== visit(to.floor)?.a) return false;
+  if (!together(visit(from.floor), visit(to.floor))) return false;
   const y = from.y + sightHeight, rise = to.y + 1.3 - y, stops = stopper(w, from.floor);
   for (let t = 0.4; t < gap - 0.3; t += 0.4) {
     const f = t / gap;

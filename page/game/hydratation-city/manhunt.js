@@ -1,10 +1,12 @@
 // How the officers follow somebody indoors and up to the roofs: which building
 // a person is in, where its door or its ladder is, and the way there on foot,
 // through doors, up the stairs, by lift and hand over hand. No Three.js here.
-import { liftPose, visit, visitPose, visitStep } from './addresses.js';
+import { entry } from './villa-plan.js';
+import { addresses, liftPose, local, visit, visitPose, visitStep, wayAcross } from './addresses.js';
 import { run, turn } from './alarm.js';
 import { clearStep, halfWidth, radius, walk } from './contacts.js';
 import { atHouse, houseStep, nearbyDoor } from './house-plan.js';
+import { inLeaf, leafNear, toggleLeaf } from './places.js';
 import { buildingsBy, climbStep, crown, ladderBy, ladderKey, roofUnder, startClimb, upHigh } from './roofs.js';
 import { deckStep, dist, elevated, floor, height, houseAt, solid } from './world.js';
 
@@ -20,18 +22,35 @@ export function placeOf(o) {
   if (room) return { room: room.a, level: room.level };
   if (atHouse(o)) return { house: houseAt(o.x, o.z, 2, 3) };
   const roof = !o.drone && roofOf(o);
-  return roof && crown(roof).ladders.length ? { roof } : {};
+  if (roof && crown(roof).ladders.length) return { roof };
+  // Among the buildings of a resort, where no car gets
+  const garden = o.floor === 'G' && !o.drone && mains.find((m) => dist(m, o) < 90 && inGarden(m, o));
+  return garden ? { garden } : {};
 }
 export const sheltered = (o) => {
-  const { room, house, roof } = placeOf(o);
-  return !!(room || house || roof);
+  const { room, house, roof, garden } = placeOf(o);
+  return !!(room || house || roof || garden);
 };
 const ground = (x, z) => ({ x, z, y: height(x, z), floor: 'G' });
+// The main building of a resort stands between the road and the garden, and the
+// others open to the garden. Its two doors are the way from one to the other.
+const mains = addresses.filter((a) => a.rear);
+const mainOf = (a) => a.type === 'resort' && mains.find((m) => m.b.resort === a.b.resort);
+const depth = (m) => visit(`I:${m.id}:0`).depth;
+const behind = (m, q) => local(m, q.x, q.z).z < -depth(m);
+const inGarden = (m, q) => { const { x, z } = local(m, q.x, q.z); return abs(x) < 45 && z > 0 && z < 75; };
+// The door by which to get into or out of a building, coming from or going to `q`
+function doorway(a, q) {
+  const main = mainOf(a);
+  if (!main) return a;
+  return behind(main, q) ? main.rear : a;
+}
 // Where to stand outside to follow them: the front door or the ladder.
 export function doorstep(o) {
-  const { room, house, roof } = placeOf(o);
-  if (room) return visitPose(room, -1);
-  if (house) return ground(house.x + 4, house.z + 8.9);
+  const { room, house, roof, garden } = placeOf(o);
+  if (garden) return visitPose(garden.rear, -1);
+  if (room) return visitPose(mainOf(room)?.rear ?? room, -1);
+  if (house) return house.villa ? ground(house.x + entry.x, house.z + entry.z) : ground(house.x + 4, house.z + 8.9);
   if (roof) {
     const [l] = crown(roof).ladders;
     return ground(l.x + l.nx * 0.5, l.z + l.nz * 0.5);
@@ -172,6 +191,13 @@ function follow(w, o, to, people, speed) {
   if (door && w.houseDoors && !(w.houseDoors[near.lot] & door.bit)) {
     w.houseDoors[near.lot] |= door.bit;
     plan.stuck = 0;
+  } else if (inside && w.roomDoors) {
+    // Only the one they are walking into
+    const room = visit(o.floor), leaf = leafNear(room, { ...o, a }), next = { x: o.x + cos(a) * 0.4, z: o.z + sin(a) * 0.4, y: o.y };
+    if (leaf && inLeaf(room, leaf.door, next, radius) && !w.roomDoors[room.floor]?.includes(leaf.index)) {
+      toggleLeaf(w, room, leaf.index);
+      plan.stuck = 0;
+    } else if (plan.stuck > 12 && plan.tries > 1) plan.aside = w.tick + 9;
   } else if (plan.stuck > 12 && plan.tries > 1) plan.aside = w.tick + 9;
 }
 
@@ -236,20 +262,28 @@ export function climbOn(w, o, people, up = true) {
 export function goTo(w, o, to, people, speed) {
   const here = placeOf(o), there = placeOf(to);
   if (o.climb) return climbOn(w, o, people, there.roof === here.roof && to.y > o.y - 0.3);
+  // Two buildings of a resort, by the corridors that join them upstairs.
+  const across = here.room && there.room && there.level && wayAcross(here.room, there.room, there.level);
+  if (across) {
+    if (here.level !== across.level) return takeLift(w, o, here, across.level, people, speed);
+    return follow(w, o, across, people, speed);
+  }
   if (here.room && here.room !== there.room) {
     if (here.level > 1 || (here.level && visit(o.floor).lift)) return takeLift(w, o, here, 0, people, speed);
-    const door = visitPose(here.room, 0);
+    const way = here.room.rear ? doorway(here.room, to) : here.room, door = visitPose(way, 0);
     if (here.level || dist(o, door) > 1.1) return follow(w, o, door, people, speed);
-    return void appear(w, o, visitPose(here.room, -1), people);
+    return void appear(w, o, visitPose(way, -1), people);
   }
   if (here.roof && (here.roof !== there.roof || to.y < o.y - 1.6)) {
     const flight = crown(here.roof).ladders.filter((l) => l.top < o.y + 1.2).at(-1);
     if (flight) return onto(w, o, flight, true, people, speed);
   }
-  if (there.room && here.room !== there.room) {
-    const door = visitPose(there.room, -1);
+  // From the road to the garden of a resort or back, through its lobby
+  const lobby = !here.room && !here.house && !there.room && mains.find((m) => (behind(m, o) && dist(m, o) < 90 && inGarden(m, to)) || (inGarden(m, o) && behind(m, to) && dist(m, to) < 140));
+  if (lobby || (there.room && here.room !== there.room)) {
+    const way = lobby ? (behind(lobby, o) ? lobby.rear : lobby) : doorway(there.room, o), door = visitPose(way, -1);
     if (dist(o, door) > 1.1) return follow(w, o, door, people, speed);
-    return void appear(w, o, visitPose(there.room, 0), people);
+    return void appear(w, o, visitPose(way, 0), people);
   }
   if (there.roof && (here.roof !== there.roof || to.y > o.y + 1.4)) {
     const flight = crown(there.roof).ladders.find((l) => l.top > o.y + 0.9);

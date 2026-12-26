@@ -271,7 +271,7 @@ export function shifted(c, metres) {
 // After a knock: a driver in one piece takes a moment and drives back.
 export function rejoin(w, c, people) {
   const { back } = c.moved;
-  if (!back.ai || c.skid || c.wreck || c.driver || c.damage >= 1) return;
+  if (!back.ai || c.slain !== undefined || c.skid || c.wreck || c.driver || c.damage >= 1) return;
   if (w.tick - c.moved.rest < 100 || (w.tick - c.moved.rest) % 15) return;
   const found = nearestLane(c);
   if (!found) return;

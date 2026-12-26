@@ -6,7 +6,7 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 
 | Dia | Principais novidades | Principais mudanças de regra |
 | --- | --- | --- |
-| [26/12](#26-de-dezembro) | Píer com parque de diversões, avenida da praia, dois resorts, placas de rua, trânsito na estrada C | Conta detalhada do hospital e da delegacia, sair do carro na via expressa, jogo só para computador |
+| [26/12](#26-de-dezembro) | Píer com parque de diversões, avenida da praia, dois resorts, hospedagem e hóspedes nos resorts, banho de mar, casas de praia, placas de rua, trânsito na estrada C, sentar e deitar em qualquer móvel, portas que abrem e fecham, marcas de tiro | Um tiro mata o motorista, areia segura carros e trava skate, polícia mais agressiva, conta detalhada do hospital e da delegacia, sair do carro na via expressa, jogo só para computador |
 | [25/12](#25-de-dezembro) | Telhados, 30 policiais na cidade, geladeira, novas peças na oficina | Quem morre não levanta, a polícia vem dirigindo e entra nos prédios |
 | [24/12](#24-de-dezembro) | Assistente de faixa, equipe de manutenção, guincho, Mitsubishi Pajero | O que foi derrubado é consertado depois de um tempo |
 
@@ -28,9 +28,24 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 - **Barracas de lanche** no píer, por $8. O lanche recupera a vida.
 - **Ancoradouro** no píer, com aluguel de lancha ($350) e jet ski ($150). O barco deixado ali continua ancorado, mesmo depois de recarregar o jogo.
 - **Avenida Beira-Mar.** Acompanha a praia inteira, por 4,6 km, com calçadão, ciclovia, bancos e quiosques. Duas ruas ligam a avenida à estrada C.
-- **Dois resorts de luxo**, com 167 suítes que podem ser visitadas, elevador, piscina e varandas.
+- **Dois resorts de luxo**, com 161 suítes que podem ser visitadas, elevador, piscina e varandas. Nos andares 2 a 4, os corredores passam de um bloco para o outro.
   - **Costa Dourada Resort**, na praia, com spa, academia, restaurante e quadra de tênis.
   - **Rio Sereno Resort**, no rio, com marina para alugar lancha e jet ski.
+- **Hospedagem nos resorts.** Na recepção, **F** abre a lista de quartos, de 1 a 14 diárias pagas na hora. O quarto fica reservado para o jogador até acabarem as diárias.
+
+  | Tipo | Por diária |
+  | --- | ---: |
+  | Quarto padrão | $180 |
+  | Suíte com varanda | $420 |
+  | Cobertura | $1.500 |
+
+- **Hóspedes e funcionários** nos resorts: na recepção, no restaurante, no spa, nos corredores e nos quartos ocupados. **F** puxa conversa.
+- **Invadir um quarto ocupado.** Os hóspedes reclamam e chamam a polícia. Dá para expulsá-los com **F** ou com uma arma na mão e ficar lá dentro até ela chegar.
+- **Entrar no mar.** O fundo desce aos poucos, até o personagem boiar. Também dá para pular do píer.
+- **Casas de praia abertas.** As 37 casas da praia e das ilhas têm sala, cozinha, banheiro, quarto, deque e varanda de frente para o mar.
+- **Sentar e deitar em qualquer móvel.** **F** deita em toda cama e senta em todo sofá, poltrona, cadeira, banqueta, espreguiçadeira e banco de praça, também na casa dos outros.
+- **Portas entre os cômodos** de casas, apartamentos e suítes, e as portas de vidro das varandas. **F** abre e fecha. Fechadas, barram pessoas e balas.
+- **Marcas de tiro** em paredes, portas, móveis, vidros, chão e veículos. Cada uma dura três minutos e depois sai da memória.
 - **Placas com o nome das ruas** nos cruzamentos. As ruas de norte a sul são **V1, V2…**, as de leste a oeste são **H1, H2…** e a estrada que circula a cidade é a **C**.
 - **Trânsito permanente na estrada C**, com cinco caminhões e um carro pequeno em cada sentido. Todos podem ser roubados, e outro entra no lugar.
 
@@ -40,7 +55,13 @@ Para achar o píer e os resorts, abra **Vida na cidade** (**F3**).
 
 | Assunto | Antes | Agora |
 | --- | --- | --- |
+| Tiro no motorista | Só danificava o carro, até explodir | Um tiro basta. O carro não explode, rola até parar e pode ser levado com **F** |
+| Polícia com quem não para | Andava atrás do jogador sem fim | Aponta a arma e manda parar. Depois de 2,5 segundos, derruba no chão e algema. Se o jogador ainda escapar, atira |
+| Areia da praia | Igual ao asfalto | Skate e patins travam. Carros esportivos ficam em 20 km/h e os comuns em 34 km/h. Pajero, Jeep e Hilux chegam a cerca de 90 km/h |
+| Mar | Uma parede invisível na beira da água | Dá para entrar a pé |
 | Celular e tablet | O jogo abria, com controles na tela | Aparece um aviso com o modelo do aparelho, dizendo que o jogo é só para computador, e não dá para continuar |
+| Portas dentro dos prédios | O vão entre os cômodos era sempre aberto | Começam fechadas e abrem com **F** |
+| Camas e sofás | Só na casa do jogador, além dos bancos da avenida e do rio | Em qualquer lugar da cidade |
 | Pagamento do hospital | $1.000 descontados na hora | Uma lista aparece na saída, e o valor só é descontado no **OK** |
 | Pagamento da delegacia | Multa de até $150, limitada ao saldo | Taxa de $150 mais a fiança de cada crime e os estragos |
 | Falta de dinheiro | Só o hospital gerava dívida | A conta inteira pode virar dívida |
@@ -56,6 +77,7 @@ O que entra na conta, desde a última vez que o jogador pagou, mesmo que ele ten
 | Policial morto | $3.000 |
 | Assalto | $300 |
 | Veículo roubado | $500 |
+| Invasão de quarto ocupado | $400 |
 | Viatura destruída | $5.000 |
 | Outro veículo destruído | Valor de revenda do modelo |
 | Veículo batido | Proporcional ao dano |

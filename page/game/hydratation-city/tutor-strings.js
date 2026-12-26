@@ -164,7 +164,7 @@ do_clothes|Change clothes|Trocar de roupa|服を着替える
 how_clothes|Go in, press {use} and put together your outfit.|Entre, aperte {use} e monte a sua roupa.|中で{use}を押し、コーディネートを決めます。
 do_home|Go into your house|Entrar na sua casa|自宅に入る
 how_home|Press {use} to open the door and walk in.|Aperte {use} para abrir a porta e entre.|{use}でドアを開けて入ります。
-do_sleep|Sleep in your bed|Dormir na sua cama|ベッドで寝る
+do_sleep|Lie down on your bed|Deitar na sua cama|ベッドで横になる
 how_sleep|Press {use} to open the door and walk in.|Aperte {use} para abrir a porta e entre.|{use}でドアを開けて入ります。
 how_sleep1|Go up the stairs behind the kitchen and press {use} beside the bed.|Suba a escada atrás da cozinha e aperte {use} ao lado da cama.|キッチンの奥の階段を上がり、ベッドの横で{use}を押します。
 do_eat|Eat something at home|Comer algo em casa|家で食べる

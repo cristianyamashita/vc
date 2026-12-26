@@ -1,10 +1,13 @@
 // Police officers on foot. They leave the patrol car when the suspect stops or
 // draws a weapon, order them to put it away, return fire, take cover when hurt
-// and go after whoever runs. This also plays the arrest: hands up, handcuffs,
-// the walk to the patrol car and the ride. Everything lives in w.people, w.cars
-// and the player, so a room sends it like anything else. No Three.js here.
-import { clearStep, halfLength, halfWidth, walk } from './contacts.js';
-import { makeWay, halt, hurt, leaveWalk, remember, retrace, run, turn, wrap } from './alarm.js';
+// and go after whoever runs. Somebody without a weapon is told to stop, brought
+// to the ground when they walk on, and shot at when that did not help either.
+// This also plays the arrest: the ground, hands up, handcuffs, the walk to the
+// patrol car and the ride. Everything lives in w.people, w.cars and the player,
+// so a room sends it like anything else. No Three.js here.
+import { clearStep, fallTicks, halfLength, halfWidth, knockDown, walk } from './contacts.js';
+import { dice, makeWay, halt, hurt, leaveWalk, remember, retrace, run, turn, wrap } from './alarm.js';
+import { takeWheel } from './drivers.js';
 import { drive } from './right-of-way.js';
 import { journey } from './rescue.js';
 import { climbOn, doorstep, goTo, placeOf, sheltered } from './manhunt.js';
@@ -16,9 +19,17 @@ const { abs, atan2, cos, max, min, sin, PI } = Math;
 const tick = 1 / 30, second = 30;
 
 export const warningTicks = 75, // to put a weapon away before they shoot
+  orderTicks = 75, // on foot in front of an officer who says stop
+  tackleTicks = 210, // while they try to bring the suspect down
+  lastWarning = 45, // and then before the first shot
+  strolling = 2, // m/s. Slower than this counts as standing still
   reach = 2.4; // metres at which an officer holds somebody
 const outside = 17, // leave the car this close to the suspect
   sight = 42,
+  within = 26, // of an officer who gives an order
+  grasp = 1.4, // and of one who throws themselves at the suspect
+  sprint = 7.1, // m/s, a little faster than a player who runs
+  misses = 2, // attempts to bring them down
   most = 8; // officers on foot at the same time, per suspect
 
 const carOf = (w, p) => w.cars.find((c) => c.driver === p.id || c.passenger === p.id);
@@ -71,6 +82,8 @@ function getIn(w, cop, c) {
   w.people = w.people.filter((n) => n !== cop);
   c.cops = (c.cops || 0) + 1;
   if (!w.people.some((n) => n.unit === c.id && !n.fall?.fatal)) delete c.out;
+  takeWheel(c);
+  delete c.drop;
 }
 // One tick on the way back to the car. Returns true at the door.
 export function returnToCar(w, cop, c, people) {
@@ -115,7 +128,105 @@ function drop(cop) {
   cop.y = max(foot, cop.y - 9 * tick);
   if (cop.y === foot) delete cop.climb;
 }
-function serve(w, cop, p, chase, people, tools) {
+
+// ---------------------------------- An unarmed suspect on foot who walks on
+// 'stop', 'tackle' and 'fire', one after the other. Only the time they keep
+// moving in front of an officer counts, and standing still does not start it
+// again. Whoever has not been seen for a while hears the order once more.
+function insist(w, p, chase, mine, tools) {
+  if (p.weapon || p.boat || p.rescue || carOf(w, p)) return void delete chase.order;
+  if (p.fall) return;
+  const seen = mine.some((cop) => !cop.fall && dist(cop, p) < within && abs(cop.y - p.y) < 3.5 && tools.inSight(w, cop, p, within));
+  if (seen) {
+    chase.seenAt = w.tick;
+    if (abs(p.v || 0) >= strolling) {
+      chase.defied = (chase.defied || 0) + 1;
+      chase.movedAt = w.tick;
+    }
+  } else if (!(w.tick - chase.seenAt < 20 * second)) {
+    for (const key of ['order', 'defied', 'missed', 'fireAt', 'seenAt', 'movedAt']) delete chase[key];
+    return;
+  }
+  const { defied = 0, missed = 0 } = chase;
+  chase.order = defied < orderTicks ? 'stop' : defied < orderTicks + tackleTicks && missed < misses ? 'tackle' : 'fire';
+}
+// How far somebody is from a person on the ground, from the feet to the head.
+export function besideBody(o, p) {
+  let least = Infinity;
+  for (const d of [0, 0.5, 1, 1.5]) least = min(least, Math.hypot(p.x + cos(p.fall.a) * d - o.x, p.z + sin(p.fall.a) * d - o.z));
+  return least;
+}
+const kneeAt = 1.15;
+// An officer beside a suspect who lies on the ground, before they are up again.
+export const pinned = (w, p, tools) =>
+  !!p.fall && !p.fall.fatal &&
+  forces(w, p).some((cop) => !cop.fall && !cop.climb && placeOf(cop).room === placeOf(p).room && abs(cop.y - p.y) < 1.2 && besideBody(cop, p) < kneeAt && tools.inSight(w, cop, p, 4));
+
+// At full speed, straight at them. When that brings an officer no closer, there
+// is a fence or a car in between, and then around it.
+function rushAt(w, cop, p, gap, heading, people) {
+  const speed = hurt(cop) ? 2.4 : sprint;
+  const s = cop.rush?.tick >= w.tick - 2 ? cop.rush : (cop.rush = { least: gap, at: w.tick });
+  s.tick = w.tick;
+  if (gap < s.least - 0.3) Object.assign(s, { least: gap, at: w.tick });
+  if (w.tick - s.at > 20) s.around = w.tick + 45;
+  if (w.tick < s.around && gap > 1.8) return goTo(w, cop, p, people, speed);
+  run(w, cop, heading, speed, people, max(0.6, min(5, gap - 0.8)));
+}
+// Weapon in hand, a few steps behind them.
+function point(w, cop, p, gap, heading, people) {
+  cop.weapon = 'pistol';
+  cop.aim ??= 0;
+  delete cop.calm;
+  const pace = abs(p.v || 0);
+  if (gap > 3.4) return run(w, cop, heading, gap > 9 ? 5.1 : max(1.6, min(5.1, pace * (gap > 5 ? 1.15 : 0.9))), people, max(0.7, min(5, gap - 2.6)));
+  halt(cop);
+  turn(cop, heading, 7);
+}
+// Run into them. Whoever walks goes down, and a runner may slip away.
+function charge(w, cop, p, chase, gap, heading, people) {
+  holster(cop);
+  if (gap > grasp) return rushAt(w, cop, p, gap, heading, people);
+  cop.lunge = w.tick;
+  halt(cop);
+  if (abs(p.v || 0) > 4 && dice(cop.id, w.tick % 1013) < 0.4) {
+    chase.missed = (chase.missed || 0) + 1;
+    cop.fall = { tick: w.tick, a: heading };
+    return;
+  }
+  knockDown(w, { v: 3, a: heading }, p, people);
+}
+// One shot at the suspect. With something in the way of the bullet, often their
+// own car, they take a few steps to the open side.
+function shootAt(w, cop, p, c, heading, people, tools) {
+  const fired = tools.returnFire(w, cop, p, people, tools.destroy);
+  if (!fired) {
+    const blocker = c && dist(c, cop) < 5 && !cop.flank ? c : null;
+    const side = blocker ? sin(atan2(blocker.z - cop.z, blocker.x - cop.x) - heading) : cop.flank || 1;
+    cop.flank = side > 0 ? -1 : 1;
+    cop.sidle = w.tick + 14;
+  }
+  cop.readyAt = w.tick + (fired ? 30 + ((cop.id * 7 + w.tick) % 22) + (cop.damage > 0.45 ? 24 : 0) : 8);
+  return fired;
+}
+// At the legs: whoever is hit falls, and the others hold them there.
+function bringDown(w, cop, p, chase, c, gap, heading, people, tools) {
+  cop.weapon = 'pistol';
+  cop.aim ??= 0;
+  delete cop.calm;
+  chase.fireAt ??= w.tick;
+  // Between two shots they stay on the heels of whoever runs.
+  const loading = gap > 7 && abs(p.v || 0) > 4 && w.tick < (cop.readyAt ?? 0) - 9;
+  if (gap > 22 || loading) return rushAt(w, cop, p, gap, heading, people);
+  if (w.tick < cop.sidle) return run(w, cop, heading + 1.3 * cop.flank, 2.4, people, 1.4);
+  halt(cop);
+  const ready = turn(cop, heading, 7) || abs(wrap(heading - cop.a)) < 0.2;
+  if (!ready || w.tick - chase.fireAt < lastWarning || w.tick < (cop.readyAt ?? 0)) return;
+  if (shootAt(w, cop, p, c, heading, people, tools) && p.hitAt === w.tick && !p.fall) knockDown(w, { v: 2, a: heading }, p, people);
+}
+
+// `rank` counts the officers from the nearest one, who is `lead` metres away.
+function serve(w, cop, p, chase, people, tools, rank, lead) {
   const c = cop.unit && w.cars.find((o) => o.id === cop.unit);
   if (cop.fall) {
     if (cop.climb) drop(cop);
@@ -173,18 +284,32 @@ function serve(w, cop, p, chase, people, tools) {
     const ready = turn(cop, heading, 7) || abs(wrap(heading - cop.a)) < 0.2;
     if (!sees || !ready || w.tick < (cop.readyAt ?? 0)) return;
     if (!recent && w.tick - cop.warnAt < warningTicks) return;
-    const fired = tools.returnFire(w, cop, p, people, tools.destroy);
-    if (!fired) {
-      const blocker = c && dist(c, cop) < 5 && !cop.flank ? c : null;
-      const side = blocker ? sin(atan2(blocker.z - cop.z, blocker.x - cop.x) - heading) : cop.flank || 1;
-      cop.flank = side > 0 ? -1 : 1;
-      cop.sidle = w.tick + 14;
-    }
-    cop.readyAt = w.tick + (fired ? 30 + ((cop.id * 7 + w.tick) % 22) + (cop.damage > 0.45 ? 24 : 0) : 8);
-    return;
+    return void shootAt(w, cop, p, c, heading, people, tools);
   }
   delete cop.behind;
   delete cop.hunt;
+  const alongside = !theirs && sees && abs(cop.y - p.y) < 1.5;
+  if (alongside && p.fall && !p.fall.fatal) {
+    // On them before they get up.
+    holster(cop);
+    if (besideBody(cop, p) > kneeAt - 0.15) return rushAt(w, cop, p, gap, heading, people);
+    halt(cop);
+    return turn(cop, heading, 7);
+  }
+  if (alongside && chase.order && !p.fall && !p.climb && gap < within) {
+    if (w.tick - chase.movedAt < 15) {
+      if (chase.order === 'fire') return bringDown(w, cop, p, chase, c, gap, heading, people, tools);
+      if (chase.order === 'tackle' && rank < 2 && !hurt(cop)) return charge(w, cop, p, chase, gap, heading, people);
+      return point(w, cop, p, gap, heading, people);
+    }
+    // They stopped. One officer goes there, and the others cover them.
+    if (rank > 0 && lead < 6 && gap < 15) {
+      cop.weapon = 'pistol';
+      cop.aim ??= 0;
+      halt(cop);
+      return turn(cop, heading, 7);
+    }
+  }
   if (cop.weapon) {
     // Lower it once the suspect has put theirs away.
     cop.warnAt = undefined;
@@ -211,24 +336,28 @@ function serve(w, cop, p, chase, people, tools) {
 
 // Called with every pursuit. Returns whether an officer has the suspect in reach.
 export function patrol(w, p, chase, units, people, tools) {
-  const armed = !!p.weapon && !p.fall, mine = forces(w, p), door = doorstep(p);
+  const armed = !!p.weapon && !p.fall, mine = forces(w, p), door = doorstep(p), nobody = !carOf(w, p);
   let out = mine.length;
   for (const c of units) {
     if (!(c.cops > 0) || c.down || c.wreck || c.skid || c.v > 1.2 || out >= most) continue;
-    if (!c.out) {
-      const gap = dist(c, p), still = abs(p.v || 0) < 4 || armed;
+    // Whoever sat beside a driver who was shot gets out wherever it stopped.
+    if (!c.out && c.slain === undefined) {
+      const gap = dist(c, p), still = abs(p.v || 0) < 4 || armed || c.drop;
       // A patrol that cannot get any closer by car goes on foot.
       c.jam = c.v < 0.4 && gap < 85 && !carOf(w, p) ? (c.jam || 0) + 1 : 0;
-      if (door ? !c.near && dist(c, door) > 45 : !level(c, p) || (p.drone ? gap > 9 : gap > outside + (armed ? 8 : 0) && c.jam < 40)) continue;
+      if (door ? !c.near && dist(c, door) > 45 : !level(c, p) || (p.drone ? gap > 9 : gap > outside + (armed ? 8 : c.drop ? 14 : 0) && c.jam < 40)) continue;
       if (!door && !still && c.jam < 25) continue;
-      if (carOf(w, p) && gap > 9) continue;
+      if (!nobody && gap > 9) continue;
     } else if (w.tick % 8) continue; // the second one, right behind
     const cop = getOut(w, c, people, p.id);
     if (cop) out++;
     if (cop) mine.push(cop);
   }
+  insist(w, p, chase, mine, tools);
+  const ranks = mine.filter((cop) => !cop.fall && !cop.climb && !hurt(cop)).sort((a, b) => dist(a, p) - dist(b, p));
+  const lead = ranks.length ? dist(ranks[0], p) : Infinity;
   for (const cop of mine) {
-    serve(w, cop, p, chase, people, tools);
+    serve(w, cop, p, chase, people, tools, ranks.indexOf(cop) < 0 ? ranks.length : ranks.indexOf(cop), lead);
     if (!cop.unit) remember(cop, cop.beat);
   }
   // On a ladder, an officer right below or above holds on to them.
@@ -268,7 +397,7 @@ export function clearScene(w) {
 }
 
 // ---------------------------------------------------------------- The arrest
-const limits = { hands: 7 * second, cuff: 2.6 * second, walk: 9 * second, board: 4 * second, drive: 8 * second };
+const limits = { floor: fallTicks + 6, hands: 7 * second, cuff: 2.6 * second, walk: 9 * second, board: 4 * second, drive: 8 * second };
 export const inCustody = (p) => !!p.arrest?.stage;
 export const cutTicks = 13;
 const next = (w, p, stage) => {
@@ -280,7 +409,8 @@ const next = (w, p, stage) => {
 export const custodyCut = (w, p) => abs(w.tick - p.arrest?.cut) <= cutTicks;
 
 // `free` puts the suspect on their feet, without vehicle, weapon or drone.
-// Returns false when no officer can get to them.
+// Whoever was brought down is held on the ground first. Returns false when no
+// officer can get to them.
 export function detain(w, p, people, free) {
   const units = w.cars.filter((c) => c.police === p.id && !c.wreck && !c.down && !c.path);
   const nearest = (list) => list.sort((a, b) => dist(a, p) - dist(b, p))[0];
@@ -288,6 +418,7 @@ export function detain(w, p, people, free) {
   let cop = nearest(forces(w, p).filter((n) => !n.fall && units.some((c) => c.id === n.unit)));
   const closed = nearest(units.filter((c) => c.cops > 0 && dist(c, p) < 40)), indoors = sheltered(p);
   if (!cop && !closed) return false;
+  const fall = p.fall && !p.fall.fatal ? { ...p.fall, tick: max(p.fall.tick, w.tick - 14) } : null;
   free(cop ?? closed);
   if (closed && (!cop || (!indoors && (dist(cop, p) > 14 || dist(units.find((c) => c.id === cop.unit), p) > 16))))
     cop = getOut(w, closed, people, p.id) ?? cop;
@@ -299,9 +430,11 @@ export function detain(w, p, people, free) {
   Object.assign(c, { v: 0, braking: true, out: true });
   delete p.pursuit;
   delete cop.duty;
-  Object.assign(cop, { escort: p.id, task: 'hands' });
+  const stage = fall ? 'floor' : 'hands';
+  Object.assign(cop, { escort: p.id, task: stage });
   p.v = 0;
-  p.arrest = { at: w.tick, stage: 'hands', since: w.tick, cop: cop.id, unit: c.id };
+  if (fall) p.fall = fall;
+  p.arrest = { at: w.tick, stage, since: w.tick, cop: cop.id, unit: c.id };
   return true;
 }
 
@@ -341,6 +474,11 @@ export function updateCustody(w, p, people) {
   const c = w.cars.find((o) => o.id === s.unit), cop = w.people.find((n) => n.id === s.cop);
   if (!c || c.wreck) return s.stage === 'drive' ? 'over' : 'free';
   if (s.stage === 'drive') {
+    if (c.slain !== undefined) {
+      // Somebody shot the officer at the wheel. The door is open.
+      delete c.prisoner;
+      return 'free';
+    }
     Object.assign(p, { x: c.x, y: c.y, z: c.z, a: c.a, v: c.v, floor: c.floor });
     // Fade out once they are on their way, or when the street is jammed.
     s.far = (s.far || 0) + max(0, c.v) * tick;
@@ -357,6 +495,18 @@ export function updateCustody(w, p, people) {
   if (!cop || cop.fall) return 'free';
   for (const n of w.people) if (n !== cop && n.unit === c.id && !n.fall && !n.duty && s.stage !== 'hands') if (returnToCar(w, n, c, people)) getIn(w, n, c);
   const others = people.filter((q) => q !== p && q !== cop);
+  if (s.stage === 'floor') {
+    // On one knee beside them, until they may get up.
+    halt(p);
+    if (!p.fall || age > limits.floor) {
+      delete p.fall;
+      return void next(w, p, 'hands');
+    }
+    const { a } = p.fall, side = (cop.z - p.z) * cos(a) - (cop.x - p.x) * sin(a) > 0 ? 1 : -1;
+    const at = (across) => ({ x: p.x + cos(a) * 0.8 - sin(a) * across * side, z: p.z + sin(a) * 0.8 + cos(a) * across * side });
+    if (towards(w, cop, at(0.62), 3.4, others, 0.15)) turn(cop, atan2(at(0).z - cop.z, at(0).x - cop.x), 8);
+    return;
+  }
   if (s.stage === 'hands') {
     // Hands up, with the back to the officer.
     p.v = 0;

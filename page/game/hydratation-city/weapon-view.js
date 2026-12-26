@@ -1,3 +1,4 @@
+import { bulletMarks } from './bullet-marks.js';
 import * as T from 'three';
 import { holds, weaponBody } from './arsenal.js';
 import { disposeActor } from './models.js';
@@ -44,6 +45,7 @@ export function weaponView(scene, bind) {
   scene.add(rig);
   const toCamera = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI / 2);
   const held = new Map(), stances = new Map(), carriers = new Map(), effects = [];
+  const marks = bulletMarks(scene);
   const spark = new T.IcosahedronGeometry(1, 1), ball = new T.IcosahedronGeometry(1, 4);
   let flare, arms, worn = '', key = '', drawn = 0, zoom = 0, stride = 0, low = false;
   const swing = new T.Vector2(), last = new T.Vector2();
@@ -144,6 +146,7 @@ export function weaponView(scene, bind) {
     if (rig.visible) firstPerson(w, p, camera, { ...view, still: cam.replay && !view.delta });
     else key = '';
     for (const [id, actor] of carriers) if (!used(actor)) carriers.delete(id);
+    marks.update(w, p, cam, (shot) => weapons[shot.weapon]?.blast);
     let i = 0;
     for (const shot of w.shots || []) {
       const age = w.tick - shot.tick + (cam.fraction || 0);
@@ -190,5 +193,5 @@ export function weaponView(scene, bind) {
     }
     for (; i < effects.length; i++) for (const o of Object.values(effects[i])) o.visible = false;
   }
-  return { carry, update };
+  return { carry, update, marks };
 }

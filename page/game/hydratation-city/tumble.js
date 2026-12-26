@@ -622,16 +622,18 @@ export function returned(w, c, clear, state = 'wreck') {
   if (rest === undefined || w.tick - rest < 12 * 30) return false;
   const watched = (q) =>
     Object.values(w.players).some((p) => p.online && Math.hypot((p.drone ?? p).x - q.x, (p.drone ?? p).z - q.z) < seen);
-  if (w.tick - rest < patience && (watched(c) || watched(home))) return false;
+  // Somebody died at the wheel: that stays there longer.
+  if (w.tick - rest < (c.slain === undefined ? patience : 120 * 30) && (watched(c) || watched(home))) return false;
   const { damage, dents, ai, ...pose } = home;
   const next = { ...c, ...pose, v: 0, damage: c.owner ? c.damage : damage };
   delete next[state];
+  delete next.slain;
   delete next.dents;
   if (c.owner ? c.dents : dents) next.dents = c.owner ? c.dents : dents;
   delete next.impact;
   if (ai) next.ai = true;
   if (!clear(next)) return false;
-  for (const key of [state, 'dents', 'impact', 'ai']) delete c[key];
+  for (const key of [state, 'slain', 'dents', 'impact', 'ai']) delete c[key];
   Object.assign(c, next);
   return true;
 }

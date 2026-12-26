@@ -3,6 +3,7 @@ import { height, dist, random } from './world.js';
 import { islands, sea, islandHeight, strip, villas, fireStation } from './shore.js';
 import { docks, marinas, secrets, cup } from './harbor.js';
 import { underPier } from './pier.js';
+import { sunshades } from './places.js';
 import { bankFront } from './events.js';
 import { ambulance, casualty, serviceName, attend, incident } from './emergency.js';
 import { boarding } from './medic.js';
@@ -215,17 +216,13 @@ export function coast(scene, { add, flush, cylinder, label, group }) {
     if (!houses.has(v.color)) houses.set(v.color, model(props.summerHouse, v.color));
     houses.get(v.color)(v.x, height(v.x, v.z), v.z);
     section(v.x, v.z, 844);
+    zones.at(-1).villa = v;
   }
   for (let j = -128; j <= 18; j++) {
     const x = -560 + j * 19;
     const tall = 6 + rng() * 6;
     if (!underPier(x, 4900)) palm(x, height(x, 4900), 4900, tall);
-    if (j)
-      for (let n = 0; n < 2; n++) {
-        const z = 4938 + n * 28 + rng() * 5;
-        const turn = rng() * 0.84 - 0.42;
-        if (!underPier(x, z)) parasols[Math.abs(j + n) % 3](x, height(x, z), z, turn);
-      }
+    for (const o of sunshades) if (o.x === x) parasols[o.color](x, height(x, o.z), o.z, o.turn);
     if (j % 12 === 0 || j === 18) section(x - 100, 4938, 653);
   }
   for (const s of secrets.slice(islands.length)) {
@@ -272,14 +269,15 @@ export function coast(scene, { add, flush, cylinder, label, group }) {
   );
   flush();
   let language;
-  return (w, t, actor, model, delta, rescue, q) => {
+  // `near` is the beach house that villa-view.js draws instead.
+  return (w, t, actor, model, delta, rescue, q, near) => {
     const next = document.documentElement.lang.slice(0, 2);
     if (language !== next) {
       language = next;
       const lang = Math.max(0, ['en', 'pt', 'ja'].indexOf(language));
       for (const options of signs) options.forEach((o, i) => (o.visible = i === lang));
     }
-    for (const zone of zones) zone.parts.visible = dist(zone, q) < zone.range;
+    for (const zone of zones) zone.parts.visible = dist(zone, q) < zone.range && !(near && zone.villa === near);
     let loading;
     for (const car of w.rivals ?? []) {
       actor(car, car.id, () => model(scene, car, false, false));

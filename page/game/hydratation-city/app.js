@@ -28,11 +28,14 @@ import {
 import { fieldsFor, fieldById, standOf, carRent } from './airfields.js';
 import { isIndoors, roomName, packAction } from './house-plan.js';
 import { activate, carList, choiceKey, keyName, shortcut, showChoices } from './menus.js';
-import { canSkate, equipment, escapeMeters, hasBoard } from './skating.js';
+import { canSkate, equipment, escapeMeters, hasBoard, stuck } from './skating.js';
+import { sandGrade, sandUnder } from './sand.js';
 import { gestureOf, posing } from './gestures.js';
 import { wayOut } from './way-out.js';
 import { canLeap } from './footing.js';
 import { rangeCard, rangeDesk, rangeMenu } from './club-ui.js';
+import { hotelDesk, nightsLeft, ownRoom } from './hotel-ui.js';
+import { resortOf, statusOf, suiteOf } from './hotel.js';
 import { clubById, clubs, laneAt } from './clubs.js';
 import { resortNear, resorts } from './seafront.js';
 import { kickOf, trainingOf } from './training.js';
@@ -45,7 +48,7 @@ import { choosing, kneeling, treatments } from './medic.js';
 import { busStops, lines, nearbyBus, nextStop, stopDistance, stopPay } from './transit.js';
 import { arrestTicks } from './police.js';
 import { forceSize } from './precinct.js';
-import { custodyCut } from './officers.js';
+import { custodyCut, orderTicks } from './officers.js';
 import { createPilot } from './pilot.js';
 import { laneAssist } from './lane-assist.js';
 import { arcadeSteering, drivingSpecs, steeringSpeed, stickTurn } from './handling.js';
@@ -334,6 +337,8 @@ function help() {
     'gunHelp',
     'rangeHelp',
     'resortHelp',
+    'hotelHelp',
+    'seaHelp',
     'pierHelp',
     'deckHelp',
     'jumpHelp',
@@ -345,6 +350,7 @@ function help() {
     'houseGuide',
     'buildingGuide',
     'homeGuide',
+    'furnitureHelp',
     'keys',
     'revHelp',
     'parkingHelp',
@@ -568,6 +574,7 @@ function act(k) {
       if (!w.training) return notice(t('clubUpdate'));
       k = primary;
     }
+    if (['hotelDesk', 'greet', 'throwOut'].includes(primary)) k = primary;
     if (['funRide', 'snack'].includes(primary) && !w.funRides) return notice(t('pierUpdate'));
     if (primary === 'openDoor' || primary === 'closeDoor') {
       if (!w.houseDoors) return notice(t('houseUpdate'));
@@ -1397,6 +1404,10 @@ function after(key) {
   } else if (key === 'rangeMenu') {
     if (clubs.some((c) => c.name === pin?.place)) pin = null;
     rangeMenu({ w, p, t, dialog, element, option });
+  } else if (key === 'hotelDesk') {
+    hotelDesk({ w, p, t, dialog, title: $('title'), element, button, option, content, choose: (k) => (close(), act(k)) });
+  } else if (key === 'checkedIn') {
+    notice(t(key) + ' · ' + t('stayRoom') + ' ' + ownRoom(p, t) + ' · ' + nightsLeft(p.stay.nights, t));
   } else if (key === 'rangeDesk') {
     rangeDesk({
       p, t, dialog, element, button, content,
@@ -2729,11 +2740,13 @@ function hud(vehicle) {
     const ride = elevatorRide(w, p) && rideState(elevatorRide(w, p), w.tick);
     const floorLabel = ride ? t('elevator') + ' ' + (ride.way < 0 ? '▼ ' : '▲ ') + (ride.floor + 1) + '/' + a.levels : onFlight(visitedRoom, p) ? t('stairs') + ' ' + (level + 1) + ' ↔ ' + (level + 2) :
       (level + 1) + '/' + a.levels;
-    status.push(name + (a.levels > 1 ? ' · ' + floorLabel : ''));
+    const suite = !ride && suiteOf(p);
+    status.push(name + (a.levels > 1 ? ' · ' + floorLabel : '') + (suite ? ' · ' + t('stayRoom') + ' ' + suite.suite.number + (w.hotel ? ' · ' + t('suite_' + statusOf(w, p, suite.id)) : '') : ''));
+    if (p.stay && a.b.resort && a.b.resort === resortOf(p.stay) && suite?.id !== p.stay.id) status.push(t('stayYours') + ' ' + ownRoom(p, t) + ' · ' + nightsLeft(p.stay.nights, t));
   }
   const house = !visitedRoom && isIndoors(p) && houseAt(p.x, p.z, 0, 2);
   if (house && house.lot === p.lot && pin?.place === 'home') pin = null;
-  if (house) status.push(t(house.lot === p.lot ? 'home' : 'residence') + ' · ' + t(roomName(p, house)));
+  if (house) status.push(t(house.villa ? 'beachHouse' : house.lot === p.lot ? 'home' : 'residence') + ' · ' + t(roomName(p, house)));
   if (closed && !vehicle && !a)
     status.push(t(w.cars.some((o) => o.exhibit) ? 'nightDealer' : 'dealerClosed'));
   if (vehicle && atDealer(p) && !p.drone) status.push(t('dealerExit'));
@@ -2845,13 +2858,20 @@ function hud(vehicle) {
     if (chase.coming) line.push((there ? '+' + chase.coming + ' ' : '') + t('arrival') + ' ' + chase.eta + ' s');
     if (chase.left < forceSize) line.push(t('copsLeft') + ' ' + chase.left + ' / ' + forceSize);
     status.push(line.join(' · '));
-    if (chase.held) status.unshift(t('arrestIn') + ' ' + Math.ceil((arrestTicks - chase.held) * dt) + ' s');
+    if (chase.held) status.unshift((chase.order ? t('surrender') + ' · ' : '') + t('arrestIn') + ' ' + Math.ceil((arrestTicks - chase.held) * dt) + ' s');
     if (there && chase.nearest != null) status.push(t('escape') + ' · ' + chase.nearest + ' / ' + chase.limit + ' m');
     if (w.tick - chase.fatalAt < 90) status.push(t('fatal'));
     if (p.weapon && w.people.some((n) => n.duty === p.id && n.weapon)) status.unshift(t('dropGun'));
+    else if (p.fall && !p.fall.fatal && chase.order) status.unshift(t('grounded'));
+    else if (chase.order && !chase.held) {
+      // Standing still ends it. The time only runs while they move.
+      const moving = w.tick - chase.movedAt < 15, left = Math.ceil(Math.max(0, orderTicks - (chase.defied ?? 0)) * dt);
+      if (!moving) status.unshift(t('surrender'));
+      else status.unshift(t({ stop: 'orderStop', tackle: 'orderTackle', fire: 'orderFire' }[chase.order]) + (chase.order === 'stop' ? ' · ' + left + ' s' : ''));
+    }
   } else if (custody) {
     status.length = 0;
-    status.push(t({ hands: 'handsUp', cuff: 'cuffing', drive: 'toStation' }[custody] ?? 'toPatrol'));
+    status.push(t({ floor: 'grounded', hands: 'handsUp', cuff: 'cuffing', drive: 'toStation' }[custody] ?? 'toPatrol'));
   } else if (arrested) {
     status.unshift(t('arrested'));
   } else if (p.wanted) status.push(t('wanted') + ' ' + Math.ceil(p.wanted));
@@ -2862,6 +2882,10 @@ function hud(vehicle) {
     const meters = Math.min(escapeMeters, Math.floor(dist(p, p.boardChase)));
     status.unshift(t('boardEscape') + ' · ' + meters + ' / ' + escapeMeters + ' m');
   } else if (w.tick - p.boardResult?.at < 105) status.unshift(t(p.boardResult.key));
+  if (!vehicle && !p.drone && ['skate', 'roller'].includes(equipment(w, p)) && stuck(p)) status.unshift(t(equipment(w, p) === 'skate' ? 'sandBoard' : 'sandSkates'));
+  if (vehicle?.driver === p.id && sandUnder(vehicle) && sandGrade(vehicle).top < 90) status.unshift(t('sandCar'));
+  if (w.tick - p.trespassAt < 150) status.unshift(t('policeCalled'));
+  if (w.tick - p.stayOver?.at < 240) status.unshift(t(p.stayOver.key));
   if (w.tick - p.towed?.at < 270) status.unshift(t(p.towed.type) + ' · ' + t('carAtWorkshop'));
   if (p.fall?.fatal)
     status.push(
@@ -3445,7 +3469,7 @@ async function launch() {
       $('reticle').classList.toggle('hit', !!hit);
       $('reticle').classList.toggle('scope', p.weapon === 'sniper' && !!cam.zoom);
       $('reticle').lastElementChild.textContent = hit
-        ? shot.remaining + '%'
+        ? shot.driver && !shot.remaining ? t('driverDown') : shot.remaining + '%'
         : fresh
           ? series.last ? '+' + series.last : t('rangeMiss')
           : '';

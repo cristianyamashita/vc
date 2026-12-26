@@ -84,10 +84,6 @@ function openAt(x, z) {
 }
 function rest(start, end) {
   const before = { ...p };
-  if (house.lot !== p.lot) {
-    assert.equal(command(w, p, start), 'busy');
-    return;
-  }
   assert.equal(action(w, p), start);
   assert.equal(command(w, p, 'use'), 'ok');
   const still = { ...p };

@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { geometries, smudge } from './shop-rooms.js';
 import { stairwell, storey } from './addresses.js';
 import { blockPoint, house, storeys } from './seafront.js';
-import { plan } from './resort-rooms.js';
+import { passage, plan } from './resort-rooms.js';
 import { random } from './world.js';
 
 // The inside of the resorts, from the plans in resort-rooms.js: marble in the
@@ -30,22 +30,36 @@ const picture = (w, h, metres, draw) => {
   return map;
 };
 
-export function resortView(scene, gpu, dome) {
-  // The lamps of a hotel are always on. This gives everything the same soft
-  // light, whatever the hour outside.
-  const lamp = { value: 0.3 };
-  const indoors = (more, gain = 1) => {
-    const m = new T.MeshStandardMaterial(more);
-    m.onBeforeCompile = (shader) => {
-      shader.uniforms.lamp = lamp;
-      shader.fragmentShader = 'uniform float lamp;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += diffuseColor.rgb * lamp * ${gain.toFixed(2)} * vec3(1., .93, .83) * (.82 + .18 * inverseTransformDirection(normal, viewMatrix).y);`);
-    };
-    return m;
+// The lamps of a hotel are always on. This gives everything the same soft
+// light, whatever the hour outside.
+const softLight = (lamp) => (more, gain = 1) => {
+  const m = new T.MeshStandardMaterial(more);
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.lamp = lamp;
+    shader.fragmentShader = 'uniform float lamp;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      totalEmissiveRadiance += diffuseColor.rgb * lamp * ${gain.toFixed(2)} * vec3(1., .93, .83) * (.82 + .18 * inverseTransformDirection(normal, viewMatrix).y);`);
   };
-  const finish = { ceiling: indoors({ roughness: 1 }, 1.7), matte: indoors({ roughness: 0.8 }), polished: indoors({ roughness: 0.22, metalness: 0.1 }), metal: indoors({ roughness: 0.32, metalness: 0.7 }), lit: new T.MeshBasicMaterial(),
-    glass: new T.MeshStandardMaterial({ roughness: 0.06, metalness: 0.2, transparent: true, opacity: 0.13, depthWrite: false }),
-    water: new T.MeshStandardMaterial({ color: 0x2fb3cc, roughness: 0.1, emissive: 0x178aa4, emissiveIntensity: 0.55 }) };
+  return m;
+  };
+const finishes = (indoors) => ({ ceiling: indoors({ roughness: 1 }, 1.7), matte: indoors({ roughness: 0.8 }), polished: indoors({ roughness: 0.22, metalness: 0.1 }), metal: indoors({ roughness: 0.32, metalness: 0.7 }), lit: new T.MeshBasicMaterial(),
+  glass: new T.MeshStandardMaterial({ roughness: 0.06, metalness: 0.2, transparent: true, opacity: 0.13, depthWrite: false }),
+  water: new T.MeshStandardMaterial({ color: 0x2fb3cc, roughness: 0.1, emissive: 0x178aa4, emissiveIntensity: 0.55 }) });
+const woodFloor = (indoors, id) => indoors({ roughness: 0.5, map: picture(512, 512, 2.4, (c, rng) => {
+  for (let i = 0; i < 12; i++) for (let x = -rng() * 260, n = 0; x < 512; n++) {
+    const w = 190 + rng() * 170;
+    c.fillStyle = looks[id].planks[floor(rng() * 3)];
+    c.fillRect(x, (i * 512) / 12, w - 1.5, 512 / 12 - 1.5);
+    c.fillStyle = '#00000012';
+    for (let k = 0; k < 9; k++) c.fillRect(x + rng() * w * 0.6, (i * 512) / 12 + rng() * 38, 40 + rng() * 90, 1.4);
+    x += w;
+  }
+}) });
+const solids = { ...geometries, disk: new T.CylinderGeometry(0.5, 0.5, 1, 40), ring: new T.TorusGeometry(0.46, 0.04, 8, 48).rotateX(PI / 2) };
+// What the beach houses take from here, see villa-view.js
+export const hotelKit = { softLight, finishes, woodFloor, picture, solids, furniture, look: looks.beach };
+
+export function resortView(scene, gpu, dome) {
+  const lamp = { value: 0.3 }, indoors = softLight(lamp), finish = finishes(indoors);
   const marble = (base, vein, metres) => indoors({ roughness: 0.2, metalness: 0.06, map: picture(1024, 1024, metres, (c, rng) => {
     c.fillStyle = base;
     c.fillRect(0, 0, 1024, 1024);
@@ -82,16 +96,7 @@ export function resortView(scene, gpu, dome) {
   const dressed = {};
   function materials(id) {
     return (dressed[id] ??= {
-      wood: indoors({ roughness: 0.5, map: picture(512, 512, 2.4, (c, rng) => {
-        for (let i = 0; i < 12; i++) for (let x = -rng() * 260, n = 0; x < 512; n++) {
-          const w = 190 + rng() * 170;
-          c.fillStyle = looks[id].planks[floor(rng() * 3)];
-          c.fillRect(x, (i * 512) / 12, w - 1.5, 512 / 12 - 1.5);
-          c.fillStyle = '#00000012';
-          for (let k = 0; k < 9; k++) c.fillRect(x + rng() * w * 0.6, (i * 512) / 12 + rng() * 38, 40 + rng() * 90, 1.4);
-          x += w;
-        }
-      }) }),
+      wood: woodFloor(indoors, id),
       carpet: indoors({ roughness: 0.97, map: picture(256, 256, 1.5, (c, rng) => {
         const [base, soft, gold] = looks[id].carpet;
         c.fillStyle = base;
@@ -121,17 +126,19 @@ export function resortView(scene, gpu, dome) {
     return g;
   });
   const shade = new T.PlaneGeometry().rotateX(-PI / 2), soft = new T.MeshBasicMaterial({ color: 0, map: smudge(), transparent: true, depthWrite: false, opacity: 0.42 });
-  const shapes = { ...geometries, disk: new T.CylinderGeometry(0.5, 0.5, 1, 40), ring: new T.TorusGeometry(0.46, 0.04, 8, 48).rotateX(PI / 2) };
+  const shapes = solids;
 
   // ------------------------------------------------------------------ Floor
   function build(parent, room) {
     const { a, level, stair, lift } = room, { resort, use, rear } = a.b, c = looks[resort.id], cloth = materials(resort.id);
-    const root = new T.Group(), fine = new T.Group();
+    const root = new T.Group(), hallway = new T.Group(), fine = new T.Group();
     root.userData.hotel = true;
-    root.add(fine);
+    root.add(hallway, fine);
     parent.add(root);
     // The frame of the building is also there on the floors above and below
-    // that show through the stairwell, the furniture is not.
+    // that show through the stairwell, the furniture is not. What stands in
+    // the corridor is also seen from the building next door.
+    const nook = room.items.find((o) => o.kind === 'lounge'), gates = room.gates ?? [];
     let into = root, batches = new Map(), floors = new Map(), low = [];
     const place = new T.Matrix4(), local = new T.Matrix4(), q = new T.Quaternion(), euler = new T.Euler(), at = new T.Vector3(), size = new T.Vector3(), tone = new T.Color();
     function k(color, x, y, z, w, h, d, shape = 'box', mat = 'matte', rx = 0, ry = 0, rz = 0) {
@@ -176,13 +183,17 @@ export function resortView(scene, gpu, dome) {
     const well = stair.front;
     if (!level) lay(stone, -L, L, back, 0);
     else {
-      lay(tile, -L, L, -balcony, 0);
-      lay(cloth.wood, -L, L, -front, -balcony);
+      for (const [x0, x1] of fronts()) lay(tile, x0, x1, -balcony, 0), lay(cloth.wood, x0, x1, -front, -balcony);
+      if (nook) lay(cloth.carpet, nook.x - nook.w / 2, nook.x + nook.w / 2, -front, 0);
       lay(cloth.carpet, -L, L, -hall, -front);
       for (const s of [-1, 1]) lay(cloth.wood, min(s * core, s * L), max(s * core, s * L), back, -hall), lay(cloth.carpet, min(s * hole, s * core), max(s * hole, s * core), back, -hall);
       lay(cloth.carpet, -hole, hole, well, -hall);
       k(white, 0, -0.14, well / 2, W, 0.24, -well);
       for (const s of [-1, 1]) k(white, (s * (L + hole)) / 2, -0.14, (well + back) / 2, L - hole, 0.24, well - back);
+    }
+    // The front without the lounge, which has no balcony
+    function fronts() {
+      return nook ? [[-L, nook.x - nook.w / 2], [nook.x + nook.w / 2, L]] : [[-L, L]];
     }
     const last = level === a.levels - 1, ceiling = 0xf1ece0, full = last ? top + 0.2 : storey;
     // Without the one above, the sun would shine through the building.
@@ -222,7 +233,20 @@ export function resortView(scene, gpu, dome) {
     for (const s of [-1, 1]) {
       // A window at each end of the corridor
       const x = s * (L + 0.1), z0 = -11.55, z1 = -9.85, y0 = 0.7, y1 = 2.7, tall = full;
-      if (level) {
+      const gate = gates.find((g) => g.end === s);
+      if (gate) {
+        // Here the corridor goes on into the next building.
+        const { half, deep, high } = passage, from = gate.at - half, to = gate.at + half, u = s * (L + deep / 2);
+        k(c.wall, x, tall / 2, (back + from) / 2, 0.2, tall, from - back), k(c.wall, x, tall / 2, to / 2, 0.2, tall, -to);
+        k(c.wall, x, (high + tall) / 2, gate.at, 0.2, tall - high, 2 * half);
+        lay(cloth.carpet, min(s * L, s * (L + deep)), max(s * L, s * (L + deep)), from, to);
+        k(white, u, -0.13, gate.at, deep, 0.24, 2 * half + 0.4), k(0xf1ece0, u, high + 0.06, gate.at, deep, 0.12, 2 * half + 0.4, 'box', 'ceiling');
+        for (const z of [from - 0.05, to + 0.05]) k(c.wood, u, high / 2, z, deep + 0.06, high, 0.1);
+        for (const e of [-1, 1]) for (const z of [from - 0.05, to + 0.05]) k(c.dark, u + e * (deep / 2 + 0.03), high / 2, z, 0.07, high, 0.16);
+        for (const e of [-1, 1]) k(c.dark, u + e * (deep / 2 + 0.03), high + 0.05, gate.at, 0.07, 0.12, 2 * half + 0.26);
+        k(brass, u, 0.008, gate.at, 0.07, 0.014, 2 * half, 'box', 'metal');
+        k(0xfff1d2, u, high - 0.012, gate.at, 0.2, 0.03, 0.2, 'cylinder', 'lit');
+      } else if (level) {
         k(c.wall, x, tall / 2, (back + z0) / 2, 0.2, tall, z0 - back), k(c.wall, x, tall / 2, z1 / 2, 0.2, tall, -z1);
         k(c.wall, x, y0 / 2, (z0 + z1) / 2, 0.2, y0, z1 - z0), k(c.wall, x, (y1 + tall) / 2, (z0 + z1) / 2, 0.2, tall - y1, z1 - z0);
         k(0xffffff, x, (y0 + y1) / 2, (z0 + z1) / 2, 0.015, y1 - y0, z1 - z0, 'box', 'glass');
@@ -250,9 +274,12 @@ export function resortView(scene, gpu, dome) {
       }
     } else {
       // The railing of the balconies
-      k(0xe8fbff, 0, 0.56, -0.07, W, 0.94, 0.02, 'box', 'glass');
-      k(0xc9d1d2, 0, 1.07, -0.07, W, 0.06, 0.09, 'box', 'metal');
-      for (let i = 0; i <= 42; i++) k(0xc9d1d2, (i / 42 - 0.5) * W, 0.53, -0.07, 0.04, 1.06, 0.05, 'box', 'metal');
+      for (const [x0, x1] of fronts()) {
+        const x = (x0 + x1) / 2, w = x1 - x0, n = round(w / 1.4);
+        k(0xe8fbff, x, 0.56, -0.07, w, 0.94, 0.02, 'box', 'glass');
+        k(0xc9d1d2, x, 1.07, -0.07, w, 0.06, 0.09, 'box', 'metal');
+        for (let i = 0; i <= n; i++) k(0xc9d1d2, x0 + (i / n) * w, 0.53, -0.07, 0.04, 1.06, 0.05, 'box', 'metal');
+      }
     }
     // Around the stairs and the elevator: wood, a painting and lamps
     const board = level ? core : 6.8;
@@ -266,6 +293,7 @@ export function resortView(scene, gpu, dome) {
     if (level) {
       for (let x = -L + 2; x < L; x += 2.75) spot(x, -(front + hall) / 2);
       for (const s of [-1, 1]) for (const z of [-13.6, -16, -18.4]) spot(s * 4.6, z);
+      if (nook) for (let x = nook.x - nook.w / 2 + 1.4; x < nook.x + nook.w / 2; x += 2.8) for (const z of [-1.8, -4.7, -7.6]) spot(x, z);
     } else {
       // A coffered ceiling with hidden light, and chandeliers
       for (const x of [-25, -15.2, 15.2, 25]) for (const z of [-3.4, -10, -16.6]) {
@@ -285,11 +313,13 @@ export function resortView(scene, gpu, dome) {
 
     // ------------------------------------------------------------ Furniture
     const kinds = furniture({ k, c, brass, white, green, ink, level });
-    const flat = new Set(['wall', 'lintel', 'glass', 'rug', 'mat', 'column', 'mirror', 'rail', 'guard']);
-    const partition = (o) => o.kind === 'wall' || o.kind === 'lintel';
-    for (const o of [...room.items].sort((p, q) => partition(q) - partition(p))) {
+    const flat = new Set(['wall', 'lintel', 'glass', 'rug', 'mat', 'column', 'mirror', 'rail', 'guard', 'header', 'painting']);
+    const partition = (o) => ['wall', 'lintel', 'header'].includes(o.kind);
+    const shared = (o) => !level || (o.z < -front && (o.z > -hall || abs(o.x) < core)) || (nook && abs(o.x - nook.x) <= nook.w / 2 && o.z > -front);
+    const stage = (o) => (partition(o) ? root : shared(o) ? hallway : fine), order = [root, hallway, fine];
+    for (const o of [...room.items].sort((p, q) => order.indexOf(stage(p)) - order.indexOf(stage(q)))) {
       if (!kinds[o.kind]) continue;
-      if (into === root && !partition(o)) place.identity(), finishUp(), (into = fine);
+      if (into !== stage(o)) place.identity(), finishUp(), (into = stage(o));
       const across = abs(o.fx) > abs(o.fz);
       place.makeRotationY(Math.atan2(o.fx ?? 0, o.fz ?? 1)).setPosition(o.x, 0, o.z);
       kinds[o.kind](across ? o.d : o.w, across ? o.w : o.d, o.h, o);
@@ -313,7 +343,7 @@ export function resortView(scene, gpu, dome) {
       }
     }
     finishUp();
-    return { root, fine };
+    return { root, hallway, fine };
   }
   function clear(root) {
     root.traverse((o) => {
@@ -368,7 +398,9 @@ export function resortView(scene, gpu, dome) {
         const { x, z } = blockPoint(b, want, i ? -house.d - 0.7 : 0.7);
         o.next = new T.Vector3(x, realFloor(level) + 1.6, z);
         // A place that was not seen before must not show the last one.
-        o.fresh = o.at.block !== b || o.at.level !== level || o.ready < 0;
+        // In the passage between two buildings there is no window yet.
+        const next = o.at.block !== b && o.at.block?.resort === b.resort;
+        o.fresh = (o.at.block !== b && !next) || o.at.level !== level || o.ready < 0;
         Object.assign(o.at, { block: b, level, u: want }), Object.assign(o, { hour: w.hour, cloud: w.cloud, face: 0 });
       }
     }
@@ -419,7 +451,41 @@ export function resortView(scene, gpu, dome) {
     }
   }
   const daylight = (day) => (lamp.value = 0.62 - 0.2 * day);
-  return { build, clear, outlook, leave, daylight };
+  // The doors of the suites, see leaf-view.js
+  const leaf = (id) => ({ panel: looks[id].wood, inset: new T.Color(looks[id].wood).multiplyScalar(0.84).getHex(), handle: 0xd3a463, frame: 0x24292c, trim: looks[id].dark, wall: looks[id].wall });
+  return { build, clear, outlook, leave, daylight, finish, leaf };
+}
+
+// A light under the number of each suite: free, taken or the player's own
+const signal = { free: 0x2fd07a, busy: 0xf0503a, yours: 0x35b4ff };
+export function doorLights() {
+  const group = new T.Group(), place = new T.Matrix4(), tone = new T.Color(), material = new T.MeshBasicMaterial(), bar = new T.BoxGeometry(0.3, 0.035, 0.03);
+  let mesh, shown, plan;
+  function update(room, status) {
+    if (room !== plan) {
+      plan = room;
+      shown = '';
+      mesh?.removeFromParent();
+      mesh?.dispose();
+      mesh = null;
+      if (room.suites?.length) {
+        group.add((mesh = new T.InstancedMesh(bar, material, room.suites.length)));
+        room.suites.forEach((o, i) => {
+          const { x, z, fz } = room.items.find((q) => q.kind === 'lintel' && q.number === o.number);
+          mesh.setMatrixAt(i, place.makeTranslation(x - fz * 1.05, 1.505, z + fz * 0.095));
+        });
+        mesh.frustumCulled = false;
+      }
+    }
+    if (mesh) mesh.visible = !!status;
+    if (!mesh || !status) return;
+    const states = room.suites.map((o) => status(`${room.a.id}:${o.number}`)), all = states.join();
+    if (all === shown) return;
+    shown = all;
+    states.forEach((state, i) => mesh.setColorAt(i, tone.set(signal[state])));
+    mesh.instanceColor.needsUpdate = true;
+  }
+  return { group, update };
 }
 
 // Each piece is drawn with its front towards +z: `w` across, `d` deep.
@@ -461,14 +527,22 @@ function furniture({ k, c, brass, white, green, ink, level }) {
       const long = w > d;
       k(trim, 0, 0.06, 0, w + (long ? 0 : 0.03), 0.12, d + (long ? 0.03 : 0));
     },
-    // The door of a room. It stands open.
+    // Around the door of a suite
     lintel(w, d, h) {
       k(board, 0, (h + 2.2) / 2, 0, w, h - 2.2, d);
       for (const s of [-1, 1]) k(trim, s * (w / 2 - 0.035), 1.1, 0, 0.07, 2.2, d + 0.05);
       k(trim, 0, 2.18, 0, w, 0.08, d + 0.05);
-      k(c.wood, -w / 2 + 0.1, 1.08, -0.1 - (w - 0.1) / 2, 0.05, 2.12, w - 0.14);
-      for (const s of [-1, 1]) k(brass, -w / 2 + 0.1 + s * 0.06, 1.05, -w + 0.12, 0.03, 0.03, 0.14, 'box', 'metal');
       k(ink, 1.05, 1.62, 0.075, 0.4, 0.26, 0.03, 'box', 'polished');
+    },
+    header(w, d, h, o) {
+      k(board, 0, (h + o.low) / 2, 0, w, h - o.low, d);
+      k(trim, 0, o.low + 0.04, 0, w, 0.08, d + 0.05);
+    },
+    painting(w) {
+      const tones = [accent, c.second, dim(accent, 1.3), 0xe9d9b4], left = (f) => (f - 0.5) * (w - 0.24);
+      k(c.dark, 0, 1.62, 0, w, 1.16, 0.05), k(0xf3ead8, 0, 1.62, 0.025, w - 0.1, 1.06, 0.02);
+      k(tones[3], left(0.5), 1.8, 0.04, w - 0.3, 0.5, 0.01), k(tones[0], left(0.5), 1.38, 0.045, w - 0.3, 0.42, 0.012);
+      k(tones[1], left(0.68), 1.84, 0.05, 0.3, 0.3, 0.012, 'sphere'), k(tones[2], left(0.3), 1.5, 0.052, 0.8, 0.22, 0.014, 'sphere');
     },
     glass(w, d, h) {
       const long = max(w, d), n = max(1, round(long / 1.4));

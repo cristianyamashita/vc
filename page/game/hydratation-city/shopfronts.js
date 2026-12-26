@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { bays, footing } from './addresses.js';
-import { planters } from './footing.js';
+import { planters } from './places.js';
 import { height } from './world.js';
 import { openings, shops } from './shops.js';
 import { furnisher, geometries, look } from './shop-rooms.js';

@@ -19,7 +19,8 @@ import { mountainCuts, regionalRoadbed, station } from './roadbed.js';
 import { alignment, radials } from './alignments.js';
 // World coordinates in metres. +X east, +Z south, heading 0 east.
 import { onPier, pierAloft, pierHeight, pierWalls, top as pierTop } from './pier.js';
-import { outside, shore, isleAt, islandHeight, radial, strand, sea, coastalShot, coastalWall } from './shore.js';
+import { outside, shore, isleAt, islandHeight, radial, strand, sea, coastalShot, coastalWall, villas } from './shore.js';
+import { onDeck } from './villa-plan.js';
 export const VERSION = 'hc-1',
   PI = Math.PI,
   TAU = 2 * PI,
@@ -787,7 +788,27 @@ const shoulder = 0.36;
 // The first metres of a ramp are still the street.
 const above = (r) => decks.has(r.id) && (r.s > 2 || !r.id.startsWith('A'));
 export const deckUnder = (p) => (decks.has(p.floor) ? nearby(p.x, p.z).find((r) => r.id === p.floor && above(r)) : undefined);
-export const groundBelow = (p) => deckUnder(p)?.y ?? height(p.x, p.z);
+// The bottom of the sea by the beaches, for whoever walks into the water.
+// Boats, shots and the camera meet its surface instead, see `height`.
+const swimZone = 90, shelf = 45; // metres from the beach and from an island
+// `y`: how high somebody is, because the pier is a roof for a swimmer. On the
+// beach its sides are walls of stone.
+export function seabed(x, z, y = Infinity) {
+  if (z < shore || pierHeight(x, z) < y + 0.5) return;
+  const i = isleAt(x, z, shelf), d = i ? radial(i, x, z) - i.r : z - shore;
+  if (d < 0 || d > (i ? shelf : swimZone)) return;
+  return sea - (i ? 0.17 * d : 0.029 * d + 0.0006 * d * d);
+}
+// Where the feet are in the sea: on the sand, or below the chin where it is too
+// deep to stand. Whoever is knocked down floats.
+const chin = 1.42;
+export function wade(p, x = p.x, z = p.z) {
+  const bed = p.floor === 'G' && !p.type ? seabed(x, z, p.y) : undefined;
+  return bed === undefined ? undefined : Math.max(bed, sea - (p.fall ? 0.24 : chin));
+}
+// Metres of sea water around somebody on foot
+export const depthOf = (p) => (p.z >= shore && !p.boat && !p.drone && wade(p) !== undefined ? Math.max(0, sea - p.y) : 0);
+export const groundBelow = (p) => deckUnder(p)?.y ?? wade(p) ?? height(p.x, p.z);
 // Whether the rail is between a point beside a road and that road.
 function fenced(r, x, z) {
   const q = point(r.p, r.s);
@@ -819,7 +840,20 @@ export const buildings = [],
   walls = [];
 const rng = random(702);
 const houses = [];
+// The beach houses are hollow as well. Their doors come after those of the lots.
+for (const [i, v] of villas.entries())
+  Object.assign(v, { villa: true, lot: 200 + i, y: height(v.x, v.z), shore: height(v.x, v.z + 7.8), land: height(v.x, v.z - 6.3) });
+export function villaAt(x, z, margin = 0, depthMargin = margin) {
+  if (z < 4850 - depthMargin) return;
+  let best, least = Infinity;
+  for (const v of villas) {
+    const dx = Math.abs(v.x - x), dz = Math.abs(v.z - z), d = Math.max(dx, dz);
+    if (dx <= 7.6 + margin && dz <= 4.6 + depthMargin && d < least) (best = v), (least = d);
+  }
+  return best;
+}
 export function houseAt(x, z, margin = 0, depthMargin = margin) {
+  if (z > 4800) return villaAt(x, z, margin, depthMargin);
   if (x < 620 - margin || z < 740 - depthMargin) return;
   return houses.find((b) => Math.abs(b.x - x) <= 8.5 + margin && Math.abs(b.z - z) <= 7 + depthMargin);
 }
@@ -1196,6 +1230,7 @@ export function solid(x, z, r, drive, climbing = false) {
   if (drive && Math.abs(x + 128) < 10 + r && Math.abs(z + 26) < 8 + r) return true;
   // The pools of the resorts are for people.
   if (drive && poolside(x, z, r)) return true;
+  if (drive && z > 4850 && villas.some((v) => onDeck(x - v.x, z - v.z, r))) return true;
   if (
     x > tunnel.start - r &&
     x < tunnel.end + r &&

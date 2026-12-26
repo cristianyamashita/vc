@@ -46,14 +46,26 @@ const stand = (w, p, x, z) => Object.assign(p, { x, z, y: height(x, z), floor: '
   let highest = 0;
   run(w, 2400, { a: { go: 1, run: true } }, () => ((highest = Math.max(highest, p.y)), p.z > 5190));
   assert(p.z > 5190 && Math.abs(p.y - top) < 0.05, `reaches the head: ${p.z.toFixed(0)}`);
-  // The railing holds at every side, and nobody gets into the sea.
+  // The railing holds at every side. Over it, with a jump, there is the sea:
+  // nobody gets hurt, and one can swim ashore, below the pier as well.
   for (const [x, z, a] of [[X - 5, 5100, Math.PI], [X + 5, 5140, 0], [X + 20, 5225, Math.PI / 2], [X + 88, 5040, 0], [X + 50, 5086, Math.PI / 2], [X - 50, 5143, Math.PI / 2]]) {
     stand(w, p, x, z);
     p.a = a;
     run(w, 90, { a: { go: 1, run: true } });
     assert(P.onPier(p.x, p.z), `stays on the pier at ${x - X},${z}`);
     run(w, 60, { a: { go: 1, run: true, jump: true } });
-    assert(P.onPier(p.x, p.z) && p.y > sea, 'also when jumping');
+    if (P.onPier(p.x, p.z)) continue;
+    run(w, 60);
+    assert(W.depthOf(p) > 1 && !p.fall && !p.damage, 'a dive');
+    // On the beach the pier rests on a wall, so the way back is around it.
+    const way = [[X + 115, 5035], [X + 115, 4985]];
+    for (let i = 0; i < 200 && way.length; i++) {
+      const [u, v] = way[0];
+      p.a = Math.atan2(v - p.z, u - p.x);
+      run(w, 15, { a: { go: 1 } });
+      if (Math.hypot(u - p.x, v - p.z) < 3) way.shift();
+    }
+    assert(p.z < 5000 && W.depthOf(p) === 0, `back on the beach from ${x - X},${z}: ${(p.x - X).toFixed(0)},${p.z.toFixed(0)}`);
   }
   // Down the gangway to the pontoon
   stand(w, p, X - 6, 5140);

@@ -1942,6 +1942,24 @@ main.driving #panels {
   opacity: 0.65;
   cursor: default;
 }
+/* The reception of a resort */
+.stay-nights {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  text-align: center;
+}
+.stay-nights output {
+  font-weight: 700;
+}
+#content .stay-nights button {
+  margin: 0;
+  padding: 6px;
+  justify-content: center;
+  text-align: center;
+}
 /* The edge of the picture turns red with every hit. */
 main #struck {
   inset: 0;

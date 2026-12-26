@@ -30,3 +30,5 @@ export async function callOnPage({ away = 55 }) {
   Object.assign(c, { path: wayThere(c, to), call: { x: to.x, z: to.z } });
   w.cars.push(c);
 }
+// The officers who can still answer a call.
+export { officersLeft as policeTotal } from '../../../page/game/hydratation-city/precinct.js';

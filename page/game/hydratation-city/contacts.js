@@ -2,13 +2,15 @@ import { carried } from './pier.js';
 import { climb, canLeap, footStep, stand } from './footing.js';
 import { bodyTop } from './car-tops.js';
 import { roofBlocks, roofUnder, upHigh } from './roofs.js';
-import { visitStep, visit } from './addresses.js';
+import { together, visitStep, visit } from './addresses.js';
 import { visitProps } from './roadside.js';
 import { fell, snaps } from './thrown.js';
 import { neighborhoodModels, isHeavy, resistance } from './drivetrain.js';
 import { vehicles } from './dispatch.js';
 import { houseStep } from './house-plan.js';
-import { clamp, deckStep, elevated, floor, solid, PI, hitsBase, houseAt, onMedian } from './world.js';
+import { clamp, deckStep, elevated, floor, solid, PI, hitsBase, houseAt, onMedian, wade } from './world.js';
+import { sea, villas } from './shore.js';
+import { low, onDeck } from './villa-plan.js';
 
 // Metres, measured from the centre of each model. The same footprint is
 // used when walking up to a parked car and when the car moves past someone.
@@ -164,13 +166,18 @@ export function contact(c, people) {
   return people.find((p) => occupied(p, (x, z) => touchesCar(c, x, p.y, z)));
 }
 
+// Officers go into the sea up to the knees, everybody else stays dry.
+function shallow(p, x, z) {
+  const y = p.officer ? wade(p, x, z) : undefined;
+  return y > sea - 0.5 ? { id: 'G', y } : undefined;
+}
 export function clearStep(w, p, x, z, people) {
   const room = visit(p.floor);
   if (room) {
-    const step = visitStep(room, p, x, z, radius);
+    const step = visitStep(room, p, x, z, radius, w.roomDoors);
     if (!step) return;
     for (const q of people) {
-      if (q === p || dead(q) || Math.abs(q.y - step.y) > 1.55 || visit(q.floor)?.a !== room.a) continue;
+      if (q === p || dead(q) || Math.abs(q.y - step.y) > 1.55 || !together(room, visit(q.floor))) continue;
       if (occupied(q, (u, v) => Math.hypot(x - u, z - v) < 2 * radius)) return;
     }
     return step;
@@ -187,7 +194,7 @@ export function clearStep(w, p, x, z, people) {
   const up = elevated(p.floor) || ((p.officer || p.lot !== undefined) && p.floor === 'G') ? deckStep(p, x, z) : undefined;
   if (!up && elevated(p.floor)) return;
   const house = !up && w.houseInteriors && houseAt(x, z, radius, p.floor === 'H1' ? 2 : radius);
-  let f = up ?? (house ? houseStep(house, p, x, z, radius, w.houseDoors?.[house.lot]) : floor(p, x, z, false));
+  let f = up ?? (house ? houseStep(house, p, x, z, radius, w.houseDoors?.[house.lot]) : floor(p, x, z, false) ?? shallow(p, x, z));
   if (
     !f ||
     (!house && !elevated(f.id) && solid(x, z, radius, false, p.officer && 'kerb')) ||
@@ -195,6 +202,10 @@ export function clearStep(w, p, x, z, people) {
   )
     return;
   if (p.officer && !house && f.id === 'G' && onMedian(x, z)) f = { ...f, y: f.y + 0.23 };
+  if (!house && f.id === 'G' && z > 4850) {
+    const porch = villas.find((v) => onDeck(x - v.x, z - v.z));
+    if (porch) f = { ...f, y: porch.y + low };
+  }
   if (
     visitProps(
       x,

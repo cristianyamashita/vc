@@ -4,8 +4,9 @@ import { bridge, clamp, dist, floor, PI, river, solid } from './world.js';
 import { contact, roadsideHits, vehicleHitsBase, vehiclesTouch } from './contacts.js';
 import { vehicles } from './dispatch.js';
 import { barrierContact } from './handling.js';
-import { dismiss, patrol } from './officers.js';
+import { dismiss, patrol, pinned } from './officers.js';
 import { doorstep, sheltered } from './manhunt.js';
+import { sandUnder, sink } from './sand.js';
 import { assign, canSend, mourn, officersLeft, onFoot, secondsAway, travel, urgent, wayThere } from './precinct.js';
 
 export const radioTicks = 90, // from the crime until a car is on its way
@@ -20,6 +21,16 @@ const stopDistance = 5.5,
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // Somebody indoors or on a roof is looked for in the street in front of it.
 const location = (p) => doorstep(p) ?? { x: p.x, y: p.y, z: p.z, floor: p.floor || 'G' };
+
+// The crew of a car that was attacked joins the chase from where it stands.
+export function enlist(w, c, p) {
+  if (!p.pursuit || !(c.cops > 0) || (c.police !== 'beat' && c.police !== 'home')) return;
+  const used = new Set(w.cars.filter((o) => o.police === p.id).map((o) => o.slot));
+  let slot = 0;
+  while (used.has(slot)) slot++;
+  Object.assign(c, { police: p.id, slot, braking: true });
+  p.pursuit.came = true;
+}
 
 export function report(w, p, site, fatal = false, severe = fatal) {
   if (p.arrest?.stage || !w.force) return;
@@ -138,7 +149,7 @@ function steer(w, c, desired, people, approach) {
 
 function pursue(w, c, p, chase, dt, people) {
   // Rammed: no driver steers a car that is spinning.
-  if (c.skid) return;
+  if (c.skid || c.slain !== undefined) return;
   const gap = dist(c, p);
   const desired = target(c, p, chase);
   // Nobody parks in front of a weapon.
@@ -149,14 +160,16 @@ function pursue(w, c, p, chase, dt, people) {
   const angle = wrap(c.aim - c.a);
   const maxTurn = dt * clamp(24 / (c.v || 1), 0.66, 2.9);
   const a = c.a + clamp(angle, -maxTurn, maxTurn);
-  const speed = Math.min(
+  const speed = c.drop ? 0 : Math.min(
     43 + (c.slot % 3),
     Math.max(0, (gap - stop) * 1.25 + Math.abs(p.v) * 0.78),
     48 / (1 + 5 * Math.abs(angle)),
   );
   c.braking = speed < c.v;
   c.steer = clamp(angle, -0.56, 0.56);
+  const old = c.v, sand = sandUnder(c);
   c.v += clamp(speed - c.v, -22 * dt, 10.2 * dt);
+  if (sand) c.v = sink(sand, old, c.v, dt);
   if (c.v < 0.05) {
     c.v = 0;
     return;
@@ -257,7 +270,12 @@ export function updatePursuit(w, p, dt, people, tools) {
   // Somebody has the suspect in sight and tells the others where.
   if (nearest() < 130) chase.site = location(p);
   const door = sheltered(p) && doorstep(p);
+  const running = !door && !p.drone && !p.boat && Math.abs(p.v || 0) >= 4 && !w.cars.some((c) => c.driver === p.id || c.passenger === p.id);
   for (const c of units) {
+    // Driving behind somebody who runs leads nowhere: stop and go after them.
+    c.tail = running && !c.path && dist(c, p) < 15 ? (c.tail || 0) + 1 : 0;
+    if (c.tail > 40) c.drop = true;
+    else if (c.drop && !c.out && (!running || dist(c, p) > 32)) delete c.drop;
     if (!door || (c.near && dist(c.near, door) > 15)) delete c.near;
     if (c.path) approach(w, c, p, chase, people);
     else if (c.out || c.near || (door && dist(c, door) < 42)) Object.assign(c, { v: 0, braking: true });
@@ -282,7 +300,10 @@ export function updatePursuit(w, p, dt, people, tools) {
     !(p.floor === 'G' && river(p.x, p.z) && !bridge(p.x, p.z)) &&
     (close || units.some((c) => c.cops > 0 && !c.path && canReach(c, p)));
   chase.held = held ? (chase.held || 0) + 1 : 0;
+  // On the ground there is nothing to wait for. An officer without a car nearby
+  // holds them for a moment.
+  const caught = !!tools && pinned(w, p, tools) && (units.some((c) => !c.path && !c.down && !c.wreck) || w.tick - p.fall.tick > 45);
   // The room only streams cars nearby. Keep the larger map useful beyond it.
   chase.distant = units.filter((c) => dist(c, p) >= 440).map((c) => ({ id: c.id, x: c.x, z: c.z }));
-  return chase.held >= arrestTicks;
+  return caught || chase.held >= arrestTicks;
 }

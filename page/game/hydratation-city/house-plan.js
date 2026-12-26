@@ -1,3 +1,6 @@
+import * as villa from './villa-plan.js';
+// The beach houses have a plan of their own, see villa-plan.js. The functions
+// below take the houses of the players and those, which have `b.villa`.
 // Local metres. The street is on the +Z side. Each shape is shared by
 // the renderer and pedestrian collision checks, including the stair opening.
 export const groundLevel = 0.16,
@@ -130,6 +133,7 @@ const rise = (x) => groundLevel + ((upperLevel - groundLevel) * (x - stair.foot)
 // Older saves can resume midway up the former central flight. Preserve
 // height and turn the heading with the stairs, even when visiting a lot.
 export function restoreStair(b, p) {
+  if (b?.villa) return;
   if (!b || onStair(p.x - b.x, p.z - b.z)) return;
   const progress = Math.max(0, Math.min(1, (p.y - b.y - groundLevel) / (upperLevel - groundLevel)));
   p.x = b.x + stair.foot + progress * (stair.top - stair.foot);
@@ -143,7 +147,8 @@ export function packAction(b, p) {
 
 // Prefer the doorway until the player has stepped into the bedroom.
 export function furnitureAction(b, p) {
-  if (!b || b.lot !== p.lot) return;
+  if (b?.villa) return;
+  if (!b) return;
   const x = p.x - b.x,
     z = p.z - b.z;
   const near = (a) =>
@@ -152,6 +157,8 @@ export function furnitureAction(b, p) {
   if (p.floor !== 'H0') return;
   const { sofa, kitchen, fridge, island, hallTable } = lowerFurniture;
   if (near(sofa)) return 'sit';
+  // What is in the kitchen belongs to whoever lives there.
+  if (b.lot !== p.lot) return;
   if (near(hallTable)) return packAction(b, p);
   if (near(fridge)) return 'fridge';
   if ([kitchen, island].some(near)) return 'eat';
@@ -159,17 +166,24 @@ export function furnitureAction(b, p) {
 
 // How far the walker can go on the balcony, whose rails are on three sides.
 const onDeck = (layout, x, z, r) => Math.abs(x - layout.offset) <= 7.15 - r && z <= balconyFront - r - 0.04;
+// The floor of the balcony, whether somebody is in front of the facade at that
+// height and where the roof begins
+export const upstairs = (b) => b.y + (b.villa ? villa.high : upperLevel);
+export const outFront = (b, x, z) => (b.villa ? villa.outsideRoom(b, x, z) : z > b.z + facadeZ + 0.12);
+export const eavesOf = (b) => b.y + (b.villa ? villa.eaves : 6.4);
 // Over the rail of the balcony, or back over it, for whoever is in the air.
 export function pastRail(b, x, z, r) {
+  if (b.villa) return villa.pastRail(b, x, z, r);
   return z - b.z > facadeZ + 0.12 && !onDeck(housePlan(b), x - b.x, z - b.z, r);
 }
 // At the front rail and looking out. Facing the house, F is for its doors.
 export function balconyAction(b, p) {
-  if (b && p.floor === 'H1' && p.z - b.z > balconyFront - 1.15 && Math.sin(p.a) > 0.35) return 'jumpOff';
+  if (b && (b.villa ? villa.atRail(b, p) : p.floor === 'H1' && p.z - b.z > balconyFront - 1.15 && Math.sin(p.a) > 0.35)) return 'jumpOff';
 }
 // What the balcony, the roof beside it and the carport are to somebody outside
 // and that high: { x, z, w, d, top }, with half sizes, in world coordinates.
 export function balconyLedges(b) {
+  if (b.villa) return villa.ledges(b);
   const { offset } = housePlan(b);
   const box = (l, r, back, front, top) => ({ x: b.x + (l + r) / 2, z: b.z + (back + front) / 2, w: (r - l) / 2, d: (front - back) / 2, top: b.y + top });
   return [
@@ -181,20 +195,19 @@ export function balconyLedges(b) {
 }
 
 const bedAt = (x) => (x < 0 ? upperFurniture.double : upperFurniture.twin);
-export function restPose(b, p, kind) {
+// The first place that `taken` does not refuse, if there is one.
+export function restPose(b, p, kind, taken = () => false) {
   const seat = kind === 'sit';
-  const target = seat ? lowerFurniture.sofa : bedAt(p.x - b.x);
+  const target = seat ? lowerFurniture.sofa : bedAt(p.x - b.x), side = -Math.sign(target.x) * 0.235 * target.w;
   // Sit near the front edge, or line up with the pillow on the room side.
-  const offset = seat ? -0.32 : -Math.sign(target.x) * 0.235 * target.w;
-  return {
-    x: b.x + target.x + offset,
-    z: b.z + target.z - (seat ? 0 : 0.17),
-    a: seat ? Math.PI : Math.PI / 2,
-    v: 0,
-  };
+  const offsets = seat ? [0, 1.15, -1.15].map((z) => [-0.32, z]) : (target.w > 2 ? [side, -side] : [side]).map((x) => [x, -0.17]);
+  return offsets
+    .map(([x, z]) => ({ x: b.x + target.x + x, z: b.z + target.z + z, a: seat ? Math.PI : Math.PI / 2, v: 0 }))
+    .find((at) => !taken(at));
 }
 
 export function nearbyDoor(b, p) {
+  if (b?.villa) return ['G', 'H0', 'H1'].includes(p.floor) ? villa.nearbyDoor(b, p) : undefined;
   if (!b || !['G', 'H0', 'H1'].includes(p.floor)) return;
   return housePlan(b).doors.find(
     (d) =>
@@ -205,6 +218,7 @@ export function nearbyDoor(b, p) {
 }
 
 export function inDoorway(b, door, p, radius) {
+  if (b.villa) return villa.inDoorway(b, door, p, radius);
   return Math.abs(p.y - b.y - door.base) < 1.6 && hit(door, p.x - b.x, p.z - b.z, radius);
 }
 
@@ -212,6 +226,7 @@ const doorBlocked = (layout, open, up, x, z, r) =>
   layout.doors.some((d) => !(open & d.bit) && (d.base === upperLevel) === up && hit(d, x, z, r));
 
 export function houseStep(b, p, X, Z, r, open = 0) {
+  if (b.villa) return villa.step(b, p, X, Z, r, open);
   const x = X - b.x,
     z = Z - b.z,
     layout = housePlan(b);
@@ -232,6 +247,7 @@ export function houseStep(b, p, X, Z, r, open = 0) {
 }
 
 export function houseCameraBlocked(b, X, Y, Z, open = 0) {
+  if (b.villa) return villa.cameraBlocked(b, X, Y, Z, open);
   const x = X - b.x,
     y = Y - b.y,
     z = Z - b.z;
@@ -260,6 +276,7 @@ export function houseCameraBlocked(b, X, Y, Z, open = 0) {
 // What stops a bullet. It goes through open doors and glass, a rocket only
 // through open doors. The balcony has rails with gaps, so nothing stops there.
 export function houseStops(b, X, Y, Z, open = 0, blast = false) {
+  if (b.villa) return villa.stops(b, X, Y, Z, open, blast);
   const x = X - b.x, y = Y - b.y, z = Z - b.z, r = 0.05;
   if (y < groundLevel) return Math.abs(x) < 8.57 && Math.abs(z) < 7.07;
   const layout = housePlan(b), side = x - layout.offset;
@@ -287,6 +304,7 @@ export function houseStops(b, X, Y, Z, open = 0, blast = false) {
 }
 
 export function roomName(p, b) {
+  if (b.villa) return villa.roomName(p, b);
   if (p.floor === 'HS') return 'stairs';
   const x = p.x - b.x,
     z = p.z - b.z;

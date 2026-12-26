@@ -81,6 +81,8 @@ Com os patins ou o skate em uso, **1** seleciona a velocidade normal e **2** dob
 
 Há um skate no hall de entrada da sua casa. Entre, avance até o skate e pressione **F** para guardá-lo na mochila. Na rua, os pontos roxos indicam skates disponíveis. **Mapa → Skate** traça a rota até o mais próximo. Pegá-lo com **F** já coloca o personagem sobre o skate. Você pode levar um por vez e usar **Mochila → Deixar skate aqui** para largá-lo na rua.
 
+Na areia da praia as rodinhas travam: o skate e os patins param em cerca de um metro e não saem do lugar. Guarde com **0** e siga a pé, ou volte ao calçadão.
+
 Para roubar um skate, aproxime-se de um skatista sem levar outro skate e pressione **F**. O dono vai correr atrás de você. Afaste-se **100 m** do ponto do roubo para ficar com o skate. O círculo no radar marca o limite da fuga e o ponto vermelho mostra o dono. Se ele alcançar você, se você cair ou se abandonar a fuga, ele recupera o skate.
 
 ### Drone
@@ -178,7 +180,7 @@ As velocidades foram medidas na simulação em reta seca, sem danos e sem nitro.
 
 Em **Mapa → Minha casa**, o destino a pé é a entrada da casa. De veículo, o destino continua sendo a garagem. As portas começam fechadas. Aproxime-se e pressione **F** para abrir ou fechar. Na tela de toque, use a ação indicada. Atravesse a pé e deixe a passagem livre para fechar a porta.
 
-Na sua casa, abra a mochila com **I** e escolha **Tirar mochila**, ou use **F** junto ao aparador à direita da entrada. Para colocá-la de volta, use o mesmo comando ou saia da casa. Use **F** perto do sofá para sentar, na cozinha para comer uma maçã e recuperar a vida, ou perto de uma das camas para dormir. Pressione **F** de novo para levantar ou acordar.
+Na sua casa, abra a mochila com **I** e escolha **Tirar mochila**, ou use **F** junto ao aparador à direita da entrada. Para colocá-la de volta, use o mesmo comando ou saia da casa. Use **F** perto do sofá para sentar, na cozinha para comer uma maçã e recuperar a vida, ou perto de uma das camas para deitar. Pressione **F** de novo para levantar.
 
 A geladeira fica no canto dos fundos da cozinha. Com **F**, ela abre um menu, tudo de graça: **Comer um sanduíche**, que recupera a vida, **Beber uma cerveja** ali mesmo, ou **Levar uma cerveja na mão** para andar com ela por até 4 minutos. Com a cerveja na mão, **F** longe de portas e móveis bebe o resto. **Ações (O)** também tem **Largar a cerveja**. Ela é deixada de lado ao empunhar uma arma, sentar, dormir, subir em um veículo ou calçar os patins.
 
@@ -187,6 +189,21 @@ Suas armas continuam na **Mochila (I)** dentro de casa e na varanda, mesmo sem a
 Para descer da varanda direto para o jardim, encoste no guarda-corpo de frente para a rua e use **F · Pular da varanda**, que também funciona com uma arma na mão. Desarmado, dá para pular com **Espaço** andando em direção ao guarda-corpo. A queda não machuca, e a mochila volta às costas ao chegar ao chão.
 
 Ao entrar, vire à esquerda para a sala e a cozinha. O banheiro fica nos fundos, à direita. A escada fica junto à parede dos fundos. Passe por trás da ilha da cozinha e vire à direita para subir ao corredor dos dois quartos. Cada quarto tem uma porta de vidro de correr para a varanda da frente. Você pode atravessar a varanda e entrar no outro quarto. A câmera em primeira pessoa pode ser ativada com **C**. Visitar uma casa não transfere a propriedade nem dá acesso aos carros guardados por outro jogador.
+
+### Móveis e portas
+
+Perto de um móvel, **F** oferece o que ele permite, na sua casa, na casa dos outros, nos prédios, nos resorts e na rua:
+
+| Móvel | Ação |
+| --- | --- |
+| Cama de casa, apartamento, hotel, hospital ou spa | **Deitar** |
+| Sofá, poltrona, cadeira, banqueta de bar, banco de piano ou cadeira de barbeiro | **Sentar** |
+| Espreguiçadeira da praia, da piscina ou da varanda | **Sentar**, com o encosto inclinado |
+| Banco de praça, da avenida, do píer ou de ponto de ônibus | **Sentar** |
+
+**F** de novo levanta. Cada lugar serve para uma pessoa, e uma cama de casal ou um sofá tem mais de um. Uma arma na mão é guardada. A câmera vai para um lado em que nada tampe o personagem, e arrastar gira a vista. Quem é atingido sentado ou deitado cai ao lado do móvel.
+
+As portas entre os cômodos de casas, sobrados, apartamentos, mansões e suítes abrem e fecham com **F**, e também as portas de vidro das varandas dos resorts. Todas começam fechadas. Uma porta fechada barra pessoas e balas, e não fecha em cima de quem está no vão. O jogo salva quais ficaram abertas, e nas salas todos veem a mesma porta. Os policiais que procuram alguém dentro do prédio abrem as portas do caminho. As portas de entrada de lojas, hospital, delegacia e outros prédios públicos continuam automáticas.
 
 ### Recarregar a sala
 
@@ -255,7 +272,17 @@ Quando uma dupla é abatida, a próxima viatura só é chamada 15 segundos depoi
 
 A pé ou em um veículo, se o procurado ficar abaixo de 7,2 km/h a até 7 m de uma das viaturas que o perseguem, o painel mostra **Prisão em 2 s**. A contagem reinicia se ele acelerar ou sair do alcance. Uma parede ou um desnível entre a rua e a via elevada impede a prisão. A presença de mais viaturas não encurta o prazo. Com uma arma na mão, ninguém é preso: veja [Armas e assaltos](#armas-e-assaltos).
 
-A prisão é uma cena de cerca de 18 segundos. O jogador levanta as mãos, um policial vem por trás e coloca as algemas, segura o jogador pelo braço até a viatura e o coloca no banco de trás. A viatura sai, a imagem escurece e o jogador aparece na delegacia. Quem está ao volante desce do carro primeiro, e o carro fica onde estava. Pressione **F** ou toque em **Pular** para ir direto à delegacia. Em uma sala, os outros jogadores veem a cena.
+Quem está a pé e desarmado e continua andando não é mais seguido sem fim. A abordagem tem três etapas, e parar em qualquer uma delas leva à prisão sem ferimentos:
+
+| Etapa | Quando | O que os policiais fazem |
+| --- | --- | --- |
+| 1. Ordem | Assim que veem você, por 2,5 segundos de movimento | Apontam a arma e mandam parar e levantar as mãos |
+| 2. Derrubar | Se você não parar, por até 7 segundos | Correm até você e se jogam para derrubar. Quem anda sempre cai. Quem corre escapa em 40% das vezes |
+| 3. Atirar | Se você escapar duas vezes ou passar do tempo | Avisam **Pare, ou eles atiram!** e, 1,5 segundo depois, atiram. Cada tiro que acerta tira 15% da vida e derruba |
+
+Os tempos só contam enquanto você se move à vista de um policial. Depois de 20 segundos fora da vista de todos, a abordagem volta para a primeira etapa. No chão, um policial segura você com o joelho e começa a prisão.
+
+A prisão é uma cena de cerca de 18 segundos. Quem foi derrubado primeiro é levantado do chão. O jogador levanta as mãos, um policial vem por trás e coloca as algemas, segura o jogador pelo braço até a viatura e o coloca no banco de trás. A viatura sai, a imagem escurece e o jogador aparece na delegacia. Quem está ao volante desce do carro primeiro, e o carro fica onde estava. Pressione **F** ou toque em **Pular** para ir direto à delegacia. Em uma sala, os outros jogadores veem a cena.
 
 Na delegacia, no bairro Central, o jogador sai pela porta e caminha automaticamente até a calçada. Ali, como na saída do hospital, ele fica de frente para a câmera, com o prédio ao fundo. Quando começa a andar, a câmera dá a volta e passa para trás dele. A missão em andamento é cancelada e a perseguição termina. Ao sair, ele recebe a [conta](#conta-do-hospital-e-da-delegacia). Voltar para casa durante uma perseguição custa até $150, limitados ao saldo disponível.
 
@@ -356,6 +383,22 @@ Quem cai com um tiro morre e não levanta mais. O corpo fica no chão por um min
 
 Diante de alguém armado, os policiais descem da viatura, apontam a arma e mandam guardar a sua. O painel mostra **Polícia! Guarde a arma (H)**. Você tem cerca de 2,5 segundos. Se guardar, eles abaixam a arma e prendem você. Se não guardar, ou se atirar, eles atiram. Cada tiro tira 15% da vida e deixa a borda da tela vermelha. Quem cai é levado de ambulância e a perseguição termina. Policiais usam colete e aguentam até quatro tiros de pistola, com mais chance de cair a cada um. Feridos, eles se protegem atrás da viatura. Quem cai não levanta mais, e outras viaturas são chamadas. Os policiais que fazem ronda a pé reagem do mesmo jeito.
 
+### Marcas de tiro
+
+Uma bala deixa um furo onde acerta: parede, porta, móvel, chão, vitrine, janela ou veículo. A marca muda com o material: reboco lascado, farpas de madeira, lata amassada ou vidro trincado. Um foguete deixa uma mancha queimada. Quando a porta abre ou o carro anda, o furo vai junto.
+
+As marcas são temporárias. Cada uma dura três minutos, some aos poucos nos últimos 15 segundos e sai da memória. Ficam no máximo 140 ao mesmo tempo, e as mais antigas dão lugar às novas. Elas não são salvas com o jogo. No clube de tiro, os alvos têm as suas próprias marcas. Na água não fica nada.
+
+### Tiro no motorista
+
+Um tiro na direção de quem está ao volante mata o motorista. Vale para qualquer arma, menos o lança-foguetes, e para carros, táxis, viaturas, ônibus, caminhões e motos. A mira mostra **Motorista morto**.
+
+O carro não explode e quase não sofre dano. Sem ninguém nos pedais, ele rola até parar, com o corpo sobre o volante. Aproxime-se e pressione **F** para ficar com o veículo: o corpo fica no chão, ao lado. O motociclista cai junto com a moto. Pela traseira de um caminhão ou de um ônibus, o tiro não chega ao motorista.
+
+Na viatura, morre o policial que dirige, e ele conta entre os 30. O colega desce ou assume o volante. A morte entra na [conta](#conta-do-hospital-e-da-delegacia) e chama a polícia, como qualquer outra. Um carro que ninguém pegou volta ao trânsito com outro motorista depois de até 2 minutos.
+
+Em uma sala, um jogador ao volante perde vida como se estivesse a pé, sem morrer com um tiro só.
+
 ### Veículos destruídos
 
 Um carro, caminhão ou moto que levou tiros até explodir continua sendo o mesmo veículo, só que queimado: sem vidros, com os pneus murchos, a lataria torta e coberta de fuligem e ferrugem. Na viatura ainda dá para ler **POLÍCIA** na porta. O fogo dura uns 45 segundos e a fumaça, quase três minutos. Ninguém consegue dirigir a sucata. O caminhão-guindaste a leva de 3 a 5 minutos depois, e o carro não volta. Sem ninguém por perto, ela some nesse mesmo prazo.
@@ -404,13 +447,52 @@ A Avenida Beira-Mar acompanha a praia inteira, por 4,6 km, com três faixas por 
 | Costa Dourada Resort | Na Avenida Beira-Mar, de frente para a praia | Três prédios de quatro e cinco andares: recepção, spa e academia, restaurante. Piscina com ponte, bar, quadra de tênis e estacionamento |
 | Rio Sereno Resort | Na margem oeste do rio, na rua de acesso leste | Dois prédios de quatro e cinco andares: recepção e restaurante. Piscina com ponte, bar, deque e a **Marina Rio Sereno** |
 
-Pare embaixo da marquise e entre com **F** pela porta de trás, ou dê a volta até o terraço e entre pela frente. O elevador e a escada levam a todos os andares. São 167 suítes, e todas estão abertas: cama, banheiro e, nas da frente, varanda. No último andar as três da frente são maiores e têm hidromassagem. O número na porta começa pelo andar que aparece no painel do elevador. Pelas janelas e varandas se vê a cidade de verdade, com a hora e o tempo do jogo.
+Pare embaixo da marquise e entre com **F** pela porta de trás, ou dê a volta até o terraço e entre pela frente. O elevador e a escada levam a todos os andares. Cada prédio tem o seu elevador, e nos andares 2, 3 e 4 uma passagem com janelas liga os corredores: no Costa Dourada, o prédio do meio se liga aos outros dois, e no Rio Sereno, um prédio ao outro. No encontro dos corredores há uma sala de estar com sofás e mesas. São 161 quartos, e em todos dá para entrar: cama, banheiro e, nos da frente, varanda. As portas começam fechadas e abrem com **F**. No último andar as três da frente são maiores e têm hidromassagem. O número na porta começa pelo andar que aparece no painel do elevador. Pelas janelas e varandas se vê a cidade de verdade, com a hora e o tempo do jogo.
 
 Dá para entrar a pé nas piscinas. A água chega ao peito e o personagem anda mais devagar. Carros não entram. Nos fundos de cada prédio há uma escada de metal até o telhado.
 
 Na Marina Rio Sereno, pare a pé perto do portal do píer e use **F** para alugar uma lancha por $350 ou um jet ski por $150. Para devolver, volte ao píer e use **F** com o barco parado.
 
 Para achar os resorts, abra **Vida na cidade** (**F3**) e escolha **Resorts**. No mapa, eles têm um guarda-sol verde. O GPS e o piloto automático levam até a marquise.
+
+#### Hospedar-se
+
+No balcão da recepção, na entrada do prédio principal, **F** abre a lista de quartos. Escolha o número de diárias, de 1 a 14, e o tipo:
+
+| Tipo | Por diária | Como é |
+| --- | ---: | --- |
+| Quarto padrão | $180 | Lado do jardim, sem varanda |
+| Suíte | $420 | Varanda para o mar, ou para o rio no Rio Sereno |
+| Cobertura | $1.500 | Último andar, com sala de estar, hidromassagem e varanda |
+
+O valor é pago na hora, e o quarto fica reservado só para você. O alto da tela mostra o número, o andar e quantas diárias faltam. Cada diária termina ao meio-dia do jogo. No balcão dá para prolongar a estadia ou encerrar antes: as diárias que não começaram são devolvidas. Só dá para ter um quarto por vez, e a recepção não atende quem está sendo procurado. A estadia fica salva com o jogo.
+
+Ao lado de cada porta, uma luz mostra a situação do quarto: **azul** é o seu, **verde** está livre e **vermelha** está ocupado. Num quarto livre dá para entrar sem pagar, e ninguém reclama.
+
+#### Hóspedes
+
+Os resorts têm hóspedes e funcionários na recepção, no restaurante, no spa, na academia, nos corredores e nos quartos ocupados, cerca de 60% deles. Eles passeiam, sentam, conversam e, à noite, dormem. Com **F** perto de alguém, você puxa conversa. Ao meio-dia, alguns vão embora e outros chegam.
+
+Se você entrar num quarto ocupado, os hóspedes acordam e pedem para você sair. Quem sai logo não tem problema. Se você ficar, depois de alguns segundos eles chamam a polícia, e a invasão soma **$400** à [conta](#conta-do-hospital-e-da-delegacia). Dá para expulsá-los com **F · Expulsar os hóspedes** ou com uma arma na mão. Eles saem correndo pelo corredor, e o quarto fica vazio por 10 minutos. A polícia sobe até o quarto, abre a porta e prende você lá dentro: veja [Perseguição policial](#perseguição-policial).
+
+### Praia e mar
+
+**Entrar no mar.** A pé, siga em direção à água em qualquer praia, também nas ilhas. O fundo desce aos poucos, e a água segura o passo cada vez mais. Do peito para cima o personagem boia com a cabeça de fora, até 90 m da areia. Ele entra de roupa mesmo. Do píer, dá para pular no mar por cima do guarda-corpo sem se machucar, nadar por baixo dele e voltar pela praia.
+
+**Areia.** Cada veículo reage de um jeito:
+
+| Veículo | Velocidade máxima na areia |
+| --- | ---: |
+| Pajero, Jeep e Hilux | cerca de 90 km/h |
+| Outros SUVs, Cybertruck e Model Y | 52 km/h |
+| Carros comuns e viaturas | 34 km/h |
+| Motos | 30 km/h |
+| Ônibus e caminhões | 22 km/h |
+| Esportivos | 20 km/h |
+
+Quem entra correndo na areia perde a velocidade em cerca de dois segundos, sem bater. O alto da tela avisa **Areia fofa**. O calçadão e a avenida continuam firmes.
+
+**Casas de praia.** As 37 casas da beira da praia e das ilhas podem ser visitadas. **F** abre e fecha as portas. No térreo há hall, sala, cozinha e banheiro, e uma porta de vidro de correr leva ao deque com espreguiçadeiras. A escada sobe para o quarto, que tem outra porta de vidro para a varanda de frente para o mar. Dá para sentar e deitar em todos os móveis, olhar o mar pelas janelas e pular da varanda para a areia com **F**. Paredes param tiros, e vidros deixam passar. A polícia também entra nelas.
 
 ### Píer Maré Alta
 
@@ -612,7 +694,7 @@ Use **Espaço** para pular a pé, de skate ou de patins. No toque, use o botão 
 
 Os bancos, as coisas das lojas na calçada e os guarda-corpos param quem anda sem pular. Não dá para subir em pessoas, motos, bicicletas, caminhões e ônibus. Com uma arma na mão, **Espaço** continua atirando. No esqui e nos veículos, continua freando.
 
-O seu personagem também tem gestos. A pé e com as mãos livres, **5** acena, **6** dança e **7** comemora. As mesmas opções estão em **Ações**, para usar no toque. Dá para andar acenando. A dança continua até você se mover ou apertar **6** de novo. Para sentar, chegue perto de um banco da avenida central, das praças do rio ou de um ponto de ônibus e aperte **F**. **F** levanta. Ao dançar, comemorar ou sentar, a câmera vai para a frente do personagem, e arrastar gira a vista sem interromper o gesto. Com um ônibus parado no ponto, **F** embarca. Nas salas, todos veem os gestos.
+O seu personagem também tem gestos. A pé e com as mãos livres, **5** acena, **6** dança e **7** comemora. As mesmas opções estão em **Ações**, para usar no toque. Dá para andar acenando. A dança continua até você se mover ou apertar **6** de novo. Para sentar em um banco, veja [Móveis e portas](#móveis-e-portas). Ao dançar, comemorar ou sentar, a câmera vai para a frente do personagem, e arrastar gira a vista sem interromper o gesto. Com um ônibus parado no ponto, **F** embarca. Nas salas, todos veem os gestos.
 
 Para tirar uma foto, aperte **F4** ou abra **Ações → Modo foto**. A cena para e a câmera fica livre: **WASD** move, **Q/E** muda a altura, **Shift** acelera, arrastar ou usar as setas muda a direção, e a roda do mouse ou **+/−** controla o zoom. **R** enquadra o personagem, **Enter** salva a foto e **Esc** sai. Na tela de toque, use o direcional, arraste para olhar e faça a pinça para dar zoom. A câmera vai até 25 m do personagem e não atravessa paredes. Para sair em uma pose, comece o gesto antes. No computador, a imagem vai para os Downloads em JPG, com 3840 pixels no lado maior. Quando o toque é o controle principal do computador, ela tem 2560 pixels e abre a tela de compartilhar, se houver. Nas salas, a cidade continua para todos: só a sua tela para, e o seu personagem fica parado no lugar.
 
@@ -660,6 +742,7 @@ Na saída do hospital ou da delegacia aparece uma lista com tudo o que o jogador
 | Fiança por policial morto | $3.000 |
 | Fiança por assalto | $300 |
 | Fiança por veículo roubado | $500 |
+| Fiança por invadir um quarto ocupado | $400 |
 | Viatura destruída | $5.000 |
 | Outro veículo destruído | valor de revenda do modelo, sem danos |
 | Veículo batido | parte do valor igual ao dano causado |
@@ -693,7 +776,7 @@ O progresso solo fica no IndexedDB HydratationCityDB e as preferências em vc.hy
 
 O mundo mede 10 × 10 km. A malha central ocupa 3,2 × 3,2 km. O detalhe concentra-se na avenida inicial, no restaurante e na orla. Há 2.548 edifícios e casas na malha urbana. Uma amostragem de 10 m encontrou cerca de 96,6 km² de solo sem bloqueio estático para pedestres, incluindo grandes áreas rurais esparsas. A medição exclui a água fora das pontes e testa colisões com raio de 32 cm. Ela não garante conectividade nem mede a área de interiores.
 
-A simulação de trânsito, as missões secundárias, os imóveis, o sistema de procurado e o interior dos veículos são iniciais. Algumas peças de mobiliário são visuais. Os interiores de visita são carregados ao entrar. As ações de comer, sentar e dormir ficam na casa do jogador. O streaming por célula cobre parte dos objetos, enquanto a geometria principal é carregada na abertura.
+A simulação de trânsito, as missões secundárias, os imóveis, o sistema de procurado e o interior dos veículos são iniciais. Algumas peças de mobiliário são visuais. Os interiores de visita são carregados ao entrar. A ação de comer fica na casa do jogador. O streaming por célula cobre parte dos objetos, enquanto a geometria principal é carregada na abertura.
 
 ## Verificação
 
@@ -712,6 +795,16 @@ node scripts/tests/hydratation-city/at-home.mjs
 node scripts/tests/hydratation-city/at-home-ui.mjs
 node scripts/tests/hydratation-city/building-visits.mjs
 node scripts/tests/hydratation-city/city-life-ui.mjs
+node scripts/tests/hydratation-city/furniture.mjs
+node scripts/tests/hydratation-city/furniture-ui.mjs
+node scripts/tests/hydratation-city/room-doors.mjs
+node scripts/tests/hydratation-city/linked-blocks.mjs
+node scripts/tests/hydratation-city/hotel.mjs
+node scripts/tests/hydratation-city/guests.mjs
+node scripts/tests/hydratation-city/hotel-ui.mjs
+node scripts/tests/hydratation-city/villas.mjs
+node scripts/tests/hydratation-city/beach.mjs
+node scripts/tests/hydratation-city/beach-ui.mjs
 node scripts/tests/hydratation-city/standalone.mjs
 node scripts/tests/hydratation-city/core.mjs
 node scripts/tests/hydratation-city/contacts.mjs

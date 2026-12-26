@@ -1,3 +1,4 @@
+import * as villa from './villa-plan.js';
 import * as T from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Batch } from './models.js';
@@ -130,65 +131,82 @@ export function parasol(b, color) {
   b.cylinder(0.123, 0.667, 0.859, 0.072, 0.201, color);
 }
 
+// What both versions of a beach house have outside: this one for far away, and
+// the hollow one of villa-view.js, which takes its place up close.
+export function villaShell({ box, bar, post }, color) {
+  const plinth = 0xbda888, { stair, terrace, deck, ground, upper, outdoors } = villa;
+  const slab = (x0, x1, z0, z1, y, h, tone) => {
+    // The stairs go up through the lower one.
+    const cut = y < 5 ? [[x0, x1, z0, stair.z - stair.half], [x0, x1, stair.z + stair.half, z1], [x0, stair.foot, stair.z - stair.half, stair.z + stair.half], [stair.top, x1, stair.z - stair.half, stair.z + stair.half]] : [[x0, x1, z0, z1]];
+    for (const [l, r, back, front] of cut) box((l + r) / 2, y, (back + front) / 2, r - l, h, front - back, tone);
+  };
+  const ring = (x0, x1, z, y, h, out, tone) => {
+    for (const s of sides) box((x0 + x1) / 2, y, s * (z + out / 2), x1 - x0 + 2 * out, h, out, tone);
+    for (const [x, s] of [[x0, -1], [x1, 1]]) box(x + (s * out) / 2, y, 0, out, h, 2 * z, tone);
+  };
+  box(0, 0.2, 0, 15.1, 0.4, 9.12, plinth);
+  for (const [y, x0, x1, z] of [[0, -ground.x, ground.x, ground.z], [3.969, upper.x0, upper.x1, upper.z]]) {
+    ring(x0, x1, z, y + 3.604, 0.319, 0.13, timber);
+    slab(x0 - 0.465, x1 + 0.465, -z - 0.72, z + 0.72, y + 3.806, 0.218, white);
+    slab(x0 - 0.55, x1 + 0.55, -z - 0.78, z + 0.78, y + 3.957, 0.117, color);
+  }
+  for (const s of sides) for (const x of [-7.42, 7.42]) box(x, 2.03, s * 4.44, 0.24, 3.3, 0.24, timber);
+  for (const x of [-7.13, 0.24, 3.29]) box(x, 5.7, upper.z + 0.03, 0.2, 3.4, 0.14, timber);
+  // Slats in front of the stairs, and a canopy over the entrance
+  for (let i = 0; i < 26; i++) box(-7 + i * 0.3, 2.05, -4.56, 0.13, 3.2, 0.1, i % 2 ? drift : timber);
+  box(2.2, 2.86, -5, 2.4, 0.14, 1.1, timber);
+  for (const s of sides) box(2.2 + s * 0.68, 1.5, -4.53, 0.1, 2.3, 0.1, timber);
+  // The decks with a step along each
+  for (const [from, to, edge] of [[deck.from, deck.to, 1], [deck.back, -deck.from, -1]]) {
+    const n = Math.round((to - from) / 0.2), wide = (to - from) / n;
+    box(0, 0.17, (from + to) / 2, 2 * deck.x - 0.1, 0.34, to - from - 0.1, 0x8a6a48);
+    for (let i = 0; i < n; i++) box(0, 0.385, from + (i + 0.5) * wide, 2 * deck.x, 0.05, wide - 0.018, i % 3 ? drift : 0xc79a69);
+    const z = edge > 0 ? to + deck.step / 2 : from - deck.step / 2;
+    box(0, deck.rise - 0.12, z, 2 * deck.x, 0.24, deck.step, drift);
+  }
+  for (const o of outdoors) {
+    if (o.kind !== 'flowerbed') continue;
+    box(o.x, 0.41 + o.h / 2, o.z, o.w, o.h, o.d, white);
+    box(o.x, 0.41 + o.h, o.z, o.w - 0.14, 0.04, o.d - 0.14, 0x594733);
+  }
+  // The rail around the terrace and the pergola
+  const y = villa.high, { x0, x1, z, rail } = terrace;
+  for (const h of [0.24, 0.62, rail]) {
+    for (const s of sides) bar([x0, y + h, s * z], [x1, y + h, s * z], 0.034, ink), bar([x0, y + h, s * upper.z], [x0, y + h, s * z], 0.034, ink);
+    bar([x1, y + h, -z], [x1, y + h, z], 0.034, ink);
+  }
+  for (const s of sides) for (let j = 0; j <= 12; j++) post(x0 + ((x1 - x0) * j) / 12, y + rail / 2, s * z, 0.034, rail, ink);
+  for (let j = 1; j < 8; j++) post(x1, y + rail / 2, -z + (2 * z * j) / 8, 0.034, rail, ink);
+  for (const s of sides) for (const x of [3.935, 6.819]) box(x, 5.442, s * 3.807, 0.177, 2.949, 0.177, timber);
+  for (const s of sides) box(5.4, 6.86, s * 3.807, 3.7, 0.16, 0.14, timber);
+  for (let j = 0; j < 9; j++) box(3.776 + j * 0.425, 6.98, 0, 0.12, 0.14, 8.583, drift);
+  post(-4.487, 8.13, 0, 0.369, 0.398, steel);
+}
+// Bushes in the beds of the decks: shape(x, y, z, w, h, d, tone)
+export function villaPlants(shape) {
+  for (const o of villa.outdoors) if (o.kind === 'flowerbed')
+    for (let j = 0; j < 6; j++) shape(o.x + (j - 2.5) * (o.w / 6.6), 1.16 + (j % 3) * 0.03, o.z + (j % 2 ? 0.08 : -0.08), 0.42, 0.46, 0.44, j % 2 ? 0x39632f : 0x639039);
+}
 export function summerHouse(b, color) {
-  const glass = 0x22465a;
-  for (const [level, x, w, d] of [
-    [0, 0, 15, 9],
-    [1, -1.916, 10.58, 7.78],
-  ]) {
-    const y = level * 3.969;
-    b.box(x, y + 1.803, 0, w, 3.979, d, white);
-    b.box(x, y + 0.298, 0, w + 0.113, 0.341, d + 0.125, 0xbda888);
-    b.box(x, y + 3.604, 0, w + 0.241, 0.319, d + 0.341, timber);
-    b.box(x, y + 3.806, 0, w + 0.93, 0.218, d + 1.44, white);
-    b.box(x, y + 3.959, 0, w + 1.102, 0.115, d + 1.56, color);
-    for (const s of sides) {
-      const z = s * (d / 2 + 0.048);
-      const panes = level ? 4 : 6,
-        step = (w - 0.978) / panes;
-      for (let i = 0; i < panes; i++) {
-        const u = x + step * (i + 0.5 - panes / 2);
-        b.box(u, y + 1.898, z, step - 0.096, 2.777, 0.077, ink);
-        for (const k of sides) {
-          b.box(u + step * k * 0.223, y + 1.889, z + s * 0.058, step * 0.421, 2.48, 0.071, glass, 2);
-          b.box(u + step * k * 0.223, y + 2.857, z + s * 0.105, step * 0.438, 0.064, 0.079, drift);
-        }
-        b.box(u + step * 0.5, y + 1.916, z + s * 0.166, 0.154, 3.163, 0.257, timber);
-        if (i % 3 === 0)
-          for (let j = 0; j < 5; j++)
-            b.box(u - 0.921 + 0.182 * j, y + 1.918, z + s * 0.152, 0.072, 2.981, 0.19, drift);
-      }
-      const side = x + s * (w * 0.5 + 0.032);
-      for (const v of [-2, 1.93]) {
-        b.box(side, y + 2, v, 0.146, 1.896, 2.189, glass, 2);
-        for (let j = 0; j < 7; j++)
-          b.box(side + 0.08 * s, y + 1.29 + 0.251 * j, v, 0.193, 0.082, 2.267, timber);
-      }
+  const glass = 0x22465a, { ground, upper } = villa;
+  villaShell({
+    box: (...at) => b.box(...at), bar: (...at) => b.bar(...at),
+    post: (x, y, z, r, h, tone) => b.cylinder(x, y, z, r, h, tone),
+  }, color);
+  villaPlants((x, y, z, w, h, d, tone) => b.shape(rock, x, y, z, w, h, d, tone));
+  b.box(0, 2.05, 0, 2 * ground.x, 3.3, 2 * ground.z, white);
+  b.box((upper.x0 + upper.x1) / 2, 5.72, 0, upper.x1 - upper.x0, 3.45, 2 * upper.z, white);
+  for (const { level, axis, at, holes } of villa.outer) {
+    const base = level ? villa.high : villa.low, out = at + Math.sign(at) * 0.11;
+    for (const [from, to, y0, y1, what] of holes) {
+      const wood = what === 'door' && y1 < 2.5, tone = wood ? 0x7c5637 : glass, y = base + (y0 + y1) / 2, mid = (from + to) / 2, long = to - from, n = Math.max(1, Math.round(long / 1.4));
+      const pane = (u, w, h, t, c, finish) => (axis === 'x' ? b.box(u, y, out, w, h, t, c, finish) : b.box(out, y, u, t, h, w, c, finish));
+      pane(mid, long, y1 - y0, 0.06, wood ? tone : ink);
+      if (!wood) for (let i = 0; i < n; i++) pane(from + ((i + 0.5) * long) / n, long / n - 0.07, y1 - y0 - 0.1, 0.09, glass, 2);
     }
   }
-  for (const s of sides) {
-    b.box(0, 0.236, s * 5.146, 14.91, 0.345, 1.204, drift);
-    for (const x of [-5.317, 4.883]) {
-      b.box(x, 0.636, s * 5.134, 2.601, 0.579, 0.697, white);
-      for (let j = 0; j < 6; j++)
-        b.shape(
-          rock,
-          x - 1.051 + 0.423 * j,
-          1.066,
-          s * 5.134,
-          0.327,
-          0.377,
-          0.359,
-          j % 2 ? 0x39632f : 0x639039,
-        );
-    }
-    for (let j = -6; j <= 6; j++) b.cylinder(j * 1.126, 4.542, s * 4.789, 0.039, 1.08, ink);
-    for (const y of [4.258, 4.622, 5.071]) b.bar([-6.8, y, s * 4.789], [6.8, y, s * 4.789], 0.034, ink);
-    for (const x of [3.935, 6.819]) b.box(x, 5.442, s * 3.807, 0.177, 2.949, 0.177, timber);
-  }
-  for (let j = 0; j < 9; j++) b.box(3.776 + j * 0.425, 6.942, 0, 0.165, 0.186, 8.583, drift);
-  b.box(5.418, 4.451, 0, 1.757, 0.798, 1.153, white);
-  b.cylinder(-4.487, 8.13, 0, 0.369, 0.398, steel);
+  for (const [x, y, z] of [[-3.6, 0.41, 6.15], [-2.3, 0.41, 6.15], [2.6, 0.41, 6.15], [3.9, 0.41, 6.15], [4.55, 4.017, 3], [6, 4.017, 3]]) b.box(x, y + 0.3, z, 0.64, 0.14, 1.4, white);
+  b.cylinder(5.2, 4.6, -2.3, 0.56, 0.3, white);
 }
 
 export function lookout(b) {

@@ -6,10 +6,10 @@ import { propOf } from './upkeep.js';
 
 export const hospitalFee = 1000,
   stationFee = 150,
-  bail = { people: 1500, officers: 3000, robbery: 300, theft: 500 },
+  bail = { people: 1500, officers: 3000, robbery: 300, theft: 500, trespass: 400 },
   policeCar = 5000;
 // In the order of the bill.
-export const billOrder = ['hospital', 'station', 'people', 'officers', 'robbery', 'theft', 'policeCars', 'cars', 'dents', 'city'];
+export const billOrder = ['hospital', 'station', 'people', 'officers', 'robbery', 'theft', 'trespass', 'policeCars', 'cars', 'dents', 'city'];
 
 // What the maintenance crew charges for one piece. Signs are the rest.
 const repairs = {

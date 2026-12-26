@@ -111,7 +111,10 @@ for (const a of hotels) {
       continue;
     }
     const doors = room.items.filter((o) => o.kind === 'lintel'), beds = room.items.filter((o) => o.kind === 'kingbed');
-    assert.equal(doors.length, level === a.levels - 1 ? 7 : 11);
+    // Where a building of the same resort arrives, a sitting room takes the
+    // place of one suite, see linked-blocks.mjs.
+    const lounge = room.items.find((o) => o.kind === 'lounge');
+    assert.equal(doors.length, (level === a.levels - 1 ? 7 : 11) - (lounge && level < a.levels - 1 ? 1 : 0));
     assert.equal(beds.length, doors.length, 'a bed in every suite');
     assert.equal(new Set(doors.map((o) => o.number)).size, doors.length);
     assert(doors.every((o) => Math.floor(o.number / 100) === level + 1));
@@ -122,9 +125,9 @@ for (const a of hotels) {
       assert(near.some(([u, v]) => Math.abs(o.x + u) < Wide / 2 && o.z + v < 0 && o.z + v > -D && reached(o.x + u, o.z + v)), `${o.kind} on floor ${level}`);
     }
     const n = level === a.levels - 1 ? 3 : 7;
-    for (let i = 0; i < n; i++) assert(reached((i - (n - 1) / 2) * (plan.width / n), -1) || reached((i - (n - 1) / 2) * (plan.width / n) + 1.5, -1), 'every one at the front has its balcony');
+    for (let i = 0; i < n; i++) if (!lounge || Math.abs((i - (n - 1) / 2) * (plan.width / n) - lounge.x) > lounge.w / 2) assert(reached((i - (n - 1) / 2) * (plan.width / n), -1) || reached((i - (n - 1) / 2) * (plan.width / n) + 1.5, -1), 'every one at the front has its balcony');
   }
-  assert(suites >= 29);
+  assert(suites >= 27);
 }
 assert.equal(zoneAt(2, 0, -1), 'balcony');
 assert.equal(zoneAt(2, 0, -5), 'suite');
@@ -137,8 +140,11 @@ const setup = () => { const w = world(), p = join(w, 'one', 'Ana'); restoreCrowd
 const go = (w, p, a, x, z, level) => {
   const goal = at(a, x, z, level);
   for (let i = 0; i < 900 && dist(p, goal) > 0.12; i++) {
-    const d = dist(p, goal), k = Math.min(0.1, d) / d;
-    assert(walk(w, p, (goal.x - p.x) * k, (goal.z - p.z) * k, []), `stuck at ${JSON.stringify(A.local(a, p.x, p.z))} on the way to ${x},${z}`);
+    const d = dist(p, goal), k = Math.min(0.1, d) / d, on = () => walk(w, p, (goal.x - p.x) * k, (goal.z - p.z) * k, []);
+    if (on()) continue;
+    // The door of a suite is closed until somebody opens it.
+    p.a = Math.atan2(goal.z - p.z, goal.x - p.x);
+    assert(action(w, p) === 'openDoor' && command(w, p, 'use') === 'ok' && on(), `stuck at ${JSON.stringify(A.local(a, p.x, p.z))} on the way to ${x},${z}`);
   }
 };
 for (const r of resorts) {

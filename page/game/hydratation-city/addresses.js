@@ -4,7 +4,7 @@ import { airfields, branches } from './airfields.js';
 import { plazaAt, retailSite, shopSite } from './plazas.js';
 import { shops as garages } from './speedway.js';
 import { blocks, doorsOf } from './seafront.js';
-import { plan as resortPlan, resortFloor } from './resort-rooms.js';
+import { passage, plan as resortPlan, resortFloor } from './resort-rooms.js';
 import { allot, doorAt, furnish, groundRoom, pavement, seats, shops, upstairs } from './shops.js';
 
 // Shared by the exterior signs and the walkable rooms behind each bay.
@@ -118,6 +118,18 @@ for (const b of blocks) {
   entrance(a.rear);
 }
 
+// The corridors of a resort meet: at the end of the one in the main building
+// (`end`, -1 or 1) and at the front of a wing. `at` is the middle of the opening.
+for (const main of addresses.filter((a) => a.type === 'resort' && a.b.use === 'lobby'))
+  for (const wing of addresses.filter((a) => a !== main && a.b.resort === main.b.resort))
+    for (const end of [-1, 1]) {
+      const u = end * (resortPlan.width / 2 + passage.deep), at = -(resortPlan.front + resortPlan.hall) / 2;
+      const there = local(wing, main.cx + main.nz * u + main.nx * at, main.cz - main.nx * u + main.nz * at);
+      if (Math.abs(there.z) > 0.1 || Math.abs(there.x) > resortPlan.width / 2) continue;
+      (main.links ??= []).push({ to: wing, end, at });
+      (wing.links ??= []).push({ to: main, at: there.x });
+    }
+
 for (const a of addresses
   .filter((a) => a.type === 'office' && Math.abs(a.x) < 600 && Math.abs(a.z) < 600 && a.levels >= 5)
   .sort((a, b) => b.levels - a.levels)
@@ -215,10 +227,38 @@ export function visit(floor) {
     a = addresses[id],
     level = Number(n);
   if (!a || !Number.isInteger(level) || level < 0 || level >= a.levels) return;
-  const room = layout(a, level);
+  // `doors` are the leaves between the rooms of a home or a suite. Which ones
+  // are open is kept in the world as { floor: [index, ...] }.
+  const plan = layout(a, level), room = { ...plan, floor, doors: plan.items.filter((o) => o.kind === 'leaf') };
   if (plans.size >= 16) plans.delete(plans.keys().next().value);
   plans.set(floor, room);
   return room;
+}
+// The openings of a floor to the building next door. The highest floor of the
+// main building has no neighbour and the ground floors have their own doors.
+const gatesOf = (a, level) => (level ? (a.links ?? []).filter((g) => level < Math.min(a.levels, g.to.levels)) : []);
+// The room at a point beside this one, on the same floor. A passage belongs
+// to each side up to its middle.
+export function roomAt(room, X, Z) {
+  if (!room.gates?.length) return room;
+  const { x, z } = local(room.a, X, Z), half = passage.deep / 2;
+  const gate = room.gates.find((g) => (g.end ? g.end * x > room.width / 2 + half : z > half));
+  return gate ? visit(`I:${gate.to.id}:${room.level}`) : room;
+}
+const inGate = (room, x, z, r) =>
+  !!room.gates?.some((g) => (g.end ? g.end * x > 0 && Math.abs(z - g.at) <= passage.half - r : z > -1 && Math.abs(x - g.at) <= passage.half - r));
+// Whether two rooms are one place: the same building, or corridors that meet.
+export const together = (room, other) =>
+  room?.a === other?.a || (!!other && !!room?.gates?.some((g) => g.to === other.a && other.level === room.level));
+// Where to go from one building of a resort to another without going outside:
+// the next opening on a floor they share, or nothing.
+export function wayAcross(from, to, level) {
+  if (!from.links || !to.links || from === to) return;
+  const link = from.links.find((g) => g.to === to) ?? from.links[0], top = Math.min(from.levels, link.to.levels) - 1;
+  // One step past the opening, inside the other building
+  const half = resortPlan.width / 2, x = link.end ? link.end * (half + passage.deep + 1.6) : link.at, z = link.end ? link.at : passage.deep + 1.6;
+  const on = Math.max(1, Math.min(level, top));
+  return { level: on, x: from.cx + from.nz * x + from.nx * z, z: from.cz - from.nx * x + from.nz * z, y: floorY(on), floor: `I:${link.to.id}:${on}` };
 }
 export function visitAction(room, p, elevators) {
   const { x, z } = local(room.a, p.x, p.z);
@@ -245,8 +285,9 @@ export function onFlight(room, p) {
 
 // The same opening is stacked through all floors. Choose the flight or
 // landing continuous with the walker's feet, in either direction.
-export function visitStep(room, p, X, Z, r) {
-  if (blocked(room, X, Z, r, false, p.y)) return;
+export function visitStep(room, p, X, Z, r, doors) {
+  room = roomAt(room, X, Z);
+  if (blocked(room, X, Z, r, false, p.y, doors)) return;
   const { a, stair } = room;
   const { x, z } = local(a, X, Z);
   const climbing = stair && z < stair.front && Math.abs(x) < stairwell.half;
@@ -258,8 +299,9 @@ export function visitStep(room, p, X, Z, r) {
   return { id: 'I:' + a.id + ':' + level, y };
 }
 
-export function visitCameraBlocked(room, X, Y, Z) {
-  if (blocked(room, X, Z, 0.16, true)) return true;
+export function visitCameraBlocked(room, X, Y, Z, doors) {
+  room = roomAt(room, X, Z);
+  if (blocked(room, X, Z, 0.16, true, undefined, doors)) return true;
   if (!room.stair) return false;
   const { x, z } = local(room.a, X, Z);
   // Keep the camera under the next flight when climbing and out of
@@ -270,19 +312,29 @@ export function visitCameraBlocked(room, X, Y, Z) {
   return clearance < 0.2 || clearance > storey - 0.55;
 }
 // Whether something of a building stops a shot inside it.
-export function roomStops(room, X, Y, Z) {
+export function roomStops(room, X, Y, Z, doors) {
+  room = roomAt(room, X, Z);
   const { a, width, depth, stair } = room, { x, z } = local(a, X, Z);
-  if (Math.abs(x) > width / 2 || z > -0.05 || z < -depth) return true;
   const up = Y - floorY(0), level = Math.floor(up / storey);
+  if ((Math.abs(x) > width / 2 || z > -0.05 || z < -depth) && !(level === room.level && up - level * storey < passage.high && inGate(room, x, z, 0))) return true;
   if (level < 0 || level >= a.levels) return true;
   // The flights, and the slab everywhere else.
   if (stair && z < stair.front && Math.abs(x) < stairwell.half) return Math.abs(((up - riseAt(x) + storey / 2) % storey) - storey / 2) < 0.12;
   const above = up - level * storey;
   if (above < 0.05 || above > storey - 0.35) return true;
   const here = level === room.level ? room : visit(`I:${a.id}:${level}`);
+  if (shutBy(here, x, z, 0, doors)?.h > above) return true;
   return here.items.some((o) => !o.air && !['rail', 'guard', 'bars'].includes(o.kind) && above < o.h && Math.abs(x - o.x) < o.w / 2 && Math.abs(z - o.z) < o.d / 2);
 }
-export function blocked(room, X, Z, r, camera = false, y = floorY(room.level)) {
+// The closed door in the way, if any. Without a list, as in a room on an older
+// server or in the plans of an officer, they all count as open.
+function shutBy(room, x, z, r, doors) {
+  if (!doors || !room.doors.length) return;
+  const open = doors[room.floor];
+  return room.doors.find((o, i) => Math.abs(x - o.x) < o.w / 2 + r && Math.abs(z - o.z) < o.d / 2 + r && !open?.includes(i));
+}
+export function blocked(room, X, Z, r, camera = false, y = floorY(room.level), doors) {
+  room = roomAt(room, X, Z);
   const { x, z } = local(room.a, X, Z);
   const { lift } = room;
   if (lift && z < lift.z + r && Math.abs(x - lift.x) < lift.half) {
@@ -291,9 +343,9 @@ export function blocked(room, X, Z, r, camera = false, y = floorY(room.level)) {
     return z < lift.z - cabin.deep + slim || Math.abs(x - lift.x) > (z > lift.z - cabin.wall - slim ? lift.door / 2 : lift.half) - slim;
   }
   return (
-    Math.abs(x) > room.width / 2 - r ||
-    z > -r ||
+    ((Math.abs(x) > room.width / 2 - r || z > -r) && !inGate(room, x, z, r)) ||
     z < r - room.depth ||
+    !!shutBy(room, x, z, r, doors) ||
     room.items.some(
       (o) =>
         !o.air &&
@@ -308,7 +360,10 @@ export function blocked(room, X, Z, r, camera = false, y = floorY(room.level)) {
 export const homes = (a, level) => a.type === 'office' && !!a.b.homes && level > 0 && !(a.penthouse && level === a.levels - 1);
 function layout(a, level) {
   const { type, brand, b } = a;
-  if (type === 'resort') return withStairs(a, level, resortPlan.width, resortPlan.depth - stairwell.aisle - stairwell.width, resortFloor(b.use, level, a.levels));
+  if (type === 'resort') {
+    const gates = gatesOf(a, level), { items, suites } = resortFloor(b.use, level, a.levels, gates, b.index);
+    return { ...withStairs(a, level, resortPlan.width, resortPlan.depth - stairwell.aisle - stairwell.width, items), gates, suites };
+  }
   const width = Math.min(a.width, 22),
     street = brand != null || type === 'lobby' || type === 'depot',
     depth = Math.min(a.depth, street ? 11 : 18);
@@ -321,6 +376,9 @@ function layout(a, level) {
   const desk = (x, z) => put('desk', x, z, 2, 0.95, 1.4);
   const shelf = (x, z, w = 2.4) => put('shelf', x, z, w, 0.58, 2.2);
   const wall = (x, z, w, d) => put('partition', x, z, w, d, 3.1);
+  // A door 1.15 m wide in a wall along x or z: its hinges and where it opens
+  const leaf = (x, z, along, hinge, swing) =>
+    items.push({ kind: 'leaf', x, z, w: along ? 1.15 : 0.12, d: along ? 0.12 : 1.15, h: 2.16, air: true, frame: true, hinge: along ? [hinge, 0] : [0, hinge], swing: along ? [0, swing] : [swing, 0] });
   if (a.penthouse && level === a.levels - 1) {
     sofa(1.6 - L, -5);
     bed(L - 2, -D + 2);
@@ -335,8 +393,11 @@ function layout(a, level) {
       sofa(L - 1.6, -0.65);
     } else if (type === 'flats' || level) {
       for (const s of [-1, 1]) {
-        wall(s * 1.45, -D * 0.33, 0.14, D * 0.66);
+        // A room on each side of the hall, closed towards the stairs as well
+        wall(s * 1.45, (3.15 - D) / 2, 0.14, D - 3.15);
         wall(s * 1.45, -D + 1, 0.14, 2);
+        leaf(s * 1.45, -D + 2.575, false, 1, s);
+        wall(s * (L + 1.52) / 2, -D - 0.07, L - 1.52, 0.14);
         bed(s * (L - 2.1), -2.3);
         desk(s * (L - 2.1), -D + 1.1);
         if (type === 'flats') {
@@ -351,7 +412,12 @@ function layout(a, level) {
       put('kitchen', wing, -D + 0.6, 3.3, 1, 2);
       put('island', wing, -D + 3, 2.7, 1, 1);
       if (type === 'compact') {
-        wall(-L + 1.45, -D * 0.55, 2.9, 0.15);
+        // The bedroom, with its door beside the living room
+        const edge = -L * 0.28, front = -D * 0.55;
+        wall((edge - L) / 2, front, L + edge, 0.15);
+        wall(edge, (front - 1.38 - D) / 2, 0.14, D + front - 1.38);
+        wall(edge, front - 0.15, 0.14, 0.15);
+        leaf(edge, front - 0.8, false, 1, -1);
         bed(-wing, -D + 1.75);
       } else {
         wall(-L * 0.62, -D * 0.6, L * 0.76, 0.16);
@@ -379,14 +445,21 @@ function layout(a, level) {
     }
     desk(0, -D + 1.3);
   } else if (homes(a, level)) {
-    // One apartment on each side of the landing, with a bedroom at the back
+    // One apartment on each side of the landing, with its own door and a
+    // bedroom at the back
     for (const s of [-1, 1]) {
-      const deep = D > 12, x = s * (L - 2.1);
+      const deep = D > 12 && L > 9, x = s * (L - 2.1), back = -D * 0.6;
       sofa(x, -1.3);
-      put('kitchen', s * 3.7, -D * 0.52, 3, 0.9, 2);
+      put('kitchen', deep ? s * (L - 1.7) : s * 3.7, deep ? back + 0.6 : -D * 0.52, 3, 0.9, 2);
       if (deep) {
         put('dining', x, -D * 0.34, 2.8, 1.8, 1);
-        wall(s * L * 0.68, -D * 0.6, L * 0.64, 0.16);
+        wall(s * 2, -1.3, 0.16, 2.6);
+        leaf(s * 2, -3.175, false, 1, s);
+        wall(s * 2, (-3.75 - D) / 2, 0.16, D - 3.75);
+        wall(s * 2.4, back, 0.64, 0.16);
+        leaf(s * 3.295, back, true, -s, -1);
+        wall(s * (L + 3.87) / 2, back, L - 3.87, 0.16);
+        wall(s * (L + 1.92) / 2, -D - 0.08, L - 1.92, 0.16);
       }
       bed(x, -D + (level % 2 ? 1.6 : 2));
       shelf(s * (L - 4.6), -D + 0.5, 1.8);
@@ -410,7 +483,7 @@ function layout(a, level) {
           if (level % 2) {
             desk(s * 4, -D * 0.43);
             desk(s * 8, -D * 0.43);
-          } else put('dining', s * (L - 2.2), -D * 0.44, 3.5, 2.4, 1);
+          } else put('dining', s * (L - 2.6), -D * 0.44, 3.5, 2.4, 1);
         }
       } else shelf(x, -D + 0.4, 3);
     }

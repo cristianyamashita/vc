@@ -675,7 +675,10 @@ export function cityBus(scene, car, distant, seated, passenger) {
   body.userData.brake = brakes.build(body);
   const openDoors = doors(body, route, seated);
   const steering = driverWheel(body);
-  if ((car.ai || car.driver) && (!seated || passenger)) seatedPerson(body, 2.705, 1.344, 0.572, 0x386084);
+  if ((car.ai || car.driver || car.slain !== undefined) && (!seated || passenger)) {
+    const pilot = (body.userData.pilot = seatedPerson(body, 2.705, 1.344, 0.572, 0x386084));
+    pilot.userData.hip = pilot.position.clone();
+  }
   if (car.passenger && !passenger) seatedPerson(body, 1.442, 1.344, -0.748, 0xb83f31, true);
   let gauges, guide;
   body.userData.updateBus = (item, tick, delta) => {

@@ -1,3 +1,4 @@
+import { onSand } from './sand.js';
 import { barAt, barFront, clamp, dist, elevated, groundBelow, height, home, inside, interiors, PI, snowCover } from './world.js';
 import { groundLevel } from './house-plan.js';
 import { onPiste, runs } from './yuki.js';
@@ -152,6 +153,7 @@ export function skateCommand(w, p, key) {
   return 'ok';
 }
 
+export const stuck = (p) => p.floor === 'G' && onSand(p.x, p.z);
 // Both use pedestrian collisions. Skates accelerate and turn more quickly,
 // while the board carries more speed between pushes and down hills.
 export function roll(w, p, input, throttle, turn, step, people) {
@@ -180,7 +182,8 @@ export function roll(w, p, input, throttle, turn, step, people) {
     : input.brake || throttle < 0
       ? -12 * grip
       : clamp((push - v) / step, -drag, (board ? 4.6 : 6.1) * grip) - (v > 0.4 ? 9.81 * slope : 0);
-  const speed = clamp(v + acceleration * step, 0, top);
+  // The small wheels sink into the sand at once.
+  const speed = stuck(p) && !flying ? Math.max(0, v - 16 * step) * (v > 0.5 ? 1 : 0) : clamp(v + acceleration * step, 0, top);
   p.lean = (p.lean || 0) * 0.8 + steer * (speed / top) * 0.2;
   const x = p.x,
     z = p.z;

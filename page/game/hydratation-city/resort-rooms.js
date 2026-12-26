@@ -12,16 +12,30 @@ export const plan = {
 };
 const { width: W, depth: D, balcony, front, hall, core } = plan;
 export const suiteWidth = W / 7;
+// Upstairs the corridor of the main building runs on into the wings. It opens
+// at its end into a short passage, and that into a sitting room of the wing.
+export const passage = { half: 1.1, deep: 0.5, high: 2.4 };
 
-// A list of pieces whose coordinates can be mirrored and turned around.
+// A list of pieces whose coordinates can be mirrored and turned around, and the
+// suites they furnish: { number, grade, x, z, w, d } with the middle of the door
+// and a few places to stand, `spots`. The first is in the entrance.
 function collector() {
-  const items = [];
+  const items = [], suites = [];
   // `cx` is the middle of the room, `s` mirrors it and `out` tells which outer
   // wall it is at: 1 for the front one. `v` is the distance from that wall.
-  const at = (cx, s, out) => (kind, u, v, w, d, h, face = [0, 1], more) =>
-    items.push({ kind, x: cx + s * u, z: out > 0 ? -v : v - D, w, d, h, fx: s * face[0], fz: -out * face[1], ...more });
+  const at = (cx, s, out) => {
+    const point = ([u, v]) => ({ x: cx + s * u, z: out > 0 ? -v : v - D });
+    return (kind, u, v, w, d, h, face = [0, 1], more) => {
+      if (kind === 'suite') return suites.push({ ...point([u, v]), w, d, number: more.number, grade: more.grade, door: point(more.door), spots: more.spots.map(point) });
+      items.push({
+        kind, ...point([u, v]), w, d, h, fx: s * face[0], fz: -out * face[1], ...more,
+        // The leaf of a door: towards its hinges and to where it opens
+        ...(more?.hinge && { hinge: [s * more.hinge[0], -out * more.hinge[1]], swing: [s * more.swing[0], -out * more.swing[1]] }),
+      });
+    };
+  };
   const put = (kind, x, z, w, d, h, face = [0, 1], more) => items.push({ kind, x, z, w, d, h, fx: face[0], fz: face[1], ...more });
-  return { items, at, put };
+  return { items, suites, at, put };
 }
 const wallHeight = 3.1;
 
@@ -33,11 +47,13 @@ function suite(at, w, deep, outside, number) {
   at('wall', (side + 1.9) / 2, deep, 1.9 - side, 0.16, wallHeight);
   at('wall', (3.3 + h) / 2, deep, h - 3.3, 0.16, wallHeight);
   at('lintel', 2.6, deep, 1.4, 0.16, wallHeight, [0, 1], { air: true, number });
+  at('leaf', 2.6, deep, 1.4, 0.12, 2.16, [0, 1], { air: true, hinge: [1, 0], swing: [0, -1] });
   // The bathroom
   at('bathfloor', (side + 1.4) / 2, (inner + deep) / 2, 1.4 - side, deep - inner, 0, [0, 1], { air: true });
   at('wall', (side + 1.4) / 2, inner, 1.4 - side, 0.12, wallHeight);
   at('wall', 1.4, inner + 0.35, 0.12, 0.7, wallHeight);
   at('wall', 1.4, deep - 0.45, 0.12, 0.9, wallHeight);
+  at('leaf', 1.4, (inner + deep) / 2 - 0.1, 0.12, 1.2, 2.16, [1, 0], { air: true, frame: true, hinge: [0, -1], swing: [-1, 0] });
   at('tub', side + 1.1, deep - 0.55, 1.8, 0.85, 0.6);
   at('shower', side + 0.62, inner + 0.62, 1.05, 1.05, 2.1);
   at('toilet', -0.75, deep - 0.5, 0.45, 0.75, 0.8, [0, -1]);
@@ -52,16 +68,19 @@ function suite(at, w, deep, outside, number) {
   if (outside) {
     at('glass', (side - 1) / 2, balcony, -1 - side, 0.1, 2.9);
     at('glass', (1 + h) / 2, balcony, h - 1, 0.1, 2.9);
+    at('leaf', 0, balcony, 2, 0.1, 2.9, [0, -1], { air: true, glass: true, hinge: [1, 0], swing: [0, 1] });
     at('armchair', h - 0.95, balcony + 0.62, 0.86, 0.84, 0.9, [-1, 0]);
     at('deckchair', side + 1.1, 1, 0.72, 1.5, 0.5, [0, -1]);
     at('deckchair', side + 2.9, 1, 0.72, 1.5, 0.5, [0, -1]);
     at('sidetable', side + 2, 1.25, 0.5, 0.5, 0.5);
     at('potplant', h - 0.55, 0.6, 0.6, 0.6, 1.3);
+    at('suite', 0, deep / 2, w, deep, 0, [0, 1], { number, grade: 'suite', door: [2.6, deep], spots: [[2.6, deep - 1.7], [0.9, bed], [-0.6, balcony + 0.8], [1.2, inner - 0.7]] });
   } else {
+    at('suite', 0, deep / 2, w, deep, 0, [0, 1], { number, grade: 'room', door: [2.6, deep], spots: [[2.6, deep - 1.7], [0.9, bed], [-2.6, 2.1], [2.4, 4.2]] });
     // More room and no balcony: a sitting area under the window
     at('sofa3', 1.2, 0.75, 2.5, 0.95, 0.9, [0, 1]);
-    at('coffee', 1.2, 2.2, 1.3, 0.75, 0.42);
-    at('armchair', 3.6, 2.2, 0.86, 0.84, 0.9, [-1, 0]);
+    at('coffee', 1.2, 2.45, 1.3, 0.75, 0.42);
+    at('armchair', 3.6, 2.45, 0.86, 0.84, 0.9, [-1, 0]);
     at('desk', -h + 1.4, 0.55, 1.8, 0.65, 0.78, [0, 1]);
     at('potplant', h - 0.6, 0.6, 0.6, 0.6, 1.3);
   }
@@ -69,15 +88,18 @@ function suite(at, w, deep, outside, number) {
 // The best suites, on the top floor: a sitting room beside the bedroom, and a
 // hot tub on the balcony.
 function penthouse(at, w, number) {
-  const h = w / 2, rest = suiteWidth, m = h - rest;
-  suite((kind, u, ...more) => at(kind, u - h + rest / 2, ...more), rest, front, true, number);
+  const h = w / 2, rest = suiteWidth, m = h - rest, aside = rest / 2 - h;
+  suite((kind, u, ...more) => kind !== 'suite' && at(kind, u + aside, ...more), rest, front, true, number);
   at('wall', (-h + rest + h) / 2, front, m * 1 + h, 0.16, wallHeight);
   // The bedroom opens to the sitting room beside the wardrobe.
-  at('wall', -h + rest, front - 1.5, 0.12, 3, wallHeight);
-  at('wall', -h + rest, balcony + 1.55, 0.12, 3.1, wallHeight);
+  at('wall', -h + rest, front - 1.225, 0.12, 2.45, wallHeight);
+  at('wall', -h + rest, balcony + 1.85, 0.12, 3.7, wallHeight);
+  at('leaf', -h + rest, 6.325, 0.12, 1.25, 2.16, [1, 0], { air: true, frame: true, hinge: [0, 1], swing: [1, 0] });
   const c = (-h + rest + h) / 2;
+  at('suite', 0, front / 2, w, front, 0, [0, 1], { number, grade: 'penthouse', door: [2.6 + aside, front], spots: [[2.6 + aside, front - 1.7], [c + 0.6, 5.4], [c, balcony + 0.9], [aside + 0.9, 4.6]] });
   at('glass', (-h + rest + c - 1) / 2, balcony, c - 1 + h - rest, 0.1, 2.9);
   at('glass', (c + 1 + h) / 2, balcony, h - c - 1, 0.1, 2.9);
+  at('leaf', c, balcony, 2, 0.1, 2.9, [0, -1], { air: true, glass: true, hinge: [1, 0], swing: [0, 1] });
   at('rug', c - 1.9, 4.9, 4.4, 3.4, 0, [0, 1], { air: true });
   at('sofa3', c - 1.9, 6.7, 3, 1, 0.9, [0, -1]);
   at('armchair', c - 4, 4.4, 0.86, 0.84, 0.9, [1, 0]);
@@ -88,16 +110,47 @@ function penthouse(at, w, number) {
   at('potplant', c + 1.6, 0.5, 0.6, 0.6, 1.3);
 }
 
-function upper({ items, at, put }, level, levels) {
-  // The panel of the elevator calls the ground 1.
-  const first = (level + 1) * 100;
+// Where the passage from the main building arrives, `x` along the front: seats
+// on one side of the way and the corridor of the wing at the other end. `from`
+// and `to` are its walls, counted from the middle of the wing.
+function lounge(put, x, from, to) {
+  const s = Math.sign(x), way = abs(x), { half } = passage;
+  put('lounge', (s * (from + to)) / 2, -front / 2, to - from, front, 0, [0, 1], { air: true });
+  for (const [a, b] of [[from, way - half], [way + half, to]]) put('wall', (s * (a + b)) / 2, -0.1, b - a, 0.2, wallHeight);
+  put('header', x, -0.1, 2 * half, 0.2, wallHeight, [0, 1], { air: true, low: passage.high });
+  put('header', (s * (from + to)) / 2, -front, to - from, 0.16, wallHeight, [0, 1], { air: true, low: 2.7 });
+  put('rug', s * (from + 2.3), -4.8, 3.8, 6.6, 0, [0, 1], { air: true });
+  for (const z of [-2.7, -6.9]) {
+    put('sofa3', s * (from + 0.75), z, 1, 3, 0.9, [s, 0]);
+    put('coffee', s * (from + 2.65), z, 0.8, 1.4, 0.42, [s, 0]);
+    for (const k of [-0.75, 0.75]) put('armchair', s * (from + 3.9), z + k, 0.84, 0.86, 0.9, [-s, 0]);
+    put('painting', s * (from + 0.1), z, 0.06, 1.9, 0, [s, 0], { air: true });
+    if (way - from > 8) put('table4', s * (from + 6.3), z, 2.1, 2.1, 0.76);
+  }
+  for (const z of [-0.65, -4.8, -8.9]) put('potplant', s * (from + 0.5), z, 0.6, 0.6, 1.4);
+  put('console', s * (to - 0.33), -4.7, 0.5, 1.8, 0.85, [-s, 0]);
+  put('painting', s * (to - 0.1), -4.7, 0.06, 1.9, 0, [-s, 0], { air: true });
+  for (const z of [-1.2, -8.4]) put('potplant', s * (to - 0.4), z, 0.6, 0.6, 1.5);
+}
+
+function upper({ at, put }, level, levels, gates, row) {
+  // The panel of the elevator calls the ground 1. No two buildings of a resort
+  // have the same number.
+  const first = (level + 1) * 100 + 20 * row, best = level === levels - 1, n = best ? 3 : 7, span = W / n;
+  const link = gates.find((g) => !g.end), taken = link ? Math.floor((link.at + W / 2) / span) : -1;
   let number = first;
-  if (level === levels - 1) for (let i = 0; i < 3; i++) penthouse(at((i - 1) * (W / 3), i === 2 ? -1 : 1, 1), W / 3, first + 1 + i);
-  else for (let i = 0; i < 7; i++) suite(at((i - 3) * suiteWidth, i % 2 ? -1 : 1, 1), suiteWidth, front, true, ++number);
-  if (level === levels - 1) number += 3;
-  for (let i = 1; i < (level === levels - 1 ? 3 : 7); i++) {
-    const x = -W / 2 + (i * W) / (level === levels - 1 ? 3 : 7);
-    put('wall', x, -front / 2, 0.16, front, wallHeight);
+  for (let i = 0; i < n; i++) {
+    const x = (i - (n - 1) / 2) * span, s = Math.sign(x);
+    if (i !== taken) {
+      if (best) penthouse(at(x, i === 2 ? -1 : 1, 1), span, ++number);
+      else suite(at(x, i % 2 ? -1 : 1, 1), span, front, true, ++number);
+    } else if (best) {
+      // Only the sitting room of the last one makes way.
+      suite(at(s * (W - suiteWidth) / 2, s, 1), suiteWidth, front, true, ++number);
+      put('wall', s * (W / 2 - suiteWidth), -front / 2, 0.16, front, wallHeight);
+      lounge(put, link.at, W / 2 - span, W / 2 - suiteWidth);
+    } else lounge(put, link.at, abs(x) - span / 2, abs(x) + span / 2);
+    if (i) put('wall', x - span / 2, -front / 2, 0.16, front, wallHeight);
   }
   // The quiet side, on both sides of the stairs
   const wide = (W / 2 - core) / 2;
@@ -107,9 +160,8 @@ function upper({ items, at, put }, level, levels) {
     put('wall', s * (core + wide), (-hall - D) / 2, 0.16, D - hall, wallHeight);
     put('hallsofa', s * (core - 0.75), -15.6, 1, 2.4, 0.85, [-s, 0]);
     put('potplant', s * (core - 0.6), -13, 0.7, 0.7, 1.5);
-    put('console', s * (W / 2 - 0.35), -(front + hall) / 2, 0.5, 1.5, 0.85, [-s, 0]);
+    if (!gates.some((g) => g.end === s)) put('console', s * (W / 2 - 0.35), -(front + hall) / 2, 0.5, 1.5, 0.85, [-s, 0]);
   }
-  return items;
 }
 
 const pillars = ({ put }, list) => { for (const x of list) for (const z of [-6.5, -13.5]) put('column', x, z, 0.8, 0.8, 3.2); };
@@ -179,12 +231,15 @@ const uses = {
   },
 };
 
-export function resortFloor(use, level, levels) {
+// `row` is the place of the building among those of its resort.
+export function resortFloor(use, level, levels, gates = [], row = 0) {
   const c = collector();
-  if (level) return upper(c, level, levels);
-  uses[use](c);
-  return c.items;
+  if (level) upper(c, level, levels, gates, row);
+  else uses[use](c);
+  return { items: c.items, suites: c.suites };
 }
+// The suite around a point of an upper floor, or nothing in the corridor
+export const suiteAt = (suites, x, z) => suites.find((o) => abs(x - o.x) < o.w / 2 && abs(z - o.z) < o.d / 2 - 0.08);
 // The room somebody is in: a suite, the corridor or the ground floor
 export function zoneAt(level, x, z) {
   if (!level) return 'ground';

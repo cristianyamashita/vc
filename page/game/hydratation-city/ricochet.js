@@ -284,7 +284,8 @@ function tyres(c, velocity, h, grip, braking) {
   let fu = 0, fs = 0, turn = 0;
   for (const d of [0.47 * base, -0.53 * base]) {
     const s = across + velocity.w * d, size = hypot(held * along, s) + 0.5;
-    const u = (-limit * held * along) / size, v = (-limit * s) / size;
+    // A dead foot on neither pedal: the car rolls on for a while.
+    const u = ((-limit * held * along) / size) * (c.slain === undefined ? 1 : 0.5), v = (-limit * s) / size;
     fu += u;
     fs += v;
     turn += d * v;

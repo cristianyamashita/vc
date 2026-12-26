@@ -2,18 +2,22 @@
 // stand on. A player has a height of their own: whatever is lower than a step
 // is floor, whatever is higher is in the way. Residents and vehicles keep using
 // the flat rules in contacts.js. No Three.js here, the room server runs it too.
-import { benches } from './gestures.js';
+import { benches, planters } from './places.js';
+export { planters };
 import { hedge } from './plazas.js';
 import { outside, visit } from './addresses.js';
 import { bodyTop, climbable } from './car-tops.js';
 import { clearStep, dead, halfLength, halfWidth, occupied, radius, touchesCar } from './contacts.js';
-import { balconyLedges, facadeZ, isIndoors, pastRail, upperLevel } from './house-plan.js';
+import { balconyLedges, eavesOf, isIndoors, outFront, pastRail, upstairs } from './house-plan.js';
+import { porches } from './villa-plan.js';
+import { villas } from './shore.js';
+import { onPier } from './pier.js';
 import { visitProps } from './roadside.js';
 import { porch } from './towers.js';
 import { besideWall, roofBlocks, roofUnder } from './roofs.js';
 import { snowGear } from './yuki.js';
 import {
-  buildings, deckBelow, deckStep, deckUnder, elevated, fixtures, floor, groundBelow, height, houseAt, lowWalls, onMedian, solid, solidAloft,
+  buildings, deckBelow, depthOf, deckStep, deckUnder, elevated, fixtures, floor, groundBelow, height, houseAt, lowWalls, onMedian, solid, solidAloft, wade,
 } from './world.js';
 
 // Metres and m/s. A jump on foot rises 1.04 m. A step on the ground climbs
@@ -31,8 +35,8 @@ const leaps = { foot: 5.2, roller: 4.95, skate: 4.75 },
 
 // Metres above the ground from which the roofs count, and the roof of the
 // houses of the players, whose inside has rules of its own.
-const overhead = 1.9, eaves = 6.4;
-const below = (b, p) => !!b && p.y < b.y + eaves;
+const overhead = 1.9;
+const below = (b, p) => !!b && p.y < eavesOf(b);
 // Indoors, or at the door. The ledge around the upper floor is outside.
 const inside = (b, p) => below(b, p) && (p.floor !== 'G' || p.y < b.y + 2.6);
 
@@ -41,7 +45,7 @@ export const airborne = (w, p) => w.jumps?.[p.lot];
 export const canLeap = (w, p) => !!w.jumps && p.lot !== undefined && !snowGear(w.skating?.[p.lot]);
 
 const reach = (w, p) => (!airborne(w, p) ? climb : w.skating?.[p.lot] ? wheels : hands);
-const slab = (x, z, w, d, top, y = height(x, z)) => ({ x, z, w: w / 2, d: d / 2, top: y + top });
+const slab = (x, z, w, d, top, y = height(x, z)) => ({ x, z, w: w / 2, d: d / 2, top: y + top, base: y });
 const size = 20;
 let cells;
 // Furniture that never moves, by cells of 20 m. The heights are those of the drawing.
@@ -60,6 +64,8 @@ function furniture() {
   for (const x of [-171, -142, -112, -88]) list.push(slab(x, -20, 3.1, 0.65, 0.49));
   for (const { x, gate } of hedge) if (!gate) list.push(slab(x, -21, 2.06, 1.15, 0.67));
   for (const b of buildings) for (const o of [...planters(b), ...porch(b)]) list.push(slab(o.x, o.z, o.w, o.d, o.h));
+  // The decks of the beach houses, with a step on both sides
+  for (const b of villas) for (const o of porches(b)) list.push(slab(o.x, o.z, o.w, o.d, o.top, o.y));
   for (const o of list) {
     const w = (o.car ? 2.6 : o.w) + 1, d = (o.car ? 2.6 : o.d) + 1;
     for (let i = Math.floor((o.x - w) / size); i <= Math.floor((o.x + w) / size); i++)
@@ -70,11 +76,6 @@ function furniture() {
       }
   }
 }
-// Tables, crates, buckets and seats that the shops put on the pavement. None
-// of them stands inside a bench of the avenue.
-export const planters = (b) =>
-  outside(b).filter((o) => !benches.some((q) => Math.abs(q.x - o.x) < 1.45 + o.w / 2 && Math.abs(q.z - o.z) < 0.4 + o.d / 2));
-
 // Distance from a point to the outline of a box, negative inside it.
 function outline(u, v, w, d) {
   const a = Math.abs(u) - w, b = Math.abs(v) - d;
@@ -92,7 +93,8 @@ const topOf = (o, x, z) =>
 function around(w, x, z, y, test) {
   if (!cells) furniture();
   for (const o of cells.get(Math.floor(x / size) * 1000 + Math.floor(z / size)) || [])
-    if (gap(o, x, z) < radius) test(o);
+    // What stands on the pier is above the heads of those who swim below it.
+    if (!(o.base > y + 1.9) && gap(o, x, z) < radius) test(o);
   visitProps(x, z, (o) => {
     const high = o.kind === 'timber' ? 1.19 : o.kind === 'rail' ? 0.98 : o.kind === 'bollard' ? 0.88 : 0;
     if (!high || w.broken?.[o.id] || Math.abs(x - o.x) > o.r + (o.dx || 0) + radius || Math.abs(z - o.z) > o.r + (o.dz || 0) + radius) return;
@@ -144,9 +146,9 @@ export function footStep(w, p, x, z, people) {
   if (high && (!jump || p.fall || p.y - groundBelow(p) < 0.5)) return;
   const lot = w.houseInteriors && houseAt(x, z, radius, 2), deck = below(lot, p) && lot;
   const over = deck && pastRail(deck, x, z, radius);
-  if (deck && !over && z > deck.z + facadeZ + 0.12 && p.floor === 'G' && p.y > deck.y + upperLevel - 0.05) {
+  if (deck && !over && outFront(deck, x, z) && p.floor === 'G' && p.y > upstairs(deck) - 0.05) {
     // Back over the rail of the balcony.
-    const f = clearStep(w, { ...p, floor: 'H1', y: deck.y + upperLevel }, x, z, people);
+    const f = clearStep(w, { ...p, floor: 'H1', y: upstairs(deck) }, x, z, people);
     return f && { ...f, room: true };
   }
   // In the air, the rail is something to climb over like any other.
@@ -159,14 +161,16 @@ export function footStep(w, p, x, z, people) {
     p.y = y;
     return f && { ...f, room: true };
   }
-  const ground = height(x, z), rise = high ? 0 : ground - p.y;
-  if (!floor({ floor: 'G', y: ground }, x, z, false) || rise >= 1.4) return;
+  // The sea is for feet, not for wheels.
+  const wet = w.skating?.[p.lot] ? undefined : wade(p, x, z);
+  const ground = wet ?? height(x, z), rise = high ? 0 : ground - p.y;
+  if ((wet === undefined && !floor({ floor: 'G', y: ground }, x, z, false)) || rise >= 1.4) return;
   // Do not walk off a cliff. Getting down from something tall is fine.
   if (!jump && rise <= -1.4 && p.y - height(p.x, p.z) < 0.05) return;
   const up = reach(w, p);
   if (p.y > ground + overhead) {
     if (solidAloft(x, z, radius, p.y) || roofBlocks(p, x, z, p.y, radius, up)) return;
-  } else if (solid(x, z, radius, false, true)) return;
+  } else if (!(wet !== undefined && onPier(x, z)) && solid(x, z, radius, false, true)) return;
   if (!w.doors && Math.abs(z + 18) <= 0.36 && Math.abs(x + 128) <= 2) return;
   if (w.aircraft?.some((c) => !c.airborne && touchesCar(c, x, p.y, z))) return;
   return clearOf(w, p, x, z, people) ? { id: 'G', y: ground } : undefined;
@@ -210,7 +214,7 @@ export function stand(w, p, f, step) {
 // One jump per press. Holding the key through a landing does not repeat it.
 export function leap(w, p, input) {
   if (!input.jump) return delete p.sprung;
-  if (p.sprung || airborne(w, p)) return;
+  if (p.sprung || airborne(w, p) || depthOf(p) > 0.9) return;
   p.sprung = true;
   const base = isIndoors(p) || inHouse(w, p) ? p.y : groundBelow(p);
   w.jumps[p.lot] = { vy: leaps[w.skating?.[p.lot]] ?? leaps.foot, at: w.tick, base };
@@ -263,7 +267,7 @@ export function settle(w, p, step) {
   if (road) p.floor = road.id;
   delete w.jumps[p.lot];
   // How far down it was, for core.js.
-  if (jump.peak - top > 4.2) p.dropped = jump.peak - top;
+  if (jump.peak - top > 4.2 && !(depthOf(p) > 0.9)) p.dropped = jump.peak - top;
 }
 
 // A car, a boat, the hospital or leaving the game end a jump in the air.

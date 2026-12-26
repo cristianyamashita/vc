@@ -83,8 +83,8 @@ export function coastalWall(x, z, r, h = 0, aloft = false) {
 // The same walls for a shot, no higher than they are drawn.
 export function coastalShot(x, z, h) {
   if (h > 7.95) return false;
-  const at = (q, w, d, u = 0) => Math.abs(x - q.x - u) < w && Math.abs(z - q.z) < d;
+  const at = (q, w, d) => Math.abs(x - q.x) < w && Math.abs(z - q.z) < d;
   if (z < 4800) return h < 6.4 && at(fireStation, 6, 4.3);
-  if (h < strip.kiosk.h && at(strip.kiosk, 5, 2.5)) return true;
-  return villas.some((v) => (h < 4 && at(v, 7.5, 4.5)) || at(v, 5.29, 3.89, -1.916));
+  // The beach houses are hollow, see villa-plan.js.
+  return h < strip.kiosk.h && at(strip.kiosk, 5, 2.5);
 }

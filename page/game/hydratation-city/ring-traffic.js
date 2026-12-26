@@ -32,11 +32,24 @@ export function openRing(w, vehicle, clear) {
   }
 }
 
+// A vehicle whose driver was shot stays until nobody is near, or for two minutes.
+function clearDead(w) {
+  const seen = (c, far) => Object.values(w.players).some((p) => p.online && dist(p.drone ?? p, c) < far);
+  const over = (c) => {
+    const waited = w.tick - (c.moved?.rest ?? w.tick);
+    return waited > 12 * 30 && (!seen(c, 220) || (waited > 120 * 30 && !seen(c, 40)) || waited > 300 * 30);
+  };
+  if (w.cars.some((c) => c.slain !== undefined && c.loop === 'R' && !c.passenger && over(c)))
+    w.cars = w.cars.filter((c) => !(c.slain !== undefined && c.loop === 'R' && !c.passenger && over(c)));
+}
+
 export function keepRing(w, vehicle, clear) {
   if (!w.ringRoad || w.tick % 60 !== 7) return;
   const { lost } = w.ringRoad;
+  clearDead(w);
   for (const c of w.cars)
-    if (c.ring !== undefined && !c.ai) {
+    // Whoever was only pushed aside drives on by themselves.
+    if (c.ring !== undefined && !c.ai && !(c.moved?.back.ai && c.slain === undefined)) {
       lost.push(c.ring);
       for (const key of ['ring', 'way', 'row']) delete c[key];
     }
