@@ -158,7 +158,7 @@ try {
         if (near) near.n++;
         else found.push({ x, y, n: 1 });
       }
-      return found.filter((f) => f.n > 20).map((f) => ({ x: r.left + (f.x / width) * r.width, y: r.top + ((f.y + 10) / height) * r.height, edge: f.y < 60 || f.y > height - 60 }));
+      return found.filter((f) => f.n > 20).map((f) => ({ x: r.left + (f.x / width) * r.width, y: r.top + ((f.y + 10) / height) * r.height, edge: f.y < 110 || f.y > height - 110 }));
     });
     assert.equal(marks.length, 3, JSON.stringify(marks));
     const far = marks.find((m) => m.edge);

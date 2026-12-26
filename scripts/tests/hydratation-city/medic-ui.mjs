@@ -59,6 +59,8 @@ async function visit(phone) {
   await until(() => game().p.activity?.patient);
   if (await page.locator('#modal[open]').count()) await page.click('#close');
   await settle();
+  // A busy computer takes a moment to draw the first line.
+  await page.locator('#goal').filter({ hasText: 'Paciente esperando' }).waitFor();
   assert.match(await page.locator('#goal').innerText(), /✚ \d+% · Paciente esperando[^]*Examinar paciente · \d+ m/);
   assert.ok(await page.locator('#care').isHidden());
   await page.evaluate(() => (game().p.activity.patient.needs = ['splint', 'oxygen']));

@@ -173,7 +173,9 @@ for (const onFoot of [true, false]) {
   assert.equal(action(restored, player), 'skipArrest');
   assert.equal(command(restored, player, 'use'), 'ok');
   for (let i = 0; i < 40 && player.arrest.stage; i++) step(restored);
-  assert.equal(player.arrest.fine, onFoot ? 45 : 150);
+  // The station charges its fee, and more for whatever was done before.
+  assert(player.bill.place === 'station' && player.bill.items[0].sum === 150 && player.cash === (onFoot ? 45 : 270));
+  const { total } = player.bill;
   assert(!player.pursuit && !player.escapedAt && !driver(restored, player));
   assert.equal(patrols(restored, player).length, 0);
   assert(dist(player, policeStation) < 1 && leavingStation(restored, player));
@@ -189,9 +191,10 @@ for (const onFoot of [true, false]) {
   assert(player.z > z);
   assert.equal(command(restored, player, 'reset'), 'ok');
   assert(dist(player, { x: h.x + 7, z: h.z + 15.5 }) < 7);
-  assert.equal(player.cash, onFoot ? 0 : 120);
+  assert.equal(command(restored, player, 'payBill'), total > (onFoot ? 45 : 270) ? 'billOwed' : 'billPaid');
+  assert.equal(player.cash, (onFoot ? 45 : 270) - total);
   assert(!restored.cars.find((o) => o.id === c.id).driver);
-  console.log('PASS arrest after uninterrupted proximity, restore, single capped fine, station exit and manual return home', onFoot ? 'on foot' : 'driving');
+  console.log('PASS arrest after uninterrupted proximity, restore, the bill, station exit and manual return home', onFoot ? 'on foot' : 'driving');
 }
 {
   const { w, p, c } = scene();

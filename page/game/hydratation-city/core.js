@@ -6,7 +6,7 @@ import { caring, kneeling } from './medic.js';
 import { housing, address } from './properties.js';
 import { outside } from './shore.js';
 import { lifts, liftRide, cabinAt, stationAt, snowGear, runs } from './yuki.js';
-import { blocked as furnished, floorY, visitPose, entranceAt, visit, visitAction, visitKeys } from './addresses.js';
+import { blocked as furnished, doorOf, floorY, visitPose, entranceAt, visit, visitAction, visitKeys } from './addresses.js';
 import { elevatorRide, rideElevator, rideKey, takeElevator } from './elevators.js';
 import { missions, remainingSeconds, missionHours, advanceMission } from './missions.js';
 import {
@@ -15,9 +15,11 @@ import {
 import { weapons, fire, victim, rob, returnFire, inSight } from './weapons.js';
 import { flee } from './alarm.js';
 import { clearScene, detain, handOver, inCustody, onDuty, release, restoreOfficers, returnToCar, updateCustody } from './officers.js';
+import { charge, chargeDeaths, holdToAccount, hospitalFee, payBill, present, sentence, stationFee } from './billing.js';
 import { habit, homeward } from './habits.js';
 import { deskAt, laneAt } from './clubs.js';
 import { armsFor, beginTraining, endTraining, seriesOn, standAt, trainingOf, updateTraining } from './training.js';
+import { carried, leaveRide, rideAction, rideCommand, snackPrice, snacks, stallAt, strolls, updateRides, visitors } from './pier.js';
 import { gestureOf, gestures, onBench, seatNear, startGesture, stopGesture, updateGestures } from './gestures.js';
 import { airborne, canLeap, leap, settle, updateJumps, vaultRail } from './footing.js';
 import { garments, restoreClothes, buyRedJacket, buyClothes } from './clothing.js';
@@ -45,7 +47,8 @@ import {
 import { districtAt, districts, roadWidth } from './districts.js';
 import { startTransfer, beginTransfer, updateLoad, truckingPay, winchGap } from './trucks.js';
 import { hardSpeed, jolt, ricochet, shove, slide } from './ricochet.js';
-import { bendRadius, circuits, deckOf, laneAngle, laneOf, northStops, ringLane, southStops, streetCorner } from './lanes.js';
+import { cruise, keepRing, openRing } from './ring-traffic.js';
+import { aheadOnRing, bendRadius, circuits, laneAngle, laneOf, northStops, ringLane, southStops, streetCorner } from './lanes.js';
 import { bodies, vehicles } from './dispatch.js';
 import { backsUp, berth, negotiate, rejoin, shifted, shiftSpeed, stationary } from './right-of-way.js';
 import { burnt, restoreUpkeep, updateUpkeep } from './upkeep.js';
@@ -75,6 +78,7 @@ import {
 } from './house-plan.js';
 import { report, endPursuit, standDown, updatePursuit, fatalSpeed } from './police.js';
 import { createForce, footOfficers, mourn, nextShift, updateForce } from './precinct.js';
+import { swimming } from './seafront.js';
 import { climbStep, ladderAt, ladderBy, roofUnder, startClimb, upHigh } from './roofs.js';
 import {
   arcadeSteering,
@@ -160,6 +164,9 @@ import {
   hills,
   inside,
   floor,
+  deckUnder,
+  elevated,
+  groundBelow,
   point,
   regional,
   inner,
@@ -173,7 +180,6 @@ import {
 } from './world.js';
 export const dt = 1 / 30,
   respawnTicks = 150,
-  hospitalFee = 1000,
   stationExitTicks = 72,
   types = ['car', 'moto', 'bike'],
   prices = { car: 8000, tesla: 14500, modely: 15800, cybertruck: 18000, estate: 12500, outfit: garments.top.jacket, shop: 5000 },
@@ -235,6 +241,9 @@ const resaleValues = {
   atlantic: 85000,
 };
 for (const [type, price] of Object.entries(catalog)) resaleValues[type] ??= price * 0.4;
+// What it costs to replace somebody else's vehicle: what Motors would pay for it.
+const replacements = { bus: 12000, moto: 1500, bike: 200, plane: 6000, trike: 4000 };
+export const vehicleValue = ({ type }) => replacements[type] ?? resaleValues[type] ?? standardResale;
 
 function saleQuote(car) {
   const base = resaleValues[car.type] ?? standardResale;
@@ -313,6 +322,7 @@ export function world() {
     gestures: {},
     jumps: {},
     training: {},
+    funRides: {},
     red: false,
   };
   restoreAircraft(state);
@@ -322,6 +332,7 @@ export function world() {
   cityLife(state);
   dealerParking(state);
   neighborhoodTraffic(state);
+  openRing(state, vehicle, (c) => clearRing(state, c));
   populateBuses(state);
   populateSkating(state, placeWalker);
   restock(state);
@@ -391,6 +402,7 @@ function populate(w) {
 
 // Park on the outer lane, leaving the driveways and through traffic clear.
 // Populate existing districts once too. Taking or selling a car is permanent.
+const clearRing = (w, c) => free(w, c, c.x, c.z) && !contact(c, walkers(w));
 function streetParking(w) {
   if (w.streetParking) return;
   w.streetParking = true;
@@ -880,6 +892,7 @@ export function restoreCrowd(w) {
   w.gestures ??= {};
   w.jumps ??= {};
   w.training ??= {};
+  w.funRides ??= {};
   w.boats ??= [];
   w.ambulances ??= [];
   for (const b of w.boats) {
@@ -940,9 +953,10 @@ export function restoreCrowd(w) {
     if (room && furnished(room, p.x, p.z, 0.2, false, p.y)) Object.assign(p, visitPose(room.a, room.level));
     if (p.floor === 'HS') restoreStair(houseAt(p.x, p.z), p);
     if (p.climb && !ladderBy(p.climb.on)) delete p.climb;
-    if (!p.boat && !p.rescue && !isIndoors(p) && !aboard(w, p) && !liftRide(w, p) && !p.climb) {
+    if (!p.boat && !p.rescue && !isIndoors(p) && !aboard(w, p) && !carried(w, p) && !p.climb) {
       // Whoever was on a roof is still there.
-      const ground = height(p.x, p.z), roof = upHigh(p) ? roofUnder(p.x, p.z, p.y, 0.5, 0.2) : -Infinity;
+      if (elevated(p.floor) && !deckUnder(p)) p.floor = 'G';
+      const ground = groundBelow(p), roof = upHigh(p) ? roofUnder(p.x, p.z, p.y, 0.5, 0.2) : -Infinity;
       p.y = roof > p.y - 1 ? roof : ground;
     }
     if (p.job?.kind === 'heist' && p.job.goal?.streetZ == null) p.job.goal = closestYard(p);
@@ -984,7 +998,7 @@ export function restoreCrowd(w) {
     } else if (c.floor === 'G' && openWater(c.x, c.z)) tow(w, c);
     if (c.type === 'moto' && !c.driver) resetHandling(c);
     const deck = paths.find((path) => path.id === c.floor);
-    if (c.loop && c.ai && deck) Object.assign(c, ringLane(deck, c.s));
+    if (c.loop && c.ai && deck) Object.assign(c, laneOf(c).at(0, 0));
     else if (deck) {
       const hit = nearby(c.x, c.z).find((v) => v.id === deck.id);
       if (hit) {
@@ -1036,6 +1050,7 @@ export function restoreCrowd(w) {
   populate(w);
   streetParking(w);
   electricParking(w);
+  openRing(w, vehicle, (c) => clearRing(w, c));
   cityLife(w);
   dealerParking(w);
   neighborhoodTraffic(w);
@@ -1085,6 +1100,7 @@ export function join(w, id, name) {
     // A guest's lot can be reused after a room restart.
     if (w.skating) delete w.skating[i];
     if (w.liftRides) delete w.liftRides[i];
+    if (w.funRides) delete w.funRides[i];
     if (w.jumps) delete w.jumps[i];
     if (w.elevators) delete w.elevators[i];
     let h = home(i);
@@ -1104,7 +1120,7 @@ export function join(w, id, name) {
   if (
     !p.boat &&
     !p.rescue &&
-    !liftRide(w, p) &&
+    !carried(w, p) &&
     !p.rest &&
     !aboard(w, p) &&
     !occupiedCar(w, p) &&
@@ -1210,7 +1226,8 @@ export function nearest(w, p) {
         !c.driver &&
         (!c.loan || c.loan === p.id) &&
         (!c.owner || c.owner === p.id) &&
-        close(p, c, 5) &&
+        // In front of a lorry its cab is farther away.
+        close(p, c, isHeavy(c) ? 6.6 : 5) &&
         Math.abs(c.v) < 2,
     )
     .sort((a, b) => dist(a, p) - dist(b, p))[0];
@@ -1246,7 +1263,6 @@ export function availableSeat(w, p) {
       !close(p, c, 5)
     )
       continue;
-    if (c.floor !== 'G' && c.floor !== 'R') continue;
     if (!best || dist(p, c) < dist(p, best)) best = c;
   }
   return best;
@@ -1301,6 +1317,7 @@ const inBay = (c, b) => c.floor === 'G' && Math.abs(c.v) < 0.15 && b.bays.some((
 export function action(w, p) {
   if (inCustody(p)) return 'skipArrest';
   if (recovering(w, p) || p.fall || p.boardChase || liftRide(w, p) || elevatorRide(w, p)) return '';
+  if (carried(w, p)) return rideAction(w, p);
   let c = occupiedCar(w, p);
   if (c?.sinking || c?.ramp) return '';
   if (p.drone) return 'recall';
@@ -1322,6 +1339,8 @@ export function action(w, p) {
   if (p.rest) return p.rest.kind === 'sit' ? 'standUp' : 'wakeUp';
   if (onBench(w, p)) return 'standUp';
   if (!c && stationAt(p) && !pendingFlight(w, p) && Math.abs(p.v) < 2) return 'skiStation';
+  const fun = !c && upright(w, p) && !airborne(w, p) && (rideAction(w, p) || (stallAt(p) && 'snack'));
+  if (fun) return fun;
   const room = visit(p.floor);
   if (room && !c) return visitAction(room, p, w.elevators);
   if (!c && canLeap(w, p)) {
@@ -1331,11 +1350,17 @@ export function action(w, p) {
     if (way) return way.down ? 'climbDown' : 'climbUp';
     if (upHigh(p)) return '';
   }
+  // Nor is it from an expressway: up there it is only cars and people.
+  if (!c && elevated(p.floor)) {
+    if (victim(w, p)) return 'rob';
+    const car = nearest(w, p);
+    return car ? (theft(car) ? 'steal' : 'enter') : '';
+  }
   const rental = reserved(w, p);
   if (rental && !c && !p.job && !p.offer && close(p, rental, 4.5) && p.floor === 'G') return 'boardAircraft';
   if (rental && !rental.visit) return '';
   if (c?.passenger === p.id) {
-    if (Math.abs(c.v) < 0.1 && (c.floor === 'G' || c.floor === 'R')) return 'exit';
+    if (Math.abs(c.v) < 0.1) return 'exit';
     return c.stopRequested ? 'cancelStop' : 'requestStop';
   }
   if (handoffCar(w, p, c)) return 'handoff';
@@ -1424,7 +1449,7 @@ export function action(w, p) {
 
 // On their own feet, and so subject to gravity.
 const upright = (w, p) =>
-  !p.rest && !p.drone && !p.boat && !p.rescue && !p.hospitalUntil && canLeap(w, p) && !liftRide(w, p) && !aboard(w, p) && !occupiedCar(w, p);
+  !p.rest && !p.drone && !p.boat && !p.rescue && !p.hospitalUntil && canLeap(w, p) && !carried(w, p) && !aboard(w, p) && !occupiedCar(w, p);
 // Gestures need free hands and both feet on the ground.
 export const canGesture = (w, p) =>
   !!w.gestures &&
@@ -1438,7 +1463,7 @@ export const canGesture = (w, p) =>
   !airborne(w, p) &&
   !recovering(w, p) &&
   !equipment(w, p) &&
-  !liftRide(w, p) &&
+  !carried(w, p) &&
   !aboard(w, p) &&
   !occupiedCar(w, p);
 const canSit = (w, p, reach) => p.floor === 'G' && canGesture(w, p) && !!seatNear(w, p, reach);
@@ -1457,15 +1482,18 @@ export function garage(p) {
 }
 const free = (w, c, x, z) => !vehicles(w).some((o) => o.id !== c.id && vehiclesTouch(c, o, x, z));
 function dismount(w, p, c) {
-  if (c.floor !== 'G' && c.floor !== 'R') return 'unsafe';
   const riding = c.passenger === p.id;
   const platform = c.type === 'bus' && c.floor === 'G' && lines[c.line].stops.find((s) => close(c, s, 9));
   const distances = riding || c.type === 'bus' ? [-2.4, 2.4] : [2.4, -2.4];
   const exits = distances.map((side) => ({ x: c.x - Math.sin(c.a) * side, z: c.z + Math.cos(c.a) * side }));
   if (platform) exits.unshift(platform.sign);
+  // Against the rail of an expressway, or between two cars that stopped there.
+  if (elevated(c.floor))
+    for (const along of [-1, 1].map((d) => d * (halfLength(c) + 0.9))) exits.push({ x: c.x + Math.cos(c.a) * along, z: c.z + Math.sin(c.a) * along });
   for (const { x, z } of exits) {
-    if (clearStep(w, c, x, z, walkers(w))) {
-      Object.assign(p, pose(x, z, c.a));
+    const f = clearStep(w, c, x, z, walkers(w));
+    if (f) {
+      Object.assign(p, pose(x, z, c.a), { y: f.y, floor: f.id });
       if (riding) {
         releaseSeat(c);
         return 'ok';
@@ -1492,7 +1520,7 @@ function remove(w, c) {
   const rider = c.passenger && w.players[c.passenger];
   if (rider) {
     releaseSeat(c);
-    if (c.floor !== 'G' || !placeWalker(w, rider, c)) {
+    if (!placeWalker(w, rider, c)) {
       const h = home(rider.lot);
       placeWalker(w, rider, pose(h.x + 7, h.z + 15.5));
     }
@@ -1682,15 +1710,13 @@ function truckingAction(w, p, truck, key) {
   return job.kind === 'freight' ? 'freightPaid' : 'recoveryPaid';
 }
 
-function relocatePlayer(w, p, destination) {
+function relocatePlayer(w, p, destination, fined = true) {
   leaveLift(w, p);
   delete p.weapon;
   stow(w, p);
-  let fine = 0;
   if (p.pursuit || p.wanted > 0) {
     endPursuit(w, p);
-    fine = clamp(p.cash, 0, 150);
-    p.cash -= fine;
+    if (fined) p.cash -= clamp(p.cash, 0, 150);
     p.wanted = 0;
   }
   const c = occupiedCar(w, p);
@@ -1704,7 +1730,6 @@ function relocatePlayer(w, p, destination) {
   delete p.fall;
   cancel(w, p);
   placeWalker(w, p, destination);
-  return fine;
 }
 
 // On foot next to whatever they were driving, with empty hands.
@@ -1732,9 +1757,10 @@ function handsFree(w, p, cop) {
 }
 function jail(w, p) {
   p.wanted = Math.max(p.wanted, 1);
-  const fine = relocatePlayer(w, p, pose(policeStation.x, policeStation.z, PI / 2));
+  relocatePlayer(w, p, pose(policeStation.x, policeStation.z, PI / 2), false);
   handOver(w, p);
-  p.arrest = { at: w.tick, fine, exitUntil: w.tick + stationExitTicks };
+  p.arrest = { at: w.tick, exitUntil: w.tick + stationExitTicks };
+  present(w, p, 'station', stationFee);
 }
 
 export function flightSeat(w, p) {
@@ -1976,7 +2002,9 @@ function teleport(w, p, c, key) {
 
 export function command(w, p, key) {
   if (!p.online || typeof key !== 'string') return '';
+  if (key === 'payBill') return payBill(p);
   if ((liftRide(w, p) || elevatorRide(w, p)) && key !== 'reset') return 'busy';
+  if (carried(w, p) && key !== 'reset') return key === 'use' || key === 'leaveRide' ? rideCommand(w, p, 'leaveRide') : 'busy';
   if (p.rescue && key === 'hurry' && w.soloControls) {
     p.hurry = true;
     return 'ok';
@@ -2094,6 +2122,20 @@ export function command(w, p, key) {
   )
     return 'busy';
 
+  if (['funRide', 'leaveRide', 'leaveQueue'].includes(key)) return rideCommand(w, p, key);
+  if (key === 'snack') {
+    const stall = action(w, p) === key && stallAt(p);
+    if (!stall) return 'busy';
+    if (p.cash < snackPrice) return 'poor';
+    p.cash -= snackPrice;
+    delete p.weapon;
+    delete p.aim;
+    p.barItem = snacks[stall.kind];
+    p.toastUntil = w.tick + 180;
+    delete p.damage;
+    delete p.healAt;
+    return stall.kind === 'soda' ? 'cheers' : 'ateSnack';
+  }
   if (snowGear(key) || key === 'takeLift' || key === 'skiStation' || /^run[123]$/.test(key))
     return skiCommand(w, p, key);
   if (rideKey.test(key)) {
@@ -2107,7 +2149,7 @@ export function command(w, p, key) {
   if (visitKeys.includes(key)) {
     if (action(w, p) !== key) return 'busy';
     const room = visit(p.floor);
-    const a = room?.a ?? entranceAt(p);
+    const a = room ? doorOf(room, p) : entranceAt(p);
     const level = room ? -1 : 0;
     const target = visitPose(a, level);
     if (!placeWalker(w, p, target, level < 0 ? 5 : 2)) return 'doorBlocked';
@@ -2289,6 +2331,7 @@ export function command(w, p, key) {
     if (!truck) return 'rampBlocked';
     if (theft(truck)) {
       truck.stolen = p.id;
+      sentence(p, 'theft');
       report(w, p, truck);
     }
     sync(p, truck);
@@ -2314,7 +2357,10 @@ export function command(w, p, key) {
     } else {
       if (bus.driver || p.job || p.offer) return 'busy';
       stow(w, p);
-      if (bus.stolen !== p.id) report(w, p, bus);
+      if (bus.stolen !== p.id) {
+        sentence(p, 'theft');
+        report(w, p, bus);
+      }
       bus.stolen = bus.driver = p.id;
       bus.ai = false;
       delete bus.idleSince;
@@ -2494,6 +2540,7 @@ export function command(w, p, key) {
     stow(w, p);
     if (theft(c)) {
       c.stolen = p.id;
+      sentence(p, 'theft');
       if (isCar(c) && !isHeavy(c)) c.fast = true;
       // Respond at the showroom entrance so the patrol can follow onto the street.
       report(w, p, c.exhibit ? { ...dealer, y: 0, z: 22 } : c);
@@ -2506,6 +2553,7 @@ export function command(w, p, key) {
     }
     if (c.rental) c.collected = true;
     c.ai = false;
+    for (const key of ['loop', 's', 'shift']) delete c[key];
     c.braking = false;
     c.driver = p.id;
     c.stored = false;
@@ -2806,10 +2854,9 @@ function alignBounce(w, c, people, step) {
 }
 
 function hospitalize(w, patient, source) {
-  delete patient.noCharge;
   rescue(w, patient, source);
-
-  patient.cash -= hospitalFee;
+  // Paid on the way out, with everything else they owe.
+  patient.hospitalDue = hospitalFee;
   standDown(w, patient);
   patient.wanted = 0;
 }
@@ -2910,6 +2957,8 @@ function discharge(w, p) {
   delete p.hospitalUntil;
   delete p.airCrash;
   p.dischargedAt = w.tick;
+  present(w, p, 'hospital', p.hospitalDue ?? 0);
+  delete p.hospitalDue;
 }
 
 const openWater = (x, z) => river(x, z) && !bridge(x, z);
@@ -3056,9 +3105,9 @@ function unseat(w, c, impact, travel, normal, other) {
     Object.assign(p, { v: 0, a: travel, drone: null });
     p.fall = { tick: w.tick, a: travel, push: { x: along.x * pace, z: along.z * pace }, own: true };
     if (impact >= hardLanding) p.fall.fatal = true;
-    if (canLeap(w, p) && p.floor === 'G') {
+    if (canLeap(w, p) && (p.floor === 'G' || elevated(p.floor))) {
       p.y += 0.85;
-      w.jumps[p.lot] = { vy: Math.min(4, 1.8 + impact * 0.09), at: w.tick, base: height(p.x, p.z) };
+      w.jumps[p.lot] = { vy: Math.min(4, 1.8 + impact * 0.09), at: w.tick, base: groundBelow(p) };
     }
   }
 }
@@ -3145,6 +3194,7 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
     return;
   }
   if (liftRide(w, p)) return rideLift(w, p, step);
+  if (carried(w, p)) return;
   if (elevatorRide(w, p)) return rideElevator(w, p, placeWalker);
   if (leavingStation(w, p)) {
     // Walk to the sidewalk, respecting other players and parked vehicles.
@@ -3176,15 +3226,17 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
     if (p.drone) return fly(q, throttle, side, clamp(+input.lift || 0, -1, 1), step, w.liftRides);
     const ox = q.x,
       oz = q.z;
-    const forward = throttle * (input.run ? 6.4 : 2.5);
+    // The water of a pool holds one back.
+    const wet = swimming(p) ? 0.6 : 1;
+    const forward = throttle * wet * (input.run ? 6.4 : 2.5);
     if (leaps) leap(w, p, input);
     const over = leaps && airborne(w, p)?.over;
     if (Number.isFinite(over)) walk(w, p, Math.cos(over) * 2.6 * step, Math.sin(over) * 2.6 * step, people, step);
     else walk(
       w,
       p,
-      (Math.cos(q.a) * forward - Math.sin(q.a) * side * 3) * step,
-      (Math.sin(q.a) * forward + Math.cos(q.a) * side * 3) * step,
+      (Math.cos(q.a) * forward - Math.sin(q.a) * side * wet * 3) * step,
+      (Math.sin(q.a) * forward + Math.cos(q.a) * side * wet * 3) * step,
       people,
       step,
     );
@@ -3605,20 +3657,18 @@ function traffic(w, c, people, orders) {
   if (rule?.stop !== undefined) gap = Math.min(gap, rule.stop + 6);
   const desired = Math.min(
     c.stopRequested && !bus ? Math.max(0, c.v - dt * 5) : Infinity,
-    bus ? busSpeed(c) : c.loop ? 24 : 12,
+    bus ? busSpeed(c) : c.loop ? cruise(c) : 12,
     c.v + dt * 3,
     gap < 6.09 ? 0 : (gap - 6) * 1.2,
     rule?.speed === undefined ? Infinity : Math.max(rule.speed, c.v - dt * 6),
     c.shift ? Math.max(shiftSpeed(w, c), 0) : Infinity,
   );
-  c.v = yieldingSpeed(c, people, desired, dt, w.rain);
+  c.v = yieldingSpeed(c, c.loop ? aheadOnRing(c, people) : people, desired, dt, w.rain);
   let next;
   if (bus) next = busMove(c, w.tick, dt);
   else if (c.shift) next = shifted(c, c.v * dt);
   else if (c.loop) {
-    const s = c.s + dt * c.v;
-    const deck = deckOf(c);
-    next = { ...ringLane(deck, s), s, pitch: Math.atan2(point(deck, s + 2).y - point(deck, s - 2).y, 4) };
+    next = laneOf(c).at(dt * c.v, 0);
   } else if (c.turnTo !== undefined) {
     // Finish a pivot saved by the previous version.
     const a = Math.min(c.turnTo, c.a + dt * 2);
@@ -3679,11 +3729,19 @@ function neighbors(w) {
     const person = { ...pose(x, novaWalk.z + side * novaWalk.offset + right * walkLane, a), id: 40 + i, route: 'nova' };
     if (!present.has(person.id) && placeWalker(w, person, person)) w.people.push(person);
   }
+  for (const [i, [line, part, way]] of visitors.entries()) {
+    const { axis, start, end, middle } = strolls[line], along = start + (end - start) * part, z = axis === 'z';
+    const at = z ? [middle - way * walkLane, along, (way * PI) / 2] : [along, middle + way * walkLane, way > 0 ? 0 : PI];
+    const person = { ...pose(...at), id: 60 + i, route: 'pier' + line };
+    if (!present.has(person.id) && placeWalker(w, person, person)) w.people.push(person);
+  }
 }
 
 // The stretch a resident walks up and down, its centre line and the side
 // away from the traffic or the water.
 function walkway(p) {
+  const pier = p.route?.startsWith('pier') && strolls[+p.route[4]];
+  if (pier) return { ...pier, middle: () => pier.middle };
   if (p.route === 'quay') {
     const out = Math.sign(p.x);
     return { axis: 'z', start: 19, end: 181, out, middle: (z) => bank(z, out) + out * 4 };
@@ -3844,7 +3902,6 @@ function recoverWalkers(w, people) {
         hospitalize(w, p, p);
         continue;
       }
-      p.noCharge = true;
       standDown(w, p);
       p.wanted = 0;
       rescue(w, p, p);
@@ -3866,6 +3923,8 @@ function recoverWalkers(w, people) {
 function finishFlightStep(w, flight, crashed) {
   for (const id of flight.crew) if (w.players[id]) syncPose(w.players[id], flight);
   for (const craft of crashed) {
+    const pilot = !craft.ticket && w.players[craft.renter];
+    if (pilot) charge(pilot, 'cars', vehicleValue(craft));
     crashAircraft(w, craft);
     w.aircraft[w.aircraft.indexOf(craft)] = parked(fieldById(craft.field), craft.type);
   }
@@ -3903,6 +3962,13 @@ function settleDown(w, c, people) {
   rejoin(w, c, people);
   if (c.moved && w.tick % 15 === 0) returned(w, c, (q) => free(w, q, q.x, q.z) && !contact(q, people), 'moved');
 }
+// Whatever a driver runs into is charged to them. A walker breaks nothing.
+function answerable(w, p, act) {
+  const c = driver(w, p);
+  if (!c || !(c.v || c.skid || c.wreck)) return act();
+  const things = w.cars.filter((o) => Math.abs(o.x - c.x) < 24 && Math.abs(o.z - c.z) < 24);
+  holdToAccount(w, p, { things, driven: c, value: vehicleValue }, act);
+}
 const policing = { inSight, returnFire, destroy: (...hit) => destroyTarget(...hit) };
 export function step(w, inputs = {}) {
   w.tick++;
@@ -3925,10 +3991,20 @@ export function step(w, inputs = {}) {
   updateUpkeep(w, { remove, clear: clearParking });
   const people = recoverWalkers(w, walkers(w));
   updateGestures(w, (p) => canGesture(w, p));
+  updateRides(w, {
+    place: placeWalker,
+    free: (p) => upright(w, p) && !p.fall && !p.boardChase && !inCustody(p) && !elevatorRide(w, p),
+    board: (p) => {
+      stow(w, p);
+      stopGesture(w, p);
+      delete p.weapon;
+      delete p.aim;
+    },
+  });
   updateJumps(w, (p) => upright(w, p));
   for (let p of Object.values(w.players))
     if (p.online) {
-      if (p.dischargedAt !== w.tick) move(w, p, inputs[p.id] || {}, dt, people);
+      if (p.dischargedAt !== w.tick) answerable(w, p, () => move(w, p, inputs[p.id] || {}, dt, people));
       if (p.activity) updateEvents(w, p, occupiedCar(w, p), eventTools);
       if ((p.z < -1800 || p.skipSpot || p.z > 2000) && !aboard(w, p)) discover(p);
       checkEscape(w, p);
@@ -3968,7 +4044,9 @@ export function step(w, inputs = {}) {
     ) {
       delete p.weapon;
       delete p.aim;
-    } else fire(w, p, inputs[p.id] || {}, people, destroyTarget);
+    } else if (inputs[p.id]?.brake < 0)
+      holdToAccount(w, p, { things: [...w.cars, ...(w.aircraft ?? [])], value: vehicleValue }, () => fire(w, p, inputs[p.id], people, destroyTarget));
+    else fire(w, p, inputs[p.id] || {}, people, destroyTarget);
   }
   updateTraining(w);
   for (const p of Object.values(w.players)) {
@@ -4010,8 +4088,11 @@ export function step(w, inputs = {}) {
     if (!driven && c.skid) slide(w, c, people, dt);
     if (c.moved) settleDown(w, c, people);
     if (c.wreck) {
-      tumble(w, c, people);
-      if (w.players[c.driver]) syncPose(w.players[c.driver], c);
+      const author = w.players[c.driver];
+      if (author) {
+        answerable(w, author, () => tumble(w, c, people));
+        syncPose(author, c);
+      } else tumble(w, c, people);
     }
     else if (c.ai && (!c.police || c.police === 'beat')) traffic(w, c, afoot, orders);
     else if (c.type === 'bus' && w.tick % 30 === 0) recoverBus(w, c, people);
@@ -4035,7 +4116,9 @@ export function step(w, inputs = {}) {
       }
     }
   }
+  chargeDeaths(w, people);
   updateForce(w, people, returnToCar);
+  keepRing(w, vehicle, (c) => clearRing(w, c));
   clearScene(w);
 }
 
@@ -4076,6 +4159,7 @@ function skiCommand(w, p, key) {
 }
 
 function leaveLift(w, p) {
+  leaveRide(w, p, placeWalker);
   const ride = liftRide(w, p);
   if (!ride) return;
   const line = lifts[ride.index];

@@ -48,7 +48,9 @@ for (const speed of [199, 200, 201]) {
   step(w, { driver: { brake: 1 } });
   assert(c.impact);
   assert.equal(!!c.wreck, speed > 200);
-  assert.equal(p.cash, speed > 200 ? -1000 : 0);
+  // Nothing is paid before the way out.
+  assert.equal(p.cash, 0);
+  assert.equal(p.hospitalDue ?? 0, speed > 200 ? 1000 : 0);
 }
 // A head-on crash must evaluate each car before either loses its speed.
 // Reverse the join order, including when only one car exceeds 200 km/h.
@@ -69,7 +71,7 @@ for (const order of [['west', 'east'], ['east', 'west']]) {
       const severe = c.id === 'west' || eastSpeed === 61;
       assert.equal(!!c.wreck, severe);
       assert.equal(!!p.hospitalUntil, severe);
-      assert.equal(p.cash, severe ? -1000 : 0);
+      assert.equal(p.hospitalDue ?? 0, severe ? 1000 : 0);
       assert(!c.wreck || !c.recoil);
     }
     assert.equal(w.ambulances.length, eastSpeed === 61 ? 2 : 1);
@@ -86,7 +88,7 @@ for (const degrees of [29, 31]) {
   step(w);
   assert(c.impact);
   assert.equal(!!c.wreck, degrees > 30);
-  assert.equal(p.cash, degrees > 30 ? -1000 : 0);
+  assert.equal(p.hospitalDue ?? 0, degrees > 30 ? 1000 : 0);
 }
 {
   const { w, p, c } = scene(67, 0.2);
@@ -98,16 +100,19 @@ for (const degrees of [29, 31]) {
   const q = point(inner, 296);
   Object.assign(c, q, { floor: inner.id, a: q.a + PI / 2 });
   for (let i = 0; i < 8; i++) step(w);
-  assert(c.wreck && p.cash === -1000);
+  assert(c.wreck && p.hospitalDue === 1000);
 }
 {
   const { w, p, c } = scene(62);
   Object.assign(c, pose(-128, -16, -PI / 2), { v: 62 });
   step(w);
-  assert(c.wreck && p.cash === -1000);
+  assert(c.wreck && p.hospitalDue === 1000);
   leave(w, p);
   for (let i = 0; i < 1800 && p.rescue; i++) step(w);
   join(w, p.id, p.name);
+  // The bill waits for whoever left in the ambulance.
+  assert(p.cash === 0 && p.bill.total === 1000 && !p.hospitalDue);
+  assert.equal(command(w, p, 'payBill'), 'billOwed');
   assert.equal(p.cash, -1000);
   assert(dist(p, hospital) < 1 && !occupiedCar(w, p));
   outsideDealer(w, c.id);
@@ -125,8 +130,7 @@ for (const degrees of [29, 31]) {
   step(w);
   assert.equal(c.damage, 1);
   assert(c.wreck && !p.job && !p.wanted);
-  assert.equal(p.cash, -750);
-  assert.equal(rider.cash, 700);
+  assert(p.cash === 250 && rider.cash === 1700 && p.hospitalDue === 1000 && rider.hospitalDue === 1000);
   for (const key of ['exit', 'repair', 'reset', 'sell', 'fast', 'ride']) assert.equal(command(w, p, key), '');
   const saved = JSON.parse(JSON.stringify(w));
   restoreCrowd(saved);
@@ -169,8 +173,18 @@ for (const degrees of [29, 31]) {
   assert(driver.a === Math.PI / 2 && passenger.a === Math.PI / 2, 'with the hospital behind them');
   assert(!occupiedCar(saved, driver) && !occupiedCar(saved, passenger) && !saved.cars.includes(wreck));
   assert(dist(driver, hospital) < 1 && dist(passenger, hospital) < 1 && dist(driver, passenger) >= 0.68);
-  assert.equal(driver.cash, -750);
+  // The driver also pays for the parked car, the passenger only for the hospital.
+  assert.deepEqual(passenger.bill.items, [{ kind: 'hospital', n: 1, sum: 1000 }]);
+  assert.deepEqual(driver.bill.items.map(({ kind, n }) => [kind, n]), [['hospital', 1], ['dents', 1]]);
+  const dent = driver.bill.items[1].sum;
+  assert(dent > 100 && dent < 1850, 'dent ' + dent);
+  assert.equal(command(saved, driver, 'payBill'), 'billOwed');
+  assert.equal(command(saved, driver, 'payBill'), '', 'once');
+  assert.equal(command(saved, passenger, 'payBill'), 'billPaid');
+  assert.equal(driver.cash, -750 - dent);
   assert.equal(passenger.cash, 700);
+  assert(!driver.bill && !driver.charges);
+  driver.cash = -750;
   assert(!driver.hospitalUntil);
   assert.equal(driver.towedAt, driver.dischargedAt);
   assert.equal(passenger.towedAt, driver.towedAt);
@@ -201,7 +215,7 @@ for (const degrees of [29, 31]) {
   Object.assign(taxi, pose(-3200, 0), { fast: true, v: 61 });
   for (let i = 0; i < 3 && !taxi.wreck; i++) step(saved);
   assert(taxi.wreck);
-  assert.equal(driver.cash, -750);
+  assert(driver.cash === 250 && driver.hospitalDue === 1000);
 }
 {
   // An already stolen car survives a save in transit and a full forecourt.

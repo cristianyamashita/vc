@@ -25,6 +25,7 @@ import { weapons } from './weapons.js';
 import {
   armory, barber, bars, cafe, closestYard, clothingStore, dealer, dealerOpen, dist, home, houseAt, truckCompany, venues,
 } from './world.js';
+import { funRide } from './pier.js';
 import { liftRide, lifts, snowGear, stationAt } from './yuki.js';
 
 const closest = (p, list, at = (o) => o) => {
@@ -73,7 +74,7 @@ const guns = (p) => Object.keys(weapons).filter((key) => p.owned.includes(key));
 export function snapshot(w, p) {
   const car = occupiedCar(w, p), craft = aboard(w, p), boat = boatOf(w, p), room = visit(p.floor);
   const lift = !!liftRide(w, p), elevator = !!elevatorRide(w, p), jump = airborne(w, p);
-  const foot = !car && !craft && !p.boat && !p.drone && !p.rescue && !p.hospitalUntil && !p.fall && !lift && !elevator;
+  const foot = !car && !craft && !p.boat && !p.drone && !p.rescue && !p.hospitalUntil && !p.fall && !lift && !elevator && !funRide(w, p);
   const house = !room && isIndoors(p) && houseAt(p.x, p.z, 0, 2);
   return {
     x: p.x, z: p.z, foot, gear: (foot && equipment(w, p)) || '', jump: foot && !!jump && !jump.edge,

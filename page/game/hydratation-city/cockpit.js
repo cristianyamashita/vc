@@ -1199,8 +1199,8 @@ export function cockpit(vehicle, passenger = false, station = 0) {
       rearView.dispose();
     },
     reflect: rearView.render,
-    update(camera, car, yaw, pitch, dt, day = 1) {
-      cluster.update(car, dt, day);
+    update(camera, car, yaw, pitch, dt, day = 1, w = null) {
+      cluster.update(car, dt, day, w);
       // The neck pivots in seat space. Lean towards the middle for a
       // shoulder check, never orbit the car or rotate the instrument panel.
       const shoulder = T.MathUtils.smoothstep(-Math.cos(yaw), -0.1, 1);

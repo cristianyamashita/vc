@@ -1,17 +1,19 @@
 import { agency } from './events.js';
 import { wallUnit } from './properties.js';
 import * as T from 'three';
-import { homes, visit, floorY, storey, stairwell } from './addresses.js';
+import { homes, local, visit, floorY, storey, stairwell } from './addresses.js';
 import { openings, shops, upperUse } from './shops.js';
 import { faceAt } from './towers.js';
 import { backWall, cabinDoors, cabinParts } from './elevator-view.js';
+import { resortView } from './resort-view.js';
+import { strings } from './strings.js';
 import { assembly, floorBoards, furnisher, look, palettes, shell, smudge, street } from './shop-rooms.js';
 
 // Keep both ends of an open staircase visible. Recycle just the floor
 // that leaves the three-storey window when crossing a landing.
 // Walls that are mostly glass
 const wideGlass = new Set(['curtain', 'glass', 'ribbon', 'slim', 'doors']);
-export function visitView(scene, label) {
+export function visitView(scene, label, gpu, dome) {
   const box = new T.BoxGeometry(),
     round = new T.CylinderGeometry(0.5, 0.5, 1, 20),
     ball = new T.SphereGeometry(0.5, 14, 10);
@@ -23,6 +25,7 @@ export function visitView(scene, label) {
     shadeMat = new T.MeshBasicMaterial({ color: 0, map: smudge(), transparent: true, depthWrite: false, opacity: 0.5 });
   const leaf = new T.MeshStandardMaterial({ color: 0xaab3b6, roughness: 0.42, metalness: 0.35 });
   const outdoors = new T.MeshBasicMaterial({ map: street() });
+  const hotels = resortView(scene, gpu, dome);
   const slots = Array.from({ length: 3 }, () => {
     const group = new T.Group();
     const light = new T.PointLight(0xffe5c6, 28, 13);
@@ -31,10 +34,17 @@ export function visitView(scene, label) {
     scene.add(group);
     return { group, light, doors };
   });
-  return (room, decor, day, w, tick, delta) => {
+  // After the camera has its place: what is seen through the glass of a hotel
+  draw.outlook = (room, p, camera, w, quality) => {
+    if (room && room.a.type === 'resort') hotels.outlook(room, p, camera, w, quality, floorY(room.level));
+    else hotels.leave();
+  };
+  return draw;
+  function draw(room, decor, day, w, tick, delta, p) {
     outdoors.color.setScalar(0.1 + 0.9 * day);
     for (const slot of slots) slot.group.visible = false;
     if (!room) return;
+    hotels.daylight(day);
     for (let i = Math.max(0, room.level - 1); i <= Math.min(room.level + 1, room.a.levels - 1); i++) {
       const slot = slots[i % 3];
       const plan = visit('I:' + room.a.id + ':' + i);
@@ -42,17 +52,27 @@ export function visitView(scene, label) {
       const colors = decor?.['a' + plan.a.id + (plan.a.penthouse ? '-' + i : '')] || {};
       const finishKey = JSON.stringify(colors);
       slot.doors.update(plan, w, tick, delta);
+      if (plan.a.type === 'resort' && p) {
+        // The lamps are everywhere. One of them follows, so that nobody is dark.
+        const { x, z } = local(plan.a, p.x, p.z);
+        slot.light.position.set(x, 1.9, Math.min(-1.4, z + 0.8));
+        slot.light.visible = i === room.level;
+        if (slot.fine) slot.fine.visible = i === room.level;
+      } else slot.light.visible = true;
       if (slot.current?.a === plan.a && slot.current.level === i && slot.finishKey === finishKey) continue;
       slot.finishKey = finishKey;
       slot.current = plan;
       build(slot, plan, colors);
     }
-  };
-  function build({ group, light, doors }, room, colors) {
+  }
+  function build(slot, room, colors) {
+    const { group, light, doors } = slot;
+    slot.fine = null;
     for (const child of [...group.children]) {
       if (child === light || child === doors.group) continue;
       group.remove(child);
-      if (child.isInstancedMesh) child.dispose();
+      if (child.userData.hotel) hotels.clear(child);
+      else if (child.isInstancedMesh) child.dispose();
       else if (child.material === outdoors) child.geometry.dispose();
       else {
         child.material.map.dispose();
@@ -96,7 +116,8 @@ export function visitView(scene, label) {
     const glow = (...args) => part(...args, box, lit);
     const sign = (text, x, h, z, w, t, bg, angle = 0) =>
       label(group, text, x, h, z, w, t, bg, '#fff5d5', angle);
-    const wood = !!b.kind || homes(a, level) || ['planks', 'oak'].includes(palette?.floor);
+    const hotel = type === 'resort';
+    const wood = !!b.kind || hotel || homes(a, level) || ['planks', 'oak'].includes(palette?.floor);
     const { stair, lift } = room;
     const { half, width: span, steps } = stairwell;
     function slab(x, z, w, d) {
@@ -113,7 +134,13 @@ export function visitView(scene, label) {
       }
       part(white, x, -0.16, z, w, 0.08, d);
     }
-    if (stair && level) {
+    if (hotel) {
+      slot.fine = hotels.build(group, room).fine;
+      light.intensity = 3.6;
+      light.color.set(0xffe9cf);
+      const wall = room.items.find((o) => o.logo);
+      if (wall) sign(strings[b.resort.name][0], wall.x, 1.98, wall.z + 0.3, 6.3, 0.9, '#24292c');
+    } else if (stair && level) {
       slab(0, stair.front / 2, W, -stair.front);
       for (const s of [-1, 1]) slab((s * (L + half)) / 2, stair.z, L - half, span);
     } else slab(0, -D / 2, W, D);
@@ -121,7 +148,9 @@ export function visitView(scene, label) {
     // floor is outside the rendering window.
     // In a shop it has one even tone, or the lamp would burn a spot into it.
     const roof = palette ? (...at) => part(palette.ceiling ?? 0xa79c8e, ...at, box, lit) : (...at) => part(white, ...at);
-    if (level + 1 === a.levels) roof(0, 3.2, -D / 2, W + 0.4, 0.2, D + 0.4);
+    if (hotel) {
+      // resort-view.js has drawn it.
+    } else if (level + 1 === a.levels) roof(0, 3.2, -D / 2, W + 0.4, 0.2, D + 0.4);
     else {
       roof(0, 3.2, stair.front / 2, W, 0.2, -stair.front);
       for (const s of [-1, 1]) roof((s * (L + half)) / 2, 3.2, stair.z, L - half, 0.2, span);
@@ -175,7 +204,7 @@ export function visitView(scene, label) {
     }
     if (lift) cabinParts(room, part, glow, accent);
     if (palette) kit();
-    else for (const side of [-1, 1]) {
+    else if (!hotel) for (const side of [-1, 1]) {
       const z = side > 0 ? 0 : -D;
       if (stair && level + 1 < a.levels) {
         part(cream, 0, 3.3, z + side * 0.1, W + 0.4, 0.4, 0.2);
@@ -262,7 +291,7 @@ export function visitView(scene, label) {
       const geo = shape === 'cylinder' ? round : shape === 'round' ? ball : box;
       part(c, L - 0.2 + x, 1.97 + y, -D * 0.36 + z, w, h, d, geo);
     });
-    if (!palette) for (const { kind, x, z, w, d, h } of room.items) {
+    if (!palette && !hotel) for (const { kind, x, z, w, d, h } of room.items) {
       const item = (color, u, v, f, ...size) => part(color, x + u, v, z + f, ...size);
       const slab = (color, v, t) => item(color, 0, v, 0, w, t, d);
       const screen = () => {

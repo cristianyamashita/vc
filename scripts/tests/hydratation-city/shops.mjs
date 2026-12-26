@@ -44,7 +44,7 @@ for (const b of bays) if (b.side && !b.row) assert.equal(b.shop, b.corner.shop, 
 for (const b of bays) if (b.alley && b.row) assert.equal(typeof b.shop, 'string', 'no shop window in a narrow passage');
 // The address numbers are kept in saved games: one per bay, in the same order.
 assert.ok(bays.every((b, i) => !i || b.address.id > bays[i - 1].address.id));
-assert.deepEqual([addresses.length, bays.length, bays[0].address.id, bays.at(-1).address.id], [2757, 258, 2472, 2739]);
+assert.deepEqual([addresses.length, bays.length, bays[0].address.id, bays.at(-1).address.id], [2762, 258, 2472, 2739]);
 for (const { address: a, shop, width } of bays) {
   assert.equal(a.type, shop.type ?? shop);
   assert.ok(Math.abs(a.shift - (shop.type ? doorAt(shop, width) : 0)) < 1e-9);

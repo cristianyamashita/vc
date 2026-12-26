@@ -127,7 +127,7 @@ function setup() {
         assert(!w.cars.some((c) => touchesCar(c, p.x, p.y, p.z)));
       }
     }
-    assert(w.people.every((p) => p.x > -192), 'pedestrians clear the zebra');
+    assert(w.people.every((p) => p.x > -192 || p.route?.startsWith('pier')), 'pedestrians clear the zebra');
     assert(buses.every((c) => c.z < -25), 'the whole queue clears the junction');
     assert(taxi.x > -175, 'cross traffic resumes');
   }

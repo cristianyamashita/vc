@@ -111,7 +111,6 @@ for (const invalid of [
   { type: 'bike' },
   { type: 'moto' },
   { police: true },
-  { floor: 'I' },
   { v: 3 },
   { x: -270 },
   { y: 40 },

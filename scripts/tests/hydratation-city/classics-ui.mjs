@@ -94,7 +94,7 @@ try {
     await page.evaluate(async (type) => {
       const { w, p, cam } = window.game();
       const { pose } = await import('./core.js');
-      const c = w.cars.find((c) => c.type === type);
+      const c = w.cars.find((c) => c.type === type && c.ring === undefined);
       for (const vehicle of w.cars) if (vehicle.driver === p.id) delete vehicle.driver;
       delete p.pursuit;
       Object.assign(p, pose(c.x, c.z - 2.3 * Math.cos(c.a), c.a + Math.PI / 2));

@@ -7,7 +7,7 @@ import { clamp, solid } from './world.js';
 // Tonnes, like bodyMass(). Metres from the ground to the top.
 const pieces = {
   avenue: [0.11, 6.4], quay: [0.11, 6.8], lamp: [0.13, 6.5], parkLamp: [0.07, 5.2], highway: [0.16, 7.9],
-  signal: [0.2, 5.9], crossing: [0.07, 5.9], limit: [0.03, 3.5], pedestrian: [0.035, 3.7], parking: [0.03, 2.9],
+  signal: [0.2, 5.9], crossing: [0.07, 5.9], limit: [0.03, 3.5], pedestrian: [0.035, 4.4], corner: [0.03, 4.4], parking: [0.03, 2.9],
   marker: [0.012, 2], destination: [0.05, 3], direction: [0.38, 8], exit: [0.42, 8], bollard: [0.02, 0.9],
   rail: [0.05, 0.98], timber: [0.06, 1.2], bridge: [0.07, 1.1], riverfront: [0.09, 1.1],
 };

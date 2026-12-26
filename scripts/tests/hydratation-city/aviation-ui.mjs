@@ -175,7 +175,12 @@ try {
   await page.getByText('Speed up transfer').click();
   await snap('air-hospital');
   await page.waitForFunction(() => !window.game().p.rescue, undefined, { timeout: 65000 });
-  assert.equal(await page.evaluate(() => window.game().p.cash), -1000);
+  // The hospital and the wrecked plane.
+  await page.locator('#bill .cars').waitFor();
+  const total = await page.evaluate(() => window.game().p.bill.total);
+  assert(total >= 5000);
+  await page.click('#bill-ok');
+  assert.equal(await page.evaluate(() => window.game().p.cash), -total);
   assert.deepEqual(errors, []);
   console.log('PASS rental, walking to aircraft, flight, reload, return, touch, translations');
 } finally {

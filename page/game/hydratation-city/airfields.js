@@ -1,6 +1,7 @@
 import { strip as islandField } from './shore.js';
 import { boxDistance as distance, connectRoad, joinRing, roadDistance, smooth } from './spurs.js';
 import { onClubLand } from './clubs.js';
+import { onSeafront } from './seafront.js';
 
 // Local coordinates: v points down the runway from the threshold, u across it.
 // Mirror the terminal side where the regional highway approaches from the right.
@@ -135,9 +136,10 @@ export function airfieldGrade(x, z, y, ringDistance = Infinity, profile = y) {
   }
   return y;
 }
-// The ground nothing grows on: the airfields, the car branches and the clubs.
+// The ground nothing grows on: the airfields, the car branches, the clubs and
+// the seafront.
 export function clearForFlight(x, z) {
-  if (cityBranches.some((b) => distance(b.lot, x, z) < 2) || onClubLand(x, z)) return true;
+  if (cityBranches.some((b) => distance(b.lot, x, z) < 2) || onClubLand(x, z) || onSeafront(x, z)) return true;
   for (const f of airfields) {
     if (Math.abs(x - f.x) > 2100 || Math.abs(z - f.z) > 2100) continue;
     if (

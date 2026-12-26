@@ -12,6 +12,7 @@ import { boatOf } from './harbor.js';
 import { poseSample } from './motion.js';
 import { equipment } from './skating.js';
 import { dist, height } from './world.js';
+import { funRide } from './pier.js';
 import { liftRide, snowGear } from './yuki.js';
 
 const { abs, atan2, cos, hypot, max, min, sin, PI } = Math;
@@ -41,7 +42,7 @@ export function wayOf(w, p) {
   const craft = aboard(w, p);
   if (craft) return craft.crew.length + (craft.ticket ? 1 : 0) < (craft.type === 'plane' ? 3 : 2) ? 'air' : 'away';
   const c = occupiedCar(w, p);
-  if (!c) return liftRide(w, p) ? 'lift' : 'foot';
+  if (!c) return liftRide(w, p) ? 'lift' : funRide(w, p) ? 'away' : 'foot';
   if (c.type === 'bike') return 'foot';
   if (c.driver !== p.id || c.passenger || c.sinking || c.service === 0 || isHeavy(c)) return 'away';
   return c.type === 'moto' ? 'pillion' : 'car';

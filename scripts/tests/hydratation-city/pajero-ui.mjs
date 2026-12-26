@@ -93,6 +93,67 @@ try {
     assert(c.nose > 0.05 && c.door < 0.02, type + ' ' + c.nose + ' ' + c.door);
     assert.equal(c.side, type === 'pajero' ? 1 : -1, type);
   }
+  // The Pajero alone: a bare bonnet with an air intake, and live instruments.
+  const pajero = await page.evaluate(async () => {
+    const T = await import('three');
+    const { automobile } = await import('./models.js');
+    const { cockpit } = await import('./cockpit.js');
+    const { outside: air } = await import('./pajero-cabin.js');
+    const { neighborhoodModels } = await import('./drivetrain.js');
+    const scene = new T.Scene(), { color } = neighborhoodModels.pajero, shell = automobile(scene, color, 'HC 2049', 'pajero');
+    shell.updateMatrixWorld(true);
+    const top = (x, z) => new T.Raycaster(new T.Vector3(x, 3, z), new T.Vector3(0, -1, 0)).intersectObject(shell, true)[0];
+    let uneven = 0;
+    for (let x = 1; x < 1.8; x += 0.02) for (let z = 0.34; z < 0.78; z += 0.02) uneven = Math.max(uneven, Math.abs(top(x, z).point.y - top(x, -z).point.y));
+    // Height over the bonnet beside it, along the middle, and how dark the mouth is.
+    const rise = [1.6, 1.44, 1.29, 1.2, 0.96].map((x) => top(x, 0).point.y - top(x, 0.36).point.y);
+    const { face, object } = top(1.38, 0), shade = object.geometry.attributes.color;
+    const mouth = Math.max(shade.getX(face.a), shade.getY(face.a), shade.getZ(face.a));
+
+    const body = automobile(scene, color, 'HC 2049', 'pajero', true), seat = cockpit(body, false, 1), camera = new T.PerspectiveCamera(70, 1.5, 0.03, 900);
+    body.rotation.order = 'YXZ';
+    const part = Object.fromEntries(['altimeter', 'inclinometer', 'compass', 'clock'].map((name) => [name, body.getObjectByName(name)]));
+    let v = 0;
+    const read = ({ y = 5, a = 0, nose = 0, side = 0, hour = 10.5, rain = 0, speed = v, frames = 240, turn = 0 }) => {
+      body.rotation.set(side, 0, nose);
+      const step = (speed - v) / frames;
+      for (let i = 0; i < frames; i++) {
+        v += step;
+        a += turn / 30;
+        seat.update(camera, { type: 'pajero', id: 'x', v, a, x: 0, y, z: 0, steer: 0, fm: 1 }, 0, 0, 1 / 30, 1, { hour, rain });
+      }
+      const { x, z } = part.inclinometer.rotation;
+      return { needle: part.altimeter.rotation.z, nose: -x, side: z, compass: part.compass.material.map.image.toDataURL(), clock: part.clock.material.map.image.toDataURL() };
+    };
+    const level = read({}), again = read({}), climb = read({ y: 105, nose: 0.2 }), left = read({ side: -0.15 }), turned = read({ a: Math.PI / 2 });
+    const round = read({ a: 2 * Math.PI }), later = read({ hour: 22.75 }), wet = read({ rain: 1 });
+    const push = read({ speed: 18, frames: 60 }), bend = read({ frames: 60, turn: 0.4 }), brake = read({ speed: 0, frames: 40 });
+    // The panel also works without the world, as in the garage.
+    seat.update(camera, { type: 'pajero', id: 'x', v: 0, a: 0, x: 0, z: 0, steer: 0, fm: 1 }, 0, 0, 1 / 30, 1);
+    seat.dispose();
+    return {
+      uneven, rise, mouth,
+      needle: climb.needle - level.needle,
+      level: [level.nose, level.side], climb: [climb.nose, climb.side], left: [left.nose, left.side],
+      push: push.nose, brake: brake.nose, bend: bend.side,
+      compass: [level.compass === again.compass, level.compass === turned.compass, level.compass === round.compass, level.compass === wet.compass],
+      clock: [level.clock === turned.clock, level.clock === later.clock],
+      air: [air({ hour: 15 }, { x: 0, y: 5, z: 0 }), air({ hour: 3 }, { x: 0, y: 5, z: 0 }), air({ hour: 15 }, { x: 0, y: 200, z: -3600 }), air({ hour: 15 }, { x: 3000, y: 20, z: 1500 })],
+    };
+  });
+  assert(pajero.uneven < 0.02, 'nothing stands on one side of the bonnet: ' + pajero.uneven);
+  assert(pajero.rise[0] < 0.03 && pajero.rise[3] > pajero.rise[0] + 0.03 && pajero.rise[4] < pajero.rise[3] - 0.02, 'air intake ' + pajero.rise);
+  assert(pajero.mouth < 0.02, 'open towards the front: ' + pajero.mouth);
+  const about = (now, want, gap, what) => now.forEach((n, i) => assert(Math.abs(n - want[i]) < gap, what + ' ' + now));
+  about([pajero.needle], [-Math.PI / 2], 0.02, 'a quarter turn every 100 m');
+  about(pajero.level, [0, 0], 0.005, 'level');
+  about(pajero.climb, [0.2, 0], 0.01, 'nose up');
+  about(pajero.left, [0, -0.15], 0.01, 'left side down');
+  assert(pajero.push > 0.1 && pajero.brake < -0.1 && pajero.bend < -0.1, 'the ball swings: ' + [pajero.push, pajero.brake, pajero.bend]);
+  assert.deepEqual(pajero.compass, [true, false, true, false]);
+  assert.deepEqual(pajero.clock, [true, false]);
+  const [day, night, snow, desert] = pajero.air;
+  assert(day > night + 8 && snow < 6 && desert > day + 5, 'outside ' + pajero.air);
   for (const type of ['beetleGreen', 'willys']) assert.deepEqual(cars[type].spray, [true, 0, true], type);
   assert(cars.pajero.eye > cars.beetleBlack.eye + 0.2);
   assert.deepEqual(errors, []);

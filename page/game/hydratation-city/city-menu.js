@@ -1,8 +1,10 @@
-import { boatOf, marinaAt, docks, marinas, secrets, cup } from './harbor.js';
+import { boatOf, marinaAt, docks, marinas, pierDock, secrets, cup } from './harbor.js';
+import { pier, rideKinds, rides } from './pier.js';
 import { islands } from './shore.js';
 import { dist } from './world.js';
 import { visit } from './addresses.js';
 import { clubs } from './clubs.js';
+import { resorts } from './seafront.js';
 import { team, member, bases, bankFront, meet, night, eventTarget } from './events.js';
 import {
   propertyAt,
@@ -117,6 +119,7 @@ export function cityMenu(
       action('speedboat', cost(t('speedboat'), free ? 0 : 350));
       action('jet', cost(t('jet'), free ? 0 : 150));
       if (w.boats?.some((v) => dist(m.berth, v) < 23)) action('boardBoat');
+      if (m.moors) info(t('mooringHelp'));
     }
     for (const d of docks)
       if (marinas.includes(d) || p.found?.includes(d.place)) gps(b ? { ...d.berth, place: d.place } : d);
@@ -213,6 +216,16 @@ export function cityMenu(
       );
     }
     info(t('rangeAdvice'));
+  } else if (page === 'resorts') {
+    for (const { arrival } of [...resorts].sort((a, b) => dist(p, a.arrival) - dist(p, b.arrival)))
+      button(`☂ ${t(arrival.place)} · ${Math.round(dist(p, arrival))} m`, () => locate(arrival), list);
+    gps(marinas.find((m) => m.resort));
+    info(t('resortAdvice'));
+  } else if (page === 'pierPark') {
+    button(`★ ${t(pier.name)} · ${Math.round(dist(p, pier.arrival))} m`, () => locate(pier.arrival), list);
+    gps(pierDock);
+    for (const kind of rideKinds) info(t('ride_' + kind) + ' · $' + rides[kind].price);
+    info(t('pierAdvice'));
   } else if (page === 'nightRace') {
     gps(meet);
     info('22:00 – 04:00 · ' + t('gateRun'));
@@ -260,6 +273,8 @@ export function cityMenu(
     link('nightRace');
     link('vault');
     link('shootingClubs');
+    link('resorts');
+    link('pierPark');
     if (r?.a.penthouse) action('lift');
     if (b && dist(b, marinas[1].berth) < 35 && !b.trial) action('cup');
   }

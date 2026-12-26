@@ -1,4 +1,4 @@
-import { liftRide } from './yuki.js';
+import { carried } from './pier.js';
 import { climb, canLeap, footStep, stand } from './footing.js';
 import { bodyTop } from './car-tops.js';
 import { roofBlocks, roofUnder, upHigh } from './roofs.js';
@@ -8,7 +8,7 @@ import { fell, snaps } from './thrown.js';
 import { neighborhoodModels, isHeavy, resistance } from './drivetrain.js';
 import { vehicles } from './dispatch.js';
 import { houseStep } from './house-plan.js';
-import { clamp, floor, solid, PI, hitsBase, houseAt, onMedian } from './world.js';
+import { clamp, deckStep, elevated, floor, solid, PI, hitsBase, houseAt, onMedian } from './world.js';
 
 // Metres, measured from the centre of each model. The same footprint is
 // used when walking up to a parked car and when the car moves past someone.
@@ -127,7 +127,7 @@ export function walkers(w) {
   return [
     ...w.people,
     ...Object.values(w.players).filter(
-      (p) => p.online && !p.boat && !p.rescue && !liftRide(w, p) && !seated.has(p.id),
+      (p) => p.online && !p.boat && !p.rescue && !carried(w, p) && !seated.has(p.id),
     ),
   ];
 }
@@ -183,11 +183,14 @@ export function clearStep(w, p, x, z, people) {
       if (q !== p && !dead(q) && Math.abs(q.y - y) < 1.55 && Math.hypot(q.x - x, q.z - z) < 2 * radius) return;
     return { id: 'G', y };
   }
-  const house = w.houseInteriors && houseAt(x, z, radius, p.floor === 'H1' ? 2 : radius);
-  let f = house ? houseStep(house, p, x, z, radius, w.houseDoors?.[house.lot]) : floor(p, x, z, false);
+  // Up on an expressway, or on foot up one of its ramps.
+  const up = elevated(p.floor) || ((p.officer || p.lot !== undefined) && p.floor === 'G') ? deckStep(p, x, z) : undefined;
+  if (!up && elevated(p.floor)) return;
+  const house = !up && w.houseInteriors && houseAt(x, z, radius, p.floor === 'H1' ? 2 : radius);
+  let f = up ?? (house ? houseStep(house, p, x, z, radius, w.houseDoors?.[house.lot]) : floor(p, x, z, false));
   if (
     !f ||
-    (!house && solid(x, z, radius, false, p.officer && 'kerb')) ||
+    (!house && !elevated(f.id) && solid(x, z, radius, false, p.officer && 'kerb')) ||
     (!w.doors && Math.abs(z + 18) <= 0.36 && Math.abs(x + 128) <= 2)
   )
     return;

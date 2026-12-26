@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { visitors } from '../../../page/game/hydratation-city/pier.js';
 import {
   command,
   restoreCrowd,
@@ -128,9 +129,9 @@ for (const weather of ['rain', 'clear']) {
   // space another walker has occupied must not spawn the two in one body.
   const { w, p, c } = scene();
   restoreCrowd(w);
-  // Sixteen in Central and the fourteen neighbors of Nova.
-  assert.equal(w.people.filter((q) => q.route !== 'nova').length, 16);
-  assert.equal(w.people.length, 30);
+  // Sixteen in Central, the fourteen neighbors of Nova and the visitors of the pier.
+  assert.equal(w.people.filter((q) => q.route !== 'nova' && !q.route?.startsWith('pier')).length, 16);
+  assert.equal(w.people.length, 30 + visitors.length);
   p.online = false;
   const other = join(w, 'other', 'Bob');
   Object.assign(other, pose(p.x, p.z));

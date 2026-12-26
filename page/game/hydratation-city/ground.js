@@ -6,7 +6,7 @@ import { blockProps } from './roadside.js';
 import { plazas } from './plazas.js';
 import { snaps } from './thrown.js';
 import * as T from 'three';
-import { bank, bridgeRise, buildings, clamp, height, mix, onAccess, random, riverEnd, smooth, street, TAU } from './world.js';
+import { bank, bridgeRise, buildings, clamp, height, mix, onAccess, random, riverEnd, smooth, street, TAU, terrain } from './world.js';
 
 // A seamless coverage field shared by the material and the grass scatter.
 // At half-metre spacing the tile spans 128 m, much larger than the photos.
@@ -174,7 +174,7 @@ export function groundOffset(x, z) {
 }
 // The ground passes level below the bridges. On this grid their curved foot
 // would cut through the road, and the lawn beside them would rise to the deck.
-export const groundLevel = (x, z) => height(x, z) - bridgeRise(x, z) - groundOffset(x, z);
+export const groundLevel = (x, z) => terrain(x, z) - bridgeRise(x, z) - groundOffset(x, z);
 // The grass slope on both sides of each approach. It follows the height that
 // people walk on, from under the pavement down to the lawn.
 export function approachSlopes() {

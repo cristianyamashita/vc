@@ -101,10 +101,11 @@ function begin(w, p, people, path) {
     return true;
   }
   if (luck > 0.07) return false;
-  const roll = luck / 0.07, water = quay && roll < 0.5;
+  const roll = luck / 0.07, water = p.route === 'quay' && roll < 0.5;
   const spot = water ? place(along + direction * 0.6, bank(along, p.x) + out * 1.45) : place(along + direction * 0.6, centre + out * 1.6);
   if (!fits(w, p, spot.x, spot.z, people)) return false;
-  // Face the river, or the street at a slight angle.
+  // Face the river, or the street at a slight angle. On the pier they stand
+  // with their back to the rail.
   const across = quay ? (out > 0 ? PI : 0) : (-out * PI) / 2;
   start(w, p, water ? 'river' : dice(p.id, 3) < 0.35 ? 'call' : 'phone', { ...spot, a: across + (water ? 0 : (roll - 0.5) * 1.6) }, 12 + roll * 16);
   return true;

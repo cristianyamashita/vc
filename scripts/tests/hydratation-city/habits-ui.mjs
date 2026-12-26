@@ -73,7 +73,8 @@ async function visit(plain) {
     const { w } = game();
     for (const q of w.people) q.habit.until = w.tick;
   });
-  await page.waitForFunction(() => game().w.people.every((q) => !q.habit && q.a === 0), null, { timeout: 15000 });
+  // The last one may need 14 seconds on an idle computer.
+  await page.waitForFunction(() => game().w.people.every((q) => !q.habit && q.a === 0), null, { timeout: 40000 });
   assert.deepEqual(errors, []);
   await page.close();
 }

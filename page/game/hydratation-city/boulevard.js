@@ -19,6 +19,7 @@ export function boulevard({
   lights,
   pool,
   poolGeo,
+  plates,
 }) {
   const steel = 0x2b4049,
     rng = random(116);
@@ -336,6 +337,10 @@ export function boulevard({
       if (kind === 'riverfront')
         for (let u = -1.5; u < 2; u++) add(steel, X + u, y + 0.53, Z, 0.05, 0.91, 0.051);
     }
+    if (kind === 'corner') {
+      add(steel, X, y + 1.85, Z, 0.098, 3.7, 0.098, shaft);
+      add(steel, X, y + 0.31, Z, 0.19, 0.62, 0.19, shaft);
+    }
     if (kind === 'limit') {
       const material = slot % 4 === 0 ? restricted : limits[Number(arterial)];
       add(steel, X, y + 1.65, Z, 0.092, 3.3, 0.092, shaft);
@@ -363,7 +368,7 @@ export function boulevard({
   }
   function place(o) {
     const { kind, x, z, y } = o;
-    if (o.garden || kind === 'bush') return;
+    if ((o.garden && !o.seafront) || kind === 'bush') return;
     if (kind === 'tree') {
       const grow = () => tree(x, z, y, o.k, o.flower, o.distant);
       if (snaps(o)) breakable(o, grow);
@@ -389,8 +394,12 @@ export function boulevard({
         0,
         'flat',
       );
-    else breakable(o, () => draw(o));
+    else
+      breakable(o, () => {
+        draw(o);
+        plates(o);
+      });
   }
-  landmarks.forEach(place);
-  return (i, j) => blockProps(i, j).forEach(place);
+  landmarks.forEach((o) => o.seafront || place(o));
+  return Object.assign((i, j) => blockProps(i, j).forEach(place), { place });
 }

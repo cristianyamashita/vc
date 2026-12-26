@@ -7,7 +7,7 @@ import {
   novaParking,
   localStreets,
   channel,
-  height,
+  terrain as ground,
   interiors,
   mix,
   paths,
@@ -34,7 +34,7 @@ function terrain() {
   const texture = new Float32Array(samples.length);
   for (let j = 0; j <= n; j++) {
     for (let i = 0; i <= n; i++) {
-      samples[j * stride + i] = height((i / n - 0.5) * 10000, (j / n - 0.5) * 10000);
+      samples[j * stride + i] = ground((i / n - 0.5) * 10000, (j / n - 0.5) * 10000);
       texture[j * stride + i] = noise() - 0.5;
     }
   }

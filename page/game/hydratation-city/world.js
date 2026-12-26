@@ -13,10 +13,12 @@ import {
 } from './speedway.js';
 import { airfields, branches, cityBranches, connectFields, urbanGrade, airfieldGrade } from './airfields.js';
 import { clubGrade, clubGround, clubs, clubWalls, connectClubs } from './clubs.js';
+import { accessRoads, avenue as beachAvenue, beds, connectSeafront, poolDepth, poolside, resorts, seafrontWalls } from './seafront.js';
 import { districtAt, subdivision, nearStreet, roadWidth } from './districts.js';
 import { mountainCuts, regionalRoadbed, station } from './roadbed.js';
 import { alignment, radials } from './alignments.js';
 // World coordinates in metres. +X east, +Z south, heading 0 east.
+import { onPier, pierAloft, pierHeight, pierWalls, top as pierTop } from './pier.js';
 import { outside, shore, isleAt, islandHeight, radial, strand, sea, coastalShot, coastalWall } from './shore.js';
 export const VERSION = 'hc-1',
   PI = Math.PI,
@@ -295,7 +297,9 @@ export function bridgeRise(x, z) {
   const length = Math.min(54, 77 - Math.abs(mid));
   return 2.7 * (1 - smooth((Math.abs(x - mid) - 12) / length)) * smooth((15 - Math.abs(z - line)) / 2);
 }
-export function height(x, z = 0) {
+// What people walk on. Below a pier the beach goes on: see `terrain`.
+export const height = (x, z = 0) => (z >= 4849 ? pierHeight(x, z) : undefined) ?? terrain(x, z);
+export function terrain(x, z = 0) {
   if (z >= shore) {
     const i = isleAt(x, z);
     return i ? islandHeight(i, radial(i, x, z)) : sea;
@@ -303,7 +307,7 @@ export function height(x, z = 0) {
   if (z > 4800) return strand(x, z, terrainHeight(x, z));
   if (Math.abs(x) < 95 && Math.abs(z) < 1620) return terrainHeight(x, z) + bridgeRise(x, z);
   if (z < -3700 && x > 900 && x < 2300) return skiSurface(x, z, terrainHeight);
-  return terrainHeight(x, z);
+  return terrainHeight(x, z) - poolDepth(x, z);
 }
 function terrainHeight(x, z) {
   if (onOvalGround(x, z)) return bankHeight(x, z);
@@ -395,8 +399,9 @@ const roadbed = regionalRoadbed(regional, (x, z, y, d = Infinity, profile) =>
 );
 connectFields((s) => point(regional, s));
 connectClubs((s) => point(regional, s), naturalHeight);
+connectSeafront((s) => point(regional, s));
 // Places at the end of a road of their own from the ring.
-const spurs = [...airfields, ...clubs].filter((f) => f.station);
+const spurs = [...airfields, ...clubs, ...accessRoads].filter((f) => f.station);
 for (const b of cityBranches) b.kiosk.y = b.lot.y = naturalHeight(b.kiosk.x, b.kiosk.z);
 // A single street junction serves both directions of each raised ring.
 export const accesses = [];
@@ -689,6 +694,56 @@ export function hasBarrier(path, side, p) {
   if (side === -1 && x > 550 && z > 250 && z < 345) return false;
   return !(side === (path === inner ? -1 : 1) && x >= 230 && x < 313 && z > (path === inner ? 460 : 1300));
 }
+// Whether a car is held back at the edge of a deck. An opening for a merge is
+// longer than the stretch where both roads really touch, and beside a drop
+// there is a rail in all of it.
+export function railed(path, side, s) {
+  const q = point(path, s);
+  q.s ??= s;
+  if (hasBarrier(path, side, q)) return true;
+  if (path === regional || (path.id.startsWith('A') && s <= 9)) return false;
+  const edge = side * (path.width / 2 + 0.05);
+  return !nearby(q.x - Math.sin(q.a) * edge, q.z + Math.cos(q.a) * edge).some(
+    (r) => r.id !== path.id && Math.abs(r.y - q.y) < 1.4,
+  );
+}
+// The same edge as lines of points for the drawing, cut to within 10 cm.
+export function railRuns(path, side) {
+  const n = Math.ceil(path.len / 2), at = (i) => (i * path.len) / n;
+  const held = Array.from({ length: n + 1 }, (_, i) => railed(path, side, at(i)));
+  // Nobody fits through a hole of two metres.
+  for (let i = 1; i < n; i++)
+    if (!held[i] && held[i - 1]) {
+      let j = i;
+      while (j <= n && !held[j]) j++;
+      if (j <= n && j - i === 1) held.fill(true, i, j);
+    }
+  const runs = [];
+  for (let i = 0; i <= n; i++) {
+    if (!held[i]) continue;
+    let j = i;
+    while (j < n && held[j + 1]) j++;
+    const cut = (inside, outside) => {
+      for (let k = 0; k < 5; k++) {
+        const mid = (inside + outside) / 2;
+        if (railed(path, side, mid)) inside = mid;
+        else outside = mid;
+      }
+      return inside;
+    };
+    const from = i ? cut(at(i), at(i - 1)) : 0, to = j < n ? cut(at(j), at(j + 1)) : path.len;
+    const end = (s) => {
+      const q = point(path, s), k = Math.max(1, path.pts.findIndex((p) => p.s >= s - 1e-6));
+      const [a, b] = [path.pts[k - 1], path.pts[k]], t = clamp((s - a.s) / (b.s - a.s), 0, 1);
+      return { x: q.x, z: q.z, y: q.y, s, tangent: q.a, groundBlend: mix(a.groundBlend ?? 0, b.groundBlend ?? 0, t) };
+    };
+    const inner = path.pts.filter((p) => p.s > from + 0.05 && p.s < to - 0.05);
+    // A ring without any opening is one closed line.
+    runs.push(from || to < path.len ? [end(from), ...inner, end(to)] : path.pts);
+    i = j;
+  }
+  return runs;
+}
 export function deckHeight(p, x, z) {
   return p.groundBlend ? p.y + p.groundBlend * (height(x, z) - height(p.x, p.z)) : p.y;
 }
@@ -711,7 +766,7 @@ export function floor(q, x, z, drive) {
   let g = height(x, z),
     old = q.y ?? g,
     opts = [];
-  if ((z < shore && (!river(x, z) || bridge(x, z))) || isleAt(x, z)) opts.push({ id: 'G', y: g });
+  if ((z < shore && (!river(x, z) || bridge(x, z))) || isleAt(x, z) || onPier(x, z)) opts.push({ id: 'G', y: g });
   if (drive) opts.push(...nearby(x, z));
   // Only change surface within a continuous physical seam.
   let ok = opts.filter((v) => Math.abs(v.y - old) < 1.4);
@@ -722,6 +777,43 @@ export function floor(q, x, z, drive) {
     ok.find((v) => v.id[0] === 'A' && v.d < 5 && v.y > g + 0.01) ||
     ok[0]
   );
+}
+
+// On foot on the elevated roads. The regional ring lies on the ground and is
+// left out here. Everybody else keeps walking below them.
+const decks = new Map(paths.filter((p) => p !== regional).map((p) => [p.id, p]));
+export const elevated = (id) => decks.has(id);
+const shoulder = 0.36;
+// The first metres of a ramp are still the street.
+const above = (r) => decks.has(r.id) && (r.s > 2 || !r.id.startsWith('A'));
+export const deckUnder = (p) => (decks.has(p.floor) ? nearby(p.x, p.z).find((r) => r.id === p.floor && above(r)) : undefined);
+export const groundBelow = (p) => deckUnder(p)?.y ?? height(p.x, p.z);
+// Whether the rail is between a point beside a road and that road.
+function fenced(r, x, z) {
+  const q = point(r.p, r.s);
+  return railed(r.p, (z - q.z) * Math.cos(q.a) > (x - q.x) * Math.sin(q.a) ? 1 : -1, r.s);
+}
+// The road under the feet after a step, or nothing at the rail. At the foot of
+// a ramp the way goes on between the ramp and the street.
+export function deckStep(p, x, z) {
+  const here = deckUnder(p), base = here?.y ?? height(p.x, p.z);
+  if (!here && Math.abs(p.y - base) > 1.4) return;
+  const level = (y) => Math.abs(y - base) < 0.5;
+  const roads = nearby(x, z).filter(
+    (r) => above(r) && level(r.y) && (r.d <= r.p.width / 2 - shoulder || (r.id === here?.id && r.d < here.d)),
+  );
+  const y = height(x, z);
+  const road = here
+    ? (roads.find((r) => r.id === here.id) ?? roads[0])
+    : roads.find((r) => r.y > y - 0.05 && !(r.d > r.p.width / 2 - 1.2 && fenced(r, x, z)));
+  if (road) return { id: road.id, y: road.y };
+  if (here && level(y) && !fenced(here, x, z) && floor({ floor: 'G', y }, x, z, false)) return { id: 'G', y };
+}
+// The highest road that somebody in the air comes down on.
+export function deckBelow(x, z, y) {
+  let best;
+  for (const r of nearby(x, z)) if (decks.has(r.id) && r.y <= y && r.y > height(x, z) + 0.3 && !(best?.y >= r.y)) best = r;
+  return best;
 }
 export const buildings = [],
   walls = [];
@@ -1006,6 +1098,7 @@ for (const side of [-1, 1])
   walls.push({ x: oval.x + oval.radius + side * 21, z: oval.finish, y: 0, w: 1.1, d: 1.5, h: 9.4 });
 walls.push(...displayCars, grandstand);
 for (const b of shops) walls.push({ ...b, y: height(b.x, b.z) });
+walls.push(...seafrontWalls(), ...pierWalls());
 const wallCells = new Map();
 for (const b of walls) {
   for (let i = Math.floor((b.x - b.w / 2) / 50); i <= Math.floor((b.x + b.w / 2) / 50); i++)
@@ -1024,7 +1117,7 @@ export const within = (b, x, y, z, r = 0, over = 0, ground = 0) =>
     : y < (b.y ?? ground) + (b.h ?? b.cover ?? 4.8) + over;
 export function flightBlocked(x, y, z, r, rides) {
   if (hitsCable(x, y, z, r, rides)) return true;
-  if (outside(x, z, 10 + r) || y < height(x, z) + 0.3 || coastalWall(x, z, r, y - height(x, z))) return true;
+  if (outside(x, z, 10 + r) || y < height(x, z) + 0.3 || coastalWall(x, z, r, y - height(x, z)) || pierAloft(x, z, r, y - pierTop)) return true;
   if (z < -1800 && Math.abs(x) < 220) {
     if (river(x, z) && y < waterLevel(x, z - r) + 0.3) return true;
     for (const fall of waterfalls) {
@@ -1101,6 +1194,8 @@ export function solid(x, z, r, drive, climbing = false) {
   )
     return true;
   if (drive && Math.abs(x + 128) < 10 + r && Math.abs(z + 26) < 8 + r) return true;
+  // The pools of the resorts are for people.
+  if (drive && poolside(x, z, r)) return true;
   if (
     x > tunnel.start - r &&
     x < tunnel.end + r &&
@@ -1197,6 +1292,8 @@ function divide(a, b) {
   }
   return bed;
 }
+// The planted strip of the avenue along the beach, without columns
+for (const { east, axis, lo, hi } of beds) medians.push(Object.assign(registerBase(east, axis, lo, hi, medianRadius), { columns: [], palms: true }));
 // Supports under curves and ramps stay outside the street grid. Where
 // two decks converge, the existing pier on the main road carries both.
 for (const path of paths) {
@@ -1279,8 +1376,8 @@ for (const line of localStreets) {
     edge(line[i], line[i - 1]);
   }
 }
-for (const f of [airfields[0], ...spurs]) {
-  let last = f.station ? f.driveway : node(1600, 0);
+for (const f of [airfields[0], ...spurs, beachAvenue, ...resorts.map((r) => r.drive)]) {
+  let last = f.station ? f.driveway : f === airfields[0] ? node(1600, 0) : node(f.driveway.x, f.driveway.z);
   for (const { a, dx, dz, len } of f.segments) {
     const n = Math.ceil(len / 75);
     for (let i = 0; i <= n; i++) {

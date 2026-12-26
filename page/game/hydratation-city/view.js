@@ -44,6 +44,7 @@ import { storefronts } from './venues.js';
 import {
   deltaShop, barWalls, bars, dealer, dealerOpen, shopWalls, barberShop, barberClerk,
   clothingShop, clothingClerk, clothingDisplays,
+  regional,
 } from './world.js';
 import { fabrics } from './clothing.js';
 import { strings } from './strings.js';
@@ -77,8 +78,13 @@ import { inCustody } from './officers.js';
 import { adaptiveQuality } from './quality.js';
 import { loadPeople, peopleReady } from './people.js';
 import { underpasses } from './medians.js';
+import { seafrontView } from './seafront-view.js';
+import { funRide, seatPose } from './pier.js';
+import { pierView } from './pier-view.js';
 import { cityStreets } from './streets.js';
+import { streetPlates } from './street-plates.js';
 import { clubNear, clubs, clubWalls, laneAt } from './clubs.js';
+import { accessRoads, resortNear, resorts } from './seafront.js';
 import { clubView } from './club-view.js';
 import { boulevard } from './boulevard.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -121,6 +127,8 @@ import {
   PI,
   TAU,
   height,
+  elevated,
+  groundBelow,
   nearby,
   river,
   bank,
@@ -646,11 +654,11 @@ export function createView(canvasEl, settings) {
             o,
             i,
             v,
-            kind === 'flat' || m === white || (v.prop.kind === 'signal' && m.isMeshBasicMaterial),
+            kind === 'flat' || m === white || (v.prop.kind === 'signal' && m.isMeshBasicMaterial && kind !== 'plate'),
           );
       });
       o.receiveShadow = true;
-      o.castShadow = kind !== 'flat';
+      o.castShadow = kind !== 'flat' && kind !== 'plate';
       if (
         kind === 'leaf' ||
         m === white ||
@@ -766,7 +774,7 @@ export function createView(canvasEl, settings) {
       strip(ribbons, line, s * 9.5, s * 9.62, 0.036, 0xe9e3c8);
     }
   }
-  for (const f of [...airfields, ...clubs.filter((c) => c.station)]) {
+  for (const f of [...airfields, ...clubs.filter((c) => c.station), ...accessRoads]) {
     const line = [];
     for (const { a, dx, dz, len, s } of f.segments) {
       const count = Math.ceil(len / 4);
@@ -779,8 +787,32 @@ export function createView(canvasEl, settings) {
     }
     line.push(f.gate);
     strip(ribbons, line, -7, 7, 0.012, asphalt);
-    strip(ribbons, line, -0.095, 0.095, 0.042, 0xffc451);
-    for (const side of [-1, 1]) strip(ribbons, line, side * 6.45 - 0.09, side * 6.45 + 0.09, 0.04, 0xf9f6db);
+    // Asphalt across the gravel shoulder of the ring
+    if (f.station) {
+      const { a, dx, dz, len } = f.segments[0], edge = regional.width / 2;
+      const mouth = [[edge - 2.6, 0.057], [edge + 0.9, 0.056], [edge + 2.6, 0.04], [edge + 5, 0.002]].map(([s, up]) => {
+        const x = a.x + (dx * s) / len, z = a.z + (dz * s) / len;
+        return { x, z, y: height(x, z) + up };
+      });
+      strip(ribbons, mouth, -7, 7, 0.012, asphalt);
+    }
+    // The paint ends where the avenue at the beach begins.
+    const painted = line.filter((q) => q.z < 4809);
+    strip(ribbons, painted, -0.095, 0.095, 0.042, 0xffc451);
+    for (const side of [-1, 1]) strip(ribbons, painted, side * 6.45 - 0.09, side * 6.45 + 0.09, 0.04, 0xf9f6db);
+  }
+  // The drives of the resorts leave the avenue or the access road at an edge.
+  for (const { drive, id } of resorts) {
+    const inland = (q) => id === 'beach' ? { ...q, z: Math.min(q.z, 4815.5) } : { ...q };
+    drive.road.slice(1).forEach((b, i) => {
+      const a = inland(drive.road[i]), end = inland(b), n = Math.ceil(dist(a, end) / 4);
+      const line = Array.from({ length: n + 1 }, (_, k) => {
+        const x = mix(a.x, end.x, k / n), z = mix(a.z, end.z, k / n);
+        return { x, z, y: height(x, z) };
+      });
+      strip(ribbons, line, -drive.half, drive.half, 0.014, asphalt);
+      for (const s of [-1, 1]) strip(ribbons, line.slice(2, -2), s * 3.6 - 0.06, s * 3.6 + 0.06, 0.036, 0xf9f6db);
+    });
   }
   for (const path of paths) roadDeck(ribbons, path, strip, asphalt);
 
@@ -859,7 +891,7 @@ export function createView(canvasEl, settings) {
   flush();
 
   const renderCoast = coast(scene, { add, flush, cylinder, label, group });
-  const drawVisit = visitView(scene, label);
+  const drawVisit = visitView(scene, label, gpu, dome);
   const furniture = group(scene);
   const floorboards = furnish({ add, canvas, cylinder, sphere });
   flush(furniture);
@@ -1095,6 +1127,7 @@ export function createView(canvasEl, settings) {
   const lights = Array.from({ length: 3 }, () =>
     Array.from({ length: 2 }, () => [glow(0), glow(0), glow(0)]),
   );
+  const plates = streetPlates({ add, canvas, shaft: cylinder, steel: 0x2b4049 });
   const streetDetail = boulevard({
     breakable,
     add,
@@ -1111,6 +1144,7 @@ export function createView(canvasEl, settings) {
     lights,
     pool,
     poolGeo,
+    plates,
   });
   storefronts({ add, canvas, cylinder, sphere, pavement, concrete, glass: cafeGlass, white, pool, poolGeo });
   const barberFront = barberShop.z - barberShop.d / 2;
@@ -1187,7 +1221,9 @@ export function createView(canvasEl, settings) {
   ])
     add(c, 106, y, -82, w, h, w, cylinder);
   flush();
-  const localizeSigns = accessSigns({ breakable, add, canvas, cube, cylinder, white });
+  const drawSeafront = seafrontView({ scene, add, flush, label, canvas, white, asphalt, cylinder, breakable, place: streetDetail.place, lawn });
+  const drawPier = pierView({ scene, add, flush, label, canvas, white, cylinder });
+  const localizeSigns = accessSigns({ breakable, add, canvas, cube, cylinder, white, plates });
   flush();
   for (let x of [-73, 73]) {
     box(scene, 0xd5e4e3, x, 13, -12, 0.86, 26, 0.95);
@@ -1294,6 +1330,7 @@ export function createView(canvasEl, settings) {
   const crashes = crashView(scene, canvas), wreckPose = wreckPoses(), blazes = fires(scene, canvas);
   const bulk = (c) => ({ l: halfLength(c), w: 1.5 * halfWidth(c), h: isHeavy(c) ? 2.6 : ['bike', 'moto'].includes(c.type) ? 0.9 : 1.42 });
   const reticle = new T.Vector3(), sightAt = new T.Vector3();
+  let clock = 0;
   let aimed = 0, cramped = false, facing = 0, raised = 0, chase = null, guard = null;
   const mirrors = [];
   function draw(w, p, cam, t, delta, goal) {
@@ -1315,7 +1352,7 @@ export function createView(canvasEl, settings) {
     const { scale: res, ratio: sharpness, ultra, shadowSize, far: worldFar } = quality(settings, cam.fps, delta);
     const { photo } = cam;
     const room = !p.drone && visit(p.floor);
-    const far = room ? 36 : worldFar;
+    const far = room ? (room.a.type === 'resort' ? 75 : 36) : worldFar;
     const flight = aboard(w, p);
     const c = occupiedCar(w, p);
     const W = canvasEl.clientWidth,
@@ -1362,10 +1399,19 @@ export function createView(canvasEl, settings) {
     const scoped = gun === 'sniper' && cam.zoom;
     aimed += (+!!(gun && cam.zoom) - aimed) * (1 - Math.exp(-delta * 13));
     const followed = p.drone || flight || c || p;
-    const q =
-      cam.motion && c && !p.drone
+    // The moment at which the rides are seen. In a room the state arrives in
+    // steps, so the clock runs on its own and only leans towards them.
+    const moment = w.tick - 1 + (cam.fraction ?? 1), due = clock + delta * 30;
+    clock = !cam.motion || cam.replay || Math.abs(moment - due) > 12 ? moment : due + (moment - due) * Math.min(1, delta * 2);
+    const seatOn = (who) => {
+      const ride = who.lot !== undefined && w.players[who.id] === who && funRide(w, who);
+      return ride ? { ...who, ...seatPose(ride.kind, ride.seat, clock) } : null;
+    };
+    const fun = followed === p && seatOn(p), funKind = fun && funRide(w, p).kind;
+    const q = fun ||
+      (cam.motion && c && !p.drone
         ? cam.motion.pose(c, c.driver === p.id, cam.previous)
-        : renderPose(followed, cam.previous, cam.fraction);
+        : renderPose(followed, cam.previous, cam.fraction));
     // The tutor moves with the player between two steps of the simulation.
     const guidePose = tutor && (tutor.way === 'lift' ? { ...tutor, ...cabinMate(q) }
       : renderPose(tutor, tutor.fresh ? null : tutor.before, cam.fraction ?? 1));
@@ -1406,7 +1452,7 @@ export function createView(canvasEl, settings) {
     for (const stop of stations.children)
       stop.visible = dist(stop.userData.stop, q) < (ultra ? 390 : 230) * res;
     debris.update(w);
-    drawVisit(room, cam.preview ?? w.decor, day, w, w.tick + (cam.fraction ?? 0), delta);
+    drawVisit(room, cam.preview ?? w.decor, day, w, w.tick + (cam.fraction ?? 0), delta, q);
     const house = !room && houseAt(q.x, q.z, 4.4, 16);
     furniture.visible = !!house;
     const palette = JSON.stringify((cam.preview ?? w.decor)?.['h' + house?.lot] ?? {});
@@ -1478,7 +1524,8 @@ export function createView(canvasEl, settings) {
     function actor(entity, id, make) {
       // A replay already gives every position for this exact moment.
       const tracked = cam.motion && (cam.replay || entity.type || w.players[entity.id] === entity);
-      const item = entity === followed ? q : entity === tutor ? guidePose : tracked ? cam.motion.pose(entity) : entity;
+      const aloft = seatOn(entity);
+      const item = entity === followed ? q : aloft ? aloft : entity === tutor ? guidePose : tracked ? cam.motion.pose(entity) : entity;
       if (dist(item, q) > (gun === 'sniper' ? 410 : (ultra ? 390 : 230) * res)) return;
       let g = actors.get(id);
       if (!g) {
@@ -1504,17 +1551,18 @@ export function createView(canvasEl, settings) {
       const tyres = g.userData.frame && wheelHeights(item);
       if (tyres) offset = item.floor !== 'G' ? 0.066 : (tyres[0] + tyres[1]) / 2 - 0.032;
       if (g.userData.pose && !entity.type) {
+        if (elevated(item.floor)) offset = 0.07;
         // Up on something, or in the air. The offsets above belong to the street.
         const jump = airborne(w, entity), street = item.floor === 'G';
-        const ground = street ? height(item.x, item.z) : jump?.base ?? item.y;
-        if (w.jumps && entity.lot !== undefined && item.y > ground) offset = mix(offset, 0.004, Math.min(1, (item.y - ground) / 0.3));
+        const ground = street ? height(item.x, item.z) : elevated(item.floor) ? groundBelow(item) : jump?.base ?? item.y;
+        if (w.jumps && entity.lot !== undefined && item.y > ground + (street ? 0 : 0.02)) offset = mix(offset, 0.004, Math.min(1, (item.y - ground) / 0.3));
         g.userData.leap = jump;
-        const own = w.players[entity.id] === entity && item.y > height(item.x, item.z) + 0.1;
+        const own = w.players[entity.id] === entity && street && item.y > height(item.x, item.z) + 0.1;
         const rung = (entity.climb ? entity.climb.over === undefined : own) && onRungs(item);
         g.userData.climb = rung ? { high: item.y - rung.foot, pipe: rung.kind === 'pipe', away: armLength } : null;
         // Somebody dead is gone after a while.
         if (item.fall?.gone !== undefined) offset -= 0.6 * smooth((w.tick - item.fall.gone + (cam.fraction ?? 0)) / fadeTicks);
-        g.userData.lift = jump ? Math.max(0, item.y - (street ? support(w, item.x, item.z, item.y) : ground)) : 0;
+        g.userData.lift = jump ? Math.max(0, item.y - (street || elevated(item.floor) ? support(w, item.x, item.z, item.y, ground) : ground)) : 0;
       }
       let target = new T.Vector3(item.x, item.y + offset, item.z);
       if (!tracked && !item.wreck && entity !== p && entity !== c && entity !== tutor && g.position.distanceTo(target) < 6) {
@@ -1524,6 +1572,12 @@ export function createView(canvasEl, settings) {
       } else {
         g.position.copy(target);
         g.rotation.y = -item.a;
+      }
+      g.userData.aloft = !!aloft;
+      if (aloft) {
+        g.rotation.order = 'YZX';
+        g.rotation.z = item.pitch;
+        g.rotation.x = -item.roll;
       }
       if (snowGear(g.userData.skating)) {
         const { x, z, a } = item;
@@ -1550,7 +1604,7 @@ export function createView(canvasEl, settings) {
         }
         const plight = (g.userData.plight = entity.type || entity.a === undefined ? null : plightOf(entity));
         g.userData.pose(
-          liftRide(w, item) ? 0 : item.v,
+          liftRide(w, item) || aloft ? 0 : item.v,
           t,
           false,
           delta,
@@ -1605,6 +1659,8 @@ export function createView(canvasEl, settings) {
       if (look) mirrors[i] ??= appearanceMirror(gpu);
       mirrors[i]?.(look, p);
     }
+    drawSeafront(q, day, t);
+    drawPier(w, q, clock, day, t);
     const loading = renderCoast(w, t, actor, model, delta, p.rescue, q);
     let vessel;
     for (const b of w.boats ?? []) {
@@ -1799,7 +1855,7 @@ export function createView(canvasEl, settings) {
         !aboard(w, other)
       ) {
         const gear = other.fall ? '' : equipment(w, other);
-        const act = gestureOf(w, other), bench = act?.kind === 'bench';
+        const act = funRide(w, other) ? { kind: 'bench', at: 0, seat: 0.5 } : gestureOf(w, other), bench = act?.kind === 'bench';
         const homePose = bench ? 'bench' : kneeling(other) ? 'aid' : other.rest?.kind || (other.packOff ? 'unpacked' : '');
         const packed = (!homePose || bench || homePose === 'aid') && gear !== 'skate' && hasBoard(other);
         const look = outfitKey(other.clothes) || shirtColor(other);
@@ -1906,6 +1962,7 @@ export function createView(canvasEl, settings) {
           shops.map((b) => ({ ...b, y: height(b.x, b.z) })),
           branches.map((b) => b.kiosk),
           clubNear(q, 60) ? clubWalls(clubNear(q, 60)).filter((b) => b.h > 2) : [],
+          resortNear(q, 60)?.blocks ?? [],
         )
         .filter((b) => Math.abs(b.x - q.x) < b.w / 2 + span && Math.abs(b.z - q.z) < b.d / 2 + span);
     }
@@ -2004,10 +2061,10 @@ export function createView(canvasEl, settings) {
       camera.lookAt(x + cos(q.a), y + Math.tan(cam.pitch), z + sin(q.a));
     } else if (seat) {
       const car = cam.auto ? { ...q, auto: true, pilotRoute: cam.pilotRoute } : q;
-      seat.update(camera, car, cam.yaw, cam.pitch, delta, day);
+      seat.update(camera, car, cam.yaw, cam.pitch, delta, day, w);
     } else if (!flight) {
       let first = (cam.first && !c?.sinking && !c?.wreck && !c?.ramp && !p.fall && !exiting && !held && (!act || bench)) || !!p.drone,
-        eye = p.drone ? 0 : c ? 1.33 : bench ? act.seat + 0.72 : 1.69;
+        eye = p.drone ? 0 : c ? 1.33 : fun ? 1.22 : bench ? act.seat + 0.72 : 1.69;
       let back = first ? 0 : cam.cinema ? 12 : motorcycle ? 5.1 : c ? 7.5 : inside(p) ? 1.65 : 3.9;
       if (indoors && !first) back = Math.min(back, 2.65);
       if (!first && atDealer(q)) back = Math.min(back, c ? 5.7 : 3);
@@ -2029,7 +2086,7 @@ export function createView(canvasEl, settings) {
       if (!first && equipment(w, p)) pitch -= 0.095;
       // Follow the ground at once and the height above it with some delay, so
       // that a jump is seen instead of moving the whole city.
-      const lift = !c && !p.drone && w.jumps && p.floor === 'G' && !p.boat ? q.y - height(q.x, q.z) : 0;
+      const lift = !c && !p.drone && !fun && w.jumps && (p.floor === 'G' || elevated(p.floor)) && !p.boat ? q.y - groundBelow(q) : 0;
       raised = Math.abs(lift - raised) > 3 ? lift : raised + (lift - raised) * (1 - Math.exp(-delta * 7));
       if (!first && !c) y += raised - lift;
       // Keep the patient in the picture.
@@ -2044,6 +2101,17 @@ export function createView(canvasEl, settings) {
           y += 0.35 + Math.max(-back * grade, along(-back) - q.y - 0.5);
         } else y -= 0.19;
         pitch += Math.atan(grade);
+      }
+      if (fun) {
+        // From behind, or from the side where something is in the way
+        if (first) pitch += fun.pitch * cos(cam.yaw);
+        else {
+          const [far, high, turn, tilt] = { coaster: [5.6, 1.15, 0.12, -0.16], wheel: [1.42, 0.3, 0.1, -0.05], tower: [6, 0.7, PI - 0.7, -0.1], ship: [8.6, 1.7, 0.5, -0.14], carousel: [4.6, 0.6, 0.6, -0.1] }[funKind];
+          dir += turn;
+          back = far * (camera.aspect < 0.8 && far > 2 ? 1.25 : 1);
+          y = q.y + eye + high - (funKind === 'coaster' ? sin(fun.pitch) * back * 0.8 : 0);
+          pitch = cam.pitch + tilt + (funKind === 'coaster' ? fun.pitch * 0.8 : 0);
+        }
       }
       if (!first && liftRide(w, p)) {
         dir += 0.62;
@@ -2138,7 +2206,7 @@ export function createView(canvasEl, settings) {
         blockers.some((b) => b.style === 'house' && Math.abs(q.x - b.x - 13) < 4 && Math.abs(q.z - b.z) < 14)
       )
         y = Math.min(y, q.y + 2.48);
-      if (!first)
+      if (!first && !fun)
         for (let r = 0.25; r < back; r += 0.25) {
           let x = q.x - r * cos(dir),
             z = q.z - r * sin(dir);
@@ -2199,6 +2267,7 @@ export function createView(canvasEl, settings) {
         camera.position.y + Math.tan(pitch),
         camera.position.z + sin(dir),
       );
+      if (fun && first) camera.rotateZ(fun.roll * cos(cam.yaw));
     }
     if (c?.impact && !p.drone && !parking) {
       const age = w.tick - c.impact.tick;
@@ -2229,7 +2298,9 @@ export function createView(canvasEl, settings) {
     illuminate(w, q, c, day);
     reflections.update(q, settings, res, t, w);
     precipitation(camera, w, t, settings, res, ultra, !!seat || !!room, day, c?.floor);
-    reflect(camera, m, settings.reflections, res, ultra, w.cars);
+    // The river is not seen from the rooms, only in the picture behind their glass.
+    reflect(camera, m, settings.reflections && !room, res, ultra, w.cars);
+    drawVisit.outlook(room, q, camera, w, res < 0.8 ? 'low' : settings.quality);
     seat?.reflect?.(gpu, scene, t, settings.reflections, res);
     const pose = { x: q.x, y: q.y, z: q.z, a: q.a, v: q.v, pitch: cam.pitch };
     arsenal.update(w, p, cam, camera, {

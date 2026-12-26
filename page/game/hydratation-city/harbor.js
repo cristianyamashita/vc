@@ -1,5 +1,7 @@
 import { bank, dist, clamp, height, river, piers, street } from './world.js';
 import { islands, sea, shore, isleAt, outside, passages } from './shore.js';
+import { mooring, pierBlocks } from './pier.js';
+import { marinaPlan, resorts } from './seafront.js';
 const middle = (z) => (bank(z, 1) + bank(z, -1)) / 2;
 export const marinas = [
   ['centralPier', -100],
@@ -10,6 +12,7 @@ export const marinas = [
   z,
   place,
   floor: 'G',
+  river: true,
   berth: { x: bank(z, -1) + 18, z },
 }));
 export const beach = { x: -560, z: 4977, place: 'beach', floor: 'G', berth: { x: -560, z: 5017 } };
@@ -18,6 +21,19 @@ export const docks = [
   ...marinas,
   ...islands.map((i) => ({ ...i, z: i.z - i.r + 9, berth: { x: i.x, z: i.z - i.r - 15 } })),
 ];
+// The marina of the river resort. It comes after the islands, because a boat
+// left at one of them is saved with the number of its dock.
+export const resortPier = marinaPlan(bank(resorts[1].marina, -1));
+{
+  const z = resortPier.z, x = bank(z, -1);
+  const pier = { x: x - 5, z, place: 'serenoPier', floor: 'G', river: true, resort: true, berth: { x: resortPier.x + 19, z } };
+  marinas.push(pier);
+  docks.push(pier);
+}
+// At the pier the boat stays where it was tied up, until its driver comes back.
+export const pierDock = { ...mooring, place: 'pierMarina', floor: 'G', resort: true, moors: true };
+marinas.push(pierDock);
+docks.push(pierDock);
 export const secrets = [...islands, ...passages];
 export const cup = Array.from({ length: 8 }, (_, j) => {
   const z = -900 + j * 280;
@@ -39,13 +55,23 @@ export function discover(p) {
 }
 function afloat(x, z, r) {
   if (outside(x, z, r + 10) || z < -2030) return false;
+  if (pierBlocks(x, z, r)) return false;
   if (z >= shore) return !isleAt(x, z, r);
   if (!river(x, z) || x < bank(z, -1) + r || x > bank(z, 1) - r) return false;
   if (Math.abs(z) < 1620 && street(z) < 13 + r) {
     const row = Math.round(z / 200) * 200;
     if (Math.abs(Math.abs(x - middle(row)) - (bank(row, 1) - bank(row, -1)) * 0.31) < r + 3.3) return false;
   }
+  // The pontoons of the resort and the boats of its guests
+  const { arm, moored } = resortPier;
+  if (Math.abs(z - arm.z) < 40 && [arm, ...moored].some((o) => Math.abs(x - o.x) < o.w / 2 + r && Math.abs(z - o.z) < o.d / 2 + r)) return false;
   return !piers.some((q) => Math.abs(q.z - z) < r + 2 && Math.hypot(x - q.x, z - q.z) < r + 2);
+}
+// Side by side at the pontoon, in the nearest free place.
+export const berths = (d) => [0, 7, -7, 14, -14].map((u) => ({ x: d.berth.x + u, z: d.berth.z }));
+function moor(w, b, d) {
+  const free = berths(d).filter((q) => w.boats.every((o) => o === b || dist(o, q) > 5)).sort((q, o) => dist(q, b) - dist(o, b))[0];
+  if (free) Object.assign(b, free, { a: Math.PI / 2, v: 0 });
 }
 export function detachBoat(w, p, exit = false) {
   const b = boatOf(w, p);
@@ -53,7 +79,7 @@ export function detachBoat(w, p, exit = false) {
   b.crew = b.crew.filter((id) => id !== p.id);
   delete p.boat;
   if (!b.crew.length) {
-    if (exit || b.dock < marinas.length) w.boats.splice(w.boats.indexOf(b), 1);
+    if (exit || (marinas.includes(docks[b.dock]) && !docks[b.dock].moors)) w.boats.splice(w.boats.indexOf(b), 1);
     else b.owner = p.id;
   } else b.owner = b.crew[0];
   b.v = 0;
@@ -85,10 +111,11 @@ export function boatCommand(w, p, k, placeWalker, credit) {
     const dock = docks.findIndex((m) => dist(m.berth, b) < 24);
     if (dock < 0) return 'busy';
     const d = docks[dock];
-    if (!placeWalker(w, p, { ...d, y: height(d.x, d.z), a: dock < 3 ? Math.PI : Math.PI / 2 }, 14))
+    if (!placeWalker(w, p, { ...d, y: height(d.x, d.z), a: d.river ? Math.PI : Math.PI / 2 }, 14))
       return 'unsafe';
     b.dock = dock;
     detachBoat(w, p);
+    if (d.moors && !b.crew.length) moor(w, b, d);
     discover(p);
     return 'ok';
   }

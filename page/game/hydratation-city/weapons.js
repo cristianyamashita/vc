@@ -7,6 +7,7 @@ import { clamp, dist, height, shotBlocked } from './world.js';
 import { halfLength, halfWidth, knockDown, walkers } from './contacts.js';
 import { isHeavy } from './drivetrain.js';
 import { aircraftTypes } from './aviation.js';
+import { sentence } from './billing.js';
 import { report } from './police.js';
 import { alarm, dice, loudness, startle } from './alarm.js';
 import { answer } from './officers.js';
@@ -151,6 +152,7 @@ export function rob(w, p, target) {
   alarm(w, p, w.people.filter((o) => o !== target), 13);
   p.cash += amount;
   p.loot = amount;
+  sentence(p, 'robbery');
   report(w, p, p);
   answer(w, p, p, w.people, 30);
   return 'robbed';
@@ -229,8 +231,8 @@ function discharge(w, p, spec, people, destroy) {
       knockDown(w, { v: 2, a: p.a }, o, people);
       o.fall.fatal = true;
       o.fall.by = p.id;
-      // The ambulance of somebody shot by the police is not for free.
-      if (p.officer) o.fall.own = true;
+      // The ambulance is not for free after a shot by the police or their own rocket.
+      if (p.officer || o === p) o.fall.own = true;
       if (o.contract) o.fall.missionHit = !spec.blast && p.job?.id === o.contract;
       delete o.damage;
       delete o.healAt;

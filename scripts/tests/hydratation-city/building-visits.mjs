@@ -63,8 +63,11 @@ for (const a of addresses) {
     assert(stair);
     if (level + 1 === a.levels) continue;
     const reception = plan.items.find((o) => o.kind === 'reception');
-    for (let d = 1; d < -stair.front - 0.8; d += 0.2) {
-      const offset = reception && Math.abs(d + reception.z) < 1.6 ? 2.95 : 0;
+    // The fountain in the lobby of a resort and the buffet of its restaurant
+    const middle = plan.items.find((o) => o.kind === 'fountain' || o.kind === 'buffet');
+    // Upstairs in a resort the suites are at the front, and the corridor behind them.
+    for (let d = a.type === 'resort' && level ? 10 : 1; d < -stair.front - 0.8; d += 0.2) {
+      const offset = reception && Math.abs(d + reception.z) < 1.6 ? 2.95 : middle && Math.abs(d + middle.z) < middle.d / 2 + 0.5 ? middle.w / 2 + 0.6 : 0;
       const u = offset + (level ? 0 : a.shift);
       const x = a.cx - a.nx * d + a.nz * u;
       const z = a.cz - a.nz * d - a.nx * u;

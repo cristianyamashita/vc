@@ -88,9 +88,11 @@ try {
     await button(say.down);
     await fits();
     await snap('gun');
+    // A shot is only listed for half a second, less than a frame on a busy computer.
+    const ready = await page.evaluate(() => game().p.readyAt ?? 0);
     if (touch) await page.tap('#fire');
     else await page.keyboard.press('Space');
-    await page.waitForFunction(() => game().w.shots?.some((s) => s.by === game().p.id));
+    await page.waitForFunction((n) => game().p.readyAt > n, ready);
     await page.evaluate(async () => (await import('./core.js')).command(game().w, game().p, 'holster'));
     await press();
     await button(say.slide);

@@ -30,7 +30,7 @@ const hidden = new Set(`s arc path track lane least waited backed reversing yiel
   idleSince sprung habitAt nextBreak skipSpot reportAt healAt panic stride beat late warnAt calm jam behind sidle flank over`.split(/\s+/));
 const lists = { cars: 440, people: 200, players: 440, aircraft: 850, boats: 440, ambulances: 440, rivals: 440, crews: 440 };
 const fields = `hour rain fog cloud weather red doors transit houseInteriors barInteriors cityLife characters gestures jumps
-  liftRides elevators shots skating boards training broken houseDoors decor`.split(/\s+/);
+  liftRides funRides elevators shots skating boards training broken houseDoors decor`.split(/\s+/);
 const maps = new Set(['broken', 'houseDoors', 'decor']);
 
 const round = (key, v) => (typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1000) / 1000 : v);

@@ -4,11 +4,13 @@
 
 Na raiz de vc, execute `(cd page && python3 -B ../scripts/dev_server.py 8914)`. Abra [o jogo solo](http://127.0.0.1:8914/game/hydratation-city/). O navegador precisa de WebGL 2 e acesso ao CDN do Three.js. O servidor multiplayer é opcional e possui um README próprio na pasta irmã `game-server/hydratation-city`.
 
+O jogo é só para computador. Em um celular ou tablet, a abertura para em um aviso com o modelo do aparelho, quando o navegador informa, e não há como seguir. Nada do jogo é baixado. O iPhone e o iPad aparecem só com esses nomes, porque o navegador não diz qual é a versão. O bloqueio também vale para o celular que pede o site para computador e para o tablet com Windows sem teclado nem mouse. Notebooks com tela sensível ao toque funcionam normalmente. Quem tinha um jogo salvo no celular pode levá-lo para o computador com o utilitário de backup.
+
 Ao abrir o jogo, uma barra mostra o progresso: primeiro os arquivos, depois a montagem das ruas e por fim os moradores. A primeira vez demora mais, porque o navegador ainda não tem nada guardado. Se a conexão for lenta, a cidade abre até 8 segundos depois de ficar pronta, com os personagens simples, e eles mudam quando o resto chegar. Se algo falhar, use **Tentar de novo**.
 
 Na primeira vez, o jogo faz três perguntas. A primeira é o idioma: 日本語, Português ou English, com o do navegador já em destaque. A segunda é o personagem, **Masculino** ou **Feminino**, com os dois lado a lado. **Continuar** segue em frente, e **Cabelo, pele e rosto** abre o editor completo antes. A terceira é se você quer ajuda para conhecer a cidade; dá para pedir depois em **Ações**. Pelo teclado, use os números e **Enter**. **Esc** segue com inglês (ou o idioma já escolhido no site) e o personagem padrão. As perguntas não voltam, e quem já tinha um jogo salvo não as vê. Para mudar depois, use o seletor de idioma no alto e **Ações → Seu personagem**.
 
-Você começa a pé em frente de casa, sem missão ou rota marcada. Há carros estacionados na rua perto das casas. Aproxime-se de um carro parado e pressione **F** quando aparecer **Roubar veículo**. No celular, toque na ação. Você assume a direção imediatamente e a polícia recebe o chamado. Use **W** para acelerar e **A/D** para virar. Pare e pressione **F** para sair. Para dirigir o mesmo carro outra vez, aproxime-se e use **Entrar no veículo**.
+Você começa a pé em frente de casa, sem missão ou rota marcada. Há carros estacionados na rua perto das casas. Aproxime-se de um carro parado e pressione **F** quando aparecer **Roubar veículo**. Em uma tela sensível ao toque, toque na ação. Você assume a direção imediatamente e a polícia recebe o chamado. Use **W** para acelerar e **A/D** para virar. Pare e pressione **F** para sair. Para dirigir o mesmo carro outra vez, aproxime-se e use **Entrar no veículo**.
 
 Use **C** para trocar de câmera, **M** para marcar um destino e **B** para usar o drone a pé. A ajuda traduzida fica em **?**.
 
@@ -36,7 +38,7 @@ Quem acompanha você anda, corre, patina e esquia ao seu lado, entra nas casas, 
 
 Use **F3** ou o botão **Vida na cidade**. No mapa (**M**), o seletor de mesmo nome reúne as novas atividades e os lugares que você já descobriu. Para começar sem dinheiro, faça um plantão ou uma entrega no Maré.
 
-**Rio e litoral.** Ao sul dos 100 km² originais há uma faixa marítima de 10 × 5 km, com praia e seis ilhas. As marinas de Sora, Central e Laguna ficam na margem oeste do rio. A quarta fica na Praia do Sul. Aproxime-se a pé e pressione **F** para alugar um jet ski por $150 ou uma lancha de quatro lugares por $350. Outros jogadores podem embarcar na lancha parada.
+**Rio e litoral.** Ao sul dos 100 km² originais há uma faixa marítima de 10 × 5 km, com praia e seis ilhas. As marinas de Sora, Central e Laguna ficam na margem oeste do rio. A quarta fica na Praia do Sul, a quinta no Rio Sereno Resort e a sexta no [Píer Maré Alta](#píer-maré-alta). Aproxime-se a pé e pressione **F** para alugar um jet ski por $150 ou uma lancha de quatro lugares por $350. Outros jogadores podem embarcar na lancha parada.
 
 - Use **W/S** para acelerar ou reduzir e **A/D** para virar. Use **Espaço** para frear. Entre as colunas das pontes, siga o centro do canal.
 - Na marina de Sora, já embarcado, abra **F3 → Copa do Rio**. Passe entre as oito duplas de boias na ordem, de norte a sul. A chegada rende $1.200. Cada tipo de embarcação tem seu próprio recorde.
@@ -75,7 +77,7 @@ O pagamento entra ao concluir a última etapa. Cada missão volta a ficar dispon
 
 Abra a **Mochila** ou, a pé, pressione **1** para calçar os patins ou **2** para subir no skate, caso já tenha um. Os patins estão sempre disponíveis. Use **0** para guardar o equipamento.
 
-Com os patins ou o skate em uso, **1** seleciona a velocidade normal e **2** dobra a velocidade. No celular, toque em **1×** ou **2×**. Use **W** para dar impulso, **A/D** para virar, **Shift** para acelerar mais, **S** para frear e **Espaço** para pular. Com Shift, os patins chegam a 32,4 ou 64,8 km/h e o skate a 43,2 ou 86,4 km/h.
+Com os patins ou o skate em uso, **1** seleciona a velocidade normal e **2** dobra a velocidade. Na tela de toque, use **1×** ou **2×**. Use **W** para dar impulso, **A/D** para virar, **Shift** para acelerar mais, **S** para frear e **Espaço** para pular. Com Shift, os patins chegam a 32,4 ou 64,8 km/h e o skate a 43,2 ou 86,4 km/h.
 
 Há um skate no hall de entrada da sua casa. Entre, avance até o skate e pressione **F** para guardá-lo na mochila. Na rua, os pontos roxos indicam skates disponíveis. **Mapa → Skate** traça a rota até o mais próximo. Pegá-lo com **F** já coloca o personagem sobre o skate. Você pode levar um por vez e usar **Mochila → Deixar skate aqui** para largá-lo na rua.
 
@@ -107,7 +109,7 @@ Selecione um aeródromo no mapa e siga o GPS até o escritório junto ao pátio.
 - **Voo** — use **A/D** para inclinar as asas e virar, **W/S** para ajustar a potência e **E/Q** para subir e descer. O painel mostra a altura sobre o terreno, a velocidade, a razão de subida ou descida, o rumo e a curva até o destino. Se aparecer **Estol**, solte **E** e acelere para recuperar velocidade.
 - **Piloto automático** — na pista ou em voo, pressione **P** e defina a altura sobre o solo em metros e a velocidade em km/h. Confirme com **Enter** ou **Ativar**. Se ainda estiver na pista, decole com **W + E**. Solte as teclas depois de sair do chão. Use **A/D** para virar e **P** para ajustar os valores. **Espaço**, **W/S** ou **E/Q** devolvem o controle manual em voo. Desligue antes de pousar manualmente. O sistema tenta acompanhar o relevo, respeitando a capacidade de subida e o teto de 550 m de altitude. Cabe ao piloto evitar obstáculos e encostas íngremes.
 - **Retornar para casa** — em voo, pressione **P** e escolha **Retornar para casa**. O avião ou trike volta ao aeródromo do aluguel, mesmo após uma escala, alinha-se com a pista, pousa e freia. Para interromper o retorno, use **Espaço** ou os comandos de voo. Depois da parada, conduza a aeronave até a vaga para devolvê-la.
-- **Pouso** — para chegar de frente para as vagas, voe em direção ao pátio. Em Mira e Vale, aproxime-se pelo sul. Em Kiri, venha do oeste. Em Yuki e Duna, venha do leste. Alinhe as asas, reduza até a velocidade de aproximação indicada e use **Q** em toques curtos. Pouse suavemente na pista. Freie com **Espaço** ou **S**. No celular, use o manche à esquerda e os controles de altura e freio à direita.
+- **Pouso** — para chegar de frente para as vagas, voe em direção ao pátio. Em Mira e Vale, aproxime-se pelo sul. Em Kiri, venha do oeste. Em Yuki e Duna, venha do leste. Alinhe as asas, reduza até a velocidade de aproximação indicada e use **Q** em toques curtos. Pouse suavemente na pista. Freie com **Espaço** ou **S**. Na tela de toque, use o manche à esquerda e os controles de altura e freio à direita.
 - **Escala** — em outro aeródromo, pare na vaga verde **V1** e use **F**. A aeronave fica reservada enquanto você visita a região ou aluga um carro. Retorne à aeronave e pressione **F** para continuar o voo.
 - **Devolução** — após pousar na pista de origem, use **W** em toques curtos e **A/D** para manobrar até a vaga de origem, **A1** para o avião ou **A2** para o trike. Pare e use **F**. Outro voo exige novo aluguel. Colisões e pousos violentos encerram o aluguel e acionam o resgate de todos a bordo, com cobrança de **$1.000** por pessoa.
 
@@ -129,11 +131,17 @@ Quando a fachada fica na lateral do prédio, há um calçadão em frente, e não
 
 Os 176 prédios do Central têm 15 formas: sobrados geminados, galpões de tijolo, terraços em degraus, pátios, blocos com sacadas, telhados com mansarda, cantos curvos, telhados de duas águas, torres escalonadas, torres de vidro, torres gêmeas, cilindros, estruturas em X, jardins suspensos e volumes empilhados. O hospital e a delegacia têm prédios próprios. Vizinhos próximos nunca repetem a forma. Há oito tipos de entrada, com nome e número, e no topo aparecem caixas-d'água, jardins, piscinas, painéis solares, claraboias e antenas. À noite, alguns nomes acendem no telhado. O drone e as aeronaves passam por cima dos recuos e por dentro dos jardins suspensos. Portas, endereços e alturas são os mesmos de antes, e as janelas de dentro são do mesmo tipo das de fora. Nos prédios residenciais, há portaria no térreo e apartamentos nos andares; nos demais, escritórios.
 
-Todo endereço com três andares ou mais tem elevador, além da escada. São 623, em todos os andares e sempre no mesmo lugar. Entre na cabine e escolha o andar no painel, que tem um botão para cada andar do prédio, até o 41º. No teclado, digite o número e pressione **Enter**. As portas abrem quando você chega perto, e **F** abre o painel de novo. Em uma sala, até nove pessoas cabem na cabine e cada uma escolhe o seu andar.
+Todo endereço com três andares ou mais tem elevador, além da escada. São 628, em todos os andares e sempre no mesmo lugar. Entre na cabine e escolha o andar no painel, que tem um botão para cada andar do prédio, até o 41º. No teclado, digite o número e pressione **Enter**. As portas abrem quando você chega perto, e **F** abre o painel de novo. Em uma sala, até nove pessoas cabem na cabine e cada uma escolhe o seu andar.
 
 Nos bairros, os 84 blocos de apartamentos têm cinco estilos.
 
 Dirija pela esquerda. Há três faixas por sentido na avenida que atravessa a cidade de leste a oeste, no retângulo de avenidas a 1.200 m do centro e nas duas avenidas norte–sul a 600 m do centro. O GPS mostra o nome do bairro atual.
+
+#### Nomes das ruas
+
+As placas azuis nos cruzamentos dizem o nome das duas ruas. As que vão de norte a sul são **V1** a **V16**, contadas do oeste para o leste, e as que vão de leste a oeste são **H1** a **H17**, contadas do norte para o sul. A avenida principal é a **H9**. As ruas curtas dentro dos quarteirões continuam a contagem: **V17** a **V76** e **H18** a **H80**. O circuito regional, que dá a volta em tudo, é a **C**. As Vias Expressas continuam com os números I e II.
+
+A placa virada para quem chega mostra a rua que cruza, e a outra mostra a rua em que você está. Elas ficam nos postes que já existiam: nos braços dos semáforos, em cima das placas de faixa de pedestre, nos postes de luz junto das ruas curtas e nos pórticos do circuito. Só cinco postes são novos, onde não havia nenhum por perto. Quando um carro derruba o poste, as placas caem junto e voltam com o conserto. Os nomes não aparecem no mapa.
 
 ### Carros turbinados nos bairros populares
 
@@ -147,7 +155,7 @@ Cada mundo recebe um exemplar de cada linha da tabela, inclusive ao carregar um 
 | Nova | [Bentley Bentayga S Black Edition](https://cdn.bentleymotors.com/downloads/e-brochures/New_Bentayga_CustomerBook.pdf#page=61) · [Black Edition](https://www.autocarindia.com/car-news/bentley-bentayga-s-black-edition-revealed-431301) | SUV grafite com frisos laranja, grade preta em losangos, lanternas ovais e relógio entre as saídas de ar | 290 km/h |
 | Nova | [Chevrolet Opala SS 1978](https://retroauto.com.br/chevrolet-opala-safra-1975-a-1979-muitas-novidades-para-este-campeao-chevrolet/) · [Evolução das faixas](https://sistemabu.udesc.br/pergamumweb/vinculos/000000/000000000006/000006E5.pdf#page=82) | Cupê preto, faixas em dois tons, quatro lanternas redondas e volante perfurado | 252 km/h |
 | Nova | Jeep CJ-5 | Vermelho, sete fendas, santantônio, pneus de lama com letras brancas, estepe na traseira, painel vermelho e três alavancas | 210 km/h |
-| Nova | Mitsubishi Pajero Wide Exceed | Prata e preto com filete dourado, quebra-mato com faróis amarelos, estepe com capa, volante à direita e três relógios no alto do painel | 210 km/h |
+| Nova | Mitsubishi Pajero Wide Exceed | Prata e preto com filete dourado, quebra-mato com faróis amarelos, entrada de ar no capô, estepe com capa, volante à direita e, no alto do painel, altímetro, inclinômetro e bússola que funcionam | 210 km/h |
 | Nova | [BMW 507 1956](https://www.bmwgroup-classic.com/en/models/bmw-classics/product-description-page.ad-2771-1.bmw-507-roadster.html) · [Interior](https://supercarnostalgia.com/blog/bmw-507) | Roadster marfim com bancos vermelhos, grade dupla baixa, saídas de ar laterais e relógio entre os mostradores | 258 km/h |
 | Nova | [Aston Martin DB4 GT Zagato](https://astonmartinzagato.com/The-Cars/aston-martin-db4-gt-zagato/) · [Instrumentos](https://supercarnostalgia.com/blog/aston-martin-db4-gt-zagato) | Verde escuro, rodas raiadas, sete instrumentos e volante de madeira com raios pretos | 300 km/h |
 | Porto | [Ford Mustang Boss 429 1969](https://over-drive-magazine.com/wp-content/uploads/2023/04/1969-Boss-429-Mustang-Foldout-Brochure-1-4C.pdf#page=4) · [Acabamento](https://rmsothebys.com/auctions/fl14/lots/r0407-1969-ford-mustang-boss-429/) | Entrada de ar elevada, quatro faróis, lanternas triplas e bancos pretos altos | 294 km/h |
@@ -162,13 +170,13 @@ Cada mundo recebe um exemplar de cada linha da tabela, inclusive ao carregar um 
 
 O Maverick começa laranja em Nori. Na **Oficina Laguna**, use **Trocar pintura** para escolher outra cor de graça. Laranja, branco, vermelho e amarelo têm faixas pretas. O preto tem faixas prateadas. Essas cinco versões também levam entrada de ar no capô e faróis auxiliares. Azul-neblina, verde-floresta, prata e vinho têm capô liso e grade cromada.
 
-Em Nova, o Cayenne fica na mesma rua do Bentley, 27 m à frente, em frente ao Opala. O aerofólio da tampa traseira sobe a partir de 90 km/h e volta a baixar ao reduzir a velocidade. Com a asa da oficina, ele permanece levantado. O Pajero fica na mesma fila, 27 m depois do Cayenne. O motorista senta à direita, e o mostrador central do painel indica a tração 4×4 e a marcha.
+Em Nova, o Cayenne fica na mesma rua do Bentley, 27 m à frente, em frente ao Opala. O aerofólio da tampa traseira sobe a partir de 90 km/h e volta a baixar ao reduzir a velocidade. Com a asa da oficina, ele permanece levantado. O Pajero fica na mesma fila, 27 m depois do Cayenne. O motorista senta à direita, e o mostrador central do painel indica a tração 4×4 e a marcha. No alto do painel há três instrumentos que acompanham o carro: o altímetro mostra a altura sobre o mar (uma volta do ponteiro são 400 m); no inclinômetro, uma bola que flutua mostra a subida ou descida e a inclinação para os lados, e balança ao acelerar, frear e fazer curvas; e a bússola mostra o rumo e a temperatura de fora, que muda com a hora, a chuva, a altura, a neve do norte e o deserto do leste. O relógio entre as saídas de ar marca a hora do jogo.
 
 As velocidades foram medidas na simulação em reta seca, sem danos e sem nitro. A modelagem 3D adapta as referências ao estilo do jogo. As escalas dos instrumentos acompanham o desempenho modificado. Para o Silver Dawn, usei o ano de lançamento do modelo e o interior de um Drophead Park Ward de cerca de 1952 como referência de acabamento.
 
 ### Casas
 
-Em **Mapa → Minha casa**, o destino a pé é a entrada da casa. De veículo, o destino continua sendo a garagem. As portas começam fechadas. Aproxime-se e pressione **F** para abrir ou fechar. No celular, toque na ação indicada. Atravesse a pé e deixe a passagem livre para fechar a porta.
+Em **Mapa → Minha casa**, o destino a pé é a entrada da casa. De veículo, o destino continua sendo a garagem. As portas começam fechadas. Aproxime-se e pressione **F** para abrir ou fechar. Na tela de toque, use a ação indicada. Atravesse a pé e deixe a passagem livre para fechar a porta.
 
 Na sua casa, abra a mochila com **I** e escolha **Tirar mochila**, ou use **F** junto ao aparador à direita da entrada. Para colocá-la de volta, use o mesmo comando ou saia da casa. Use **F** perto do sofá para sentar, na cozinha para comer uma maçã e recuperar a vida, ou perto de uma das camas para dormir. Pressione **F** de novo para levantar ou acordar.
 
@@ -249,7 +257,7 @@ A pé ou em um veículo, se o procurado ficar abaixo de 7,2 km/h a até 7 m de u
 
 A prisão é uma cena de cerca de 18 segundos. O jogador levanta as mãos, um policial vem por trás e coloca as algemas, segura o jogador pelo braço até a viatura e o coloca no banco de trás. A viatura sai, a imagem escurece e o jogador aparece na delegacia. Quem está ao volante desce do carro primeiro, e o carro fica onde estava. Pressione **F** ou toque em **Pular** para ir direto à delegacia. Em uma sala, os outros jogadores veem a cena.
 
-Na delegacia, no bairro Central, o jogador sai pela porta e caminha automaticamente até a calçada. Ali, como na saída do hospital, ele fica de frente para a câmera, com o prédio ao fundo. Quando começa a andar, a câmera dá a volta e passa para trás dele. A missão em andamento é cancelada e a perseguição termina. A multa é de até $150, limitada ao saldo disponível, como ao usar a ação de voltar para casa durante uma perseguição. Um passageiro sem ocorrência não recebe multa.
+Na delegacia, no bairro Central, o jogador sai pela porta e caminha automaticamente até a calçada. Ali, como na saída do hospital, ele fica de frente para a câmera, com o prédio ao fundo. Quando começa a andar, a câmera dá a volta e passa para trás dele. A missão em andamento é cancelada e a perseguição termina. Ao sair, ele recebe a [conta](#conta-do-hospital-e-da-delegacia). Voltar para casa durante uma perseguição custa até $150, limitados ao saldo disponível.
 
 Como regra de jogo, um atropelamento por carro ou moto de um jogador a partir de 60 km/h no impacto é fatal. O personagem atingido fica caído por cinco segundos. A ambulância leva os jogadores atingidos ao hospital. No caso de um pedestre, outra pessoa entra na rota 30 segundos após o acidente.
 
@@ -387,6 +395,43 @@ O cartão com o alvo mostra cada furo, e o valor do tiro aparece ao lado da mira
 
 Na raia, atirar para dentro do estande não chama a polícia. Não há arma emprestada para quem está sendo procurado. Em uma sala, cada raia atende uma pessoa por vez, e todos veem os furos e as placas caídas. O melhor resultado de cada clube fica salvo com o mundo.
 
+### Avenida Beira-Mar e resorts
+
+A Avenida Beira-Mar acompanha a praia inteira, por 4,6 km, com três faixas por sentido e um canteiro de palmeiras no meio. Ao lado da areia há um calçadão de ondas pretas e brancas, com ciclovia, bancos, postes, faixas de pedestres e quiosques de água de coco. Dá para sentar nos bancos com **F**. Duas ruas ligam a avenida à estrada circular, uma a oeste e outra a leste. Na estrada, saia pela placa **Resorts · Avenida Beira-Mar**. Nas duas pontas da avenida há um retorno.
+
+| Resort | Onde fica | O que tem |
+| --- | --- | --- |
+| Costa Dourada Resort | Na Avenida Beira-Mar, de frente para a praia | Três prédios de quatro e cinco andares: recepção, spa e academia, restaurante. Piscina com ponte, bar, quadra de tênis e estacionamento |
+| Rio Sereno Resort | Na margem oeste do rio, na rua de acesso leste | Dois prédios de quatro e cinco andares: recepção e restaurante. Piscina com ponte, bar, deque e a **Marina Rio Sereno** |
+
+Pare embaixo da marquise e entre com **F** pela porta de trás, ou dê a volta até o terraço e entre pela frente. O elevador e a escada levam a todos os andares. São 167 suítes, e todas estão abertas: cama, banheiro e, nas da frente, varanda. No último andar as três da frente são maiores e têm hidromassagem. O número na porta começa pelo andar que aparece no painel do elevador. Pelas janelas e varandas se vê a cidade de verdade, com a hora e o tempo do jogo.
+
+Dá para entrar a pé nas piscinas. A água chega ao peito e o personagem anda mais devagar. Carros não entram. Nos fundos de cada prédio há uma escada de metal até o telhado.
+
+Na Marina Rio Sereno, pare a pé perto do portal do píer e use **F** para alugar uma lancha por $350 ou um jet ski por $150. Para devolver, volte ao píer e use **F** com o barco parado.
+
+Para achar os resorts, abra **Vida na cidade** (**F3**) e escolha **Resorts**. No mapa, eles têm um guarda-sol verde. O GPS e o piloto automático levam até a marquise.
+
+### Píer Maré Alta
+
+O píer sai da Avenida Beira-Mar a leste do Costa Dourada Resort e avança 380 m em direção ao mar. Pare o carro na avenida, atravesse na faixa e entre a pé pelo arco. No primeiro trecho, à esquerda de quem vai para o mar, fica o **Parque Estrela do Mar**. Mais adiante, à direita, uma rampa desce até o ancoradouro. Na ponta há um farol, lunetas, bancos e um quiosque.
+
+| Brinquedo | Preço | Como é |
+| --- | ---: | --- |
+| Roda-gigante | $10 | Dezesseis cabines, com vista da praia e do mar |
+| Montanha-russa | $15 | Volta de 46 segundos em 342 m de trilho, até 57 km/h e 17,6 m de altura |
+| Torre de queda | $12 | Sobe devagar, para no alto e cai |
+| Barco viking | $12 | Balança cada vez mais alto |
+| Carrossel | $8 | Cavalos que sobem e descem |
+
+Na entrada do brinquedo, use **F** para entrar na fila. O alto da tela mostra em quantos segundos começa. Quando o brinquedo para, o personagem embarca, e só então o preço é cobrado. **C** alterna entre a visão de fora e a primeira pessoa. Dá para olhar em volta arrastando. **F** sai da fila. Durante a volta, espere ele parar. Em uma sala, até quem está em outro lugar vê os brinquedos na mesma posição, e cada pessoa ocupa um assento.
+
+As barracas vendem cachorro-quente, algodão-doce, bebidas e outros lanches por $8, com **F**. Um lanche recupera a vida.
+
+**Ancoradouro.** Alugue uma lancha por $350 ou um jet ski por $150 com **F**. Para ancorar, volte com o barco, freie perto do pontão e use **F**. Aqui o barco não é devolvido: fica preso na vaga até você voltar e embarcar de novo com **F**, inclusive depois de recarregar o jogo.
+
+Para achar o píer, abra **Vida na cidade** (**F3**) e escolha **Píer e parque de diversões**. No mapa, ele tem uma estrela rosa. O GPS e o piloto automático levam até a avenida, em frente ao arco. À noite, o parque inteiro fica iluminado.
+
 ### Entrega opcional
 
 Para trabalhar com entregas, selecione **Maré** no mapa. Abra a porta listrada com **F**, entre e fale com o atendente. A missão oferece um carro, uma moto ou uma bicicleta por empréstimo. Pegue o veículo marcado, siga para leste pela ponte e pelo túnel e pare na marca dourada. Pressione **F** para receber $600. A rota desaparece ao concluir ou cancelar a missão.
@@ -419,6 +464,16 @@ Escolha uma entrada ou saída pelo símbolo no mapa ou pela lista, ordenada pela
 Os dez acessos têm rampas para os dois sentidos. Na cidade, a rota dourada leva à entrada. No próprio anel, selecione o acesso para seguir até a saída no sentido de circulação. O objetivo anterior volta ao entrar na rampa. A entrada I-2 fica a cerca de 240 m da casa inicial.
 
 Os anéis I e II têm cerca de 4,8 e 10,8 km. As ligações entre eles passam em alturas diferentes sobre o rio. A via regional tem cerca de 27,3 km e mantém os quatro pontos de controle da corrida. As setas pretas em fundo amarelo indicam o sentido da curva. Se um carro estava em um trecho de elevado que mudou de lugar, ele volta ao mesmo circuito na nova pista.
+
+### A pé nas vias expressas
+
+Dá para sair do veículo com **F** em qualquer ponto das vias expressas, das ligações e das rampas, e também subir ou descer as rampas a pé, de skate ou de patins. O trânsito freia para quem está na faixa. Com o veículo parado, use **F** para roubá-lo ou **G** para pegar carona. O roubo chama a polícia como em qualquer rua. A viatura sobe pelas rampas, e a prisão pode acontecer lá em cima.
+
+A grade lateral segura pessoas e carros em toda a borda das pistas elevadas, inclusive nas entradas, saídas e cruzamentos. Uma pessoa só passa por ela pulando por cima, e a queda machuca.
+
+### Trânsito na estrada C
+
+A estrada circular **C** tem trânsito permanente: cinco caminhões e um carro pequeno em cada sentido, distribuídos pela volta de 27 km. Os caminhões andam a cerca de 80 km/h na faixa de fora. Todos freiam para pessoas e veículos parados e podem ser roubados. Quando um deles é roubado ou destruído, outro entra em circulação longe dos jogadores.
 
 ### Estradas nas montanhas
 
@@ -529,7 +584,7 @@ Em **Configurações**, escolha a **Direção no teclado** entre **Arcade** (pad
 
 Nos carros, **S** ou **↓** freia sem iniciar o drift. Segure para engatar a ré. Para fazer **drift com o freio de mão**, vire com **A/D** ou as setas e pressione **Espaço** a partir de 30 km/h. O carro perde velocidade na entrada da curva, mesmo com o acelerador pressionado. Solte para recuperar a aderência ou vire no sentido contrário para corrigir. O atalho **E** (ou **↷** no toque) inicia o drift na direção da curva. Sem virar, o carro faz drift para a direita.
 
-Nos carros a combustão, segure **Q** para subir o giro do motor com a embreagem apertada. Parado, o carro fica no lugar. Em movimento, ele segue por inércia, mesmo que você já esteja segurando **W**. Para **arrancar cantando pneu**, pare o carro, segure **Q** e aperte **W** ou **↑** quando o giro subir. No celular, segure **RPM** e aperte **▲**. As rodas de tração patinam por um instante e logo recuperam a aderência.
+Nos carros a combustão, segure **Q** para subir o giro do motor com a embreagem apertada. Parado, o carro fica no lugar. Em movimento, ele segue por inércia, mesmo que você já esteja segurando **W**. Para **arrancar cantando pneu**, pare o carro, segure **Q** e aperte **W** ou **↑** quando o giro subir. Na tela de toque, segure **RPM** e aperte **▲**. As rodas de tração patinam por um instante e logo recuperam a aderência.
 
 O som dos motores vem de gravações reais e muda com o modelo, o giro e o acelerador. As marchas são trocadas sozinhas, com queda no giro e no ponteiro do painel. O Fusca é discreto, o Mustang tem graves fortes e a Ferrari sobe para um tom agudo. Dentro da cabine o motor fica abafado, menos nos conversíveis e nas motos. Os seis veículos mais próximos também têm som, inclusive os de outros jogadores: aumenta quando chegam perto, vem do lado certo e muda de tom quando passam. As gravações estão em [CREDITS.md](../page/game/hydratation-city/audio/CREDITS.md). Nos **Tesla** (Model 3, Model 3 Performance, Model Y e Cybertruck), o motor é silencioso, **Q** não tem efeito e o botão **RPM** fica oculto. Os sons dos pneus e do ambiente continuam ativos.
 
@@ -559,7 +614,7 @@ Os bancos, as coisas das lojas na calçada e os guarda-corpos param quem anda se
 
 O seu personagem também tem gestos. A pé e com as mãos livres, **5** acena, **6** dança e **7** comemora. As mesmas opções estão em **Ações**, para usar no toque. Dá para andar acenando. A dança continua até você se mover ou apertar **6** de novo. Para sentar, chegue perto de um banco da avenida central, das praças do rio ou de um ponto de ônibus e aperte **F**. **F** levanta. Ao dançar, comemorar ou sentar, a câmera vai para a frente do personagem, e arrastar gira a vista sem interromper o gesto. Com um ônibus parado no ponto, **F** embarca. Nas salas, todos veem os gestos.
 
-Para tirar uma foto, aperte **F4** ou abra **Ações → Modo foto**. A cena para e a câmera fica livre: **WASD** move, **Q/E** muda a altura, **Shift** acelera, arrastar ou usar as setas muda a direção, e a roda do mouse ou **+/−** controla o zoom. **R** enquadra o personagem, **Enter** salva a foto e **Esc** sai. No celular, use o direcional, arraste para olhar e faça a pinça para dar zoom. A câmera vai até 25 m do personagem e não atravessa paredes. Para sair em uma pose, comece o gesto antes. No computador, a imagem vai para os Downloads em JPG, com 3840 pixels no lado maior. No celular, ela tem 2560 pixels e abre a tela de compartilhar do aparelho, onde dá para salvar em Fotos. Nas salas, a cidade continua para todos: só a sua tela para, e o seu personagem fica parado no lugar.
+Para tirar uma foto, aperte **F4** ou abra **Ações → Modo foto**. A cena para e a câmera fica livre: **WASD** move, **Q/E** muda a altura, **Shift** acelera, arrastar ou usar as setas muda a direção, e a roda do mouse ou **+/−** controla o zoom. **R** enquadra o personagem, **Enter** salva a foto e **Esc** sai. Na tela de toque, use o direcional, arraste para olhar e faça a pinça para dar zoom. A câmera vai até 25 m do personagem e não atravessa paredes. Para sair em uma pose, comece o gesto antes. No computador, a imagem vai para os Downloads em JPG, com 3840 pixels no lado maior. Quando o toque é o controle principal do computador, ela tem 2560 pixels e abre a tela de compartilhar, se houver. Nas salas, a cidade continua para todos: só a sua tela para, e o seu personagem fica parado no lugar.
 
 ### Manutenção da cidade
 
@@ -575,7 +630,7 @@ O jogo grava sozinho os últimos **30 minutos**. A gravação guarda posições 
 
 Arraste a barra para ir a qualquer momento. As marcas nela são batidas, tiros e prisões, e **B** e **N** pulam de uma para outra. **Espaço** reproduz e pausa, **←/→** andam 5 segundos (30 com **Shift**), **,** e **.** andam quadro a quadro, e **↑/↓** mudam a velocidade de 0,25× a 4×. O som toca só em 1×.
 
-Troque a câmera com **C** ou com os números: **1** atrás, **2** primeira pessoa, **3** frente, **4** lado, **5** de cima, **6** da rua, **7** ao redor e **8** livre. Arraste para girar e use a roda ou a pinça para aproximar. A câmera livre voa com **WASD** e **Q/E**, ou com o direcional no celular, e **R** mantém o jogador na imagem. **F4** tira uma foto do momento.
+Troque a câmera com **C** ou com os números: **1** atrás, **2** primeira pessoa, **3** frente, **4** lado, **5** de cima, **6** da rua, **7** ao redor e **8** livre. Arraste para girar e use a roda ou a pinça para aproximar. A câmera livre voa com **WASD** e **Q/E**, ou com o direcional da tela de toque, e **R** mantém o jogador na imagem. **F4** tira uma foto do momento.
 
 Para guardar um trecho, marque o início com **I** e o fim com **O**. **Enter** salva com o nome que você escolher. Sem marcas, a gravação inteira é salva. **L** abre a lista, onde dá para assistir, renomear, excluir, **exportar** e **importar** em JSON. O arquivo exportado abre em outro navegador ou computador. Ele leva a cena e a aparência dos personagens, sem dinheiro, compras, missões, apelidos nem a identidade dos jogadores da sala.
 
@@ -591,7 +646,26 @@ Um carro do trânsito que levou uma batida espera um instante e volta sozinho pa
 
 Se o carro bater **acima de 200 km/h** num ângulo de pelo menos 30° em relação à superfície, ele capota. A velocidade, o ângulo e o ponto da batida decidem o movimento: o carro passa por cima ou ao lado do obstáculo, gira, quica e desliza até parar. Carros vazios, motos, bicicletas, postes, placas, grades e árvores jovens são arremessados conforme o peso. Prédios, ônibus, caminhões e troncos antigos ficam no lugar, e o carro volta ou cai para o lado. Na Via Expressa, uma batida forte de frente na grade joga o carro para fora do viaduto. Nas pontes, ele pode cair no rio. Um carro com outro jogador dentro é só empurrado. Os veículos arremessados voltam para o lugar quando não há ninguém por perto ou, no máximo, 45 segundos depois de parar.
 
-Quando o carro para, uma ambulância recolhe os ocupantes e os leva ao hospital em Central. Ela não passa por cima de ninguém. Com a sirene ligada, os carros da frente encostam no meio-fio e voltam para a faixa depois que ela passa. Se a rua estiver fechada, ela desvia, dá ré ou espera. Os carros também contornam os acidentes em vez de ficar parados atrás deles, e abrem caminho para a ambulância de um jogador em atendimento. A internação custa **$1.000 por pessoa**. Se faltar dinheiro, o saldo fica negativo e os próximos pagamentos reduzem a dívida automaticamente.
+Quando o carro para, uma ambulância recolhe os ocupantes e os leva ao hospital em Central. Ela não passa por cima de ninguém. Com a sirene ligada, os carros da frente encostam no meio-fio e voltam para a faixa depois que ela passa. Se a rua estiver fechada, ela desvia, dá ré ou espera. Os carros também contornam os acidentes em vez de ficar parados atrás deles, e abrem caminho para a ambulância de um jogador em atendimento. A internação custa **$1.000 por pessoa** e entra na conta da saída.
+
+### Conta do hospital e da delegacia
+
+Na saída do hospital ou da delegacia aparece uma lista com tudo o que o jogador deve. Nada é descontado antes do **OK**. Fechar a janela também paga. Se o dinheiro não der, o saldo fica negativo e os próximos ganhos abatem a dívida.
+
+| Item | Valor |
+| --- | --- |
+| Atendimento no hospital | $1.000, ou nada quando outra pessoa causou o ferimento |
+| Taxa da delegacia | $150 |
+| Fiança por pessoa morta | $1.500 |
+| Fiança por policial morto | $3.000 |
+| Fiança por assalto | $300 |
+| Fiança por veículo roubado | $500 |
+| Viatura destruída | $5.000 |
+| Outro veículo destruído | valor de revenda do modelo, sem danos |
+| Veículo batido | parte do valor igual ao dano causado |
+| Poste, placa, cerca ou árvore | $80 a $2.500, conforme o objeto |
+
+Tudo se acumula desde a última conta, mesmo que o jogador escape da polícia. O próprio carro não entra. Um carro roubado, emprestado ou alugado que ele destruir entra pelo valor cheio. Quem sair do jogo antes do OK encontra a conta na volta.
 
 Depois do resgate, o carro volta consertado, com a mesma pintura e as mesmas melhorias, em uma vaga em frente à **Aura Auto**. Se o estacionamento estiver lotado, ele aparece assim que surgir uma vaga. Qualquer jogador, inclusive o antigo dono, pode roubá-lo a qualquer hora. Aproxime-se e pressione **F** quando aparecer **Roubar veículo**. A polícia inicia a perseguição normalmente.
 
@@ -644,6 +718,8 @@ node scripts/tests/hydratation-city/contacts.mjs
 node scripts/tests/hydratation-city/passenger.mjs
 node scripts/tests/hydratation-city/impacts.mjs
 node scripts/tests/hydratation-city/hospital.mjs
+node scripts/tests/hydratation-city/billing.mjs
+node scripts/tests/hydratation-city/billing-ui.mjs
 node scripts/tests/hydratation-city/expansions.mjs
 node scripts/tests/hydratation-city/expansions-ui.mjs
 node scripts/tests/hydratation-city/crash-ui.mjs
@@ -674,7 +750,17 @@ node scripts/tests/hydratation-city/roofs-ui.mjs
 node scripts/tests/hydratation-city/custody.mjs
 node scripts/tests/hydratation-city/way-out.mjs
 node scripts/tests/hydratation-city/way-out-ui.mjs
+node scripts/tests/hydratation-city/street-names.mjs
+node scripts/tests/hydratation-city/street-names-ui.mjs
+node scripts/tests/hydratation-city/seafront.mjs
+node scripts/tests/hydratation-city/seafront-ui.mjs
+node scripts/tests/hydratation-city/pier.mjs
+node scripts/tests/hydratation-city/pier-ui.mjs
+node scripts/tests/hydratation-city/expressway.mjs
+node scripts/tests/hydratation-city/expressway-ui.mjs
+node scripts/tests/hydratation-city/ring-traffic.mjs
 node scripts/tests/hydratation-city/loading.mjs
+node scripts/tests/hydratation-city/device.mjs
 node scripts/tests/hydratation-city/gunfire.mjs
 node scripts/tests/hydratation-city/aftermath.mjs
 node scripts/tests/hydratation-city/aftermath-ui.mjs

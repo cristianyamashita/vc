@@ -6,6 +6,7 @@
 import { airfields, branches } from './airfields.js';
 import { clubPoint, clubs, lodge } from './clubs.js';
 import { housePlan, slabEdge, upperLevel } from './house-plan.js';
+import { blocks, plant, storeys as resortStoreys } from './seafront.js';
 import { fireStation, strip as islandField, villas } from './shore.js';
 import { shops } from './speedway.js';
 import { storeyAt, towerOf } from './towers.js';
@@ -190,6 +191,18 @@ export const sheds = [
       { ...clubPoint(c, 0, (1.7 + back) / 2), w: c.dx ? d : w, d: c.dx ? w : d },
       { ...clubPoint(c, 0, (0.4 + lodge.back) / 2), w: c.dx ? 0.4 - lodge.back : lodge.half * 2 + 0.24, d: c.dx ? lodge.half * 2 + 0.24 : 0.4 - lodge.back },
       [-c.dx, -c.dz], c.y, lodge.height, lodge.height + (c.id === 'neve' ? 0.81 : 0.26), { open: true, aside: true, lip: c.id === 'neve' ? 0.6 : 0.1 });
+  }),
+  // The resorts at the seafront: flat, with a parapet all around
+  ...blocks.map((b) => {
+    const top = b.h + resortStoreys.parapet, edge = 0.24;
+    return shed(inset(b.x, b.z, b.w, b.d), b, [b.nx, b.nz], 0, b.h - 0.3, b.h, {
+      steel: true,
+      more: [
+        ...[-1, 1].map((s) => [b.x + s * (b.w - edge) / 2, b.z, edge, b.d, b.h - 0.2, top, true]),
+        ...[-1, 1].map((s) => [b.x, b.z + s * (b.d - edge) / 2, b.w, edge, b.h - 0.2, top, true]),
+        ...plant(b).map((o) => [o.x, o.z, o.w, o.d, b.h, b.h + o.h]),
+      ],
+    });
   }),
 ];
 const roofed = [...buildings, ...sheds];

@@ -2,6 +2,7 @@ import { skiClearing, onPiste } from './yuki.js';
 import { trackOffset, inWorkshop } from './speedway.js';
 import { airfields, clearForFlight } from './airfields.js';
 import { clubs } from './clubs.js';
+import { accessRoads, gardens, lamps as shoreLamps, palms } from './seafront.js';
 import { fireStation } from './shore.js';
 import { districtAt, roadWidth } from './districts.js';
 import { plazas, plazaLamps, plazaTrees } from './plazas.js';
@@ -158,6 +159,22 @@ for (const s of [-1, 1]) {
   }
 }
 
+// Posts that only carry the names of the streets, see street-names.js. They
+// stand where nothing else is near enough: three pairs of short streets that
+// start face to face, and the two ends of the avenue at the regional circuit.
+export const namePosts = [
+  ...[[800, 664.5], [1000, 664.5], [1000, 1068.5]].map(([x, z]) => prop('corner', x + 8.64, z, 0.065, { east: false, yaw: 0 })),
+  ...[-1, 1].map((s) => prop('corner', s * 3879.5, -s * 12.4, 0.08, { east: true, yaw: (-s * PI) / 2, circuit: true })),
+];
+landmarks.push(...namePosts);
+// Along the beach: palms in the middle of the avenue and in the gardens of the
+// resorts, and the lamps of the promenade. seafront-view.js draws them.
+landmarks.push(
+  ...palms.map(({ x, z }, i) => trunk(x, z, 0.98, false, { seafront: true, shore: true, palm: 0.82 + ((i * 37) % 10) / 40 })),
+  ...gardens.map(({ x, z }, i) => trunk(x, z, 0.98, false, { seafront: true, garden: true, palm: 0.74 + ((i * 53) % 10) / 34 })),
+  ...shoreLamps.map(({ x, z }) => prop('quay', x, z, 0.08, { seafront: true, shore: true })),
+);
+
 // The shop entrance and the driveway must stay accessible even with trees
 // enabled. Use the same setback as the paving leading up to the lobby.
 export function approach({ x, z, w, d }) {
@@ -253,6 +270,7 @@ export function blockProps(i, j) {
       list.push(
         prop('pedestrian', ...at(19.7, 8.58), 0.065, {
           main,
+          east,
           yaw: east ? (dir * PI) / 2 : dir === 1 ? 0 : PI,
         }),
       );
@@ -373,8 +391,8 @@ for (const { radial, fork } of paths) {
     }),
   );
 }
-// Sign both approaches to each airfield and club, on the driver's right shoulder.
-for (const field of [...airfields, ...clubs]) {
+// Sign both approaches to each airfield, club and road to the beach, on the driver's right shoulder.
+for (const field of [...airfields, ...clubs, ...accessRoads]) {
   if (!field.station) continue;
   for (const dir of [-1, 1]) {
     const p = point(regional, field.station - dir * 78);
@@ -386,7 +404,7 @@ for (const field of [...airfields, ...clubs]) {
         y: p.y,
         yaw: -PI / 2 - a,
         right: field.exitSide * dir > 0,
-        ...(field.lanes ? { club: field.name } : { airfield: field.id }),
+        ...(field.lanes ? { club: field.name } : field.name === 'seafront' ? { beach: field.name } : { airfield: field.id }),
       }),
     );
   }

@@ -4,14 +4,16 @@
 import * as T from 'three';
 import { gearText, instruments } from './drivetrain.js';
 import { mix, line, pad, pleats, sheet, sweep, slab, tubeSection } from './skins.js';
+import { sea } from './shore.js';
+import { smooth, snowCover } from './world.js';
 
-const { PI, sin, cos, abs, sign, min } = Math;
+const { PI, sin, cos, abs, sign, min, max, atan2 } = Math;
 const sides = [-1, 1], lit = 1, metal = 3;
 const plastic = 0x7b746b, lower = 0x68625a, velour = 0x9c958b, insert = 0x8b847b, carpet = 0x33282a;
 const black = 0x121316, dark = 0x24252a, silver = 0xc3c7c9, grip = 0x4b4742;
 const driver = 0.4, belt = 1.135;
 // Middle of each group of instruments, and how far its face leans back.
-const cluster = [0.585, 1.092, driver, 0.32], pod = [0.565, 1.25, 0, 0.2], stack = [0.474, 1.02, 0, 0.17], column = [0.372, 1.036, driver, 0.32];
+const cluster = [0.585, 1.092, driver, 0.32], pod = [0.565, 1.252, 0, 0.2], stack = [0.474, 1.02, 0, 0.17], column = [0.372, 1.036, driver, 0.32];
 const round = (v, k = 0.4) => sign(v) * abs(v) ** k;
 
 // Local frame facing the driver: u to the right, v up, d towards the seats.
@@ -22,7 +24,7 @@ function frame(b, x, y, z, rake) {
   const flat = q.clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), PI / 2));
   const at = (u, v, d = 0) => (free ? [u, v, d] : [x + v * sin(rake) - d * cos(rake), y + v * cos(rake) + d * sin(rake), z + u]);
   return {
-    b, at,
+    b, at, turn: q,
     out: free ? [0, 0, 1] : [-cos(rake), sin(rake), 0],
     box: (u, v, d, w, h, t, c, m = 0) => b.box(...at(u, v, d), w, h, t, c, m, '', null, q),
     face: (u, v, d, w, h, key, c = 0xffffff) => b.face(...at(u, v, d), w, h, key, c, lit, q),
@@ -69,78 +71,173 @@ const scale = (map, key, top, step, minor, label, hot) =>
     c.fillRect(-76, 128, 152, 42);
     write(c, hot ? 'V6 24V' : '1 8 6 4 2 0', 0, 150, 27, '#d8dbd2');
   });
-const podFaces = (map) => [
-  // Outside temperature with the altitude scale round it.
-  face(map, 'altitude', 256, 256, (c) => {
-    c.translate(128, 128);
-    c.lineWidth = 34;
-    c.strokeStyle = '#777a7c';
+// ---- Altimeter, inclinometer, compass and clock ----
+// Seven bars per digit, slanted like the segments of the real displays.
+const bars = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abcdfg'];
+function digits(c, text, x, y, h, ink) {
+  const w = h * 0.52, k = h * 0.075, gap = h * 0.022, step = h * 0.8;
+  // One bar from (a, b), `long` to the right or down, with pointed ends.
+  const bar = (a, b, long, down) => {
     c.beginPath();
-    c.arc(0, 0, 102, 0, 2 * PI);
+    for (const [p, q] of [[gap, 0], [gap + k, -k], [long - gap - k, -k], [long - gap, 0], [long - gap - k, k], [gap + k, k]]) c.lineTo(a + (down ? q : p), b + (down ? p : q));
+    c.fill();
+  };
+  c.save();
+  c.translate(x, y);
+  c.transform(1, 0, -0.1, 1, 0, 0);
+  c.fillStyle = ink;
+  [...text].forEach((n, i) => {
+    const X = (i - (text.length - 1) / 2) * step - w / 2, m = h / 2;
+    const where = { a: [X, -m, w], g: [X, 0, w], d: [X, m, w], f: [X, -m, m, 1], b: [X + w, -m, m, 1], e: [X, 0, m, 1], c: [X + w, 0, m, 1] };
+    for (const name of n === '-' ? 'g' : bars[n] ?? '') bar(...where[name]);
+  });
+  c.restore();
+}
+const orange = '#ff8a1e', turned = (c, a, draw) => { c.save(); c.rotate(a); draw(); c.restore(); };
+// One turn of the needle is 400 m, from zero on the left. The black ring counts
+// tens of metres and the bright one metres.
+const fullTurn = 400;
+const altimeterFace = (map) =>
+  face(map, 'altimeter', 640, 640, (c) => {
+    c.translate(320, 320);
+    const disc = (r, ink) => { c.fillStyle = ink; c.beginPath(); c.arc(0, 0, r, 0, 2 * PI); c.fill(); };
+    const bright = c.createLinearGradient(-220, -260, 220, 260);
+    bright.addColorStop(0, '#d9dcdd');
+    bright.addColorStop(0.5, '#a3a7a9');
+    bright.addColorStop(1, '#c9cdce');
+    disc(318, bright);
+    for (let i = 0; i < 80; i++) turned(c, (i * PI) / 40, () => { c.fillStyle = '#17191b'; c.fillRect(-1.6, -316, 3.2, i % 10 ? (i % 5 ? 20 : 28) : 36); });
+    for (let i = 0; i < 8; i++) turned(c, (i * PI) / 4 - PI / 2 + 0.1, () => write(c, i * 50, 0, -258, 34, i ? '#2a2c2e' : '#e2571c'));
+    disc(232, '#0c0d0f');
+    for (let i = 0; i < 40; i++) turned(c, (i * PI) / 20 - PI / 2, () => { c.fillStyle = orange; c.fillRect(-2, -228, 4, i % 5 ? 16 : 0); });
+    for (let i = 0; i < 8; i++) turned(c, (i * PI) / 4 - PI / 2, () => write(c, i * 5, 0, -190, 56, orange));
+    disc(146, bright);
+    c.lineWidth = 5;
+    c.strokeStyle = '#3b3e40';
+    c.beginPath();
+    c.arc(0, 0, 146, 0, 2 * PI);
     c.stroke();
-    for (let i = 0; i < 40; i++) {
-      c.save();
-      c.rotate((i * PI) / 20);
-      c.fillStyle = '#f1f2ec';
-      c.fillRect(-1.5, i % 5 ? -114 : -118, 3, i % 5 ? 12 : 24);
-      c.restore();
+    write(c, 'ALTIMETER', 0, -64, 32, '#2b2d30');
+    write(c, '×10m', 0, 72, 36, '#2b2d30');
+  });
+// The ring round the ball. Its numbers are the lean to either side: the line
+// between white and black points at them.
+const tiltRing = (map) =>
+  face(map, 'tilt-ring', 640, 640, (c) => {
+    c.translate(320, 320);
+    c.fillStyle = '#a9adaf';
+    c.fillRect(-320, 0, 640, 320);
+    for (const s of sides) {
+      c.fillStyle = orange;
+      c.fillRect(s * 276 - 44, -4, 88, 8);
+      for (let i = 1; i <= 8; i++) for (const up of sides) {
+        const a = (i * PI) / 36;
+        turned(c, s * (PI / 2 - up * a), () => {
+          c.fillStyle = up > 0 ? orange : '#26282a';
+          if (i % 2) return c.fillRect(-2, -258, 4, 18);
+          c.fillRect(-2.5, -262, 5, 24);
+          write(c, i * 5, 0, -288, 38, c.fillStyle);
+        });
+      }
     }
-    for (const [i, n] of ['0', '10', '20', '30'].entries()) write(c, n, 60 * sin(-1.9 + i * 1.27), -60 * cos(-1.9 + i * 1.27), 24);
-    write(c, 'ALT ×100m', 0, 44, 16);
-    c.rotate(0.9);
-    c.fillStyle = '#ff6a35';
-    c.fillRect(-4, -76, 8, 100);
-    c.beginPath();
-    c.arc(0, 0, 13, 0, 2 * PI);
-    c.fill();
-  }),
-  // Compass ball and inclinometer.
-  face(map, 'compass', 256, 256, (c) => {
-    c.translate(128, 128);
-    for (let i = -6; i <= 6; i++) for (const s of [0, PI]) {
-      c.save();
-      c.rotate(s + PI / 2 + i * 0.13);
-      c.fillStyle = '#dfa44a';
-      c.fillRect(-2, -122, 4, i % 3 ? 14 : 26);
-      c.restore();
+  });
+// Half a ball that floats level: white above the horizon and black below, with
+// the slope up to 40 degrees. 5.7 pixels are one degree.
+const ballFace = (map) =>
+  face(map, 'tilt-ball', 1024, 1024, (c) => {
+    const degree = 1024 / 180;
+    c.translate(512, 512);
+    c.fillStyle = '#f1f2ee';
+    c.fillRect(-512, -512, 1024, 512);
+    c.fillStyle = '#e8892b';
+    c.fillRect(-512, -4, 1024, 7);
+    for (let i = 1; i <= 9; i++) for (const s of sides) {
+      const y = -s * i * 5 * degree, ink = s > 0 ? '#1a1b1d' : '#ecdc4a', whole = i % 2 === 0;
+      c.fillStyle = ink;
+      c.fillRect(s > 0 ? -108 : 34, y - 2.5, whole ? 76 : 46, 5);
+      if (whole) write(c, i * 5, s > 0 ? 72 : -74, y, 50, ink);
     }
-    const fill = c.createRadialGradient(-20, -24, 8, 0, 0, 84);
-    fill.addColorStop(0, '#f8f2dc');
-    fill.addColorStop(1, '#a69670');
-    c.fillStyle = fill;
-    c.beginPath();
-    c.arc(0, 0, 80, 0, 2 * PI);
-    c.fill();
-    c.fillStyle = '#2c2a26';
-    c.fillRect(-78, 4, 156, 5);
-    c.fillRect(-3, -62, 6, 60);
-    for (const [x, n] of [[-46, 'N'], [0, '30'], [46, 'E']]) write(c, n, x, 34, 30, '#2c2a26');
-    write(c, '▲', 0, -36, 26, '#c33420');
-  }),
-  // Round display with the plan of the car.
-  face(map, 'plan', 256, 256, (c) => {
-    c.translate(128, 128);
-    c.fillStyle = '#3c3a33';
-    c.beginPath();
-    c.arc(0, 0, 122, 0, 2 * PI);
-    c.fill();
-    for (let i = 0; i < 60; i++) {
-      c.save();
-      c.rotate((i * PI) / 30);
-      c.fillStyle = '#8e8b7f';
-      c.fillRect(-1, -116, 2, i % 5 ? 8 : 16);
-      c.restore();
-    }
-    c.fillStyle = '#e9e7d8';
-    c.beginPath();
-    c.roundRect(-23, -48, 46, 94, 16);
-    c.fill();
-    c.fillStyle = '#4b483f';
-    c.fillRect(-16, -26, 32, 15);
-    c.fillRect(-16, 20, 32, 11);
-    write(c, '▲', 0, -72, 24, '#e9e7d8');
-  }),
-];
+    c.fillStyle = '#1a1b1d';
+    c.fillRect(-10, -44 * degree, 20, 41 * degree);
+  });
+// Compass and outside temperature on one orange display.
+const ink = '#241103';
+function compassFace(c, { heading, degrees }) {
+  const R = 256;
+  c.save();
+  c.fillStyle = '#0b0c0e';
+  c.fillRect(0, 0, 2 * R, 2 * R);
+  c.translate(R, R);
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  write(c, 'COMPASS', 0, -184, 34, orange);
+  write(c, 'THERMOMETER', 0, 203, 28, orange);
+  c.beginPath();
+  c.arc(0, 0, 236, 0, 2 * PI);
+  c.clip();
+  c.beginPath();
+  c.rect(-R, -156, 2 * R, 332);
+  c.clip();
+  const back = c.createRadialGradient(0, 0, 30, 0, 0, 250);
+  back.addColorStop(0, '#ff9a2e');
+  back.addColorStop(1, '#e9740c');
+  c.fillStyle = back;
+  c.fillRect(-R, -R, 2 * R, 2 * R);
+  // The card runs past the mark in the middle, a quarter turn to each side.
+  const place = (to) => ((((to - heading + 180) % 360) + 360) % 360 - 180) * 1.92;
+  for (let to = 0; to < 360; to += 15) {
+    const x = place(to);
+    if (abs(x) > 205) continue;
+    c.fillStyle = ink;
+    c.fillRect(x - 3, -52, 6, to % 45 ? 20 : 34);
+    if (to % 90 === 0) write(c, 'NESW'[to / 90], x, -104, 62, ink);
+    else if (to % 45 === 0) c.fillRect(x - 44, -108, 88, 6);
+  }
+  c.fillStyle = ink;
+  c.fillRect(-9, -12, 18, 38);
+  c.beginPath();
+  for (const [x, y] of [[0, -24], [20, 0], [-20, 0]]) c.lineTo(x, y);
+  c.fill();
+  c.fillRect(-R, 46, 2 * R, 8);
+  // A thermometer, the car and the temperature outside.
+  c.lineWidth = 7;
+  c.strokeStyle = ink;
+  c.beginPath();
+  c.moveTo(-178, 76);
+  c.lineTo(-178, 112);
+  c.stroke();
+  c.beginPath();
+  c.arc(-178, 122, 12, 0, 2 * PI);
+  c.fill();
+  c.lineWidth = 6;
+  c.lineJoin = 'round';
+  c.beginPath();
+  for (const [x, y] of [[-142, 134], [-150, 112], [-120, 104], [-104, 80], [-58, 80], [-42, 106], [-26, 112], [-32, 134]]) c.lineTo(x, y);
+  c.closePath();
+  c.stroke();
+  digits(c, String(degrees), 62, 112, 74, ink);
+  write(c, '°C', 152, 112, 58, ink);
+  c.restore();
+}
+const clockFace = (c, hour) => {
+  const minutes = Math.floor(hour * 60 + 0.01) % 1440;
+  c.fillStyle = '#0d0605';
+  c.fillRect(0, 0, 256, 112);
+  digits(c, String(Math.floor(minutes / 60)).padStart(2), 74, 56, 62, '#ffa62b');
+  digits(c, String(minutes % 60).padStart(2, '0'), 184, 56, 62, '#ffa62b');
+};
+// What the sensor under the bumper reads: warmest in mid-afternoon, colder in
+// the rain, in the hills and in the snow, and hot in the eastern desert.
+export function outside(w, { x = 0, y = 0, z = 0 }) {
+  const day = cos((((w?.hour ?? 14) - 15) * PI) / 12), desert = smooth((x - 1700) / 900) * (1 - snowCover(x, z));
+  return 20 + 6 * day + desert * (10 + 5 * day) - 4 * (w?.rain ?? 0) - 0.0065 * y - 24 * snowCover(x, z);
+}
+// How far a car is nose up and right side down, in radians.
+const world = new T.Vector3(), back = new T.Quaternion();
+export function tilt(vehicle) {
+  world.set(0, 1, 0).applyQuaternion(back.copy(vehicle.quaternion).invert());
+  return { nose: atan2(world.x, world.y), side: atan2(-world.z, world.y) };
+}
 
 // ---- Dashboard ----
 // Section of the dash from the windscreen down: in front of the passenger with
@@ -158,12 +255,12 @@ function vent(f, u, v, w, h, count = 4) {
   f.box(u, v, 0.012, 0.02, 0.012, 0.008, grip);
 }
 // Hood around a group of instruments: an arch drawn out towards the windscreen.
-function hood(f, half, low, high, near, away, color) {
+function hood(f, half, low, high, near, away, color, thick = 0.012) {
   const arch = (t, grow = 0) => [-(half + grow) * round(cos(PI * t), 0.34), low + (high + grow - low) * round(sin(PI * t), 0.42)];
-  sheet(f.b, 32, 5, (u, v) => { const [x, y] = arch(u, 0.012); return f.at(x, y - 0.012 * v * v, mix(near, away, v)); }, [0, 1, 0], color);
+  sheet(f.b, 32, 5, (u, v) => { const [x, y] = arch(u, thick); return f.at(x, y - 0.012 * v * v, mix(near, away, v)); }, [0, 1, 0], color);
   sheet(f.b, 32, 1, (u, v) => { const [x, y] = arch(u); return f.at(x, y, mix(near, -0.02, v)); }, [0, -1, 0], black);
   sheet(f.b, 32, 1, (u, v) => { const [x, y] = arch(u); return f.at(x * v, mix(low, y, v), -0.004); }, f.out, black);
-  sweep(f.b, line(32, (t) => f.at(...arch(t, 0.006), near)), slab(0.014, 0.012, 0.005), color);
+  sweep(f.b, line(32, (t) => f.at(...arch(t, thick / 2), near)), slab(thick + 0.002, thick, thick * 0.42), color);
 }
 
 function dashboard(b, map, inside) {
@@ -225,10 +322,18 @@ function centre(b, map, inside) {
     f.box(s * 0.086, 0.071, 0.001, 0.07, 0.007, 0.006, black);
     f.box(s * 0.112, 0.071, 0.006, 0.011, 0.014, 0.01, grip);
   }
-  f.box(0, 0.117, 0, 0.066, 0.058, 0.012, lower);
-  f.box(0, 0.118, 0.004, 0.05, 0.026, 0.008, black);
-  f.face(0, 0.118, 0.0085, 0.044, 0.02, face(map, 'clock', 220, 100, (c) => write(c, '10:28', 110, 54, 76, '#a5f4e6', 'bold italic')));
-  f.box(0, 0.071, 0.002, 0.05, 0.012, 0.008, black);
+  // The clock sits in a sloping recess above its three buttons.
+  f.box(0, 0.117, 0, 0.07, 0.06, 0.012, 0x4b4a49);
+  f.box(0, 0.122, 0.0045, 0.054, 0.032, 0.004, 0x1a1b1d);
+  f.loop(0, 0.122, 0.007, 0.054, 0.032, 0.0022, 0x5d5b59, 0, 0.24);
+  f.box(0, 0.123, 0.006, 0.045, 0.021, 0.003, black);
+  if (!inside) f.face(0, 0.123, 0.0082, 0.041, 0.018, face(map, 'clock', 256, 112, (c) => clockFace(c, 10.5)));
+  for (const u of [-0.0235, -0.0035, 0.0165]) f.box(u - 0.002, 0.0965, 0.0065, 0.0085, 0.0035, 0.003, 0x232426);
+  if (inside) f.face(0.002, 0.0965, 0.0066, 0.058, 0.0062, map('unit-road-pajero-clock', 512, 56, (c) => {
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    for (const [x, n] of [[112, 'H'], [288, 'M'], [462, 'SET']]) write(c, n, x, 30, 46, '#d9d8d3');
+  }));
   f.loop(0, 0.099, 0.0015, 0.272, 0.104, 0.0024, lower);
   // Shared surround of the air conditioning and the radio.
   f.loop(0, -0.05, 0.002, 0.262, 0.178, 0.004, lower, 0, 0.22);
@@ -258,14 +363,44 @@ function centre(b, map, inside) {
   for (const s of sides) for (let i = 0; i < 5; i++) f.box(s * 0.055, -0.162 - i * 0.0115, 0.005, 0.096, 0.004, 0.004, 0x4f4a45);
   f.box(0, -0.25, 0.001, 0.22, 0.045, 0.006, black);
   f.disc(0.06, -0.25, 0.008, 0.013, 0.014, 0x33353a);
-  // Pod with the three round instruments.
+  // Pod with the three round instruments under a deep hood.
   const p = frame(b, ...pod);
-  hood(p, 0.148, -0.052, 0.05, 0.04, -0.12, plastic);
-  p.box(0, -0.05, -0.02, 0.31, 0.022, 0.13, plastic);
-  podFaces(map).forEach((key, i) => {
-    p.dial((i - 1) * 0.0875, -0.002, 0.002, 0.036, key);
-    p.ring((i - 1) * 0.0875, -0.002, 0.003, 0.0372, 0.0022, 0x4a4c50, metal);
-  });
+  hood(p, 0.166, -0.052, 0.058, 0.055, -0.12, 0x37373a, 0.017);
+  p.pad(0, -0.066, 0.012, 0.376, 0.03, 0.12, plastic);
+  p.box(0, -0.055, -0.03, 0.34, 0.022, 0.11, plastic);
+  // Altimeter, with its setting knob.
+  p.dial(-spread, 0, 0.002, round3, altimeterFace(map));
+  p.ring(-spread, 0, 0.003, round3 + 0.0012, 0.0024, 0x55585b, metal);
+  p.bar([-spread + 0.037, -0.03, 0], [-spread + 0.037, -0.03, 0.01], 0.0032, black);
+  b.ball(...p.at(-spread + 0.037, -0.03, 0.014), 0.0068, 0.0068, 0.0068, 0x08090a, metal);
+  // Inclinometer: only the ring. The ball inside it moves.
+  b.shape(new T.RingGeometry(window3, round3, 56, 1), ...p.at(0, 0, 0.002), 1, 1, 1, 0xffffff, lit, tiltRing(map), p.turn);
+  p.ring(0, 0, 0.003, round3 + 0.0012, 0.0024, 0x2c2e31, metal);
+  p.ring(0, 0, 0.0025, window3, 0.0011, 0x6f7376, metal);
+  // Compass and thermometer in a bright bevel, and the two buttons.
+  p.ring(spread, 0, 0.002, round3 - 0.0006, 0.0034, 0x9ea3a6, metal);
+  p.disc(spread - 0.0515, -0.036, 0.002, 0.0048, 0.008, 0x0a0b0c, metal);
+  p.disc(spread + 0.047, -0.036, 0.002, 0.0048, 0.008, 0x0a0b0c, metal);
+  if (inside) p.face(spread + 0.047, -0.036, 0.0064, 0.0062, 0.0062, map('unit-road-pajero-reset', 64, 64, (c) => { c.textAlign = 'center'; c.textBaseline = 'middle'; write(c, 'S', 32, 35, 58, '#ffd36a'); }));
+  if (inside) return;
+  p.dial(spread, 0, 0.0025, round3 - 0.003, map('pajero-compass', 512, 512, (c) => compassFace(c, { heading: 0, degrees: 22 })));
+  b.shape(tiltBall(16), ...p.at(0, 0, ballDepth), 1, 1, 1, 0xffffff, lit, ballFace(map), p.turn);
+  needle(p, -spread, 0);
+}
+// Radius of the three instruments, the window over the ball and how far apart
+// they are. The ball is larger than its window, so that it bulges out of it.
+const round3 = 0.0405, window3 = 0.0295, spread = 0.104, ballSize = 0.0392, ballDepth = -0.0252;
+const tiltBall = (n) => new T.SphereGeometry(ballSize, n, n, 0, PI);
+// The needle: red towards the reading, with a short dark tail. It points to the
+// left at sea level.
+function needle(f, u, v) {
+  const half = (tip, color) => {
+    const corners = [[u, v + 0.0036], [u + tip, v], [u, v - 0.0036], [u + tip, v]];
+    sheet(f.b, 1, 1, (s, t, i, j) => f.at(...corners[i + 2 * j], 0.0052), f.out, color, lit);
+  };
+  half(-0.0255, 0xff3d18);
+  half(0.0135, 0x33363a);
+  f.disc(u, v, 0.0045, 0.0026, 0.004, 0x1b1d1f, lit, 20);
 }
 const radio = (map, station) => {
   const text = ['CD', 'FM 89.7', 'FM 96.4', 'FM 103.2'][station] ?? 'CD';
@@ -428,9 +563,79 @@ export function pajeroPanel(root, cabin, station, { Batch, map, display, readout
   const hoop = new Batch();
   steering(frame(hoop));
   const wheel = hoop.build(place(column));
+  // The instruments of the pod: a needle, a ball and a display that follow the car.
+  const vehicle = root.parent, upper = place(pod), pointer = new T.Group(), floating = new T.Group();
+  pointer.position.set(-spread, 0, 0);
+  floating.position.set(0, 0, ballDepth);
+  upper.add(pointer, floating);
+  pointer.name = 'altimeter';
+  floating.name = 'inclinometer';
+  const lozenge = new Batch(), ball = new Batch();
+  needle(frame(lozenge), 0, 0);
+  lozenge.build(pointer);
+  ball.shape(tiltBall(40), 0, 0, 0, 1, 1, 1, 0xffffff, lit, ballFace(map));
+  ball.build(floating);
+  const glass = picture(256, 256, (c) => {
+    // The fixed mark in front of the ball, and the light on the glass.
+    c.translate(128, 128);
+    c.fillStyle = '#ff6a1c';
+    c.beginPath();
+    for (const [x, y] of [[0, -13], [15, 0], [0, 13], [-15, 0]]) c.lineTo(x, y);
+    c.fill();
+    for (const s of sides) c.fillRect(s * 104 - 18, -3, 36, 6);
+    const shine = c.createLinearGradient(-70, -90, 10, 20);
+    shine.addColorStop(0, '#ffffff66');
+    shine.addColorStop(1, '#ffffff00');
+    c.fillStyle = shine;
+    c.beginPath();
+    c.ellipse(-34, -46, 66, 44, -0.6, 0, 2 * PI);
+    c.fill();
+  });
+  glass.material.transparent = true;
+  glass.material.depthWrite = false;
+  upper.add(glass.mesh(new T.CircleGeometry(window3, 40), 0, 0, 0.0148));
+  const compass = picture(512, 512), clock = picture(256, 112);
+  upper.add(compass.mesh(new T.CircleGeometry(round3 - 0.003, 48), spread, 0, 0.0025, 'compass'));
+  const middle = place(stack);
+  middle.add(clock.mesh(new T.PlaneGeometry(0.041, 0.018), 0, 0.123, 0.0082, 'clock'));
+  const sway = { nose: 0, side: 0, nose1: 0, side1: 0 }, push = { nose: 0, side: 0 };
+  let climb, before, warmth, shown, minute;
+  function surroundings(car, dt, w) {
+    const step = min(0.05, max(0, dt || 0)), now = tilt(vehicle), v = car.v || 0;
+    // The liquid also feels the engine, the brakes and the bends: speeding up
+    // reads as a climb and a right-hand bend as a lean to the left.
+    if (step > 0) {
+      const turn = before ? atan2(sin(car.a - before.a), cos(car.a - before.a)) / dt : 0;
+      const felt = { nose: before ? (v - before.v) / dt : 0, side: -v * turn };
+      for (const k of ['nose', 'side']) push[k] += (max(-0.24, min(0.24, 0.045 * felt[k])) - push[k]) * (1 - Math.exp(-step * 6));
+      before = { v, a: car.a };
+    }
+    for (const k of ['nose', 'side']) now[k] += push[k];
+    // The ball floats in oil: it lags, swings past and settles.
+    for (const k of ['nose', 'side']) for (let i = 0; i < 4; i++) {
+      sway[k + '1'] += (150 * (now[k] - sway[k]) - 11 * sway[k + '1']) * (step / 4);
+      sway[k] = max(-0.78, min(0.78, sway[k] + sway[k + '1'] * (step / 4)));
+    }
+    floating.rotation.set(-sway.nose, 0, sway.side);
+    const above = (car.y ?? 0) - sea, air = outside(w, car);
+    climb = climb === undefined ? above : climb + (above - climb) * (1 - Math.exp(-step * 5));
+    warmth = warmth === undefined ? air : warmth + (air - warmth) * (1 - Math.exp(-step * 0.5));
+    pointer.rotation.z = (-2 * PI * climb) / fullTurn;
+    const heading = (((Math.round((car.a * 180) / PI) + 90) % 360) + 360) % 360, degrees = Math.round(warmth);
+    if (shown !== heading + ':' + degrees) {
+      shown = heading + ':' + degrees;
+      compass.draw((c) => compassFace(c, { heading, degrees }));
+    }
+    const hour = w?.hour ?? 10.5, next = Math.floor(hour * 60 + 0.01);
+    if (minute !== next) {
+      minute = next;
+      clock.draw((c) => clockFace(c, hour));
+    }
+  }
   let last, serial = 0;
   return {
-    update(car) {
+    update(car, dt, day, w) {
+      surroundings(car, dt, w);
       const { speed, rpm, gear } = instruments(car);
       hands[0].rotation.z = sweepAngle * (0.5 - min(1, speed / topSpeed));
       hands[1].rotation.z = sweepAngle * (0.5 - min(1, rpm / 1000 / topRev));
@@ -440,6 +645,35 @@ export function pajeroPanel(root, cabin, station, { Batch, map, display, readout
       last = state;
       drive.update({ gear: label, warn }, (serial += 2));
     },
-    dispose: drive.dispose,
+    dispose() {
+      for (const o of [drive, glass, compass, clock]) o.dispose();
+    },
+  };
+}
+// A small canvas that is drawn again when its reading changes.
+function picture(width, height, paint) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const texture = new T.CanvasTexture(canvas), material = new T.MeshBasicMaterial({ map: texture }), c = canvas.getContext('2d');
+  texture.colorSpace = T.SRGBColorSpace;
+  texture.anisotropy = 4;
+  paint?.(c);
+  return {
+    material,
+    draw(next) {
+      next(c);
+      texture.needsUpdate = true;
+    },
+    mesh(geometry, x, y, z, name = '') {
+      const mesh = new T.Mesh(geometry, material);
+      mesh.name = name;
+      mesh.position.set(x, y, z);
+      return mesh;
+    },
+    dispose() {
+      texture.dispose();
+      material.dispose();
+    },
   };
 }

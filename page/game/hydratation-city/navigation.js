@@ -2,6 +2,8 @@ import { lifts, runs, stations } from './yuki.js';
 import { outerLine, trackLine, oval, speedway, tuning } from './speedway.js';
 import { fieldsFor, branches, fieldAt, fieldById } from './airfields.js';
 import { clubPoint, clubs, lodge } from './clubs.js';
+import { head as pierHead, park, pier, pontoon, rides, walkway } from './pier.js';
+import { accessRoads, avenue as shoreRoad, circles, promenade, resorts } from './seafront.js';
 import { aboard, pendingFlight } from './aviation.js';
 import { avenue, districtAt, districts } from './districts.js';
 import { selectKey, showChoices } from './menus.js';
@@ -75,6 +77,8 @@ const markers = {
   busStop: '#6fc5ff',
   aircraft: '#c4ff68',
   clubs: '#ff8a5c',
+  resorts: '#35c9c0',
+  park: '#ff5f9e',
   bars: '#ff7196',
   shops: '#ffe1a4',
   yard: '#ffc054',
@@ -164,6 +168,12 @@ export function chart(
     s = Math.sin(rotation) * scale;
   const X = (a) => W / 2 + (a.x - center.x) * c - (a.z - center.z) * s,
     Z = (a) => H / 2 + (a.x - center.x) * s + (a.z - center.z) * c;
+  const circle = (o, r, c) => {
+    ctx.beginPath();
+    ctx.fillStyle = c;
+    ctx.arc(X(o), Z(o), r, 0, Math.PI * 2);
+    ctx.fill();
+  };
   ctx.fillStyle = '#122a32';
   ctx.fillRect(0, 0, W, H);
   ctx.lineCap = 'round';
@@ -262,6 +272,41 @@ export function chart(
       line([base, top], '#ff6366', Math.max(2, 5 * scale));
     }
   }
+  // The avenue at the beach and the two resorts with their gardens and pools
+  if (center.z + Math.hypot(W, H) / (2 * scale) > 3700 && center.x < 2200) {
+    ctx.lineCap = 'butt';
+    const plot = (o, color, r = 0) => {
+      if (o.r) return circle(o, (o.r + r) * scale, color);
+      const x = o.w / 2 + r, z = o.d / 2 + r;
+      ctx.beginPath();
+      for (const [i, k] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) ctx.lineTo(X({ x: o.x + i * x, z: o.z + k * z }), Z({ x: o.x + i * x, z: o.z + k * z }));
+      ctx.fillStyle = color;
+      ctx.fill();
+    };
+    if (scale > 0.12) for (const r of resorts) plot(r.ground, '#3f6b48');
+    for (const f of accessRoads) line([...f.road, f.gate], '#aab7bc', Math.max(2, 14 * scale));
+    line([{ x: promenade.west, z: 4843 }, { x: promenade.east, z: 4843 }], '#f0e3c4', Math.max(2, 12 * scale));
+    line([shoreRoad.road[0], shoreRoad.road.at(-1)], '#819aa1', Math.max(3, 22 * scale));
+    for (const c of circles) circle(c, c.r * scale, '#819aa1');
+    for (const r of resorts) {
+      line(r.drive.road, '#aab7bc', Math.max(1.5, 8 * scale));
+      if (scale < 0.3) continue;
+      plot(r.parking, '#899195');
+      plot(r.terrace, '#d8c6a2');
+      for (const o of r.pool.parts) plot(o, '#4fc3d9');
+      plot(r.pool.bridge, '#a9794b');
+      if (r.court) plot({ ...r.court, w: 18, d: 36 }, '#3a7fb0');
+      for (const b of r.blocks) plot(b, '#f3e8d4');
+    }
+    for (const s of [{ ...walkway, z0: 4849 }, park, pierHead, pontoon]) plot({ x: (s.x0 + s.x1) / 2, z: (s.z0 + s.z1) / 2, w: s.x1 - s.x0, d: s.z1 - s.z0 }, '#d9b98c');
+    if (scale > 0.3) {
+      circle(rides.carousel, 7 * scale, '#ff8f7a');
+      plot({ x: rides.wheel.x, z: rides.wheel.z, w: 36, d: 3 }, '#35b8a8');
+      plot({ x: rides.ship.x, z: rides.ship.z, w: 4, d: 12 }, '#4d6fa8');
+      circle(rides.tower, 3.4 * scale, '#c77dd8');
+    }
+    ctx.lineCap = 'round';
+  }
   // The road, the car park, the building and the range of each shooting club.
   for (const c of clubs) {
     ctx.lineCap = 'butt';
@@ -313,12 +358,6 @@ export function chart(
     line(path, active, large ? 6 : 5);
     if (preview) ctx.setLineDash([]);
   }
-  const circle = (o, r, c) => {
-    ctx.beginPath();
-    ctx.fillStyle = c;
-    ctx.arc(X(o), Z(o), r, 0, Math.PI * 2);
-    ctx.fill();
-  };
   for (const car of w.cars)
     if (!car.police && !car.exhibit && !car.carrier) circle(car, large ? 2.6 : 2, markers.cars);
   if (w.transit) {
@@ -519,8 +558,10 @@ export function chart(
     circle(station, r, '#d3374a');
     targets.push({ access: { ...station, place: 'skiStation', floor: 'G' }, x, z, cx: x, cz: z, radius: r + 7 });
   }
-  for (const c of clubs) {
-    const x = X(c.door), z = Z(c.door), r = large ? 17 : 8;
+  const edge = [];
+  for (const c of [...clubs, ...resorts, pier]) {
+    const goal = c.arrival ?? c.door, resort = !!c.arrival;
+    const x = X(goal), z = Z(goal), r = large ? 17 : 8;
     const off = x < 0 || x > W || z < 0 || z > H;
     if (off && !large) continue;
     let cx = x, cz = z;
@@ -533,6 +574,11 @@ export function chart(
       // The compass and the width of the map have the upper corners.
       if (cz < 105 && cx < 90) cz = 125;
       if (cz < 80 && cx > W - 140) cx = W - 140;
+      // Two of them in the same direction are one above the other.
+      while (edge.some((o) => Math.abs(o.x - cx) < 420 && Math.abs(o.z - cz) < 44)) cz += cz > H / 2 ? -46 : 46;
+      // The middle of a small map belongs to the player and the destination.
+      if (Math.abs(cz - H / 2) < H * 0.2 && Math.abs(dz) * f > H * 0.2) continue;
+      edge.push({ x: cx, z: cz });
     }
     const mark = (radius, color) => {
       ctx.beginPath();
@@ -540,10 +586,32 @@ export function chart(
       ctx.fillStyle = color;
       ctx.fill();
     };
-    if (scale > 0.6) for (const lane of c.lanes) circle(clubPoint(c, lane.u, lane.at), Math.max(2, 1.1 * scale), '#d8432f');
-    if (d === c.door) mark(r + 9, active);
-    // Rings of a target.
-    for (const [part, color] of [[1.18, '#3a1810'], [1, markers.clubs], [0.72, '#fff4e4'], [0.44, '#d8432f']]) mark(r * part, color);
+    if (scale > 0.6 && !resort) for (const lane of c.lanes) circle(clubPoint(c, lane.u, lane.at), Math.max(2, 1.1 * scale), '#d8432f');
+    if (d === goal) mark(r + 9, active);
+    if (c === pier) {
+      // A star
+      mark(r * 1.18, '#4a1230');
+      mark(r, markers.park);
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI) / 5, q = r * (i % 2 ? 0.34 : 0.76);
+        ctx.lineTo(cx + q * Math.cos(a), cz + q * Math.sin(a));
+      }
+      ctx.closePath();
+      ctx.fillStyle = '#fff';
+      ctx.fill();
+    } else if (resort) {
+      // A parasol
+      mark(r * 1.18, '#083c40');
+      mark(r, markers.resorts);
+      ctx.beginPath();
+      ctx.arc(cx, cz, r * 0.66, Math.PI, 0);
+      ctx.fillStyle = '#fff';
+      ctx.fill();
+      ctx.fillRect(cx - r * 0.07, cz, r * 0.14, r * 0.62);
+      ctx.fillRect(cx - r * 0.3, cz + r * 0.55, r * 0.6, r * 0.13);
+    // Rings of a target
+    } else for (const [part, color] of [[1.18, '#3a1810'], [1, markers.clubs], [0.72, '#fff4e4'], [0.44, '#d8432f']]) mark(r * part, color);
     if (large) {
       const right = cx > W / 2;
       ctx.save();
@@ -551,7 +619,7 @@ export function chart(
       ctx.textBaseline = 'middle';
       ctx.textAlign = off ? (right ? 'right' : 'left') : cx < 150 ? 'left' : cx > W - 150 ? 'right' : 'center';
       const arrow = '→↘↓↙←↖↑↗'[(Math.round(Math.atan2(z - cz, x - cx) / (Math.PI / 4)) + 8) % 8];
-      const name = t(c.name) + (off ? ` · ${(dist(p, c.door) / 1000).toLocaleString(document.documentElement.lang || 'en', { maximumFractionDigits: 1 })} km ${arrow}` : '');
+      const name = t(c.name) + (off ? ` · ${(dist(p, goal) / 1000).toLocaleString(document.documentElement.lang || 'en', { maximumFractionDigits: 1 })} km ${arrow}` : '');
       const tx = off ? cx + (right ? -r - 12 : r + 12) : cx, tz = off ? cz : cz + r + 18;
       ctx.lineJoin = 'round';
       ctx.lineWidth = 7;
@@ -561,7 +629,7 @@ export function chart(
       ctx.fillText(name, tx, tz);
       ctx.restore();
     }
-    targets.push({ access: c.door, x: cx, z: cz, cx, cz, radius: r + 9 });
+    targets.push({ access: goal, x: cx, z: cz, cx, cz, radius: r + 9 });
   }
   for (const { office } of visibleFields) {
     const x = X(office),
@@ -808,6 +876,8 @@ function mapKey(pane, help, element, t) {
     ['trike', markers.aircraft, '➤'],
     ['carRental', '#07529c', 'P'],
     ['shootingClubs', markers.clubs, '◎'],
+    ['resorts', markers.resorts, '☂'],
+    ['pierPark', markers.park, '★'],
     ['bars', markers.bars],
     ['shopsMap', markers.shops],
     ['yard', markers.yard],
@@ -1116,10 +1186,17 @@ export function mapPanel({
   ranges.label = t('shootingClubs');
   for (const { door } of [...clubs].sort((a, b) => dist(p, a.door) - dist(p, b.door)))
     element('option', t(door.place) + ' · ' + distance(dist(p, door)), ranges).value = door.place;
+  const hotels = element('optgroup', '', life);
+  hotels.label = t('resorts');
+  for (const { arrival } of [...resorts].sort((a, b) => dist(p, a.arrival) - dist(p, b.arrival)))
+    element('option', t(arrival.place) + ' · ' + distance(dist(p, arrival)), hotels).value = arrival.place;
+  const shoreFun = element('optgroup', '', life);
+  shoreFun.label = t('pierPark');
+  element('option', t(pier.name) + ' · ' + distance(dist(p, pier.arrival)), shoreFun).value = pier.name;
   for (const s of places) element('option', t(s.place) + ' · ' + distance(dist(p, s)), life).value = s.place;
   life.onchange = () => {
-    const club = clubs.find((c) => c.name === life.value);
-    if (club) return pilot && auto ? pick(club.door) : locate(club.door);
+    const club = clubs.find((c) => c.name === life.value)?.door ?? [...resorts, pier].find((r) => r.name === life.value)?.arrival;
+    if (club) return pilot && auto ? pick(club) : locate(club);
     const s = places.find((q) => q.place === life.value),
       dock = docks.find((m) => m.place === s.place);
     pick(p.boat && dock ? { ...dock.berth, place: s.place } : s);

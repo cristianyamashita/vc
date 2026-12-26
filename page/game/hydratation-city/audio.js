@@ -1,4 +1,4 @@
-import { liftRide } from './yuki.js';
+import { carried } from './pier.js';
 import { aboard } from './aviation.js';
 import { engineSound } from './engine-sound.js';
 import { equipment } from './skating.js';
@@ -233,7 +233,7 @@ export function sound() {
       falling = Math.max(0, -jump.vy);
     } else if (flying && falling > 1.4 && !c && !craft) thump(Math.min(1, falling / 6), gear);
     flying = !!jump;
-    if (!jump && !p.boat && !craft && !c && !gear && !liftRide(w, p) && v > 0.5 && t - last > (v > 3 ? 0.25 : 0.42)) {
+    if (!jump && !p.boat && !craft && !c && !gear && !carried(w, p) && v > 0.5 && t - last > (v > 3 ? 0.25 : 0.42)) {
       last = t;
       let osc = ctx.createOscillator(),
         g = ctx.createGain();

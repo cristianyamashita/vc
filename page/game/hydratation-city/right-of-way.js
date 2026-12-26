@@ -122,7 +122,9 @@ function clearance(w, c, lane, to, near, reach, margin = 0.25) {
 function kerb(w, c, lane) {
   const p = lane.at(0, 0), east = abs(cos(lane.a)) > 0.7;
   const wide = c.loop
-    ? 6.6
+    ? c.ring === undefined
+      ? 6.6
+      : 15.2 - c.row
     : roadWidth(east, Math.round((east ? p.z : p.x) / 200) * 200, east ? p.x : p.z) -
       abs((east ? p.z : p.x) - Math.round((east ? p.z : p.x) / 200) * 200);
   const near = around(w, c, 34), least = c.shift?.o ?? 0;

@@ -16,6 +16,7 @@ import { barrierContact } from './handling.js';
 import { lanePose } from './lanes.js';
 import { travelHeading } from './motion.js';
 import { visitProps } from './roadside.js';
+import { onPier } from './pier.js';
 import { isleAt, shore } from './shore.js';
 import { fell, pieceMass, pieceTop, rooted } from './thrown.js';
 import { bridge, clamp, height, nearby, PI, river, smooth, solid, waterLevel } from './world.js';
@@ -110,7 +111,7 @@ function shape(c) {
 }
 
 const heading = (m, a) => (Math.hypot(m[0][0], m[2][0]) > 0.35 ? Math.atan2(m[2][0], m[0][0]) : a);
-const wet = (x, z) => (river(x, z) && !bridge(x, z)) || (z >= shore && !isleAt(x, z));
+const wet = (x, z) => (river(x, z) && !bridge(x, z)) || (z >= shore && !isleAt(x, z) && !onPier(x, z));
 
 // The highest thing to land on that is not above the given height.
 function ground(x, z, y) {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const game = new URL('../../../page/game/hydratation-city/', import.meta.url);
 const read = (name) => readFileSync(new URL(name, game), 'utf8');
-const files = new Set(), libraries = new Set(), queue = ['loading.js', 'app.js'];
+const files = new Set(), libraries = new Set(), queue = ['loading.js', 'device.js', 'app.js'];
 while (queue.length) {
   const file = queue.pop();
   if (files.has(file)) continue;
@@ -26,7 +26,10 @@ assert(Math.abs(Object.values(share).reduce((a, b) => a + b) - 1) < 1e-9);
 
 // It runs before the game, and nothing behind it can be reached until it leaves.
 const page = read('index.html');
-assert(page.indexOf('src="loading.js"') < page.indexOf('src="app.js"'));
+// A phone or a tablet must not download the game, so only loading.js starts it.
+assert.deepEqual([...page.matchAll(/<script[^>]* src="([^"]+)"/g)].map((m) => m[1]), ['loading.js']);
+assert(source.indexOf("import('./device.js')") < source.indexOf("game.src = 'app.js'"));
+for (const lang in words) assert(words[lang].refused.includes('{device}'), lang);
 assert(page.indexOf('id="loading"') < page.indexOf('<header inert>'));
 assert(page.includes('<main inert>'));
 // Another host must be able to save these files for offline use.

@@ -177,6 +177,7 @@ function housing(b, s, far) {
 }
 
 function distantTrim(b, color) {
+  hood.panel(b, 4, 1, (u, v) => [mix(1.15, 1.5, u), mix(-0.46, 0.46, v)], 0x0b0c0d, 0, { d: 0.02 });
   for (const s of sides) {
     nose.patch(b, 1, 4, [0.55, 1.75, 2.15 * s, 5.2 * s], 0xfff2d8, lit, { d: 0.01 });
     cabin.patch(b, 2, 3, [5.9, 7, 5.9 * s, 6.95 * s], ruby, lit, { d: 0.012 });
@@ -363,6 +364,49 @@ function trimSide(b, s, map, color, inside) {
   b.box(x - 0.039, y, z, 0.006, 0.118, 0.17, 0x94a6b3, metal);
 }
 
+// Air intake of the intercooler in the middle of the bonnet: a cowl that rises
+// from a low lip, opens towards the front in three cells and fades out before the
+// windscreen. `t` runs from the lip (0) to the back of the cowl (1).
+const intake = { front: 1.455, back: 0.945, half: 0.215, mouth: [0.075, 0.32], wide: 0.158, lip: 0.014, crown: 0.05 };
+const ease = (t) => { const k = Math.min(1, max(0, t)); return k * k * (3 - 2 * k); };
+function bonnet(x, z, h = 0) {
+  let low = 0, high = 4, v = z / 0.335;
+  for (let i = 0; i < 18; i++) {
+    const u = (low + high) / 2, p = hood.at(u, v);
+    v *= abs(p[2]) > 1e-4 ? z / p[2] : 1;
+    if (p[0] < x) low = u; else high = u;
+  }
+  return hood.at((low + high) / 2, v, h);
+}
+function scoop(b, color) {
+  const { front, back, half, mouth, wide, lip, crown } = intake, long = front - back;
+  const rise = (t, z) => {
+    const [a, c] = mouth, k = ease((1 - abs(z) / (half + 0.075 * t)) / 0.3);
+    const top = t < a ? lip * ease(t / a) : t < c ? mix(lip, crown, (t - a) / (c - a)) : crown * (1 - ease((t - c) / (1 - c)));
+    return top * k;
+  };
+  const at = (t, z, h = 0) => bonnet(front - long * t, z, h);
+  // Rounded outlines of the mouth and of the whole cowl, point by point.
+  const outline = (a, w0, w1, t0, t1, k) => {
+    const c = cos(a), s = sin(a), r = (n) => Math.sign(n) * abs(n) ** k, t = mix(t0, t1, (1 - r(c)) / 2);
+    return [t, r(s) * mix(w0, w1, (t - t0) / (t1 - t0))];
+  };
+  const hole = (a) => outline(a, wide, wide * 0.9, ...mouth, 0.24), edge = (a) => outline(a, half, half + 0.075, 0, 1, 0.42);
+  sheet(b, 56, 12, (u, v) => {
+    const a = 2 * PI * u, [t0, z0] = hole(a), [t1, z1] = edge(a), k = v ** 1.15, t = mix(t0, t1, k), z = mix(z0, z1, k);
+    return at(t, z, rise(t, z) + (v === 1 ? -0.003 : 0.0015));
+  }, [0, 1, 0], color, paint);
+  // Dark duct: down to the bonnet, with the walls and two fins between the cells.
+  sheet(b, 56, 1, (u, v) => { const [t, z] = hole(2 * PI * u); return at(mix((mouth[0] + mouth[1]) / 2, t, v), z * v, 0.0018); }, [0, 1, 0], 0x050506);
+  sheet(b, 56, 1, (u, v) => { const [t, z] = hole(2 * PI * u); return at(t, z, mix(0.001, rise(t, z) + 0.0015, v)); }, [0, 0, 1], 0x0b0c0d);
+  sheet(b, 56, 1, (u, v) => { const [t, z] = hole(-2 * PI * u); return at(t, z, mix(0.001, rise(t, z) + 0.0015, v)); }, [0, 0, 1], 0x0b0c0d);
+  sweep(b, line(56, (t) => { const [k, z] = hole(2 * PI * t); return at(k, z, rise(k, z) + 0.0005); }), tubeSection(0.0042, 6), color, paint);
+  for (const z of [-0.054, 0.054])
+    for (const s of sides)
+      sheet(b, 5, 1, (u, v) => { const t = mix(mouth[0] + 0.01, mouth[1], u); return at(t, z + s * 0.0028, mix(0.001, rise(t, z) * 0.86, v)); }, [0, 0, s], color, paint);
+  for (const z of [-0.054, 0.054]) sweep(b, line(5, (u) => { const t = mix(mouth[0] + 0.01, mouth[1], u); return at(t, z, rise(t, z) * 0.86); }), slab(0.0056, 0.003, 0.001), color, paint);
+}
+
 function details(b, color) {
   const cut = (at, count) => sweep(b, hood.trace(count, at, 0.0005), tubeSection(0.0032, 5), 0x0b0c0d);
   for (const s of sides) cut((t) => [mix(0.12, 3.93, t), s * mix(2.62, 2.5, t)], 34);
@@ -374,11 +418,8 @@ function details(b, color) {
     b.bar(foot, screen.at(1.8, z + 0.75, 0.026), 0.0055, black);
     b.bar(screen.at(1.86, z + 0.05, 0.016), screen.at(1.72, z + 1.5, 0.016), 0.0055, black);
   }
-  // Small wide-angle mirror on the left wing and the aerial by the pillar.
-  const [mx, my, mz] = hood.at(2.62, -2.72, 0);
-  sweep(b, [[mx - 0.02, my, mz], [mx - 0.01, my + 0.05, mz - 0.004], [mx + 0.02, my + 0.085, mz - 0.01], [mx + 0.07, my + 0.1, mz - 0.016]], tubeSection(0.021, 10), color, paint);
-  b.ball(mx + 0.02, my + 0.1, mz - 0.016, 0.1, 0.045, 0.057, color, paint, 0.16);
-  b.ball(mx - 0.054, my + 0.086, mz - 0.016, 0.024, 0.034, 0.046, 0x8fa2ae, metal, 0.16);
+  scoop(b, color);
+  // The aerial by the pillar.
   b.bar([0.86, 1.18, -0.748], [0.79, 1.92, -0.71], 0.0026, chrome, metal, 5);
   b.cylinder(0.861, 1.185, -0.748, 0.013, 0.03, black, 0, 0.6, 12);
 }

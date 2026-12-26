@@ -1,5 +1,6 @@
 import { noPatrols } from './on-call.mjs';
 import assert from 'node:assert/strict';
+import { visitors } from '../../../page/game/hydratation-city/pier.js';
 import {
   world,
   step,
@@ -42,8 +43,8 @@ for (let i = 0; i < 6; i++) {
 }
 restoreCrowd(save);
 for (const c of save.cars.filter((c) => c.stored)) assert.equal(dist(c, garage(save.players[c.owner])), 0);
-assert.equal(save.people.filter((p) => p.route !== 'nova').length, 30);
-assert.equal(save.people.length, 44);
+assert.equal(save.people.filter((p) => p.route !== 'nova' && !p.route?.startsWith('pier')).length, 30);
+assert.equal(save.people.length, 44 + visitors.length);
 assert.equal(save.cars.filter((c) => c.north && !c.police).length, 16);
 save.cars = save.cars.filter((c) => c.id !== 'cross0');
 restoreCrowd(save);

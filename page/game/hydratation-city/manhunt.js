@@ -6,7 +6,7 @@ import { run, turn } from './alarm.js';
 import { clearStep, halfWidth, radius, walk } from './contacts.js';
 import { atHouse, houseStep, nearbyDoor } from './house-plan.js';
 import { buildingsBy, climbStep, crown, ladderBy, ladderKey, roofUnder, startClimb, upHigh } from './roofs.js';
-import { dist, floor, height, houseAt, solid } from './world.js';
+import { deckStep, dist, elevated, floor, height, houseAt, solid } from './world.js';
 
 const { abs, atan2, cos, hypot, max, min, sin } = Math;
 const tick = 1 / 30;
@@ -103,12 +103,14 @@ const indoorStep = (q, x, z) => {
   return room && visitStep(room, q, x, z, radius);
 };
 function outdoorStep(w, from) {
-  const cars = w.cars.filter((c) => c.floor === 'G' && abs(c.v || 0) < 1 && dist(c, from) < 60);
+  const cars = w.cars.filter((c) => abs(c.y - from.y) < 2 && abs(c.v || 0) < 1 && dist(c, from) < 60);
   return (q, x, z) => {
     const house = w.houseInteriors && houseAt(x, z, radius, q.floor === 'H1' ? 2 : radius);
     if (house) return houseStep(house, q, x, z, radius, ~0);
-    const f = floor(q, x, z, false);
-    if (!f || solid(x, z, radius, false, 'kerb')) return;
+    const up = deckStep({ y: from.y, ...q }, x, z);
+    if (!up && elevated(q.floor)) return;
+    const f = up ?? floor(q, x, z, false);
+    if (!f || (!elevated(f.id) && solid(x, z, radius, false, 'kerb'))) return;
     for (const c of cars) {
       const dx = x - c.x, dz = z - c.z, u = dx * cos(c.a) + dz * sin(c.a), v = dz * cos(c.a) - dx * sin(c.a);
       if (abs(u) < 2.7 && abs(v) < halfWidth(c) + radius) return;

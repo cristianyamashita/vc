@@ -70,7 +70,7 @@ for (const [name, place] of Object.entries(places)) {
   assert(parked < 75, 'the car stops in front: ' + parked);
   assert(inside.size, 'and somebody goes in');
   for (let i = 0; i < 1300 && inCustody(p); i++) step(w);
-  assert(!inCustody(p) && dist(p, policeStation) < 2 && p.floor === 'G' && p.cash === 250, 'and out to the station from ' + name);
+  assert(!inCustody(p) && dist(p, policeStation) < 2 && p.floor === 'G' && p.cash === 400 && p.bill.total === 150, 'and out to the station from ' + name);
   assert(!w.people.some((n) => n.unit && placeOf(n).house), 'nobody stays behind');
   console.log('PASS arrest in', name, 'after', ((arrested) / 30).toFixed(0), 's, car', parked.toFixed(0), 'm from the door');
 }

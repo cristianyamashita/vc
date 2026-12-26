@@ -3,7 +3,6 @@ import {
   action,
   command,
   flightSeat,
-  hospitalFee,
   join,
   leave,
   move,
@@ -14,6 +13,7 @@ import {
   vehicle,
   world,
 } from '../../../page/game/hydratation-city/core.js';
+import { hospitalFee } from '../../../page/game/hydratation-city/billing.js';
 import { airfields, standOf } from '../../../page/game/hydratation-city/airfields.js';
 import { aircraftTypes, aboard, reserved } from '../../../page/game/hydratation-city/aviation.js';
 import { clamp, dist, height, hospital, PI, route } from '../../../page/game/hydratation-city/world.js';
@@ -151,13 +151,16 @@ for (const type of ['plane', 'trike']) {
   assert(!reserved(w, p));
   for (const person of [p, ...guests]) {
     assert(person.rescue && person.hospitalUntil > w.tick + respawnTicks);
-    assert.equal(person.cash, (person === p ? 0 : 1500) - hospitalFee);
+    assert.equal(person.cash, person === p ? 0 : 1500);
+    assert.equal(person.hospitalDue, hospitalFee);
     assert(!aboard(w, person));
   }
   for (let i = 0; i < 6500 && p.rescue; i++) step(w);
   for (const person of [p, ...guests]) {
     assert(!person.hospitalUntil);
     assert(dist(person, hospital) < 5);
+    // Whoever rented the plane also pays for it.
+    assert.deepEqual(person.bill.items.map(({ kind, sum }) => [kind, sum]), person === p ? [['hospital', hospitalFee], ['cars', type === 'plane' ? 6000 : 4000]] : [['hospital', hospitalFee]]);
   }
 }
 {
@@ -191,7 +194,7 @@ for (const obstacle of ['roof', 'terminal', 'car', 'wing', 'wrongStand', 'overru
   }
   move(w, p, { go: 1 });
   assert(p.hospitalUntil, obstacle);
-  assert.equal(p.cash, -hospitalFee);
+  assert(p.cash === 0 && p.hospitalDue === hospitalFee && p.charges.cars.n === 1);
   assert(!reserved(w, p));
 }
 {

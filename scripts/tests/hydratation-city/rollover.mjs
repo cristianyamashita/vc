@@ -166,7 +166,7 @@ console.log('PASS a car rolls over a parked one at every point of impact and thr
   assert.equal(unit.phase, 'stretcher');
   assert(dist(unit.site, r.c) < 0.01 && dist(unit, r.c) >= 5.99 && !unit.waiting);
   for (let i = 0; i < 900 && r.p.rescue; i++) step(r.w);
-  assert(!r.p.rescue && !r.p.hospitalUntil && r.p.cash === -1000);
+  assert(!r.p.rescue && !r.p.hospitalUntil && r.p.cash === 0 && r.p.bill.items[0].sum === 1000);
   console.log('PASS the ambulance waits for the wreck to stop');
 }
 {

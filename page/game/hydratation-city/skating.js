@@ -1,4 +1,4 @@
-import { barAt, barFront, clamp, dist, height, home, inside, interiors, PI, snowCover } from './world.js';
+import { barAt, barFront, clamp, dist, elevated, groundBelow, height, home, inside, interiors, PI, snowCover } from './world.js';
 import { groundLevel } from './house-plan.js';
 import { onPiste, runs } from './yuki.js';
 import { visitProps } from './roadside.js';
@@ -9,7 +9,7 @@ export const escapeMeters = 100;
 export const hasBoard = (p) => !!p.owned?.includes('skate');
 export const equipment = (w, p) => w.skating?.[p.lot];
 export const canSkate = (p) =>
-  p.floor === 'G' &&
+  (p.floor === 'G' || elevated(p.floor)) &&
   !inside(p) &&
   !(barAt(p) && p.z >= barFront) &&
   !interiors.some((b) => Math.abs(p.x - b.x) < b.w / 2 && Math.abs(p.z - b.z) < b.d / 2);
@@ -169,8 +169,8 @@ export function roll(w, p, input, throttle, turn, step, people) {
   const dx = Math.cos(p.a),
     dz = Math.sin(p.a);
   // A bench or a bonnet is level, whatever the street does.
-  const ground = height(p.x, p.z);
-  const slope = p.y > ground + 0.1 ? 0 : height(p.x + dx, p.z + dz) - ground;
+  const ground = groundBelow(p);
+  const slope = p.y > ground + 0.1 ? 0 : groundBelow({ x: p.x + dx, z: p.z + dz, floor: p.floor }) - ground;
   const top = board ? 12 : 9;
   const push = throttle * top * (input.run ? 1 : 0.78);
   const drag = board ? 0.68 : 1.35;

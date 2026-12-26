@@ -13,7 +13,7 @@ import { porch } from './towers.js';
 import { besideWall, roofBlocks, roofUnder } from './roofs.js';
 import { snowGear } from './yuki.js';
 import {
-  buildings, fixtures, floor, height, houseAt, lowWalls, onMedian, solid, solidAloft,
+  buildings, deckBelow, deckStep, deckUnder, elevated, fixtures, floor, groundBelow, height, houseAt, lowWalls, onMedian, solid, solidAloft,
 } from './world.js';
 
 // Metres and m/s. A jump on foot rises 1.04 m. A step on the ground climbs
@@ -122,7 +122,7 @@ function aloft(w, x, z, y, test) {
 // The highest thing under the feet, no higher than one step above them.
 export function support(w, x, z, y, ground = height(x, z), up = climb) {
   // The planted strip between the lanes of the wide streets is one step high.
-  let top = ground + (onMedian(x, z) ? 0.23 : 0);
+  let top = ground + (onMedian(x, z) && ground === height(x, z) ? 0.23 : 0);
   const under = (o) => {
     if (gap(o, x, z) > sole || (o.car && !climbable(o.car))) return;
     const h = topOf(o, x, z);
@@ -137,6 +137,11 @@ export function support(w, x, z, y, ground = height(x, z), up = climb) {
 // Where the feet would be after one step, or nothing if something is in the way.
 export function footStep(w, p, x, z, people) {
   const jump = airborne(w, p);
+  const high = elevated(p.floor), road = (high || p.floor === 'G') && deckStep(p, x, z);
+  if (road && (high || elevated(road.id)) && !w.aircraft?.some((c) => !c.airborne && touchesCar(c, x, p.y, z)))
+    return clearOf(w, p, x, z, people) && !(road.id === 'G' && solid(x, z, radius, false, true)) ? road : undefined;
+  // A jump goes over the rail, and then it is a long way down.
+  if (high && (!jump || p.fall || p.y - groundBelow(p) < 0.5)) return;
   const lot = w.houseInteriors && houseAt(x, z, radius, 2), deck = below(lot, p) && lot;
   const over = deck && pastRail(deck, x, z, radius);
   if (deck && !over && z > deck.z + facadeZ + 0.12 && p.floor === 'G' && p.y > deck.y + upperLevel - 0.05) {
@@ -154,7 +159,7 @@ export function footStep(w, p, x, z, people) {
     p.y = y;
     return f && { ...f, room: true };
   }
-  const ground = height(x, z), rise = ground - p.y;
+  const ground = height(x, z), rise = high ? 0 : ground - p.y;
   if (!floor({ floor: 'G', y: ground }, x, z, false) || rise >= 1.4) return;
   // Do not walk off a cliff. Getting down from something tall is fine.
   if (!jump && rise <= -1.4 && p.y - height(p.x, p.z) < 0.05) return;
@@ -164,6 +169,11 @@ export function footStep(w, p, x, z, people) {
   } else if (solid(x, z, radius, false, true)) return;
   if (!w.doors && Math.abs(z + 18) <= 0.36 && Math.abs(x + 128) <= 2) return;
   if (w.aircraft?.some((c) => !c.airborne && touchesCar(c, x, p.y, z))) return;
+  return clearOf(w, p, x, z, people) ? { id: 'G', y: ground } : undefined;
+}
+// Nothing in the way that is too high to step on, and nobody.
+function clearOf(w, p, x, z, people) {
+  const up = reach(w, p);
   let blocked = false;
   const meet = (o) => {
     if (blocked || topOf(o, x, z) - up <= p.y) return;
@@ -174,10 +184,9 @@ export function footStep(w, p, x, z, people) {
   };
   around(w, x, z, p.y, meet);
   aloft(w, x, z, p.y, meet);
-  if (blocked) return;
-  for (const other of people)
-    if (other !== p && !dead(other) && Math.abs(other.y - p.y) <= 1.55 && occupied(other, (u, v) => Math.hypot(x - u, z - v) < 2 * radius)) return;
-  return { id: 'G', y: ground };
+  return !blocked && !people.some(
+    (other) => other !== p && !dead(other) && Math.abs(other.y - p.y) <= 1.55 && occupied(other, (u, v) => Math.hypot(x - u, z - v) < 2 * radius),
+  );
 }
 
 // Follow the surface after a step: up a kerb, down a slope or off an edge.
@@ -203,7 +212,7 @@ export function leap(w, p, input) {
   if (!input.jump) return delete p.sprung;
   if (p.sprung || airborne(w, p)) return;
   p.sprung = true;
-  const base = isIndoors(p) || inHouse(w, p) ? p.y : height(p.x, p.z);
+  const base = isIndoors(p) || inHouse(w, p) ? p.y : groundBelow(p);
   w.jumps[p.lot] = { vy: leaps[w.skating?.[p.lot]] ?? leaps.foot, at: w.tick, base };
 }
 // Over the rail of the balcony and down. `over` is the way to go, straight to
@@ -217,10 +226,11 @@ const inHouse = (w, p) => w.houseInteriors && inside(houseAt(p.x, p.z, radius), 
 
 // Gravity, once per tick and also for whoever stands still.
 export function settle(w, p, step) {
+  if (elevated(p.floor) && !deckUnder(p)) p.floor = 'G';
   const room = isIndoors(p) || inHouse(w, p);
   if (!airborne(w, p)) {
     if (room) return;
-    stand(w, p, { y: height(p.x, p.z) }, step);
+    stand(w, p, { y: groundBelow(p) }, step);
   }
   const jump = airborne(w, p);
   if (!jump) return;
@@ -228,11 +238,13 @@ export function settle(w, p, step) {
   if (Math.hypot(p.x - (jump.x ?? p.x), p.z - (jump.z ?? p.z)) > 3) return void delete w.jumps[p.lot];
   jump.x = p.x;
   jump.z = p.z;
-  const top = room ? jump.base : support(w, p.x, p.z, p.y, undefined, reach(w, p));
+  // Off a roof or over a rail, there may be another road on the way down.
+  const road = !room && p.floor === 'G' && deckBelow(p.x, p.z, p.y + 0.05);
+  const top = room ? jump.base : support(w, p.x, p.z, p.y, road ? road.y : groundBelow(p), reach(w, p));
   const y = p.y + (jump.vy - (gravity * step) / 2) * step;
   jump.vy = Math.max(-20, jump.vy - gravity * step);
   jump.peak = Math.max(jump.peak ?? p.y, p.y);
-  if (!room && y > height(p.x, p.z) + 0.3) {
+  if (!room && p.floor === 'G' && y > height(p.x, p.z) + 0.3) {
     // Down along a wall, not through it.
     const wall = besideWall(p.x, p.z, p.y, radius + 0.02);
     if (wall) {
@@ -248,6 +260,7 @@ export function settle(w, p, step) {
   // The feet caught an edge above them. Pull up instead of snapping to it.
   p.y = Math.min(top, Math.max(y, p.y + haul * step));
   if (p.y !== top || jump.vy > 0) return;
+  if (road) p.floor = road.id;
   delete w.jumps[p.lot];
   // How far down it was, for core.js.
   if (jump.peak - top > 4.2) p.dropped = jump.peak - top;
@@ -258,7 +271,10 @@ export function updateJumps(w, able) {
   for (const lot in w.jumps) {
     const p = Object.values(w.players).find((q) => q.lot === +lot);
     if (p?.online && able(p)) continue;
-    if (p && p.floor === 'G' && !p.boat && !p.rescue) p.y = Math.max(height(p.x, p.z), Math.min(p.y, support(w, p.x, p.z, p.y)));
+    if (p && (p.floor === 'G' || elevated(p.floor)) && !p.boat && !p.rescue) {
+      const ground = groundBelow(p);
+      p.y = Math.max(ground, Math.min(p.y, support(w, p.x, p.z, p.y, ground)));
+    }
     delete w.jumps[lot];
   }
 }

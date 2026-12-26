@@ -174,7 +174,7 @@ console.log('PASS traffic returns to its lane and parked cars to their place');
   const hard = ride('moto', 34);
   assert(hard.p.fall.fatal);
   for (let i = 0; i < 100 && !hard.p.hospitalUntil; i++) step(hard.w);
-  assert(hard.p.hospitalUntil && hard.p.cash === 4000 && hard.w.ambulances.length === 1);
+  assert(hard.p.hospitalUntil && hard.p.cash === 5000 && hard.p.hospitalDue === 1000 && hard.w.ambulances.length === 1);
   assert(ride('bike', 9).p.fall, 'bicycles too');
 }
 console.log('PASS riders thrown from motorcycles and bicycles');

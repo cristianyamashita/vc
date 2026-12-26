@@ -1,6 +1,7 @@
 import { cityMenu, activityText, objective } from './city-menu.js';
 import { radio } from './radio.js';
 import { liftRide, lifts, snowGear, stationAt } from './yuki.js';
+import { carried, funTurn, pier, pierNear, rideAt, rides, rideWait, snackPrice, stallAt } from './pier.js';
 import { atLift, brands, entranceAt, onFlight, visit, visitKeys } from './addresses.js';
 import { elevatorRide, rideState } from './elevators.js';
 import { elevatorPanel, floorName } from './elevator-panel.js';
@@ -33,6 +34,7 @@ import { wayOut } from './way-out.js';
 import { canLeap } from './footing.js';
 import { rangeCard, rangeDesk, rangeMenu } from './club-ui.js';
 import { clubById, clubs, laneAt } from './clubs.js';
+import { resortNear, resorts } from './seafront.js';
 import { kickOf, trainingOf } from './training.js';
 import { photoMode } from './photo.js';
 import { watchCopy } from './saved-copy.js';
@@ -71,6 +73,7 @@ import {
 import { mapPanel, chart, accessName } from './navigation.js';
 import { poseSample } from './motion.js';
 import { tutorGuide } from './tutor-panel.js';
+import { createBill } from './bill-panel.js';
 import { createWelcome } from './welcome.js';
 import { createRoomMotion } from './room-motion.js';
 import { preset, levels, switches } from './quality.js';
@@ -84,7 +87,6 @@ import {
   move,
   dt,
   respawnTicks,
-  hospitalFee,
   recovering,
   action,
   atDealer,
@@ -331,6 +333,9 @@ function help() {
     'bankHelp',
     'gunHelp',
     'rangeHelp',
+    'resortHelp',
+    'pierHelp',
+    'deckHelp',
     'jumpHelp',
     'gestureHelp',
     'photoHelp',
@@ -360,6 +365,7 @@ function help() {
     'truckHelp',
     'truckingHelp',
     'pursuits',
+    'billHelp',
     'roofs',
     'tips',
     'rampTip',
@@ -562,6 +568,7 @@ function act(k) {
       if (!w.training) return notice(t('clubUpdate'));
       k = primary;
     }
+    if (['funRide', 'snack'].includes(primary) && !w.funRides) return notice(t('pierUpdate'));
     if (primary === 'openDoor' || primary === 'closeDoor') {
       if (!w.houseDoors) return notice(t('houseUpdate'));
       k = primary;
@@ -1753,7 +1760,7 @@ function refreshMissions(board) {
 $('missions').onclick = () => missionMenu();
 
 function switchGear(fast) {
-  if (liftRide(w, p) || snowGear(equipment(w, p))) return;
+  if (carried(w, p) || snowGear(equipment(w, p))) return;
   if (p.drone || occupiedCar(w, p) || equipment(w, p)) act(fast ? 'fast' : 'slow');
   else if (w.skating) act(fast ? 'skate' : 'roller');
 }
@@ -1776,7 +1783,7 @@ function updatePanels(
     !!p.boat ||
     !!aboard(w, p) ||
     !!pendingFlight(w, p) ||
-    !!liftRide(w, p) ||
+    !!carried(w, p) ||
     !w.skating ||
     !!vehicle ||
     !!p.drone ||
@@ -2010,6 +2017,7 @@ function goal() {
   if (p.job.courier && !p.job.loaded) return [target, 'collectFood'];
   return [target, p.job.kind === 'delivery' && !p.job.loaded ? 'pickup' : p.job.kind];
 }
+const hotelName = (a) => a?.b.resort && t(a.b.resort.name);
 function locate(d) {
   pilot.cancel();
   pin = d;
@@ -2382,7 +2390,7 @@ city.onpointermove = (e) => {
   const sensitivity =
     p.weapon && cam.zoom ? (p.weapon === 'sniper' ? 0.0008 : 0.002) * (fine ? clamp(25 / fine.lane.at, 0.3, 1) : 1) : 0.004;
   let dx = e.movementX * sensitivity;
-  if (p.boat || p.rescue || liftRide(w, p) || aboard(w, p) || posing(w, p) || kneeling(p) || cam.out?.waiting || (occupiedCar(w, p) && !p.drone))
+  if (p.boat || p.rescue || carried(w, p) || aboard(w, p) || posing(w, p) || kneeling(p) || cam.out?.waiting || (occupiedCar(w, p) && !p.drone))
     cam.yaw += dx;
   else yaw += dx;
   if (p.drone && cam.flight) cam.flight.pitch = clamp(cam.flight.pitch - e.movementY * 0.005, -1.56, 1.5);
@@ -2442,7 +2450,7 @@ for (let el of document.querySelectorAll('[data-key]')) {
 }
 const held = (k) => +keys.has(k);
 const leaps = () =>
-  !p.weapon && !p.drone && !p.boat && !p.rescue && !p.rest && canLeap(w, p) && !occupiedCar(w, p) && !aboard(w, p) && !liftRide(w, p);
+  !p.weapon && !p.drone && !p.boat && !p.rescue && !p.rest && canLeap(w, p) && !occupiedCar(w, p) && !aboard(w, p) && !carried(w, p);
 function input() {
   if (lensOn()) {
     // A room goes on. Whoever takes a picture or watches a replay stands still, or brakes.
@@ -2548,7 +2556,7 @@ function ticketStatus(craft) {
 const playRadio = radio();
 let knownSites = 0,
   lastWorld;
-let lastMissionResult, ticketDestination;
+let lastMissionResult, ticketDestination, pierWarned;
 const namedModel = (type) => premiumModels[type] || neighborhoodModels[type] || sportsPaints[type];
 function hud(vehicle) {
   if (cam.parking) guide.event('parking');
@@ -2598,15 +2606,19 @@ function hud(vehicle) {
   if (
     pin &&
     !pin.ramps &&
-    dist(p, pin) <
+    ((!vehicle && pin.place && (resortNear(p, 0)?.name === pin.place || (pin.place === pier.name && pierNear(p)))) || dist(p, pin) <
       (pin.place === 'skiStation'
         ? 12
-        : vehicle || ['busStop', 'airfield', 'carRental'].includes(pin.place) || clubs.some((c) => c.name === pin.place)
+        : vehicle || ['busStop', 'airfield', 'carRental'].includes(pin.place) || clubs.some((c) => c.name === pin.place) || resorts.some((r) => r.name === pin.place) || pin.place === pier.name
           ? 4
-          : 1) &&
+          : 1)) &&
     (!pin.savedName || Math.abs(p.y - pin.y) < 2)
   )
     pin = null;
+  // A room whose server is older than the pier has nothing but water here.
+  const oldPier = !!room && !w.funRides && pierNear(p, 30);
+  if (oldPier && !pierWarned) notice(t('pierUpdate'));
+  pierWarned = oldPier;
   let [d, k] = goal(),
     c = riding ? null : vehicle,
     a = action(w, p);
@@ -2625,13 +2637,17 @@ function hud(vehicle) {
       : '';
   $('use').classList.toggle(
     'long-action',
-    !!model || atBar || ['enterBuilding', 'takeBoard', 'stealBoard', 'removePack', 'wearPack', 'fridge', 'jumpOff', 'drinkBeer', 'climbUp', 'climbDown', 'slideDown'].includes(a),
+    !!model || atBar || ['enterBuilding', 'takeBoard', 'stealBoard', 'removePack', 'wearPack', 'fridge', 'jumpOff', 'drinkBeer', 'climbUp', 'climbDown', 'slideDown', 'funRide', 'snack'].includes(a),
   );
   const detail =
-    a === 'enterBuilding' ? brands[entranceAt(p)?.brand] : a === 'bus'
+    a === 'enterBuilding' ? hotelName(entranceAt(p)) ?? brands[entranceAt(p)?.brand] : a === 'bus'
       ? nextStop(nearbyBus(w, p)).number
       : a === 'handoff'
         ? '$ ' + p.offer.price
+        : a === 'funRide'
+          ? t('ride_' + rideAt(p)) + ' · $' + rides[rideAt(p)].price
+        : a === 'snack'
+          ? t('stall_' + stallAt(p).kind) + ' · $' + snackPrice
         : atBar
           ? barAt(p)?.name
           : model;
@@ -2639,7 +2655,7 @@ function hud(vehicle) {
   const secondary = secondaryAction(vehicle);
   $('passenger').textContent = secondary ? 'G · ' + t(secondary) : '';
   updatePanels(vehicle ?? null, a, secondary ?? null);
-  $('pad').hidden = !!liftRide(w, p) || !!elevatorRide(w, p) || riding || recovering(w, p);
+  $('pad').hidden = !!carried(w, p) || !!elevatorRide(w, p) || riding || recovering(w, p);
   $('reverse').hidden = !c || !gearLimits(c);
   $('reverse').title = t('reverse');
   const patient = p.activity?.patient;
@@ -2709,7 +2725,7 @@ function hud(vehicle) {
   const visitedRoom = visit(p.floor);
   if (visitedRoom) {
     const { a, level } = visitedRoom;
-    const name = brands[a.brand] ?? floorName(a, level, t);
+    const name = brands[a.brand] ?? [hotelName(a), floorName(a, level, t)].filter(Boolean).join(' · ');
     const ride = elevatorRide(w, p) && rideState(elevatorRide(w, p), w.tick);
     const floorLabel = ride ? t('elevator') + ' ' + (ride.way < 0 ? '▼ ' : '▲ ') + (ride.floor + 1) + '/' + a.levels : onFlight(visitedRoom, p) ? t('stairs') + ' ' + (level + 1) + ' ↔ ' + (level + 2) :
       (level + 1) + '/' + a.levels;
@@ -2793,8 +2809,9 @@ function hud(vehicle) {
   }
   $('goal').classList.toggle('wrong-way', pilot.wrongWay);
   if (pilot.wrongWay) status.push(t('wrongWay'));
-  const ride = liftRide(w, p);
+  const ride = liftRide(w, p), turn = funTurn(w, p);
   if (ride) status.push(t('takeLift') + ' · ' + Math.ceil(lifts[ride.index].length - ride.s) + ' m');
+  else if (turn) status.push(t('ride_' + turn.kind) + ' · ' + (turn.wait ? t('rideStarts') + ' ' : '') + Math.ceil(rideWait(w, turn) * dt) + ' s');
   else if (pilot.active) status.push(t('pilot') + ' · ' + Math.round(pilot.remaining) + ' m');
   else if (k === 'nextStop')
     status.push(
@@ -2836,7 +2853,7 @@ function hud(vehicle) {
     status.length = 0;
     status.push(t({ hands: 'handsUp', cuff: 'cuffing', drive: 'toStation' }[custody] ?? 'toPatrol'));
   } else if (arrested) {
-    status.unshift(t('arrested') + (p.arrest.fine ? ' · ' + t('fine') + ' $' + p.arrest.fine : ''));
+    status.unshift(t('arrested'));
   } else if (p.wanted) status.push(t('wanted') + ' ' + Math.ceil(p.wanted));
   else if (w.tick - p.sweptAt < 300) status.push(t('swept'));
   else if (w.tick - p.escapedAt < 90) status.push(t('escaped'));
@@ -2857,14 +2874,14 @@ function hud(vehicle) {
   city.classList.toggle('transfer-cut', (unit?.cut != null && Math.abs(w.tick - unit.cut) <= 13) || custodyCut(w, p));
   if (p.rescue) {
     const countdown = unit?.end > w.tick ? ' · ' + Math.ceil((unit.end - w.tick) * dt) + ' s' : '';
-    $('goal').textContent = '✚ ' + t(unit?.phase || 'respond') + countdown + (p.noCharge ? '' : ' · −$' + hospitalFee);
+    $('goal').textContent = '✚ ' + t(unit?.phase || 'respond') + countdown;
   } else if (p.hospitalUntil) {
-    $('treatment').textContent = t('treatment') + ' · −$' + hospitalFee + ' · ' + Math.ceil(remaining) + ' s';
+    $('treatment').textContent = t('treatment') + ' · ' + Math.ceil(remaining) + ' s';
     $('goal').textContent = t(airCrash ? 'airCrash' : 'wreck');
   } else {
     if (w.tick - p.dischargedAt < 120) {
       if (p.towedAt === p.dischargedAt) status.unshift(t('carTowed'));
-      status.unshift(t('awake') + (p.noCharge ? '' : ' · −$' + hospitalFee));
+      status.unshift(t('awake'));
     }
     $('goal').textContent = status.join('\n');
   }
@@ -3284,6 +3301,7 @@ const welcome = createWelcome({
     localStorage.setItem(pref, JSON.stringify(settings));
   },
 });
+const presentBill = createBill({ dialog, element, button, modal, t, pay: () => act('payBill') });
 const patience = 8000; // ms for the residents once the city itself is ready
 async function launch() {
   prefetch('people.glb', loading.people);
@@ -3380,7 +3398,7 @@ async function launch() {
     cam.out = wayOut(
       cam.out ?? {}, w, p,
       cam.first || cam.cinema || !!p.weapon || !!p.drone || !!p.fall || !!p.boat || !!p.rescue || !!p.hospitalUntil || posing(w, p) || kneeling(p) ||
-        !!liftRide(w, p) || !!aboard(w, p) || !!occupiedCar(w, p) || isIndoors(p),
+        !!carried(w, p) || !!aboard(w, p) || !!occupiedCar(w, p) || isIndoors(p),
       delta,
     );
     checkCabin();
@@ -3390,6 +3408,7 @@ async function launch() {
     if (cam.parking && (cam.parking !== vehicle?.id || !canUseParking(vehicle))) cam.parking = null;
     if (!opening && (now - lastHud > 110 || cam.parking !== lastParking)) {
       hud(vehicle);
+      if (!modal.open && !lensOn() && !$('choices')?.open && !recovering(w, p)) presentBill(w, p);
       lastParking = cam.parking;
       lastHud = now;
     }

@@ -4,7 +4,7 @@
 // o and yaw are the distance to the right and the angle, `to` is where it is
 // heading and a the direction of the lane.
 import { districts } from './districts.js';
-import { clamp, height, inner, outer, PI, point } from './world.js';
+import { clamp, height, inner, nearby, outer, PI, point, regional } from './world.js';
 
 // Clockwise circuits use the OUTSIDE half of each road in left-hand
 // traffic. The larger radius clears the opposite lanes at right turns.
@@ -37,12 +37,29 @@ for (const { id, x, z, zone } of districts) {
 export const bendRadius = 12;
 export const cornersOf = (c) => circuits.get(c.district) ?? (c.north ? northStops : southStops);
 export const streetCorner = (c) => cornersOf(c)[c.next ?? 1];
-const ringOffset = -3.6;
-export function ringLane(deck, s, o = 0) {
-  const q = point(deck, s), side = ringOffset + o;
-  return { ...q, x: q.x - Math.sin(q.a) * side, z: q.z + Math.cos(q.a) * side };
+// A ring has one lane next to its centre line for each way round: `way` is -1
+// against the direction of the road and `row` the metres from the middle.
+const middle = 3.6;
+export function ringLane(deck, s, o = 0, way = 1, row = middle) {
+  const q = point(deck, s), side = (o - row) * way;
+  return { ...q, a: way < 0 ? wrap(q.a + PI) : q.a, x: q.x - Math.sin(q.a) * side, z: q.z + Math.cos(q.a) * side };
 }
-export const deckOf = (c) => (c.loop === 'I' ? inner : outer);
+const rings = { I: inner, II: outer, R: regional };
+export const deckOf = (c) => rings[c.loop];
+// People on a ring as its driver sees them: metres ahead along the lane and to
+// the side of it, whichever way the road bends or climbs in between.
+export function aheadOnRing(c, people) {
+  const deck = deckOf(c), a = laneAngle(c), dx = Math.cos(a), dz = Math.sin(a), seen = [];
+  for (const p of people) {
+    if (Math.hypot(p.x - c.x, p.z - c.z) > 85) continue;
+    const hit = nearby(p.x, p.z).find((h) => h.p === deck);
+    if (!hit || Math.abs(hit.y - p.y) > 1.55) continue;
+    const q = ringLane(deck, hit.s, c.shift?.o, c.way, c.row), side = (p.z - q.z) * Math.cos(q.a) - (p.x - q.x) * Math.sin(q.a);
+    const f = ((((hit.s - c.s) * (c.way ?? 1) + deck.len / 2) % deck.len) + deck.len) % deck.len - deck.len / 2;
+    seen.push({ x: c.x + dx * f - dz * side, z: c.z + dz * f + dx * side, y: c.y, fall: p.fall && { ...p.fall, a: p.fall.a - q.a + a } });
+  }
+  return seen;
+}
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // The direction of the lane, whichever way the car is pointing.
@@ -54,11 +71,11 @@ export function laneOf(c) {
   if (c.loop) {
     const deck = deckOf(c);
     return {
-      a: point(deck, c.s).a,
+      a: ringLane(deck, c.s, 0, c.way).a,
       left: Infinity,
       at(d, o) {
-        const s = c.s + d, q = ringLane(deck, s, o);
-        return { x: q.x, z: q.z, y: q.y, a: q.a, s, pitch: Math.atan2(point(deck, s + 2).y - point(deck, s - 2).y, 4) };
+        const way = c.way ?? 1, s = c.s + d * way, q = ringLane(deck, s, o, way, c.row);
+        return { x: q.x, z: q.z, y: q.y, a: q.a, s, pitch: Math.atan2((point(deck, s + 2).y - point(deck, s - 2).y) * way, 4) };
       },
     };
   }
@@ -109,8 +126,8 @@ export function nearestLane(c, reach = 7) {
         }
       }
     }
-    const q = point(deck, s);
-    consider((c.z - q.z) * Math.cos(q.a) - (c.x - q.x) * Math.sin(q.a) - ringOffset, wrap(c.a - q.a), { a: q.a, s });
+    const q = ringLane(deck, s, 0, c.way, c.row);
+    consider((c.z - q.z) * Math.cos(q.a) - (c.x - q.x) * Math.sin(q.a), wrap(c.a - q.a), { a: q.a, s });
     return best;
   }
   if (c.floor !== 'G' || c.type === 'bus') return;

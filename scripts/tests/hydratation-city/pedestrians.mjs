@@ -46,7 +46,7 @@ for (const reverse of [false, true]) {
   if (reverse) w.people.reverse();
   restoreCrowd(w);
   advance(w, 10);
-  for (const p of w.people)
+  for (const p of w.people.filter((o) => o.id < 16))
     assert(p.id === 5 || p.id === 15 ? p.x < -220 : p.x > -207, 'both directions clear the queue');
 }
 

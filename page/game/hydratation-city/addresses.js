@@ -3,6 +3,8 @@ import { approach } from './roadside.js';
 import { airfields, branches } from './airfields.js';
 import { plazaAt, retailSite, shopSite } from './plazas.js';
 import { shops as garages } from './speedway.js';
+import { blocks, doorsOf } from './seafront.js';
+import { plan as resortPlan, resortFloor } from './resort-rooms.js';
 import { allot, doorAt, furnish, groundRoom, pavement, seats, shops, upstairs } from './shops.js';
 
 // Shared by the exterior signs and the walkable rooms behind each bay.
@@ -33,7 +35,11 @@ function add(b, type, nx, nz, offset = 0, width = nx ? b.d : b.w, brand, levels 
     z = cz - nx * shift;
   const a = { id: addresses.length, b, type, nx, nz, x, z, cx, cz, shift, width, brand, levels, depth: nx ? b.w : b.d };
   addresses.push(a);
-  const key = cell(x, z);
+  entrance(a);
+  return a;
+}
+function entrance(a) {
+  const key = cell(a.x, a.z);
   if (!cells.has(key)) cells.set(key, []);
   cells.get(key).push(a);
 }
@@ -103,6 +109,14 @@ for (const b of branches) add(b.kiosk, 'rental', Math.round(Math.sin(b.yaw)), Ma
 for (const b of garages) add(b, b.front === 1 ? 'racing' : 'mechanic', 0, b.front);
 for (const [i, b] of truckingSites.entries()) add(b, i ? 'mechanic' : 'cargo', 0, -1, i ? 4 : -4);
 add(deltaShop, 'contraband', 0, -1);
+// New addresses only go at the end: the numbers of these are in saved games.
+for (const b of blocks) {
+  const a = add(b, 'resort', b.nx, b.nz, 0, undefined, undefined, b.levels), { rear } = doorsOf(b);
+  if (!rear) continue;
+  // The door in the back wall is the same address, seen from the other side.
+  a.rear = Object.assign(Object.create(a), { ...rear, cx: rear.x, cz: rear.z, nx: -b.nx, nz: -b.nz, u: b.rear });
+  entrance(a.rear);
+}
 
 for (const a of addresses
   .filter((a) => a.type === 'office' && Math.abs(a.x) < 600 && Math.abs(a.z) < 600 && a.levels >= 5)
@@ -139,7 +153,7 @@ export function entranceAt(p) {
 // Local origin in the middle of the front wall. Negative Z runs into the
 // building. Separate the visit from the solid street mesh, keeping the map
 // coordinates.
-function local(a, x, z) {
+export function local(a, x, z) {
   return { x: (x - a.cx) * a.nz - (z - a.cz) * a.nx, z: (x - a.cx) * a.nx + (z - a.cz) * a.nz };
 }
 // Storeys share a vertical axis below the terrain. The highest roof
@@ -172,7 +186,14 @@ export function atLift(room, p) {
   if (Math.abs(p.y - floorY(room.level)) > 0.5 || Math.abs(x - lift.x) > lift.door / 2 + 0.3) return;
   return z < lift.z - 0.3 ? 'cabin' : z < lift.z + 1.55 ? 'doors' : undefined;
 }
+// The door somebody inside is leaving through
+export function doorOf(room, p) {
+  const { a } = room;
+  return a.rear && room.level === 0 && dist(p, a.rear) < dist(p, a) ? a.rear : a;
+}
 export function visitPose(a, level) {
+  // Upstairs in a resort, in the hall in front of the elevator
+  if (a.type === 'resort' && level > 0) return liftPose(a, level, -2.4, 4.4);
   const back = level < 0,
     sign = back ? 1 : -1,
     offset = back ? 0.49 : 1.65;
@@ -202,6 +223,7 @@ export function visit(floor) {
 export function visitAction(room, p, elevators) {
   const { x, z } = local(room.a, p.x, p.z);
   if (room.level === 0 && Math.abs(x - room.a.shift) <= 1.75 && z > -2.15) return 'leaveBuilding';
+  if (room.level === 0 && room.a.rear && Math.abs(x - room.a.rear.u) <= 1.75 && z < 2.15 - room.depth) return 'leaveBuilding';
   return elevators && atLift(room, p) ? 'elevator' : '';
 }
 
@@ -286,6 +308,7 @@ export function blocked(room, X, Z, r, camera = false, y = floorY(room.level)) {
 export const homes = (a, level) => a.type === 'office' && !!a.b.homes && level > 0 && !(a.penthouse && level === a.levels - 1);
 function layout(a, level) {
   const { type, brand, b } = a;
+  if (type === 'resort') return withStairs(a, level, resortPlan.width, resortPlan.depth - stairwell.aisle - stairwell.width, resortFloor(b.use, level, a.levels));
   const width = Math.min(a.width, 22),
     street = brand != null || type === 'lobby' || type === 'depot',
     depth = Math.min(a.depth, street ? 11 : 18);
@@ -395,6 +418,10 @@ function layout(a, level) {
     else for (const s of [-1, 1]) sofa(s * 4, -2);
   }
   if (a.levels === 1) return { a, level, width, depth, items };
+  return withStairs(a, level, width, D, items);
+}
+function withStairs(a, level, width, D, items) {
+  const put = (kind, x, z, w, d, h) => items.push({ kind, x, z, w, d, h });
   const { half, aisle, width: span } = stairwell;
   const front = -D - aisle;
   const stair = { front, z: front - span / 2 };

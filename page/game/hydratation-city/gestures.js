@@ -2,7 +2,9 @@
 // entries live in the world next to the skates, so everybody in a room sees
 // them without anything else being sent.
 import { walkers } from './contacts.js';
+import { pierSeats } from './pier.js';
 import { plazaSeats } from './plazas.js';
+import { seats as shoreSeats } from './seafront.js';
 import { seats } from './shops.js';
 import { bank, dist } from './world.js';
 import { busStops } from './transit.js';
@@ -26,6 +28,7 @@ export const benches = [
     };
   }),
   ...plazaSeats.map(({ x, z, a }) => ({ x, z, a, seat: 0.52, places: three })),
+  ...[...shoreSeats, ...pierSeats].map(({ x, z, a }) => ({ x, z, a, seat: 0.52, places: three })),
 ];
 for (let z = -1500; z <= 1500; z += 200)
   for (const side of [-1, 1]) {

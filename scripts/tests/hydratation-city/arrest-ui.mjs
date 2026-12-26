@@ -81,8 +81,13 @@ try {
     await goal(page, say.done);
     await page.evaluate(() => turn(150));
     await page.waitForFunction(() => !document.querySelector('#city').classList.contains('transfer-cut') && !document.querySelector('#struck').matches('[style*="0.3"]'), null, { timeout: 15000 });
-    // The help tells about it in the same language.
-    assert.equal(await page.evaluate(() => game().p.cash), 350);
+    // The bill of the station opens by itself, and OK takes it from the balance.
+    await page.locator('#bill .station').waitFor();
+    const { cash, bill } = await page.evaluate(() => game().p);
+    assert(cash === 500 && bill.place === 'station' && bill.items[0].sum === 150);
+    if (touch) await page.tap('#bill-ok');
+    else await page.keyboard.press('Enter');
+    assert.equal(await page.evaluate(() => game().p.cash), 500 - bill.total);
     assert.deepEqual(errors, []);
     await page.close();
     console.log('PASS arrest on the page', lang, width + '×' + height);

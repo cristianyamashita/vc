@@ -22,7 +22,8 @@ for (const bed of medians) {
   for (let u = bed.lo; u <= bed.hi; u++) {
     const p = atMedian(bed, u);
     assert.ok(hitsBase(p.x, p.z, 0.34));
-    if (!river(p.x, p.z)) assert.ok(street(u) >= 20);
+    // The avenue at the beach has no cross streets every 200 metres.
+    if (!river(p.x, p.z) && Math.abs(p.z) < 2000) assert.ok(street(u) >= 20);
     for (const lane of [-6.2, -3, 3, 6.2]) {
       const q = atMedian(bed, u, lane);
       assert.ok(!hitsBase(q.x, q.z, 1.01));

@@ -54,7 +54,7 @@ for (const [name, x, z] of [['Central', -150, -14.5], ['pavement', 300, 14.5], [
   assert.deepEqual(seen, stages, name);
   assert(long.hands < 150 && long.cuff > 60 && long.cuff < 100 && long.walk < 320 && long.drive > 120 && long.drive < 400, JSON.stringify(long));
   assert(seat && cut > 5, 'fades before the station');
-  assert(p.arrest.fine === 150 && p.cash === 250 && dist(p, policeStation) < 1);
+  assert(p.bill.place === 'station' && p.bill.total === 150 && p.cash === 400 && dist(p, policeStation) < 1);
   assert(!w.cars.some((c) => c.police === p.id || c.prisoner) && !w.people.some((n) => n.escort || n.unit));
   // Whoever stood in the way took a few steps, and nobody is missing.
   assert.equal(w.people.length, population);
@@ -79,18 +79,18 @@ for (const stage of stages) {
   command(w, p, 'use');
   let left = 0;
   while (inCustody(p) && left++ < 60) step(w);
-  assert(left < 45 && p.cash === 250 && dist(p, policeStation) < 1.6, stage + ' ' + left);
+  assert(left < 45 && p.bill.total === 150 && dist(p, policeStation) < 1.6, stage + ' ' + left);
   // A save made in the middle goes on, and so does a room somebody left.
   const again = JSON.parse(saved);
   restoreCrowd(again);
   const q = again.players.local;
   for (let i = 0; i < 1300 && inCustody(q); i++) step(again);
-  assert(!inCustody(q) && q.cash === 250 && dist(q, policeStation) < 3, 'restored at ' + stage);
+  assert(!inCustody(q) && q.bill.total === 150 && dist(q, policeStation) < 3, 'restored at ' + stage);
   assert(!again.people.some((n) => n.escort || n.unit) && !again.cars.some((c) => c.prisoner));
   const room = JSON.parse(saved), other = join(room, 'other', 'Ren'), r = room.players.local;
   leave(room, r);
   for (let i = 0; i < 30; i++) step(room);
-  assert(!inCustody(r) && !room.people.some((n) => n.escort) && !room.cars.some((c) => c.prisoner), 'left at ' + stage);
+  assert(!inCustody(r) && r.bill.total === 150 && !room.people.some((n) => n.escort) && !room.cars.some((c) => c.prisoner), 'left at ' + stage);
   assert(!inCustody(other));
 }
 console.log('PASS skipping, saving and leaving at every stage');
@@ -104,7 +104,7 @@ console.log('PASS skipping, saving and leaving at every stage');
   caught(w, p);
   assert(!driver(w, p) && w.cars.includes(c) && dist(c, p) < 4);
   for (let i = 0; i < 1100 && inCustody(p); i++) step(w);
-  assert(p.arrest.fine === 150 && w.cars.includes(c) && !c.driver);
+  assert(p.bill.items[0].kind === 'station' && w.cars.includes(c) && !c.driver);
   console.log('PASS the driver gets out before the handcuffs');
 }
 // An officer who goes down cannot take anybody along.

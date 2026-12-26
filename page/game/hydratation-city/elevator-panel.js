@@ -2,7 +2,8 @@ import { atLift, brands, visit } from './addresses.js';
 
 // What a floor is called, on the panel and on the status line.
 export const floorName = (a, level, t) =>
-  a.penthouse && level === a.levels - 1 ? t('penthouse')
+  a.type === 'resort' ? t(level ? (level === a.levels - 1 ? 'penthouse' : 'resortSuites') : { lobby: 'resortReception', spa: 'resortSpa', dining: 'resortDining' }[a.b.use])
+    : a.penthouse && level === a.levels - 1 ? t('penthouse')
     : (!level || a.type !== 'office' ? brands[a.brand] : '') || t('place_' + (a.type === 'office' && a.b.homes ? (level ? 'flats' : 'lobby') : a.type));
 
 // The buttons of the elevator, one for each floor of this building, with the
@@ -12,7 +13,7 @@ export function elevatorPanel({ dialog, title, element, t, go }, p) {
   if (!room || !atLift(room, p)) return;
   const { a, level } = room, { levels } = a;
   dialog('elevator');
-  title.textContent = t('elevator') + ' · ' + floorName(a, 0, t);
+  title.textContent = t('elevator') + ' · ' + (a.b.resort ? t(a.b.resort.name) : floorName(a, 0, t));
   element('p', t('elevatorFloor') + ' ' + (level + 1) + ' / ' + levels).className = 'lift-here';
   const list = element('div');
   list.dataset.floors = levels;

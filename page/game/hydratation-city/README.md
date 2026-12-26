@@ -1,0 +1,127 @@
+# Hydratation City: novidades por dia
+
+O que entrou no jogo entre 24 e 26 de dezembro de 2026, do dia mais recente para o mais antigo. Cada dia separa o que é **novo**, o que **mudou de regra** e o que foi **corrigido ou melhorado**.
+
+O manual completo, com todas as teclas, preços e lugares, está em [scripts/hydratation-city.md](../../../scripts/hydratation-city.md).
+
+| Dia | Principais novidades | Principais mudanças de regra |
+| --- | --- | --- |
+| [26/12](#26-de-dezembro) | Píer com parque de diversões, avenida da praia, dois resorts, placas de rua, trânsito na estrada C | Conta detalhada do hospital e da delegacia, sair do carro na via expressa, jogo só para computador |
+| [25/12](#25-de-dezembro) | Telhados, 30 policiais na cidade, geladeira, novas peças na oficina | Quem morre não levanta, a polícia vem dirigindo e entra nos prédios |
+| [24/12](#24-de-dezembro) | Assistente de faixa, equipe de manutenção, guincho, Mitsubishi Pajero | O que foi derrubado é consertado depois de um tempo |
+
+## 26 de dezembro
+
+### Novo
+
+- **Píer Maré Alta.** Sai da avenida da praia, à direita do Costa Dourada Resort, e avança 380 m no mar. Na ponta há farol, lunetas e bancos.
+- **Parque Estrela do Mar**, no píer. **F** entra na fila e **C** muda para a primeira pessoa. O preço só é cobrado no embarque.
+
+  | Brinquedo | Preço |
+  | --- | ---: |
+  | Montanha-russa | $15 |
+  | Torre de queda | $12 |
+  | Barco viking | $12 |
+  | Roda-gigante | $10 |
+  | Carrossel | $8 |
+
+- **Barracas de lanche** no píer, por $8. O lanche recupera a vida.
+- **Ancoradouro** no píer, com aluguel de lancha ($350) e jet ski ($150). O barco deixado ali continua ancorado, mesmo depois de recarregar o jogo.
+- **Avenida Beira-Mar.** Acompanha a praia inteira, por 4,6 km, com calçadão, ciclovia, bancos e quiosques. Duas ruas ligam a avenida à estrada C.
+- **Dois resorts de luxo**, com 167 suítes que podem ser visitadas, elevador, piscina e varandas.
+  - **Costa Dourada Resort**, na praia, com spa, academia, restaurante e quadra de tênis.
+  - **Rio Sereno Resort**, no rio, com marina para alugar lancha e jet ski.
+- **Placas com o nome das ruas** nos cruzamentos. As ruas de norte a sul são **V1, V2…**, as de leste a oeste são **H1, H2…** e a estrada que circula a cidade é a **C**.
+- **Trânsito permanente na estrada C**, com cinco caminhões e um carro pequeno em cada sentido. Todos podem ser roubados, e outro entra no lugar.
+
+Para achar o píer e os resorts, abra **Vida na cidade** (**F3**).
+
+### Mudou de regra
+
+| Assunto | Antes | Agora |
+| --- | --- | --- |
+| Celular e tablet | O jogo abria, com controles na tela | Aparece um aviso com o modelo do aparelho, dizendo que o jogo é só para computador, e não dá para continuar |
+| Pagamento do hospital | $1.000 descontados na hora | Uma lista aparece na saída, e o valor só é descontado no **OK** |
+| Pagamento da delegacia | Multa de até $150, limitada ao saldo | Taxa de $150 mais a fiança de cada crime e os estragos |
+| Falta de dinheiro | Só o hospital gerava dívida | A conta inteira pode virar dívida |
+| Via expressa | Não dava para sair do veículo | Dá para sair, andar a pé, roubar um carro (**F**) ou pegar carona (**G**) em qualquer ponto. A polícia sobe pelas rampas e pode prender lá em cima |
+
+O que entra na conta, desde a última vez que o jogador pagou, mesmo que ele tenha escapado da polícia:
+
+| Item | Valor |
+| --- | ---: |
+| Hospital | $1.000 (continua grátis quando outra pessoa causou o ferimento) |
+| Delegacia | $150 |
+| Pessoa morta | $1.500 |
+| Policial morto | $3.000 |
+| Assalto | $300 |
+| Veículo roubado | $500 |
+| Viatura destruída | $5.000 |
+| Outro veículo destruído | Valor de revenda do modelo |
+| Veículo batido | Proporcional ao dano |
+| Poste, placa, cerca ou árvore | $80 a $2.500 |
+
+O carro do próprio jogador não entra na conta.
+
+### Corrigido ou melhorado
+
+- **Grade lateral da via expressa.** Faltavam quase 3 km de grade em entradas, saídas e cruzamentos. Agora ela segura pessoas e carros em toda a borda.
+- **Mitsubishi Pajero.** Saiu o espelho em cima do capô e entrou a tomada de ar. A bússola, o inclinômetro e o altímetro do painel funcionam de verdade.
+- **Saída do hospital e da delegacia.** O personagem começa de frente para a câmera, com o prédio ao fundo. A câmera vai para trás dele quando ele começa a andar.
+
+## 25 de dezembro
+
+### Novo
+
+- **Telhados.** Toda casa, prédio e loja tem uma calha ou uma escada do lado de fora. Use **F** para subir. No telhado dá para andar, pular e atirar.
+- **Força policial de 30 pessoas.** São dez viaturas em ronda, com dois policiais cada, e mais dez policiais da delegacia. O painel mostra quantos restam.
+- **Geladeira em casa**, de graça: comer um sanduíche, que recupera a vida, beber uma cerveja ou levar a cerveja na mão.
+- **Pular da varanda** para o jardim, sem se machucar.
+- **Modo foto em volta do personagem.** Um controle gira a câmera, e as teclas **1** a **4** vão direto para frente, lado direito, costas e lado esquerdo.
+- **Oficina Laguna**, do Rafael ([cristianyamashita/vc#21](https://github.com/cristianyamashita/vc/pull/21)):
+  - **Turbo II** ($1.800), que exige o Turbo comum
+  - **Pneus esportivos** ($850)
+  - **Freios esportivos** ($650)
+  - Prévia de pintura e de faixas no próprio carro
+- **Direção Arcade no teclado**, também do Rafael. Vale a última tecla pressionada, e a resposta é imediata nos carros e nas motos.
+
+### Mudou de regra
+
+| Assunto | Antes | Agora |
+| --- | --- | --- |
+| Quem cai com um tiro | Podia levantar e continuar andando | Morre, fica no chão por um minuto ou mais e desaparece aos poucos |
+| Chegada da polícia | Sempre 10 segundos depois | A viatura mais próxima vem dirigindo, e o tempo depende de onde ela está |
+| Viaturas na perseguição | Até dez por jogador | Até cinco ao mesmo tempo |
+| Como escapar | Só se afastando das viaturas | Também acaba se os 30 policiais caírem. O próximo turno começa cerca de 5 minutos depois |
+| Esconderijo | A polícia ficava na rua | Os policiais entram em casas e prédios, usam escada e elevador e sobem nos telhados |
+| Veículo que explode com tiros | A viatura virava outro carro | Continua o mesmo veículo, queimado, até o caminhão-guindaste levar a sucata |
+| Armas em lugares fechados | Não podiam ser usadas em casa nem em prédios | Funcionam em casa, na varanda, em lojas e em prédios, mesmo sem a mochila nas costas |
+| Direção padrão no teclado | Ágil | Arcade, para quem ainda não tinha escolhido outra |
+| Neon do carro | Desenhos animados projetados no chão | Luz fixa sob as portas e os para-choques, com cor à escolha |
+
+## 24 de dezembro
+
+### Novo
+
+- **Assistente de faixa** para carros, vans, ônibus e caminhões. A tecla **3** ou o botão **Faixa** liga e desliga.
+  - Segura a faixa e faz as curvas em qualquer velocidade. Os pedais são sempre do jogador.
+  - Acima de 120 km/h, desvia dos veículos mais lentos.
+  - Entra em outra rua ou em uma rampa quando o jogador vira para aquele lado.
+  - Não funciona em motos e não vê semáforos nem pedestres.
+- **Equipe de manutenção.** Um caminhão-guindaste conserta postes, placas, cercas e árvores derrubados.
+- **Guincho** para carros e motos abandonados e quase destruídos. O veículo do próprio jogador vai para a oficina **Mira Auto**.
+- **Mitsubishi Pajero Wide Exceed**, com interior próprio, em Nova.
+
+### Mudou de regra
+
+| Assunto | Antes | Agora |
+| --- | --- | --- |
+| Postes, placas, cercas e árvores derrubados | Ficavam no chão para sempre | São consertados de 10 a 30 minutos depois |
+| Veículo parado com 10% de condição ou menos | Ficava no lugar | É rebocado de 10 a 15 minutos depois |
+
+Jogando sozinho, dá para encurtar a espera: clique no relógio e troque **Consertos da cidade** para **Depois de 1 a 3 min**.
+
+### Corrigido ou melhorado
+
+- **Fusca, Jeep e Cybertruck** refeitos por dentro e por fora, a partir de fotos. O Jeep passou a ser um CJ-5.
+- **Assistente de faixa**, ajustado duas vezes no mesmo dia. A primeira versão soltava o volante nas curvas, e a segunda freava antes delas. A versão final não faz nenhuma das duas coisas.

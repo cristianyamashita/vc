@@ -116,7 +116,13 @@ try {
   await page.reload();
   await page.locator('#goal').filter({ hasText: 'Você acordou no hospital' }).waitFor();
   assert.match(await page.textContent('#goal'), /Carro guinchado para a Aura Auto/);
-  assert.equal(await page.textContent('#cash'), '$ -1000');
+  // The bill: the ambulance and what the car ran into, charged on OK.
+  await page.locator('#bill .hospital').waitFor();
+  assert.equal(await page.textContent('#cash'), '$ 0');
+  const total = await page.evaluate(() => window.game().p.bill.total);
+  assert(total >= 1000);
+  await page.click('#bill-ok');
+  await page.locator('#cash.debt').filter({ hasText: '$ -' + total }).waitFor();
   assert.equal(await page.textContent('#speed'), '');
   await snap('awake-mobile');
   assert(

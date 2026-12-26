@@ -1,5 +1,6 @@
 import { airfields } from './airfields.js';
 import { clubs } from './clubs.js';
+import { accessRoads, avenue as beachAvenue, resorts } from './seafront.js';
 import { roadWidth } from './districts.js';
 // Split the city's road network at the actual start and finish, retaining
 // direction at each merge. A junction on a deck is distinct from one below.
@@ -58,8 +59,18 @@ for (const f of airfields)
     );
     road.joins.push({ s: dist(road.a, f.driveway), node: f.driveway });
   }
-const spurs = clubs.filter((c) => c.station);
-for (const line of [...localStreets, ...[...airfields, ...spurs].map((f) => f.road)]) {
+const spurs = [...clubs.filter((c) => c.station), ...accessRoads];
+// The roads at the beach meet in the same nodes.
+const corners = new Map();
+const corner = (p) => {
+  const key = p.x + ',' + p.z;
+  if (!corners.has(key)) corners.set(key, p);
+  return corners.get(key);
+};
+const seaLines = [...accessRoads, beachAvenue, ...resorts.map((r) => r.drive)].map((f) => ({ line: f.road.map(corner), wide: f === beachAvenue }));
+const wideLines = new Set(seaLines.filter((o) => o.wide).map((o) => o.line));
+for (const line of [...localStreets, ...[...airfields, ...clubs.filter((c) => c.station)].map((f) => f.road), ...seaLines.map((o) => o.line)]) {
+  const wide = wideLines.has(line);
   for (let i = 1; i < line.length; i++) {
     const a = line[i - 1],
       b = line[i],
@@ -68,9 +79,10 @@ for (const line of [...localStreets, ...[...airfields, ...spurs].map((f) => f.ro
       a,
       b,
       len,
-      local: true,
-      width: 4,
-      offset: 1.85,
+      local: !wide,
+      width: wide ? 11 : 4,
+      offset: wide ? 6.4 : 1.85,
+      ...(wide && { divided: true, east: true }),
       joins: [
         { s: 0, node: a },
         { s: len, node: b },

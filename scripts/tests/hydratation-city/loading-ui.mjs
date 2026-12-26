@@ -1,5 +1,5 @@
 // The opening screen in a browser: a first visit, a return, a slow or missing
-// pack of residents and a game that can't start.
+// pack of residents, a game that can't start, and phones and tablets turned away.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -119,10 +119,61 @@ async function failure() {
   await gone(page);
   await page.context().close();
 }
+// Phones and tablets get a notice in place of the game, and none of its files.
+async function turnedAway({ name, ua, model, locale, theme, size, text, why }) {
+  const context = await browser.newContext({ locale, viewport: { width: size[0], height: size[1] }, hasTouch: true, isMobile: true });
+  const page = await context.newPage(), asked = [], errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('request', (r) => asked.push(r.url()));
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  await cdp.send('Emulation.setUserAgentOverride', {
+    userAgent: ua,
+    ...(model && { userAgentMetadata: { platform: 'Android', platformVersion: '15', architecture: '', model, mobile: true } }),
+  });
+  await page.addInitScript((theme) => localStorage.setItem('app_theme', theme), theme);
+  await page.goto(url);
+  await page.locator('#loading.refused #loading-step', { hasText: text }).waitFor({ timeout: 10000 });
+  assert.equal(await page.textContent('#loading-step'), text, name);
+  assert.equal(await page.textContent('#loading-first'), why, name);
+  assert(await fits(page), name + ' fits');
+  await page.keyboard.press('m');
+  await page.keyboard.press('Enter');
+  await page.touchscreen.tap(size[0] / 2, size[1] / 2);
+  await page.waitForTimeout(1200);
+  assert.equal(await page.locator('#loading.refused').count(), 1, name + ' stays');
+  assert.equal(await page.locator('#loading button:visible, #loading-bar:visible, #modal[open]').count(), 0, name);
+  assert.equal(await page.evaluate(() => document.querySelectorAll(':is(header, main)[inert]').length), 2);
+  assert.deepEqual(asked.filter((u) => /app\.js|three|\.glb|\.mp3|standalone/.test(u)), [], name + ' downloads no game');
+  assert.deepEqual(errors, []);
+  if (process.env.HC_SHOTS) await page.screenshot({ path: `${process.env.HC_SHOTS}/refused-${name}.png` });
+  await context.close();
+}
+const devices = [
+  {
+    name: 'android', model: 'SM-S918B', locale: 'pt-BR', theme: 'dark', size: [390, 780],
+    ua: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36',
+    text: 'Este jogo foi feito para computador. O seu celular Samsung SM-S918B não é apto para jogar.',
+    why: 'Celulares e tablets não têm capacidade gráfica para mostrar a cidade. Para jogar, abra esta página em um computador.',
+  },
+  {
+    name: 'iphone', locale: 'ja-JP', theme: 'light', size: [844, 390],
+    ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',
+    text: 'このゲームはパソコン用です。お使いのiPhoneでは遊べません。',
+    why: 'スマートフォンやタブレットの描画性能では、街を表示できません。遊ぶには、パソコンでこのページを開いてください。',
+  },
+  {
+    name: 'ipad', locale: 'en-US', theme: 'light', size: [820, 1180],
+    ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15',
+    text: 'This game was made for computers. Your iPad cannot run it.',
+    why: 'Phones and tablets do not have the graphics power to show the city. Open this page on a computer to play.',
+  },
+];
 try {
+  await Promise.all(devices.map(turnedAway));
   await Promise.all([firstVisit(), failure()]);
   await Promise.all([back(), noResidents(), slowResidents()]);
-  console.log('PASS opening screen: first visit, return, keys, missing and slow residents, failure and retry');
+  console.log('PASS opening screen: first visit, return, keys, missing and slow residents, failure and retry, phones and tablets turned away');
 } finally {
   await browser.close();
 }

@@ -26,7 +26,8 @@ import { platformAction, deckHeight } from '../../../page/game/hydratation-city/
 import { dist } from '../../../page/game/hydratation-city/world.js';
 import { noPatrols } from './on-call.mjs';
 import { strings } from '../../../page/game/hydratation-city/strings.js';
-const trucks = (w) => w.cars.filter(isTruck);
+// Parked in the city. The regional ring has lorries of its own in traffic.
+const trucks = (w) => w.cars.filter((c) => isTruck(c) && c.ring === undefined);
 const byId = (w, id) => w.cars.find((c) => c.id === id);
 function advance(w, n, input = {}) {
   for (let i = 0; i < n; i++) step(w, { local: input });

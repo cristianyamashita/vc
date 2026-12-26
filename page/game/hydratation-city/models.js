@@ -1711,7 +1711,7 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     travel += Math.min(Math.abs(v || 0), 3.25) * dt;
     animate(detail ? t : 0, rain > 0.1 ? 1 : 2, travel, Math.abs(v) > 0.1);
     const rest = fixedPose === 'sit' || fixedPose === 'sleep';
-    contactShadow.visible = !rest;
+    contactShadow.visible = !rest && !root.userData.aloft;
     if (fixedPose === 'bench') {
       // Pelvis on the planks and both soles on the ground.
       const pelvis = ((root.userData.seat ?? 0.52) + 0.125) / scale, shin = 0.14;

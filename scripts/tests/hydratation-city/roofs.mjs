@@ -246,7 +246,7 @@ console.log('PASS a clear shot down to the street from', hits, 'of', tries, 'roo
     for (let i = 0; i < 2700 && !p.arrest; i++) run(w, 1);
     assert(p.arrest?.stage, 'arrested on the ' + place);
     for (let i = 0; i < 1500 && p.arrest.stage; i++) run(w, 1);
-    assert(!p.climb && dist(p, policeStation) < 2 && p.cash === 250);
+    assert(!p.climb && dist(p, policeStation) < 2 && p.cash === 400 && p.bill.total === 150);
   }
   console.log('PASS arrests on the rungs and at the top of a ladder');
 }

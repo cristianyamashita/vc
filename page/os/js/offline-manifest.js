@@ -1452,6 +1452,8 @@
     "game/hydratation-city/beetle.js",
     "game/hydratation-city/bentayga-cabin.js",
     "game/hydratation-city/bentayga.js",
+    "game/hydratation-city/bill-panel.js",
+    "game/hydratation-city/billing.js",
     "game/hydratation-city/body-panels.js",
     "game/hydratation-city/boulevard.js",
     "game/hydratation-city/burnt.js",
@@ -1478,6 +1480,7 @@
     "game/hydratation-city/crash-view.js",
     "game/hydratation-city/cybertruck-cabin.js",
     "game/hydratation-city/damage.js",
+    "game/hydratation-city/device.js",
     "game/hydratation-city/dispatch.js",
     "game/hydratation-city/districts.js",
     "game/hydratation-city/drivetrain.js",
@@ -1540,6 +1543,8 @@
     "game/hydratation-city/people.js",
     "game/hydratation-city/photo.js",
     "game/hydratation-city/pickup.js",
+    "game/hydratation-city/pier-view.js",
+    "game/hydratation-city/pier.js",
     "game/hydratation-city/pilot-route.js",
     "game/hydratation-city/pilot.js",
     "game/hydratation-city/plazas.js",
@@ -1555,8 +1560,11 @@
     "game/hydratation-city/replay.js",
     "game/hydratation-city/rescue.js",
     "game/hydratation-city/residents.js",
+    "game/hydratation-city/resort-rooms.js",
+    "game/hydratation-city/resort-view.js",
     "game/hydratation-city/ricochet.js",
     "game/hydratation-city/right-of-way.js",
+    "game/hydratation-city/ring-traffic.js",
     "game/hydratation-city/road-cars.js",
     "game/hydratation-city/roadbed.js",
     "game/hydratation-city/roadside.js",
@@ -1564,6 +1572,8 @@
     "game/hydratation-city/roofs.js",
     "game/hydratation-city/room-motion.js",
     "game/hydratation-city/saved-copy.js",
+    "game/hydratation-city/seafront-view.js",
+    "game/hydratation-city/seafront.js",
     "game/hydratation-city/shop-props.js",
     "game/hydratation-city/shop-rooms.js",
     "game/hydratation-city/shop-windows.js",
@@ -1579,6 +1589,8 @@
     "game/hydratation-city/sports-cars.js",
     "game/hydratation-city/sports-details.js",
     "game/hydratation-city/spurs.js",
+    "game/hydratation-city/street-names.js",
+    "game/hydratation-city/street-plates.js",
     "game/hydratation-city/street-wear.js",
     "game/hydratation-city/streets.js",
     "game/hydratation-city/strings.js",
@@ -2528,6 +2540,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "ac8cfddbadd3"
+  "version": "4959c38498b6"
 };
 })(typeof self !== "undefined" ? self : window);

@@ -1,7 +1,8 @@
 import * as T from 'three';
 import { height, dist, random } from './world.js';
 import { islands, sea, islandHeight, strip, villas, fireStation } from './shore.js';
-import { docks, secrets, cup } from './harbor.js';
+import { docks, marinas, secrets, cup } from './harbor.js';
+import { underPier } from './pier.js';
 import { bankFront } from './events.js';
 import { ambulance, casualty, serviceName, attend, incident } from './emergency.js';
 import { boarding } from './medic.js';
@@ -106,9 +107,11 @@ export function coast(scene, { add, flush, cylinder, label, group }) {
     }
     section(x, z, 1450 + r);
   }
-  for (const [i, d] of docks.entries()) {
+  for (const d of docks) {
+    // seafront-view.js draws the one of the resort, pier-view.js that of the pier.
+    if (d.resort) continue;
     const b = d.berth,
-      river = i < 3;
+      { river } = d;
     const length = dist(d, b) - 6;
     const dx = (b.x - d.x) / dist(d, b),
       dz = (b.z - d.z) / dist(d, b);
@@ -174,7 +177,7 @@ export function coast(scene, { add, flush, cylinder, label, group }) {
           );
       }
     }
-    if (i < 4) {
+    if (marinas.includes(d)) {
       entry(d.x, y, d.z, river ? Math.PI / 2 : 0);
       for (const s of sides)
         sign(
@@ -215,11 +218,13 @@ export function coast(scene, { add, flush, cylinder, label, group }) {
   }
   for (let j = -128; j <= 18; j++) {
     const x = -560 + j * 19;
-    palm(x, height(x, 4900), 4900, 6 + rng() * 6);
+    const tall = 6 + rng() * 6;
+    if (!underPier(x, 4900)) palm(x, height(x, 4900), 4900, tall);
     if (j)
       for (let n = 0; n < 2; n++) {
         const z = 4938 + n * 28 + rng() * 5;
-        parasols[Math.abs(j + n) % 3](x, height(x, z), z, rng() * 0.84 - 0.42);
+        const turn = rng() * 0.84 - 0.42;
+        if (!underPier(x, z)) parasols[Math.abs(j + n) % 3](x, height(x, z), z, turn);
       }
     if (j % 12 === 0 || j === 18) section(x - 100, 4938, 653);
   }

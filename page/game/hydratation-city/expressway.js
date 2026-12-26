@@ -1,7 +1,7 @@
 import { roadPosts, approaches, markings } from './roadside.js';
 import * as T from 'three';
 import { cast } from './relief.js';
-import { hasBarrier, accesses, point, PI, regional, mergeGap, deckHeight } from './world.js';
+import { accesses, point, PI, railRuns, regional, mergeGap, deckHeight } from './world.js';
 import { strings } from './strings.js';
 
 import { ringColor } from './navigation.js';
@@ -40,19 +40,20 @@ export function roadDeck(ribbons, path, strip, asphalt) {
         : pts;
   strip(ribbons, paint, -0.15, 0.15, 0.104, 0xdca23d);
   for (const s of [-1, 1]) {
-    const runs = [[]];
-    for (const p of pts) {
-      if (path === regional ? mergeGap(path, p, s) : !hasBarrier(path, s, p)) {
-        if (runs.at(-1).length) runs.push([]);
-      } else runs.at(-1).push(p);
-    }
+    let runs = [[]];
+    if (path === regional) {
+      for (const p of pts)
+        if (mergeGap(path, p, s)) {
+          if (runs.at(-1).length) runs.push([]);
+        } else runs.at(-1).push(p);
+    } else runs = railRuns(path, s);
     for (const run of runs) {
       if (run.length < 2) continue;
       const side = run;
       strip(ribbons, side, s * (W - 0.6), s * (W - 0.43), 0.11, 0xeeeae6);
       if (path.id === 'R') continue;
       strip(ribbons, side, s * W, s * (W + 0.09), -1.3, cast(0x9a9c9b), 1.49);
-      if (path.loop || ramp || path.radial) {
+      if (path.loop || ramp || link || path.radial) {
         const rail = ramp ? side.filter((p) => p.s > 16) : side;
         strip(ribbons, rail, s * (W + 0.09), s * (W + 0.14), 0.19, 0xb9bbba, ramp ? 0.52 : 0.81);
         if (ramp) strip(ribbons, rail, s * (W + 0.14), s * (W - 0.16), 0.71, 0xe5ddc7);
@@ -126,7 +127,7 @@ function delineate(add, canvas, face, cube, white, breakable) {
   }
 }
 
-export function accessSigns({ breakable, add, canvas, cube, cylinder, white }) {
+export function accessSigns({ breakable, add, canvas, cube, cylinder, white, plates }) {
   const steel = 0x3a4b53;
   const boards = new Map();
   const face = new T.PlaneGeometry();
@@ -188,14 +189,15 @@ export function accessSigns({ breakable, add, canvas, cube, cylinder, white }) {
         add(steel, x, y + 4, z, 0.27, 8, 0.27, cylinder);
         add(steel, X, y + 7.93, Z, 11.6, 0.23, 0.23, cube, yaw);
         board(
-          o.airfield ? 'airfield' : o.club ? 'shootingClubs' : radial || floor,
+          o.airfield ? 'airfield' : o.club ? 'shootingClubs' : o.beach ? 'resorts' : radial || floor,
           right ? 'exitRight' : 'exitLeft',
           X + Math.sin(yaw) * 0.25,
           y + 6.75,
           Z + Math.cos(yaw) * 0.25,
           yaw,
-          o.airfield || o.club || name,
+          o.airfield || o.club || o.beach || name,
         );
+        plates(o);
       });
   for (const { ramps, ring } of accesses) {
     for (const ramp of ramps) {
@@ -250,7 +252,7 @@ export function accessSigns({ breakable, add, canvas, cube, cylinder, white }) {
       c.font = '900 112px system-ui';
       const code = name && accesses.find((a) => a.name === name)?.code;
       if (code) c.font = '900 68px system-ui';
-      c.fillText(ring === 'airfield' ? '✈' : ring === 'shootingClubs' ? '◎' : code || ring, 213, 123, 126);
+      c.fillText(ring === 'airfield' ? '✈' : ring === 'shootingClubs' ? '◎' : ring === 'resorts' ? '☂' : code || ring, 213, 123, 126);
       c.fillStyle = 'white';
       c.font = 'bold 77px system-ui';
       const exit = type.startsWith('exit');
