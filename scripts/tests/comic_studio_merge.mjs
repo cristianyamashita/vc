@@ -112,7 +112,7 @@ try {
   await page.locator("#redo").click();
   assert.equal(await page.evaluate(() => current().panels.length), 1);
   // Both original images become editable layers of one panel.
-  await page.locator("#page-new").click();
+  await page.locator("#page-after").click();
   await split();
   await addImage(0, "#ff4040");
   await addImage(1, "#4080ff");

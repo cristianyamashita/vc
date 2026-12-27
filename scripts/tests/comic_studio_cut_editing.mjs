@@ -226,7 +226,7 @@ try {
   );
   // Reusing the layout keeps the visible merge, without copying images.
   const copiedFrom = await page.evaluate(() => current().id);
-  await page.locator("#page-new").click();
+  await page.locator("#page-after").click();
   await page.locator("#mode-cut").click();
   await page.locator("#reuse-page").selectOption(copiedFrom);
   await page.locator("#reuse").click();
@@ -237,7 +237,7 @@ try {
     0,
   );
   // Diagonals from corner to corner can move too, adding vertices as needed.
-  await page.locator("#page-new").click();
+  await page.locator("#page-after").click();
   await page.locator("#cut-draw").click();
   await drag([36, 36], [804, 1152]);
   await page.locator("#cut-edit").click();
@@ -261,7 +261,7 @@ try {
   );
   await page.locator("#redo").click();
   // A line crossing a previous division moves both collinear sections together.
-  await page.locator("#page-new").click();
+  await page.locator("#page-after").click();
   await page.locator("#cut-draw").click();
   await drag([36, 450], [804, 450]);
   await drag([420, 36], [420, 1152]);

@@ -72,9 +72,12 @@
         cursor: pointer;
         white-space: nowrap;
       }
-      button:hover:not(:disabled) {
+      button:hover:not(:disabled, .primary, .active) {
         border-color: var(--accent);
         background: var(--wash);
+      }
+      button:is(.primary, .active):hover:not(:disabled) {
+        filter: brightness(0.94);
       }
       button:disabled {
         opacity: 0.4;
@@ -173,6 +176,14 @@
         flex: 1;
         min-width: 0;
       }
+      .row > .section-label {
+        margin-bottom: 0;
+      }
+      #project-file-open {
+        padding: 4px 6px;
+        font-size: 11px;
+        font-weight: 600;
+      }
       .row + .row {
         margin-top: 6px;
       }
@@ -234,6 +245,29 @@
       .page-tools {
         border-top: 1px solid var(--line);
         padding-top: 8px;
+      }
+      #page-actions {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 4px;
+        min-width: 0;
+        border: 0;
+        padding: 0;
+        margin: 0 0 6px;
+      }
+      #page-actions button {
+        display: grid;
+        place-items: center;
+        padding: 0;
+      }
+      #page-actions svg {
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
       }
       .editor {
         min-width: 0;
@@ -437,6 +471,12 @@
           grid-row: 1 / 3;
           padding: 8px;
         }
+        #project-file-open {
+          padding: 4px;
+        }
+        #project-file-open span {
+          display: none;
+        }
         .inspector {
           grid-column: 2;
           grid-row: 2;
@@ -504,12 +544,8 @@
           <div>
             <div class="row">
               <div class="section-label grow" data-i18n="project">Project</div>
-              <button
-                id="project-file-open"
-                class="icon"
-                data-title="projectFiles"
-              >
-                ⇅
+              <button id="project-file-open" data-title="projectFiles">
+                <span aria-hidden="true">⇅ </span>JSON
               </button>
             </div>
             <div class="row">
@@ -554,23 +590,38 @@
               </button>
             </div>
           </div>
-          <div class="row">
-            <span class="section-label grow" data-i18n="pages">Pages</span
-            ><button id="page-new" class="icon" data-title="addPage">+</button>
-          </div>
+          <div class="section-label" data-i18n="pages">Pages</div>
           <div class="page-list" id="page-list"></div>
           <div class="page-tools">
-            <select id="page-action" class="full" data-title="pageActions">
-              <option value="" data-i18n="pageActions">Page actions…</option>
-              <option value="before" data-i18n="insertBefore">
-                Insert before
-              </option>
-              <option value="after" data-i18n="insertAfter">
-                Insert after
-              </option>
-              <option value="duplicate" data-i18n="duplicate">Duplicate</option>
-              <option value="delete" data-i18n="deletePage">Delete page</option>
-            </select>
+            <fieldset id="page-actions" data-title="pageActions" disabled>
+              <button id="page-before" data-title="insertBefore">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="4" y="11" width="16" height="10" rx="2" />
+                  <path d="M12 2v6M9 5h6" />
+                </svg>
+              </button>
+              <button id="page-after" data-title="insertAfter">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="4" y="3" width="16" height="10" rx="2" />
+                  <path d="M12 16v6M9 19h6" />
+                </svg>
+              </button>
+              <button id="page-duplicate" data-title="duplicate">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="8" y="8" width="13" height="13" rx="2" />
+                  <path
+                    d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"
+                  />
+                </svg>
+              </button>
+              <button id="page-delete" class="danger" data-title="deletePage">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"
+                  />
+                </svg>
+              </button>
+            </fieldset>
             <div class="row">
               <button id="page-up" class="icon" data-title="moveUp">↑</button
               ><select id="page-position" data-title="moveTo"></select
@@ -888,6 +939,7 @@
         <li data-i18n="helpExport"></li>
         <li data-i18n="helpProjectFile"></li>
       </ol>
+      <p data-i18n="helpShortcuts"></p>
       <p data-i18n="helpKeys"></p>
       <p data-i18n="helpStorage"></p>
       <a
@@ -941,9 +993,12 @@
         <option value="png" data-i18n="pagePNG">Current page · PNG</option>
         <option value="pdf" data-i18n="pagePDF">Current page · PDF</option>
         <option value="issue" data-i18n="issuePDF">Entire issue · PDF</option>
+        <option value="json" data-i18n="projectJSON">
+          Entire project · JSON
+        </option>
       </select>
       <p id="export-dimensions"></p>
-      <p data-i18n="exportInfo"></p>
+      <p id="export-info"></p>
       <span id="export-progress" role="status"></span>
       <div class="actions">
         <button id="export-run" class="primary" data-i18n="download">
@@ -953,7 +1008,7 @@
     </dialog>
     <dialog id="project-file-dialog">
       <div class="dialog-title">
-        <h2 data-i18n="projectFiles">Import / export project</h2>
+        <h2 data-i18n="projectFiles">Import / export project (JSON)</h2>
         <button
           id="project-file-close"
           class="icon"
@@ -1036,6 +1091,13 @@
           mmH: 182,
           label: "formatB5JisLandscape",
         },
+        square: {
+          w: 840,
+          h: 840,
+          mmW: 210,
+          mmH: 210,
+          label: "formatSquare",
+        },
         stripVertical: {
           w: 600,
           h: 1800,
@@ -1075,13 +1137,13 @@
           cutEditBadge: "Drag a line or its endpoints",
           cutMoveInvalid:
             "This move would collapse a panel. Try a smaller adjustment.",
-          projectFiles: "Import / export project",
+          projectFiles: "Import / export project (JSON)",
           importProjectJSON: "Import JSON",
           exportProjectJSON: "Export JSON",
           projectFileInfo:
-            "One editable project in a JSON file, with all issues, pages, balloons and original images. Import creates a new project without replacing existing ones.",
+            "The .comic.json file includes all issues, pages, balloons and original images encoded in Base64. Importing it creates a new editable project.",
           helpProjectFile:
-            "The ⇅ button beside Project imports and exports a complete editable project as .comic.json. Images are embedded once, including those shared by several panels. The import validates the file and creates a separate project; when the name already exists, a number is added. Files up to 256 MB are supported.",
+            "Use ⇅ JSON next to Project to import or export a .comic.json file. You can also choose Entire project · JSON under Export. Each original image is embedded once in Base64, even when shared by panels or balloons. Import checks the file and creates a separate project, adding a number to duplicate names. Files can be up to 256 MB.",
           projectFileImages: "Images",
           projectFileWorking: "Preparing project…",
           projectFileExported: "Project exported, including its images.",
@@ -1105,10 +1167,11 @@
           sheetFormat: "Page format",
           formatPortrait: "Vertical · A4",
           formatLandscape: "Horizontal · A4",
+          formatSquare: "Square · 1:1",
           formatStripVertical: "Vertical strip · 1:3",
           formatStripHorizontal: "Horizontal strip · 3:1",
           helpFormats:
-            "The page format belongs to the project and applies to every issue. Choose A4 or B5 portrait / landscape (B5 ISO: 176 × 250 mm; B5 JIS: 182 × 257 mm), or a 1:3 vertical / 3:1 horizontal strip (150 × 450 mm or 450 × 150 mm). Changing it adapts existing panel cuts and positions while preserving images and text. Review image framing afterwards. New pages inherit the project format, and exports use its dimensions.",
+            "The page format applies to all issues, new pages and exports. Choose portrait or landscape A4 or B5 (ISO 176 × 250 mm or JIS 182 × 257 mm), a square (210 × 210 mm) or a vertical or horizontal strip (150 × 450 mm or 450 × 150 mm). Changing the format adjusts panel cuts and positions while preserving images and text. Review the image framing afterwards.",
           title: "Comic Studio",
           project: "Project",
           issue: "Issue",
@@ -1119,10 +1182,10 @@
           deleteProject: "Delete project",
           deleteIssue: "Delete issue",
           addPage: "Add page after selection",
-          pageActions: "Page actions…",
-          insertBefore: "Insert before",
-          insertAfter: "Insert after",
-          duplicate: "Duplicate",
+          pageActions: "Page actions",
+          insertBefore: "Insert page before",
+          insertAfter: "Insert page after",
+          duplicate: "Duplicate page",
           deletePage: "Delete page",
           moveUp: "Move page up",
           moveDown: "Move page down",
@@ -1192,7 +1255,7 @@
           theme: "Switch light / dark theme",
           helpTitle: "Making a comic",
           helpOrganize:
-            "Create named projects and issues. The + button adds a page after the selected one. Use Page actions to insert before or duplicate. Drag a page onto another to place it there, or use the arrows and position selector. Numbers always follow the reading order.",
+            "Create named projects and issues. Use the buttons below the thumbnails to insert a page before or after the selection, duplicate it or delete it. Drag a page onto another to place it there, or use the arrows and position selector. Numbers always follow the reading order.",
           helpCuts:
             "In Cuts, drag a straight line from a margin or existing panel edge to another edge. Diagonals and cuts across several panels work too. Endpoints snap to nearby edges; a cut must fully divide at least one panel. Reuse cuts copies only the layout from a page in this issue. Replacing a layout clears panel images and can be undone. To adjust an existing cut, choose Edit, select the line and drag it; the endpoint handles change its angle. Delete merges the adjacent panels into one editable panel. Their images become selectable layers in that panel and can move across the former division; balloons remain untouched. Collinear segments are edited together. Delete all cuts also keeps all artwork. These actions support undo and redo.",
           helpImages:
@@ -1201,6 +1264,9 @@
             "Choose a balloon style and add it. New balloons use the last chosen font size. Choose a font and Start, Center or End alignment for each balloon. Fonts use those available on your device. Circle and Oval have no tail. Add a balloon image for a memory: it replaces the text and can be adjusted with zoom, X and Y. Removing the image enables text again. Drag the body to move, the square handle to resize, and the circular handle to aim the tail. Edit text, size and fill in the sidebar. Text automatically shrinks to fit. To front / To back changes the order between balloons; it is visible where they overlap. The layer selector also selects hidden balloons. Buttons are disabled when a balloon is already at that end of the stack. Balloons can overlap panels.",
           helpExport:
             "Export the current page as PNG or PDF, or the issue as one PDF in reading order. Exports use the project’s page format at 3× resolution, without selection marks or empty-panel labels. Export works offline.",
+          toggleCutTool: "Switch between Draw and Edit",
+          helpShortcuts:
+            "Cmd+I opens Compose. Cmd+K opens Cuts. In Cuts, Cmd+E switches between Draw and Edit. Cmd+D duplicates the page. In Compose, Cmd+B duplicates the selected balloon. You can also use Ctrl instead of Cmd.",
           helpKeys:
             "Shortcuts: ? opens help; Ctrl/⌘ Z undoes; Ctrl/⌘ Shift Z redoes; Delete removes the selected cut in Cuts, or the selected image or balloon in Compose; arrows move it (Shift for larger steps). Undo history is per page for this session.",
           helpStorage:
@@ -1216,6 +1282,7 @@
           pagePNG: "Current page · PNG",
           pagePDF: "Current page · PDF",
           issuePDF: "Entire issue · PDF",
+          projectJSON: "Entire project · JSON",
           exportInfo:
             "Images and text are flattened into the exported artwork.",
           download: "Download",
@@ -1268,13 +1335,13 @@
           cutEditBadge: "Arraste a linha ou as pontas",
           cutMoveInvalid:
             "Esse movimento eliminaria um quadro. Tente um ajuste menor.",
-          projectFiles: "Importar / exportar projeto",
+          projectFiles: "Importar / exportar projeto (JSON)",
           importProjectJSON: "Importar JSON",
           exportProjectJSON: "Exportar JSON",
           projectFileInfo:
-            "Um projeto editável em um arquivo JSON, com todas as edições, páginas, balões e imagens originais. A importação cria um novo projeto sem substituir os existentes.",
+            "O arquivo .comic.json inclui todas as edições, páginas e balões, com as imagens originais em Base64. A importação cria um novo projeto editável.",
           helpProjectFile:
-            "O botão ⇅ ao lado de Projeto importa e exporta um projeto editável completo em .comic.json. Cada imagem é incluída uma única vez, mesmo quando usada em vários quadros. A importação valida o arquivo e cria um projeto separado; se o nome já existir, acrescenta um número. São aceitos arquivos de até 256 MB.",
+            "Use ⇅ JSON ao lado de Projeto para importar ou exportar um arquivo .comic.json. Em Exportar, também é possível escolher Projeto inteiro · JSON. Cada imagem original é incluída uma única vez em Base64, mesmo quando usada em vários quadros ou balões. A importação valida o arquivo e cria um projeto separado. Se o nome já existir, o editor acrescenta um número. O limite é de 256 MB por arquivo.",
           projectFileImages: "Imagens",
           projectFileWorking: "Preparando projeto…",
           projectFileExported: "Projeto exportado com as imagens.",
@@ -1298,10 +1365,11 @@
           sheetFormat: "Formato da folha",
           formatPortrait: "Vertical · A4",
           formatLandscape: "Horizontal · A4",
+          formatSquare: "Quadrado · 1:1",
           formatStripVertical: "Tira vertical · 1:3",
           formatStripHorizontal: "Tira horizontal · 3:1",
           helpFormats:
-            "O formato da folha pertence ao projeto e vale para todas as edições. Escolha A4 ou B5 vertical / horizontal (B5 ISO: 176 × 250 mm; B5 JIS: 182 × 257 mm), ou uma tira vertical 1:3 / horizontal 3:1 (150 × 450 mm ou 450 × 150 mm). Ao trocar, os cortes e as posições existentes são adaptados, mantendo imagens e textos. Revise o enquadramento das imagens depois da troca. Novas páginas herdam o formato do projeto, e a exportação respeita suas dimensões.",
+            "O formato da folha vale para todas as edições, novas páginas e exportações. Escolha A4 ou B5 na vertical ou horizontal (ISO 176 × 250 mm ou JIS 182 × 257 mm), quadrado (210 × 210 mm) ou tira vertical ou horizontal (150 × 450 mm ou 450 × 150 mm). Ao trocar o formato, o editor ajusta os cortes e as posições e mantém as imagens e os textos. Revise o enquadramento das imagens depois da troca.",
           title: "Estúdio de HQ",
           project: "Projeto",
           issue: "Edição",
@@ -1312,10 +1380,10 @@
           deleteProject: "Excluir projeto",
           deleteIssue: "Excluir edição",
           addPage: "Adicionar página após a selecionada",
-          pageActions: "Ações da página…",
-          insertBefore: "Inserir antes",
-          insertAfter: "Inserir depois",
-          duplicate: "Duplicar",
+          pageActions: "Ações da página",
+          insertBefore: "Inserir página antes",
+          insertAfter: "Inserir página depois",
+          duplicate: "Duplicar página",
           deletePage: "Excluir página",
           moveUp: "Mover página para cima",
           moveDown: "Mover página para baixo",
@@ -1387,7 +1455,7 @@
           theme: "Alternar tema claro / escuro",
           helpTitle: "Montando sua HQ",
           helpOrganize:
-            "Crie projetos e edições com nomes. O botão + insere uma página após a selecionada. Em Ações da página, insira antes ou duplique. Arraste uma página sobre outra para ocupar sua posição, ou use as setas e o seletor de posição. Os números sempre seguem a ordem de leitura.",
+            "Crie projetos e edições com nomes. Use os botões abaixo das miniaturas para inserir uma página antes ou depois da selecionada, duplicá-la ou excluí-la. Arraste uma página sobre outra para ocupar sua posição, ou use as setas e o seletor de posição. Os números sempre seguem a ordem de leitura.",
           helpCuts:
             "Em Cortes, arraste uma linha reta de uma margem ou borda de quadro até outra borda. Também funciona na diagonal e atravessando vários quadros. As pontas se encaixam nas bordas próximas; o corte precisa dividir pelo menos um quadro inteiro. Reusar cortes copia somente as divisões de outra página desta edição. Substituir as divisões remove as imagens dos quadros e pode ser desfeito. Para ajustar um corte, escolha Editar, selecione a linha e arraste; as alças nas pontas mudam a inclinação. Apagar une os quadros vizinhos em um único quadro editável. As imagens viram camadas selecionáveis desse quadro e podem atravessar a antiga divisão; os balões permanecem no lugar. Segmentos alinhados são editados juntos. Apagar todos os cortes também mantém toda a arte. Essas ações podem ser desfeitas e refeitas.",
           helpImages:
@@ -1396,6 +1464,9 @@
             "Escolha um estilo e adicione o balão. Novos balões usam o último tamanho de fonte escolhido. Escolha a fonte e alinhe o texto no início (esquerda), meio ou fim (direita) de cada balão. As fontes usam as disponíveis no dispositivo. Circular e Oval não têm cauda. Adicione uma imagem ao balão para uma lembrança: ela substitui o texto e permite ajustar zoom, X e Y. Remover a imagem libera o texto novamente. Arraste o corpo para mover, a alça quadrada para redimensionar e a alça circular para apontar a cauda. Edite texto, tamanho e fundo no painel lateral. O texto diminui automaticamente para caber. À frente / Ao fundo muda a ordem entre balões; o efeito aparece onde eles se sobrepõem. O seletor de camadas também permite selecionar balões escondidos. Os botões ficam desativados quando o balão já está naquela extremidade da pilha. Balões podem atravessar quadros.",
           helpExport:
             "Exporte a página atual em PNG ou PDF, ou toda a edição em um PDF na ordem de leitura. A exportação usa o formato do projeto com resolução 3×, sem marcas de seleção ou rótulos dos quadros vazios. Funciona sem internet.",
+          toggleCutTool: "Alternar entre Desenhar e Editar",
+          helpShortcuts:
+            "Cmd+I abre Compor. Cmd+K abre Cortes. Em Cortes, Cmd+E alterna entre Desenhar e Editar. Cmd+D duplica a página. Em Compor, Cmd+B duplica o balão selecionado. Também é possível usar Ctrl no lugar de Cmd.",
           helpKeys:
             "Atalhos: ? abre a ajuda; Ctrl/⌘ Z desfaz; Ctrl/⌘ Shift Z refaz; Delete apaga o corte selecionado em Cortes, ou a imagem / balão em Compor; setas movem (Shift aumenta o passo). O histórico é por página e dura esta sessão.",
           helpStorage:
@@ -1411,6 +1482,7 @@
           pagePNG: "Página atual · PNG",
           pagePDF: "Página atual · PDF",
           issuePDF: "Edição inteira · PDF",
+          projectJSON: "Projeto inteiro · JSON",
           exportInfo: "Imagens e textos são reunidos na arte exportada.",
           download: "Baixar",
           page: "Página",
@@ -1464,13 +1536,13 @@
           cutEditBadge: "線や端点をドラッグ",
           cutMoveInvalid:
             "この移動ではコマがつぶれます。移動量を小さくしてください。",
-          projectFiles: "プロジェクトの読み込み・書き出し",
+          projectFiles: "プロジェクトの読み込み・書き出し（JSON）",
           importProjectJSON: "JSONを読み込む",
           exportProjectJSON: "JSONを書き出す",
           projectFileInfo:
-            "全巻、ページ、吹き出し、元の画像を一つのJSONファイルに保存します。読み込み時は既存のプロジェクトを置き換えず、新しいプロジェクトを作成します。",
+            ".comic.jsonファイルには全巻のページと吹き出し、Base64で埋め込んだ元の画像が含まれます。読み込むと、編集可能な新しいプロジェクトが作成されます。",
           helpProjectFile:
-            "プロジェクト横の⇅ボタンで、編集可能なプロジェクト全体を.comic.json形式で読み込み・書き出しできます。複数のコマで共有する画像も一度だけ埋め込みます。読み込み時はファイルを検証し、別のプロジェクトを作成します。同名の場合は番号を付けます。ファイルの上限は256 MBです。",
+            "プロジェクトの横にある「⇅ JSON」で、.comic.jsonファイルを読み込み・書き出しできます。「書き出し」から「プロジェクト全体 · JSON」も選べます。複数のコマや吹き出しで共有する元の画像も、Base64で一度だけ埋め込みます。読み込み時はファイルを検証し、別のプロジェクトを作成します。同名の場合は番号を付けます。ファイルの上限は256 MBです。",
           projectFileImages: "画像",
           projectFileWorking: "プロジェクトを準備中…",
           projectFileExported: "画像を含むプロジェクトを書き出しました。",
@@ -1494,10 +1566,11 @@
           sheetFormat: "用紙の形式",
           formatPortrait: "縦 · A4",
           formatLandscape: "横 · A4",
+          formatSquare: "正方形 · 1:1",
           formatStripVertical: "縦長の漫画 · 1:3",
           formatStripHorizontal: "横長の漫画 · 3:1",
           helpFormats:
-            "用紙の形式はプロジェクト内のすべての巻に適用されます。A4・B5の縦・横（B5 ISO：176 × 250 mm、B5 JIS：182 × 257 mm）、または縦長1:3・横長3:1（150 × 450 mm・450 × 150 mm）を選べます。変更すると画像と文字を残して既存のコマ割りと配置を調整します。変更後に画像の見切れ方を確認してください。新規ページはプロジェクトの形式を引き継ぎ、書き出しにも同じ寸法を使います。",
+            "用紙の形式はプロジェクト内のすべての巻に適用されます。A4・B5の縦・横（B5 ISO 176 × 250 mm、B5 JIS 182 × 257 mm）、正方形（210 × 210 mm）、縦長1:3・横長3:1（150 × 450 mm・450 × 150 mm）を選べます。変更すると画像と文字を残して既存のコマ割りと配置を調整します。変更後に画像の見切れ方を確認してください。新規ページはプロジェクトの形式を引き継ぎ、書き出しにも同じ寸法を使います。",
           title: "コミック工房",
           project: "プロジェクト",
           issue: "巻",
@@ -1508,10 +1581,10 @@
           deleteProject: "プロジェクトを削除",
           deleteIssue: "巻を削除",
           addPage: "選択ページの後に追加",
-          pageActions: "ページ操作…",
-          insertBefore: "前に挿入",
-          insertAfter: "後に挿入",
-          duplicate: "複製",
+          pageActions: "ページ操作",
+          insertBefore: "前にページを挿入",
+          insertAfter: "後にページを挿入",
+          duplicate: "ページを複製",
           deletePage: "ページを削除",
           moveUp: "ページを前へ",
           moveDown: "ページを後へ",
@@ -1582,7 +1655,7 @@
           theme: "ライト・ダーク切替",
           helpTitle: "漫画の作り方",
           helpOrganize:
-            "名前付きのプロジェクトと巻を作成します。＋で選択ページの後に追加します。ページ操作から前への挿入や複製もできます。ページを別のページへドラッグするか、矢印や移動先の選択で並べ替えます。番号は読む順番に更新されます。",
+            "名前付きのプロジェクトと巻を作成します。サムネイルの下のボタンで、選択したページの前後への挿入、複製、削除ができます。ページを別のページへドラッグするか、矢印や移動先の選択で並べ替えます。番号は読む順番に更新されます。",
           helpCuts:
             "コマ割りモードで余白の枠や既存のコマの枠から別の枠まで直線を引きます。斜めの線や複数のコマを横切る線にも対応します。端点は近くの枠に吸着し、少なくとも一つのコマを完全に分割する必要があります。同じ巻のページ番号を選んでコマ割りだけをコピーできます。置き換えるとコマ内の画像が消えますが、元に戻せます。既存の線は「編集」で選択してドラッグでき、端点のハンドルで角度を変えられます。削除すると隣接するコマが一つの編集可能なコマになります。画像は選択可能なレイヤーになり、以前の境界を越えて動かせます。吹き出しは変わりません。同一直線上の線はまとめて編集します。「すべての分割線を削除」でも作品は残ります。元に戻す・やり直すに対応します。",
           helpImages:
@@ -1591,6 +1664,9 @@
             "種類を選んで吹き出しを追加します。新しい吹き出しは最後に選んだ文字サイズを使います。書体と左・中央・右揃えを吹き出しごとに選べます。端末で利用できるフォントを使います。円・楕円にはしっぽがありません。思い出の画像を追加すると文字が消え、拡大率・X・Yで位置を調整できます。画像を削除すると再び文字を入力できます。本体をドラッグして移動、四角いハンドルでサイズ変更、丸いハンドルでしっぽの向きを変えられます。サイドバーで文字・サイズ・色を編集します。文字は自動で縮小して収まります。最前面・最背面で吹き出しの重なり順を変更し、重なった部分に効果が現れます。レイヤー選択で隠れた吹き出しも選べます。すでに端にある場合、その方向のボタンは無効になります。コマをまたぐ配置もできます。",
           helpExport:
             "現在のページをPNGやPDF、巻全体を読む順番で一つのPDFに出力します。プロジェクトの用紙形式を3倍の解像度で書き出し、選択枠や空のコマのラベルは含みません。オフラインでも使えます。",
+          toggleCutTool: "描く・編集を切り替える",
+          helpShortcuts:
+            "Cmd+Iで編集、Cmd+Kでコマ割りに切り替えます。コマ割りではCmd+Eで「描く」と「編集」を切り替えます。Cmd+Dでページを複製し、編集モードではCmd+Bで選択中の吹き出しを複製します。Cmdの代わりにCtrlも使えます。",
           helpKeys:
             "ショートカット：? でヘルプ、Ctrl/⌘ Zで元に戻す、Ctrl/⌘ Shift Zでやり直す、Deleteでコマ割りモードの選択線、編集モードの画像・吹き出しを削除、矢印で移動（Shiftで大きく移動）。履歴はページごとに、このセッション中だけ保存されます。",
           helpStorage:
@@ -1606,6 +1682,7 @@
           pagePNG: "現在のページ · PNG",
           pagePDF: "現在のページ · PDF",
           issuePDF: "巻全体 · PDF",
+          projectJSON: "プロジェクト全体 · JSON",
           exportInfo: "画像と文字を一枚の画像として書き出します。",
           download: "ダウンロード",
           page: "ページ",
@@ -1914,6 +1991,20 @@
         for (const [id, name] of items) el.add(new Option(name, id));
         el.value = value ?? "";
       }
+      const shortcuts = {
+        i: { buttons: ["mode-edit"] },
+        k: { buttons: ["mode-cut"] },
+        d: { buttons: ["page-duplicate"] },
+        b: {
+          buttons: ["balloon-duplicate"],
+          available: () => mode === "edit" && balloon(),
+        },
+        e: {
+          buttons: ["cut-draw", "cut-edit"],
+          label: "toggleCutTool",
+          available: () => mode === "cut",
+        },
+      };
       function localize() {
         document.documentElement.lang = lang;
         document.documentElement.dataset.theme = theme;
@@ -1927,6 +2018,20 @@
           el.title = t(el.dataset.title);
           el.setAttribute("aria-label", t(el.dataset.title));
         });
+        for (const [key, shortcut] of Object.entries(shortcuts)) {
+          const letter = key.toUpperCase();
+          for (const id of shortcut.buttons) {
+            const button = $(id);
+            const label = t(
+              shortcut.label || button.dataset.title || button.dataset.i18n,
+            );
+            button.title = `${label} (⌘${letter} / Ctrl+${letter})`;
+            button.setAttribute(
+              "aria-keyshortcuts",
+              `Meta+${letter} Control+${letter}`,
+            );
+          }
+        }
         for (const id of ["new-balloon-kind", "balloon-kind"]) {
           const val = $(id).value;
           options(
@@ -1937,7 +2042,7 @@
         }
         const newFormat = $("name-format").value;
         options($("name-format"), formatOptions(), newFormat || "portrait");
-        updateExportDimensions();
+        updateExportOptions();
         renderUI();
         savePrefs();
       }
@@ -1965,16 +2070,18 @@
           "project-delete",
           "issue-new",
           "project-format",
+          "export-open",
         ])
           $(id).disabled = !p;
-        for (const id of ["issue-rename", "issue-delete", "page-new"])
+        for (const id of ["issue-rename", "issue-delete", "page-actions"])
           $(id).disabled = !i;
         for (const id of [
-          "page-action",
+          "page-before",
+          "page-duplicate",
+          "page-delete",
           "page-position",
           "mode-cut",
           "mode-edit",
-          "export-open",
         ])
           $(id).disabled = !pg;
         $("page-up").disabled = !pg || i.pages[0] === pg;
@@ -2395,23 +2502,18 @@
         renderUI();
         savePrefs();
       };
-      $("page-new").onclick = () => addPage();
-      $("page-action").onchange = (e) => {
-        const action = e.target.value;
-        e.target.value = "";
-        if (action === "before") addPage(true);
-        if (action === "after") addPage();
-        if (action === "duplicate") addPage(false, true);
-        if (action === "delete")
-          confirmChange("deletePageConfirm", () => {
-            const pages = issue().pages,
-              n = pages.indexOf(current());
-            histories.delete(selection.page);
-            pages.splice(n, 1);
-            selection.page = pages[Math.min(n, pages.length - 1)]?.id;
-            changed(true);
-          });
-      };
+      $("page-before").onclick = () => addPage(true);
+      $("page-after").onclick = () => addPage();
+      $("page-duplicate").onclick = () => addPage(false, true);
+      $("page-delete").onclick = () =>
+        confirmChange("deletePageConfirm", () => {
+          const pages = issue().pages,
+            n = pages.indexOf(current());
+          histories.delete(selection.page);
+          pages.splice(n, 1);
+          selection.page = pages[Math.min(n, pages.length - 1)]?.id;
+          changed(true);
+        });
       $("page-up").onclick = () => {
         const n = issue().pages.indexOf(current());
         movePage(n, n - 1);
@@ -4202,6 +4304,24 @@
           return;
         }
         if (!current()) return;
+        if (
+          (e.metaKey || e.ctrlKey) &&
+          !e.altKey &&
+          !e.shiftKey &&
+          !e.isComposing &&
+          !e.defaultPrevented
+        ) {
+          const shortcut = shortcuts[e.key.toLowerCase()];
+          if (shortcut && (!shortcut.available || shortcut.available())) {
+            e.preventDefault();
+            if (e.repeat || gesture || exportBusy) return;
+            const target = shortcut.buttons.find(
+              (id) => !$(id).classList.contains("active"),
+            );
+            if (target) $(target).click();
+            return;
+          }
+        }
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
           e.preventDefault();
           endGesture(true);
@@ -4376,23 +4496,37 @@
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 60000);
       }
-      function updateExportDimensions() {
-        const size = pageSize();
+      function updateExportOptions() {
+        const size = pageSize(),
+          json = $("export-type").value === "json";
+        $("export-dimensions").hidden = json;
         $("export-dimensions").textContent =
           `${t(size.label)} · ${size.mmW} × ${size.mmH} mm · ${size.w * 3} × ${size.h * 3} px`;
-      }
-      $("export-open").onclick = () => {
-        updateExportDimensions();
+        $("export-info").textContent = t(
+          json ? "projectFileInfo" : "exportInfo",
+        );
         $("export-progress").textContent = "";
+      }
+      $("export-type").onchange = updateExportOptions;
+      $("export-open").onclick = () => {
+        if (stale || exportingOrImporting()) return;
+        const hasPage = !!current();
+        for (const option of $("export-type").options)
+          option.disabled = !hasPage && option.value !== "json";
+        if (!hasPage) $("export-type").value = "json";
+        updateExportOptions();
         $("export-dialog").showModal();
       };
       $("export-run").onclick = async () => {
-        if (exportBusy || !current()) return;
+        if (stale || exportingOrImporting() || !project()) return;
+        const type = $("export-type").value;
+        if (type === "json")
+          return runProjectFile($("export-dialog"), exportProjectFile);
+        if (!current()) return;
         exportBusy = true;
-        $("export-run").disabled = true;
+        $("export-run").disabled = $("export-type").disabled = true;
         document.body.classList.add("busy");
-        const type = $("export-type").value,
-          pg = current(),
+        const pg = current(),
           edition = issue(),
           pages = clone(type === "issue" ? edition.pages : [pg]),
           stem = (
@@ -4419,7 +4553,7 @@
           $("export-progress").textContent = t("exportError");
         } finally {
           exportBusy = false;
-          $("export-run").disabled = false;
+          $("export-run").disabled = $("export-type").disabled = false;
           if (!stale) document.body.classList.remove("busy");
         }
       };
@@ -4782,27 +4916,22 @@
         channel?.postMessage("changed");
         return imported.project;
       }
-      function projectFileProgress(n, total) {
-        $("project-file-status").textContent =
-          `${t("projectFileImages")} ${n} / ${total}`;
-      }
-      async function runProjectFile(action) {
-        if (!ready || stale || projectIOBusy || exportBusy || importing) return;
+      async function runProjectFile(dialog, action) {
+        if (!ready || stale || exportingOrImporting()) return;
+        const status = dialog.querySelector('[role="status"]'),
+          controls = dialog.querySelectorAll("button, select");
         projectIOBusy = true;
         importing++;
-        $("project-file-status").textContent = t("projectFileWorking");
-        for (const id of [
-          "project-file-export",
-          "project-file-import",
-          "project-file-close",
-        ])
-          $(id).disabled = true;
+        status.textContent = t("projectFileWorking");
+        for (const control of controls) control.disabled = true;
         document.body.classList.add("busy");
         try {
-          await action();
+          status.textContent = await action((n, total) => {
+            status.textContent = `${t("projectFileImages")} ${n} / ${total}`;
+          });
         } catch (error) {
           console.error(error);
-          $("project-file-status").textContent = t(
+          status.textContent = t(
             error instanceof ProjectFileError
               ? error.message
               : "projectFileFailed",
@@ -4810,9 +4939,8 @@
         } finally {
           importing--;
           projectIOBusy = false;
+          for (const control of controls) control.disabled = false;
           $("project-file-export").disabled = !project();
-          $("project-file-import").disabled = $("project-file-close").disabled =
-            false;
           if (!stale) document.body.classList.remove("busy");
         }
       }
@@ -4825,27 +4953,27 @@
       function exportingOrImporting() {
         return projectIOBusy || exportBusy || importing > 0;
       }
-      $("project-file-dialog").addEventListener("cancel", (e) => {
-        if (projectIOBusy) e.preventDefault();
-      });
-      $("project-file-export").onclick = () =>
-        runProjectFile(async () => {
-          const p = project();
-          if (!p) return;
-          const blob = await createProjectFile(p, projectFileProgress);
-          const stem = p.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_");
-          download(blob, stem + ".comic.json");
-          $("project-file-status").textContent = t("projectFileExported");
+      for (const dialog of [$("project-file-dialog"), $("export-dialog")])
+        dialog.addEventListener("cancel", (e) => {
+          if (projectIOBusy) e.preventDefault();
         });
+      async function exportProjectFile(progress) {
+        const p = project();
+        const blob = await createProjectFile(p, progress);
+        const stem = p.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_");
+        download(blob, stem + ".comic.json");
+        return t("projectFileExported");
+      }
+      $("project-file-export").onclick = () =>
+        runProjectFile($("project-file-dialog"), exportProjectFile);
       $("project-file-import").onclick = () => $("project-file-input").click();
       $("project-file-input").onchange = (e) => {
         const file = e.target.files[0];
         e.target.value = "";
         if (!file) return;
-        runProjectFile(async () => {
-          const p = await importProjectFile(file, projectFileProgress);
-          $("project-file-status").textContent =
-            `${t("projectFileImported")} ${p.name}`;
+        runProjectFile($("project-file-dialog"), async (progress) => {
+          const p = await importProjectFile(file, progress);
+          return `${t("projectFileImported")} ${p.name}`;
         });
       };
 

@@ -67,7 +67,18 @@ try {
   await page.locator("#balloon-text").focus();
   await page.keyboard.press("Meta+c");
   assert.equal(await page.evaluate(() => window.clipboardWrites.length), 2);
-  await page.locator("#mode-cut").click();
+  await page.keyboard.press("Meta+k");
+  assert.equal(await page.evaluate(() => mode), "edit", "typing is isolated");
+  await page.locator("#sheet").focus();
+  await page.keyboard.press("Meta+k");
+  assert.equal(await page.evaluate(() => mode), "cut");
+  await page.keyboard.press("Meta+e");
+  assert.equal(await page.evaluate(() => cutAction), "edit");
+  await page.keyboard.press("Control+e");
+  assert.equal(await page.evaluate(() => cutAction), "draw");
+  await page.keyboard.press("Meta+i");
+  assert.equal(await page.evaluate(() => mode), "edit");
+  await page.keyboard.press("Control+k");
   const move = async (x, y) => {
     const r = await page.locator("#sheet").boundingBox();
     await page.mouse.move(
@@ -97,9 +108,20 @@ try {
   await page.reload();
   await page.waitForFunction(() => ready);
   assert.equal(await page.evaluate(() => current().balloons.length), 2);
+  await page.locator("#balloon-layer").selectOption(original.id);
+  await page.locator("#sheet").focus();
+  await page.keyboard.press("Meta+b");
+  assert.equal(await page.evaluate(() => current().balloons.length), 3);
+  await page.keyboard.down("Meta");
+  await page.keyboard.down("d");
+  await page.keyboard.down("d");
+  await page.keyboard.up("d");
+  await page.keyboard.up("Meta");
+  assert.equal(await page.evaluate(() => issue().pages.length), 2);
+  assert.equal(await page.evaluate(() => current().balloons.length), 3);
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: balloon duplication and undo/redo, PNG clipboard at original size with Cmd/Ctrl+C, text-field shortcut isolation, Shift axis lock/release and persistence.",
+    "PASS: editor shortcuts, cut tool toggle, page duplication without key repeats, balloon duplication and undo/redo, PNG clipboard at original size with Cmd/Ctrl+C, text-field shortcut isolation, Shift axis lock/release and persistence.",
   );
 } finally {
   await browser.close();
