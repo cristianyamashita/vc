@@ -12,7 +12,7 @@ import { missions, remainingSeconds, missionHours, advanceMission } from './miss
 import {
   fleet, services, workshopParts, parseWrap, rentalExtras, speedway, tuning, inPaddock, timeLap, parseNeon,
 } from './speedway.js';
-import { weapons, fire, holster, pocket, victim, rob, returnFire, inSight } from './weapons.js';
+import { weapons, fire, windowShot, holster, pocket, victim, rob, returnFire, inSight } from './weapons.js';
 import { flee } from './alarm.js';
 import { clearScene, detain, handOver, inCustody, onDuty, release, restoreOfficers, returnToCar, updateCustody } from './officers.js';
 import { charge, chargeDeaths, holdToAccount, hospitalFee, payBill, present, sentence, stationFee } from './billing.js';
@@ -4099,6 +4099,17 @@ const handsFull = (w, p) =>
     gestureOf(w, p) ||
     kneeling(p)
   );
+// Called directly by the solo client, never from network input.
+export function passengerShot(w, p, car, yaw, pitch, cover) {
+  if (!w.soloControls || w.players.local !== p || !p.online || !car || driver(w, p) !== car ||
+      car.passenger || car.wreck || car.sinking || car.ramp || car.carrier || !isCar(car) || isHeavy(car) ||
+      p.fall || p.arrest || p.drone || p.rescue || p.hospitalUntil || p.readyAt > w.tick) return false;
+  let fired = false;
+  holdToAccount(w, p, { things: [...w.cars, ...(w.aircraft ?? [])], value: vehicleValue }, () => {
+    fired = windowShot(w, p, car, yaw, pitch, cover, walkers(w), destroyTarget);
+  });
+  return !!fired;
+}
 const policing = { inSight, returnFire, destroy: (...hit) => destroyTarget(...hit) };
 export function step(w, inputs = {}) {
   w.tick++;

@@ -198,11 +198,15 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
     lastSlide = -1,
     retries = 0;
   function cancel(message) {
+    companion = false;
     path = destination = id = null;
     if (message) notify(message);
   }
-  function start(c, target) {
-    if (!hasPilot(c) || c.sinking || c.wreck || !target) return false;
+  // A companion physically drives the car. This does not install or unlock
+  // autopilot on it, and permission expires with this particular route.
+  let companion = false;
+  function start(c, target, withCompanion = false) {
+    if (!c || (!withCompanion && !hasPilot(c)) || c.sinking || c.wreck || !target) return false;
     const line = pilotRoute(c, target, quick);
     if (!line) {
       cancel('noRoute');
@@ -210,6 +214,7 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
     }
     wrongWay = false;
     entryGear = null;
+    companion = withCompanion;
     path = line;
     index = 1;
     id = c.id;
@@ -226,7 +231,7 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
   function controls(w, c, input, dt) {
     if (!path) return input;
     if (
-      !hasPilot(c) ||
+      !c || (!companion && !hasPilot(c)) ||
       c.sinking ||
       c.wreck ||
       c.id !== id ||
@@ -479,6 +484,7 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
       if (command !== input) command.pilot = 1;
       return command;
     },
+    get companion() { return companion; },
     get active() {
       return !!path;
     },

@@ -725,6 +725,38 @@ surfaceDetail|Surface relief|Relevo das superfícies|表面の凹凸
 effectOff|Off|Desligado|オフ
 effectOn|On|Ligado|オン
 restoreGraphics|Reset advanced settings|Restaurar ajustes avançados|詳細設定をリセット
+duoTitle|Ride with Noa|Dupla com Noa|ノアとコンビ
+duoCover|Cover me|Me dê cobertura|援護して
+duoDrive|Drive to…|Dirija até…|運転をお願い
+duoPin|Drive to my pin|Vá até minha marcação|ピンまで運転
+duoDestination|Noa drives · Pick a destination|Noa dirige · Escolha o destino|ノアが運転 · 目的地を選ぶ
+duoFollow|Follow me|Me acompanhe|ついてきて
+duoWait|Wait here|Espere aqui|ここで待って
+duoWaiting|I'll wait here. Call me with F6.|Espero aqui. Me chama com F6.|ここで待つね。F6で呼んで。
+duoTogether|Noa is with you.|Noa está com você.|ノアが同行中。
+duoBack|Take the wheel|Retomar o volante|自分で運転
+duoPeace|Hold fire|Pare de atirar|射撃をやめて
+duoRisk|Our shared pistol stays in the car. Shots attract police and may lead to fines.|A pistola da dupla fica no carro. Disparos atraem a polícia e podem gerar multas.|共用のピストルは車内専用。発砲すると警察に追われ、罰金の対象になります。
+duoNeed|Take the wheel of a car with an empty front seat. Pair driving is unavailable during street races.|Entre como motorista num carro com o banco da frente livre. A dupla fica indisponível nos rachas.|助手席が空いた車を運転しよう。ストリートレース中は利用できません。
+duoHelp|Drive and Noa covers you during a chase. Or pick a destination and she'll drive. Drag or use arrows to aim, click or press Space to shoot. WASD takes over.|Você dirige e Noa dá cobertura nas perseguições. Ou escolha o destino e ela dirige. Arraste ou use as setas para mirar. Clique ou use Espaço para atirar. WASD retoma o volante.|自分が運転すれば追跡中にノアが援護。行き先を選べばノアが運転。ドラッグか矢印で照準、クリックかスペースで発砲。WASDで運転を交代。
+duoReady|I'll drive. You've got the window!|Eu dirijo. A janela é sua!|運転は任せて！
+duoGuard|Watch the road. I'll cover you if we're chased.|Olho na rua! Se vierem atrás, eu te cubro.|運転に集中して。追われたら援護するよ。
+duoArrived|Here we are! Nice teamwork.|Chegamos! A gente faz uma boa dupla.|着いたよ。いいコンビだね！
+duoEscaped|We lost them!|Despistamos eles!|振り切ったよ！
+duoBump|Easy! I liked that paint job.|Calma! Eu gostava dessa pintura.|気をつけて！この塗装好きだったのに。
+duoCovering|Noa on cover|Noa na cobertura|ノアが援護
+duoDriving|Noa driving|Noa ao volante|ノアが運転中
+duoShooting|Aim ↔ ↕ · Fire Space · Drive WASD|Mira ↔ ↕ · Tiro Espaço · Dirigir WASD|照準 ↔ ↕ · 発砲 Space · 運転 WASD
+duoWheel|Drive|Dirigir|運転
+duoTrust|Trust|Confiança|信頼
+duoTrips|rides|viagens|回のドライブ
+duoEscapes|escapes|fugas|回の逃走
+duoTask|Complete routes of 100 m or more with Noa driving or escape a pursuit together. Trust improves her support.|Complete rotas de pelo menos 100 m com Noa ao volante ou escape de perseguições em dupla. A confiança melhora a cobertura dela.|ノアの運転で100m以上の旅を完了するか、一緒に追跡を振り切ろう。信頼が高まると援護が上達します。
+duoLevel1|Acquaintances|Conhecidos|顔見知り
+duoLevel2|Friends|Amigos|友達
+duoLevel3|Partners|Parceiros|相棒
+duoLevel4|Close friends|Amigos de confiança|親友
+duoLevel5|Partners in crime|Cúmplices|最高の相棒
 quality|Graphics|Qualidade gráfica|画質
 testGraphics|Test graphics|Testar gráficos|画質をテスト
 testingGraphics|Testing the graphics…|Testando os gráficos…|画質をテスト中…

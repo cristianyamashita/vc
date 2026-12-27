@@ -22,6 +22,17 @@ Com a Mochila aberta, use **3** para calçar ou guardar os patins e **4** para u
 
 Use **L** para salas, **K** para configurações, **U** para idioma, **T** para tema e **F1** ou **?** para ajuda. Ao abrir uma janela, escolha uma opção com a tecla indicada. Enquanto ela estiver aberta, os atalhos dos painéis ficam suspensos. **Esc** fecha a janela.
 
+### Dupla com Noa no modo solo
+
+Abra **Ações → Dupla com Noa** ou pressione **F6**. A pé, **3** chama Noa e **4** pede que ela espere onde está. As atividades e as dicas continuam em **F9**.
+
+Entre como motorista em um carro com o banco da frente vazio, fora de rachas. **F6** abre os comandos da dupla.
+
+- **1 · Me dê cobertura** — você dirige. Durante uma perseguição, Noa reage a viaturas e policiais armados que estejam perseguindo você. Ela segura o disparo se houver um obstáculo na frente. **F6 → 0** interrompe a cobertura.
+- **2 · Dirija até…** — marque um destino no mapa. Noa assume o volante mesmo sem o acessório de piloto automático. Se já houver uma marcação, use **F6 → 5** para ir até ela. O trajeto segue as vias, respeitando trânsito e semáforos.
+- **No banco do passageiro**, arraste o mouse ou use as setas para mirar. **Z** ou o botão direito aproxima a mira. **R** centraliza. Clique ou segure **Espaço** para disparar. **WASD** ou **H** retoma a direção. A pistola é emprestada apenas para o trajeto. Os disparos podem levar a perseguições, multas e danos.
+- A confiança aumenta um nível a cada três pontos, até o nível 5. Viagens de pelo menos 100 m concluídas por Noa valem um ponto, e fugas em dupla valem dois. A confiança melhora a precisão e a frequência da cobertura. Os resultados ficam no jogo salvo. Ao recarregar, solicite a dupla novamente.
+
 ### Tutor e lista de atividades
 
 Se você quiser, Noa anda com você e ensina o jogo. Na primeira visita, depois do idioma e do personagem, o jogo pergunta se você quer ajuda. Com **Sim, vem comigo**, o passeio começa. Com **Não precisa**, ninguém acompanha você e o cartão não aparece. Para mudar de ideia, abra **Ações** e escolha **Pedir ajuda**, ou pressione **F9**. Quem já tinha um jogo salvo e ainda não respondeu vê a mesma pergunta no cartão acima do radar.

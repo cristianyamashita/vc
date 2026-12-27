@@ -1492,6 +1492,7 @@
     "game/hydratation-city/drivers.js",
     "game/hydratation-city/drivetrain.js",
     "game/hydratation-city/drone.js",
+    "game/hydratation-city/duo.js",
     "game/hydratation-city/elevator-panel.js",
     "game/hydratation-city/elevator-view.js",
     "game/hydratation-city/elevators.js",
@@ -2609,6 +2610,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "d5cd3e68f437"
+  "version": "6b2c9a7d98cd"
 };
 })(typeof self !== "undefined" ? self : window);
