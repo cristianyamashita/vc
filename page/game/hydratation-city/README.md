@@ -2,12 +2,14 @@
 
 O que entrou no jogo entre 24 e 26 de dezembro de 2026, do dia mais recente para o mais antigo. Cada dia separa o que é **novo**, o que **mudou de regra** e o que foi **corrigido ou melhorado**.
 
+Os itens marcados com **(Rafael)** foram feitos por [Rafael Privitera](https://github.com/privz). A lista completa está em [Atualizações do Rafael](#atualizações-do-rafael) e inclui também o que entrou no dia 21.
+
 O manual completo, com todas as teclas, preços e lugares, está em [scripts/hydratation-city.md](../../../scripts/hydratation-city.md).
 
 | Dia | Principais novidades | Principais mudanças de regra |
 | --- | --- | --- |
-| [26/12](#26-de-dezembro) | Píer com parque de diversões, avenida da praia, dois resorts, hospedagem e hóspedes nos resorts, banho de mar, casas de praia, placas de rua, trânsito na estrada C, sentar e deitar em qualquer móvel, portas que abrem e fecham, marcas de tiro | Um tiro mata o motorista, areia segura carros e trava skate, polícia mais agressiva, conta detalhada do hospital e da delegacia, sair do carro na via expressa, jogo só para computador |
-| [25/12](#25-de-dezembro) | Telhados, 30 policiais na cidade, geladeira, novas peças na oficina | Quem morre não levanta, a polícia vem dirigindo e entra nos prédios |
+| [26/12](#26-de-dezembro) | Píer com parque de diversões, avenida da praia, dois resorts, hospedagem e hóspedes nos resorts, banho de mar, casas de praia, placas de rua, trânsito na estrada C, sentar e deitar em qualquer móvel, portas que abrem e fecham, marcas de tiro, gráficos avançados (Rafael) | Um tiro mata o motorista, areia segura carros e trava skate, polícia mais agressiva, conta detalhada do hospital e da delegacia, sair do carro na via expressa, jogo só para computador |
+| [25/12](#25-de-dezembro) | Telhados, 30 policiais na cidade, geladeira, novas peças, pintura e faixas na oficina (Rafael), direção Arcade (Rafael) | Quem morre não levanta, a polícia vem dirigindo e entra nos prédios, Arcade vira a direção padrão (Rafael) |
 | [24/12](#24-de-dezembro) | Assistente de faixa, equipe de manutenção, guincho, Mitsubishi Pajero | O que foi derrubado é consertado depois de um tempo |
 
 ## 26 de dezembro
@@ -46,7 +48,7 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 - **Sentar e deitar em qualquer móvel.** **F** deita em toda cama e senta em todo sofá, poltrona, cadeira, banqueta, espreguiçadeira e banco de praça, também na casa dos outros.
 - **Portas entre os cômodos** de casas, apartamentos e suítes, e as portas de vidro das varandas. **F** abre e fecha. Fechadas, barram pessoas e balas.
 - **Marcas de tiro** em paredes, portas, móveis, vidros, chão e veículos. Cada uma dura três minutos e depois sai da memória.
-- **Gráficos avançados**, do Rafael ([cristianyamashita/vc#22](https://github.com/cristianyamashita/vc/pull/22)). Em **K → Gráficos avançados** dá para ajustar resolução, sombras, reflexos, oclusão ambiente, brilho e relevo das superfícies, cada um separado do perfil.
+- **Gráficos avançados (Rafael)**, [cristianyamashita/vc#22](https://github.com/cristianyamashita/vc/pull/22). Em **K → Gráficos avançados** dá para ajustar resolução, sombras, reflexos, oclusão ambiente, brilho e relevo das superfícies, cada um separado do perfil. As escolhas ficam salvas, e um botão restaura só esses ajustes.
 - **Placas com o nome das ruas** nos cruzamentos. As ruas de norte a sul são **V1, V2…**, as de leste a oeste são **H1, H2…** e a estrada que circula a cidade é a **C**.
 - **Trânsito permanente na estrada C**, com cinco caminhões e um carro pequeno em cada sentido. Todos podem ser roubados, e outro entra no lugar.
 
@@ -88,7 +90,7 @@ O carro do próprio jogador não entra na conta.
 
 ### Corrigido ou melhorado
 
-- **Menos engasgos ao dirigir**, do Rafael ([cristianyamashita/vc#22](https://github.com/cristianyamashita/vc/pull/22)). As luzes e as fachadas não travam mais a imagem durante o trajeto, e os carros da concessionária são preparados na abertura do jogo.
+- **Menos engasgos ao dirigir (Rafael)**, [cristianyamashita/vc#22](https://github.com/cristianyamashita/vc/pull/22). As luzes e as fachadas não travam mais a imagem durante o trajeto, e os carros da concessionária são preparados na abertura do jogo. Na medição dele, em um trajeto de 1,2 km, as travadas de mais de 0,1 segundo caíram de 40 para zero.
 - **Grade lateral da via expressa.** Faltavam quase 3 km de grade em entradas, saídas e cruzamentos. Agora ela segura pessoas e carros em toda a borda.
 - **Mitsubishi Pajero.** Saiu o espelho em cima do capô e entrou a tomada de ar. A bússola, o inclinômetro e o altímetro do painel funcionam de verdade.
 - **Saída do hospital e da delegacia.** O personagem começa de frente para a câmera, com o prédio ao fundo. A câmera vai para trás dele quando ele começa a andar.
@@ -102,12 +104,13 @@ O carro do próprio jogador não entra na conta.
 - **Geladeira em casa**, de graça: comer um sanduíche, que recupera a vida, beber uma cerveja ou levar a cerveja na mão.
 - **Pular da varanda** para o jardim, sem se machucar.
 - **Modo foto em volta do personagem.** Um controle gira a câmera, e as teclas **1** a **4** vão direto para frente, lado direito, costas e lado esquerdo.
-- **Oficina Laguna**, do Rafael ([cristianyamashita/vc#21](https://github.com/cristianyamashita/vc/pull/21)):
+- **Oficina Laguna (Rafael)**, [cristianyamashita/vc#21](https://github.com/cristianyamashita/vc/pull/21):
   - **Turbo II** ($1.800), que exige o Turbo comum
   - **Pneus esportivos** ($850)
   - **Freios esportivos** ($650)
-  - Prévia de pintura e de faixas no próprio carro
-- **Direção Arcade no teclado**, também do Rafael. Vale a última tecla pressionada, e a resposta é imediata nos carros e nas motos.
+  - **Pintura e faixas** de graça, com cores independentes e prévia no próprio carro
+  - Indicadores de velocidade máxima, força, aderência e frenagem, comparados com o carro original
+- **Direção Arcade no teclado (Rafael)**, [cristianyamashita/vc#21](https://github.com/cristianyamashita/vc/pull/21). Vale a última tecla pressionada, e a resposta é imediata nos carros e nas motos.
 
 ### Mudou de regra
 
@@ -120,8 +123,9 @@ O carro do próprio jogador não entra na conta.
 | Esconderijo | A polícia ficava na rua | Os policiais entram em casas e prédios, usam escada e elevador e sobem nos telhados |
 | Veículo que explode com tiros | A viatura virava outro carro | Continua o mesmo veículo, queimado, até o caminhão-guindaste levar a sucata |
 | Armas em lugares fechados | Não podiam ser usadas em casa nem em prédios | Funcionam em casa, na varanda, em lojas e em prédios, mesmo sem a mochila nas costas |
-| Direção padrão no teclado | Ágil | Arcade, para quem ainda não tinha escolhido outra |
-| Neon do carro | Desenhos animados projetados no chão | Luz fixa sob as portas e os para-choques, com cor à escolha |
+| Direção padrão no teclado (Rafael) | Ágil | Arcade, para quem ainda não tinha escolhido outra |
+| Pintura na oficina (Rafael) | Só seis modelos, em cores prontas | Todos os carros, em qualquer cor, menos o táxi e a Cybertruck |
+| Neon do carro (Rafael) | Desenhos animados projetados no chão | Luz fixa sob as portas e os para-choques, com cor à escolha |
 
 ## 24 de dezembro
 
@@ -149,3 +153,22 @@ Jogando sozinho, dá para encurtar a espera: clique no relógio e troque **Conse
 
 - **Fusca, Jeep e Cybertruck** refeitos por dentro e por fora, a partir de fotos. O Jeep passou a ser um CJ-5.
 - **Assistente de faixa**, ajustado duas vezes no mesmo dia. A primeira versão soltava o volante nas curvas, e a segunda freava antes delas. A versão final não faz nenhuma das duas coisas.
+
+## Atualizações do Rafael
+
+O que [Rafael Privitera](https://github.com/privz) fez no jogo, do mais recente para o mais antigo:
+
+| Dia | Atualização | Pull request |
+| --- | --- | --- |
+| 26/12 | [Gráficos avançados e menos engasgos ao dirigir](#26-de-dezembro) | [cristianyamashita/vc#22](https://github.com/cristianyamashita/vc/pull/22) |
+| 25/12 | [Direção Arcade, peças, pintura e neon na Oficina Laguna](#25-de-dezembro) | [cristianyamashita/vc#21](https://github.com/cristianyamashita/vc/pull/21) |
+| 21/12 | [Física dos carros e das motos, drift e batidas](#física-ao-volante-21-de-dezembro) | [cristianyamashita/vc#19](https://github.com/cristianyamashita/vc/pull/19) |
+
+### Física ao volante, 21 de dezembro
+
+- **Peso e aderência nos carros.** Acelerar joga o peso para trás e frear joga para a frente. Quanto mais força o pneu usa para acelerar ou frear, menos sobra para virar.
+- **Tração no velocímetro.** **FWD** é dianteira, **RWD** é traseira e **AWD** é nas quatro rodas. Cada uma se comporta de um jeito nas curvas.
+- **Motos que se inclinam.** Em velocidade, é a inclinação que faz a curva, e a moto precisa se endireitar antes de virar para o outro lado. Inclinação, chuva e freada mudam a aderência.
+- **Direção no teclado**, em **Configurações**, com os perfis Suave, Ágil e Muito ágil. Toques curtos corrigem a trajetória, e segurar a tecla fecha a curva aos poucos.
+- **Drift com o freio de mão** a partir de 30 km/h, com **Espaço** e **A/D**. Antes era a partir de 36 km/h. O carro perde velocidade na entrada, e virar para o lado contrário corrige a derrapagem.
+- **Batidas.** De frente, o carro recua um pouco. Entre dois carros, o empurrão depende da velocidade e do peso de cada um.
