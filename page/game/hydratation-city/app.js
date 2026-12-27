@@ -51,6 +51,7 @@ import { busStops, lines, nearbyBus, nextStop, stopDistance, stopPay } from './t
 import { arrestTicks } from './police.js';
 import { forceSize } from './precinct.js';
 import { custodyCut, orderTicks } from './officers.js';
+import { createPair, pairCar, trust } from './duo.js';
 import { createPilot } from './pilot.js';
 import { laneAssist } from './lane-assist.js';
 import { arcadeSteering, drivingSpecs, steeringSpeed, stickTurn } from './handling.js';
@@ -226,6 +227,7 @@ const lane = laneAssist();
 const pilot = createPilot((key) => {
   if (key === 'arrived') pin = null;
   notice(t(key));
+  if (key === 'arrived') pair.arrived();
 }, act);
 let pilotCar;
 let cam = { yaw: 0, pitch: 0, fps: 0, first: false, cinema: false, parking: null };
@@ -236,6 +238,45 @@ const guide = tutorGuide({
   game: { focus: () => city.focus({ preventScroll: true }), driving: () => !!occupiedCar(w, p) },
 });
 cam.tutor = guide.tutor;
+const pair = createPair(pilot, cam, (key) => notice('Noa · ' + t(key), 4200));
+const withNoa = () => !room && !guide.hidden && !guide.waiting && guide.tutor.who === 'noa';
+let windowTrigger = false;
+function shareRide(d) {
+  if (room || !pairCar(w, p)) return notice(t('duoNeed'));
+  guide.callNoa();
+  resetKeys();
+  pilotCar = driver(w, p).id;
+  pair.start(w, p, d);
+}
+function duoMenu() {
+  if (room) return;
+  dialog('duoTitle');
+  const box = element('section');
+  box.id = 'duo-menu';
+  const head = element('div', '', box);
+  head.className = 'duo-head';
+  element('strong', 'Noa · ' + t('duoLevel' + trust(p)), head);
+  element('span', t('duoTrust') + ' ' + trust(p) + '/5', head);
+  element('p', (p.noa?.trips || 0) + ' ' + t('duoTrips') + '  ·  ' + (p.noa?.escapes || 0) + ' ' + t('duoEscapes'), box);
+  element('small', t('duoTask'), box);
+  const car = pairCar(w, p);
+  const actions = element('div', '', box);
+  actions.className = 'duo-actions';
+  function command(id, key, fn, enabled = true) {
+    const b = button(t(id), fn, actions, key);
+    b.id = id;
+    b.disabled = !enabled;
+    return b;
+  }
+  command('duoCover', '1', () => { close(); shareRide(); }, !!car);
+  command('duoDrive', '2', () => map(null, true), !!car);
+  command('duoFollow', '3', () => { close(); pair.stop(); guide.callNoa(); notice(t('duoTogether')); });
+  command('duoWait', '4', () => { close(); guide.wait(); }, withNoa() && guide.tutor.way === 'foot');
+  if (pin && car) command('duoPin', '5', () => { close(); shareRide(pin); });
+  if (pair.active) command(cam.gunner ? 'duoBack' : 'duoPeace', '0', () => { close(); pair.stop(); resetKeys(); });
+  element('p', t(car ? 'duoHelp' : 'duoNeed'), box);
+  element('small', t('duoRisk'), box);
+}
 // The last minutes are kept here and in this browser, reel by reel.
 const recorder = createRecorder({
   minutes: settings.replay,
@@ -1613,7 +1654,11 @@ function use() {
   act('use');
 }
 $('use').onclick = use;
-$('holster').onclick = () => act('holster');
+$('holster').onclick = () => {
+  if (!cam.gunner) return act('holster');
+  pair.stop();
+  resetKeys();
+};
 function secondaryAction(vehicle) {
   if (flightSeat(w, p)) return 'flightSeat';
   return vehicle ? platformAction(w, p, vehicle) : availableSeat(w, p) ? 'ride' : undefined;
@@ -1626,6 +1671,7 @@ function seated(car) {
   return cam.first && car && !car.wreck && !p.drone && !['bike', 'moto'].includes(car.type);
 }
 function canUseParking(car) {
+  if (cam.gunner) return false;
   // Speed is signed. Keep the full reverse range available.
   return (
     car?.driver === p.id &&
@@ -1644,6 +1690,10 @@ $('parking').onclick = () => {
 };
 const levelPitch = -0.34;
 function faceRoad() {
+  if (cam.gunner) {
+    cam.yaw = 0;
+    cam.pitch = -0.045;
+  }
   if (p.weapon) cam.pitch = 0;
   if (p.drone && cam.flight) cam.flight.pitch = levelPitch;
   if (aboard(w, p) || seated(occupiedCar(w, p))) cam.yaw = cam.pitch = 0;
@@ -1654,6 +1704,7 @@ $('cruise').onclick = () => act('fast');
 $('skate-normal').onclick = () => act('slow');
 $('skate-fast').onclick = () => act('fast');
 function camera() {
+  if (cam.gunner) return faceRoad();
   if (cam.parking) {
     cam.parking = null;
     return;
@@ -1670,7 +1721,7 @@ function camera() {
 $('view').onclick = camera;
 const card = rangeCard($('range-card'), t);
 let kicked;
-const aim = (on = !cam.zoom) => (cam.zoom = !!p.weapon && on);
+const aim = (on = !cam.zoom) => (cam.zoom = !!(p.weapon || cam.gunner) && on);
 $('aim').onclick = () => aim();
 function flightPanel(craft) {
   dialog('airPilot');
@@ -2078,6 +2129,7 @@ function updatePanels(
   }
   const row = (code, key, label = t(key), run = () => act(key)) => button(label, run, actions, code);
   const photoRow = () => {
+    if (!room) row('F6', 'duoTitle', undefined, duoMenu);
     row('F9', guide.hidden ? 'tour_request' : 'tour_menu', undefined, guide.open);
     row('F4', 'photo', undefined, () => takePhoto());
     row('F8', 'replay', undefined, watchRecent);
@@ -2218,9 +2270,9 @@ function locate(d) {
   map(d);
   notice(t(d.place));
 }
-function map(shown) {
-  const assisted = hasPilot(driver(w, p));
-  dialog(assisted ? 'pilotTarget' : 'map');
+function map(shown, withDriver = false) {
+  const assisted = !withDriver && hasPilot(driver(w, p));
+  dialog(withDriver ? 'duoDestination' : assisted ? 'pilotTarget' : 'map');
   $('map-tools').hidden = false;
   refreshMap = mapPanel({
     layer: $('map-layer'),
@@ -2254,7 +2306,8 @@ function map(shown) {
       pilot.cancel();
       pin = d;
       if (d) guide.event('marked');
-      if (auto && d && p.activity?.kind !== 'nightRace') pilot.start(driver(w, p), d);
+      if (withDriver && d) shareRide(d);
+      else if (auto && d && p.activity?.kind !== 'nightRace') pilot.start(driver(w, p), d);
       close();
     },
   });
@@ -2291,7 +2344,7 @@ function resetKeys() {
   keys.clear();
   if (pressedKeys.childElementCount) pressedKeys.replaceChildren();
   steerTaps.clear();
-  trigger = false;
+  trigger = windowTrigger = false;
   spring = 0;
   tap = null;
   drag = null;
@@ -2343,6 +2396,11 @@ addEventListener('keydown', (e) => {
     if (!e.repeat) watchRecent();
     return;
   }
+  if (key === 'F6' && !room) {
+    e.preventDefault();
+    if (!e.repeat) duoMenu();
+    return;
+  }
   if (key === 'F9') {
     e.preventDefault();
     if (!e.repeat) guide.open();
@@ -2363,7 +2421,7 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (
-    pilot.active &&
+    pilot.active && !(cam.gunner && (e.code === 'Space' || e.code.startsWith('Arrow'))) &&
     [
       'KeyW',
       'KeyS',
@@ -2392,12 +2450,13 @@ addEventListener('keydown', (e) => {
   }
   if (key === 'Enter' && e.target.matches('button')) return;
   if (e.code === 'Space' && disengageFlight()) return;
-  if (e.code === 'Space' && p.weapon) trigger = true;
+  if (e.code === 'Space' && (p.weapon || cam.gunner)) trigger = true;
   if (e.code === 'Space') spring = 3;
   if (!$('care').hidden && /^[123]$/.test(key)) return $('care').children[key - 1].click();
   if (key === 'F') use();
   else if (key === 'G') $('passenger').click();
   else if (key === 'R') faceRoad();
+  else if (key === 'H' && cam.gunner) $('holster').click();
   else if (key === 'H' && driver(w, p)?.mods?.nitro) act('boost');
   else if (key === 'H' && p.drone) act('recall');
   else if (key === 'V') change('sound');
@@ -2585,7 +2644,7 @@ city.onpointerdown = (e) => {
   city.setPointerCapture(e.pointerId);
   if (lensOn()) return lensOn().touch(e);
   drag = e.pointerId;
-  if (p.weapon && e.pointerType === 'mouse' && e.button === 0) tap = { x: e.clientX, y: e.clientY };
+  if ((p.weapon || cam.gunner) && e.pointerType === 'mouse' && e.button === 0) tap = { x: e.clientX, y: e.clientY };
 };
 city.onpointermove = (e) => {
   if (lensOn()) return lensOn().drag(e);
@@ -2594,29 +2653,30 @@ city.onpointermove = (e) => {
   // On the lanes of a shooting club, the further the target the finer the aim.
   const fine = cam.zoom && p.weapon ? laneAt(p) : null;
   const sensitivity =
-    p.weapon && cam.zoom ? (p.weapon === 'sniper' ? 0.0008 : 0.002) * (fine ? clamp(25 / fine.lane.at, 0.3, 1) : 1) : 0.004;
+    (p.weapon || cam.gunner) && cam.zoom ? (p.weapon === 'sniper' ? 0.0008 : 0.002) * (fine ? clamp(25 / fine.lane.at, 0.3, 1) : 1) : 0.004;
   let dx = e.movementX * sensitivity;
   if (p.boat || p.rescue || carried(w, p) || aboard(w, p) || posing(w, p) || kneeling(p) || cam.out?.waiting || (occupiedCar(w, p) && !p.drone))
     cam.yaw += dx;
   else yaw += dx;
   if (p.drone && cam.flight) cam.flight.pitch = clamp(cam.flight.pitch - e.movementY * 0.005, -1.56, 1.5);
+  else if (cam.gunner) cam.pitch = clamp(cam.pitch - e.movementY * sensitivity, -1.2, 1.2);
   else if (p.weapon) cam.pitch = clamp(cam.pitch - e.movementY * sensitivity, -maxPitch, maxPitch);
   else cam.pitch = clamp(cam.pitch - e.movementY * 0.004, -1, 1);
 };
 city.onpointerup = (e) => {
-  if (p.weapon && tap && e.pointerId === drag) trigger = true;
+  if ((p.weapon || cam.gunner) && tap && e.pointerId === drag) trigger = true;
 };
 // The right button aims while it is held, and the left one still fires.
 city.oncontextmenu = (e) => {
-  if (p.weapon) e.preventDefault();
+  if (p.weapon || cam.gunner) e.preventDefault();
 };
 city.onmousedown = (e) => {
-  if (!p.weapon || lensOn()) return;
+  if ((!p.weapon && !cam.gunner) || lensOn()) return;
   if (e.button === 2) aim(true);
   else if (e.button === 0 && e.buttons & 2) trigger = true;
 };
 city.onmouseup = (e) => {
-  if (e.button === 2 && p.weapon) aim(false);
+  if (e.button === 2 && (p.weapon || cam.gunner)) aim(false);
 };
 city.onlostpointercapture = (e) => {
   photo.lift(e);
@@ -2673,6 +2733,17 @@ function input() {
   }
   let side = held('KeyD') - held('KeyA'),
     car = driver(w, p);
+  if (cam.gunner && pilot.companion) {
+    const speed = cam.zoom ? 0.022 : 0.061;
+    cam.yaw += (held('ArrowRight') - held('ArrowLeft') + sticks.x) * speed;
+    cam.pitch = clamp(cam.pitch + (held('ArrowUp') - held('ArrowDown') - sticks.z) * speed * 0.55, -1.2, 1.2);
+    windowTrigger = trigger || held('Space');
+    trigger = false;
+    steerTaps.clear();
+    spring = yaw = 0;
+    lane.release();
+    return pilot.controls(w, car, {}, dt);
+  }
   const forward = held('KeyW') || held('ArrowUp');
   const back = held('KeyS') || held('ArrowDown');
   const motor = car && gearLimits(car);
@@ -2772,7 +2843,7 @@ const modelName = ({ type, bodyColor }) => {
 const namedModel = (type) => premiumModels[type] || neighborhoodModels[type] || sportsPaints[type];
 function hud(vehicle) {
   if (cam.parking) guide.event('parking');
-  if (pilot.active) guide.event('pilot');
+  if (pilot.active && !pilot.companion) guide.event('pilot');
   if (replay.on) guide.event('replayed');
   guide.update(w, p, !!room);
   if (modal.open && $('mission-board')) {
@@ -3029,7 +3100,7 @@ function hud(vehicle) {
   const ride = liftRide(w, p), turn = funTurn(w, p);
   if (ride) status.push(t('takeLift') + ' · ' + Math.ceil(lifts[ride.index].length - ride.s) + ' m');
   else if (turn) status.push(t('ride_' + turn.kind) + ' · ' + (turn.wait ? t('rideStarts') + ' ' : '') + Math.ceil(rideWait(w, turn) * dt) + ' s');
-  else if (pilot.active) status.push(t('pilot') + ' · ' + Math.round(pilot.remaining) + ' m');
+  else if (pilot.active) status.push(t(cam.gunner ? 'duoDriving' : 'pilot') + ' · ' + Math.round(pilot.remaining) + ' m');
   else if (k === 'nextStop')
     status.push(
       t(k) + ' · ' + d.name + ' · ' + Math.round(vehicle.ai ? stopDistance(vehicle) : dist(p, d)) + ' m',
@@ -3110,6 +3181,10 @@ function hud(vehicle) {
     if (w.tick - p.dischargedAt < 120) {
       if (p.towedAt === p.dischargedAt) status.unshift(t('carTowed'));
       status.unshift(t('awake'));
+    }
+    if (!room && c && pairCar(w, p)) {
+      const mode = cam.gunner ? 'duoShooting' : pair.active ? 'duoCovering' : 'duoTitle';
+      status.push('F6 · ' + t(mode));
     }
     $('goal').textContent = status.join('\n');
   }
@@ -3297,6 +3372,8 @@ async function resumeRoom(saved, ready) {
   return r;
 }
 function attachRoom(r) {
+  pair.stop();
+  guide.resume();
   save();
   pilot.cancel();
   pilot.quick = false;
@@ -3609,10 +3686,13 @@ async function launch() {
       acc += delta;
       while (acc >= dt) {
         cam.previous = poseSample(p.drone || aboard(w, p) || occupiedCar(w, p) || p);
+        if (pair.active) pair.check(w, p, withNoa());
         let a = input();
         if (!room) {
           const before = p.floor;
           step(w, { local: a });
+          if (pair.active) pair.tick(w, p, withNoa(), windowTrigger);
+          windowTrigger = false;
           recorder.sample(w, me, occupiedCar(w, p));
           // Checkpoint the landing before a reload can interrupt pagehide.
           const changedLevel = p.floor !== before && (isIndoors(p) || before === 'H0');
@@ -3668,11 +3748,11 @@ async function launch() {
       lastRadar = now;
       lastHeading = focus.a;
     }
-    if (drag === null && !cam.parking && !seated(vehicle) && !posing(w, p) && !kneeling(p) && !cam.out.waiting) cam.yaw *= Math.exp(-delta * 2.5);
+    if (!cam.gunner && drag === null && !cam.parking && !seated(vehicle) && !posing(w, p) && !kneeling(p) && !cam.out.waiting) cam.yaw *= Math.exp(-delta * 2.5);
     cam.fraction = paused ? 1 : acc / dt;
     cam.motion?.frame(w.tick, pending.length, cam.fraction, delta);
     card(w, lensOn() || vehicle ? null : p, document.documentElement.lang);
-    const armed =
+    const armed = cam.gunner ||
       !!p.weapon && !p.fall && !recovering(w, p) && !p.drone && !vehicle && !aboard(w, p);
     $('combat').hidden = $('reticle').hidden = !armed;
     // A hit by somebody else flashes. Weak from many of them, a trace stays.
@@ -3680,6 +3760,9 @@ async function launch() {
     const red = String(p.fall || p.rescue ? 0 : struck >= 0 && struck < 22 ? Math.max(faint, 1 - struck / 22).toFixed(2) : faint);
     if ($('struck').style.opacity !== red) $('struck').style.opacity = red;
     if (armed) {
+      const holster = $('holster').lastElementChild;
+      const label = t(cam.gunner ? 'duoWheel' : 'holster');
+      if (holster.textContent !== label) holster.textContent = label;
       const shot = w.shots?.findLast((s) => s.by === p.id);
       const hit = shot?.remaining != null && w.tick - shot.tick < 12;
       // On a lane, every shot throws the aim off a little and shows its points.
@@ -3699,7 +3782,7 @@ async function launch() {
           : '';
       $('fire').style.setProperty(
         '--ready',
-        clamp(1 - ((p.readyAt || 0) - w.tick) / weapons[p.weapon].delay, 0, 1) * 100 + '%',
+        clamp(1 - ((p.readyAt || 0) - w.tick) / weapons[cam.gunner ? 'pistol' : p.weapon].delay, 0, 1) * 100 + '%',
       );
     } else cam.zoom = false;
     cam.auto = pilot.active;

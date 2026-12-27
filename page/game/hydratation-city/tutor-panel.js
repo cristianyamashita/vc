@@ -24,7 +24,7 @@ export function tutorGuide({ $, t, notice, dialog, element, button, close, act, 
   if (!tutors[tour.who]) tour.who = 'noa';
   if (!taskById(tour.task)) tour.task = null;
   const tutor = companion(tour.who);
-  let fresh = first;
+  let fresh = first, waiting = false;
 
   const list = () => available(shared);
   const left = () => list().filter((task) => !tour.done.includes(task.id));
@@ -62,6 +62,7 @@ export function tutorGuide({ $, t, notice, dialog, element, button, close, act, 
   const absent = () => tour.hidden || !tour.met;
   const called = () => nameOf(tour.who);
   function invite(yes) {
+    waiting = false;
     Object.assign(tour, { met: true, hidden: !yes });
     if (yes) {
       if (w) tutor.play('wave', w);
@@ -272,6 +273,7 @@ export function tutorGuide({ $, t, notice, dialog, element, button, close, act, 
     } else element('p', t('tour_all'), tools);
     const other = tour.who === 'noa' ? 'leo' : 'noa';
     button(t('tour_swap') + ' ' + nameOf(other), () => {
+      waiting = false;
       tour.who = other;
       tutor.choose(other);
       savePrefs();
@@ -335,6 +337,19 @@ export function tutorGuide({ $, t, notice, dialog, element, button, close, act, 
 
   return {
     tutor, menu, open, begin, invite, speak, called, refresh,
+    callNoa() {
+      tour.who = 'noa';
+      tutor.choose('noa');
+      tour.small = true;
+      invite(true);
+    },
+    get waiting() { return waiting; },
+    wait() {
+      waiting = true;
+      Object.assign(tutor, { v: 0, act: null, fresh: true });
+      notice(t('duoWaiting'));
+    },
+    resume() { waiting = false; },
     get hidden() {
       return absent();
     },
@@ -343,7 +358,7 @@ export function tutorGuide({ $, t, notice, dialog, element, button, close, act, 
     aim: () => target && (gap > 3 || target.first ? target : null),
     tick(world, player, step, view) {
       if (absent()) tutor.way = 'away';
-      else tutor.step(world, player, step, view);
+      else if (!waiting) tutor.step(world, player, step, view);
     },
     update(world, player, room) {
       const met = !w;

@@ -3837,3 +3837,42 @@ body:has(#modal[data-welcome]) :is(#tutor, #create) {
 #content #bill-ok:is(:hover, :focus-visible) {
   background: #008f7d;
 }
+
+#duo-menu {
+  display: grid;
+  gap: 12px;
+  line-height: 1.5;
+}
+.duo-head {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--control);
+  border-left: 4px solid #10ac92;
+}
+.duo-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  gap: 8px;
+}
+.duo-actions button {
+  text-align: left;
+  white-space: normal;
+  min-height: 44px;
+}
+.duo-actions button:enabled:is(#duoCover, #duoDrive) {
+  background: #007562;
+  color: white;
+}
+#duo-menu small { font-size: 0.9em; opacity: 0.85; }
+
+@media (pointer: fine) and (min-width: 701px) {
+  main:has(#combat:not([hidden])):has(#speed:not(:empty)) #combat {
+    left: auto;
+    right: 12px;
+    transform: none;
+  }
+}

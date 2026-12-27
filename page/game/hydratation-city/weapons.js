@@ -82,7 +82,7 @@ function stopper(w, floor, blast) {
 // A door or a pane inside a building is only 10 cm thick.
 const strideOf = (p) => (visit(p.floor) ? 0.08 : 0.2);
 
-function trace(w, p, people, range, pitch) {
+function trace(w, p, people, range, pitch, car) {
   const origin = { x: p.x, y: p.y + sightHeight, z: p.z };
   const d = { x: Math.cos(p.a) * Math.cos(pitch), z: Math.sin(p.a) * Math.cos(pitch), y: Math.sin(pitch) };
   let distance = range,
@@ -100,7 +100,7 @@ function trace(w, p, people, range, pitch) {
     probe(o, 0.32, 0.32, 0, 1.82);
   }
   for (const o of w.cars) {
-    if (o.sinking || o.carrier) continue;
+    if (o === car || o.sinking || o.carrier) continue;
     // Whoever rides is taller than the machine.
     const top = isHeavy(o) ? 3.1 : o.type === 'bike' || o.type === 'moto' ? (driverOf(w, o) ? 1.78 : 1.45) : 1.65;
     probe(o, halfLength(o), halfWidth(o), 0.08, top);
@@ -214,26 +214,57 @@ export function fire(w, p, input, people, destroy) {
   score(w, p, mark);
   // On the range of a club nobody is frightened and nobody calls the police.
   if (!target && !spec.blast && onRange(w, p, w.shots.at(-1).end)) return;
+  reportShot(w, p, people, spec, p.weapon, target, severe, fatal);
+}
+
+function reportShot(w, p, people, spec, weapon, target, severe, fatal) {
   // Everybody around hears it, and some also see where it lands.
-  alarm(w, p, people, loudness[p.weapon]);
+  alarm(w, p, people, loudness[weapon]);
   const { end } = w.shots.at(-1);
-  if (dist(end, p) > loudness[p.weapon] / 2) alarm(w, end, people, spec.blast ? 60 : 16);
+  if (dist(end, p) > loudness[weapon] / 2) alarm(w, end, people, spec.blast ? 60 : 16);
   // A burst is one report. New casualties and attacks on police escalate it.
   if (severe && p.pursuit) p.pursuit.limit = 1000;
   if (!p.pursuit || fatal || w.tick >= (p.reportAt ?? 0)) {
     report(w, p, p, fatal, severe);
     p.reportAt = w.tick + 150;
   }
-  answer(w, p, p, people, loudness[p.weapon]);
+  answer(w, p, p, people, loudness[weapon]);
   if (p.pursuit && (target?.officer || target?.police)) p.pursuit.attackAt = w.tick;
   // The other one in that car does not wait for the radio.
   if (target?.police && target.slain === w.tick) enlist(w, target, p);
 }
 
+// Use a shared pose for the passenger camera and the simulated shot. The
+// passenger leans out on the right, above the roofline when looking across.
+export function windowPose(c, yaw, pitch) {
+  const side = -0.86;
+  const height = ['suv', 'cybertruck', 'hilux', 'pajero', 'bentayga'].includes(c.type) ? 2.12 : 1.86;
+  return {
+    x: c.x - side * Math.sin(c.a), z: c.z + side * Math.cos(c.a), y: c.y + height - sightHeight,
+    floor: c.floor, a: c.a + yaw, aim: pitch, pitch, v: 0, weapon: 'pistol',
+  };
+}
+
+// Offline only. Keep the driver as the legal owner of the action without
+// equipping them on foot or changing their heading, car controls or inventory.
+export function windowShot(w, p, c, yaw, pitch, cover, people, destroy) {
+  if (w.tick < p.readyAt || !Number.isFinite(yaw) || !Number.isFinite(pitch)) return;
+  const shooter = windowPose(c, yaw, clamp(pitch, -1.2, 1.2));
+  const spec = weapons.pistol;
+  const others = people.filter((o) => o !== p);
+  const ray = trace(w, shooter, others, spec.range, shooter.aim, c);
+  if (cover && ray.target !== cover) return;
+  const { severe, fatal, target } = discharge(w, p, spec, others, destroy, shooter, ray);
+  p.readyAt = w.tick + spec.delay;
+  if (cover) w.shots.at(-1).companion = true;
+  reportShot(w, p, others, spec, 'pistol', target, severe, fatal);
+  return true;
+}
+
 // One shot along the line of sight of whoever holds the weapon, and all it does.
-function discharge(w, p, spec, people, destroy) {
-  const { origin, d, end, target, mark, impact } = trace(w, p, people, spec.range, p.aim);
-  const shot = { tick: w.tick, by: p.id, weapon: p.weapon, origin, end, impact, hit: !!target };
+function discharge(w, p, spec, people, destroy, shooter = p, ray) {
+  const { origin, d, end, target, mark, impact } = ray ?? trace(w, shooter, people, spec.range, shooter.aim);
+  const shot = { tick: w.tick, by: p.id, weapon: shooter.weapon, origin, end, impact, hit: !!target };
   if (mark) shot.points = mark.points;
   if (target && !target.type) shot.body = true;
   if (mark?.plate !== undefined) shot.plate = true;
@@ -248,8 +279,8 @@ function discharge(w, p, spec, people, destroy) {
     if (o.officer || o.police) severe = true;
     if (!o.type) {
       o.healAt = w.tick + 450;
-      if (!falls(w, o, power)) return wound(w, o, p.a);
-      knockDown(w, { v: 2, a: p.a }, o, people);
+      if (!falls(w, o, power)) return wound(w, o, shooter.a);
+      knockDown(w, { v: 2, a: shooter.a }, o, people);
       o.fall.fatal = true;
       o.fall.by = p.id;
       // The ambulance is not for free after a shot by the police or their own rocket.

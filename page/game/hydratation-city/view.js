@@ -32,7 +32,7 @@ import { weaponView } from './weapon-view.js';
 import { gestureOf, gestures } from './gestures.js';
 import { airborne, support } from './footing.js';
 import { holds } from './arsenal.js';
-import { sightHeight, sightline } from './weapons.js';
+import { sightHeight, sightline, windowPose } from './weapons.js';
 import { chasing } from './dispatch.js';
 import { body as armLength, onRungs, roofStops } from './roofs.js';
 import { roofsView } from './roofs-view.js';
@@ -1490,7 +1490,9 @@ export function createView(canvasEl, chosen) {
       sun.shadow.map = null;
       sun.shadow.mapSize.setScalar(shadowSize);
     }
-    const gun = !p.drone && !flight && !c && !p.fall && !p.hospitalUntil && !exiting && p.weapon;
+    const covering = cam.cover && c && !cam.replay && !photo && !c.wreck && tutor?.car === c.id;
+    const passengerAim = cam.gunner && c && !photo && !cam.replay && !p.drone && !c.wreck;
+    const gun = passengerAim ? 'pistol' : !p.drone && !flight && !c && !p.fall && !p.hospitalUntil && !exiting && p.weapon;
     const scoped = gun === 'sniper' && cam.zoom;
     aimed += (+!!(gun && cam.zoom) - aimed) * (1 - Math.exp(-delta * 13));
     const followed = p.drone || flight || c || p;
@@ -1511,7 +1513,8 @@ export function createView(canvasEl, chosen) {
     const guidePose = tutor && (tutor.way === 'lift' ? { ...tutor, ...cabinMate(q) }
       : renderPose(tutor, tutor.fresh ? null : tutor.before, cam.fraction ?? 1));
     // With no room behind the player, third person gives way to first person.
-    const shoulder = gun && !cam.first && !scoped && overShoulder(q);
+    const windowSeat = passengerAim && windowPose(q, cam.yaw, cam.pitch);
+    const shoulder = gun && !passengerAim && !cam.first && !scoped && overShoulder(q);
     cramped = !!shoulder && shoulder.back < (cramped ? 0.95 : 0.7);
     const sighted = gun && !photo && (!shoulder || cramped);
     drawLifts(w, p, q, cam.motion);
@@ -1804,7 +1807,7 @@ export function createView(canvasEl, chosen) {
     for (let car of w.cars) {
       let two = ['bike', 'moto'].includes(car.type);
       const seated =
-        car === c && !parking && !car.sinking && !car.wreck && !car.ramp && cam.first && !two && !p.drone;
+        car === c && !passengerAim && !parking && !car.sinking && !car.wreck && !car.ramp && cam.first && !two && !p.drone;
       // Eight additional display and street cars share the same city block.
       const detailRange = sportsPaints[car.type] ? (ultra ? 84 : 62) : (ultra ? 156 : 104);
       const hulk = !!car.wreck?.shot;
@@ -1813,6 +1816,7 @@ export function createView(canvasEl, chosen) {
       const nickname = cam.motion && !cam.replay && !distant && !two && car.driver ? w.players[car.driver]?.name : '';
       const shirt =
         two && (car.driver || car.ai) ? (car.ai ? 0xf47627 : shirtColor(w.players[car.driver])) : null;
+      const swapped = passengerAim && car === c;
       const passengerView = seated && car.passenger === p.id;
       const beside = tutor?.car === car.id && !distant ? tutor : null;
       const passengerShirt =
@@ -1845,7 +1849,7 @@ export function createView(canvasEl, chosen) {
           (look.bodyColor ?? '') +
           (car.paint || '') +
           ':' +
-          (passengerView ? 'passenger' : seated ? 'interior' + (car.fm || 0) : distant) +
+          (swapped ? 'noa-driving' : passengerView ? 'passenger' : seated ? 'interior' + (car.fm || 0) : distant) +
           badge +
           (shirt || '') +
           ':' +
@@ -1872,8 +1876,10 @@ export function createView(canvasEl, chosen) {
           if (hulk) return burn(body, car);
           if (car.prisoner && passengerShirt)
             frontOccupant(body, bodyType(car), passengerShirt, false, occupant?.hair, occupant?.clothes).position.x -= backSeat;
-          else if (car.service !== 0 && !isHeavy(car) && (passengerShirt || driverShirt))
-            frontOccupant(body, bodyType(car), passengerShirt || driverShirt, passengerView, occupant?.hair, occupant?.clothes);
+          else if (car.service !== 0 && !isHeavy(car) && (passengerShirt || driverShirt)) {
+            const rider = frontOccupant(body, bodyType(car), passengerShirt || driverShirt, swapped || passengerView, occupant?.hair, occupant?.clothes);
+            if (beside && !swapped) body.userData.companion = rider;
+          }
           if (shirt && !distant) {
             const rider = person(body.userData.frame, 2, shirt, null, false, false,
               car.type === 'moto' ? 'helmet' : '', riderHair, clothes);
@@ -1914,9 +1920,10 @@ export function createView(canvasEl, chosen) {
         g.userData.redress(player ? hairKey(player.hair) + outfitKey(player.clothes) : 'resident', player);
       }
       if (g?.userData.driver)
-        g.userData.driver.visible = (!seated || (passengerView && (car.service === 0 || isTruck(car)))) && !!(car.driver || car.slain !== undefined || (car.police ? car.cops > 0 : (car.ai || car.moved?.back.ai) && !car.out));
+        g.userData.driver.visible = !swapped && (!seated || (passengerView && (car.service === 0 || isTruck(car)))) && !!(car.driver || car.slain !== undefined || (car.police ? car.cops > 0 : (car.ai || car.moved?.back.ai) && !car.out));
       const victim = g?.userData.pilot ?? g?.userData.driver;
       if (victim) slump(victim, car.slain === undefined ? 0 : smooth((w.tick - car.slain + (cam.fraction ?? 0)) / 11));
+      if (g?.userData.companion) g.userData.companion.visible = !(car === c && covering);
       if (car === c && !p.drone) driven = g;
       if (seated) seat = g?.userData.cockpit;
       if (g?.userData.rider) g.userData.rider.visible = car !== c || !cam.first;
@@ -1936,6 +1943,22 @@ export function createView(canvasEl, chosen) {
     if (!room) ladders.update(q);
     crews(w, { scene, actor, q, delta, fraction: cam.fraction, loads: transports, near: (ultra ? 156 : 104) * res });
     const beamsOn = c && (day < 0.86 || w.rain > 0.2 || hills(c.x, c.z));
+    // Keep the lower body inside the seat as the companion leans out.
+    // The normal weapon rig supplies hand positions, recoil and muzzle flash.
+    if (covering && driven) {
+      const eye = windowPose(q, 0, 0);
+      const rider = { ...cam.cover, x: q.x, y: eye.y, z: q.z, floor: q.floor, v: 0, weapon: 'pistol' };
+      const g = actor(rider, 'noa-cover', () => {
+        const o = person(scene, 3, shirtColor(tutor), '', false, false, '', tutor.hair, tutor.clothes, 'pistol');
+        o.userData.armed = 'pistol';
+        return o;
+      });
+      if (g) {
+        g.position.set(q.x + 0.28 * sin(q.a), eye.y + 0.09, q.z - 0.28 * cos(q.a));
+        g.rotation.set(0, -rider.a, 0);
+        g.rotateOnWorldAxis(new T.Vector3(cos(q.a), 0, sin(q.a)), -0.42);
+      }
+    }
     headlights(driven, c, beamsOn ? (atDealer(q) ? 24 : 970) : 0);
     skids(q, driven, t);
     crashes.update(w, q, delta, settings.quality === 'low', paintOf);
@@ -2231,8 +2254,9 @@ export function createView(canvasEl, chosen) {
       );
       camera.lookAt(q.x, q.y + (asleep ? 1.15 : 0.92), q.z);
     } else if (sighted) {
-      camera.position.set(q.x, q.y + sightHeight, q.z);
-      camera.lookAt(q.x + cos(q.a), q.y + sightHeight + Math.tan(cam.pitch), q.z + sin(q.a));
+      const eye = windowSeat || q;
+      camera.position.set(eye.x, eye.y + sightHeight, eye.z);
+      camera.lookAt(eye.x + cos(eye.a), eye.y + sightHeight + Math.tan(cam.pitch), eye.z + sin(eye.a));
     } else if (gun) {
       const { x, y, z } = shoulder;
       camera.position.set(x, y, z);
@@ -2485,7 +2509,7 @@ export function createView(canvasEl, chosen) {
     reflect(camera, m, settings.reflections && !room, res, ultra, w.cars);
     drawVisit.outlook(room, q, camera, w, res < 0.8 ? 'low' : settings.quality);
     seat?.reflect?.(gpu, scene, t, settings.reflections, res);
-    const pose = { x: q.x, y: q.y, z: q.z, a: q.a, v: q.v, pitch: cam.pitch };
+    const pose = windowSeat || { x: q.x, y: q.y, z: q.z, a: q.a, v: q.v, pitch: cam.pitch };
     arsenal.update(w, p, cam, camera, {
       gun, sighted, pose, delta, t, aimed, fraction: cam.fraction ?? 0, low: settings.quality === 'low',
       used: (g) => used.has(g.userData.id),

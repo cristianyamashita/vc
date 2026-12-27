@@ -57,7 +57,7 @@ export function weaponView(scene, bind) {
   function stance(w, who, aiming, delta, fraction) {
     let s = stances.get(who.id);
     if (!s) stances.set(who.id, (s = { raise: 0, last: -Infinity }));
-    const shot = w.shots?.findLast((o) => o.by === who.id);
+    const shot = w.shots?.findLast((o) => (o.companion ? 'noa-cover' : o.by) === who.id);
     if (shot) s.last = shot.tick;
     const age = w.tick - s.last + fraction;
     const up = aiming || abs(who.v || 0) < 3.6 || (age >= 0 && age < 45);
@@ -131,9 +131,10 @@ export function weaponView(scene, bind) {
   // The end of the barrel as drawn, if anybody is drawn there.
   function muzzle(shot, p, sighted, out) {
     const spec = holds[shot.weapon];
-    const own = shot.by === p.id && sighted;
-    const object = own ? key === shot.weapon && rig.visible && held.get(key) : carriers.get(shot.by)?.userData.hold?.object;
-    if (!object?.parent || !spec || (!own && !carriers.get(shot.by).visible)) return false;
+    const id = shot.companion ? 'noa-cover' : shot.by;
+    const own = id === p.id && sighted;
+    const object = own ? key === shot.weapon && rig.visible && held.get(key) : carriers.get(id)?.userData.hold?.object;
+    if (!object?.parent || !spec || (!own && !carriers.get(id).visible)) return false;
     object.updateWorldMatrix(true, false);
     object.localToWorld(out.set(...spec.muzzle, 0));
     return true;
@@ -171,7 +172,7 @@ export function weaponView(scene, bind) {
       const own = shot.by === p.id, shown = muzzle(shot, p, sighted, from);
       if (!shown) from.copy(shot.origin);
       to.copy(shot.end);
-      flash.visible = shown && age < 2.2;
+      flash.visible = (shown || shot.companion) && age < 2.2;
       flash.position.copy(from);
       flash.material.rotation = shot.tick * 1.7;
       flash.scale.setScalar((shot.weapon === 'launcher' ? 0.8 : shot.weapon === 'pistol' ? 0.26 : 0.4) * (own && sighted ? 0.55 : 1) * (1 - age * 0.2));
