@@ -118,10 +118,50 @@ try {
   await page.selectOption('#lang-switcher', 'en');
   await wait('#backpack', 'Machine gun');
   await snap('aim-desktop');
+  await key('z');
   await page.keyboard.down('Space');
   await page.waitForFunction(() => game().w.people[0].fall?.fatal);
   await page.keyboard.up('Space');
   await snap('fire');
+  await key('z');
+  // Low, the weapon leaves the camera, the space bar and the skates as they are.
+  await page.evaluate(() => {
+    const { w, p } = game();
+    p.owned.push('skate');
+    w.people = [];
+    delete p.pursuit;
+  });
+  await page.waitForFunction(() => !game().p.raised);
+  await page.waitForSelector('#reticle.low');
+  assert(await page.evaluate(() => !game().cam.zoom && !game().p.raised));
+  await key('Space');
+  await page.waitForFunction(() => Object.keys(game().w.jumps).length > 0);
+  await page.waitForFunction(() => !Object.keys(game().w.jumps).length);
+  // A long one can't be fired from a board. A pistol can, with a click.
+  await page.evaluate(async () => (await import('./core.js')).command(game().w, game().p, 'skate'));
+  await page.waitForFunction(() => document.querySelector('#reticle').hidden && !document.querySelector('#combat').hidden);
+  await page.mouse.move(480, 300);
+  await page.mouse.down();
+  await page.mouse.up();
+  await wait('#notice', 'Put away the board');
+  assert.equal(await page.evaluate(() => game().p.weapon), 'machineGun');
+  await page.evaluate(async () => {
+    const { command } = await import('./core.js'), { w, p } = game();
+    command(w, p, 'draw-pistol');
+    p.readyAt = 0;
+  });
+  await page.waitForSelector('#reticle.low:not([hidden])');
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.waitForFunction(() => game().p.readyAt > 0 && game().p.raised);
+  await snap('skate-shot');
+  assert.equal(await page.evaluate(() => game().w.skating[game().p.lot]), 'skate');
+  await page.evaluate(async () => {
+    const { command } = await import('./core.js'), { w, p } = game();
+    command(w, p, 'skate');
+    command(w, p, 'draw-machineGun');
+    delete p.pursuit;
+  });
   // The same keys as on foot, with the view and the sights apart.
   await key('c');
   await key('z');
@@ -151,6 +191,7 @@ try {
       const { w, p, cam } = game();
       Object.assign(p, pose(-250, 14, 0));
       cam.pitch = 0;
+      cam.zoom = true;
       w.people = [{ ...pose(-250 + gap, 14, Math.PI), id: 102, route: 'bar' }];
     }, gap);
     await page.waitForTimeout(500);
@@ -184,10 +225,11 @@ try {
     await plain.evaluate((first) => (game().cam.first = first), first);
     await plain.waitForTimeout(300);
   }
+  await plain.evaluate(() => (game().cam.zoom = true));
   await plain.keyboard.press('Space');
   await plain.waitForFunction(() => game().w.shots?.length > 0);
   assert.deepEqual(failures, []);
-  console.log('PASS shops, map, purchase, reload, backpack, robbery, touch, automatic fire, both views and plain shapes');
+  console.log('PASS shops, map, purchase, reload, backpack, robbery, touch, jump and board with a weapon, automatic fire, both views and plain shapes');
 } finally {
   await browser.close();
 }

@@ -57,7 +57,12 @@ const run = (w, seconds, inputs = {}) => {
   assert.equal(command(w, p, 'draw-pistol'), 'armed');
   step(w);
   assert.equal(gestureOf(w, p), undefined);
-  assert.equal(command(w, p, 'dance'), 'busy');
+  // The weapon waits in the pocket, and is back in the hand afterwards.
+  assert.notEqual(command(w, p, 'cheer'), 'busy');
+  step(w);
+  assert.ok(gestureOf(w, p).kind === 'cheer' && !p.weapon);
+  run(w, 4);
+  assert.ok(!gestureOf(w, p) && p.weapon === 'pistol');
   command(w, p, 'holster');
   command(w, p, 'dance');
   command(w, p, 'roller');

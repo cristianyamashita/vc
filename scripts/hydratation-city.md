@@ -77,7 +77,7 @@ O pagamento entra ao concluir a última etapa. Cada missão volta a ficar dispon
 
 Abra a **Mochila** ou, a pé, pressione **1** para calçar os patins ou **2** para subir no skate, caso já tenha um. Os patins estão sempre disponíveis. Use **0** para guardar o equipamento.
 
-Com os patins ou o skate em uso, **1** seleciona a velocidade normal e **2** dobra a velocidade. Na tela de toque, use **1×** ou **2×**. Use **W** para dar impulso, **A/D** para virar, **Shift** para acelerar mais, **S** para frear e **Espaço** para pular. Com Shift, os patins chegam a 32,4 ou 64,8 km/h e o skate a 43,2 ou 86,4 km/h.
+Com os patins ou o skate em uso, **1** seleciona a velocidade normal e **2** dobra a velocidade. Na tela de toque, use **1×** ou **2×**. Use **W** para dar impulso, **A/D** para virar, **Shift** para acelerar mais, **S** para frear e **Espaço** para pular. Com Shift, os patins chegam a 32,4 ou 64,8 km/h e o skate a 43,2 ou 86,4 km/h. Dá para andar com uma arma na mão: veja [Armas e assaltos](#armas-e-assaltos).
 
 Há um skate no hall de entrada da sua casa. Entre, avance até o skate e pressione **F** para guardá-lo na mochila. Na rua, os pontos roxos indicam skates disponíveis. **Mapa → Skate** traça a rota até o mais próximo. Pegá-lo com **F** já coloca o personagem sobre o skate. Você pode levar um por vez e usar **Mochila → Deixar skate aqui** para largá-lo na rua.
 
@@ -212,7 +212,7 @@ A geladeira fica no canto dos fundos da cozinha. Com **F**, ela abre um menu, tu
 
 Suas armas continuam na **Mochila (I)** dentro de casa e na varanda, mesmo sem a mochila nas costas. Paredes, lajes e portas fechadas param os tiros. Janelas, portas de vidro e o vão do guarda-corpo deixam passar, então dá para atirar da varanda ou da janela para a rua. Foguetes só passam por portas abertas. Dentro de lojas e prédios visitáveis, as armas também funcionam. A polícia estaciona em frente e entra atrás de você: veja [Perseguição policial](#perseguição-policial).
 
-Para descer da varanda direto para o jardim, encoste no guarda-corpo de frente para a rua e use **F · Pular da varanda**, que também funciona com uma arma na mão. Desarmado, dá para pular com **Espaço** andando em direção ao guarda-corpo. A queda não machuca, e a mochila volta às costas ao chegar ao chão.
+Para descer da varanda direto para o jardim, encoste no guarda-corpo de frente para a rua e use **F · Pular da varanda**, ou pule com **Espaço** andando em direção a ele. Os dois funcionam com uma arma na mão. A queda não machuca, e a mochila volta às costas ao chegar ao chão.
 
 Ao entrar, vire à esquerda para a sala e a cozinha. O banheiro fica nos fundos, à direita. A escada fica junto à parede dos fundos. Passe por trás da ilha da cozinha e vire à direita para subir ao corredor dos dois quartos. Cada quarto tem uma porta de vidro de correr para a varanda da frente. Você pode atravessar a varanda e entrar no outro quarto. A câmera em primeira pessoa pode ser ativada com **C**. Visitar uma casa não transfere a propriedade nem dá acesso aos carros guardados por outro jogador.
 
@@ -243,7 +243,7 @@ Perto de um móvel, **F** oferece o que ele permite, na sua casa, na casa dos ou
 | Espreguiçadeira da praia, da piscina ou da varanda | **Sentar**, com o encosto inclinado |
 | Banco de praça, da avenida, do píer ou de ponto de ônibus | **Sentar** |
 
-**F** de novo levanta. Cada lugar serve para uma pessoa, e uma cama de casal ou um sofá tem mais de um. Uma arma na mão é guardada. A câmera vai para um lado em que nada tampe o personagem, e arrastar gira a vista. Quem é atingido sentado ou deitado cai ao lado do móvel.
+**F** de novo levanta. Cada lugar serve para uma pessoa, e uma cama de casal ou um sofá tem mais de um. Uma arma na mão vai para o bolso e volta para a mão ao levantar. A câmera vai para um lado em que nada tampe o personagem, e arrastar gira a vista. Quem é atingido sentado ou deitado cai ao lado do móvel.
 
 As portas entre os cômodos de casas, sobrados, apartamentos, mansões e suítes abrem e fecham com **F**, e também as portas de vidro das varandas dos resorts. Todas começam fechadas. Uma porta fechada barra pessoas e balas, e não fecha em cima de quem está no vão. O jogo salva quais ficaram abertas, e nas salas todos veem a mesma porta. Os policiais que procuram alguém dentro do prédio abrem as portas do caminho. As portas de entrada de lojas, hospital, delegacia e outros prédios públicos continuam automáticas.
 
@@ -413,9 +413,26 @@ O preço de compra vale na Aura Auto. O aluguel do sedã fica nas locadoras e os
 
 No mapa, escolha **Loja de armas** no Central para comprar uma pistola ou um revólver. A **Loja clandestina · Delta** vende metralhadora, rifle de precisão e lança-foguetes. Aproxime-se a pé do balcão ou da janela com a placa Δ / 07 e pressione **F**. O preço inclui munição ilimitada.
 
-A compra equipa a arma. O personagem segura cada modelo com as duas mãos, e a câmera **C** alterna entre terceira e primeira pessoa como a pé. Arraste para mirar. **Z**, o botão **Mirar** ou o botão direito do mouse usam a mira da arma, e o rifle de precisão abre a luneta nos dois modos. **R** nivela. Em terceira pessoa, o retículo se desloca até o ponto que o tiro vai atingir. Sem espaço atrás do personagem, a visão passa para primeira pessoa até você se afastar da parede. Clique, pressione **Espaço** ou toque em **Atirar**. Segure o botão ou a barra de espaço para repetir. Guarde com **H** e troque pela **Mochila (I)**. A porcentagem na mira indica a resistência restante do alvo. Um foguete também causa dano ao redor do impacto e pode atingir quem disparou.
+A compra equipa a arma, e ela fica **abaixada** na mão. Assim, nada muda no jogo: a câmera é a mesma, e você corre, pula com **Espaço**, anda de skate e de patins, abre portas e entra em prédios normalmente. Um ponto na tela mostra aonde iria um tiro.
 
-Para assaltar um pedestre, mire em um civil a até 4 m e pressione **F** quando aparecer **Assaltar pedestre**. O mesmo pedestre não entrega dinheiro novamente por um minuto. Disparos e assaltos atraem viaturas. Atingir policiais aumenta a perseguição.
+| Para | Computador | Toque |
+| --- | --- | --- |
+| Atirar sem mirar | Clique | **Atirar** |
+| Mirar | Segure o botão direito do mouse, ou **Z** para ligar e desligar | **Mirar** |
+| Atirar mirando | Clique ou **Espaço** | **Atirar** |
+| Continuar atirando | Segure o clique ou **Espaço** enquanto mira | Segure **Atirar** |
+| Nivelar a mira | **R** | |
+| Guardar | **H** | **Guardar** |
+
+Ao mirar, o personagem levanta a arma e a câmera chega perto do ombro. O rifle de precisão abre a luneta. O retículo se desloca até o ponto que o tiro vai atingir. Sem espaço atrás do personagem, a visão passa para primeira pessoa até você se afastar da parede. Depois de um tiro, a arma fica levantada por um segundo e meio e abaixa sozinha. Arraste para virar, use **C** para alternar entre terceira e primeira pessoa e troque de arma pela **Mochila (I)**.
+
+De skate ou patins, só a pistola e o revólver atiram. As armas longas vão junto, abaixadas.
+
+Quando as mãos ficam ocupadas, a arma vai para o bolso e volta sozinha para a mão. Isso vale para carro, moto, barco, escada, cama, banco, comida, gestos e quedas. Quem guarda com **H** continua com ela guardada. A polícia considera uma arma na mão uma ameaça, mesmo abaixada. No bolso, não.
+
+A porcentagem na mira indica a resistência restante do alvo. Um foguete também causa dano ao redor do impacto e pode atingir quem disparou.
+
+Para assaltar um pedestre, vire para um civil a até 4 m com a arma na mão e pressione **F** quando aparecer **Assaltar pedestre**. Com a arma abaixada, carros, portas e lojas ao alcance vêm antes. Mirando, o assalto vem primeiro. O mesmo pedestre não entrega dinheiro novamente por um minuto. Disparos e assaltos atraem viaturas. Atingir policiais aumenta a perseguição.
 
 Quem cai com um tiro morre e não levanta mais. O corpo fica no chão por um minuto, ou por até dois minutos e meio se você estiver a menos de 45 m, e depois desaparece aos poucos. Os outros passam por cima e os carros desviam. O primeiro tiro costuma derrubar um pedestre, e três tiros de pistola sempre derrubam. Quem continua em pé foge mancando com a mão no ferimento e se recupera em 30 segundos. Todos que ouvem o disparo param, olham e correm para longe. Alguns se abaixam com as mãos na cabeça. Quando fica quieto, eles observam por uns instantes e voltam ao caminho. Cada arma é ouvida a uma distância:
 
@@ -752,9 +769,9 @@ Há pedestres no Centro, na rua das lojas, à beira do rio e em Nova, na rua em 
 
 Use **Espaço** para pular a pé, de skate ou de patins. No toque, use o botão **⤒**. O pulo sobe cerca de 1 metro a pé e um pouco menos sobre rodas, e serve para subir em coisas baixas: bancos da avenida, do rio e dos pontos de ônibus, mesas, caixas e vasos das lojas, balcões, muretas, cercas de quintal, guarda-corpos das travessias, balizadores e no capô, porta-malas e teto dos carros. A pé, as mãos ajudam a alcançar o teto da maioria dos carros. Nos mais altos, como táxis e picapes, suba primeiro pelo capô. Lá de cima, pule de novo ou desça andando. Se o carro sair, você cai em pé. Sobre rodas, a velocidade se mantém no ar.
 
-Os bancos, as coisas das lojas na calçada e os guarda-corpos param quem anda sem pular. Não dá para subir em pessoas, motos, bicicletas, caminhões e ônibus. Com uma arma na mão, **Espaço** continua atirando. No esqui e nos veículos, continua freando.
+Os bancos, as coisas das lojas na calçada e os guarda-corpos param quem anda sem pular. Não dá para subir em pessoas, motos, bicicletas, caminhões e ônibus. Com uma arma na mão, **Espaço** também pula, e só atira enquanto você mira. No esqui e nos veículos, continua freando.
 
-O seu personagem também tem gestos. A pé e com as mãos livres, **5** acena, **6** dança e **7** comemora. As mesmas opções estão em **Ações**, para usar no toque. Dá para andar acenando. A dança continua até você se mover ou apertar **6** de novo. Para sentar em um banco, veja [Móveis e portas](#móveis-e-portas). Ao dançar, comemorar ou sentar, a câmera vai para a frente do personagem, e arrastar gira a vista sem interromper o gesto. Com um ônibus parado no ponto, **F** embarca. Nas salas, todos veem os gestos.
+O seu personagem também tem gestos. A pé, **5** acena, **6** dança e **7** comemora. As mesmas opções estão em **Ações**, para usar no toque. Dá para andar acenando. A dança continua até você se mover ou apertar **6** de novo. Para sentar em um banco, veja [Móveis e portas](#móveis-e-portas). Ao dançar, comemorar ou sentar, a câmera vai para a frente do personagem, e arrastar gira a vista sem interromper o gesto. Com um ônibus parado no ponto, **F** embarca. Nas salas, todos veem os gestos.
 
 Para tirar uma foto, aperte **F4** ou abra **Ações → Modo foto**. A cena para e a câmera fica livre: **WASD** move, **Q/E** muda a altura, **Shift** acelera, arrastar ou usar as setas muda a direção, e a roda do mouse ou **+/−** controla o zoom. **R** enquadra o personagem, **Enter** salva a foto e **Esc** sai. Na tela de toque, use o direcional, arraste para olhar e faça a pinça para dar zoom. A câmera vai até 25 m do personagem e não atravessa paredes. Para sair em uma pose, comece o gesto antes. No computador, a imagem vai para os Downloads em JPG, com 3840 pixels no lado maior. Quando o toque é o controle principal do computador, ela tem 2560 pixels e abre a tela de compartilhar, se houver. Nas salas, a cidade continua para todos: só a sua tela para, e o seu personagem fica parado no lugar.
 

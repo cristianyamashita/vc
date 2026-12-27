@@ -180,7 +180,7 @@ export function roll(w, p, input, throttle, turn, step, people) {
   // A small push forward takes a hop from standstill onto a kerb or a bench.
   const acceleration = flying
     ? throttle > 0 && v < 2.6 ? 9 : 0
-    : input.brake || throttle < 0
+    : input.brake > 0 || throttle < 0
       ? -12 * grip
       : clamp((push - v) / step, -drag, (board ? 4.6 : 6.1) * grip) - (v > 0.4 ? 9.81 * slope : 0);
   // The small wheels sink into the sand at once.

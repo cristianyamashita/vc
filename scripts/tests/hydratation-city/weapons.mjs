@@ -8,6 +8,7 @@ import {
   join,
   pose,
   restoreCrowd,
+  roomInput,
   step,
   vehicle,
   world,
@@ -15,7 +16,9 @@ import {
 } from '../../../page/game/hydratation-city/core.js';
 import { armory, blackMarket, solid } from '../../../page/game/hydratation-city/world.js';
 import { dice } from '../../../page/game/hydratation-city/alarm.js';
-import { sightline, weapons, maxPitch } from '../../../page/game/hydratation-city/weapons.js';
+import { sightline, upTicks, weapons, maxPitch } from '../../../page/game/hydratation-city/weapons.js';
+import { airborne } from '../../../page/game/hydratation-city/footing.js';
+import { equipment } from '../../../page/game/hydratation-city/skating.js';
 import { districtAt } from '../../../page/game/hydratation-city/districts.js';
 import { strings } from '../../../page/game/hydratation-city/strings.js';
 
@@ -170,6 +173,118 @@ function scene(gun = 'pistol') {
   shoot(w);
   assert.equal(w.shots.length, 0);
 }
+// A weapon in the hand is carried low. Only aiming and shooting raise it.
+{
+  const { w, p } = scene();
+  step(w);
+  assert(!p.raised && p.aim === undefined);
+  step(w, { local: { aim: 1, lift: 0.5 } });
+  assert(p.raised && Math.abs(p.aim - 0.5 * maxPitch) < 1e-9 && !w.shots?.length);
+  step(w);
+  assert(!p.raised && p.aim === undefined);
+  // After a shot it stays up for a moment.
+  shoot(w);
+  for (let i = 1; i < upTicks; i++) step(w);
+  assert(p.raised);
+  step(w);
+  assert(!p.raised && p.weapon === 'pistol');
+  assert.equal(roomInput({ aim: 1 }).aim, 1);
+  assert.equal(roomInput({ aim: 7 }).aim, undefined);
+}
+// Running, jumping, skating and shooting at the same time.
+{
+  const { w, p } = scene();
+  const speed = (input) => {
+    Object.assign(p, pose(-3200, 0), { v: 0 });
+    for (let i = 0; i < 40; i++) step(w, { local: input });
+    return p.v;
+  };
+  const armed = speed({ go: 1, run: 1 });
+  p.owned.push('skate');
+  step(w, { local: { jump: 1 } });
+  assert(airborne(w, p) && p.weapon);
+  for (let i = 0; i < 60; i++) step(w);
+  for (const gear of ['skate', 'roller']) {
+    assert.equal(command(w, p, gear), 'ok');
+    const rolling = speed({ go: 1, run: 1 });
+    assert(p.weapon === 'pistol' && equipment(w, p) === gear);
+    // The trigger is not the brake.
+    const { shots } = w;
+    assert(Math.abs(speed({ go: 1, run: 1, brake: -1 }) - rolling) < 1e-6);
+    assert(w.shots !== shots && w.shots.length);
+  }
+  // Drawing another one does not put the skates away. A long one stays low there.
+  p.owned.push('machineGun');
+  assert.equal(command(w, p, 'draw-machineGun'), 'armed');
+  assert.equal(equipment(w, p), 'roller');
+  for (let i = 0; i < 60; i++) step(w);
+  shoot(w);
+  assert(!w.shots.length && !p.raised);
+  command(w, p, 'roller');
+  shoot(w);
+  assert(w.shots.length && p.raised);
+  command(w, p, 'holster');
+  assert(Math.abs(speed({ go: 1, run: 1 }) - armed) < 1e-6);
+}
+// Both hands needed: it waits in the pocket and comes back by itself.
+{
+  const { w, p } = scene();
+  const car = vehicle('own', 'car', p.x, p.z + 2);
+  w.cars.push(car);
+  car.driver = p.id;
+  step(w);
+  assert(!p.weapon && p.pocket === 'pistol');
+  // Nobody shoots from the wheel, and negative brake is no trigger there.
+  shoot(w);
+  assert(!w.shots?.length);
+  delete car.driver;
+  step(w);
+  assert(p.weapon === 'pistol' && !p.pocket);
+  p.fall = { tick: w.tick, a: 0 };
+  step(w);
+  assert(!p.weapon);
+  for (let i = 0; i < 90; i++) step(w);
+  assert(!p.fall && p.weapon === 'pistol');
+  // Put away on purpose, it does not come back.
+  car.driver = p.id;
+  step(w);
+  assert.equal(command(w, p, 'holster'), 'ok');
+  delete car.driver;
+  step(w);
+  assert(!p.weapon && !p.pocket);
+  // Nor after the way home.
+  command(w, p, 'draw-pistol');
+  car.driver = p.id;
+  step(w);
+  assert.equal(command(w, p, 'reset'), 'ok');
+  step(w);
+  assert(!p.weapon && !p.pocket);
+}
+// A weapon that waits in the pocket is no threat: whoever drives gets arrested,
+// and leaves the police station without it.
+{
+  const { w, p } = scene();
+  const car = vehicle('own', 'car', p.x, p.z);
+  const patrol = vehicle('patrol', 'car', p.x + 5.5, p.z);
+  Object.assign(patrol, { police: p.id, cops: 2, slot: 0, v: 0 });
+  w.cars.push(car, patrol);
+  car.driver = p.id;
+  p.pursuit = { limit: 500, want: 1, active: 1, trail: [{ x: p.x, y: p.y, z: p.z, floor: 'G' }], came: true };
+  let i = 0;
+  for (; i < 400 && !p.arrest?.stage; i++) step(w);
+  assert(p.arrest?.stage, 'arrested at the wheel');
+  assert(!p.weapon && !p.pocket);
+}
+// With the weapon low, a car within reach comes before the robbery.
+{
+  const { w, p } = scene();
+  w.people.push({ ...pose(p.x + 3, p.z, Math.PI), id: 104, route: 'bar' });
+  assert.equal(action(w, p), 'rob');
+  w.cars.push(vehicle('near', 'car', p.x, p.z + 1.9));
+  assert(['steal', 'enter'].includes(action(w, p)));
+  step(w, { local: { aim: 1 } });
+  assert.equal(action(w, p), 'rob');
+}
 // Both bodies have a pair of hands made for each weapon, and its wrists.
 {
   const pack = readFileSync(new URL('../../../page/game/hydratation-city/models/people.glb', import.meta.url));
@@ -195,5 +310,5 @@ for (const [gap, lift] of [[3, 0], [40, 0], [null, -0.3]]) {
   assert(Math.hypot(mark.x - end.x, mark.y - end.y, mark.z - end.z) < 0.3, JSON.stringify([mark, end]));
 }
 console.log(
-  'PASS weapon inventory, robberies, range, cover, cooldown, police, blasts, cars, aircraft and save recovery',
+  'PASS weapon inventory, low and raised, skates, pocket, arrest at the wheel, robberies, range, cover, cooldown, police, blasts, cars, aircraft and save recovery',
 );

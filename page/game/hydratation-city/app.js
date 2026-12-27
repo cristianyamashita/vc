@@ -10,7 +10,7 @@ import { missions, missionHours, remainingSeconds } from './missions.js';
 import {
   fleet, services, workshopParts, rentalExtras, onTrack, neonSettings, neonOrder, vinyls, wrapOrder,
 } from './speedway.js';
-import { weapons, maxPitch } from './weapons.js';
+import { weapons, maxPitch, steady } from './weapons.js';
 import { fabrics, accessoryColors, fits, rack, pieceCost, clothingCost, clothingOrder } from './clothing.js';
 import { hairStyles, cutsFor, cutOn, hairColors, hairPrices, hairSettings, lookCost, hairOrder, lookOrder, firstVisit } from './barber.js';
 import { bodyOf, bodies, eyeColors, faceShapes, firstLook, readCharacter, skinTones, writeCharacter } from './character.js';
@@ -1670,7 +1670,18 @@ function camera() {
 $('view').onclick = camera;
 const card = rangeCard($('range-card'), t);
 let kicked;
-const aim = (on = !cam.zoom) => (cam.zoom = !!p.weapon && on);
+// A weapon in the hand is carried low. It is up while the player aims, and all the
+// time on the lane of a shooting club. Only then the space bar is a trigger.
+const poised = () => !!p.weapon && (!!cam.zoom || !!trainingOf(w, p));
+function canShoot() {
+  if (!p.weapon || steady(w, p)) return !!p.weapon;
+  notice(t('longGun'));
+  return false;
+}
+// A room keeps only the last command it got in a step, so one alone can be lost.
+// No weapon is ready again within three steps.
+const pull = () => (trigger = room ? 3 : 1);
+const aim = (on = !cam.zoom) => (cam.zoom = !!on && canShoot());
 $('aim').onclick = () => aim();
 function flightPanel(craft) {
   dialog('airPilot');
@@ -2279,7 +2290,7 @@ const keys = new Set(),
   stick = $('stick');
 let drag,
   yaw = 0,
-  trigger = false,
+  trigger = 0,
   // Ticks left of a tap on the jump key. A room reads the input at its own pace.
   spring = 0,
   tap;
@@ -2291,7 +2302,7 @@ function resetKeys() {
   keys.clear();
   if (pressedKeys.childElementCount) pressedKeys.replaceChildren();
   steerTaps.clear();
-  trigger = false;
+  trigger = 0;
   spring = 0;
   tap = null;
   drag = null;
@@ -2392,8 +2403,8 @@ addEventListener('keydown', (e) => {
   }
   if (key === 'Enter' && e.target.matches('button')) return;
   if (e.code === 'Space' && disengageFlight()) return;
-  if (e.code === 'Space' && p.weapon) trigger = true;
-  if (e.code === 'Space') spring = 3;
+  if (e.code === 'Space' && poised()) pull();
+  else if (e.code === 'Space') spring = 3;
   if (!$('care').hidden && /^[123]$/.test(key)) return $('care').children[key - 1].click();
   if (key === 'F') use();
   else if (key === 'G') $('passenger').click();
@@ -2600,11 +2611,11 @@ city.onpointermove = (e) => {
     cam.yaw += dx;
   else yaw += dx;
   if (p.drone && cam.flight) cam.flight.pitch = clamp(cam.flight.pitch - e.movementY * 0.005, -1.56, 1.5);
-  else if (p.weapon) cam.pitch = clamp(cam.pitch - e.movementY * sensitivity, -maxPitch, maxPitch);
+  else if (poised()) cam.pitch = clamp(cam.pitch - e.movementY * sensitivity, -maxPitch, maxPitch);
   else cam.pitch = clamp(cam.pitch - e.movementY * 0.004, -1, 1);
 };
 city.onpointerup = (e) => {
-  if (p.weapon && tap && e.pointerId === drag) trigger = true;
+  if (tap && e.pointerId === drag && canShoot()) pull();
 };
 // The right button aims while it is held, and the left one still fires.
 city.oncontextmenu = (e) => {
@@ -2613,9 +2624,13 @@ city.oncontextmenu = (e) => {
 city.onmousedown = (e) => {
   if (!p.weapon || lensOn()) return;
   if (e.button === 2) aim(true);
-  else if (e.button === 0 && e.buttons & 2) trigger = true;
+  else if (e.button === 0 && e.buttons & 2 && canShoot()) {
+    pull();
+    keys.add('Trigger');
+  }
 };
 city.onmouseup = (e) => {
+  if (e.button === 0) keys.delete('Trigger');
   if (e.button === 2 && p.weapon) aim(false);
 };
 city.onlostpointercapture = (e) => {
@@ -2623,6 +2638,7 @@ city.onlostpointercapture = (e) => {
   replay.lift(e);
   drag = null;
   tap = null;
+  keys.delete('Trigger');
 };
 stick.onpointerdown = (e) => {
   stick.setPointerCapture(e.pointerId);
@@ -2646,7 +2662,10 @@ function disengageFlight() {
 }
 for (let el of document.querySelectorAll('[data-key]')) {
   el.onpointerdown = (e) => {
-    if (el.id === 'fire') trigger = true;
+    if (el.id === 'fire') {
+      if (!canShoot()) return;
+      pull();
+    }
     else if (el.dataset.key === 'Space') spring = 3;
     if (el.id === 'airBrake' && disengageFlight()) return;
     el.setPointerCapture(e.pointerId);
@@ -2656,13 +2675,16 @@ for (let el of document.querySelectorAll('[data-key]')) {
 }
 const held = (k) => +keys.has(k);
 const leaps = () =>
-  !p.weapon && !p.drone && !p.boat && !p.rescue && !p.rest && canLeap(w, p) && !occupiedCar(w, p) && !aboard(w, p) && !carried(w, p);
+  !poised() && !p.drone && !p.boat && !p.rescue && !p.rest && canLeap(w, p) && !occupiedCar(w, p) && !aboard(w, p) && !carried(w, p);
 function input() {
   if (lensOn()) {
     // A room goes on. Whoever takes a picture or watches a replay stands still, or brakes.
     const car = driver(w, p);
     const rest = { yaw: 0, go: 0, side: 0, turn: 0, lift: 0, brake: car && !pilot.active ? 1 : 0 };
-    if (p.weapon && !car) rest.lift = cam.pitch / maxPitch;
+    if (p.weapon && !car) {
+      rest.lift = cam.pitch / maxPitch;
+      if (cam.zoom) rest.aim = 1;
+    }
     return recovering(w, p) ? {} : pilot.controls(w, car, rest, dt);
   }
   if (recovering(w, p)) {
@@ -2714,16 +2736,19 @@ function input() {
   if (driving && !isTesla(car) && held('KeyQ')) a.rev = 1;
   if (motor && !p.drone && !sticks.x) a.steering = settings.steering;
   if (p.weapon && !car && !p.drone && !aboard(w, p)) {
-    a.brake = handbrake || trigger ? -1 : 0;
+    // A board or skates brake with the same key when they can't jump.
+    const shoots = trigger > 0 || held('Trigger') || (handbrake && poised());
+    a.brake = shoots ? -1 : equipment(w, p) ? handbrake : 0;
     a.lift = cam.pitch / maxPitch;
+    if (cam.zoom) a.aim = 1;
   }
   // On foot, on a board and on inline skates the same key jumps.
-  else if (leaps()) {
+  if (leaps()) {
     a.jump = +(handbrake || spring > 0);
-    a.brake = 0;
+    a.brake = Math.min(0, a.brake);
   }
   spring = Math.max(0, spring - 1);
-  trigger = false;
+  trigger = Math.max(0, trigger - 1);
   yaw = 0;
   if (settings.laneAssist && driving && !pilot.active) return lane.controls(w, car, a, dt);
   lane.release();
@@ -3690,6 +3715,12 @@ async function launch() {
         yaw += kick.yaw;
         cam.pitch = clamp(cam.pitch + kick.pitch, -1.45, 1.45);
       }
+      if (cam.zoom && !steady(w, p)) cam.zoom = false;
+      if (!poised()) cam.pitch = clamp(cam.pitch, -1, 1);
+      // Low, only a dot tells where a click would shoot.
+      $('reticle').classList.toggle('low', !poised() && !p.raised);
+      $('reticle').hidden = !steady(w, p);
+      $('combat').classList.toggle('poised', poised());
       $('reticle').classList.toggle('hit', !!hit);
       $('reticle').classList.toggle('scope', p.weapon === 'sniper' && !!cam.zoom);
       $('reticle').lastElementChild.textContent = hit

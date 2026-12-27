@@ -118,21 +118,22 @@ async function visit(plain) {
   await page.locator('#use').click();
   await waitKind(undefined);
 
-  // Drawing a weapon takes the gestures away, and typing 5 does nothing.
+  // A weapon in the hand waits in the pocket while they wave.
   await page.evaluate(() => {
     const { p } = game();
     p.owned.push('pistol');
     p.weapon = 'pistol';
   });
   await page.keyboard.press('5');
-  await page.waitForTimeout(150);
-  assert.equal(await kind(), undefined);
+  await waitKind('wave');
+  await page.waitForFunction(() => !game().p.weapon);
+  await page.waitForFunction(() => game().p.weapon === 'pistol');
   await page.locator('#menu').click();
   await page.waitForTimeout(200);
-  assert.equal(await row('5').count(), 0);
+  assert.equal(await row('5').count(), 1);
 
   // Every language names the gestures.
-  await page.evaluate(() => delete game().p.weapon);
+  await page.keyboard.press('h');
   for (const [language, name] of [['pt', 'Acenar'], ['ja', '手を振る'], ['en', 'Wave']]) {
     await page.selectOption('#lang-switcher', language);
     await page.waitForFunction((n) => document.querySelector('#action-options')?.innerText.includes(n), name);

@@ -18,10 +18,32 @@ import { lent, markAt, onRange, score, trainingOf } from './training.js';
 export const weapons = {
   pistol: { shop: 'armory', price: 400, power: 34, range: 55, delay: 8 },
   revolver: { shop: 'armory', price: 600, power: 58, range: 75, delay: 15 },
-  machineGun: { shop: 'blackMarket', price: 2600, power: 44, range: 125, delay: 3 },
-  sniper: { shop: 'blackMarket', price: 3800, power: 165, range: 400, delay: 32 },
-  launcher: { shop: 'blackMarket', price: 6000, power: 560, range: 210, delay: 50, blast: 7 },
+  machineGun: { shop: 'blackMarket', price: 2600, power: 44, range: 125, delay: 3, long: true },
+  sniper: { shop: 'blackMarket', price: 3800, power: 165, range: 400, delay: 32, long: true },
+  launcher: { shop: 'blackMarket', price: 6000, power: 560, range: 210, delay: 50, blast: 7, long: true },
 };
+// A weapon in the hand is carried low, and nothing else changes. It goes up while
+// its owner aims and stays up for a moment after a shot. Only then `raised` is
+// set and `aim` holds the pitch.
+export const upTicks = 45;
+export function lower(p) {
+  delete p.aim;
+  delete p.raised;
+}
+// Whatever needs both hands puts the weapon in the pocket. It comes back to the
+// hand as soon as they are free again: see handsFull() in core.js.
+export function pocket(p) {
+  if (p.owned.includes(p.weapon)) p.pocket = p.weapon;
+  delete p.weapon;
+  lower(p);
+}
+export function holster(p) {
+  delete p.weapon;
+  delete p.pocket;
+  lower(p);
+}
+// On wheels there is one hand for the weapon, too little for a long one.
+export const steady = (w, p) => !(weapons[p.weapon]?.long && w.skating?.[p.lot]);
 // In handcuffs, or on the way out of the police station.
 const detained = (w, o) => !!o.arrest?.stage || o.arrest?.exitUntil > w.tick;
 export const sightHeight = 1.58;
@@ -168,6 +190,7 @@ export function rob(w, p, target) {
   // They run as soon as they may lower their hands, and whoever saw it at once.
   startle(w, target, p, 90);
   alarm(w, p, w.people.filter((o) => o !== target), 13);
+  p.upUntil = w.tick + 60;
   p.cash += amount;
   p.loot = amount;
   sentence(p, 'robbery');
@@ -202,14 +225,19 @@ function wound(w, o, a) {
   if (w.players[o.id] !== o) o.healAt = w.tick + 900;
 }
 
-// The server already transmits brake and lift. On foot with a weapon
-// drawn, negative brake is the trigger and lift carries normalized pitch.
+// The server already transmits brake and lift. On foot or on skates with a
+// weapon in the hand, negative brake is the trigger, `aim` raises the weapon and
+// lift carries normalized pitch.
 export function fire(w, p, input, people, destroy) {
   const spec = weapons[p.weapon];
   if (!spec || !(p.owned.includes(p.weapon) || lent(w, p))) return;
+  const series = trainingOf(w, p), trigger = input.brake < 0;
+  if (!steady(w, p) || !(trigger || input.aim || series || w.tick < p.upUntil)) return lower(p);
+  p.raised = true;
   p.aim = clamp(+input.lift || 0, -1, 1) * maxPitch;
-  if (!(input.brake < 0) || w.tick < p.readyAt || trainingOf(w, p)?.over) return;
+  if (!trigger || w.tick < p.readyAt || series?.over) return;
   p.readyAt = w.tick + spec.delay;
+  p.upUntil = w.tick + upTicks;
   const { severe, fatal, target, mark } = discharge(w, p, spec, people, destroy);
   score(w, p, mark);
   // On the range of a club nobody is frightened and nobody calls the police.

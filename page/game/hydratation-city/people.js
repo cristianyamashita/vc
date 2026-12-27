@@ -896,29 +896,52 @@ function solver(sex, rig, { torso, face, limbs }) {
     chainLink.quaternion.setFromUnitVectors(axisY, along.divideScalar(gap));
     chainLink.scale.y = max(0.01, gap - 0.05);
   }
-  // Raise the weapon to the eye, or carry it low, over the walking clip.
+  // One hand on the weapon, from the pose of the clip at 0 to the grip at 1.
+  function grasp(i, { weapon, object: { position, quaternion } }, share) {
+    if (share < 0.01) return;
+    const { clavicle, arm: upper } = bones[i], joints = [clavicle, upper, upper + 1, upper + 2], grip = grips[sex][weapon][i];
+    for (const b of joints) second[b].copy(turn[b]);
+    palm.fromArray(grip).normalize().premultiply(quaternion);
+    clasp.fromArray(grip, 4).applyQuaternion(quaternion).add(position);
+    hand(i);
+    if (share > 0.99) return;
+    for (const b of joints) turn[b].slerpQuaternions(second[b], a4.copy(turn[b]), share);
+    chain(clavicle);
+  }
+  // Raise the weapon to the eye, or carry it low, over the walking clip or over
+  // the pose on a board. Low, a short one hangs from the right hand, which keeps
+  // swinging with the steps, and a long one lies across the chest.
   const level = new Q(), carried = new Q(), from = new V();
-  function armed(hold, share) {
-    const { spec, object, kick } = hold, up = smooth(hold.raise), pitch = hold.pitch * up;
-    const twist = spec.twist * (0.4 + 0.6 * up);
+  function armed(hold, share, riding) {
+    const { spec, object, kick, short, single } = hold, up = smooth(hold.raise), pitch = hold.pitch * up;
+    const twist = spec.twist * (0.4 + 0.6 * up), firm = short ? up : 0.35 + 0.65 * up;
     [0, 0.35, 0.7, 1].forEach((k, b) => {
-      if (b) turn[b].slerp(a4.setFromAxisAngle(axisY, -twist * k).multiply(b4.setFromAxisAngle(axisZ, (pitch * 0.5 - 0.05) * k)), 0.86 * share);
+      if (b) turn[b].slerp(a4.setFromAxisAngle(axisY, -twist * k).multiply(b4.setFromAxisAngle(axisZ, (pitch * 0.5 - 0.05) * k)), 0.86 * share * firm * (riding ? k : 1));
     });
     level.setFromAxisAngle(axisY, -0.06 * up).multiply(a4.setFromAxisAngle(axisZ, pitch * 0.82 - 0.07 * (1 - up)));
-    turn[5].slerp(level.multiply(a4.setFromAxisAngle(axisX, spec.lean * up)), share);
+    turn[5].slerp(level.multiply(a4.setFromAxisAngle(axisX, spec.lean * up)), share * up);
     turn[4].copy(turn[3]).slerp(turn[5], 0.5);
     chain(1);
     const sight = eyeLevel(sex);
     from.set(sight.x, sight.y, 0).sub(rest[5]).applyQuaternion(turn[5]).add(spot[5]);
     level.setFromAxisAngle(axisZ, pitch + kick * spec.kick[0]);
     from.add(v.set(spec.aim[0] - kick * spec.kick[1], -spec.sight - spec.aim[1], spec.aim[2]).applyQuaternion(level));
-    v.fromArray(spec.ready);
-    v.y *= rest[5].y / 1.6;
-    v.sub(rest[3]).applyQuaternion(turn[3]).add(spot[3]);
-    carried.setFromAxisAngle(axisY, spec.yaw).multiply(a4.setFromAxisAngle(axisZ, -spec.dip));
+    if (short) {
+      const grip = grips[sex][hold.weapon][1], wrist = bones[1].arm + 2;
+      carried.copy(turn[wrist]).multiply(a4.fromArray(grip).normalize().invert());
+      v.fromArray(grip, 4).applyQuaternion(carried).negate().add(spot[wrist]);
+    } else {
+      v.fromArray(spec.ready);
+      v.y *= rest[5].y / 1.6;
+      v.sub(rest[3]).applyQuaternion(turn[3]).add(spot[3]);
+      carried.setFromAxisAngle(axisY, spec.yaw).multiply(a4.setFromAxisAngle(axisZ, -spec.dip));
+      if (riding) carried.premultiply(turn[3]);
+    }
     object.position.lerpVectors(v, from, up);
     object.quaternion.slerpQuaternions(carried, level, up);
-    hands(hold);
+    if (!short) return hands(hold);
+    grasp(1, hold, min(1, up * 4));
+    if (!single) grasp(0, hold, smooth((up - 0.3) / 0.7));
   }
   // First person: the weapon is already in place in front of the eyes.
   function sighted(hold) {
@@ -973,6 +996,7 @@ function solver(sex, rig, { torso, face, limbs }) {
     else if (mode === 'driver') {
       driven(grip, seated);
       if (state.lap) onLap();
+      if (state.hold) armed(state.hold, 1, true);
     } else {
       const groove = item === 'dance' ? 1 : smooth(dance);
       const rate = still ? 0 : abs(speed) / scale;
@@ -1048,8 +1072,8 @@ function solver(sex, rig, { torso, face, limbs }) {
       }
       const { woe } = state;
       if (woe?.jolt) bend(-Math.sin(woe.from), Math.cos(woe.from), 0.42 * woe.jolt);
-      const limp = woe && !state.hold ? woe.limp * (1 - woe.duck) * (1 - woe.cuffs) : 0;
-      if (limp > 0.01) drag(limp, go > 0.05 ? phase + seed * 0.149 : 0.5, arms & 2 ? 0 : 1);
+      const limp = woe ? woe.limp * (1 - woe.duck) * (1 - woe.cuffs) * (1 - smooth(state.hold?.raise ?? 0)) : 0;
+      if (limp > 0.01) drag(limp, go > 0.05 ? phase + seed * 0.149 : 0.5, arms & 2 || state.hold ? 0 : 1);
       if (woe?.cuffs > 0.01) bend(0, 1, -0.09 * woe.cuffs);
       if (arms & 1) arm(0, false, grip);
       if (arms & 2) arm(1, false, grip);

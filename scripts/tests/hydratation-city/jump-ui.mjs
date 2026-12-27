@@ -97,7 +97,7 @@ try {
   await snap('jump-phone');
   await page.setViewportSize({ width: 960, height: 640 });
 
-  // With a weapon in hand the same key fires.
+  // With a weapon in the hand the key still jumps. It fires while they aim.
   await place();
   await page.evaluate(async () => {
     const { w, p } = window.game(), { command } = await import('./core.js');
@@ -106,10 +106,15 @@ try {
   });
   await page.waitForFunction(() => !!window.game().p.weapon);
   await page.keyboard.press('Space');
-  await page.waitForTimeout(500);
-  s = await state();
-  assert.equal(s.top, 0);
-  await page.evaluate(() => delete window.game().p.weapon);
+  await page.waitForFunction(() => Object.keys(window.game().w.jumps).length > 0);
+  await landed();
+  assert.equal(await page.evaluate(() => window.game().p.readyAt ?? 0), 0);
+  await page.keyboard.press('z');
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => window.game().p.readyAt > 0);
+  assert(await page.evaluate(() => !Object.keys(window.game().w.jumps).length));
+  await page.keyboard.press('z');
+  await page.keyboard.press('h');
 
   // In a car it is the handbrake again.
   await place({ car: 'car' });

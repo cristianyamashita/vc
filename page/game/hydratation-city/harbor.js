@@ -2,6 +2,7 @@ import { bank, dist, clamp, height, river, piers, street } from './world.js';
 import { islands, sea, shore, isleAt, outside, passages } from './shore.js';
 import { mooring, pierBlocks } from './pier.js';
 import { marinaPlan, resorts } from './seafront.js';
+import { pocket } from './weapons.js';
 const middle = (z) => (bank(z, 1) + bank(z, -1)) / 2;
 export const marinas = [
   ['centralPier', -100],
@@ -159,8 +160,7 @@ export function boatCommand(w, p, k, placeWalker, credit) {
   }
   vessel.crew.push(p.id);
   p.boat = vessel.id;
-  delete p.weapon;
-  delete p.aim;
+  pocket(p);
   syncCraft(p, vessel);
   return 'ok';
 }

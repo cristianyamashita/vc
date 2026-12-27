@@ -21,7 +21,7 @@ const moving = ['wreck', 'drone', 'sinking'];
 
 // What the drawing and the sound read of a player. Money, purchases and
 // missions stay out of a file that may be sent to somebody else.
-const seen = `id online x y z a v lot hair clothes packOff fall floor boat rescue activity weapon aim
+const seen = `id online x y z a v lot hair clothes packOff fall floor boat rescue activity weapon raised aim
   readyAt owned drone arrest hospitalUntil rest lean toastUntil barItem surrenderUntil boardChase homeBoardTaken
   damage hitAt hitFrom`.split(/\s+/);
 // Bookkeeping of the simulation that never shows.

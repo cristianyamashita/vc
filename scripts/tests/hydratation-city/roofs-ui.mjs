@@ -90,8 +90,18 @@ try {
     await snap('gun');
     // A shot is only listed for half a second, less than a frame on a busy computer.
     const ready = await page.evaluate(() => game().p.readyAt ?? 0);
-    if (touch) await page.tap('#fire');
-    else await page.keyboard.press('Space');
+    if (touch) {
+      const box = (sel) => page.locator(sel).boundingBox(), jump = await box('#touch [data-key="Space"]');
+      for (const sel of ['#combat', '#touch [data-key="KeyW"]', '#stick', '#use']) {
+        const b = await box(sel);
+        assert(jump.x >= b.x + b.width || b.x >= jump.x + jump.width || jump.y >= b.y + b.height || b.y >= jump.y + jump.height, `the jump button covers ${sel}`);
+      }
+      await page.tap('#fire');
+    }
+    else {
+      await page.keyboard.press('z');
+      await page.keyboard.press('Space');
+    }
     await page.waitForFunction((n) => game().p.readyAt > n, ready);
     await page.evaluate(async () => (await import('./core.js')).command(game().w, game().p, 'holster'));
     await press();

@@ -2203,6 +2203,12 @@ main #reticle {
   border: 3px solid #0d151a;
   box-shadow: 0 0 0 100vmax #030a10db, inset 0 0 30px #07111caa;
 }
+#reticle.low path {
+  display: none;
+}
+#reticle.low circle {
+  r: 1.6px;
+}
 #reticle svg {
   stroke: currentColor;
   stroke-width: 2;
@@ -2300,7 +2306,12 @@ main #combat {
   color: #22180d;
   background: linear-gradient(to right, #ffcb70 var(--ready), #b2956a var(--ready));
 }
-main:has(#combat:not([hidden])) #touch :is([data-key='Space'], [data-key='KeyE'], [data-key='KeyQ']) {
+main:has(#combat:not([hidden])) #touch :is([data-key='KeyE'], [data-key='KeyQ']),
+main:has(#combat.poised:not([hidden])) #touch [data-key='Space'] {
+  display: none;
+}
+#combat:not(.poised) #fire kbd {
+  /* With the weapon low the space bar jumps. A click still fires. */
   display: none;
 }
 @media (pointer: coarse), (max-width: 700px) {
@@ -2335,6 +2346,12 @@ main:has(#combat:not([hidden])) #touch :is([data-key='Space'], [data-key='KeyE']
   }
   #combat kbd {
     display: none;
+  }
+  /* The jump goes beside the arrows, so the weapon buttons stay where they are. */
+  main:has(#combat:not([hidden])) #touch [data-key='Space'] {
+    position: absolute;
+    right: 54px;
+    top: 0;
   }
 }
 /* Laguna workshop */

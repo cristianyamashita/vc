@@ -12,7 +12,7 @@ import { missions, remainingSeconds, missionHours, advanceMission } from './miss
 import {
   fleet, services, workshopParts, parseWrap, rentalExtras, speedway, tuning, inPaddock, timeLap, parseNeon,
 } from './speedway.js';
-import { weapons, fire, victim, rob, returnFire, inSight } from './weapons.js';
+import { weapons, fire, holster, pocket, victim, rob, returnFire, inSight } from './weapons.js';
 import { flee } from './alarm.js';
 import { clearScene, detain, handOver, inCustody, onDuty, release, restoreOfficers, returnToCar, updateCustody } from './officers.js';
 import { charge, chargeDeaths, holdToAccount, hospitalFee, payBill, present, sentence, stationFee } from './billing.js';
@@ -1387,9 +1387,10 @@ export function action(w, p) {
   }
   // Nor is it from an expressway: up there it is only cars and people.
   if (!c && elevated(p.floor)) {
-    if (victim(w, p)) return 'rob';
+    const target = victim(w, p);
+    if (target && p.raised) return 'rob';
     const car = nearest(w, p);
-    return car ? (theft(car) ? 'steal' : 'enter') : '';
+    return car ? (theft(car) ? 'steal' : 'enter') : target ? 'rob' : '';
   }
   const rental = reserved(w, p);
   if (rental && !c && !p.job && !p.offer && close(p, rental, 4.5) && p.floor === 'G') return 'boardAircraft';
@@ -1470,7 +1471,10 @@ export function action(w, p) {
   const practice = clubAction(w, p);
   if (practice) return practice;
   if (p.floor === 'G' && close(p, blackMarket, 4) && p.z < blackMarket.z + 2) return 'blackMarket';
-  if (victim(w, p)) return 'rob';
+  // Pointing the weapon at somebody comes before anything else. With the weapon
+  // low, a door, a car or a seat is what they are after.
+  const target = victim(w, p);
+  if (target && p.raised) return 'rob';
   const bar = barAt(p);
   if (bar) {
     if (p.z >= barFront) return 'barMenu';
@@ -1487,12 +1491,13 @@ export function action(w, p) {
   if (p.floor === 'G' && close(p, tuning, 8)) return 'tuning';
   if (atDealer(p) && dealerOpen(w.hour)) return 'dealer';
   if (close(p, garage(p), 5)) return 'shop';
+  if (target) return 'rob';
   if (canSit(w, p)) return restKey(seatNear(w, p));
   return '';
 }
-// Not before somebody to rob, the open door of a bar or a car that is closer.
+// Not before somebody at gunpoint, the open door of a bar or a car that is closer.
 function seatAtHand(w, p) {
-  if (!canSit(w, p, 1.1) || victim(w, p)) return false;
+  if (!canSit(w, p, 1.1) || (p.raised && victim(w, p))) return false;
   const bar = barAt(p), car = nearest(w, p), bus = nearbyBus(w, p);
   if (bar && Math.abs(p.x - bar.x) <= 0.6) return false;
   const gap = (c) => dist(c, p) - halfWidth(c) - 0.5 - 0.3 * Math.cos(Math.atan2(c.z - p.z, c.x - p.x) - p.a);
@@ -1522,9 +1527,9 @@ function villaAction(w, house, p) {
 // On their own feet, and so subject to gravity.
 const upright = (w, p) =>
   !p.rest && !p.drone && !p.boat && !p.rescue && !p.hospitalUntil && canLeap(w, p) && !carried(w, p) && !aboard(w, p) && !occupiedCar(w, p);
-// Gestures need free hands and both feet on the ground.
-export const canGesture = (w, p) => !p.weapon && canRest(w, p);
-// Whoever sits or lies down puts the weapon away.
+// Gestures need both feet on the ground. The weapon waits in the pocket, except
+// in the middle of a series at a shooting club.
+export const canGesture = (w, p) => !trainingOf(w, p) && canRest(w, p);
 const canRest = (w, p) =>
   !!w.gestures &&
   !p.rest &&
@@ -1695,7 +1700,7 @@ function missionFlight(w, p, key) {
   if (!plane || !key || action(w, p) !== key) return 'busy';
   if (key === 'collectPlane') {
     stow(w, p);
-    delete p.weapon;
+    pocket(p);
     plane.renter = p.id;
     plane.crew.push(p.id);
     syncPose(p, plane);
@@ -1795,7 +1800,7 @@ function truckingAction(w, p, truck, key) {
 
 function relocatePlayer(w, p, destination, fined = true) {
   leaveLift(w, p);
-  delete p.weapon;
+  holster(p);
   stow(w, p);
   if (p.pursuit || p.wanted > 0) {
     endPursuit(w, p);
@@ -1820,8 +1825,7 @@ function handsFree(w, p, cop) {
   leaveLift(w, p);
   stow(w, p);
   stopGesture(w, p);
-  delete p.weapon;
-  delete p.aim;
+  holster(p);
   delete p.fall;
   delete p.rest;
   p.drone = null;
@@ -2152,7 +2156,8 @@ export function command(w, p, key) {
       const res = eventCommand(w, p, c, key, { ...eventTools, free: (unit) => clearParking(w, unit) });
       if (/^(shift|aid)/.test(key) && res === 'ok') {
         stow(w, p);
-        delete p.weapon;
+        if (key === 'aid') pocket(p);
+        else holster(p);
       }
       return res;
     }
@@ -2211,8 +2216,7 @@ export function command(w, p, key) {
     if (!stall) return 'busy';
     if (p.cash < snackPrice) return 'poor';
     p.cash -= snackPrice;
-    delete p.weapon;
-    delete p.aim;
+    pocket(p);
     p.barItem = snacks[stall.kind];
     p.toastUntil = w.tick + 180;
     delete p.damage;
@@ -2222,12 +2226,7 @@ export function command(w, p, key) {
   if (snowGear(key) || key === 'takeLift' || key === 'skiStation' || /^run[123]$/.test(key))
     return skiCommand(w, p, key);
   if (rideKey.test(key)) {
-    const result = action(w, p) === 'elevator' ? takeElevator(w, p, key, placeWalker) : 'busy';
-    if (result === 'ok') {
-      delete p.weapon;
-      delete p.aim;
-    }
-    return result;
+    return action(w, p) === 'elevator' ? takeElevator(w, p, key, placeWalker) : 'busy';
   }
   if (visitKeys.includes(key)) {
     if (action(w, p) !== key) return 'busy';
@@ -2237,8 +2236,6 @@ export function command(w, p, key) {
     const target = visitPose(a, level);
     if (!placeWalker(w, p, target, level < 0 ? 5 : 2)) return 'doorBlocked';
     stow(w, p);
-    delete p.weapon;
-    delete p.aim;
     return 'ok';
   }
   if (key.startsWith('mission:')) return startMission(w, p, key.slice(8));
@@ -2281,8 +2278,7 @@ export function command(w, p, key) {
   }
   if (p.drone) return 'recall';
   if (key === 'holster') {
-    delete p.weapon;
-    delete p.aim;
+    holster(p);
     return 'ok';
   }
   if (key.startsWith('gun-') || key.startsWith('draw-')) {
@@ -2295,9 +2291,11 @@ export function command(w, p, key) {
       p.cash -= spec.price;
       p.owned.push(item);
     } else if (!p.owned.includes(item)) return 'busy';
-    stow(w, p);
+    // Skis and snowboards need both hands.
+    if (snowGear(equipment(w, p))) stow(w, p);
+    stopGesture(w, p);
+    holster(p);
     p.weapon = item;
-    p.aim = 0;
     return 'armed';
   }
   if (key === 'rangeStop') {
@@ -2318,7 +2316,7 @@ export function command(w, p, key) {
     return 'rangeStarted';
   }
   if (key === 'rob') {
-    const target = !c && !p.boardChase && !isIndoors(p) && !equipment(w, p) && victim(w, p);
+    const target = !c && !p.boardChase && !isIndoors(p) && victim(w, p);
     return target ? rob(w, p, target) : 'busy';
   }
   if (key === 'reset') {
@@ -2474,8 +2472,7 @@ export function command(w, p, key) {
     const { x, y, z, a, floor } = p;
     if (floor === 'G' || visit(floor) || houseAt(x, z, 0, 2)?.villa) {
       const { score, far, ...seat } = seatNear(w, p);
-      delete p.weapon;
-      delete p.aim;
+      pocket(p);
       Object.assign(p, { x: seat.x, z: seat.z, y: seat.y, a: seat.a });
       startGesture(w, p, 'bench', { ...seat, from: { x, y, z, a, floor } });
       return 'ok';
@@ -2484,8 +2481,7 @@ export function command(w, p, key) {
     const place = restPose(houseAt(x, z), p, key, (at) => others.some((q) => dist(q, at) < 0.6));
     if (!place) return 'busy';
     p.rest = { kind: key, x, y, z, a, floor };
-    delete p.weapon;
-    delete p.aim;
+    pocket(p);
     Object.assign(p, place);
     delete p.toastUntil;
     return 'ok';
@@ -2496,8 +2492,7 @@ export function command(w, p, key) {
   }
   if (key === 'eat') {
     if (action(w, p) !== key) return 'busy';
-    delete p.weapon;
-    delete p.aim;
+    pocket(p);
     p.barItem = 'apple';
     p.toastUntil = w.tick + 120;
     delete p.damage;
@@ -2509,8 +2504,7 @@ export function command(w, p, key) {
     // A beer already in hand can be finished anywhere.
     const open = action(w, p) === 'fridge';
     if (!open && !(key === 'drinkBeer' && withBeer(w, p))) return 'busy';
-    delete p.weapon;
-    delete p.aim;
+    pocket(p);
     p.barItem = { sandwich: 'sandwich', drinkBeer: 'bottle', carryBeer: 'carriedBeer' }[key];
     p.toastUntil = w.tick + (key === 'carryBeer' ? beerTicks : 180);
     if (key === 'carryBeer') return 'beerInHand';
@@ -2534,8 +2528,7 @@ export function command(w, p, key) {
     if (key === 'slideDown') p.climb.slide = true;
     else {
       stow(w, p);
-      delete p.weapon;
-      delete p.aim;
+      pocket(p);
       startClimb(p, ladderAt(p));
     }
     return key;
@@ -3157,6 +3150,7 @@ export function roomInput(message) {
   if (message.pilot === 1) input.pilot = 1;
   if (message.rev === 1) input.rev = 1;
   if (message.jump === 1) input.jump = 1;
+  if (message.aim === 1) input.aim = 1;
   // The bend that lane assist follows, no tighter than a street corner.
   if (Number.isFinite(message.arc)) input.arc = clamp(message.arc, -0.25, 0.25);
   return input;
@@ -4092,6 +4086,19 @@ function answerable(w, p, act) {
   const things = w.cars.filter((o) => Math.abs(o.x - c.x) < 24 && Math.abs(o.z - c.z) < 24);
   holdToAccount(w, p, { things, driven: c, value: vehicleValue }, act);
 }
+// While this lasts, the weapon in the hand waits in the pocket.
+const handsFull = (w, p) =>
+  !!(
+    p.drone || p.fall || p.boat || p.rescue || p.hospitalUntil || p.rest || p.climb || p.boardChase ||
+    recovering(w, p) ||
+    snowGear(equipment(w, p)) ||
+    occupiedCar(w, p) ||
+    aboard(w, p) ||
+    pendingFlight(w, p) ||
+    carried(w, p) ||
+    gestureOf(w, p) ||
+    kneeling(p)
+  );
 const policing = { inSight, returnFire, destroy: (...hit) => destroyTarget(...hit) };
 export function step(w, inputs = {}) {
   w.tick++;
@@ -4122,8 +4129,7 @@ export function step(w, inputs = {}) {
     board: (p) => {
       stow(w, p);
       stopGesture(w, p);
-      delete p.weapon;
-      delete p.aim;
+      pocket(p);
     },
   });
   updateJumps(w, (p) => upright(w, p));
@@ -4153,25 +4159,19 @@ export function step(w, inputs = {}) {
       (p.weapon || p.drone || p.fall || p.rest || p.boat || p.rescue || recovering(w, p) || equipment(w, p) || occupiedCar(w, p) || aboard(w, p))
     )
       delete p.toastUntil;
-    if (!p.online || !p.weapon) continue;
-    if (
-      p.drone ||
-      p.fall ||
-      recovering(w, p) ||
-      p.boardChase ||
-      equipment(w, p) ||
-      occupiedCar(w, p) ||
-      aboard(w, p) ||
-      pendingFlight(w, p) ||
-      p.rest ||
-      p.climb ||
-      elevatorRide(w, p)
-    ) {
-      delete p.weapon;
-      delete p.aim;
-    } else if (inputs[p.id]?.brake < 0)
-      holdToAccount(w, p, { things: [...w.cars, ...(w.aircraft ?? [])], value: vehicleValue }, () => fire(w, p, inputs[p.id], people, destroyTarget));
-    else fire(w, p, inputs[p.id] || {}, people, destroyTarget);
+    if (!p.online) continue;
+    const full = handsFull(w, p);
+    if (p.weapon && full) pocket(p);
+    else if (!p.weapon && p.pocket && !full && !(p.toastUntil > w.tick)) {
+      p.weapon = p.pocket;
+      delete p.pocket;
+    }
+    if (!p.weapon) continue;
+    // Nobody shoots in an elevator.
+    const input = (!elevatorRide(w, p) && inputs[p.id]) || {};
+    if (input.brake < 0)
+      holdToAccount(w, p, { things: [...w.cars, ...(w.aircraft ?? [])], value: vehicleValue }, () => fire(w, p, input, people, destroyTarget));
+    else fire(w, p, input, people, destroyTarget);
   }
   updateTraining(w);
   for (const p of Object.values(w.players)) {
@@ -4264,16 +4264,14 @@ function skiCommand(w, p, key) {
     w.liftRides ??= {};
     if (Object.values(w.liftRides).some((r) => r.index === index && r.s < 14)) return 'busy';
     stow(w, p);
-    delete p.weapon;
-    delete p.aim;
+    pocket(p);
     w.liftRides[p.lot] = { index, s: 0, gear: snowGear(gear) ? gear : null };
     Object.assign(p, cabinAt(lifts[index], 0), { v: 0 });
     return 'ok';
   }
   if (snowGear(key)) {
     stow(w, p);
-    delete p.weapon;
-    delete p.aim;
+    pocket(p);
     w.skating[p.lot] = key;
     p.v = 0;
     return index < 0 ? 'chooseRun' : 'ok';

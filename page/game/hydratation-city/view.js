@@ -33,6 +33,7 @@ import { gestureOf, gestures } from './gestures.js';
 import { airborne, support } from './footing.js';
 import { holds } from './arsenal.js';
 import { sightHeight, sightline } from './weapons.js';
+import { trainingOf } from './training.js';
 import { chasing } from './dispatch.js';
 import { body as armLength, onRungs, roofStops } from './roofs.js';
 import { roofsView } from './roofs-view.js';
@@ -1390,9 +1391,9 @@ export function createView(canvasEl, chosen) {
   const arsenal = weaponView(scene, reflections.bind);
   const crashes = crashView(scene, canvas), wreckPose = wreckPoses(), blazes = fires(scene, canvas);
   const bulk = (c) => ({ l: halfLength(c), w: 1.5 * halfWidth(c), h: isHeavy(c) ? 2.6 : ['bike', 'moto'].includes(c.type) ? 0.9 : 1.42 });
-  const reticle = new T.Vector3(), sightAt = new T.Vector3();
+  const reticle = new T.Vector3(), sightAt = new T.Vector3(), shoulderAt = new T.Vector3();
   let clock = 0;
-  let aimed = 0, cramped = false, facing = 0, raised = 0, chase = null, guard = null, angle = { of: '', turn: PI - 0.62 };
+  let aimed = 0, closing = 0, cramped = false, facing = 0, raised = 0, chase = null, guard = null, angle = { of: '', turn: PI - 0.62 };
   const mirrors = [];
   // Many parked cars enter the detail radius within a single second at the
   // dealership. Stage their actual bodies once, behind the loading screen.
@@ -1494,6 +1495,12 @@ export function createView(canvasEl, chosen) {
     const scoped = gun === 'sniper' && cam.zoom;
     aimed += (+!!(gun && cam.zoom) - aimed) * (1 - Math.exp(-delta * 13));
     const followed = p.drone || flight || c || p;
+    // The camera only comes to the shoulder to aim. The rest of the time a weapon
+    // in the hand changes nothing about it.
+    const poised = gun && (cam.zoom || !!trainingOf(w, p));
+    closing += (+!!poised - closing) * (1 - Math.exp(-delta * 10));
+    if (followed !== p || closing < 0.004) closing = 0;
+    else if (closing > 0.996) closing = 1;
     // The moment at which the rides are seen. In a room the state arrives in
     // steps, so the clock runs on its own and only leans towards them.
     const moment = w.tick - 1 + (cam.fraction ?? 1), due = clock + delta * 30;
@@ -1511,9 +1518,9 @@ export function createView(canvasEl, chosen) {
     const guidePose = tutor && (tutor.way === 'lift' ? { ...tutor, ...cabinMate(q) }
       : renderPose(tutor, tutor.fresh ? null : tutor.before, cam.fraction ?? 1));
     // With no room behind the player, third person gives way to first person.
-    const shoulder = gun && !cam.first && !scoped && overShoulder(q);
-    cramped = !!shoulder && shoulder.back < (cramped ? 0.95 : 0.7);
-    const sighted = gun && !photo && (!shoulder || cramped);
+    const shoulder = closing > 0 && !cam.first && !scoped && overShoulder(q);
+    cramped = !!poised && !!shoulder && shoulder.back < (cramped ? 0.95 : 0.7);
+    const sighted = gun && !photo && (cam.first || scoped || cramped);
     drawLifts(w, p, q, cam.motion);
     // Follow the travel direction as the rear swings out.
     const follow = q.axleMotion && !q.brakeSlide ? Math.min(1, Math.abs(q.v) / 12) : 1;
@@ -1692,7 +1699,10 @@ export function createView(canvasEl, chosen) {
         arsenal.carry(g, w, entity, {
           pitch: entity === p ? cam.pitch : entity.aim || 0,
           own: entity === p,
-          aiming: entity === p && !!cam.zoom,
+          // Residents and officers have no lot. Rooms tell the aim of the others only
+          // while their weapon is up.
+          aiming: entity.lot === undefined ? undefined
+            : !!(entity.raised || (entity === p ? poised : !cam.replay && entity.aim !== undefined)),
           far: entity !== p && dist(item, camera.position) > 14,
           fraction: cam.fraction ?? 0,
           delta,
@@ -2005,7 +2015,7 @@ export function createView(canvasEl, chosen) {
         const waving = act?.kind === 'wave' ? 'wave' : '';
         const age = act ? (w.tick - act.at + (cam.fraction ?? 0)) / 30 : 0;
         const armed =
-          other === p ? gun : !other.fall && !other.drone && !other.hospitalUntil && !gear && (!homePose || homePose === 'unpacked') && other.weapon;
+          other === p ? gun : !other.fall && !other.drone && !other.hospitalUntil && !snowGear(gear) && (!homePose || homePose === 'unpacked') && other.weapon;
         let g = actor(other, 'p' + other.id + look + gear + packed + homePose + hairKey(other.hair) + (armed || waving), () => {
           const o = person(scene, other.lot + 1, shirtColor(other), gear, packed, false, homePose, other.hair, other.clothes, armed || waving);
           o.userData.armed = armed;
@@ -2233,10 +2243,6 @@ export function createView(canvasEl, chosen) {
     } else if (sighted) {
       camera.position.set(q.x, q.y + sightHeight, q.z);
       camera.lookAt(q.x + cos(q.a), q.y + sightHeight + Math.tan(cam.pitch), q.z + sin(q.a));
-    } else if (gun) {
-      const { x, y, z } = shoulder;
-      camera.position.set(x, y, z);
-      camera.lookAt(x + cos(q.a), y + Math.tan(cam.pitch), z + sin(q.a));
     } else if (seat) {
       const car = cam.auto ? { ...q, auto: true, pilotRoute: cam.pilotRoute } : q;
       seat.update(camera, car, cam.yaw, cam.pitch, delta, day, w);
@@ -2404,7 +2410,7 @@ export function createView(canvasEl, chosen) {
         y += offset;
         pitch = cam.pitch + Math.atan2(-0.62 - offset, Math.max(1.4, back));
       }
-      if (back < (indoors ? 0.92 : 0.45) && playerActor && !p.drone) playerActor.visible = false;
+      if (back < (indoors ? 0.92 : 0.45) && playerActor && !p.drone && closing < 0.5) playerActor.visible = false;
       if (c?.service === 0 && !first) {
         back = 9.25;
         y = q.y + 4.1;
@@ -2451,6 +2457,14 @@ export function createView(canvasEl, chosen) {
         camera.position.z + sin(dir),
       );
       if (fun && first) camera.rotateZ(fun.roll * cos(cam.yaw));
+      if (shoulder) {
+        // From there to the shoulder, along the line of fire, and back.
+        const k = smooth(closing), { x, y, z } = shoulder, slope = Math.tan(cam.pitch);
+        camera.getWorldDirection(sightAt);
+        sightAt.lerp(shoulderAt.set(cos(q.a), slope, sin(q.a)).normalize(), k);
+        camera.position.lerp(shoulderAt.set(x, y, z), k);
+        camera.lookAt(sightAt.add(camera.position));
+      }
     }
     if (c?.impact && !p.drone && !parking) {
       const age = w.tick - c.impact.tick;

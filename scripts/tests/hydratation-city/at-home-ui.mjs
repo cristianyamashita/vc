@@ -58,8 +58,10 @@ try {
   await settle();
   await snap('balcony-gun');
   const before = (await state()).shots;
+  await page.keyboard.press('z');
   await page.keyboard.press('Space');
   await page.waitForFunction((n) => window.game().w.shots?.length && (window.game().w.shots.at(-1).at ?? 1) > n, before);
+  await page.keyboard.press('z');
   await snap('balcony-shot');
   assert.match(await page.locator('#use').textContent(), /F · Pular da varanda/);
 

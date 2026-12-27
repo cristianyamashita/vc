@@ -1475,6 +1475,23 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     }
   }
 
+  // The simple figure points a weapon with both arms, or carries it at the hip.
+  function clutch(hold) {
+    if (!hold) return;
+    const { object, pitch } = hold;
+    if (hold.raise < 0.5) {
+      object.position.set(0.1, 0.78, 0.29);
+      object.rotation.set(0, 0, -0.9);
+      return;
+    }
+    for (const { s, shoulder, elbow } of limbs) {
+      shoulder.rotation.set(s * 0.22, 0, 1.36 + pitch);
+      elbow.rotation.z = 0.1;
+    }
+    object.position.set(0.52 * Math.cos(pitch), 1.38 + 0.52 * Math.sin(pitch), 0.02);
+    object.rotation.set(0, 0, pitch);
+  }
+
   let travel = 0,
     effort = 0,
     lastSpeed = 0,
@@ -1701,7 +1718,8 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
       lastSpeed = v;
       travel += dt * Math.min(8, v * 1.3) * (gear === 'skate' ? 0.69 : 1);
       glide(v, lean, travel + index, effort * (1 - bound.air));
-      return { mode: 'driver' };
+      if (!cast) clutch(root.userData.hold);
+      return { mode: 'driver', hold: root.userData.hold };
     }
     if (ride) {
       // Pelvis on the saddle, hands on the grips and feet on the pegs.
@@ -1862,13 +1880,7 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
           shoulder.rotation.z += (-0.55 - shoulder.rotation.z) * cuffs + 1.9 * up + 0.7 * clasp;
           elbow.rotation.z += (0.35 - elbow.rotation.z) * cuffs + 1.3 * up;
         }
-      if (!hold || down) return;
-      for (const { s, shoulder, elbow } of limbs) {
-        shoulder.rotation.set(s * 0.22, 0, 1.36 + hold.pitch);
-        elbow.rotation.z = 0.1;
-      }
-      hold.object.position.set(0.52 * Math.cos(hold.pitch), 1.38 + 0.52 * Math.sin(hold.pitch), 0.02);
-      hold.object.rotation.set(0, 0, hold.pitch);
+      if (!down) clutch(hold);
       return;
     }
     const sheltered = parasol?.visible, bag = limbs[1].bag;

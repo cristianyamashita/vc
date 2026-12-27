@@ -101,6 +101,7 @@ export function beginTraining(w, p, spot, gun) {
     club: spot.club.id, lane: spot.lane.index, gun, lent, rounds: roundsOf(gun),
     shots: 0, points: 0, marks: [], down: 0, from: w.tick,
   };
+  delete p.pocket;
   p.weapon = gun;
   p.aim = 0;
   p.a = spot.club.a;
@@ -117,6 +118,7 @@ export function endTraining(w, p) {
   if (s.lent && p.weapon === s.gun) {
     delete p.weapon;
     delete p.aim;
+    delete p.raised;
   }
 }
 export function updateTraining(w) {

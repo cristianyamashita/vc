@@ -8,7 +8,7 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 
 | Dia | Principais novidades | Principais mudanças de regra |
 | --- | --- | --- |
-| [27/12](#27-de-dezembro) | Casas de luxo de Sora e Laguna abertas e mobiliadas, com varandas, portas e janelas que funcionam, e piscinas com borda, água e espreguiçadeiras de verdade. Trailers sobre rodas, com interior novo. Personagens que falam, rádio com músicas e locutores, efeitos sonoros gravados. Garagens com carro nas casas de luxo e duas lojas de carros usados | Nas casas de luxo se entra andando, e carros não passam mais por dentro da piscina. Os carros roubados, vendidos ou queimados voltam para a cidade |
+| [27/12](#27-de-dezembro) | Casas de luxo de Sora e Laguna abertas e mobiliadas, com varandas, portas e janelas que funcionam, e piscinas com borda, água e espreguiçadeiras de verdade. Trailers sobre rodas, com interior novo. Personagens que falam, rádio com músicas e locutores, efeitos sonoros gravados. Correr, pular e andar de skate com uma arma na mão. Garagens com carro nas casas de luxo e duas lojas de carros usados | Nas casas de luxo se entra andando, e carros não passam mais por dentro da piscina. Os carros roubados, vendidos ou queimados voltam para a cidade |
 | [26/12](#26-de-dezembro) | Píer com parque de diversões, avenida da praia, dois resorts, hospedagem e hóspedes nos resorts, banho de mar, casas de praia, placas de rua, trânsito na estrada C, sentar e deitar em qualquer móvel, portas que abrem e fecham, marcas de tiro, gráficos avançados (Rafael) | Um tiro mata o motorista, areia segura carros e trava skate, polícia mais agressiva, conta detalhada do hospital e da delegacia, sair do carro na via expressa, jogo só para computador |
 | [25/12](#25-de-dezembro) | Telhados, 30 policiais na cidade, geladeira, novas peças, pintura e faixas na oficina (Rafael), direção Arcade (Rafael) | Quem morre não levanta, a polícia vem dirigindo e entra nos prédios, Arcade vira a direção padrão (Rafael) |
 | [24/12](#24-de-dezembro) | Assistente de faixa, equipe de manutenção, guincho, Mitsubishi Pajero | O que foi derrubado é consertado depois de um tempo |
@@ -37,6 +37,8 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 - **Rádio de verdade.** Três estações com seis músicas próprias, locutores e propagandas. A previsão do tempo acerta o que vem a seguir, e há avisos de acidente e de assalto ao banco.
 - **Efeitos gravados.** Tiros, batidas, buzinas, portas, passos na rua e na areia, sirene, chuva, mar, bar, píer, montanha-russa, lancha e avião. Quem fecha a rua leva buzinada.
 - **Música de perseguição e de elevador.**
+- **Arma na mão sem mudar o jogo.** Ela fica abaixada, com a câmera de sempre. Dá para correr, pular, andar de skate e de patins, abrir portas e entrar em prédios.
+- **Tiro de skate e de patins**, com a pistola e o revólver.
 - **Opções novas** em Configurações: vozes, legendas e música. Cada gravação só é baixada quando está perto de ser usada.
 
 ### Mudou de regra
@@ -51,6 +53,10 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 | Carro que explodiu | O guincho levava, e ele não voltava | O guincho leva para o ferro-velho, que o reconstrói e manda para uma loja de usados |
 | Borda da piscina | O personagem andava com os pés dentro da pedra | Ele anda por cima. Até 62 cm de altura sobe andando, e acima disso pula ou usa a escadinha |
 | Carro, moto e bicicleta | Atravessavam a piscina | A borda segura |
+| Arma na mão | O personagem ficava sempre com ela apontada, com a câmera no ombro | Fica abaixada. A câmera só chega perto ao mirar, com o botão direito do mouse ou **Z** |
+| **Espaço** com uma arma | Atirava sempre | Pula. Só atira enquanto você mira. O clique atira sempre |
+| Skate, patins e prédios | Guardavam a arma | Ela continua na mão |
+| Carro, escada, cama, comida e gestos | Guardavam a arma de vez | Ela vai para o bolso e volta sozinha para a mão |
 | Skate e patins | Atravessavam a piscina | Quem chega de skate cai na água, e ele vai para a mochila |
 
 ### Corrigido ou melhorado

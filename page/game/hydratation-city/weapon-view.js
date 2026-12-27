@@ -4,7 +4,7 @@ import { holds, weaponBody } from './arsenal.js';
 import { disposeActor } from './models.js';
 import { hasPiece, ownArms, peopleReady } from './people.js';
 import { resident } from './residents.js';
-import { weapons } from './weapons.js';
+import { upTicks, weapons } from './weapons.js';
 
 const { abs, cos, exp, max, min, sin } = Math;
 const ease = (rate, delta) => 1 - exp(-rate * delta);
@@ -52,15 +52,16 @@ export function weaponView(scene, bind) {
   const from = new T.Vector3(), to = new T.Vector3(), turn = new T.Quaternion(), euler = new T.Euler();
 
   const body = (weapon, own) => weaponBody(weapon, { low, bind, own });
-  // How somebody holds their weapon right now. A drawn weapon points where its
-  // owner aims. It is carried low while they run without firing.
+  // How somebody holds their weapon right now. A player carries it low and brings
+  // it up to aim, as `aiming` tells. An officer who draws one points it, except
+  // while running. A shot brings it up at once.
   function stance(w, who, aiming, delta, fraction) {
     let s = stances.get(who.id);
     if (!s) stances.set(who.id, (s = { raise: 0, last: -Infinity }));
     const shot = w.shots?.findLast((o) => o.by === who.id);
     if (shot) s.last = shot.tick;
     const age = w.tick - s.last + fraction;
-    const up = aiming || abs(who.v || 0) < 3.6 || (age >= 0 && age < 45);
+    const up = (aiming ?? abs(who.v || 0) < 3.6) || (age >= 0 && age < upTicks);
     s.raise += (up - s.raise) * ease(!up ? 6 : age < 4 ? 45 : 15, delta);
     s.kick = age >= 0 && age < 7 ? (1 - age / 7) ** 2 : 0;
     s.loaded = !(who.readyAt > w.tick);
@@ -73,7 +74,8 @@ export function weaponView(scene, bind) {
     const s = stance(w, who, aiming, delta, fraction), { raise, kick, loaded } = s;
     // Rooms report the aim of the others in steps.
     s.pitch = own ? pitch : (s.pitch ?? pitch) + (pitch - (s.pitch ?? pitch)) * ease(18, delta);
-    Object.assign(hold, { pitch: s.pitch, raise, kick });
+    // On a board or on skates the other arm keeps the balance.
+    Object.assign(hold, { pitch: s.pitch, raise, kick, short: !weapons[weapon].long, single: !!actor.userData.skating });
     hold.object.userData.show(far, loaded);
     carriers.set(who.id, actor);
   }

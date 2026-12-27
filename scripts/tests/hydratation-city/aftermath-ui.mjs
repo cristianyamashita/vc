@@ -45,7 +45,11 @@ try {
     await page.waitForTimeout(400);
     const cdp = touch && (await page.context().newCDPSession(page));
     const fire = async () => {
-      if (!touch) return page.keyboard.down('Space');
+      if (!touch) {
+        // The space bar is the trigger while they aim.
+        await page.evaluate(() => (game().cam.zoom = true));
+        return page.keyboard.down('Space');
+      }
       const b = await page.locator('#fire').boundingBox();
       return cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + b.width / 2, y: b.y + b.height / 2, id: 1 }] });
     };
