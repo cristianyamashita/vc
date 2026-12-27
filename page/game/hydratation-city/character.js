@@ -23,3 +23,8 @@ export const bodyOf = (hair) => validCharacter(hair?.me) ? hair.me[0] : 'm';
 // Only one of the bodies has a beard mesh.
 export const writeCharacter = ({ body, tone, face, eyes: eye, beard, glasses }) =>
   body + tone + shapes.indexOf(face) + eyes.indexOf(eye) + ((beard && body === 'm' ? 1 : 0) + (glasses ? 2 : 0));
+// The body of a resident follows from their number, for the drawing and the voice.
+export const sexOf = (id) => {
+  const x = Math.sin(id * 127.1 + 311.7 + 17.3) * 43758.5453;
+  return x - Math.floor(x) < 0.5 ? 'm' : 'f';
+};

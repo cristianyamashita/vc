@@ -108,13 +108,12 @@ export function finish(gpu) {
   }
   return (scene, camera, settings, res, day, still, warmup) => {
     const ultra = settings.quality === 'ultra';
-    const auto = settings.quality === 'auto';
-    const bloom = (settings.bloom ?? !['low', 'balanced'].includes(settings.quality)) &&
-      (!auto || res >= 0.8 || !!settings.bloomPower);
+    const glows = settings.bloom ?? !['low', 'balanced'].includes(settings.quality);
+    const bloom = glows && (!settings.adaptive || res >= 0.8 || !!settings.bloomPower);
     const taps = settings.contactSamples ?? (settings.shadows && res > 0.89 ? 12 : 0);
     // Switching between the canvas and a linear target recompiles the whole
     // scene. Keep the same output space as automatic resolution fluctuates.
-    const active = capable && (auto || ultra || settings.quality === 'high' || bloom || settings.contactSamples > 0);
+    const active = capable && (ultra || settings.quality === 'high' || glows || settings.contactSamples > 0);
     if (!active) {
       if (target) release();
       if (warmup) for (const object of warmup) gpu.compile(object, camera, scene);

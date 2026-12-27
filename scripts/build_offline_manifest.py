@@ -113,8 +113,8 @@ def classify(rel: str) -> str:
         return "cdn"
     # 3D models and the local MediaPipe runtime/models are big and optional,
     # so they belong in the "full" pack rather than in "core", which every
-    # visitor who takes the collection offline downloads.
-    if lower.endswith((".onnx", ".glb", ".gltf")) or path.startswith(
+    # visitor who takes the collection offline downloads. So do long recordings.
+    if lower.endswith((".onnx", ".glb", ".gltf", ".pack", ".ogg")) or path.startswith(
         ("models/", "assets/mediapipe/")
     ):
         return "models"
@@ -271,6 +271,9 @@ def seed_globs(buckets: dict[str, set[str]]) -> None:
         # Game sound effects are fetched by name at runtime, so nothing in the
         # source text points at them for the scanner to find.
         "game/**/audio/*.mp3",
+        # The voices and songs of Hydratation City, for the "full" pack.
+        "game/hydratation-city/audio/*.pack",
+        "game/hydratation-city/audio/*.ogg",
         # Postcard pictures and thumbnails are selected by destination id.
         "game/postcards/art/*.webp",
         # Bay Flight selects aerial tiles by position at runtime.

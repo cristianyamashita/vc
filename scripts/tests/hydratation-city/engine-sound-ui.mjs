@@ -11,7 +11,7 @@ try {
     if (m.type() === 'error') errors.push(m.text());
   });
   page.on('response', (r) => {
-    if (r.url().includes('/audio/')) files.push(r.url().split('/').pop() + ':' + r.status());
+    if (/\/audio\/.*\.mp3$/.test(r.url())) files.push(r.url().split('/').pop() + ':' + r.status());
   });
   await page.route('**/app.js', async (route) => {
     const response = await route.fetch();
@@ -25,7 +25,7 @@ try {
     localStorage.setItem('app_lang', 'pt');
     localStorage.setItem(
       'vc.hydratationCity.prefs.v1',
-      JSON.stringify({ quality: 'low', shadows: false, bloom: false, sound: true }),
+      JSON.stringify({ quality: 'low', shadows: false, bloom: false, sound: true, voices: false }),
     );
     window.loops = 0;
     const start = AudioBufferSourceNode.prototype.start;

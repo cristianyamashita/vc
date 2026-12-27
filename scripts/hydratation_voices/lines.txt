@@ -1,0 +1,439 @@
+# The script of the voices of Hydratation City, approved before the recording.
+# id|expression|English, as spoken|Portuguese subtitle|Japanese subtitle
+# Lines without a translation have no words, or their text is in strings.js.
+
+== Personagem do jogador
+# Rouba um carro com motorista
+you1|grito|Out of the car!|Sai do carro!|車から降りて！
+you2|nervoso|Sorry! I really need this car!|Foi mal! Preciso muito deste carro!|ごめん！この車がどうしても必要なんだ！
+you3|firme|Move over. I'm driving.|Chega pra lá. Eu dirijo.|どいて。運転する。
+# Rouba um carro vazio
+you4|ironia|Nobody's using it, right?|Ninguém está usando, né?|誰も使ってないよね？
+you5|ironia|I'll bring it back. Probably.|Eu devolvo. Provavelmente.|ちゃんと返すよ。たぶんね。
+# Bate o carro
+you6|ironia|Great. That was almost new.|Que ótimo. Era quase novo.|最高だ。ほとんど新車だったのに。
+you7|nervoso|Oh, come on!|Ah, fala sério!|もう、勘弁してよ！
+you8|ironia|Well, that's going to cost me.|Bom, isso vai sair caro.|あーあ、高くつきそうだ。
+# O carro está quase destruído
+you9|nervoso|This thing is falling apart!|Este carro está desmontando!|この車、もうバラバラだ！
+you10|grito|It's going to blow!|Vai explodir!|爆発する！
+# O carro atola na areia
+you11|ironia|Stuck in the sand. Perfect.|Atolei na areia. Perfeito.|砂にはまった。完璧だね。
+# O carro cai na água
+you12|nervoso|No, no, no! Not the water!|Não, não, não! Na água não!|だめだめだめ！水はだめ！
+# Liga o nitro ou passa de 100 km/h
+you13|alegre|Woo! Now we're talking!|Uhu! Agora sim!|やった！これだよ、これ！
+you14|alegre|This thing can fly!|Este carro voa!|この車、飛ぶように速い！
+# Leva um tiro
+you15|dor|Agh! I'm hit!|Ai! Me acertaram!|うっ！撃たれた！
+you16|dor|Ah! They got me!|Ah! Me pegaram!|ああ！やられた！
+you17|dor|Ow! That hurts!|Ai! Isso dói!|いたっ！痛いって！
+# Está com pouca vida
+you18|cansado|I don't feel so good.|Não estou me sentindo bem.|なんだか具合が悪い。
+you19|cansado|I need a doctor.|Preciso de um médico.|医者に診てもらわないと。
+# É atropelado ou derrubado
+you20|nervoso|Hey! Watch where you're going!|Ei! Olha por onde anda!|ちょっと！ちゃんと前を見てよ！
+you21|dor|Ow! My back!|Ai! Minhas costas!|いたた！腰が！
+# Cai de um lugar alto
+you22|dor|Ow! That was higher than it looked.|Ai! Era mais alto do que parecia.|いたっ！見た目より高かった。
+# Sai do hospital
+you23|cansado|How much? For one night?|Quanto? Por uma noite?|いくら？たった一晩で？
+you24|ironia|Good as new. More or less.|Novinho em folha. Mais ou menos.|すっかり元どおり。だいたいね。
+# A polícia começa a perseguir
+you25|nervoso|Cops! They're coming for me!|Polícia! Estão vindo atrás de mim!|警察だ！こっちに来る！
+you26|ironia|Oh, good. The police.|Ah, que bom. A polícia.|ああ、よかった。警察だ。
+# Está escondido da polícia
+you27|baixo|They haven't seen me.|Eles não me viram.|まだ見つかってない。
+you28|baixo|Please don't look over here.|Por favor, não olhem para cá.|お願い、こっちを見ないで。
+# Despista a polícia
+you29|alegre|Ha! Lost them!|Ha! Despistei todos!|はは！まいてやった！
+you30|cansado|I can't believe that worked.|Não acredito que deu certo.|うまくいくなんて信じられない。
+# Se rende ou é preso
+you31|nervoso|Okay, okay! I'm not moving!|Tá bom, tá bom! Não estou me mexendo!|わかった、わかった！動かないから！
+you32|nervoso|Easy! You got me!|Calma! Vocês me pegaram!|落ち着いて！降参だ！
+# Sai da delegacia
+you33|cansado|Fresh air. Finally.|Ar puro. Finalmente.|外の空気だ。やっと。
+you34|ironia|Lovely place. Terrible service.|Lugar adorável. Péssimo atendimento.|すてきな所だ。サービスは最悪。
+# Assalta um pedestre
+you35|firme|Your money. Now.|O dinheiro. Agora.|金を出して。今すぐ。
+you36|firme|Just the cash, and nobody gets hurt.|Só o dinheiro, e ninguém se machuca.|現金だけ出せば、誰も傷つかない。
+# Termina uma entrega ou um trabalho
+you37|alegre|Easy money!|Dinheiro fácil!|楽な稼ぎだ！
+you38|alegre|Another happy customer!|Mais um cliente feliz!|また一人、満足したお客さんだ！
+you39|alegre|Dinner's on me tonight!|Hoje o jantar é por minha conta!|今夜の夕食はおごりだ！
+# Falha em uma missão
+you40|cansado|Well, that didn't go as planned.|Bom, não saiu como planejado.|うーん、予定どおりにはいかなかった。
+# Não tem dinheiro para comprar
+you41|cansado|I can't afford that.|Não tenho dinheiro para isso.|そんなお金はないよ。
+you42|ironia|Maybe next life.|Quem sabe na próxima vida.|来世でね。
+# Compra um carro ou um imóvel
+you43|alegre|It's mine! It's really mine!|É meu! É meu mesmo!|自分のものだ！本当に自分のものだ！
+you44|alegre|I could get used to this.|Eu me acostumaria com isso.|こういうの、慣れちゃいそう。
+# Ganha uma corrida ou bate recorde
+you45|alegre|Yes! First place!|Isso! Primeiro lugar!|よし！一着だ！
+you46|alegre|New record!|Novo recorde!|新記録だ！
+# Perde uma corrida
+you47|nervoso|I want a rematch!|Quero revanche!|もう一回勝負だ！
+# Treina tiro no clube
+you48|alegre|Right in the middle!|Bem no meio!|ど真ん中！
+you49|ironia|The sun was in my eyes.|O sol estava nos meus olhos.|太陽がまぶしかったんだ。
+# Come ou bebe
+you50|alegre|Mmm, I needed that.|Hum, eu precisava disso.|んー、これが欲しかった。
+you51|alegre|Cheers!|Saúde!|乾杯！
+# Corta o cabelo ou troca de roupa
+you52|alegre|Looking good!|Ficou ótimo!|いい感じ！
+# Acena para alguém
+you53|alegre|Hey there!|Oi!|やあ！
+you54|alegre|Hi! How's it going?|Oi! Tudo bem?|こんにちは！元気？
+# Comemora ou dança
+you55|alegre|This is my song!|Esta é a minha música!|この曲、大好き！
+# Entra no mar ou na piscina
+you56|nervoso|Whoa, that's cold!|Nossa, que gelada!|うわっ、冷たい！
+# Começa a chover e está a pé
+you57|cansado|Of course it's raining.|Claro que está chovendo.|やっぱり雨か。
+# Montanha-russa e torre de queda
+you58|grito|Whoooa! Here we go!|Uooou! Lá vamos nós!|うわああ！行くよ！
+you59|alegre|Again! I want to go again!|De novo! Quero ir de novo!|もう一回！もう一回乗りたい！
+# Decola ou pousa como piloto
+you60|alegre|And we're in the air!|E estamos no ar!|よし、飛んだぞ！
+you61|ironia|Smooth landing. Kind of.|Pouso suave. Mais ou menos.|なめらかな着陸。まあまあね。
+# Fica muito tempo parado
+you62|neutro|So, what now?|E agora?|さて、次はどうしよう？
+you63|neutro|Not a bad place to live.|Até que é bom viver aqui.|住むには悪くない街だ。
+# Sons de esforço, sem palavras
+you64|esforco|(jump) Hup!
+you65|esforco|(climbing) Hngh!
+you66|esforco|(landing hard) Oof!
+you67|esforco|(out of breath after a long run)
+
+== Polícia nas ruas
+# Manda parar a pé
+cop1|firme|Police! Stop right there!|Polícia! Parado aí!|警察だ！そこで止まれ！
+cop2|firme|Hands up! Don't move!|Mãos para cima! Não se mexa!|手を上げろ！動くな！
+cop3|firme|Let me see your hands!|Quero ver as suas mãos!|手を見せろ！
+# Manda parar o carro, pelo megafone
+cop4|megafone|Pull over! Now!|Encoste! Agora!|車を寄せろ！今すぐだ！
+cop5|megafone|Driver, stop the vehicle!|Motorista, pare o veículo!|運転手、車を止めなさい！
+# Vê o jogador com arma na mão
+cop6|grito|Drop the weapon!|Largue a arma!|武器を捨てろ！
+cop7|grito|Gun! Put it down!|Arma! Coloque no chão!|銃だ！下に置け！
+# Último aviso antes de atirar
+cop8|grito|Last warning! Drop it!|Último aviso! Largue!|最後の警告だ！捨てろ！
+# Troca de tiros
+cop9|grito|Shots fired! Take cover!|Tiros! Protejam-se!|発砲あり！身を隠せ！
+cop10|grito|Cover me!|Me cubra!|援護を頼む！
+# É atingido
+cop11|dor|Agh! I'm hit!|Ai! Fui atingido!|うっ！撃たれた！
+# Corre atrás do jogador
+cop12|nervoso|Suspect is running!|O suspeito está correndo!|容疑者が逃走中！
+cop13|grito|Stop! You're making it worse!|Pare! Você só está piorando!|止まれ！罪が重くなるぞ！
+# Derruba o jogador
+cop14|firme|Stay down!|Fique no chão!|そのまま伏せていろ！
+# Coloca as algemas
+cop15|firme|You're under arrest.|Voz de prisão.|逮捕する。
+cop16|firme|Hands behind your back.|Mãos para trás.|両手を後ろに。
+# Leva para a viatura
+cop17|neutro|Watch your head.|Cuidado com a cabeça.|頭に気をつけて。
+cop18|ironia|Nice try, though.|Mas foi uma boa tentativa.|まあ、よくやったよ。
+# Procura em prédio ou telhado
+cop19|firme|They went inside. Let's go.|Entraram ali. Vamos.|中に入った。行くぞ。
+cop20|nervoso|Up there! On the roof!|Lá em cima! No telhado!|上だ！屋上にいる！
+# Perde o jogador de vista
+cop21|nervoso|Where did they go?|Para onde foram?|どこへ行った？
+cop22|cansado|We lost them.|Nós perdemos o suspeito.|見失った。
+# Libera na delegacia
+cop23|neutro|Sign here. You're free to go.|Assine aqui. Pode ir embora.|ここに署名を。もう帰っていい。
+cop24|ironia|See you next week.|Até semana que vem.|また来週。
+# Ronda a pé, sem ocorrência
+cop25|gentil|How's it going?|Como vai?|調子はどうですか？
+cop26|gentil|Everything all right here?|Tudo certo por aqui?|異常はありませんか？
+
+== Central no rádio da viatura
+# Roubo de carro
+hq1|firme|All units, vehicle theft in progress.|Atenção, unidades: roubo de veículo em andamento.|全車へ、車両盗難が発生中。
+# Assalto a pedestre
+hq2|firme|We have a robbery. Nearest unit, respond.|Temos um assalto. Unidade mais próxima, atenda.|強盗事件発生。最寄りの車両は対応せよ。
+# Tiros na rua
+hq3|firme|Reports of gunfire. Proceed with caution.|Relatos de tiros. Prossigam com cautela.|発砲の通報あり。注意して向かえ。
+# Assalto ao Banco Central
+hq4|firme|Alarm at Central Bank. All available units.|Alarme no Banco Central. Todas as unidades disponíveis.|中央銀行で警報。出動可能な全車へ。
+# Chega mais uma viatura
+hq5|firme|Backup is on the way.|Reforço a caminho.|応援が向かっている。
+# Suspeito muda de situação
+hq6|firme|Suspect is on foot.|Suspeito a pé.|容疑者は徒歩。
+hq7|firme|Suspect is in a vehicle.|Suspeito em um veículo.|容疑者は車で移動中。
+# Agente ferido
+hq8|nervoso|Officer down! Send an ambulance!|Agente ferido! Mandem uma ambulância!|警官が負傷！救急車を頼む！
+# Fim da perseguição
+hq9|neutro|Suspect lost. Return to patrol.|Suspeito perdido. Voltem à ronda.|容疑者を見失った。巡回に戻れ。
+hq10|neutro|Suspect in custody. Good work.|Suspeito detido. Bom trabalho.|容疑者を確保。よくやった。
+
+== Pedestres: reações
+# Ouve um tiro
+ped1|grito|Run!|Corre!|逃げろ！
+ped2|susto|Oh my God!|Meu Deus!|なんてこと！
+ped3|susto|What was that?!|O que foi isso?!|今の何！？
+ped4|grito|Somebody call the police!|Alguém chame a polícia!|誰か警察を呼んで！
+# É assaltado
+ped5|nervoso|Okay, okay! Take it!|Tá bom, tá bom! Pode levar!|わかった、わかった！持っていって！
+ped6|nervoso|Please, that's all I have!|Por favor, é tudo o que eu tenho!|お願い、これで全部なんです！
+# Depois do assalto
+ped7|grito|Help! I've been robbed!|Socorro! Fui assaltado!|助けて！強盗に遭った！
+# O jogador leva o carro dele (hoje o motorista some; a voz sairia do lado do carro)
+ped8|grito|Hey! That's my car!|Ei! Esse carro é meu!|ちょっと！それ、私の車！
+ped9|grito|Stop! Thief!|Pega ladrão!|待て！泥棒！
+ped10|nervoso|I just finished paying for that!|Eu acabei de pagar esse carro!|払い終わったばかりなのに！
+# Quase é atropelado
+ped11|susto|Whoa! Watch it!|Opa! Cuidado!|うわっ！危ない！
+ped12|nervoso|Are you out of your mind?!|Você perdeu o juízo?!|どうかしてるんじゃないの！？
+# Vê uma batida perto
+ped13|susto|Did you see that?!|Você viu isso?!|今の見た！？
+ped14|nervoso|Is everybody okay?|Está todo mundo bem?|みんな大丈夫？
+# O jogador acena
+ped15|gentil|Hey! Nice to see you!|Oi! Que bom te ver!|やあ！会えてうれしいよ！
+ped16|gentil|Hello there!|Olá!|こんにちは！
+# O jogador passa com carro esportivo
+ped17|alegre|Wow! Nice car!|Uau! Que carro!|わあ！いい車！
+# Começa a chover
+ped18|cansado|I knew I needed an umbrella.|Eu sabia que precisava de guarda-chuva.|やっぱり傘が要ったか。
+
+== Pedestres: conversas em dupla
+# Conversa 1, o banco
+chat1|neutro|Did you hear about the bank?|Ficou sabendo do banco?|銀行の話、聞いた？
+chat2|cansado|Again? That's twice this week.|De novo? Já é a segunda vez na semana.|また？今週もう二回目だよ。
+# Conversa 2, o carro
+chat3|alegre|I'm telling you, that was a race car.|Estou dizendo, aquilo era um carro de corrida.|本当だって、あれはレーシングカーだった。
+chat4|ironia|In this neighborhood? Sure.|Neste bairro? Claro.|この辺で？はいはい。
+# Conversa 3, o almoço
+chat5|gentil|Ramen later?|Lámen mais tarde?|あとでラーメンどう？
+chat6|ironia|You had ramen yesterday.|Você comeu lámen ontem.|昨日もラーメンだったでしょ。
+# Conversa 4, os consertos da cidade
+chat7|neutro|They fixed that lamppost already?|Já consertaram aquele poste?|あの街灯、もう直ったの？
+chat8|neutro|That crew never sleeps.|Aquela equipe não dorme.|あの作業班は眠らないんだ。
+# Conversa 5, o píer
+chat9|cansado|The kids want to go to the pier again.|As crianças querem ir ao píer de novo.|子どもたちがまた桟橋に行きたいって。
+chat10|gentil|Take the bus. Parking is a nightmare.|Vá de ônibus. Estacionar lá é um pesadelo.|バスで行きなよ。駐車は悪夢だから。
+# Conversa 6, a previsão do tempo
+chat11|neutro|Is it going to rain?|Será que vai chover?|雨、降るかな？
+chat12|neutro|Ask the radio. They always know.|Pergunte ao rádio. Eles sempre acertam.|ラジオに聞いて。いつも当たるから。
+
+== Pedestres: ao telefone
+# Fala ao telefone
+call1|neutro|No, I'm almost there. Five minutes.|Não, estou quase chegando. Cinco minutos.|いや、もうすぐ着くよ。あと五分。
+call2|cansado|Mom, I already ate. Yes, vegetables too.|Mãe, eu já comi. Sim, legumes também.|母さん、もう食べたよ。うん、野菜も。
+call3|alegre|You will never believe what I just saw!|Você não vai acreditar no que eu acabei de ver!|今見たもの、絶対信じないと思う！
+call4|neutro|Did you feed the cat? No, the other cat.|Você deu comida para o gato? Não, o outro gato.|猫にごはんあげた？違う、もう一匹のほう。
+call5|nervoso|I can't hear you. Some car is revving out here.|Não estou te ouvindo. Tem um carro acelerando aqui.|聞こえないよ。誰かが車をふかしてるんだ。
+call6|cansado|I sent it this morning. Check your spam.|Mandei hoje cedo. Olhe no spam.|今朝送ったよ。迷惑メールも見てみて。
+
+== Noa e Leo, os guias
+# Primeiro encontro
+tour1|gentil|Hi, I'm {name}! Want me to show you around?|Oi, eu sou {name}! Quer que eu te mostre a cidade?|こんにちは、{name}です！街を案内しようか？
+# O jogador aceita
+tour2|alegre|Great! Let's go!|Ótimo! Vamos lá!|よかった！行こう！
+# O jogador recusa ou dispensa
+tour3|gentil|No problem. Call me anytime.|Sem problema. Me chame quando quiser.|大丈夫。いつでも呼んでね。
+# O jogador escolhe uma atividade
+tour4|alegre|Good choice!|Boa escolha!|いい選択！
+tour5|alegre|Oh, this one's my favorite!|Ah, esta é a minha favorita!|あ、これ、一番のお気に入り！
+# Conclui uma atividade
+tour6|alegre|You did it!|Você conseguiu!|やったね！
+tour7|alegre|That's how it's done!|É assim que se faz!|そうそう、その調子！
+tour8|gentil|One more off the list.|Mais uma da lista.|これで一つ片づいたね。
+# Conclui todas
+tour9|alegre|You've done everything! Now you can be my guide!|Você fez tudo! Agora quem me guia é você!|全部やったね！次は案内してもらう番だ！
+# O destino é longe
+tour10|neutro|That's a long walk. Let's find a car.|É longe para ir a pé. Vamos achar um carro.|歩くには遠いね。車を探そう。
+# Falta dinheiro
+tour11|gentil|We're a little short. How about a quick delivery?|Falta um pouco de dinheiro. Que tal uma entrega rápida?|お金が少し足りないね。配達を一件どう？
+# Entra no carro com o jogador
+tour12|alegre|I get to pick the music!|Eu escolho a música!|音楽は選ばせてね！
+# Sobe na moto
+tour13|nervoso|Not too fast, okay?|Não vai muito rápido, tá?|あんまり飛ばさないでね？
+# Entra no barco
+tour14|alegre|I should have brought sunscreen!|Eu devia ter trazido protetor solar!|日焼け止めを持ってくればよかった！
+# Entra no avião
+tour15|nervoso|You do know how to land, right?|Você sabe pousar, né?|着陸の仕方、知ってるよね？
+# Sobe de teleférico
+tour16|nervoso|I looked down. I shouldn't have looked down.|Eu olhei para baixo. Não devia ter olhado.|下を見ちゃった。見なきゃよかった。
+# O jogador corre demais
+tour17|nervoso|Slow down! Slow down!|Devagar! Devagar!|スピード落として！落として！
+# O jogador bate
+tour18|nervoso|Are you okay?|Você está bem?|大丈夫？
+tour19|ironia|You did pass your driving test, right?|Você passou na prova de direção, né?|運転免許、ちゃんと受かったんだよね？
+# A polícia começa a perseguir
+tour20|nervoso|Um, is that siren for us?|Hã, essa sirene é para nós?|えっと、あのサイレン、私たちに？
+# Despistam a polícia
+tour21|cansado|My heart is still racing.|Meu coração ainda está disparado.|まだ心臓がドキドキしてる。
+# O jogador volta do hospital
+tour22|gentil|You really scared me back there.|Você me deu um susto e tanto.|さっきは本当に心配したよ。
+# Tira uma foto juntos
+tour23|alegre|Wait, I blinked!|Espera, eu pisquei!|待って、まばたきしちゃった！
+# O jogador dança
+tour24|alegre|Oh, I know this one!|Ah, essa eu conheço!|あ、この曲知ってる！
+# Começa a chover
+tour25|cansado|I really should listen to the forecast.|Eu devia mesmo ouvir a previsão.|天気予報をちゃんと聞いておけばよかった。
+# Anoitece
+tour26|gentil|The city is so pretty at night.|A cidade fica tão bonita à noite.|夜の街って、本当にきれい。
+# O jogador fica parado
+tour27|gentil|Take your time. I like the view.|Sem pressa. Eu gosto da vista.|ゆっくりでいいよ。いい眺めだし。
+tour28|neutro|So, what's next?|E aí, o que vem agora?|さて、次は何する？
+
+== Resort: equipe e hóspedes
+# Recepção
+desk1|gentil|Welcome! Would you like a room?
+desk2|gentil|We have rooms, suites and penthouses.
+# Balcão do bar
+bar1|gentil|What can I get you?
+bar2|gentil|The coconut water is ice cold.
+# Spa
+spa1|gentil|The jacuzzis are warm. Make yourself at home.
+spa2|gentil|A massage would do you good.
+# Restaurante
+dining1|gentil|Today we have grilled fish.
+dining2|gentil|Sit wherever you like.
+# Hóspedes conversam com o jogador
+guest1|alegre|What a view this place has!
+guest2|cansado|I don’t want to go back to work.
+guest3|alegre|Have you been to the pier? The roller coaster is great.
+guest4|alegre|Breakfast here is wonderful.
+guest5|neutro|We are staying until Sunday.
+guest6|gentil|The jacuzzi downstairs is worth it.
+guest7|alegre|Did you see the penthouse? One day I’ll stay there.
+guest8|nervoso|I heard sirens last night. Did you too?
+guest9|gentil|Good day! Nice weather, isn’t it?
+guest10|neutro|Excuse me, do you know where the elevator is?
+# O jogador entra no quarto dos outros
+hey1|nervoso|Hey! This is our room!
+hey2|nervoso|Who are you? Get out of here!
+hey3|nervoso|You’ve got the wrong door. Leave, please!
+# Os hóspedes ligam para a polícia
+guestCalls|nervoso|I’m calling the police!
+# O jogador sai do quarto
+guestPhew|cansado|And lock that door!
+# Hóspedes fogem
+flee1|grito|All right, we’re leaving!
+flee2|grito|Help! Somebody call the police!
+
+== Pacientes do paramédico
+# A ambulância chega
+aid1|nervoso|Over here! Please!|Aqui! Por favor!|こっちです！お願いします！
+# Exame: corte (curativo)
+aid2|nervoso|It won't stop bleeding.|Não para de sangrar.|血が止まらないんです。
+aid3|dor|I cut my hand on some glass.|Cortei a mão em um vidro.|ガラスで手を切りました。
+# Exame: perna (tala)
+aid4|dor|I can't put any weight on my leg.|Não consigo apoiar a perna.|足に体重をかけられません。
+aid5|dor|My ankle! I think it's bad.|Meu tornozelo! Acho que foi feio.|足首が！ひどくやったみたいです。
+# Exame: falta de ar (oxigênio)
+aid6|folego|I can't catch my breath.|Não consigo respirar direito.|息がうまくできません。
+aid7|folego|My chest feels so tight.|Sinto um aperto no peito.|胸が締めつけられるみたいです。
+# Tratamento errado
+aid8|dor|Ow! That's not helping!|Ai! Isso não está ajudando!|痛い！それ、効いてません！
+# Tratamento certo
+aid9|gentil|Oh, that's much better.|Ah, bem melhor.|ああ、ずっと楽になりました。
+# A ambulância bate no caminho
+aid10|dor|Ow! Easy on the bumps!|Ai! Cuidado com os buracos!|いたっ！揺れに気をつけて！
+# Chega ao hospital
+aid11|gentil|Thank you. You saved me.|Agradeço muito. Você me salvou.|ありがとう。命の恩人です。
+
+== 89.7 Maré FM: Nina
+# Vinheta da estação
+fm1-1|calmo|You're listening to eighty-nine seven, Maré FM. Take it easy.|Você está ouvindo 89,7 Maré FM. Vá com calma.|89.7 マレFMをお聴きいただいています。のんびりいきましょう。
+fm1-2|calmo|Maré FM. Windows down, volume up.|Maré FM. Vidro aberto e volume alto.|マレFM。窓を開けて、音量を上げて。
+# De manhã
+fm1-3|calmo|Good morning, Hydratation City. The coffee's on and the sea is flat.|Bom dia, Hydratation City. O café está pronto e o mar está calmo.|おはよう、Hydratation City。コーヒーができて、海は穏やかです。
+# À noite
+fm1-4|calmo|It's a quiet night by the water. Stay a while.|A noite está tranquila à beira d'água. Fique mais um pouco.|水辺は静かな夜です。もう少しゆっくりしていって。
+# Previsão: vai nublar
+fm1-5|calmo|A few clouds are drifting in. Keep a jacket close.|Algumas nuvens estão chegando. Deixe um casaco por perto.|少し雲が出てきました。上着を手元に。
+# Previsão: vai chover
+fm1-6|calmo|Rain is on its way. Good excuse to stay in the car with me.|Vem chuva por aí. Boa desculpa para ficar no carro comigo.|もうすぐ雨です。車で一緒に過ごすいい口実ですね。
+# Previsão: vem neblina
+fm1-7|calmo|The rain is leaving, and the fog is moving in. Lights on, friends.|A chuva vai embora e a neblina vem chegando. Faróis acesos, amigos.|雨が上がり、霧が出てきます。ライトをつけてね。
+# Previsão: vai abrir o sol
+fm1-8|calmo|Good news: the sun is coming out. See you at South Beach.|Boa notícia: o sol vai aparecer. Nos vemos na Praia do Sul.|うれしいお知らせ。晴れてきますよ。サウスビーチで会いましょう。
+# Está chovendo agora
+fm1-9|calmo|Hear that? Rain on the roof. The best music we've played all day.|Está ouvindo? Chuva no teto. A melhor música que tocamos hoje.|聞こえますか？屋根を打つ雨の音。今日いちばんの音楽です。
+# Acidente com resgate na rua
+fm1-10|neutro|There's been an accident in town. Please make way for the ambulance.|Houve um acidente na cidade. Por favor, abra passagem para a ambulância.|市内で事故がありました。救急車に道を空けてください。
+# Passeio: marina e praia
+fm1-11|calmo|Boats are out at the South Beach marina. Go find yourself an island.|Os barcos já saíram na marina da Praia do Sul. Vá descobrir uma ilha.|サウスビーチのマリーナから船が出ています。自分だけの島を探しに行って。
+# Passeio: píer
+fm1-12|calmo|The Ferris wheel at Maré Alta Pier has the best view in the city. Trust me.|A roda-gigante do Píer Maré Alta tem a melhor vista da cidade. Confie em mim.|マレ・アルタ桟橋の観覧車は街いちばんの眺めです。本当ですよ。
+# Previsão à noite: vai abrir
+fm1-13|calmo|The fog is clearing. You can see the stars again.|A neblina está indo embora. Já dá para ver as estrelas.|霧が晴れてきましたよ。また星が見えますね。
+
+== 96.4 Laguna: DJ Rex
+# Vinheta da estação
+fm2-1|animado|Ninety-six four, Laguna! Fasten your seat belt!|96,4 Laguna! Aperte o cinto!|96.4 ラグナ！シートベルトを締めろ！
+fm2-2|animado|This is DJ Rex, and you are not driving fast enough!|Aqui é o DJ Rex, e você está devagar demais!|DJレックスだ。スピードが足りないぞ！
+# De manhã
+fm2-3|animado|Wake up, city! If your neighbors aren't up yet, start the engine!|Acorda, cidade! Se os vizinhos ainda dormem, ligue o motor!|起きろ、街のみんな！近所がまだ寝てるなら、エンジンをかけろ！
+# À noite
+fm2-4|animado|The sun is down and the streets are ours!|O sol se foi e as ruas são nossas!|日は沈んだ。道は俺たちのものだ！
+# Previsão: vai nublar
+fm2-5|animado|Clouds rolling in! Perfect light to show off that paint job!|Nuvens chegando! Luz perfeita para exibir essa pintura!|雲が出てきた！塗装を見せつけるのに最高の光だ！
+# Previsão: vai chover
+fm2-6|animado|Rain in a minute, people! Sideways is not a driving style!|Chuva daqui a pouco, pessoal! Andar de lado não é estilo de direção!|もうすぐ雨だ、みんな！横滑りは運転スタイルじゃないぞ！
+# Previsão: vem neblina
+fm2-7|animado|Fog coming up! If you can't see the car ahead, it can't see you either!|Neblina chegando! Se você não vê o carro da frente, ele também não vê você!|霧が来るぞ！前の車が見えないなら、向こうからも見えてない！
+# Previsão: vai abrir o sol
+fm2-8|animado|Clear skies ahead! Dry road, warm tires, no excuses!|Céu limpo pela frente! Pista seca, pneu quente e nada de desculpas!|この先は晴れ！乾いた道、温まったタイヤ、言い訳なしだ！
+# Está chovendo agora
+fm2-9|animado|It's wet out there! Brake early, brag later!|Está molhado lá fora! Freie cedo e se gabe depois!|外は濡れてるぞ！早めにブレーキ、自慢はあとで！
+# Rachas abertos, das 22h às 4h
+fm2-10|animado|Street race in Laguna, right now! Bring a car you're willing to lose!|Racha em Laguna, agora mesmo! Traga um carro que você aceite perder!|ラグナで今、ストリートレース開催中！失ってもいい車で来い！
+# Assalto ao Banco Central
+fm2-11|animado|Police all over Central Bank! Find another road, trust me!|Polícia por todo lado no Banco Central! Procure outro caminho, vai por mim!|中央銀行は警察だらけだ！別の道を探せ、悪いことは言わない！
+# Passeio: autódromo
+fm2-12|animado|West Speedway is open! Bring your own car and beat your best lap!|O Autódromo Oeste está aberto! Leve o seu carro e bata a sua melhor volta!|西スピードウェイは開いてるぞ！自分の車で自己ベストを更新しろ！
+# Previsão à noite: nuvens
+fm2-13|animado|Clouds rolling in! No moon tonight, so turn those headlights on!|Nuvens chegando! Hoje não tem lua, então acenda esses faróis!|雲が出てきた！今夜は月が見えないぞ、ヘッドライトをつけろ！
+
+== 103.2 Horizonte: Arthur Vale
+# Vinheta da estação
+fm3-1|noticia|One-oh-three two, Horizonte. News, jazz, and good manners.|103,2 Horizonte. Notícias, jazz e boas maneiras.|103.2 ホリゾンテ。ニュース、ジャズ、そして礼儀を。
+fm3-2|noticia|I'm Arthur Vale. Here is what you need to know.|Eu sou Arthur Vale. Aqui está o que você precisa saber.|アーサー・ヴェイルです。知っておくべきことをお伝えします。
+# De manhã
+fm3-3|noticia|Good morning. The city is awake, and so is the traffic.|Bom dia. A cidade acordou, e o trânsito também.|おはようございます。街が目覚め、渋滞も目覚めました。
+# À noite
+fm3-4|noticia|Good evening. It has been a long day. For some, a very expensive one.|Boa noite. Foi um dia longo. Para alguns, um dia muito caro.|こんばんは。長い一日でした。とても高くついた方もいるでしょう。
+# Previsão: vai nublar
+fm3-5|noticia|The forecast: clouds are building over the city.|A previsão: nuvens se formam sobre a cidade.|天気予報です。市内に雲が広がってきています。
+# Previsão: vai chover
+fm3-6|noticia|Rain is expected shortly. Snow in the mountains. Reduce your speed on the expressway.|Chuva em breve. Neve nas montanhas. Reduza a velocidade na via expressa.|まもなく雨、山では雪の見込みです。高速道路では速度を落としてください。
+# Previsão: vem neblina
+fm3-7|noticia|The rain will pass, and fog will follow. Keep your distance.|A chuva vai passar e a neblina vem em seguida. Mantenha distância.|雨はやみ、続いて霧が出ます。車間距離をお取りください。
+# Previsão: vai abrir o sol
+fm3-8|noticia|The fog is lifting. Expect sunshine across the city.|A neblina está se dissipando. O sol deve aparecer em toda a cidade.|霧が晴れてきました。市内全域で日が差すでしょう。
+# Está chovendo agora
+fm3-9|noticia|It is raining, as you have surely noticed. Drive with care.|Está chovendo, como você certamente notou. Dirija com cuidado.|雨です。もうお気づきでしょう。慎重に運転してください。
+# Acidente com resgate na rua
+fm3-10|noticia|Emergency crews are attending an accident. Please leave them room.|Equipes de emergência atendem um acidente. Por favor, deixe espaço para elas.|事故現場で救急隊が活動中です。場所を空けてください。
+# Assalto ao Banco Central
+fm3-11|noticia|We are getting reports of a robbery at Central Bank. Police are on the scene.|Recebemos relatos de um assalto ao Banco Central. A polícia está no local.|中央銀行で強盗との情報です。警察が現場に到着しています。
+# Passeio: Copa do Rio e estação de esqui
+fm3-12|noticia|Entries are open for the River Cup, at Sora marina.|Estão abertas as inscrições para a Copa do Rio, na marina Sora.|リバーカップの参加受付中です。会場はソラ・マリーナ。
+fm3-13|noticia|The ski station reports good snow and a very long queue.|A estação de esqui informa boa neve e uma fila muito longa.|スキー場によると、雪質は良好、行列はとても長いそうです。
+# Previsão à noite: vai abrir
+fm3-14|noticia|The fog is lifting. Expect a clear night across the city.|A neblina está se dissipando. A noite será de céu limpo em toda a cidade.|霧が晴れてきました。今夜は市内全域で晴れた夜空になるでしょう。
+
+== Propagandas das lojas da cidade
+# Groove 33, discos
+ad1|locutor|Groove 33. Your parents' records, at your children's prices.|Groove 33. Os discos dos seus pais, pelo preço dos seus filhos.|グルーヴ33。親のレコードを、子ども世代の値段で。
+# Toko Lámen
+ad2|locutor|Toko Lámen. If you can still talk, you haven't finished the bowl.|Toko Lámen. Se você ainda consegue falar, não terminou a tigela.|トコ・ラーメン。まだ話せるなら、食べ終わっていません。
+# Ficha!, fliperama
+ad3|animado|Ficha! One coin, one life. Bring more coins!|Ficha! Uma moeda, uma vida. Traga mais moedas!|フィッシャ！コイン一枚で命一つ。もっとコインを！
+# Volt, eletrônicos
+ad4|locutor|Volt Electronics. You don't need it. You know you want it.|Volt Eletrônicos. Você não precisa. Mas sabe que quer.|ボルト電器。必要ない。でも欲しいはず。
+# Forno Cinco, padaria
+ad5|calmo|Forno Cinco. Bread at five in the morning. Regret at five fifteen.|Forno Cinco. Pão às cinco da manhã. Arrependimento às cinco e quinze.|フォルノ・シンコ。朝五時にパン。五時十五分に後悔。
+# Pata & Cia, animais
+ad6|calmo|Pata and Company. Because the dog runs the house anyway.|Pata & Cia. Porque quem manda na casa é o cachorro mesmo.|パタ・アンド・カンパニー。どうせ家の主は犬ですから。
+# Bolha, lavanderia
+ad7|calmo|Bolha Laundry. We don't ask about the stains.|Lavanderia Bolha. Não perguntamos sobre as manchas.|ボーリャ洗濯店。染みの理由は聞きません。
+# Aura Auto, concessionária
+ad8|locutor|Aura Auto. Open eight to eight. After that, please stop breaking in.|Aura Auto. Aberta das oito às oito. Depois disso, por favor, parem de invadir.|Aura Auto。営業は八時から八時。それ以外は侵入しないでください。
+# Oficina Laguna
+ad9|animado|Laguna Tuning! Your car called. It wants a turbo!|Oficina Laguna! Seu carro ligou. Ele quer um turbo!|ラグーナ改造工房！愛車から電話だ。ターボが欲しいってさ！

@@ -8,7 +8,7 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 
 | Dia | Principais novidades | Principais mudanças de regra |
 | --- | --- | --- |
-| [27/12](#27-de-dezembro) | Casas de luxo de Sora e Laguna abertas e mobiliadas, com varandas, portas e janelas que funcionam, e piscinas com borda, água e espreguiçadeiras de verdade. Trailers sobre rodas, com interior novo | Nas casas de luxo se entra andando, e carros não passam mais por dentro da piscina |
+| [27/12](#27-de-dezembro) | Casas de luxo de Sora e Laguna abertas e mobiliadas, com varandas, portas e janelas que funcionam, e piscinas com borda, água e espreguiçadeiras de verdade. Trailers sobre rodas, com interior novo. Personagens que falam, rádio com músicas e locutores, efeitos sonoros gravados | Nas casas de luxo se entra andando, e carros não passam mais por dentro da piscina |
 | [26/12](#26-de-dezembro) | Píer com parque de diversões, avenida da praia, dois resorts, hospedagem e hóspedes nos resorts, banho de mar, casas de praia, placas de rua, trânsito na estrada C, sentar e deitar em qualquer móvel, portas que abrem e fecham, marcas de tiro, gráficos avançados (Rafael) | Um tiro mata o motorista, areia segura carros e trava skate, polícia mais agressiva, conta detalhada do hospital e da delegacia, sair do carro na via expressa, jogo só para computador |
 | [25/12](#25-de-dezembro) | Telhados, 30 policiais na cidade, geladeira, novas peças, pintura e faixas na oficina (Rafael), direção Arcade (Rafael) | Quem morre não levanta, a polícia vem dirigindo e entra nos prédios, Arcade vira a direção padrão (Rafael) |
 | [24/12](#24-de-dezembro) | Assistente de faixa, equipe de manutenção, guincho, Mitsubishi Pajero | O que foi derrubado é consertado depois de um tempo |
@@ -24,11 +24,17 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 - **16 portas e 15 janelas** em cada casa, que abrem e fecham com **F**. Todos os sofás, cadeiras e camas podem ser usados.
 - **Entrar na piscina das casas.** As 73 casas com piscina em Sora e Laguna agora têm água de verdade. Ela chega ao peito, segura o passo e amortece a queda de quem pula. Para sair, basta andar até a borda.
 - **Sentar na espreguiçadeira** da piscina, com **F**.
+- **Teste de gráficos.** Na primeira abertura, o jogo mede o computador e escolhe o nível da qualidade Automática. Em **K**, a tecla **T** repete o teste e mostra os FPS esperados em cada perfil e qual é o recomendado.
 - **Botão do rádio na barra de cima**, ao lado de **K**. No carro, **4** abre a lista de estações sem parar a direção: **1**, **2** e **3** escolhem, **0** desliga. O volume do rádio fica na mesma lista.
 - **Barra de carregamento** ao entrar em um prédio e ao mudar para a câmera de dentro do carro. Só aparece quando há espera.
 - **Trailers refeitos por dentro.** Os 358 trailers ganharam quarto, banheiro, cozinha, mesa com bancos e sala com TV, em cinco combinações de cores.
   - As janelas mostram a rua de verdade, na hora e no clima do jogo.
   - As portas do quarto e do banheiro abrem e fecham com **F**, e dá para usar a cama, o sofá, a poltrona, a cadeira e os bancos.
+- **As pessoas falam.** Você, o guia, pedestres, policiais, pacientes e hóspedes têm voz em inglês, com legendas em português, inglês e japonês. São 252 falas, e cada pessoa mantém a sua voz.
+- **Rádio de verdade.** Três estações com seis músicas próprias, locutores e propagandas. A previsão do tempo acerta o que vem a seguir, e há avisos de acidente e de assalto ao banco.
+- **Efeitos gravados.** Tiros, batidas, buzinas, portas, passos na rua e na areia, sirene, chuva, mar, bar, píer, montanha-russa, lancha e avião. Quem fecha a rua leva buzinada.
+- **Música de perseguição e de elevador.**
+- **Opções novas** em Configurações: vozes, legendas e música. Cada gravação só é baixada quando está perto de ser usada.
 
 ### Mudou de regra
 

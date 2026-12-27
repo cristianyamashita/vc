@@ -57,7 +57,7 @@ Em acidentes graves, a ambulância recolhe os feridos na maca. Do embarque até 
 
 **Banco Central.** Em uma sala com dois a quatro jogadores, cada participante escolhe seu veículo ao entrar no plano pelo **F3**, já ao volante. O líder pode alternar as funções e mudar a divisão dos $12.000. Todos confirmam. O motorista aguarda no carro perto do banco e envia a sequência de símbolos ao operador pelo chat. Dentro do banco, o operador usa **F3 → Banco Central** para reproduzi-la. Todos, exceto o motorista, pegam uma bolsa e guardam no próprio carro com **F**. Despistem a polícia e confirmem a chegada juntos no ponto de encontro.
 
-**Rádio.** No veículo, pressione **4** ou o botão **Rádio**, ao lado de **K** na barra de cima. A lista abre logo abaixo, sem parar o carro: **1**, **2** e **3** escolhem a emissora, e **0** desliga. **4**, **Esc** ou um clique na cidade fecham a lista. O botão fica verde com o rádio ligado. Só quem dirige troca de emissora, e o volume da lista é individual. O caminho por **F3 → Rádio** continua valendo. As músicas são sintetizadas no navegador. Os boletins têm legendas e usam uma voz local quando disponível no idioma selecionado.
+**Rádio.** No veículo, pressione **4** ou o botão **Rádio**, ao lado de **K** na barra de cima. A lista abre logo abaixo, sem parar o carro: **1**, **2** e **3** escolhem a emissora, e **0** desliga. **4**, **Esc** ou um clique na cidade fecham a lista. O botão fica verde com o rádio ligado. Só quem dirige troca de emissora, e o volume da lista é individual. O caminho por **F3 → Rádio** continua valendo. As músicas, os locutores e as propagandas são gravações feitas para o jogo. Os locutores falam em inglês, com legendas no idioma da página.
 
 ### Missões
 
@@ -696,6 +696,12 @@ Nos carros a combustão, segure **Q** para subir o giro do motor com a embreagem
 
 O som dos motores vem de gravações reais e muda com o modelo, o giro e o acelerador. As marchas são trocadas sozinhas, com queda no giro e no ponteiro do painel. O Fusca é discreto, o Mustang tem graves fortes e a Ferrari sobe para um tom agudo. Dentro da cabine o motor fica abafado, menos nos conversíveis e nas motos. Os seis veículos mais próximos também têm som, inclusive os de outros jogadores: aumenta quando chegam perto, vem do lado certo e muda de tom quando passam. As gravações estão em [CREDITS.md](../page/game/hydratation-city/audio/CREDITS.md). Nos **Tesla** (Model 3, Model 3 Performance, Model Y e Cybertruck), o motor é silencioso, **Q** não tem efeito e o botão **RPM** fica oculto. Os sons dos pneus e do ambiente continuam ativos.
 
+As pessoas **falam em inglês**, com legendas no idioma da página. O seu personagem tem uma voz masculina ou feminina, conforme o corpo escolhido, e comenta o que acontece: carro roubado, batida, tiro, perseguição, corrida, compra. Pedestres, policiais, pacientes, hóspedes dos resorts e o guia (Noa ou Leo) também falam, cada um sempre com a mesma voz. Quem está longe soa mais baixo e do lado certo. A central da polícia só é ouvida com uma viatura por perto.
+
+O **rádio** tem três estações, cada uma com duas músicas próprias, locutor e propagandas: **89,7 Maré FM** (Nina), **96,4 Laguna** (DJ Rex) e **103,2 Horizonte** (Arthur Vale). A previsão do tempo anuncia o clima que vem a seguir no jogo, mas só fala em sol do amanhecer até o fim da tarde. O locutor também avisa quando há acidente ou assalto ao banco. A música do elevador e a da perseguição tocam sozinhas. A da perseguição fica muda se o rádio estiver ligado.
+
+Em **Configurações (K)** dá para desligar separadamente **Vozes (O)**, **Legendas (L)** e **Música de perseguição e elevador (M)**. **Som (V)** desliga tudo. Cada gravação só é baixada quando está perto de ser usada, e nenhuma faz parte da abertura do jogo.
+
 Uma batida a partir de 14 km/h não para o carro de repente. De raspão, ele segue quase paralelo à parede e perde pouca velocidade. Em ângulo fechado, ele quica, perde mais e pode rodar. De frente, ele recua um pouco se houver espaço atrás. Durante a derrapagem os pneus decidem pouco: o freio encurta o deslize e o volante só ajuda quando o carro ainda anda para a frente. Em geral, o controle volta em meio segundo, e quase sempre em menos de três.
 
 Entre veículos, a velocidade, o peso e o ponto do contato decidem quanto cada um anda e gira. Um carro parado é empurrado por alguns metros, um ônibus quase não se move. Um poste que cede leva parte da velocidade, e um tronco antigo joga o carro de volta.
@@ -703,6 +709,10 @@ Entre veículos, a velocidade, o peso e o ponto do contato decidem quanto cada u
 O meio-fio tem 7 cm. Cada roda sobe separadamente e a suspensão absorve o desnível. Na Via Expressa, a grade desvia o carro para o centro da mesma pista. A força da batida depende da velocidade perpendicular à grade. De raspão, o motorista retoma a direção assim que se afasta da lateral. A partir de 36 km/h nessa direção, o carro ricocheteia e pode rodar. O jogo também reposiciona os carros de partidas antigas que ficaram sobre a grade.
 
 O jogo começa em qualidade automática. A engrenagem oferece os perfis Baixa, Equilibrada, Alta e Ultra, além das opções individuais. Mudar o perfil redefine os efeitos gráficos. O modo automático varia a resolução interna, a distância de desenho e os níveis de detalhe de veículos, sombras e reflexos. A simulação continua em passos de 1/30 s.
+
+Na primeira abertura, um teste curto escolhe o nível do modo automático para aquele computador, e as opções passam a mostrar, por exemplo, **Automática (Alta)**. O teste desenha a cabeceira da ponte, de frente para o Central, sempre com a mesma luz, e mede o tempo de cada imagem. Ele se repete quando a placa de vídeo é outra, quando a janela fica bem maior ou menor e uma vez mais se o primeiro resultado for Baixa ou Equilibrada. Quem escolheu um perfil fixo não passa pelo teste.
+
+Em **K → Testar gráficos** (tecla **T**), o jogo mede os quatro perfis em poucos segundos e mostra os FPS esperados nas ruas movimentadas e o perfil recomendado. As caixas de efeitos acompanham o resultado, exceto as que foram mudadas à mão. Os FPS são uma estimativa: o fator que converte o tempo do teste em FPS de jogo foi medido em um Mac M2 Max.
 
 Em **K → Gráficos avançados**, a resolução é uma porcentagem da resolução do perfil. Acima de 100% o jogo desenha mais pixels para suavizar as bordas. Aumentar os mapas de sombras e reflexos melhora a definição desses efeitos. Mais amostras de oclusão ambiente suavizam o sombreado junto aos pneus e às quinas. Também é possível regular a intensidade do brilho e ligar ou desligar o relevo das superfícies.
 
@@ -908,6 +918,8 @@ node scripts/tests/hydratation-city/passenger-ui.mjs
 node scripts/tests/hydratation-city/browser.mjs
 node scripts/tests/hydratation-city/backup.mjs
 node scripts/tests/hydratation-city/graphics.mjs
+node scripts/tests/hydratation-city/gauge.mjs
+node scripts/tests/hydratation-city/gauge-ui.mjs
 node scripts/tests/hydratation-city/lighting.mjs
 W=1600 H=943 node scripts/tests/hydratation-city/scenes.cjs
 node scripts/tests/hydratation-city/lan.mjs

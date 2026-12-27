@@ -1,6 +1,22 @@
-# Hydratation City engine sounds — sources and license
+# Hydratation City sounds — sources and license
 
-Every loop in this folder was cut from a real recording published on Freesound
+## Voices, effects and music
+
+The `.pack` and `.ogg` files were made for this game with
+[ElevenLabs](https://elevenlabs.io): the voices with text to speech, the effects
+with text to sound effects and the songs with Eleven Music. No voice imitates a
+real person. They are **not** CC0. Their use follows the
+[ElevenLabs terms](https://elevenlabs.io/terms-of-use), so make your own instead of
+taking them for another project.
+
+`scripts/hydratation_voices/` has the script with its translations and the
+original voices. The originals of the effects and songs are not in the repository,
+because the terms do not allow them as loose files.
+`scripts/build_hydratation_voices.py` writes the files of this folder.
+
+## Engines
+
+Every `.mp3` loop in this folder was cut from a real recording published on Freesound
 under **CC0 1.0** (public domain dedication), so attribution is optional. It is
 given anyway, because the people who recorded these deserve it.
 

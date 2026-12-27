@@ -566,6 +566,57 @@ dialog::backdrop {
     bottom: max(22%, 16px);
   }
 }
+/* What people say, above the ways to board and the readout of the car. */
+main #subtitle {
+  position: absolute;
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  bottom: calc(12% + 52px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  width: max-content;
+  max-width: min(560px, calc(100% - 420px));
+  pointer-events: none;
+}
+#subtitle p {
+  margin: 0;
+  padding: 4px 11px 5px;
+  border-radius: 8px;
+  color: #fff;
+  background: #0b1720c4;
+  font-size: 15px;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+}
+#subtitle b {
+  margin-right: 6px;
+  color: #98eed3;
+  font-weight: 700;
+}
+#subtitle [data-from='radio'] {
+  font-size: 13px;
+  color: #dbe7ea;
+}
+#subtitle [data-from='radio'] b {
+  color: #ffd06a;
+}
+@media (max-width: 700px) {
+  main #subtitle {
+    bottom: calc(max(22%, 16px) + 98px);
+    max-width: calc(100% - 150px);
+  }
+  #subtitle p {
+    font-size: 13px;
+  }
+}
 /* Keep both ways to board together and clear of the player's line of sight. */
 main #passenger:has(+ #use:not(:empty)) {
   transform: translate(-50%, -46px);

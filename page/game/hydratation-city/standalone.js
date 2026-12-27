@@ -1,8 +1,8 @@
 // Only public game files belong here. Never cache room lists, identity or SDK requests.
 const cacheName = 'vc-hydratation-city-static-v1';
 const three = 'https://cdn.jsdelivr.net/npm/three@0.164.1/';
-const modules = `ring-traffic pier pier-view seafront seafront-view resort-rooms resort-view alarm bill-panel billing burnt way-out precinct manhunt roofs roofs-view clubs club-ui club-view spurs training loading device drivers officers city-menu coast-view emergency events expansion-strings harbor properties radio rescue shore shore-models addresses airfields air-model light-plane transport-detail alignments app architecture audio aviation bentayga bentayga-cabin body-panels boulevard bus-model cab beetle beetle-cabin cayenne cayenne-cabin classics classic-body classic-trim classic-cabin coachwork cockpit contacts core crash-view damage dispatch districts
-  accessories arsenal barber bullet-marks car-tops character clothing drivetrain drone elevator-panel elevator-view elevators engine-loops engine-sound expressway facades ferrari finish footing gestures glb grime grips ground guests habits hair handling hilux homes hotel hotel-ui house-plan huracan identity interior jeep jeep-cabin kit landscape lanes leaf-view
+const modules = `sound-bank city-sounds cues voices voice-lines ring-traffic pier pier-view seafront seafront-view resort-rooms resort-view alarm bill-panel billing burnt way-out precinct manhunt roofs roofs-view clubs club-ui club-view spurs training loading device drivers officers city-menu coast-view emergency events expansion-strings harbor properties radio rescue shore shore-models addresses airfields air-model light-plane transport-detail alignments app architecture audio aviation bentayga bentayga-cabin body-panels boulevard bus-model cab beetle beetle-cabin cayenne cayenne-cabin classics classic-body classic-trim classic-cabin coachwork cockpit contacts core crash-view damage dispatch districts
+  accessories arsenal barber bullet-marks car-tops character clothing drivetrain drone elevator-panel elevator-view elevators engine-loops engine-sound expressway facades ferrari finish footing gauge gestures glb grime grips ground guests habits hair handling hilux homes hotel hotel-ui house-plan huracan identity interior jeep jeep-cabin kit landscape lanes leaf-view
   lighting manor-plan manor-view map-terrain maverick maverick-cabin medians medic menus missions model-y models motion motorcycle mustang navigation pajero pajero-cabin passing people photo places plazas pickup pilot-route pilot police quality reflections relief replay replay-camera replay-store sand saved-copy lane-assist residents ricochet right-of-way
   road-cars roadbed roadside room-motion shop-props shop-rooms shop-windows shopfronts shops skating ski-view skins speedway speedway-view sports-cars sports-details street-names street-plates street-wear streets strings tape cybertruck-cabin tesla tesla-cabin thrown towers tower-view trailer-view trailers transit truck-model trucks tumble tutor tutor-panel tutor-strings tutor-tasks welcome underglow upkeep upkeep-view vehicle-parts venues vezel vezel-cabin view villa-plan villa-view visit-view waiting wade-view watercraft weapon-view weapons weather world yard-pools yuki`;
 const files = [
@@ -27,6 +27,8 @@ const packs = [
   ...'beetle compact diesel ferrari lambo moto six sport truck turbo v8'.split(' ').map((name) => `audio/${name}.mp3`),
 ].map(absolute);
 const assets = new Set([...files.map(absolute), ...packs]);
+// Voices, effects and music are many, so each one is kept after its first use.
+const heard = (key) => key.startsWith(absolute('audio/')) && /\.(pack|ogg)$/.test(key);
 // An answer that is not read keeps its connection, and six of them block the
 // host. Discard the body when the host does not have the pack.
 async function save(cache, pack, headers) {
@@ -52,7 +54,7 @@ async function load(event, key) {
   if (cached && (key.startsWith(three) || !self.navigator.onLine)) return cached;
   // A pack is too large for the short timeout below. Use the saved
   // copy at once. Download it again for the next visit only if it changed.
-  if (cached && packs.includes(key)) {
+  if (cached && (packs.includes(key) || heard(key))) {
     const headers = {};
     for (const [saved, ask] of [['etag', 'If-None-Match'], ['last-modified', 'If-Modified-Since']])
       if (cached.headers.has(saved)) headers[ask] = cached.headers.get(saved);
@@ -83,5 +85,5 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.mode === 'navigate') url.search = '';
   const key = url.href === absolute('./') ? absolute('index.html') : url.href;
-  if (assets.has(key)) event.respondWith(load(event, key));
+  if (assets.has(key) || heard(key)) event.respondWith(load(event, key));
 });

@@ -1,7 +1,7 @@
 // Who a person is and what they wear, from a stable id. Every choice repeats
 // on each visit, on every client and in both levels of detail.
 import { dyed, eyeShift, hasPiece } from './people.js';
-import { faceShapes, readCharacter, skinTones } from './character.js';
+import { faceShapes, readCharacter, sexOf, skinTones } from './character.js';
 
 const { floor, sin } = Math;
 const dice = (id, n) => {
@@ -75,7 +75,7 @@ export function resident({ index, shirtColor, officer, pose, look, clothes, weap
   const player = !!clothes, id = player ? 13 : index;
   const uniform = !!shirtColor && !player;
   const self = player && look?.me ? readCharacter(look.me) : null;
-  const sex = self ? self.body : player || dice(id, 1) < 0.5 ? 'm' : 'f';
+  const sex = self ? self.body : player ? 'm' : sexOf(id);
   const wear = player ? clothes : casual(id, sex);
   let { top, bottom, shoes } = wear;
   if (uniform) {

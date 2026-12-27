@@ -7,6 +7,7 @@
 import { addresses, blocked, floorY, liftPose, local, together, visit, visitPose } from './addresses.js';
 import { dice, halt, turn, wrap } from './alarm.js';
 import { sentence } from './billing.js';
+import { sexOf } from './character.js';
 import { clearStep, walk } from './contacts.js';
 import { newHotel, occupied, outFor, suiteOf } from './hotel.js';
 import { goTo } from './manhunt.js';
@@ -22,6 +23,9 @@ const forget = 8 * second, // an empty floor
 export const speaking = 4.2 * second;
 // How many lines each kind of person has, see strings.js
 const lines = { guest: 10, desk: 2, bar: 2, spa: 2, dining: 2, hey: 3, flee: 2 };
+// The recordings have a voice, so a line belongs to somebody with that body.
+const hers = { guest: [2, 5, 8], hey: [2], flee: [2] };
+const staff = { desk: 'f', spa: 'f', bar: 'm', dining: 'm' };
 
 const at = (a, x, z) => ({ x: a.cx + a.nz * x + a.nx * z, z: a.cz - a.nx * x + a.nz * z });
 const heading = (a, fx, fz) => atan2(a.nz * fz - a.nx * fx, a.nz * fx + a.nx * fz);
@@ -30,8 +34,9 @@ const first = addresses.find((a) => a.type === 'resort')?.id;
 const number = (a, n) => 3e6 + (a.id - first) * 1e5 + n;
 
 export function say(w, n, kind) {
-  const count = lines[kind];
-  n.says = { at: w.tick, line: count ? kind + (1 + floor(dice(n.id, w.tick % 1013) * count)) : kind };
+  const own = Array.from({ length: lines[kind] ?? 0 }, (_, i) => i + 1)
+    .filter((i) => !hers[kind] || hers[kind].includes(i) === (sexOf(n.cast ?? n.id) === 'f'));
+  n.says = { at: w.tick, line: own.length ? kind + own[floor(dice(n.id, w.tick % 1013) * own.length)] : kind };
 }
 
 // ------------------------------------------------------------ Where they walk
@@ -115,12 +120,18 @@ function enter(w, people, list) {
   }
 }
 const born = (room, id, q, a, guest, more) => ({ id, cast: 300 + floor(dice(id % 9973, 5) * 420), once: true, inn: true, x: q.x, z: q.z, y: floorY(room.level), floor: room.floor, a, v: 0, guest, ...more });
+// The next look that goes with the voice of a post.
+const castFor = (id, job) => {
+  let cast = 300 + floor(dice(id % 9973, 5) * 420);
+  while (sexOf(cast) !== staff[job]) cast++;
+  return cast;
+};
 const settle = (seat) => ({ sits: { seat: seat.seat, ...(seat.lean && { lean: seat.lean }), ...(seat.pose && { pose: seat.pose }) } });
 
 function populate(w, room, people) {
   const { a, level } = room, { use, resort } = a.b, list = [], shirt = uniforms[resort.id];
   if (!level) {
-    posts[use].forEach(([x, z, fx, fz, job], i) => list.push(born(room, number(a, 90000 + i), at(a, x, z), heading(a, fx, fz), { role: 'staff', job, a: heading(a, fx, fz) }, { shirt })));
+    posts[use].forEach(([x, z, fx, fz, job], i) => list.push(born(room, number(a, 90000 + i), at(a, x, z), heading(a, fx, fz), { role: 'staff', job, a: heading(a, fx, fz) }, { shirt, cast: castFor(number(a, 90000 + i), job) })));
     const [seated, walking] = crowd[use], seats = [...seatsIn(room)].filter((o) => o.pose !== 'sleep');
     for (let i = 0; i < seated; i++) {
       const k = floor(dice(a.id + i * 1.7, w.hotel.day + 3) * seats.length), seat = seats[k];

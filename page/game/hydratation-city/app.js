@@ -80,7 +80,7 @@ import { tutorGuide } from './tutor-panel.js';
 import { createBill } from './bill-panel.js';
 import { createWelcome } from './welcome.js';
 import { createRoomMotion } from './room-motion.js';
-import { advanced, restoreGraphics, preset, levels, switches } from './quality.js';
+import { adopt, advanced, autoLevel, restoreGraphics, preset, levels, switches } from './quality.js';
 import { propertyAt } from './properties.js';
 import { VERSION, dist, height, snowCover, clamp, dealerOpen, barAt, inYard, houseAt } from './world.js';
 import {
@@ -121,6 +121,7 @@ import { strings } from './strings.js';
 import { loading } from './loading.js';
 import { prefetch } from './glb.js';
 import { sound } from './audio.js';
+import { voices } from './voices.js';
 import { credentials, exportKey, importKey } from './identity.js';
 const $ = (id) => document.getElementById(id),
   modal = $('modal'),
@@ -139,6 +140,9 @@ const pref = 'vc.hydratationCity.prefs.v1',
     fps: true,
     showKeys: false,
     sound: true,
+    voices: true,
+    subtitles: true,
+    music: true,
     ...JSON.parse(localStorage.getItem(pref) || '{}'),
   };
 settings.quality ??= settings.auto === false ? 'high' : 'auto';
@@ -358,6 +362,7 @@ function help() {
     'furnitureHelp',
     'keys',
     'revHelp',
+    'voicesHelp',
     'parkingHelp',
     'reverseHelp',
     'crashHelp',
@@ -381,6 +386,7 @@ function help() {
     'tips',
     'rampTip',
     'mapGuide',
+    'graphicsHelp',
     'soloControlsGuide',
     'cityRepairsGuide',
     'laneHelp',
@@ -426,18 +432,71 @@ $('config').onclick = () => {
   shortcut(select, 'Q', row);
   for (let k of levels) element('option', t(k), select).value = k;
   select.value = settings.quality;
+  const showTest = graphicsTest(select, () => refreshAll());
   const refresh = graphicsPanel();
+  const refreshAll = () => {
+    showTest();
+    refresh();
+    for (let k of switches) $('hc-' + k).checked = settings[k];
+  };
   select.onchange = () => {
     preset(settings, select.value);
-    refresh();
     localStorage.setItem(pref, JSON.stringify(settings));
-    for (let k of switches) document.getElementById('hc-' + k).checked = settings[k];
+    refreshAll();
   };
   for (const k of [...switches, 'fps', 'showKeys']) settingRow(k, choiceKey(choiceIndex++));
   for (const k of ['shadows', 'bloom', 'reflections']) $('hc-' + k).addEventListener('change', refresh);
   settingRow('sound', 'V');
+  settingRow('voices', 'O');
+  settingRow('subtitles', 'L');
+  settingRow('music', 'M');
   recordingRow();
 };
+// Times the levels on this computer. Automatic follows the result from then on.
+let gauge, testing = false;
+async function testGraphics(all) {
+  const rest = () => new Promise((ok) => setTimeout(ok, 40));
+  testing = true;
+  try {
+    const tested = await gauge.run(w, p, { all, before: settings.tested, rest });
+    if (!tested) return false;
+    adopt(settings, tested);
+    localStorage.setItem(pref, JSON.stringify(settings));
+    return true;
+  } catch (error) {
+    console.warn(error);
+    return false;
+  } finally {
+    // One more pause, so that the frame counter starts after the test.
+    await rest();
+    testing = false;
+  }
+}
+// The button for the test, and below it what the last one found.
+function graphicsTest(select, done) {
+  const start = button(t('testGraphics'), async () => {
+    start.disabled = true;
+    result.textContent = t('testingGraphics');
+    const finished = await testGraphics(true);
+    if (!start.isConnected) return;
+    start.disabled = false;
+    if (finished) done();
+    else result.textContent = t('testStopped');
+  }, content, 'T');
+  start.id = 'test-graphics';
+  const result = element('p');
+  result.id = 'graphics-result';
+  result.setAttribute('role', 'status');
+  function show() {
+    const { level, fps = {} } = settings.tested ?? {};
+    select.options[0].textContent = t('auto') + (level ? ` (${t(autoLevel(settings))})` : '');
+    const list = levels.filter((k) => fps[k]).map((k) => t(k) + ' ' + (fps[k] > 120 ? '120+' : fps[k])).join(' · ');
+    result.textContent = !level ? '' :
+      t('testedLevel').replace('{level}', t(level)) + (list && ' ' + t('testedFps').replace('{list}', list));
+  }
+  show();
+  return show;
+}
 function graphicsPanel() {
   const panel = element('details');
   panel.id = 'advanced-graphics';
@@ -1214,7 +1273,10 @@ function ticketMenu(field) {
 }
 
 function after(key) {
-  guide.event(key === 'lookDone' && action(w, p) === 'barber' ? 'cutDone' : key);
+  const what = key === 'lookDone' && action(w, p) === 'barber' ? 'cutDone' : key;
+  guide.event(what);
+  speak.event(what);
+  if (what === 'cutDone' && settings.sound) audio.effect('clippers');
   if (['vault', 'portMenu'].includes(key)) return explore(key);
   if (key === 'skiStation' || key === 'chooseRun') {
     const station = stationAt(p);
@@ -2332,7 +2394,12 @@ const flying = () => ({
   turn: held('ArrowRight') - held('ArrowLeft'),
   tilt: held('ArrowDown') - held('ArrowUp'),
 });
-const photo = photoMode({ $, city, t, notice, reset: resetKeys, controls: flying, taken: () => guide.event('photoSaved') });
+function taken() {
+  guide.event('photoSaved');
+  speak.event('photoSaved');
+  if (settings.sound) audio.effect('camera');
+}
+const photo = photoMode({ $, city, t, notice, reset: resetKeys, controls: flying, taken });
 // `scene` is a moment of a replay, which already stands still.
 function takePhoto(scene) {
   if (scene) return photo.open(scene);
@@ -2665,6 +2732,7 @@ function ticketStatus(craft) {
 }
 
 const playRadio = radio();
+let onAir = { title: '' };
 let knownSites = 0,
   lastWorld;
 let lastMissionResult, ticketDestination, pierWarned;
@@ -2774,10 +2842,9 @@ function hud(vehicle) {
   if (!$('care').hidden)
     treatments.forEach((kind, i) => ($('care').children[i].disabled = patient.given.includes(kind)));
   const status = [];
-  const eventLabel = activityText(w, p, t),
-    nowPlaying = playRadio(w, vehicle, settings, lang, t);
+  const eventLabel = activityText(w, p, t);
   if (eventLabel) status.push(eventLabel);
-  if (nowPlaying) status.push(nowPlaying);
+  if (onAir.title) status.push(t('fm' + vehicle?.fm) + ' · ' + onAir.title);
   if (w.tick - p.cupResult?.at < 150)
     status.push(t('cup') + ' · ' + (p.cupResult.ticks / 30).toFixed(2) + 's · +$1200');
   if ((p.found?.length || 0) > knownSites && lastWorld === me) notice(t('found') + ' · ' + t(p.found.at(-1)));
@@ -3405,6 +3472,18 @@ $('lan').onclick = async () => {
   }
 };
 const audio = sound();
+// One line for whoever is talking and one for the host of the radio.
+const speak = voices({
+  settings, t,
+  language: () => lang,
+  write(channel, who, text) {
+    const row = $('subtitle').querySelector(`[data-from="${channel}"]`);
+    row.hidden = !text;
+    row.replaceChildren();
+    if (who) element('b', who, row);
+    row.append(text);
+  },
+});
 const welcome = createWelcome({
   dialog, element, button, modal, t, cam, guide, title: $('title'),
   getLang: () => lang,
@@ -3451,6 +3530,7 @@ async function launch() {
   const { createView } = await view;
   await loading.stage('build');
   const draw = createView(city, settings);
+  gauge = draw.gauge;
   // What was recorded before a reload comes first.
   if (settings.replay)
     recentReels.all().then((reels) => {
@@ -3468,6 +3548,12 @@ async function launch() {
     stamp = last,
     count = 0;
   function frame(now) {
+    // The test draws the city itself, and its pictures do not count as slow frames.
+    if (testing) {
+      last = stamp = now;
+      count = 0;
+      return requestAnimationFrame(frame);
+    }
     let delta = Math.min(0.12, (now - last) / 1000);
     last = now;
     count++;
@@ -3617,11 +3703,23 @@ async function launch() {
       $('reticle').style.translate = `${(x - 0.5) * city.clientWidth}px ${(y - 0.5) * city.clientHeight}px`;
       $('aim').setAttribute('aria-pressed', !!cam.zoom);
     }
-    if (scene) audio(scene.p, scene.car, scene.w, settings.sound && scene.sound && !modal.open, scene.ears);
-    else audio(p, vehicle, w, settings.sound && !modal.open && !lensOn() && !$('choices')?.open, {
+    const ears = {
       a: (vehicle || p).a + cam.yaw + Math.PI * cam.out.front,
       cabin: seated(vehicle),
       indoors: !vehicle && !p.drone && isIndoors(p),
+      music: settings.music,
+    };
+    if (scene) audio(scene.p, scene.car, scene.w, settings.sound && scene.sound && !modal.open, scene.ears);
+    else audio(p, vehicle, w, settings.sound && !modal.open && !lensOn() && !$('choices')?.open, ears);
+    if (photo.on || (modal.open && action(w, p) === 'barber')) audio.expect();
+    onAir = playRadio(w, vehicle, {
+      ctx: audio.context(), volume: (settings.radioVolume ?? 48) / 100, on: settings.sound && !replay.on, shared: !!room, spoken: speak.speaking,
+    });
+    speak.host(lensOn() ? null : onAir.line);
+    const { x, y, z } = p.drone || p;
+    speak.frame(audio.context(), w, p, {
+      on: settings.sound && settings.voices && !lensOn(), ears: { ...ears, x, y, z }, guide: guide.tutor, tour: settings.tour, aim: guide.aim,
+      shared: !!room, welcomed: settings.welcomed, radio: vehicle?.fm,
     });
     if (!opening) requestAnimationFrame(frame);
   }
@@ -3634,6 +3732,13 @@ async function launch() {
   loading.waiting();
   if (await Promise.race([draw.people, new Promise((ok) => setTimeout(ok, patience))]))
     for (let i = 0; i < 2; i++) frame(performance.now());
+  // On the first start, and when the computer or the window has changed, a short
+  // test decides what Automatic stands for. Then the city is drawn as usual again.
+  if (settings.quality === 'auto' && gauge.outdated(settings.tested)) {
+    loading.say(t('testingGraphics'));
+    await testGraphics();
+    frame(performance.now());
+  }
   opening = false;
   loading.done();
   if (settings.welcomed === false) welcome();

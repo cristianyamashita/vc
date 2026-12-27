@@ -80,7 +80,8 @@ import { cockpit } from './cockpit.js';
 import { fallTicks, halfLength, halfWidth } from './contacts.js';
 import { hurt } from './alarm.js';
 import { inCustody } from './officers.js';
-import { adaptiveQuality } from './quality.js';
+import { adaptiveQuality, drawnSettings } from './quality.js';
+import { createGauge } from './gauge.js';
 import { loadPeople, peopleReady } from './people.js';
 import { underpasses } from './medians.js';
 import { seafrontView } from './seafront-view.js';
@@ -638,7 +639,8 @@ function appearanceMirror(gpu) {
   };
 }
 
-export function createView(canvasEl, settings) {
+export function createView(canvasEl, chosen) {
+  const settings = drawnSettings(chosen);
   const gpu = new T.WebGLRenderer({ canvas: canvasEl, antialias: true, powerPreference: 'high-performance' });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(63, 1, 0.08, 4200);
@@ -2490,5 +2492,6 @@ export function createView(canvasEl, settings) {
     warmup = null;
     return cam.arriving ? shaders.missing() : undefined;
   }
+  draw.gauge = createGauge(gpu, draw, settings);
   return draw;
 }

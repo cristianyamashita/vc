@@ -62,10 +62,36 @@ export function restoreGraphics(settings, reset = false) {
   for (const [key, choices] of Object.entries(advanced))
     if (reset || !choices.includes(settings[key])) delete settings[key];
 }
+// What Automatic stands for on this computer. gauge.js finds it out.
+export const autoLevel = (settings) => (profiles[settings.tested?.level] ? settings.tested.level : 'high');
 export function preset(settings, key) {
   restoreGraphics(settings, true);
   settings.quality = key;
-  for (let k of switches) settings[k] = (profiles[key] || profiles.high)[k];
+  for (let k of switches) settings[k] = (profiles[key] || profiles[autoLevel(settings)])[k];
+}
+// Under Automatic a new result also moves the switches, except for those that
+// somebody changed by hand.
+export function adopt(settings, tested) {
+  const before = profiles[autoLevel(settings)];
+  settings.tested = tested;
+  if (settings.quality !== 'auto') return;
+  const after = profiles[autoLevel(settings)];
+  for (const k of switches) if (settings[k] === before[k]) settings[k] = after[k];
+}
+// The settings as the drawing sees them: Automatic arrives as the level it
+// stands for, with `adaptive` set. While gauge.js times a level, `trial` holds
+// it and the player's own choices are left out.
+export function drawnSettings(settings) {
+  const seen = Object.create(settings, {
+    trial: { value: null, writable: true },
+    adaptive: { get: () => !seen.trial && settings.quality === 'auto' },
+    quality: { get: () => seen.trial ?? (settings.quality === 'auto' ? autoLevel(settings) : settings.quality) },
+  });
+  for (const k of switches)
+    Object.defineProperty(seen, k, { get: () => (seen.trial ? profiles[seen.trial] : settings)[k] });
+  for (const k of Object.keys(advanced))
+    Object.defineProperty(seen, k, { get: () => (seen.trial ? undefined : settings[k]) });
+  return seen;
 }
 
 // Frame time only affects presentation. Use hysteresis to avoid changing
@@ -76,18 +102,18 @@ export function adaptiveQuality() {
     previous,
     slow = 0;
   return (settings, fps, delta) => {
-    const level = settings.quality || 'auto';
-    if (previous !== level) {
-      scale = 1;
-      previous = level;
+    const level = settings.quality, choice = level + !!settings.adaptive;
+    const profile = profiles[level] || profiles.high;
+    if (previous !== choice) {
+      scale = profile.scale;
+      previous = choice;
       elapsed = slow = 0;
     }
-    let profile = profiles[level] || profiles.high;
-    if (level === 'auto') {
+    if (settings.adaptive) {
       elapsed += delta;
       if (elapsed > 1.75 && fps > 0) {
         slow = fps < 28 ? slow + 1 : 0;
-        scale = clamp(scale + (slow >= 2 ? -0.13 : fps > 48 ? 0.055 : 0), 0.53, 1);
+        scale = clamp(scale + (slow >= 2 ? -0.13 : fps > 48 ? 0.055 : 0), 0.53, profile.scale);
         elapsed = 0;
       }
     } else scale = profile.scale;

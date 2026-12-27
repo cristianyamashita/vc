@@ -1,11 +1,14 @@
 import { carried } from './pier.js';
 import { aboard } from './aviation.js';
 import { engineSound } from './engine-sound.js';
+import { citySounds } from './city-sounds.js';
+import { ready } from './sound-bank.js';
 import { equipment } from './skating.js';
 import { airborne } from './footing.js';
 import { chasing } from './dispatch.js';
 
-// Engines, footsteps, tyres and filtered wind. Only unlock on input.
+// Engines, footsteps, tyres and filtered wind. Only unlock on input. Recordings
+// from city-sounds.js take the place of the synthesized effects once they are there.
 export function sound() {
   const waves = new Map();
   let ctx,
@@ -24,6 +27,8 @@ export function sound() {
     lastImpact,
     lastShot,
     engines,
+    city,
+    page,
     before = 0,
     last = 0,
     flying = false,
@@ -80,6 +85,12 @@ export function sound() {
     noise.connect(tyre).connect(skid).connect(master);
     noise.start();
     engines = engineSound(ctx, master, noise);
+    city = citySounds(ctx, master);
+    // The camera and the barber sound over a paused city.
+    const over = ctx.createGain();
+    over.gain.value = 0.31;
+    over.connect(ctx.destination);
+    page = citySounds(ctx, over);
   }
   // Soles or wheels leaving the ground and touching it again.
   function thump(force, wheels) {
@@ -107,11 +118,13 @@ export function sound() {
     if (ctx) document.hidden ? ctx.suspend() : ctx.resume();
   });
   // ears: heading of the camera, whether it is inside the vehicle or a building.
-  return (p, c, w, on, ears = {}) => {
+  const play = (p, c, w, on, ears = {}) => {
     if (!ctx) return;
     let t = ctx.currentTime,
       v = Math.abs(p.v);
     master.gain.setTargetAtTime(on ? 0.31 : 0, t, 0.04);
+    const listener = p.drone || p, here = { x: listener.x, y: listener.y, z: listener.z, a: ears.a ?? p.a ?? 0 };
+    const real = city.frame(w, p, c, { ...ears, ...here }, t, on, ears.music);
     let distance = 180;
     for (const unit of w.cars)
       if (chasing(unit) && !unit.down && !unit.out) distance = Math.min(distance, Math.hypot(unit.x - p.x, unit.z - p.z));
@@ -119,13 +132,17 @@ export function sound() {
       distance = Math.min(distance, Math.hypot(unit.x - p.x, unit.z - p.z));
     if (c?.service != null) distance = 80;
     siren.frequency.setTargetAtTime(805 + 285 * Math.sin(w.tick * 0.16), t, 0.048);
-    sirenLevel.gain.setTargetAtTime(0.18 * (1 - distance / 180) ** 2, t, 0.12);
+    const wail = (1 - distance / 180) ** 2, recorded = on && city.loop('siren', 1.5 * wail, t, { ease: 0.12 });
+    sirenLevel.gain.setTargetAtTime(recorded ? 0 : 0.18 * wail, t, 0.12);
     const shot = w.shots?.findLast(
       (s) => w.tick - s.tick < 5 && Math.hypot(p.x - s.origin.x, p.z - s.origin.z) < 130,
     );
     if (shot && lastShot !== shot.by + ':' + shot.tick) {
       lastShot = shot.by + ':' + shot.tick;
       const boom = shot.weapon === 'launcher' || shot.destroyed;
+      const away = Math.hypot(p.x - shot.origin.x, p.z - shot.origin.z);
+      const name = boom ? 'explosion' : shot.weapon || 'pistol';
+      const heard = on && city.hit('guns', name, { level: 2.3 / (1 + away / 22), at: away > 2 && shot.origin, ears: here, rate: 0.96 + Math.random() * 0.08 });
       const burst = ctx.createBufferSource(),
         filter = ctx.createBiquadFilter(),
         level = ctx.createGain();
@@ -133,7 +150,7 @@ export function sound() {
       filter.frequency.setValueAtTime(boom ? 900 : 3200, t);
       filter.frequency.exponentialRampToValueAtTime(boom ? 75 : 220, t + 0.12);
       const duration = boom ? 0.7 : shot.weapon === 'machineGun' ? 0.11 : 0.26;
-      level.gain.setValueAtTime(1.25 / (1 + Math.hypot(p.x - shot.origin.x, p.z - shot.origin.z) / 16), t);
+      level.gain.setValueAtTime(heard ? 0.0001 : 1.25 / (1 + away / 16), t);
       level.gain.exponentialRampToValueAtTime(0.001, t + duration);
       burst.connect(filter).connect(level).connect(master);
       burst.start(t);
@@ -167,13 +184,14 @@ export function sound() {
       thud.connect(gain).connect(master);
       thud.start(t);
       thud.stop(t + 0.21);
+      const heard = on && city.hit('street', hit.speed > 9 ? 'crash' : 'bump', { level: 0.5 + 1.5 * force, rate: 0.93 + Math.random() * 0.14 });
       const crunch = ctx.createBufferSource(),
         filter = ctx.createBiquadFilter(),
         level = ctx.createGain();
       crunch.buffer = noise.buffer;
       filter.type = 'bandpass';
       filter.frequency.value = hit.metal ? 1800 : 540;
-      level.gain.setValueAtTime(force, t);
+      level.gain.setValueAtTime(heard ? 0.0001 : force, t);
       level.gain.exponentialRampToValueAtTime(0.001, t + 0.08 + 0.48 * force);
       crunch.connect(filter).connect(level).connect(master);
       crunch.start(t);
@@ -183,10 +201,10 @@ export function sound() {
     let volume = 0, exhaustLevel = 0, spin = 0;
     if (p.boat) {
       motor.frequency.setTargetAtTime(62 + v * 5, t, 0.05);
-      volume = 0.18 + v * 0.004;
+      volume = real.boat ? 0 : 0.18 + v * 0.004;
     } else if (craft) {
       motor.frequency.setTargetAtTime((craft.type === 'plane' ? 43 : 68) + v * 1.65, t, 0.12);
-      volume = 0.2 + v * 0.003;
+      volume = real.plane ? 0 : 0.2 + v * 0.003;
     }
     // A backgrounded tab returns with a long gap. Never catch up on it.
     const heard = p.drone || p;
@@ -225,8 +243,11 @@ export function sound() {
       tyre.frequency.setTargetAtTime(620 + 160 * Math.sin(t * 41), t, 0.012);
       tyre.Q.setTargetAtTime(1.6, t, 0.02);
     }
-    skid.gain.setTargetAtTime(Math.max(rolling, scrape, 3.1 * Math.sqrt(spin)), t, spin || scrape ? 0.02 : 0.04);
-    wind.gain.setTargetAtTime(0.035 + v * 0.009 + w.rain * 0.6, t, 0.15);
+    // Rubber on asphalt. Rollers, skates and bare metal keep their own noise.
+    const squeal = gear || airborne(w, p) ? 0 : Math.max(Math.abs(c?.slip || 0) * Math.min(1, v / 8), Math.sqrt(spin));
+    const rubber = on && city.loop('skid', 1.7 * Math.min(1, squeal), t, { rate: 0.92 + 0.14 * Math.min(1, squeal), ease: 0.05 }) && !gear;
+    skid.gain.setTargetAtTime(Math.max(rubber ? 0 : rolling, scrape, rubber ? 0 : 3.1 * Math.sqrt(spin)), t, spin || scrape ? 0.02 : 0.04);
+    wind.gain.setTargetAtTime(0.035 + v * 0.009 + (real.rain ? 0 : w.rain * 0.6), t, 0.15);
     const jump = airborne(w, p);
     if (jump) {
       if (!flying) thump(gear ? 0.5 : 0.22, gear);
@@ -235,6 +256,7 @@ export function sound() {
     flying = !!jump;
     if (!jump && !p.boat && !craft && !c && !gear && !carried(w, p) && v > 0.5 && t - last > (v > 3 ? 0.25 : 0.42)) {
       last = t;
+      if (on && city.step(p, v)) return;
       let osc = ctx.createOscillator(),
         g = ctx.createGain();
       osc.frequency.value = 95;
@@ -245,4 +267,10 @@ export function sound() {
       osc.stop(t + 0.11);
     }
   };
+  // The output for whoever else has something to say, once there is one.
+  play.context = () => ctx;
+  // Something only the page knows about, such as a photo. `expect` fetches it.
+  play.expect = () => ctx && ready(ctx, 'shop');
+  play.effect = (id) => ctx && page.hit('shop', id, { level: 0.6 });
+  return play;
 }

@@ -713,6 +713,12 @@ effectOff|Off|Desligado|オフ
 effectOn|On|Ligado|オン
 restoreGraphics|Reset advanced settings|Restaurar ajustes avançados|詳細設定をリセット
 quality|Graphics|Qualidade gráfica|画質
+testGraphics|Test graphics|Testar gráficos|画質をテスト
+testingGraphics|Testing the graphics…|Testando os gráficos…|画質をテスト中…
+testedLevel|Recommended for this computer: {level}.|Recomendado para este computador: {level}.|このパソコンへのおすすめ：{level}。
+testedFps|FPS expected in the busy streets: {list}.|FPS esperados nas ruas movimentadas: {list}.|にぎやかな通りでの予想FPS：{list}。
+testStopped|The test did not finish. Try again.|O teste não terminou. Tente de novo.|テストを完了できませんでした。もう一度お試しください。
+graphicsHelp|With Graphics on Automatic, the game takes a short test the first time it opens and picks the level that suits this computer. It tests again by itself when the computer or the size of the window changes a lot. To test whenever you like, open Settings (K) and press T, or the Test graphics button: it shows the FPS to expect at each level and the recommended one. Close other heavy programs first. While you play, Automatic still lowers the resolution if the picture becomes slow.|Com a Qualidade gráfica em Automática, o jogo faz um teste curto na primeira vez que abre e escolhe o nível adequado a este computador. Ele testa de novo sozinho quando o computador ou o tamanho da janela muda muito. Para testar quando quiser, abra as Configurações (K) e pressione T, ou o botão Testar gráficos: ele mostra os FPS esperados em cada nível e qual é o recomendado. Antes, feche outros programas pesados. Durante o jogo, a opção Automática continua reduzindo a resolução se a imagem ficar lenta.|画質を「自動」にすると、初めて開いたときに短いテストを行い、このパソコンに合うレベルを選びます。パソコンやウィンドウの大きさが大きく変わると、自動でもう一度テストします。いつでもテストするには、設定（K）を開いてTキーか「画質をテスト」ボタンを押します。各レベルの予想FPSとおすすめのレベルが表示されます。先に重いほかのプログラムを閉じてください。プレイ中も、表示が遅くなると「自動」は解像度を下げます。
 auto|Automatic|Automática|自動
 low|Low|Baixa|低
 balanced|Balanced|Equilibrada|標準

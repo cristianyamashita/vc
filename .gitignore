@@ -6,6 +6,9 @@ _local/*
 .playwright-mcp/*
 page/game/story-studio/_local/*
 page/game/hydratation-city/PROMPT.md
+# ElevenLabs allows its effects and songs inside the game, not as loose files.
+scripts/hydratation_voices/original/effects/
+scripts/hydratation_voices/original/music/
 
 # Python bytecode
 __pycache__/

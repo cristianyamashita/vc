@@ -194,7 +194,8 @@ export function localLights(scene) {
       }
       return;
     }
-    const count = res < 0.8 || settings.quality === 'low' ? 0 : settings.quality === 'balanced' ? 2 : 5;
+    const most = settings.quality === 'low' ? 0 : settings.quality === 'balanced' ? 2 : 5;
+    const count = res < 0.8 ? 0 : most;
     const power = 1 - smooth((day - 0.12) / 0.8);
     const near = [];
     if (power > 0 && count) {
@@ -223,7 +224,7 @@ export function localLights(scene) {
         s = near[i];
       // Automatic resolution crosses the 0.8 threshold while driving.
       // Zero unused slots without changing the shader's light count.
-      light.visible = settings.quality === 'auto' || i < count;
+      light.visible = i < most;
       light.intensity = s && i < count ? power * (s.intensity ?? 88) * smooth((edge - s.d) / 7) : 0;
       if (s && i < count) light.position.set(s.x, s.y, s.z);
     }

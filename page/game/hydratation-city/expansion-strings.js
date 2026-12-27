@@ -115,13 +115,18 @@ fm0|Off|Desligado|オフ
 fm1|89.7 Maré FM|89,7 Maré FM|89.7 マレFM
 fm2|96.4 Laguna|96,4 Laguna|96.4 ラグナ
 fm3|103.2 Horizonte|103,2 Horizonte|103.2 ホリゾンテ
-newsRain|Rain on the way. Slow down on the highway.|Vem chuva por aí. Atenção nas curvas da expressa.|まもなく雨です。高速道路では減速を。
-newsFog|Fog is rolling in.|Neblina a caminho.|まもなく霧が出ます。
-newsCrash|Rescue crews are on the way. Leave space.|Resgate em andamento. Abra passagem.|救急車に道を譲ってください。
-newsBank|Police at Central Bank.|Movimentação policial no Banco Central.|中央銀行で警察が出動中。
-newsRace|Night races are on in Laguna.|O encontro de Laguna já começou.|ラグナで夜間レース開催中。
-newsSea|Explore the coast from the South Beach marina.|Conheça o litoral pela marina da Praia do Sul.|南海岸のマリーナで海を楽しもう。
-newsCup|River Cup entries at Sora marina.|Inscrições para a Copa do Rio na marina Sora.|ソラマリーナでリバーカップ受付中。
+voices|Voices|Vozes|セリフの声
+voicesHelp|People talk in English, with subtitles in the language of the page: you, the guide, passersby, police and patients. Each radio station has its own songs, host and ads, and the forecast is right. Turn voices, subtitles and the chase and lift music on or off in Settings (K).|As pessoas falam em inglês, com legendas no idioma da página: você, o guia, pedestres, policiais e pacientes. Cada estação de rádio tem músicas, locutor e propagandas próprios, e a previsão do tempo acerta. Ligue ou desligue as vozes, as legendas e a música de perseguição e elevador em Configurações (K).|あなた、ガイド、通行人、警官、患者が英語で話し、字幕はページの言語で表示されます。ラジオ局ごとに曲、司会者、CMがあり、天気予報は当たります。声、字幕、追跡とエレベーターの音楽は設定（K）で切り替えられます。
+subtitles|Subtitles|Legendas|字幕
+music|Chase and lift music|Música de perseguição e elevador|追跡とエレベーターの音楽
+voice_cop|Officer|Policial|警官
+voice_hq|Dispatch|Central|指令室
+voice_ped|Passerby|Pedestre|通行人
+voice_aid|Patient|Paciente|患者
+voice_fm1|Nina|Nina|ニーナ
+voice_fm2|DJ Rex|DJ Rex|DJレックス
+voice_fm3|Arthur Vale|Arthur Vale|アーサー・ヴェイル
+voice_ads|Ad|Propaganda|CM
 lifeHelp|F3 opens city life. Pick a destination and follow the GPS. Visit a marina on foot, hire with F, use W/S and A/D to sail, brake near a dock and press F. Start the River Cup aboard at Sora. Sail south to explore. Go ashore to chart islands. Check for chests, a tunnel southwest and a cave by the last waterfall.|F3 abre Vida na cidade. Escolha o destino e siga o GPS. A pé na marina, alugue com F. Use W/S e A/D para pilotar, freie perto do cais e use F para descer. Inicie a Copa do Rio embarcado em Sora. Navegue ao sul e desembarque para mapear ilhas. Procure baús, um túnel a sudoeste e uma gruta na última cachoeira.|F3で街の暮らしを開き、目的地を選択。マリーナでFで借り、W/SとA/Dで操縦。桟橋で止まりFで上陸。ソラで乗船して川レースを開始。南へ進み上陸して島を記録。南西のトンネルと滝の洞窟に宝箱があります。
 jobsHelp|At home use F3 to buy and decorate. Retrieve cars at the garage. Start shifts on foot at the marked base, stop at each call and press F. For night races bring a car to Laguna between 22 and 04. Pick a radio station while driving.|Use F3 dentro de casa para comprar e decorar. Retire carros na garagem. A pé na base, inicie o plantão. Pare no chamado e use F. Leve um carro a Laguna entre 22h e 4h para os rachas. Escolha a rádio ao volante.|自宅でF3で購入と装飾。車庫で出庫。基地で徒歩で勤務を開始し、現場で止まりF。22時から4時にラグナでレース。運転中にラジオを選択。
 bankHelp|2–4 in a room, one car each. Open F3 to join and confirm shares. Driver waits in the car by the bank. Relay the symbols via chat to the operator inside. Everyone else takes a bag there and loads it in their car. Escape and confirm arrival together.|2 a 4 na sala, cada um ao volante. Use F3 para entrar e confirmar a divisão. Motorista espera no carro perto do banco. Envie os símbolos pelo chat ao operador lá dentro. Todos menos o motorista pegam uma bolsa e guardam no próprio carro. Despistem a polícia e confirmem a chegada juntos.|ルームで2〜4人、各自車でF3から参加し配分を確認。運転手は銀行前で待ち、記号を店内の操作係にチャットで送る。運転手以外はバッグを自分の車に積み、追跡を振り切って集合し到着を確認。`;
