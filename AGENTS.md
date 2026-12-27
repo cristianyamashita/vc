@@ -61,7 +61,7 @@ Pages also open inside the desktop shell (`page/os/`), where a window is 960×64
 ## Keyboard Shortcuts
 
 - Avoid the function keys `F1` to `F12` as shortcuts. They are bad keys on a Mac: by default they control the brightness, the volume and other system features, and only reach the page together with `fn`.
-- Use letters, digits, `Space`, `Esc`, `Shift` or the arrows instead. The Help dialog opens with `?`.
+- Use letters, digits, `Space`, `Esc`, `Shift` or the arrows instead. When those are taken, use `,` `.` `;` `/` `[` `]`, which need no `Shift` on American, Brazilian and Japanese keyboards. The Help dialog opens with `?`.
 
 ## Merged Pages
 

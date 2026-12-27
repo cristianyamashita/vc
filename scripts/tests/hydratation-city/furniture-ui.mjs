@@ -177,7 +177,7 @@ try {
     const help = await page.evaluate(async (l) => { const { strings } = await import('./strings.js'), i = ['en', 'pt', 'ja'].indexOf(l); return [strings.furnitureHelp[i], strings.gunHelp[i], strings.resortHelp[i]]; }, lang);
     help.forEach((text, i) => assert(text.includes(say.help[i]), text));
     await page.evaluate(() => (window.hold = false));
-    await page.keyboard.press('F1');
+    await page.keyboard.press('?');
     await page.locator('dialog[open]').filter({ hasText: say.help[0] }).waitFor();
     await fits();
     assert.deepEqual(errors, []);

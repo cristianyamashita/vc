@@ -1206,7 +1206,7 @@ export function mapPanel({
   const life = element('select', '', side);
   life.className = 'map-rentals';
   life.setAttribute('aria-label', t('explore'));
-  selectKey(life, 'F3');
+  selectKey(life, ',');
   const hint = element('option', t('explore'), life);
   hint.selected = hint.disabled = true;
   const places = [
@@ -1255,7 +1255,7 @@ export function mapPanel({
     ['Alto', drop],
     [t('yard'), closestYard(p)],
     [t('dealer'), dealer],
-    [t('usedCars'), closestUsed(p), 'F2'],
+    [t('usedCars'), closestUsed(p), '.'],
     [t('bars'), bars],
     [t('armory'), armory],
   ])

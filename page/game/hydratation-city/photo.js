@@ -168,7 +168,7 @@ export function photoMode({ $, city, t, notice, controls, reset, taken }) {
       if (sliders.includes(e.target) && /^(Arrow|Home|End|Page)/.test(e.code)) return false;
       if (bar.contains(e.target) && !sliders.includes(e.target) && /^(Enter|Space|Tab)$/.test(e.code)) return false;
       if (name === 'Tab') return false;
-      const run = { Escape: mode.close, F4: mode.close, Enter: mode.save, ' ': mode.save, R: mode.face }[name];
+      const run = { Escape: mode.close, '[': mode.close, Enter: mode.save, ' ': mode.save, R: mode.face }[name];
       const zoom = { '+': 4, '-': -4 }[name], turn = { 1: 180, 2: 90, 3: 0, 4: -90 }[name];
       if (run || zoom || e.code.startsWith('Arrow')) e.preventDefault();
       if (zoom) mode.zoomBy(zoom);

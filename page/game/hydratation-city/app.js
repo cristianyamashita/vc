@@ -2286,10 +2286,10 @@ function updatePanels(
   }
   const row = (code, key, label = t(key), run = () => act(key)) => button(label, run, actions, code);
   const photoRow = () => {
-    if (!room) row('F6', 'duoTitle', undefined, duoMenu);
-    row('F9', guide.hidden ? 'tour_request' : 'tour_menu', undefined, guide.open);
-    row('F4', 'photo', undefined, () => takePhoto());
-    row('F8', 'replay', undefined, watchRecent);
+    if (!room) row(';', 'duoTitle', undefined, duoMenu);
+    row('/', guide.hidden ? 'tour_request' : 'tour_menu', undefined, guide.open);
+    row('[', 'photo', undefined, () => takePhoto());
+    row(']', 'replay', undefined, watchRecent);
   };
   if (primary) row('F', primary, t(primary), use);
   if (secondary) row('G', secondary);
@@ -2542,7 +2542,7 @@ addEventListener('keydown', (e) => {
     if (!e.repeat && activate(picker, key, t)) e.preventDefault();
     return;
   }
-  if (key === '?' || key === 'F1') {
+  if (key === '?') {
     e.preventDefault();
     if (e.repeat) return;
     if (modal.open && refreshMap) return $('map-help').click();
@@ -2560,22 +2560,22 @@ addEventListener('keydown', (e) => {
     if (lens.key(e, key)) keys.add(e.code);
     return;
   }
-  if (key === 'F8') {
+  if (key === ']') {
     e.preventDefault();
     if (!e.repeat) watchRecent();
     return;
   }
-  if (key === 'F6' && !room) {
+  if (key === ';' && !room) {
     e.preventDefault();
     if (!e.repeat) duoMenu();
     return;
   }
-  if (key === 'F9') {
+  if (key === '/') {
     e.preventDefault();
     if (!e.repeat) guide.open();
     return;
   }
-  if (key === 'F4') {
+  if (key === '[') {
     e.preventDefault();
     if (!e.repeat) takePhoto();
     return;
@@ -3490,7 +3490,7 @@ function hud(vehicle) {
     }
     if (!room && c && pairCar(w, p)) {
       const mode = cam.gunner ? 'duoShooting' : pair.active ? 'duoCovering' : 'duoTitle';
-      status.push('F6 · ' + t(mode));
+      status.push(t('keyName') + ' ; · ' + t(mode));
     }
     $('goal').textContent = status.join('\n');
   }

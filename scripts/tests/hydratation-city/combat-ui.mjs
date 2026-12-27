@@ -99,7 +99,7 @@ async function foot() {
   await page.waitForFunction(() => game().p.weapon === 'machineGun');
   await clear(page, 'on foot');
   // A menu lets go of the mouse, and closing it takes it back.
-  await page.keyboard.press('F3');
+  await page.keyboard.press(',');
   await page.waitForFunction(() => !game().mouse.on);
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => game().mouse.on);
@@ -174,7 +174,7 @@ async function window_() {
 async function guard() {
   const page = await open({ lang: 'en', width: 960, height: 640 });
   const before = await page.evaluate(() => { const q = game().solo.players.local; return [q.x, q.z, q.cash]; });
-  await page.keyboard.press('F6');
+  await page.keyboard.press(';');
   await page.click('#drill-guard');
   await page.waitForFunction(() => game().drill?.kind === 'guard' && game().cam.guard && game().p.pursuit);
   await page.evaluate(() => {
@@ -198,7 +198,7 @@ async function guard() {
   await page.waitForFunction(() => !game().cam.cover?.out);
   await page.waitForFunction(() => !game().cam.cover);
   await page.waitForSelector('#drill-result', { timeout: 20000 }).catch(() => {});
-  if (await page.evaluate(() => !document.querySelector('#drill-result'))) await page.keyboard.press('F6').then(() => page.click('#drillLeave'));
+  if (await page.evaluate(() => !document.querySelector('#drill-result'))) await page.keyboard.press(';').then(() => page.click('#drillLeave'));
   else await page.keyboard.press('3');
   await page.waitForFunction(() => game().w === game().solo);
   assert.deepEqual(await page.evaluate(() => { const q = game().solo.players.local; return [q.x, q.z, q.cash]; }), before);

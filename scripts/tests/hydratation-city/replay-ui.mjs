@@ -80,8 +80,8 @@ async function visit(phone) {
   await drive(1300);
   if (phone) {
     await page.tap('#menu');
-    await page.tap('#action-options button[data-shortcut="F8"]');
-  } else await page.keyboard.press('F8');
+    await page.tap('#action-options button[data-shortcut="]"]');
+  } else await page.keyboard.press(']');
   await page.waitForFunction(() => game().replay.on && window.drawn?.[0].tick < game().w.tick);
   await settle();
   let s = await state();
@@ -219,7 +219,7 @@ async function visit(phone) {
     await seek(500);
     await settle();
     s = await state();
-    await page.keyboard.press('F4');
+    await page.keyboard.press('[');
     await page.waitForFunction(() => game().photo.on);
     await settle();
     const still = await state();
@@ -299,8 +299,8 @@ async function visit(phone) {
   await page.waitForFunction((n) => game().recorder.ticks >= n, recorded - 5);
   if (phone) {
     await page.tap('#menu');
-    await page.tap('#action-options button[data-shortcut="F8"]');
-  } else await page.keyboard.press('F8');
+    await page.tap('#action-options button[data-shortcut="]"]');
+  } else await page.keyboard.press(']');
   await page.waitForFunction(() => game().replay.on);
   await (phone ? press('replay-list') : page.keyboard.press('l'));
   const friend = page.locator('.replay-row', { hasText: 'From a friend' });

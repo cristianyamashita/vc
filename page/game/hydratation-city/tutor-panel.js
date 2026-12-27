@@ -2,6 +2,7 @@
 // activities, which is ticked off as the player tries them.
 import { aboard } from './aviation.js';
 import { teleportKey } from './core.js';
+import { signOf } from './menus.js';
 import { companion, nameOf, tutors } from './tutor.js';
 import { alreadyDone, available, costOf, groups, phaseOf, targetOf, taskById, tasks, watcher, working } from './tutor-tasks.js';
 import { dist } from './world.js';
@@ -77,7 +78,7 @@ export function tutorGuide({ $, t, notice, dialog, element, button, close, act, 
     invite(true);
     choose((w && suggestion('')?.id) ?? 'walk');
   };
-  // Asked for in Actions or with F9.
+  // Asked for in Actions or with the / key.
   function open() {
     if (absent()) invite(true);
     menu();
@@ -85,7 +86,7 @@ export function tutorGuide({ $, t, notice, dialog, element, button, close, act, 
 
   // Replaces {map}, {use}, {=word} and numbers in a sentence.
   function speak(text, box, values = {}) {
-    const key = (name) => element('kbd', name, box);
+    const key = (name) => (element('kbd', name, box).className = signOf(name));
     const named = (code, name) => {
       if (!touch.matches) key(code);
       element('b', (touch.matches ? '' : ' ') + t(name), box);
@@ -111,16 +112,16 @@ export function tutorGuide({ $, t, notice, dialog, element, button, close, act, 
       map: () => named('M', 'map'),
       bag: () => named('I', 'backpack'),
       menu: () => named('O', 'actions'),
-      city: () => named('F3', 'explore'),
-      jobs: () => named('F2', 'missions'),
+      city: () => named(',', 'explore'),
+      jobs: () => named('.', 'missions'),
       drone: () => named('B', 'drone'),
       parking: () => named('B', 'parking'),
       radio: () => named('4', 'radio'),
       pilot: () => named('P', 'pilot'),
       rooms: () => named('L', 'rooms'),
       chat: () => named('Enter', 'chat'),
-      photo: () => inside('F4', 'photo'),
-      replay: () => inside('F8', 'replay'),
+      photo: () => inside('[', 'photo'),
+      replay: () => inside(']', 'replay'),
     };
     for (const part of text.split(/(\{=?\w+\})/)) {
       const name = part.match(/^\{(=?\w+)\}$/)?.[1];
@@ -177,7 +178,7 @@ export function tutorGuide({ $, t, notice, dialog, element, button, close, act, 
     }
     drawn = state;
     card.replaceChildren();
-    // Whoever declined help sees nothing more of it. Actions and F9 remain.
+    // Whoever declined help sees nothing more of it. Actions and the / key remain.
     card.hidden = tour.hidden || settings.welcomed === false;
     if (card.hidden) return;
     const wide = !tour.small && (greeting || task || party);
@@ -185,7 +186,7 @@ export function tutorGuide({ $, t, notice, dialog, element, button, close, act, 
     card.classList.toggle('party', !!party);
     const head = element('div', '', card);
     head.className = 'tutor-head';
-    const main = button('', open, head, 'F9');
+    const main = button('', open, head, '/');
     main.id = 'tutor-menu';
     main.title = t('tour_open');
     main.insertAdjacentHTML('beforeend', face(tour.who));

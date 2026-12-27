@@ -33,7 +33,7 @@ try {
     page.locator(selector).filter({ hasText }).first().waitFor({ timeout: 12000 });
   await page.goto((process.env.VC_URL || 'http://127.0.0.1:8914') + '/game/hydratation-city/');
   await expect('#backpack', 'Mochila');
-  await key('F2');
+  await key('.');
   await expect('#title', 'Missões');
   assert.equal(await page.locator('.mission-row').count(), 5);
   assert(await page.isDisabled('[data-mission="target"]'));
@@ -69,7 +69,7 @@ try {
   await key('f');
   await expect('#cash', '1800');
   await expect('#notice', 'Missão concluída');
-  await key('F2');
+  await key('.');
   await expect('.mission-row', 'Disponível em');
   assert(await page.isDisabled('[data-mission="haul"]'));
   assert(await page.isEnabled('[data-mission="transfer"]'));
@@ -101,7 +101,7 @@ try {
   await page.tap('[data-mission="transfer"]');
   await page.tap('.mission-primary');
   await expect('#goal', 'SUV');
-  await key('F2');
+  await key('.');
   await key('8');
   await page.waitForSelector('#goal:empty', { state: 'attached' });
   assert.deepEqual(errors, []);

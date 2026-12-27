@@ -26,12 +26,12 @@ try {
   };
   await page.goto((process.env.VC_URL || 'http://127.0.0.1:8914') + '/game/hydratation-city/');
   await page.waitForSelector('#time:not(:empty)');
-  await key('F6');
+  await key(';');
   await page.waitForSelector('#duoCover');
   assert(await page.isDisabled('#duoCover'));
   await key('3');
   await page.waitForFunction(() => game().guide.tutor.way === 'foot');
-  await key('F6');
+  await key(';');
   await key('4');
   assert(await page.evaluate(() => game().guide.waiting));
   await page.evaluate(async () => {
@@ -44,7 +44,7 @@ try {
     w.rain = 0;
   });
   await page.waitForFunction(() => game().car?.id === 'pair-car');
-  await key('F6');
+  await key(';');
   await snap('menu');
   await key('1');
   await page.waitForFunction(() => game().pair.active && game().guide.tutor.car === 'pair-car');
@@ -72,7 +72,7 @@ try {
     delete p.readyAt;
   });
   console.log('PASS call, wait, live pursuit, automatic cover and manual driving');
-  await key('F6');
+  await key(';');
   await key('2');
   await page.waitForSelector('.map-layout');
   await key('W');
@@ -96,7 +96,7 @@ try {
   await key('a');
   await page.waitForFunction(() => !game().pair.active && !game().cam.gunner);
   await page.waitForSelector('#reticle', { state: 'hidden' });
-  await key('F6');
+  await key(';');
   await key('5');
   await page.waitForFunction(() => game().pilot.companion);
   await key('h');

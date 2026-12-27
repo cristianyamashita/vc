@@ -41,7 +41,7 @@ async function visit({ lang, width, height, touch = false, resort, say }) {
 
   // City life has a list of both, and shows the chosen one on the map.
   if (touch) await page.evaluate(() => document.querySelector('#modal').open && document.querySelector('#modal').close());
-  await page.keyboard.press('F3');
+  await page.keyboard.press(',');
   await page.locator('#modal[open]').waitFor();
   await page.locator('#content .city-list button').filter({ hasText: say.list }).first().click();
   const rows = page.locator('#content .city-list button').filter({ hasText: '☂' });

@@ -120,7 +120,7 @@ try {
     assert(await page.evaluate(() => !game().p.damage && Math.abs(game().p.y - W.height(game().p.x, game().p.z)) < 0.05), 'down on the lawn');
     await snap('lawn');
     // In the help as well
-    await page.keyboard.press('F1');
+    await page.keyboard.press('?');
     await page.locator('dialog[open]').filter({ hasText: say.help }).waitFor();
     await fits();
     assert.deepEqual(errors, [], lang);

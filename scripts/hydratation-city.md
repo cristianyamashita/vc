@@ -20,16 +20,30 @@ Pressione **I** para abrir a **Mochila** e **O** para abrir **Ações**. Os dois
 
 Com a Mochila aberta, use **3** para calçar ou guardar os patins e **4** para usar ou guardar o skate. Quando disponível, **5** deixa o skate no chão ou o devolve durante a fuga. Em Ações, as opções acompanham o que o personagem está fazendo. Cada botão mostra a tecla correspondente.
 
-Use **L** para salas, **K** para configurações, **U** para idioma, **T** para tema e **F1** ou **?** para ajuda. Ao abrir uma janela, escolha uma opção com a tecla indicada. Enquanto ela estiver aberta, os atalhos dos painéis ficam suspensos. **Esc** fecha a janela.
+Use **L** para salas, **K** para configurações, **U** para idioma, **T** para tema e **?** para ajuda. Ao abrir uma janela, escolha uma opção com a tecla indicada. Enquanto ela estiver aberta, os atalhos dos painéis ficam suspensos. **Esc** fecha a janela.
+
+O jogo não usa as teclas F1 a F12, que no Mac controlam o brilho, o volume e outras funções do sistema. No lugar delas:
+
+| Tecla | Abre |
+| --- | --- |
+| **,** (vírgula) | Vida na cidade |
+| **.** (ponto) | Missões |
+| **;** (ponto e vírgula) | Dupla com Noa |
+| **/** (barra) | Atividades do guia |
+| **[** | Modo foto |
+| **]** | Replay |
+| **?** | Ajuda |
+
+Elas funcionam também enquanto você segura **Shift** para correr ou mirar, menos **/**, que com Shift é o **?** da ajuda.
 
 ### Dupla com Noa no modo solo
 
-Abra **Ações → Dupla com Noa** ou pressione **F6**. A pé, **3** chama Noa e **4** pede que ela espere onde está. As atividades e as dicas continuam em **F9**.
+Abra **Ações → Dupla com Noa** ou pressione **;**. A pé, **3** chama Noa e **4** pede que ela espere onde está. As atividades e as dicas continuam em **/**.
 
-Entre como motorista em um carro com o banco da frente vazio, fora de rachas. **F6** abre os comandos da dupla.
+Entre como motorista em um carro com o banco da frente vazio, fora de rachas. **;** abre os comandos da dupla.
 
-- **1 · Me dê cobertura** — você dirige. Durante uma perseguição, Noa reage a viaturas e policiais armados que estejam perseguindo você. Ela sai pela janela, acompanha o alvo com a pistola, segura o disparo se houver um obstáculo na frente, recarrega sozinha e volta para o banco quando não há mais ninguém atrás. **F6 → 0** interrompe a cobertura.
-- **2 · Dirija até…** — marque um destino no mapa. Noa assume o volante mesmo sem o acessório de piloto automático. Se já houver uma marcação, use **F6 → 5** para ir até ela. Sem perseguição, ela dirige com calma e respeita o trânsito, os limites e os semáforos.
+- **1 · Me dê cobertura** — você dirige. Durante uma perseguição, Noa reage a viaturas e policiais armados que estejam perseguindo você. Ela sai pela janela, acompanha o alvo com a pistola, segura o disparo se houver um obstáculo na frente, recarrega sozinha e volta para o banco quando não há mais ninguém atrás. **; → 0** interrompe a cobertura.
+- **2 · Dirija até…** — marque um destino no mapa. Noa assume o volante mesmo sem o acessório de piloto automático. Se já houver uma marcação, use **; → 5** para ir até ela. Sem perseguição, ela dirige com calma e respeita o trânsito, os limites e os semáforos.
 - **Em fuga**, Noa muda de jeito assim que a polícia aparece: usa toda a potência, ignora limites e semáforos, ultrapassa, freia antes das curvas, usa o nitro se o carro tiver e muda de rota quando algo fecha o caminho. Ela procura uma via longa em que o carro seja mais rápido que as viaturas. Quando despista todos, volta a dirigir com calma até o destino. O carro obedece à mesma física de quando você dirige, então um carro lento ou danificado pode ser alcançado.
 - **No banco do passageiro**, você sai pela janela da esquerda e mira em volta do carro inteiro com o mouse ou as setas. A mira fica no alvo enquanto o carro faz a curva.
 
@@ -49,20 +63,20 @@ Entre como motorista em um carro com o banco da frente vazio, fora de rachas. **
 
 #### Treinos com Noa
 
-**F6** também abre dois treinos, em qualquer lugar e sem precisar de carro. Cada um começa com duas viaturas logo atrás, em uma cidade separada. Seu dinheiro, seus carros e o jogo salvo não mudam.
+A tecla **;** também abre dois treinos, em qualquer lugar e sem precisar de carro. Cada um começa com duas viaturas logo atrás, em uma cidade separada. Seu dinheiro, seus carros e o jogo salvo não mudam.
 
 - **8 · Treino 1** — você dirige um Mustang, e Noa dá cobertura.
 - **9 · Treino 2** — Noa foge com um SUV com nitro, e você atira pela janela.
 
-O treino acaba quando vocês escapam, são presos, o carro quebra ou passam 4 minutos. O resultado mostra o tempo, os acertos e o dano do carro, com as opções de repetir, fazer o outro treino ou voltar ao seu jogo. Para sair antes, use **F6 → X**. Também dá para abrir direto pelo endereço da página, com `?drill=1` ou `?drill=2` no final.
+O treino acaba quando vocês escapam, são presos, o carro quebra ou passam 4 minutos. O resultado mostra o tempo, os acertos e o dano do carro, com as opções de repetir, fazer o outro treino ou voltar ao seu jogo. Para sair antes, use **; → X**. Também dá para abrir direto pelo endereço da página, com `?drill=1` ou `?drill=2` no final.
 
 ### Tutor e lista de atividades
 
-Se você quiser, Noa anda com você e ensina o jogo. Na primeira visita, depois do idioma e do personagem, o jogo pergunta se você quer ajuda. Com **Sim, vem comigo**, o passeio começa. Com **Não precisa**, ninguém acompanha você e o cartão não aparece. Para mudar de ideia, abra **Ações** e escolha **Pedir ajuda**, ou pressione **F9**. Quem já tinha um jogo salvo e ainda não respondeu vê a mesma pergunta no cartão acima do radar.
+Se você quiser, Noa anda com você e ensina o jogo. Na primeira visita, depois do idioma e do personagem, o jogo pergunta se você quer ajuda. Com **Sim, vem comigo**, o passeio começa. Com **Não precisa**, ninguém acompanha você e o cartão não aparece. Para mudar de ideia, abra **Ações** e escolha **Pedir ajuda**, ou pressione **/**. Quem já tinha um jogo salvo e ainda não respondeu vê a mesma pergunta no cartão acima do radar.
 
 O cartão mostra a atividade atual, o que fazer e quais teclas ou botões usar. Quando existe um lugar certo, o GPS leva até ele. No modo solo, **Ir direto** faz a viagem na hora. Se faltar dinheiro, **Ganhar dinheiro** troca para a entrega do Maré e depois volta à atividade.
 
-Pressione **F9**, toque no nome no cartão ou use **Atividades** em Ações para abrir **O que você quer fazer?**. São 65 atividades no solo e 68 no total com as de sala, em grupos: primeiros passos, na rua, carros, trabalhos, lojas e casa, mar, neve, ar, perigo e com amigos. Cada uma ganha um ✓ quando você a faz, mesmo sem ter escolhido na lista. Você pode repetir quantas vezes quiser e o ✓ continua. A lista também mostra o preço e a distância.
+Pressione **/**, toque no nome no cartão ou use **Atividades** em Ações para abrir **O que você quer fazer?**. São 65 atividades no solo e 68 no total com as de sala, em grupos: primeiros passos, na rua, carros, trabalhos, lojas e casa, mar, neve, ar, perigo e com amigos. Cada uma ganha um ✓ quando você a faz, mesmo sem ter escolhido na lista. Você pode repetir quantas vezes quiser e o ✓ continua. A lista também mostra o preço e a distância.
 
 No mesmo menu, dá para trocar Noa por Leo, dispensar ou chamar de volta quem acompanha e zerar a lista, com confirmação. Um jogo salvo antes desta versão já começa com ✓ no que dá para reconhecer, como a casa comprada ou as ilhas visitadas.
 
@@ -70,32 +84,32 @@ Quem acompanha você anda, corre, patina e esquia ao seu lado, entra nas casas, 
 
 ### Vida na cidade
 
-Use **F3** ou o botão **Vida na cidade**. No mapa (**M**), o seletor de mesmo nome reúne as novas atividades e os lugares que você já descobriu. Para começar sem dinheiro, faça um plantão ou uma entrega no Maré.
+Use a tecla **,** (vírgula) ou o botão **Vida na cidade**. No mapa (**M**), o seletor de mesmo nome reúne as novas atividades e os lugares que você já descobriu. Para começar sem dinheiro, faça um plantão ou uma entrega no Maré.
 
 **Rio e litoral.** Ao sul dos 100 km² originais há uma faixa marítima de 10 × 5 km, com praia e seis ilhas. As marinas de Sora, Central e Laguna ficam na margem oeste do rio. A quarta fica na Praia do Sul, a quinta no Rio Sereno Resort e a sexta no [Píer Maré Alta](#píer-maré-alta). Aproxime-se a pé e pressione **F** para alugar um jet ski por $150 ou uma lancha de quatro lugares por $350. Outros jogadores podem embarcar na lancha parada.
 
 - Use **W/S** para acelerar ou reduzir e **A/D** para virar. Use **Espaço** para frear. Entre as colunas das pontes, siga o centro do canal.
-- Na marina de Sora, já embarcado, abra **F3 → Copa do Rio**. Passe entre as oito duplas de boias na ordem, de norte a sul. A chegada rende $1.200. Cada tipo de embarcação tem seu próprio recorde.
+- Na marina de Sora, já embarcado, abra **Vida na cidade → Copa do Rio**. Passe entre as oito duplas de boias na ordem, de norte a sul. A chegada rende $1.200. Cada tipo de embarcação tem seu próprio recorde.
 - Continue pelo rio até o mar. A seta de terra à vista aponta em relação à proa. Pare perto da ponta do cais e pressione **F** para desembarcar. O retorno a partir de uma ilha é gratuito. A pista de Bruma tem uma vaga amarela para escala. Ao desembarcar na ilha pela primeira vez, você revela a pista no mapa e libera as passagens para Bruma.
-- As ilhas e três esconderijos no continente só aparecem no mapa depois da sua visita. Abra baús com **F** para ganhar $750 por baú. Com quatro baús, vá a pé à sua garagem, deixe a vaga livre e abra **F3 → Compras em casa** para retirar o Coral GT.
+- As ilhas e três esconderijos no continente só aparecem no mapa depois da sua visita. Abra baús com **F** para ganhar $750 por baú. Com quatro baús, vá a pé à sua garagem, deixe a vaga livre e abra **Vida na cidade → Compras em casa** para retirar o Coral GT.
 
-**Compras em casa.** Dentro de um imóvel seu, abra **F3 → Compras em casa**. É possível comprar apartamento, mansão e cobertura, marcar a entrada no GPS e escolher a residência principal. Na torre da cobertura, use o elevador de **F3**. Escolha uma peça ou acabamento, confira a prévia e confirme a entrega instantânea. Uma opção que já comprou pode ser reaplicada de graça. A garagem original pode passar de uma para duas e depois quatro vagas. Estacione com **F**. Para retirar um veículo guardado, libere a vaga de saída e acesse a loja a pé junto à garagem.
+**Compras em casa.** Dentro de um imóvel seu, abra **Vida na cidade → Compras em casa**. É possível comprar apartamento, mansão e cobertura, marcar a entrada no GPS e escolher a residência principal. Na torre da cobertura, use o elevador de **Vida na cidade**. Escolha uma peça ou acabamento, confira a prévia e confirme a entrega instantânea. Uma opção que já comprou pode ser reaplicada de graça. A garagem original pode passar de uma para duas e depois quatro vagas. Estacione com **F**. Para retirar um veículo guardado, libere a vaga de saída e acesse a loja a pé junto à garagem.
 
-**Plantões e socorro.** Escolha paramédico, bombeiro ou policial em **F3 → Iniciar plantão**. Vá à base indicada e inicie a pé. Como bombeiro ou policial, pare o veículo de serviço perto da ocorrência e use **F**. Volte à base e use **F** novamente para receber.
+**Plantões e socorro.** Escolha paramédico, bombeiro ou policial em **Vida na cidade → Iniciar plantão**. Vá à base indicada e inicie a pé. Como bombeiro ou policial, pare o veículo de serviço perto da ocorrência e use **F**. Volte à base e use **F** novamente para receber.
 
-**Paramédico.** Comece no Hospital Central. Dirija até o chamado, pare a até 26 m do paciente e desça. Ao lado dele, use **F** para examinar. O alto da tela mostra o problema, e você escolhe o tratamento nos botões ou nas teclas: **1** curativo para corte no braço, **2** tala para a perna, **3** oxigênio para falta de ar. Um paciente pode precisar de dois. Com tudo tratado, **F** chama a equipe com a maca. Volte ao volante, dirija até o hospital, pare na porta e use **F** para entregar. A porcentagem ao lado do ✚ mostra como o paciente está. Ela cai com o tempo, com o tratamento errado e a cada batida da ambulância, e o pagamento acompanha. Entregas seguidas rendem um bônus. O próximo chamado vem em seguida, e quem for derrubado por perto tem prioridade. Se a porcentagem chegar a 0, outra equipe assume o chamado. Para parar, use **F3 → Encerrar plantão**.
+**Paramédico.** Comece no Hospital Central. Dirija até o chamado, pare a até 26 m do paciente e desça. Ao lado dele, use **F** para examinar. O alto da tela mostra o problema, e você escolhe o tratamento nos botões ou nas teclas: **1** curativo para corte no braço, **2** tala para a perna, **3** oxigênio para falta de ar. Um paciente pode precisar de dois. Com tudo tratado, **F** chama a equipe com a maca. Volte ao volante, dirija até o hospital, pare na porta e use **F** para entregar. A porcentagem ao lado do ✚ mostra como o paciente está. Ela cai com o tempo, com o tratamento errado e a cada batida da ambulância, e o pagamento acompanha. Entregas seguidas rendem um bônus. O próximo chamado vem em seguida, e quem for derrubado por perto tem prioridade. Se a porcentagem chegar a 0, outra equipe assume o chamado. Para parar, use **Vida na cidade → Encerrar plantão**.
 
-Em acidentes graves, a ambulância recolhe os feridos na maca. Do embarque até a saída do hospital em Central, são no máximo 10 segundos com a rua livre. Um contador mostra o tempo restante e espera quando o trânsito segura a ambulância. Jogando sozinho, use **F3 → Acelerar transporte** para reduzir a espera para até 3 segundos após o embarque.
+Em acidentes graves, a ambulância recolhe os feridos na maca. Do embarque até a saída do hospital em Central, são no máximo 10 segundos com a rua livre. Um contador mostra o tempo restante e espera quando o trânsito segura a ambulância. Jogando sozinho, use **Vida na cidade → Acelerar transporte** para reduzir a espera para até 3 segundos após o embarque.
 
-**Rachas de Laguna.** Entre 22h e 4h, pare um carro no encontro e escolha o percurso e a aposta em **F3**. Passe pelos pontos em ordem antes dos três rivais. A polícia pode aparecer. O piloto automático fica indisponível durante a prova.
+**Rachas de Laguna.** Entre 22h e 4h, pare um carro no encontro e escolha o percurso e a aposta em **Vida na cidade**. Passe pelos pontos em ordem antes dos três rivais. A polícia pode aparecer. O piloto automático fica indisponível durante a prova.
 
-**Banco Central.** Em uma sala com dois a quatro jogadores, cada participante escolhe seu veículo ao entrar no plano pelo **F3**, já ao volante. O líder pode alternar as funções e mudar a divisão dos $12.000. Todos confirmam. O motorista aguarda no carro perto do banco e envia a sequência de símbolos ao operador pelo chat. Dentro do banco, o operador usa **F3 → Banco Central** para reproduzi-la. Todos, exceto o motorista, pegam uma bolsa e guardam no próprio carro com **F**. Despistem a polícia e confirmem a chegada juntos no ponto de encontro.
+**Banco Central.** Em uma sala com dois a quatro jogadores, cada participante escolhe seu veículo ao entrar no plano por **Vida na cidade**, já ao volante. O líder pode alternar as funções e mudar a divisão dos $12.000. Todos confirmam. O motorista aguarda no carro perto do banco e envia a sequência de símbolos ao operador pelo chat. Dentro do banco, o operador usa **Vida na cidade → Banco Central** para reproduzi-la. Todos, exceto o motorista, pegam uma bolsa e guardam no próprio carro com **F**. Despistem a polícia e confirmem a chegada juntos no ponto de encontro.
 
-**Rádio.** No veículo, pressione **4** ou o botão **Rádio**, ao lado de **K** na barra de cima. A lista abre logo abaixo, sem parar o carro: **1**, **2** e **3** escolhem a emissora, e **0** desliga. **4**, **Esc** ou um clique na cidade fecham a lista. O botão fica verde com o rádio ligado. Só quem dirige troca de emissora, e o volume da lista é individual. O caminho por **F3 → Rádio** continua valendo. As músicas, os locutores e as propagandas são gravações feitas para o jogo. Os locutores falam em inglês, com legendas no idioma da página.
+**Rádio.** No veículo, pressione **4** ou o botão **Rádio**, ao lado de **K** na barra de cima. A lista abre logo abaixo, sem parar o carro: **1**, **2** e **3** escolhem a emissora, e **0** desliga. **4**, **Esc** ou um clique na cidade fecham a lista. O botão fica verde com o rádio ligado. Só quem dirige troca de emissora, e o volume da lista é individual. O caminho por **Vida na cidade → Rádio** continua valendo. As músicas, os locutores e as propagandas são gravações feitas para o jogo. Os locutores falam em inglês, com legendas no idioma da página.
 
 ### Missões
 
-Abra **Missões** com **F2** ou pelo botão ao lado de **Ações**. Escolha uma missão de **1** a **5**, confira as etapas e pressione **Enter** para aceitar. Siga o GPS e use **F** com o veículo parado para carregar ou entregar. Abra **Missões** novamente para consultar a etapa atual, retomar o GPS com **M** ou cancelar com **8**.
+Abra **Missões** com a tecla **.** (ponto) ou pelo botão ao lado de **Ações**. Escolha uma missão de **1** a **5**, confira as etapas e pressione **Enter** para aceitar. Siga o GPS e use **F** com o veículo parado para carregar ou entregar. Abra **Missões** novamente para consultar a etapa atual, retomar o GPS com **M** ou cancelar com **8**.
 
 | Missão | Etapas | Pagamento |
 | --- | --- | ---: |
@@ -166,7 +180,7 @@ Os 42 lotes de jogadores ficam no noroeste de Nova, perto do acesso I-2. Porto, 
 - **Varandas:** três portas de vidro de correr levam da sala à varanda dos fundos, com sofás, mesa de jantar, espreguiçadeiras e churrasqueira. Outras três, no andar de cima, levam à varanda que acompanha a fachada inteira. De lá se pula para o jardim ou para a piscina com **F**.
 - **Portas e janelas:** **F** abre e fecha as 16 portas e 15 janelas. Tiros atravessam o vidro e param na parede, e a polícia também entra.
 - **Móveis:** dá para sentar ou deitar em todos os sofás, poltronas, cadeiras, bancos, camas e espreguiçadeiras, dentro e fora.
-- **Dono da casa:** quem compra a mansão em **F3 → Compras em casa** pode comer na geladeira, dormir ali e escolher as cores do sofá, da cama, da mesa, do quadro e da peça da entrada.
+- **Dono da casa:** quem compra a mansão em **Vida na cidade → Compras em casa** pode comer na geladeira, dormir ali e escolher as cores do sofá, da cama, da mesa, do quadro e da peça da entrada.
 - **Ladeira:** a casa fica sobre uma base de pedra, com degraus até a rua e até o jardim. Em terreno inclinado, a base chega a cerca de 3 m de um dos lados.
 
 **Piscinas das casas.** Em Sora e Laguna, 73 casas têm piscina no jardim dos fundos. A borda de pedra passa por baixo das duas espreguiçadeiras e continua, no mesmo nível, até a varanda da casa.
@@ -260,7 +274,7 @@ Quase todo carro parado perto de uma casa é de quem mora ali. A quantidade e o 
 | Classe média | Em uma vaga calçada na frente da casa | 1 para cada 3 casas | Comuns | Outro em 60 minutos, usado |
 | Casas populares e trailers | Na rua, junto ao meio-fio | 1 para cada 5 casas | Baratos ou velhos | Outro em 120 minutos, usado |
 
-O portão da garagem abre sozinho quando alguém chega perto e fecha quando a pessoa se afasta. A pé, entre e use **F** ao lado do carro. A garagem também barra carros, tiros e a câmera, e tem uma calha para subir ao telhado. Se você compra uma mansão em **F3 → Compras em casa**, a garagem dela fica vazia, para os seus carros.
+O portão da garagem abre sozinho quando alguém chega perto e fecha quando a pessoa se afasta. A pé, entre e use **F** ao lado do carro. A garagem também barra carros, tiros e a câmera, e tem uma calha para subir ao telhado. Se você compra uma mansão em **Vida na cidade → Compras em casa**, a garagem dela fica vazia, para os seus carros.
 
 Os minutos contam só com o jogo aberto. O carro novo aparece quando não há ninguém olhando para a vaga, então pode demorar um pouco mais se você ficar esperando ali. Um carro roubado que continua na vaga, ou volta para ela, é do dono outra vez.
 
@@ -384,7 +398,7 @@ O Mitsubishi Lancer Evo IX, o Toyota Supra Mk4, o Nissan GT-R R35 e o Mazda RX-7
 
 Das 20h até antes das 8h, a Aura Auto fica sem atendente. Aproxime-se do carro desejado dentro da loja e pressione **F** quando aparecer **Roubar veículo**. Você assume a direção ali mesmo. Saia pela porta central. Uma viatura chega em dez segundos e a distância de fuga é de 500 m. Ao abrir, a loja repõe as vagas desocupadas. Cada carro está disponível apenas uma vez por noite para toda a sala.
 
-**Carros usados.** Há duas lojas, **Segunda Marcha** em Central e **Boa Quilometragem** em Nova. No mapa elas têm uma etiqueta branca com **$**. **Mapa → Carros usados** (**F2** no mapa) leva à mais próxima, e as duas também estão em **F3**, no grupo Carros usados. Das 8h às 20h, vá a pé até o carro ou até o balcão e pressione **F**. A lista mostra cor, placa, velocidade máxima, estado e preço, com o mais próximo primeiro. O carro comprado é seu e sai dali mesmo, dirigindo. À noite não há vendedor, e os carros podem ser roubados.
+**Carros usados.** Há duas lojas, **Segunda Marcha** em Central e **Boa Quilometragem** em Nova. No mapa elas têm uma etiqueta branca com **$**. **Mapa → Carros usados** (tecla **.** no mapa) leva à mais próxima, e as duas também estão em **Vida na cidade**, no grupo Carros usados. Das 8h às 20h, vá a pé até o carro ou até o balcão e pressione **F**. A lista mostra cor, placa, velocidade máxima, estado e preço, com o mais próximo primeiro. O carro comprado é seu e sai dali mesmo, dirigindo. À noite não há vendedor, e os carros podem ser roubados.
 
 O preço de um usado é 40% maior que o de revenda da tabela abaixo e diminui conforme o dano. As lojas começam com 8 carros cada e recebem os que os jogadores vendem no ferro-velho, os que foram abandonados e os que a oficina reconstrói. Todos chegam com outra cor e outra placa, cerca de 3 minutos depois.
 
@@ -596,7 +610,7 @@ Há três clubes, todos com estrada até a porta, estacionamento e placa:
 | Clube de Tiro da Neve | Ao norte, ao lado do YUKI. Saia do anel regional pela placa **Clubes de tiro**. | Papel a 25, 50 e 100 m, placas a 25 e 50 m e alvo móvel a 35 m |
 | Clube de Tiro do Deserto | A sudeste, no deserto. Saia do anel regional pela placa **Clubes de tiro**. | Papel a 25, 50, 100 e 200 m, placas a 25 m e alvo móvel a 35 m |
 
-No mapa, cada clube tem um alvo laranja com o nome. Os que ficam fora da área mostrada aparecem na borda, com a distância e a direção. Para localizar um deles, abra **Vida na cidade** (**F3**), escolha **Clubes de tiro** e clique no clube: o mapa abre com você e o clube na mesma imagem e o destino já marcado. A mesma lista está em **Vida na cidade** dentro do mapa. Também dá para tocar no alvo e em **Marcar**. O piloto automático também leva até lá. Na recepção, **F** mostra as regras, as raias, seus recordes e a rota para os outros clubes.
+No mapa, cada clube tem um alvo laranja com o nome. Os que ficam fora da área mostrada aparecem na borda, com a distância e a direção. Para localizar um deles, abra **Vida na cidade** (tecla **,**), escolha **Clubes de tiro** e clique no clube: o mapa abre com você e o clube na mesma imagem e o destino já marcado. A mesma lista está em **Vida na cidade** dentro do mapa. Também dá para tocar no alvo e em **Marcar**. O piloto automático também leva até lá. Na recepção, **F** mostra as regras, as raias, seus recordes e a rota para os outros clubes.
 
 Para treinar, pare em uma raia, aperte **F** e escolha a arma. O clube empresta de graça; se você já tem a arma, usa a sua. As opções dependem da distância: pistola e revólver até 50 m, metralhadora até 100 m e rifle de precisão a partir de 50 m. A série tem 10 tiros, ou 30 com a metralhadora, e vale até 100 pontos: **ouro** a partir de 90, **prata** a partir de 75 e **bronze** a partir de 55. No papel, o centro vale 10 e o anel de fora vale 1. Cada placa derrubada vale 10, e a fileira se levanta quando a última cai.
 
@@ -619,7 +633,7 @@ Dá para entrar a pé nas piscinas. A água chega ao peito e o personagem anda m
 
 Na Marina Rio Sereno, pare a pé perto do portal do píer e use **F** para alugar uma lancha por $350 ou um jet ski por $150. Para devolver, volte ao píer e use **F** com o barco parado.
 
-Para achar os resorts, abra **Vida na cidade** (**F3**) e escolha **Resorts**. No mapa, eles têm um guarda-sol verde. O GPS e o piloto automático levam até a marquise.
+Para achar os resorts, abra **Vida na cidade** (tecla **,**) e escolha **Resorts**. No mapa, eles têm um guarda-sol verde. O GPS e o piloto automático levam até a marquise.
 
 #### Hospedar-se
 
@@ -678,7 +692,7 @@ As barracas vendem cachorro-quente, algodão-doce, bebidas e outros lanches por 
 
 **Ancoradouro.** Alugue uma lancha por $350 ou um jet ski por $150 com **F**. Para ancorar, volte com o barco, freie perto do pontão e use **F**. Aqui o barco não é devolvido: fica preso na vaga até você voltar e embarcar de novo com **F**, inclusive depois de recarregar o jogo.
 
-Para achar o píer, abra **Vida na cidade** (**F3**) e escolha **Píer e parque de diversões**. No mapa, ele tem uma estrela rosa. O GPS e o piloto automático levam até a avenida, em frente ao arco. À noite, o parque inteiro fica iluminado.
+Para achar o píer, abra **Vida na cidade** (tecla **,**) e escolha **Píer e parque de diversões**. No mapa, ele tem uma estrela rosa. O GPS e o piloto automático levam até a avenida, em frente ao arco. À noite, o parque inteiro fica iluminado.
 
 ### Entrega opcional
 
@@ -876,7 +890,7 @@ Os bancos, as coisas das lojas na calçada e os guarda-corpos param quem anda se
 
 O seu personagem também tem gestos. A pé, **5** acena, **6** dança e **7** comemora. As mesmas opções estão em **Ações**, para usar no toque. Dá para andar acenando. A dança continua até você se mover ou apertar **6** de novo. Para sentar em um banco, veja [Móveis e portas](#móveis-e-portas). Ao dançar, comemorar ou sentar, a câmera vai para a frente do personagem, e arrastar gira a vista sem interromper o gesto. Com um ônibus parado no ponto, **F** embarca. Nas salas, todos veem os gestos.
 
-Para tirar uma foto, aperte **F4** ou abra **Ações → Modo foto**. A cena para e a câmera fica livre: **WASD** move, **Q/E** muda a altura, **Shift** acelera, arrastar ou usar as setas muda a direção, e a roda do mouse ou **+/−** controla o zoom. **R** enquadra o personagem, **Enter** salva a foto e **Esc** sai. Na tela de toque, use o direcional, arraste para olhar e faça a pinça para dar zoom. A câmera vai até 25 m do personagem e não atravessa paredes. Para sair em uma pose, comece o gesto antes. No computador, a imagem vai para os Downloads em JPG, com 3840 pixels no lado maior. Quando o toque é o controle principal do computador, ela tem 2560 pixels e abre a tela de compartilhar, se houver. Nas salas, a cidade continua para todos: só a sua tela para, e o seu personagem fica parado no lugar.
+Para tirar uma foto, aperte **[** ou abra **Ações → Modo foto**. A cena para e a câmera fica livre: **WASD** move, **Q/E** muda a altura, **Shift** acelera, arrastar ou usar as setas muda a direção, e a roda do mouse ou **+/−** controla o zoom. **R** enquadra o personagem, **Enter** salva a foto e **Esc** sai. Na tela de toque, use o direcional, arraste para olhar e faça a pinça para dar zoom. A câmera vai até 25 m do personagem e não atravessa paredes. Para sair em uma pose, comece o gesto antes. No computador, a imagem vai para os Downloads em JPG, com 3840 pixels no lado maior. Quando o toque é o controle principal do computador, ela tem 2560 pixels e abre a tela de compartilhar, se houver. Nas salas, a cidade continua para todos: só a sua tela para, e o seu personagem fica parado no lugar.
 
 ### Manutenção da cidade
 
@@ -888,11 +902,11 @@ No solo, clique no relógio e troque **Consertos da cidade** para **Depois de 1 
 
 ### Replay
 
-O jogo grava sozinho os últimos **30 minutos**. A gravação guarda posições e acontecimentos, não vídeo, e ocupa de 2 a 4 MB no navegador. Aperte **F8** ou abra **Ações → Replay** para assistir. A reprodução começa 20 segundos antes do fim.
+O jogo grava sozinho os últimos **30 minutos**. A gravação guarda posições e acontecimentos, não vídeo, e ocupa de 2 a 4 MB no navegador. Aperte **]** ou abra **Ações → Replay** para assistir. A reprodução começa 20 segundos antes do fim.
 
 Arraste a barra para ir a qualquer momento. As marcas nela são batidas, tiros e prisões, e **B** e **N** pulam de uma para outra. **Espaço** reproduz e pausa, **←/→** andam 5 segundos (30 com **Shift**), **,** e **.** andam quadro a quadro, e **↑/↓** mudam a velocidade de 0,25× a 4×. O som toca só em 1×.
 
-Troque a câmera com **C** ou com os números: **1** atrás, **2** primeira pessoa, **3** frente, **4** lado, **5** de cima, **6** da rua, **7** ao redor e **8** livre. Arraste para girar e use a roda ou a pinça para aproximar. A câmera livre voa com **WASD** e **Q/E**, ou com o direcional da tela de toque, e **R** mantém o jogador na imagem. **F4** tira uma foto do momento.
+Troque a câmera com **C** ou com os números: **1** atrás, **2** primeira pessoa, **3** frente, **4** lado, **5** de cima, **6** da rua, **7** ao redor e **8** livre. Arraste para girar e use a roda ou a pinça para aproximar. A câmera livre voa com **WASD** e **Q/E**, ou com o direcional da tela de toque, e **R** mantém o jogador na imagem. **[** tira uma foto do momento.
 
 Para guardar um trecho, marque o início com **I** e o fim com **O**. **Enter** salva com o nome que você escolher. Sem marcas, a gravação inteira é salva. **L** abre a lista, onde dá para assistir, renomear, excluir, **exportar** e **importar** em JSON. O arquivo exportado abre em outro navegador ou computador. Ele leva a cena e a aparência dos personagens, sem dinheiro, compras, missões, apelidos nem a identidade dos jogadores da sala.
 

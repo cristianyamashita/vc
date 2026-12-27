@@ -1477,6 +1477,15 @@ kbd {
   white-space: nowrap;
   pointer-events: none;
 }
+/* Drawn larger, in a badge as big as the others. */
+kbd.sign {
+  box-sizing: border-box;
+  width: 17px;
+  min-width: 0;
+  height: 19px;
+  padding: 0 0 3px;
+  font: 800 19px/2px system-ui, sans-serif;
+}
 button[data-shortcut]:where(:not(.dealer-option)),
 #close,
 .lang-selector {

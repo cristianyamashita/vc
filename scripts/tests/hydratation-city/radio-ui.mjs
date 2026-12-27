@@ -120,7 +120,7 @@ async function desktop(lang) {
   assert.equal(await station(page), 2);
   await page.keyboard.press('Escape');
 
-  await page.keyboard.press('F1');
+  await page.keyboard.press('?');
   assert((await page.locator('#content').innerText()).includes(say.help));
   assert.deepEqual(errors, []);
   await page.close();

@@ -30,6 +30,7 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 
 | Assunto | Antes | Agora |
 | --- | --- | --- |
+| Teclas F1 a F9 | Abriam a ajuda, as missões, a Vida na cidade e outros menus. São ruins de usar no Mac | Não são mais usadas. **?** ajuda, **,** Vida na cidade, **.** Missões, **;** Noa, **/** atividades do guia, **[** foto e **]** replay |
 | Policiais a pé, com você de mãos vazias | Apontavam a arma, derrubavam e atiravam | Com um ou dois no local, tentam agarrar. A partir de três, continua como antes |
 | Policial que desmaia | Não existia | Chama mais uma viatura |
 | Clique sem arma na mão | Não fazia nada | Dá um soco |
@@ -50,7 +51,7 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 - **Sentar na espreguiçadeira** da piscina, com **F**.
 - **Garagem nas casas de luxo.** As 169 casas de Sora e Laguna têm uma garagem com um carro dentro, de qualquer modelo. O portão abre quando você chega perto.
 - **Carros na frente das outras casas.** Na classe média, um para cada três casas, em uma vaga calçada. Nas casas populares e nos trailers, um carro barato ou velho para cada cinco, parado na rua.
-- **Duas lojas de carros usados**, Segunda Marcha em Central e Boa Quilometragem em Nova. Estão no mapa, em **F3** e no tutor. Cada carro tem uma placa com o preço, e a compra é com **F**, das 8h às 20h.
+- **Duas lojas de carros usados**, Segunda Marcha em Central e Boa Quilometragem em Nova. Estão no mapa, em **Vida na cidade** e no tutor. Cada carro tem uma placa com o preço, e a compra é com **F**, das 8h às 20h.
 - **Teste de gráficos.** Na primeira abertura, o jogo mede o computador e escolhe o nível da qualidade Automática. Em **K**, a tecla **T** repete o teste e mostra os FPS esperados em cada perfil e qual é o recomendado.
 - **Botão do rádio na barra de cima**, ao lado de **K**. No carro, **4** abre a lista de estações sem parar a direção: **1**, **2** e **3** escolhem, **0** desliga. O volume do rádio fica na mesma lista.
 - **Barra de carregamento** ao entrar em um prédio e ao mudar para a câmera de dentro do carro. Só aparece quando há espera.
@@ -63,10 +64,10 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 - **Música de perseguição e de elevador.**
 - **Arma na mão sem mudar o jogo.** Ela fica abaixada, com a câmera de sempre. Dá para correr, pular, andar de skate e de patins, abrir portas e entrar em prédios.
 - **Tiro de skate e de patins**, com a pistola e o revólver.
-- **Dupla com Noa (Rafael)**, [cristianyamashita/vc#23](https://github.com/cristianyamashita/vc/pull/23). **F6** chama Noa no modo solo. Ela dá cobertura enquanto você dirige, ou assume o volante e você atira do banco do passageiro. A confiança sobe até o nível 5 com viagens e fugas em dupla.
+- **Dupla com Noa (Rafael)**, [cristianyamashita/vc#23](https://github.com/cristianyamashita/vc/pull/23). A tecla **;** chama Noa no modo solo. Ela dá cobertura enquanto você dirige, ou assume o volante e você atira do banco do passageiro. A confiança sobe até o nível 5 com viagens e fugas em dupla.
 - **Noa foge da polícia.** Numa perseguição, ela usa toda a potência, ignora sinais e limites, ultrapassa, freia antes das curvas, usa o nitro e muda de rota quando algo fecha o caminho. Sem ninguém atrás, volta a dirigir com calma.
 - **Corpo inteiro para fora da janela.** Noa e o seu personagem saem pela janela, seguem o alvo, sentem as curvas, freadas e batidas e trocam o carregador com as mãos. **C** mostra o carro por fora.
-- **Dois treinos com Noa**, em **F6**: você dirige e ela cobre, ou ela foge e você atira. Eles não mexem no jogo salvo.
+- **Dois treinos com Noa**, na tecla **;**: você dirige e ela cobre, ou ela foge e você atira. Eles não mexem no jogo salvo.
 - **Munição e recarga.** Cada arma tem um carregador e um tempo de recarga próprios. **R** recarrega, e a arma vazia é recarregada sozinha. As duas lojas de armas vendem munição.
 - **Painel da arma**, com o nome, as balas no carregador e na mochila e o andamento da recarga.
 - **Mira livre com o mouse.** Com uma arma na mão, o mouse gira a visão sem segurar botão, e a roda troca de arma. **Esc** solta o mouse. Em **K** ficam a velocidade da mira, o eixo invertido e o tremor da câmera.
@@ -144,7 +145,7 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 - **Placas com o nome das ruas** nos cruzamentos. As ruas de norte a sul são **V1, V2…**, as de leste a oeste são **H1, H2…** e a estrada que circula a cidade é a **C**.
 - **Trânsito permanente na estrada C**, com cinco caminhões e um carro pequeno em cada sentido. Todos podem ser roubados, e outro entra no lugar.
 
-Para achar o píer e os resorts, abra **Vida na cidade** (**F3**).
+Para achar o píer e os resorts, abra **Vida na cidade** (tecla **,**).
 
 ### Mudou de regra
 

@@ -213,7 +213,7 @@ async function menus() {
   const back = () => page.waitForFunction(() => !game().p.window && !game().cam.wheel);
   await page.keyboard.down('Shift');
   await out();
-  await page.keyboard.press('F1');
+  await page.keyboard.press('?');
   await page.waitForFunction(() => document.querySelector('dialog[open]'));
   assert.match(await page.locator('dialog[open]').first().innerText(), /WASD continua dirigindo/);
   // The city stands still behind the menu, so the arm goes in afterwards.

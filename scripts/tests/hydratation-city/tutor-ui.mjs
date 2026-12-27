@@ -61,7 +61,7 @@ const desktop = async () => {
   await page.keyboard.press('Space', { delay: 250 });
   await says('Feito! Pular');
   // The list by keyboard
-  await key('F9');
+  await key('/');
   const modal = page.locator('#modal[open]');
   await modal.waitFor();
   await fits(page, 'menu');
@@ -86,14 +86,14 @@ const desktop = async () => {
     return cam.tutor.way === 'foot' && Math.hypot(p.x - cam.tutor.x, p.z - cam.tutor.z) < 6;
   });
   // Something that costs more than the player has offers a job first and comes back to it.
-  await key('F9');
+  await key('/');
   await key('E');
   await page.locator('[data-task="dealer"]').click();
   await says('Ganhar dinheiro');
   await page.click('#tutor-earn');
   assert.equal((await tour(page)).task, 'delivery');
   // A done one can be done again and stays ticked.
-  await key('F9');
+  await key('/');
   await key('Q');
   await page.locator('[data-task="jump"]').click();
   await says('Aperte');
@@ -101,12 +101,12 @@ const desktop = async () => {
   await says('Feito! Pular');
   assert.deepEqual((await tour(page)).done, ['walk', 'jump']);
   // Leo takes over, goes away and comes back; everything survives a reload.
-  await key('F9');
+  await key('/');
   await page.click('#tour-swap');
   await key('Escape');
   await says('Leo');
   assert.equal(await page.evaluate(() => game().cam.tutor.who), 'leo');
-  await key('F9');
+  await key('/');
   await page.click('#tour-call');
   await page.waitForFunction(() => game().cam.tutor.way === 'away' && document.querySelector('#tutor').hidden);
   await page.locator('#notice').filter({ hasText: 'Pedir ajuda' }).waitFor();
@@ -124,17 +124,17 @@ const desktop = async () => {
   await page.locator('#action-options button').filter({ hasText: 'Atividades' }).waitFor();
   await key('o');
   // Starting over asks first.
-  await key('F9');
+  await key('/');
   await page.click('#tour-reset');
   assert.equal((await tour(page)).done.length, 2);
   await page.click('#tour-reset-yes');
   assert.deepEqual((await tour(page)).done, []);
   await key('Escape');
   // Photos: the card leaves and the tutor stays in the picture.
-  await key('F4');
+  await key('[');
   await page.waitForSelector('body.photo');
   assert.equal(await card.evaluate((e) => getComputedStyle(e).display === 'none' || getComputedStyle(e).visibility === 'hidden' || !e.getClientRects().length), true);
-  await key('F4');
+  await key('[');
   await page.context().close();
   console.log('PASS checklist, GPS, trips, money, swap, reset, reload');
 };

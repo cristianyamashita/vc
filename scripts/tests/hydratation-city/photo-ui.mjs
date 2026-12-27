@@ -66,8 +66,8 @@ async function visit(phone) {
   await settle();
   if (phone) {
     await page.tap('#menu');
-    await page.tap('#action-options button[data-shortcut="F4"]');
-  } else await page.keyboard.press('F4');
+    await page.tap('#action-options button[data-shortcut="["]');
+  } else await page.keyboard.press('[');
   await page.waitForFunction(() => game().photo.on);
   await settle();
   assert.ok(await page.evaluate(() => [...actors].find(([k]) => k.startsWith('p' + game().p.id))[1].visible));
@@ -175,7 +175,7 @@ async function visit(phone) {
     assert.ok((await eye()).at > 0.999);
     await shot('framed');
     // The help opens over the picture and gives the keys back afterwards.
-    await page.keyboard.press('F1');
+    await page.keyboard.press('?');
     await page.waitForSelector('#modal[open]');
     await page.keyboard.press('Escape');
     await page.waitForSelector('#modal:not([open])', { state: 'attached' });

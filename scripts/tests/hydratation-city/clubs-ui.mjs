@@ -186,7 +186,7 @@ try {
       assert(x > 100 && y > 100, `the club and the player are in the picture ${x} ${y}`);
     };
     const others = page.locator('#content .city-list button').filter({ hasText: '◎' });
-    await page.keyboard.press('F3');
+    await page.keyboard.press(',');
     await page.locator('#content .city-list button').filter({ hasText: say.map }).click();
     await others.nth(2).waitFor();
     assert.equal(await others.count(), 3);
@@ -209,7 +209,7 @@ try {
     const life = page.locator('#modal[open] select').filter({ has: page.locator(`optgroup[label="${say.map}"]`) });
     await life.scrollIntoViewIfNeeded();
     if (touch) await life.tap();
-    else await page.keyboard.press('F3');
+    else await page.keyboard.press(',');
     const rows = page.locator('#choices .choice-list button');
     await rows.first().waitFor();
     assert((await rows.count()) > 15);
@@ -224,7 +224,7 @@ try {
     await page.keyboard.press('Escape');
     await page.locator('#modal').waitFor({ state: 'hidden' });
     // The help has its paragraph.
-    await page.keyboard.press('F1');
+    await page.keyboard.press('?');
     await page.locator('#content').filter({ hasText: say.map }).waitFor();
     assert.deepEqual(errors, []);
     await page.close();

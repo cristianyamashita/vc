@@ -1,3 +1,6 @@
+// A comma as small as a letter could be anything, so its badge draws it larger.
+export const signOf = (key) => (/^[,.;]$/.test(key) ? 'sign' : '');
+
 // The same control owns its visible key, keyboard action and pointer action.
 export function shortcut(control, key, label = control, showKey = true) {
   control.dataset.shortcut = key;
@@ -6,18 +9,23 @@ export function shortcut(control, key, label = control, showKey = true) {
     const badge = document.createElement('kbd');
     badge.setAttribute('aria-hidden', 'true');
     badge.textContent = key;
+    badge.className = signOf(key);
     label.prepend(badge);
   }
   return control;
 }
 
+// No function keys: on a Mac they belong to the system. Every letter and digit has a use
+// somewhere, so the menus of the page are on these signs, which need no Shift on
+// American, Brazilian and Japanese keyboards. Whoever runs holds Shift, and it counts too.
+const shifted = { '<': ',', '>': '.', ':': ';', '{': '[', '}': ']' };
 export function keyName(event) {
   if (event.key === '?') return '?';
   if (/^(Digit|Numpad)[0-9]$/.test(event.code)) return event.code.at(-1);
   if (/^Key[A-Z]$/.test(event.code)) return event.code.slice(3);
   if (event.code === 'Equal' || event.code === 'NumpadAdd') return '+';
   if (event.code === 'Minus' || event.code === 'NumpadSubtract') return '-';
-  return event.key;
+  return shifted[event.key] ?? event.key;
 }
 
 // 0 is a prefix for overflow, e.g. after 1–9 and A–Z in a long list of saved places.
@@ -162,7 +170,7 @@ export function showChoices(select, t) {
 }
 
 export function activate(scope, key, t) {
-  if (!/^[A-Z0-9]$|^(Enter|F1|F2|F3|F9|\+|-)$/.test(key)) return false;
+  if (!/^[A-Z0-9,.;/[\]+-]$|^Enter$/.test(key)) return false;
   const code = (scope.dataset.prefix || '') + key;
   delete scope.dataset.prefix;
   const controls = scope.querySelectorAll('[data-shortcut]');

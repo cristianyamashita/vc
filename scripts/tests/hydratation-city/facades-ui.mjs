@@ -101,7 +101,7 @@ assert.ok(!pictures.ultra.equals(pictures.low));
 await page.evaluate(async () => (await import('./quality.js')).preset(game().settings, 'ultra'));
 await place(-330, 8, 0, 11);
 await page.waitForTimeout(1500);
-await page.keyboard.press('F4');
+await page.keyboard.press('[');
 await page.waitForFunction(() => window.eye);
 await page.evaluate(() => {
   const { p } = game();

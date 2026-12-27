@@ -130,7 +130,7 @@ try {
 
   for (const [lang, text] of [['pt', 'Use Espaço para pular'], ['en', 'Press Space to jump'], ['ja', 'ジャンプします']]) {
     await page.selectOption('#lang-switcher', lang);
-    await page.keyboard.press('F1');
+    await page.keyboard.press('?');
     await page.locator('dialog[open]').filter({ hasText: text }).waitFor();
     await page.keyboard.press('Escape');
   }

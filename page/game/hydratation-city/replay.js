@@ -156,7 +156,7 @@ export function replayMode({ $, city, t, notice, controls, reset, takePhoto, sav
       if (name === 'Tab' || (inside && /^(Enter|Space)$/.test(e.code))) return false;
       const far = e.shiftKey ? 30 : 5;
       const run = {
-        Escape: mode.close, F8: mode.close, Enter: () => save(mode.cut), L: list, F4: photo, ' ': () => play(!playing),
+        Escape: mode.close, ']': mode.close, Enter: () => save(mode.cut), L: list, '[': photo, ' ': () => play(!playing),
         ArrowLeft: () => go(at - far * rate), ArrowRight: () => go(at + far * rate), Home: () => go(0), End: () => go(tape.ticks),
         ArrowUp: () => faster(1), ArrowDown: () => faster(-1), '+': () => mode.zoomBy(4), '-': () => mode.zoomBy(-4),
         ',': () => step(-1), '.': () => step(1), B: () => moment(-1), N: () => moment(1), I: () => mark('from'), O: () => mark('to'),

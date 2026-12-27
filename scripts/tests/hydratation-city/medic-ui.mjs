@@ -53,7 +53,7 @@ async function visit(phone) {
     }, [what, to]);
   await move('player', 'hospital');
   await settle();
-  await press('#explore', 'F3');
+  await press('#explore', ',');
   await page.locator('#content button', { hasText: 'Iniciar plantão' }).click();
   await page.locator('#content button', { hasText: 'Paramédico' }).click();
   await until(() => game().p.activity?.patient);
@@ -132,7 +132,7 @@ async function visit(phone) {
   await shot('paid');
   assert.ok((await page.evaluate(() => game().p.cash)) > cash + 900);
   assert.equal(await page.evaluate(() => game().p.activity.stage), 0, 'the next call');
-  await press('#explore', 'F3');
+  await press('#explore', ',');
   await page.locator('#content button', { hasText: 'Encerrar plantão' }).click();
   await page.waitForFunction(() => /Plantão encerrado · Pacientes 1 · \$/.test(document.getElementById('notice').textContent));
   assert.ok(await page.evaluate(() => !game().p.activity));

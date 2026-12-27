@@ -43,7 +43,7 @@ async function visit({ lang, width, height, touch = false, kind, stall, say }) {
 
   // City life lists the pier, its moorings and the price of every ride.
   if (touch) await page.evaluate(() => document.querySelector('#modal').open && document.querySelector('#modal').close());
-  await page.keyboard.press('F3');
+  await page.keyboard.press(',');
   await page.locator('#modal[open]').waitFor();
   await page.locator('#content .city-list button').filter({ hasText: say.list }).first().click();
   const row = page.locator('#content .city-list button').filter({ hasText: '★' });

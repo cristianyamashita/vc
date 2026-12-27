@@ -88,7 +88,7 @@ for (const { lang, width, height, touch = false, shop, say } of cases) {
 
   // Index, menu and map
   await page.evaluate(() => (game().w.hour = 12));
-  await page.keyboard.press('F3');
+  await page.keyboard.press(',');
   await content.getByRole('button', { name: say.action }).click();
   await page.getByText(say.cycle).first().waitFor();
   const entry = content.getByRole('button', { name: say.other });
@@ -102,7 +102,7 @@ for (const { lang, width, height, touch = false, shop, say } of cases) {
   // Its key is its own, and takes the player to the closest of the two.
   const keys = await page.locator('#modal [data-shortcut]:visible').evaluateAll((rows) => rows.map((row) => row.dataset.shortcut));
   assert.equal(keys.length, new Set(keys).size, 'one key each');
-  await page.keyboard.press('F2');
+  await page.keyboard.press('.');
   await page.locator('#modal').waitFor({ state: 'hidden' });
   await page.keyboard.press('m');
   await page.waitForFunction((name) => [...document.querySelectorAll('.map-places [aria-pressed=true]')].some((b) => b.textContent.includes(name)), say.action);
