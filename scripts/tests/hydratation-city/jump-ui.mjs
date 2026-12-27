@@ -28,7 +28,7 @@ try {
       const { w, p, cam } = window.game(), { height } = await import('./world.js'), { vehicle } = await import('./core.js');
       w.hour = 11;
       w.people = [];
-      w.cars = o.car ? [vehicle('climb', o.car, 645, 813, Math.PI)] : [];
+      w.cars = o.car ? [vehicle('climb', o.car, 645, 813, Math.PI)] : []; delete w.market;
       w.jumps = {};
       if (o.gear) w.skating[p.lot] = o.gear;
       else delete w.skating[p.lot];

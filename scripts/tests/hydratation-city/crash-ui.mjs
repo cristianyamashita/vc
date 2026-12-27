@@ -40,7 +40,7 @@ try {
         fast: true,
         v: crash ? 64 : 21,
       });
-      w.cars = [c];
+      w.cars = [c]; delete w.market;
       w.people = [];
       if (crash) {
         w.cars.push(vehicle('other', 'car', -3189, 0));

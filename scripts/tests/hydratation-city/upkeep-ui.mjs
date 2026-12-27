@@ -69,7 +69,7 @@ try {
     const { w } = game();
     let o;
     city.visitProps(-424, -10.65, (q) => q.kind === 'avenue' && !!(o = q));
-    w.cars = w.cars.filter((c) => Math.hypot(c.x - o.x, c.z - o.z) > 40);
+    w.cars = w.cars.filter((c) => Math.hypot(c.x - o.x, c.z - o.z) > 40); delete w.market;
     stand(o.x - 9, o.z - 5, 0.5);
     w.broken[o.id] = { tick: w.tick, a: 0.4 };
     play(2, () => false);
@@ -92,7 +92,7 @@ try {
   // A car of the player, given up in the street.
   assert(await page.evaluate(() => {
     const { w, p } = game(), c = city.vehicle('hulk', 'mustang', -422, 197.4, 0);
-    w.cars = w.cars.filter((q) => Math.hypot(q.x - c.x, q.z - c.z) > 40);
+    w.cars = w.cars.filter((q) => Math.hypot(q.x - c.x, q.z - c.z) > 40); delete w.market;
     w.cars.push(Object.assign(c, { damage: 0.96, owner: p.id, y: city.height(c.x, c.z) }));
     stand(-410, 209, -2.4);
     play(2, () => false);

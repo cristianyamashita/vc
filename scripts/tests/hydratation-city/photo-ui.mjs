@@ -44,7 +44,7 @@ async function visit(phone) {
   await page.waitForSelector('#time:not(:empty)');
   await page.evaluate(async () => {
     const { height } = await import('./world.js'), { w, p } = game();
-    w.cars = [];
+    w.cars = []; delete w.market;
     w.people = [];
     Object.assign(p, { x: 640, z: 813, y: height(640, 813), a: 0, v: 0, floor: 'G' });
   });

@@ -16,6 +16,7 @@ function scene(gun, x = -262, z = -14.6) {
   p.owned.push(...Object.keys(weapons));
   // Only what is around, so that a tick takes little time.
   w.cars = w.cars.filter((c) => dist(c, p) < 90);
+  delete w.market;
   assert.equal(command(w, p, 'draw-' + gun), 'armed');
   return { w, p };
 }

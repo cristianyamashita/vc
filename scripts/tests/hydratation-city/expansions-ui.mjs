@@ -31,7 +31,7 @@ try {
       const { bases, meet } = await import('./events.js');
       const { marinas } = await import('./harbor.js');
       p.cash = 90000;
-      w.cars = [];
+      w.cars = []; delete w.market;
       w.people = [];
       if (mode === 'home') {
         const h = home(p.lot);

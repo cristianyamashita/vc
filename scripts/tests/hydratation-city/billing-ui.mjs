@@ -32,7 +32,7 @@ async function visit(lang, theme, width, height, touch) {
   await page.evaluate(() => {
     const { w, p } = game();
     Object.assign(w, { hour: 11, hourPaused: true });
-    w.cars = w.cars.filter((c) => c.owner);
+    w.cars = w.cars.filter((c) => c.owner); delete w.market;
     Object.assign(p, { cash: 1200, charges: {
       people: { n: 2, sum: 3000 }, officers: { n: 1, sum: 3000 }, robbery: { n: 1, sum: 300 }, theft: { n: 1, sum: 500 }, policeCars: { n: 1, sum: 5000 },
       cars: { n: 1, sum: 1850 }, dents: { n: 4, sum: 740.4 }, city: { n: 3, sum: 600 } } });

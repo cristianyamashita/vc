@@ -22,6 +22,7 @@ function shift(seed = 0) {
   w.soloWeather = 'clear';
   // Nobody else drives, so the tests only see what the shift does.
   w.cars = [];
+  delete w.market;
   at(p, bases[0]);
   assert.equal(command(w, p, 'shift0'), 'ok');
   const j = p.activity;

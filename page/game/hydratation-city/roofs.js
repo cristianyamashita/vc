@@ -4,7 +4,9 @@
 // same plans that homes.js and tower-view.js draw. No Three.js here, the room
 // server runs it too.
 import { airfields, branches } from './airfields.js';
+import { pavilion, usedLots } from './car-lots.js';
 import { clubPoint, clubs, lodge } from './clubs.js';
+import { garages, slab } from './garage-plan.js';
 import { housePlan, slabEdge, upperLevel } from './house-plan.js';
 import { place, roof } from './manor-plan.js';
 import { blocks, plant, storeys as resortStoreys } from './seafront.js';
@@ -218,6 +220,10 @@ export const sheds = [
       ],
     });
   }),
+  // The offices of the shops for used cars and the garages of the rich houses.
+  // New ones go after them: a ladder is known by its place in this list.
+  ...usedLots.map((l) => shed({ ...l.at(0, l.office.v + 0.5), w: pavilion.w + 1.6, d: pavilion.d + 2 }, l.office, [0, l.toStreet], l.y, pavilion.h, pavilion.h + 0.34, { open: true })),
+  ...garages.map((g) => shed(inset(g.x, g.z + g.facing * 0.25, g.w + 0.6, g.d + 1.1), g, [0, g.facing], g.top - 3.3, 3.3 - slab, 3.3, { open: true })),
 ];
 const roofed = [...buildings, ...sheds];
 function shedShapes(b) {

@@ -122,6 +122,7 @@ export function axleLayout(c) {
 
 // The taxi and stainless pickup use fixed body materials.
 export const canWrap = (c) => isCar(c) && !isHeavy(c) && !['taxi', 'cybertruck'].includes(c.type);
+export const bareSteel = 0xb9bdc0; // of a Cybertruck nobody painted
 export function paintOf(c) {
   const type = bodyType(c), paints = paintOptions(type);
   return (
@@ -132,7 +133,7 @@ export function paintOf(c) {
     (c.type === 'tesla'
       ? 0xf5f6f8
       : c.type === 'cybertruck'
-        ? 0xb9bdc0
+        ? bareSteel
         : c.police
           ? 0xf0f2f6
           : type === 'taxi'

@@ -1170,6 +1170,16 @@ main #stations[hidden] {
   text-align: right;
   font-weight: 650;
 }
+/* The colour of a used car */
+.dealer-option strong i {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-right: 8px;
+  vertical-align: -1px;
+  border: 1px solid rgb(128 128 128 / 0.6);
+  border-radius: 50%;
+}
 .dealer-option small {
   opacity: 0.78;
 }

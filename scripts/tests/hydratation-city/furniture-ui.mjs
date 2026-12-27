@@ -148,7 +148,7 @@ try {
     await page.evaluate(async () => {
       const { w, p, cam } = game(), { height } = await import('./world.js');
       w.people = [];
-      w.cars = [car];
+      w.cars = [car]; delete w.market;
       Object.assign(p, { x: -600, z: 14.5, y: height(-600, 14.5), a: -Math.PI / 2, floor: 'G', v: 0 });
       Object.assign(cam, { yaw: 0, pitch: 0 });
       turn(1);

@@ -170,7 +170,7 @@ try {
   await page.evaluate(async () => {
     const { w } = window.game();
     const { step } = await import('./core.js');
-    w.cars = [];
+    w.cars = []; delete w.market;
     w.people = [];
     w.hourPaused = true;
     for (let i = 0; i < 12000 && w.aircraft[0].crew.length; i++) step(w);
@@ -216,7 +216,7 @@ try {
     const { w, p } = window.game();
     const { step } = await import('./core.js');
     const { aboard } = await import('./aviation.js');
-    w.cars = [];
+    w.cars = []; delete w.market;
     w.people = [];
     for (let i = 0; i < 10000 && aboard(w, p); i++) step(w);
   });

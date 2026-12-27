@@ -35,7 +35,7 @@ async function visit({ lang, width, height, touch = false, path, say }) {
     w.hourPaused = true;
     const q = point(deck, 900), row = path === 'R' ? 10.9 : 3.4, side = (d, o) => { const s = point(deck, d); return { x: s.x - Math.sin(s.a) * o, z: s.z + Math.cos(s.a) * o, y: s.y, a: s.a }; };
     const own = w.cars.find((c) => c.type === 'tesla');
-    w.cars = [own, ...w.cars.filter((c) => c !== own && c.ring !== undefined)];
+    w.cars = [own, ...w.cars.filter((c) => c !== own && c.ring !== undefined)]; delete w.market;
     Object.assign(own, side(900, row), { a: q.a, floor: path, v: 0, driver: p.id, ai: false, owner: p.id });
     Object.assign(p, { x: own.x, z: own.z, y: own.y, floor: path, cash: 500 });
     cam.yaw = cam.pitch = 0;
@@ -68,7 +68,7 @@ async function visit({ lang, width, height, touch = false, path, say }) {
     for (let s = 0; s < deck.len; s += 0.5) if (Math.hypot(point(deck, s).x - p.x, point(deck, s).z - p.z) < Math.hypot(point(deck, best).x - p.x, point(deck, best).z - p.z)) best = s;
     window.other = other;
     window.best = best;
-    w.cars = [other];
+    w.cars = [other]; delete w.market;
     const q = point(deck, best);
     // Right in front of it, at rest behind somebody who stands in its lane
     const gap = path === 'R' ? 5.4 : 4.2, at = point(deck, best - gap), o = (p.x - q.x) * -Math.sin(q.a) + (p.z - q.z) * Math.cos(q.a);

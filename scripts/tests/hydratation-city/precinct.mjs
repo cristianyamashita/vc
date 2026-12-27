@@ -16,6 +16,7 @@ function scene(x = -900, z = 3) {
   Object.assign(p, pose(x, z), { floor: 'G' });
   p.y = height(x, z);
   w.cars = patrols(w);
+  delete w.market;
   w.people = w.people.filter((n) => n.officer);
   return { w, p };
 }
@@ -32,6 +33,7 @@ function scene(x = -900, z = 3) {
   assert(new Set(cars.map((c) => districtAt(c.x, c.z).id)).size >= 8);
   const before = cars.map(({ x, z }) => ({ x, z })), way = cars.map(() => 0);
   w.cars = cars;
+  delete w.market;
   w.people = officers(w);
   join(w, 'local', 'Kai');
   for (let i = 0; i < 1500; i++) {

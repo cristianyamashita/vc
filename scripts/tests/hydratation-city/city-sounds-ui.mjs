@@ -36,18 +36,18 @@ try {
     w.hour = 14;
     // A road with nobody else on it.
     w.people = [];
-    w.cars = [];
+    w.cars = []; delete w.market;
     Object.assign(p, { floor: 'G', x: -3200, z: 0, y: 0, a: 0, cash: 900 });
     // What brings the packs: a car to drive and a weapon in the hand. From here on
     // each sound has to play the first time.
     const { vehicle } = await import('./core.js');
-    w.cars = [Object.assign(vehicle('mine', 'car', p.x, p.z), { y: 0 })];
+    w.cars = [Object.assign(vehicle('mine', 'car', p.x, p.z), { y: 0 })]; delete w.market;
     w.cars[0].driver = p.id;
   });
   await page.waitForTimeout(2500);
   await page.evaluate(() => {
     const { w, p } = window.game();
-    w.cars = [];
+    w.cars = []; delete w.market;
     Object.assign(p, { owned: ['pistol'], weapon: 'pistol' });
   });
   await page.waitForTimeout(1500);
@@ -66,7 +66,7 @@ try {
   await heard('pistol', now("({ w, p }) => (w.shots = [{ tick: w.tick, by: 'x', weapon: 'pistol', origin: { x: p.x + 5, y: 1, z: p.z }, end: { x: p.x + 30, y: 1, z: p.z } }])"));
   await page.evaluate(async () => {
     const { vehicle } = await import('./core.js'), { w, p } = window.game();
-    w.cars = [Object.assign(vehicle('mine', 'car', p.x, p.z), { y: 0 })];
+    w.cars = [Object.assign(vehicle('mine', 'car', p.x, p.z), { y: 0 })]; delete w.market;
   });
   await heard('door', now("({ w, p }) => { const c = w.cars[0]; c.driver = c.driver ? undefined : p.id; }"));
   await page.evaluate(() => (window.game().w.cars[0].driver = window.game().p.id));
@@ -77,7 +77,7 @@ try {
   await heard('honk', async () => {
     const { vehicle } = await import('./core.js'), { w } = window.game(), c = w.cars[0];
     window.hold = setInterval(() => {
-      w.cars = [c, Object.assign(vehicle('behind', 'car', c.x - Math.cos(c.a) * 7, c.z - Math.sin(c.a) * 7, c.a), { ai: true, y: c.y, v: 0 })];
+      w.cars = [c, Object.assign(vehicle('behind', 'car', c.x - Math.cos(c.a) * 7, c.z - Math.sin(c.a) * 7, c.a), { ai: true, y: c.y, v: 0 })]; delete w.market;
     }, 30);
   }, 14000);
   await page.evaluate(() => clearInterval(window.hold));
@@ -86,7 +86,7 @@ try {
   await page.evaluate(async () => {
     const { addresses } = await import('./addresses.js'), { liftPose } = await import('./addresses.js'), { w, p } = window.game();
     delete w.cars[0].driver;
-    w.cars = [];
+    w.cars = []; delete w.market;
     const a = addresses.find((q) => q.type === 'office' && q.levels > 12);
     Object.assign(p, liftPose(a, 1), { floor: `I:${a.id}:1`, v: 0, fall: undefined, rescue: undefined });
   });

@@ -96,7 +96,7 @@ try {
     const { vehicle } = await import('./core.js');
     const { tachometer, instruments } = await import('./drivetrain.js');
     const car = Object.assign(vehicle('mine', 'mustang', -3200, 0), { driver: p.id, stolen: p.id, fast: true, v: 0, y: 0, fuel: 100 });
-    w.cars = [car];
+    w.cars = [car]; delete w.market;
     const seen = [];
     for (let i = 0; i < 90; i++) {
       car.v = i * 0.7;

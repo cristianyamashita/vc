@@ -117,6 +117,7 @@ const shoot = (w, p, gun, at) => {
   const c = w.cars.find((o) => o.police === 'beat' && Math.abs(Math.cos(o.a)) > 0.9 && o.floor === 'G'), { round, id } = c, look = bodyType(c), before = officersLeft(w);
   Object.assign(p, { x: c.x + 25, z: c.z, y: height(c.x + 25, c.z), floor: 'G' });
   w.cars = w.cars.filter((o) => o === c || o.police === 'beat' && dist(o, c) > 150);
+  delete w.market;
   Object.assign(c, { v: 0, damage: 0.9 });
   shoot(w, p, 'launcher', c);
   assert(burnt(c) && c.police === 'off' && !c.ai && !c.cops && bodyType(c) === look, 'the same car, burnt out');
@@ -132,6 +133,7 @@ const shoot = (w, p, gun, at) => {
   Object.assign(p, { x: c.x + 12, z: c.z + 13 });
   for (const o of w.cars) if (o !== c) o.police = 'off';
   w.cars = [c];
+  delete w.market;
   delete w.force;
   assert(!run(w, 170 * 30, {}, () => !w.cars.includes(c) || c.police !== 'off' || !burnt(c)), 'it stays');
   assert(abandoned(w, c));
@@ -150,6 +152,7 @@ const shoot = (w, p, gun, at) => {
     Object.assign(vehicle('v' + i, type, -400 + i * 14, 197.4, 0), { damage: 0.98 }, rest));
   for (const c of list) {
     w.cars = [c];
+    delete w.market;
     Object.assign(p, { x: c.x - 14, z: c.z, y: height(c.x - 14, c.z), floor: 'G' });
     delete p.fall;
     p.damage = 0;
@@ -157,6 +160,7 @@ const shoot = (w, p, gun, at) => {
     assert(burnt(c) && c.type === list[list.indexOf(c)].type, c.type);
   }
   w.cars = [...list];
+  delete w.market;
   restoreCrowd(w);
   assert(list.every((c) => w.cars.includes(c) && burnt(c)), 'a save keeps them');
   Object.assign(p, { x: 700, z: 814, y: height(700, 814) });
@@ -167,6 +171,7 @@ const shoot = (w, p, gun, at) => {
   // A dozen at the most, unless somebody is right there.
   const row = Array.from({ length: 20 }, (_, i) => ({ ...vehicle('r' + i, 'car', -700 + i * 7, 197.4, 0), damage: 1, wreck: { tick: w.tick - 60 + i, shot: true } }));
   w.cars = [...row];
+  delete w.market;
   run(w, 31);
   assert.equal(w.cars.length, 12);
   assert(!w.cars.includes(row[0]) && w.cars.includes(row[19]));

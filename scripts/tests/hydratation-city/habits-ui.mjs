@@ -29,7 +29,7 @@ async function visit(plain) {
   if (!plain) await page.waitForFunction(async () => (await import('./people.js')).peopleReady());
   await page.evaluate(() => {
     const { w, p, cam } = game();
-    w.cars = [];
+    w.cars = []; delete w.market;
     Object.assign(p, { x: -260.4, z: 11.4, y: 0, a: Math.PI / 2, v: 0 });
     cam.first = true;
     const F = -Math.PI / 2;

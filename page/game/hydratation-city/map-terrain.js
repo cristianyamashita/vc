@@ -1,3 +1,6 @@
+import { usedLots } from './car-lots.js';
+import { garages } from './garage-plan.js';
+import { pads } from './home-parking.js';
 import { avenue } from './districts.js';
 // A north-up relief raster shared by the map and the rotating GPS. Sample
 // the actual road cuts and mountain grades only on first use.
@@ -109,7 +112,8 @@ function atlas() {
       ),
     ),
     decks: Array.from(roads, ([width, lines]) => [width, trace(lines)]),
-    roofs: [...buildings, ...interiors, ...venues.map(({ x }) => ({ x, z: 37, w: 30, d: 21 }))],
+    drives: [...garages.map((g) => g.drive), ...pads.flatMap((p) => [p, p.drive])],
+    roofs: [...buildings, ...garages.map(({ x, z, w, d }) => ({ x, z, w: w + 0.6, d: d + 1, h: 4, style: 6, kind: 'garage' })), ...usedLots.map(({ office: { x, z, w, d } }) => ({ x, z, w: w + 1.6, d: d + 2, h: 4, style: 5, kind: 'office' })), ...interiors, ...venues.map(({ x }) => ({ x, z: 37, w: 30, d: 21 }))],
     trees: landmarks.filter((o) => o.kind === 'tree'),
   };
 }
@@ -139,7 +143,11 @@ export function drawTerrain(ctx, center, scale, rotation) {
   ctx.fillStyle = '#b3afa1';
   for (const { x, z, w, d } of plazas) ctx.fillRect(x - w / 2, z - d / 2, w, d);
   ctx.fillStyle = '#686866';
-  for (const { x, z, w, d } of novaParking.surfaces) ctx.fillRect(x - w / 2, z - d / 2, w, d);
+  for (const { x, z, w, d } of [...novaParking.surfaces, ...usedLots, ...usedLots.map((l) => l.way)]) ctx.fillRect(x - w / 2, z - d / 2, w, d);
+  if (scale > 0.3) {
+    ctx.fillStyle = '#a99a83';
+    for (const { x, z, w, d } of tiles.drives) if (visible({ x, z })) ctx.fillRect(x - w / 2, z - d / 2, w, d);
+  }
   stroke(tiles.local, '#686866', 9);
   stroke(tiles.streets, '#50565a', 16);
   stroke(tiles.avenues, '#393e43', 22);

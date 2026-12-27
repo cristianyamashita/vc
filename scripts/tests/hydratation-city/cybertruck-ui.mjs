@@ -95,7 +95,7 @@ try {
     const { world, join, vehicle } = await import('./core.js');
     const w = world(), p = join(w, 'local', 'Sol');
     const c = vehicle('truck', 'cybertruck', -422, 197.4, 0);
-    w.cars = [c];
+    w.cars = [c]; delete w.market;
     w.people = [];
     w.hour = 10;
     Object.assign(p, { x: c.x, z: c.z, a: 0, car: c.id });

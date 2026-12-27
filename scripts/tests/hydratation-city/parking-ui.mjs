@@ -90,7 +90,7 @@ try {
       const { vehicle, pose } = await import('./core.js');
       Object.assign(p, pose(-3200, 0));
       w.people = [];
-      w.cars = [{ ...vehicle(type, type, p.x, p.z), driver: p.id }];
+      w.cars = [{ ...vehicle(type, type, p.x, p.z), driver: p.id }]; delete w.market;
       if (type === 'bus') Object.assign(w.cars[0], { line: 0, stop: 0 });
     }, type);
   await drive('car');

@@ -113,6 +113,8 @@ export function address(p, key) {
 export function residence(p) {
   return address(p, p.primary) ?? { ...home(p.lot), floor: 'G', place: 'home' };
 }
+// The rich house somebody bought
+export const mansionOf = (p) => (p.homes?.includes('mansion') ? catalogues.mansion[p.lot]?.b : undefined);
 export function propertyAt(p) {
   const room = visit(p.floor);
   if (room) {
@@ -130,7 +132,7 @@ export function propertyAt(p) {
   const b = houseAt(p.x, p.z, 1, 2);
   if (b?.lot === p.lot) return 'home';
   // The villa is a real house on the map.
-  if (b?.manor && p.homes?.includes('mansion') && catalogues.mansion[p.lot]?.b === b) return 'mansion';
+  if (b?.manor && mansionOf(p) === b) return 'mansion';
 }
 // The decoration of a villa belongs to its address, whoever walks through it.
 const villaKeys = new Map();

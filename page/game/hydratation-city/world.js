@@ -24,6 +24,8 @@ import { onDeck } from './villa-plan.js';
 import { park } from './trailers.js';
 import { digPool, poolOver, stoneBy, yardHeight } from './yard-pools.js';
 import { floorLevel, found, manorAt, roof, half as manorHalf, settle } from './manor-plan.js';
+import { planGarage } from './garage-plan.js';
+import { usedLots, usedWalls } from './car-lots.js';
 export const VERSION = 'hc-1',
   PI = Math.PI,
   TAU = 2 * PI,
@@ -1001,6 +1003,17 @@ for (let side of [-1, 1])
     if (x === -455) block(-441, side * 39, 28, 38, height, style);
     else block(x, side * 39, width, 38, height, style);
   }
+// Every rich house has a garage, see garage-plan.js. It keeps out of the way of
+// everything above, and its drive as well.
+for (const b of buildings) {
+  if (!b.manor) continue;
+  const near = walls.filter((o) => Math.abs(o.x - b.x) < 75 && Math.abs(o.z - b.z) < 75);
+  const clear = (x, z, r, roofed) =>
+    !(roofed ? nearby(x, z, 4).length : nearby(x, z, 2).some((q) => q.y < terrain(x, z) + 6)) && !onLocalStreet(x, z, 5) && !stoneBy(x, z, r) &&
+    !near.some((o) => Math.abs(o.x - x) < o.w / 2 + r && Math.abs(o.z - z) < o.d / 2 + r);
+  b.garage = planGarage(b, manorHalf, terrain, clear);
+  if (b.garage) walls.push(...b.garage.walls);
+}
 // Render the same footprints used by walkers, vehicles and saved games.
 export const deliveryBay = { x: buyer.x, z: buyer.z, w: 8, d: 11 };
 export const inDeliveryBay = (p) =>
@@ -1150,6 +1163,10 @@ walls.push(...liftSolids);
 for (const field of airfields) walls.push(field.terminal, field.mast);
 for (const b of branches) walls.push(b.kiosk);
 for (const c of clubs) walls.push(...clubWalls(c));
+for (const l of usedLots) {
+  l.y = l.office.y = height(l.x, l.z);
+  walls.push(...usedWalls(l));
+}
 for (const side of [-1, 1])
   walls.push({ x: oval.x + oval.radius + side * 21, z: oval.finish, y: 0, w: 1.1, d: 1.5, h: 9.4 });
 walls.push(...displayCars, grandstand);
@@ -1382,6 +1399,7 @@ const driveways = [
   ...[...cityBranches.map((b) => b.desk), ...clubs.filter((c) => c.city)].map(({ x, z }) => node(x, Math.round(z / 200) * 200)),
   ...[workshop, tuning, barber, clothingStore, ...truckingStops].map(({ x, z }) => node(x, Math.round(z / 200) * 200)),
   ...yards.map((y) => node(y.x, y.streetZ)),
+  ...usedLots.map((l) => node(l.x, l.street)),
   ...lots.flatMap((h) => [4, 13].map((dx) => node(h.x + dx, Math.round(h.z / 200) * 200))),
 ];
 export function streetMouths(a, b) {

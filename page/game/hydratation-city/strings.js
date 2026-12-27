@@ -162,6 +162,18 @@ clubCity|Central Shooting Club|Clube de Tiro Central|セントラル射撃クラ
 clubSnow|Snowline Shooting Club|Clube de Tiro da Neve|スノーライン射撃クラブ
 clubDesert|Desert Shooting Club|Clube de Tiro do Deserto|デザート射撃クラブ
 shootingClubs|Shooting clubs|Clubes de tiro|射撃クラブ
+usedCars|Used cars|Carros usados|中古車
+usedCentral|Second Gear · used cars|Segunda Marcha · usados|セカンドギア中古車
+usedNova|Good Miles · used cars|Boa Quilometragem · usados|グッドマイル中古車
+usedStock|for sale|à venda|台販売中
+usedOffer|Every car here had another owner: new paint, new plate. The nearest ones come first.|Todo carro daqui já teve dono: a pintura e a placa são novas. Os mais próximos vêm primeiro.|どの車も中古で、塗装とナンバーは新しくなっています。近い順に表示します。
+usedWorn|worn|com marcas de uso|使用感あり
+usedEmpty|No cars at the moment. New ones arrive every few minutes.|Nenhum carro no momento. Chegam outros em alguns minutos.|現在、在庫がありません。数分ごとに入荷します。
+usedBought|The car is yours. It is waiting right here.|O carro é seu. Ele está esperando aqui mesmo.|車はあなたのものです。この場に止まっています。
+usedClosed|Used cars from 08:00 to 20:00 · At night nobody watches them.|Carros usados das 8h às 20h · À noite ninguém vigia.|中古車の営業は8:00～20:00。夜は無人です。
+usedAdvice|Two shops sell used cars, from 08:00 to 20:00. The price is beside each car, and you drive it straight out.|Duas lojas vendem carros usados, das 8h às 20h. O preço fica ao lado de cada carro, e você já sai dirigindo.|中古車店は2軒あり、営業は8:00～20:00です。価格は車の横にあり、買ったらそのまま運転できます。
+usedHelp|Every rich house has a garage with a car in it, and its door opens when you come close. One in three middle-class houses has a car in front, and so does one in five poor houses or trailers, at the kerb. The cars that disappear from the streets are replaced too, while you are not looking.|Toda casa de rico tem uma garagem com um carro dentro, e o portão abre quando você chega perto. Uma em cada três casas de classe média tem um carro na frente, e uma em cada cinco casas pobres ou trailers tem um na rua. Os carros que somem das ruas também são repostos, quando você não está olhando.|高級住宅にはどれも車の入ったガレージがあり、近づくと扉が開きます。中流の家は3軒に1軒、貧しい家やトレーラーは5軒に1軒の割合で、家の前に車が止まっています。通りから消えた車も、見ていない間に補充されます。
+usedCycle|A car sold at a scrapyard comes here in another color and with another plate. One that burnt out is towed to a scrapyard, rebuilt and sold here. Residents buy another car when theirs is stolen: after 30 minutes in the rich districts, 60 in the middle-class ones and 120 in the poor ones.|O carro vendido no ferro-velho vem para cá com outra cor e outra placa. O que pegou fogo vai de guincho para o ferro-velho, é reconstruído e vendido aqui. Os moradores compram outro carro quando o deles é roubado: em 30 minutos nos bairros ricos, 60 nos de classe média e 120 nos pobres.|解体場で売られた車は、色とナンバーを変えてここに並びます。燃えた車は解体場へ運ばれ、修復されてここで売られます。住民は車を盗まれると買い替えます。高級住宅街では30分、中流の地区では60分、貧しい地区では120分後です。
 seafront|Seafront Avenue|Avenida Beira-Mar|海岸通り
 resorts|Resorts|Resorts|リゾートホテル
 costaDourada|Costa Dourada Resort|Costa Dourada Resort|コスタ・ドウラーダ

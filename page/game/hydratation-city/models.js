@@ -10,7 +10,7 @@ import { hairColors as dyes } from './barber.js';
 import { chestAt, embody, occupant, peopleReady, straps } from './people.js';
 import { resident } from './residents.js';
 import { snowGear } from './yuki.js';
-import { isCoupe, isSport } from './drivetrain.js';
+import { bareSteel, isCoupe, isSport } from './drivetrain.js';
 import { roadModels } from './road-cars.js';
 import { roadWheel } from './coachwork.js';
 import { castOf } from './drivers.js';
@@ -410,7 +410,7 @@ export function automobile(street, color, id, type, interior = false, wing = fal
     const driver = new Batch(),
       brake = new Batch(),
       tag = plate(id);
-    const profile = pickup(b, driver, brake, tag, interior);
+    const profile = pickup(b, driver, brake, tag, interior, color === bareSteel ? undefined : color);
     const cabin = interior
       ? { belt: 1.135, roof: 1.845, profile, driverSide: truckSide, suv: true, cybertruck: true }
       : null;

@@ -216,6 +216,22 @@ Para descer da varanda direto para o jardim, encoste no guarda-corpo de frente p
 
 Ao entrar, vire à esquerda para a sala e a cozinha. O banheiro fica nos fundos, à direita. A escada fica junto à parede dos fundos. Passe por trás da ilha da cozinha e vire à direita para subir ao corredor dos dois quartos. Cada quarto tem uma porta de vidro de correr para a varanda da frente. Você pode atravessar a varanda e entrar no outro quarto. A câmera em primeira pessoa pode ser ativada com **C**. Visitar uma casa não transfere a propriedade nem dá acesso aos carros guardados por outro jogador.
 
+### Garagens e carros dos moradores
+
+Quase todo carro parado perto de uma casa é de quem mora ali. A quantidade e o tipo dependem do bairro.
+
+| Casas | Onde o carro fica | Quantos | Modelos | Se for roubado |
+| --- | --- | --- | --- | --- |
+| Casas de luxo de Sora e Laguna | Em uma garagem ao lado da casa | 1 em cada uma das 169 casas | Qualquer modelo | Outro em 30 minutos, da concessionária |
+| Classe média | Em uma vaga calçada na frente da casa | 1 para cada 3 casas | Comuns | Outro em 60 minutos, usado |
+| Casas populares e trailers | Na rua, junto ao meio-fio | 1 para cada 5 casas | Baratos ou velhos | Outro em 120 minutos, usado |
+
+O portão da garagem abre sozinho quando alguém chega perto e fecha quando a pessoa se afasta. A pé, entre e use **F** ao lado do carro. A garagem também barra carros, tiros e a câmera, e tem uma calha para subir ao telhado. Se você compra uma mansão em **F3 → Compras em casa**, a garagem dela fica vazia, para os seus carros.
+
+Os minutos contam só com o jogo aberto. O carro novo aparece quando não há ninguém olhando para a vaga, então pode demorar um pouco mais se você ficar esperando ali. Um carro roubado que continua na vaga, ou volta para ela, é do dono outra vez.
+
+As vagas da rua e o trânsito também se recompõem aos poucos quando você leva os carros embora: cerca de 10 minutos por vaga e 4 por carro em movimento. Um jogo salvo antes desta versão recebe os carros que faltavam. As casas de praia dos resorts não têm garagem.
+
 ### Móveis e portas
 
 Perto de um móvel, **F** oferece o que ele permite, na sua casa, na casa dos outros, nos prédios, nos resorts e na rua:
@@ -334,6 +350,10 @@ O Mitsubishi Lancer Evo IX, o Toyota Supra Mk4, o Nissan GT-R R35 e o Mazda RX-7
 
 Das 20h até antes das 8h, a Aura Auto fica sem atendente. Aproxime-se do carro desejado dentro da loja e pressione **F** quando aparecer **Roubar veículo**. Você assume a direção ali mesmo. Saia pela porta central. Uma viatura chega em dez segundos e a distância de fuga é de 500 m. Ao abrir, a loja repõe as vagas desocupadas. Cada carro está disponível apenas uma vez por noite para toda a sala.
 
+**Carros usados.** Há duas lojas, **Segunda Marcha** em Central e **Boa Quilometragem** em Nova. No mapa elas têm uma etiqueta branca com **$**. **Mapa → Carros usados** (**F2** no mapa) leva à mais próxima, e as duas também estão em **F3**, no grupo Carros usados. Das 8h às 20h, vá a pé até o carro ou até o balcão e pressione **F**. A lista mostra cor, placa, velocidade máxima, estado e preço, com o mais próximo primeiro. O carro comprado é seu e sai dali mesmo, dirigindo. À noite não há vendedor, e os carros podem ser roubados.
+
+O preço de um usado é 40% maior que o de revenda da tabela abaixo e diminui conforme o dano. As lojas começam com 8 carros cada e recebem os que os jogadores vendem no ferro-velho, os que foram abandonados e os que a oficina reconstrói. Todos chegam com outra cor e outra placa, cerca de 3 minutos depois.
+
 Há um ferro-velho Motors em cada um dos bairros Porto, Nori, Delta e Nova. **Mapa → Ferro-velho** indica o mais próximo. Para escolher outro, selecione o quadrado dourado do pátio no mapa. Com o carro parado, escolha **Ações → Vender este veículo**. Aceite a oferta e leve o mesmo veículo ao retângulo amarelo em qualquer um dos quatro pátios. Se chegar sem oferta, pressione **F** ao volante dentro da marcação para consultar o preço. Quando o botão mostrar **Concluir venda** e o valor, pressione **F** ou toque nele. A entrega também funciona a pé dentro do pátio se o carro da oferta continuar estacionado no retângulo e sem outro motorista.
 
 Na outra margem, a **Rua dos bares** reúne **TSUBOHACHI**, **TORIKIZOKU** e **HYDRATATION DEPARTMENT**. Entre a pé pela porta iluminada entre os balcões ou pressione **F** no terraço. Lá dentro, pressione **F** para abrir o cardápio. No celular, toque no botão de ação.
@@ -427,7 +447,7 @@ Em uma sala, um jogador ao volante perde vida como se estivesse a pé, sem morre
 
 ### Veículos destruídos
 
-Um carro, caminhão ou moto que levou tiros até explodir continua sendo o mesmo veículo, só que queimado: sem vidros, com os pneus murchos, a lataria torta e coberta de fuligem e ferrugem. Na viatura ainda dá para ler **POLÍCIA** na porta. O fogo dura uns 45 segundos e a fumaça, quase três minutos. Ninguém consegue dirigir a sucata. O caminhão-guindaste a leva de 3 a 5 minutos depois, e o carro não volta. Sem ninguém por perto, ela some nesse mesmo prazo.
+Um carro, caminhão ou moto que levou tiros até explodir continua sendo o mesmo veículo, só que queimado: sem vidros, com os pneus murchos, a lataria torta e coberta de fuligem e ferrugem. Na viatura ainda dá para ler **POLÍCIA** na porta. O fogo dura uns 45 segundos e a fumaça, quase três minutos. Ninguém consegue dirigir a sucata. O caminhão-guindaste a leva de 3 a 5 minutos depois para o ferro-velho mais próximo. Sem ninguém por perto, ela some da rua nesse mesmo prazo. No canto do pátio, a oficina desmonta e reconstrói o carro em cerca de 10 minutos: dá para ver primeiro a sucata e depois a lataria com fundo cinza. Pronto, ele vai para uma das lojas de carros usados, com outra cor e outra placa. Viaturas, caminhões e outros veículos de serviço não são reconstruídos.
 
 ### Telhados
 
@@ -849,6 +869,8 @@ node scripts/tests/hydratation-city/yard-pools.mjs
 node scripts/tests/hydratation-city/yard-pools-ui.mjs
 node scripts/tests/hydratation-city/manors.mjs
 node scripts/tests/hydratation-city/manors-ui.mjs
+node scripts/tests/hydratation-city/car-market.mjs
+node scripts/tests/hydratation-city/car-market-ui.mjs
 node scripts/tests/hydratation-city/trailers.mjs
 node scripts/tests/hydratation-city/trailers-ui.mjs
 node scripts/tests/hydratation-city/radio-ui.mjs

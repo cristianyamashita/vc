@@ -35,7 +35,7 @@ async function visit(plain) {
   const place = (x, z, a) =>
     page.evaluate(async ([x, z, a]) => {
       const { height } = await import('./world.js'), { w, p } = game();
-      w.cars = [];
+      w.cars = []; delete w.market;
       w.people = [];
       Object.assign(p, { x, z, y: height(x, z), a, v: 0, floor: 'G' });
     }, [x, z, a]);

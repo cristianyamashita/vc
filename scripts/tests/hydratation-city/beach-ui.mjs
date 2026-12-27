@@ -82,7 +82,7 @@ try {
       delete w.skating[p.lot];
       for (const type of ['ferrari', 'taxi', 'pajero']) {
         const c = { ...vehicle('sand-' + type, type, -4200, 4895, 0), y: W.height(-4200, 4895), a: 0, v: 0, floor: 'G', driver: p.id };
-        w.cars = [c];
+        w.cars = [c]; delete w.market;
         Object.assign(p, { x: c.x, z: c.z, y: c.y, floor: 'G', a: 0 });
         turn(240, { go: 1 });
         out[type] = Math.round(c.v * 3.6);
@@ -93,7 +93,7 @@ try {
     assert(tops.ferrari < 25 && tops.taxi > tops.ferrari && tops.taxi < 42 && tops.pajero > 70, JSON.stringify(tops));
     await page.evaluate(async () => {
       const { vehicle } = await import('./core.js'), { w, p } = game(), c = { ...vehicle('sand-car', 'ferrari', -4200, 4895, 0), y: W.height(-4200, 4895), a: 0, v: 0, floor: 'G', driver: p.id };
-      w.cars = [c];
+      w.cars = [c]; delete w.market;
       Object.assign(p, { x: c.x, z: c.z, y: c.y, floor: 'G', a: 0 });
       turn(60, { go: 1 });
     });
@@ -101,7 +101,7 @@ try {
     await snap('car');
 
     // The beach house: the front door, the living room and the stairs
-    await page.evaluate(() => { const { w } = game(); w.cars = []; beach(b.x + 2.2, b.z - 8.5, Math.PI / 2); turn(110, { go: 1 }); });
+    await page.evaluate(() => { const { w } = game(); w.cars = []; delete w.market; beach(b.x + 2.2, b.z - 8.5, Math.PI / 2); turn(110, { go: 1 }); });
     await says(page, say.open);
     await snap('front');
     await press(page);

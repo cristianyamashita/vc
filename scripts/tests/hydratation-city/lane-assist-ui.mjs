@@ -31,7 +31,7 @@ try {
       window.drive = (type, x, z, a, floor = 'G', y = height(x, z), v = 0) => {
         const { w, p } = game();
         w.people = [];
-        w.cars = [];
+        w.cars = []; delete w.market;
         const c = Object.assign(core.vehicle('mine', type, x, z, a), { driver: p.id, owner: p.id, fast: true, floor, y, v });
         w.cars.push(c);
         Object.assign(p, { x, z, y, a, floor });

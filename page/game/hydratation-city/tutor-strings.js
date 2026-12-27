@@ -106,6 +106,9 @@ how_garage1|Stop inside and press {use}. The car waits for you there.|Pare dentr
 do_dealer|Buy a car|Comprar um carro|車を買う
 how_dealer|On foot, press {use} and choose the model and the color.|A pé, aperte {use} e escolha o modelo e a cor.|徒歩で{use}を押し、車種と色を選びます。
 how_dealer1|The dealership is open from 8:00 to 20:00. Come back later.|A concessionária abre das 8h às 20h. Volte mais tarde.|営業時間は8時から20時まで。また来よう。
+do_used|Buy a used car|Comprar um carro usado|中古車を買う
+how_used|Stop next to a car with a price, on foot, and press {use}.|A pé, pare ao lado de um carro com preço e aperte {use}.|価格の付いた車のそばに徒歩で立ち、{use}を押します。
+how_used1|The shop is open from 8:00 to 20:00. Come back later.|A loja abre das 8h às 20h. Volte mais tarde.|営業時間は8時から20時まで。また来よう。
 do_sell|Sell a car|Vender um carro|車を売る
 how_sell|Get into the car you want to sell with {use}.|Entre com {use} no carro que quer vender.|売りたい車に{use}で乗ります。
 how_sell1|Stop, open {menu}, choose {=sell} and accept the offer.|Pare, abra {menu}, escolha {=sell} e aceite a oferta.|止まって{menu}を開き、{=sell}を選んで承諾します。

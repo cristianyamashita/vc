@@ -27,7 +27,7 @@ function approach(truck, car) {
   };
 }
 function platformAhead(w, p, car) {
-  if (!isCar(car) || isHeavy(car) || car.loan || car.carrier || car.police || car.exhibit || car.wreck) return;
+  if (!isCar(car) || isHeavy(car) || car.loan || car.carrier || car.police || car.exhibit || car.sale || car.rebuild || car.wreck) return;
   return w.cars.find((truck) => {
     if (
       truck.type !== 'flatbed' ||

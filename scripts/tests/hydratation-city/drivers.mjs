@@ -21,6 +21,7 @@ function scene(type, more = {}, gun = 'pistol') {
   if (type === 'bus') Object.assign(c, { line: w.cars.find((o) => o.type === 'bus').line, waitUntil: 1e9 });
   // Only the car, so that a tick takes little time.
   w.cars = [c];
+  delete w.market;
   w.people = [];
   Object.assign(p, { x: 300, z: 20, y: height(300, 20), floor: 'G', v: 0, cash: 9000 });
   command(w, p, 'draw-' + gun);
@@ -102,6 +103,7 @@ const bearings = { right: PI / 2, left: -PI / 2, front: 0, rear: PI, corner: 0.7
   assert(!availableSeat(w, p), 'nobody rides along with the dead');
   delete p.pursuit;
   w.cars = [c];
+  delete w.market;
   assert.equal(command(w, p, 'use'), 'ok');
   assert(driver(w, p) === c && c.slain === undefined && c.stolen);
   const body = w.people.find((n) => n.once);
@@ -119,6 +121,7 @@ const bearings = { right: PI / 2, left: -PI / 2, front: 0, rear: PI, corner: 0.7
   p.owned.push('pistol');
   const c = w.cars.find((o) => o.type === 'bus' && o.ai && o.floor === 'G');
   w.cars = [c];
+  delete w.market;
   w.people = [];
   const s = { w, p, c };
   c.waitUntil = w.tick + 40;
@@ -131,6 +134,7 @@ const bearings = { right: PI / 2, left: -PI / 2, front: 0, rear: PI, corner: 0.7
   Object.assign(p, { x: c.x - sin(c.a) * 3, z: c.z + cos(c.a) * 3, v: 0 });
   command(w, p, 'holster');
   w.cars = [c];
+  delete w.market;
   assert.equal(command(w, p, 'busDrive:' + c.id), 'busBoarded');
   assert(c.driver === p.id && c.slain === undefined && w.people.some((n) => n.once));
   console.log('PASS a bus without its driver');
@@ -157,6 +161,7 @@ const bearings = { right: PI / 2, left: -PI / 2, front: 0, rear: PI, corner: 0.7
   p.owned.push('sniper');
   const c = w.cars.find((o) => o.ring !== undefined && o.way === -1), { ring } = c;
   w.cars = w.cars.filter((o) => o.ring !== undefined);
+  delete w.market;
   w.people = [];
   const count = w.cars.length, side = c.a + PI / 2;
   Object.assign(p, { x: c.x - cos(side) * 4, z: c.z - sin(side) * 4, y: c.y, floor: c.floor, v: 0 });

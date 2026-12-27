@@ -64,12 +64,13 @@ function clearBase(w, o, people) {
   );
 }
 
-const busyCar = (w, c) =>
+export const busyCar = (w, c) =>
   Object.values(w.players).some(
     (p) => p.job?.car === c.id || p.job?.target === c.id || p.offer?.car === c.id || p.activity?.car === c.id,
   );
 // Left in the street, by the player or by whoever it was stolen from.
 export function abandoned(w, c) {
+  if (c.rebuild) return false;
   if (burnt(c)) return !c.driver && !c.passenger && !c.sinking && !c.carrier && !c.cargo;
   if (!((c.damage || 0) >= wornOut) || c.type === 'bike' || (!isCar(c) && c.type !== 'moto')) return false;
   if (c.ai || c.driver || c.passenger || c.police || c.type === 'bus') return false;
@@ -392,10 +393,12 @@ function restore(c) {
 }
 // Off the street. A rented car goes back to its company and a car of nobody in
 // particular to the row by the dealership, like those of a rescue. One that was
-// bought waits at the workshop, as damaged as it was.
+// bought waits at the workshop, as damaged as it was. What burnt out goes to a
+// scrapyard, see car-market.js.
 function haul(w, c, tools) {
   for (const key of ['carrier', 'onRamp', 'failed', 'wait']) delete c[key];
   tools.remove(w, c);
+  if (burnt(c)) tools.scrap?.(w, c);
   if (c.loan || burnt(c)) return;
   if (c.owner) {
     (w.towed ??= []).push(c);

@@ -37,6 +37,7 @@ import { canLeap } from './footing.js';
 import { rangeCard, rangeDesk, rangeMenu } from './club-ui.js';
 import { hotelDesk, nightsLeft, ownRoom } from './hotel-ui.js';
 import { resortOf, statusOf, suiteOf } from './hotel.js';
+import { forSale, plateOf, usedCarAt, usedShopAt } from './car-market.js';
 import { clubById, clubs, laneAt } from './clubs.js';
 import { resortNear, resorts } from './seafront.js';
 import { kickOf, trainingOf } from './training.js';
@@ -393,6 +394,9 @@ function help() {
     'radioHelp',
     'pilotHelp',
     'districtHelp',
+    'usedHelp',
+    'usedAdvice',
+    'usedCycle',
     'characterHelp',
     'barberHelp',
     'clothingHelp',
@@ -1482,6 +1486,30 @@ function after(key) {
       entry.disabled = p.cash < price;
     }
     carList(models, t);
+  } else if (key === 'usedCars') {
+    const shop = usedShopAt(p);
+    if (!shop) return;
+    dialog('usedCars');
+    $('title').textContent = t(shop.id);
+    const money = (n) => '$' + n.toLocaleString(document.documentElement.lang);
+    element('p', t('usedOffer'));
+    element('b', t('balance') + ' · ' + money(p.cash));
+    const models = element('div');
+    // First the one beside the player, then the nearest ones.
+    const beside = usedCarAt(w, p), far = (c) => (c === beside ? 0 : dist(c, p));
+    for (const c of forSale(w, shop.id).sort((a, b) => far(a) - far(b))) {
+      const entry = option('own-' + c.id, '', models);
+      entry.className = 'dealer-option';
+      entry.dataset.price = c.sale.price;
+      const name = element('strong', '', entry);
+      element('i', '', name).style.background = '#' + (paintOf(c) & 0xffffff).toString(16).padStart(6, '0');
+      name.append(modelName(c));
+      element('small', [plateOf(c.id), Math.round(gearLimits(c).fast) + ' km/h', c.damage && t('usedWorn')].filter(Boolean).join(' · '), entry);
+      element('span', money(c.sale.price), entry);
+      entry.disabled = p.cash < c.sale.price;
+    }
+    if (models.children.length) carList(models, t);
+    else element('p', t('usedEmpty'));
   } else if (key === 'purchased') {
     const car = w.cars.find((c) => c.id === p.purchase);
     if (car) pin = { x: car.x, z: car.z, floor: 'G' };
@@ -2736,6 +2764,11 @@ let onAir = { title: '' };
 let knownSites = 0,
   lastWorld;
 let lastMissionResult, ticketDestination, pierWarned;
+// Some names end with the colour, which another coat of paint makes wrong.
+const modelName = ({ type, bodyColor }) => {
+  const name = t(type === 'car' ? 'sedan' : type === 'taxi' ? 'cab' : type);
+  return bodyColor == null || bodyColor === neighborhoodModels[type]?.color ? name : name.replace(/( · |・)[^ ·・]+$/, '');
+};
 const namedModel = (type) => premiumModels[type] || neighborhoodModels[type] || sportsPaints[type];
 function hud(vehicle) {
   if (cam.parking) guide.event('parking');
@@ -2808,15 +2841,16 @@ function hud(vehicle) {
     else if (cam.appearancePreview.cash !== p.cash) cam.appearancePreview.refresh();
   }
   const atBar = a === 'bar' || a === 'barMenu';
-  const closed = !craft && !p.drone && !p.fall && atDealer(p) && !dealerOpen(w.hour);
+  const closed = !craft && !p.drone && !p.fall && !dealerOpen(w.hour) && (atDealer(p) ? 'dealer' : w.market && usedShopAt(p) && 'used');
   const target = (a === 'steal' || a === 'enter') && nearest(w, p);
   const model =
     target && (target.exhibit || namedModel(target.type) || (p.job?.mission && target.id === p.job.car))
-      ? t(target.type === 'car' ? 'sedan' : target.type === 'taxi' ? 'cab' : target.type)
+      ? modelName(target)
       : '';
+  const offered = a === 'usedCars' && usedCarAt(w, p);
   $('use').classList.toggle(
     'long-action',
-    !!model || atBar || ['enterBuilding', 'takeBoard', 'stealBoard', 'removePack', 'wearPack', 'fridge', 'jumpOff', 'drinkBeer', 'climbUp', 'climbDown', 'slideDown', 'funRide', 'snack'].includes(a),
+    !!model || atBar || !!offered || ['enterBuilding', 'takeBoard', 'stealBoard', 'removePack', 'wearPack', 'fridge', 'jumpOff', 'drinkBeer', 'climbUp', 'climbDown', 'slideDown', 'funRide', 'snack'].includes(a),
   );
   const detail =
     a === 'enterBuilding' ? hotelName(entranceAt(p)) ?? brands[entranceAt(p)?.brand] : a === 'bus'
@@ -2825,6 +2859,8 @@ function hud(vehicle) {
         ? '$ ' + p.offer.price
         : a === 'funRide'
           ? t('ride_' + rideAt(p)) + ' · $' + rides[rideAt(p)].price
+        : a === 'usedCars'
+          ? offered && modelName(offered) + ' · $' + offered.sale.price.toLocaleString(document.documentElement.lang)
         : a === 'snack'
           ? t('stall_' + stallAt(p).kind) + ' · $' + snackPrice
         : atBar
@@ -2915,7 +2951,7 @@ function hud(vehicle) {
   if (house && house.lot === p.lot && pin?.place === 'home') pin = null;
   if (house) status.push(t(house.manor ? (propertyAt(p) ? 'mansion' : 'villaHouse') : house.villa ? 'beachHouse' : house.lot === p.lot ? 'home' : 'residence') + ' · ' + t(roomName(p, house)));
   if (closed && !vehicle && !a)
-    status.push(t(w.cars.some((o) => o.exhibit) ? 'nightDealer' : 'dealerClosed'));
+    status.push(t(closed === 'used' ? 'usedClosed' : w.cars.some((o) => o.exhibit) ? 'nightDealer' : 'dealerClosed'));
   if (vehicle && atDealer(p) && !p.drone) status.push(t('dealerExit'));
   if (vehicle?.sinking) status.push(t('rescue'));
   if (w.transit && !craft && !vehicle && !a && !p.drone && p.floor === 'G') {

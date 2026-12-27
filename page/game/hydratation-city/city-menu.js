@@ -3,6 +3,8 @@ import { pier, rideKinds, rides } from './pier.js';
 import { islands } from './shore.js';
 import { dist } from './world.js';
 import { visit } from './addresses.js';
+import { forSale } from './car-market.js';
+import { usedLots } from './car-lots.js';
 import { clubs } from './clubs.js';
 import { resorts } from './seafront.js';
 import { team, member, bases, bankFront, meet, night, eventTarget } from './events.js';
@@ -216,6 +218,15 @@ export function cityMenu(
       );
     }
     info(t('rangeAdvice'));
+  } else if (page === 'usedCars') {
+    for (const { id, desk } of [...usedLots].sort((a, b) => dist(p, a.desk) - dist(p, b.desk)))
+      button(
+        `$ ${t(id)} · ${Math.round(dist(p, desk))} m` + (w.market ? ` · ${forSale(w, id).length} ${t('usedStock')}` : ''),
+        () => locate(desk),
+        list,
+      );
+    info(t('usedAdvice'));
+    info(t('usedCycle'));
   } else if (page === 'resorts') {
     for (const { arrival } of [...resorts].sort((a, b) => dist(p, a.arrival) - dist(p, b.arrival)))
       button(`☂ ${t(arrival.place)} · ${Math.round(dist(p, arrival))} m`, () => locate(arrival), list);
@@ -272,6 +283,7 @@ export function cityMenu(
     link('shift');
     link('nightRace');
     link('vault');
+    link('usedCars');
     link('shootingClubs');
     link('resorts');
     link('pierPark');

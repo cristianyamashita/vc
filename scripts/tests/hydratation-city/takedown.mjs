@@ -13,6 +13,7 @@ function scene(x = -150, z = -14.5) {
   Object.assign(p, { x, z, a: 0, y: height(x, z), floor: 'G', v: 0, cash: 400 });
   // Only what is around, so that a tick takes little time.
   w.cars = w.cars.filter((c) => dist(c, p) < 90);
+  delete w.market;
   w.people = w.people.filter((n) => dist(n, p) < 70);
   callPolice(w, p);
   for (let i = 0; i < 900 && !p.pursuit.order; i++) step(w);

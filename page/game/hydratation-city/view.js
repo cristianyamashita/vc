@@ -92,6 +92,9 @@ import { streetPlates } from './street-plates.js';
 import { clubNear, clubs, clubWalls, laneAt } from './clubs.js';
 import { accessRoads, resortNear, resorts } from './seafront.js';
 import { clubView } from './club-view.js';
+import { carLotsView } from './car-lots-view.js';
+import { usedLots, usedWalls } from './car-lots.js';
+import { garageBy } from './garage-plan.js';
 import { boulevard } from './boulevard.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { approachSlopes, cityGround, groundLevel, groundOffset, riverBed, terrainCoord, terrainSegments, terrainX } from './ground.js';
@@ -1056,6 +1059,8 @@ export function createView(canvasEl, chosen) {
   flush();
   const ranges = clubView({ scene, add, flush, label, canvas, white, asphalt, cylinder, sphere, spray, names: strings });
   shopSigns.push(...ranges.signs);
+  const carLots = carLotsView({ scene, add, flush, label, canvas, white, asphalt, cylinder, entries, names: strings });
+  shopSigns.push(...carLots.signs);
   retail.finish(scene);
   towers.finish(scene);
   const poolGeo = new T.PlaneGeometry();
@@ -1787,6 +1792,10 @@ export function createView(canvasEl, chosen) {
     if (dist(barber, q) < 70)
       actor(barber, 'barber', () => person(scene, 4, 0x8f3030, null, false, false, 'unpacked', { style: 'quiff' }));
     ranges.update(w, q, cam.fraction ?? 0, delta, (gun === 'sniper' ? 900 : 620) * res);
+    carLots.update(w, q, delta, worldFar);
+    for (const l of usedLots)
+      if (dealerOpen(w.hour) && dist(l.clerk, q) < 90)
+        actor({ ...l.clerk, y: l.y + 0.045, v: 0 }, 'seller-' + l.id, () => person(scene, l === usedLots[0] ? 7 : 3, l.color, null, false, false, 'unpacked'));
     const club = clubNear(q, 60);
     if (club) actor({ ...club.clerk, v: 0 }, 'club-' + club.id, () => person(scene, club.host, club.shirt, null, false, false, 'unpacked'));
     if (q.x < -3800 && Math.abs(q.z) < 240)
@@ -2100,6 +2109,8 @@ export function createView(canvasEl, chosen) {
           branches.map((b) => b.kiosk),
           clubNear(q, 60) ? clubWalls(clubNear(q, 60)).filter((b) => b.h > 2) : [],
           resortNear(q, 60)?.blocks ?? [],
+          garageBy(q.x, q.z, 11)?.walls ?? [],
+          usedLots.filter((l) => dist(l, q) < 60).flatMap((l) => usedWalls(l).filter((b) => b.h)),
         )
         .filter((b) => Math.abs(b.x - q.x) < b.w / 2 + span && Math.abs(b.z - q.z) < b.d / 2 + span);
     }

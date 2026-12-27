@@ -120,7 +120,7 @@ const street = () =>
     w.hour = 11;
     w.soloWeather = 'clear';
     w.rain = w.cloud = 0;
-    w.cars = [];
+    w.cars = []; delete w.market;
     w.people = [];
     Object.assign(p, { x: 118, z: 200, a: Math.PI, floor: 'G', v: 0 });
     Object.assign(cam, { first: true, yaw: 0, pitch: -0.6 });

@@ -34,7 +34,7 @@ async function open(lang, width, height, touch) {
     w.hour = 11;
     w.hourPaused = true;
     Object.assign(p, { x: -262, z: -14.6, y: height(-262, -14.6), a: 0, floor: 'G', v: 0, cash: 500 });
-    w.cars = w.cars.filter((c) => dist(c, p) < 90);
+    w.cars = w.cars.filter((c) => dist(c, p) < 90); delete w.market;
     w.people = w.people.filter((c) => dist(c, p) < 70);
     p.owned.push('pistol');
     command(w, p, 'draw-pistol');

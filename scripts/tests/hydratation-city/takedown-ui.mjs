@@ -37,7 +37,7 @@ async function open(lang, width, height, touch) {
     window.hold = true;
     const { w, p, cam } = game(), { height } = await import('./world.js');
     Object.assign(w, { hour: 11, hourPaused: true, weather: 'clear', people: [] });
-    w.cars = [];
+    w.cars = []; delete w.market;
     w.force.lost = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
     Object.assign(p, { x: -600, z: 14.5, y: height(-600, 14.5), a: 0, floor: 'G', v: 0, cash: 500 });
     Object.assign(cam, { yaw: 0, pitch: 0, first: false });
@@ -81,7 +81,7 @@ try {
       delete p.arrest;
       delete p.fall;
       w.people = [];
-      w.cars = [];
+      w.cars = []; delete w.market;
     });
     await page.evaluate(callOnPage, { away: 45 });
     assert(await turn(page, 1500, {}, "()=>game().p.pursuit?.order==='stop'"));
@@ -97,7 +97,7 @@ try {
       for (const key of ['pursuit', 'fall', 'arrest', 'damage']) delete p[key];
       const at = (x, z) => ({ x, z, y: height(x, z) });
       w.people = [];
-      w.cars = [{ ...vehicle('test', 'sport', -600, 3.4, 0), ...at(-600, 3.4), ai: true, v: 6, damage: 0 }];
+      w.cars = [{ ...vehicle('test', 'sport', -600, 3.4, 0), ...at(-600, 3.4), ai: true, v: 6, damage: 0 }]; delete w.market;
       p.owned.push('pistol');
       Object.assign(p, { ...at(-600, 12), a: -Math.PI / 2, v: 0, floor: 'G', weapon: 'pistol', readyAt: 0 });
       Object.assign(cam, { yaw: 0, pitch: 0 });
@@ -148,7 +148,7 @@ try {
         for (const type of types) {
           const c = { ...vehicle('seat-' + type, type, -600, 8, 0), y: height(-600, 8), floor: 'G', ai: true, v: 0, damage: 0 };
           for (const o of w.cars) if (o.driver) delete o.driver;
-          w.cars = [c];
+          w.cars = [c]; delete w.market;
           window.drivers.clear();
           for (let i = 0; i < 60 && !window.drivers.size; i++) await new Promise((r) => setTimeout(r, 50));
           const [[body, d] = []] = window.drivers;

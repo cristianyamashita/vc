@@ -8,7 +8,7 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 
 | Dia | Principais novidades | Principais mudanças de regra |
 | --- | --- | --- |
-| [27/12](#27-de-dezembro) | Casas de luxo de Sora e Laguna abertas e mobiliadas, com varandas, portas e janelas que funcionam, e piscinas com borda, água e espreguiçadeiras de verdade. Trailers sobre rodas, com interior novo. Personagens que falam, rádio com músicas e locutores, efeitos sonoros gravados | Nas casas de luxo se entra andando, e carros não passam mais por dentro da piscina |
+| [27/12](#27-de-dezembro) | Casas de luxo de Sora e Laguna abertas e mobiliadas, com varandas, portas e janelas que funcionam, e piscinas com borda, água e espreguiçadeiras de verdade. Trailers sobre rodas, com interior novo. Personagens que falam, rádio com músicas e locutores, efeitos sonoros gravados. Garagens com carro nas casas de luxo e duas lojas de carros usados | Nas casas de luxo se entra andando, e carros não passam mais por dentro da piscina. Os carros roubados, vendidos ou queimados voltam para a cidade |
 | [26/12](#26-de-dezembro) | Píer com parque de diversões, avenida da praia, dois resorts, hospedagem e hóspedes nos resorts, banho de mar, casas de praia, placas de rua, trânsito na estrada C, sentar e deitar em qualquer móvel, portas que abrem e fecham, marcas de tiro, gráficos avançados (Rafael) | Um tiro mata o motorista, areia segura carros e trava skate, polícia mais agressiva, conta detalhada do hospital e da delegacia, sair do carro na via expressa, jogo só para computador |
 | [25/12](#25-de-dezembro) | Telhados, 30 policiais na cidade, geladeira, novas peças, pintura e faixas na oficina (Rafael), direção Arcade (Rafael) | Quem morre não levanta, a polícia vem dirigindo e entra nos prédios, Arcade vira a direção padrão (Rafael) |
 | [24/12](#24-de-dezembro) | Assistente de faixa, equipe de manutenção, guincho, Mitsubishi Pajero | O que foi derrubado é consertado depois de um tempo |
@@ -24,6 +24,9 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 - **16 portas e 15 janelas** em cada casa, que abrem e fecham com **F**. Todos os sofás, cadeiras e camas podem ser usados.
 - **Entrar na piscina das casas.** As 73 casas com piscina em Sora e Laguna agora têm água de verdade. Ela chega ao peito, segura o passo e amortece a queda de quem pula. Para sair, basta andar até a borda.
 - **Sentar na espreguiçadeira** da piscina, com **F**.
+- **Garagem nas casas de luxo.** As 169 casas de Sora e Laguna têm uma garagem com um carro dentro, de qualquer modelo. O portão abre quando você chega perto.
+- **Carros na frente das outras casas.** Na classe média, um para cada três casas, em uma vaga calçada. Nas casas populares e nos trailers, um carro barato ou velho para cada cinco, parado na rua.
+- **Duas lojas de carros usados**, Segunda Marcha em Central e Boa Quilometragem em Nova. Estão no mapa, em **F3** e no tutor. Cada carro tem uma placa com o preço, e a compra é com **F**, das 8h às 20h.
 - **Teste de gráficos.** Na primeira abertura, o jogo mede o computador e escolhe o nível da qualidade Automática. Em **K**, a tecla **T** repete o teste e mostra os FPS esperados em cada perfil e qual é o recomendado.
 - **Botão do rádio na barra de cima**, ao lado de **K**. No carro, **4** abre a lista de estações sem parar a direção: **1**, **2** e **3** escolhem, **0** desliga. O volume do rádio fica na mesma lista.
 - **Barra de carregamento** ao entrar em um prédio e ao mudar para a câmera de dentro do carro. Só aparece quando há espera.
@@ -42,6 +45,10 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 | --- | --- | --- |
 | Entrar nas casas de luxo | **F** levava a uma sala separada do mapa | **F** abre a porta, e o personagem entra andando. Quem salvou o jogo dentro de uma delas acorda na porta da frente |
 | Mansão comprada | Geladeira e cores ficavam na sala separada | Ficam na própria casa, no mapa |
+| Carro roubado de uma casa | A vaga ficava vazia para sempre | O morador compra outro: em 30 minutos nas casas de luxo, 60 na classe média e 120 nas populares |
+| Carros da rua e do trânsito | Cada carro levado deixava a cidade mais vazia | As vagas e o trânsito se recompõem aos poucos, longe dos olhos do jogador. Jogos salvos antigos também recebem os carros que faltavam |
+| Carro vendido no ferro-velho | Sumia | Vai para uma loja de usados, com outra cor e outra placa |
+| Carro que explodiu | O guincho levava, e ele não voltava | O guincho leva para o ferro-velho, que o reconstrói e manda para uma loja de usados |
 | Borda da piscina | O personagem andava com os pés dentro da pedra | Ele anda por cima. Até 62 cm de altura sobe andando, e acima disso pula ou usa a escadinha |
 | Carro, moto e bicicleta | Atravessavam a piscina | A borda segura |
 | Skate e patins | Atravessavam a piscina | Quem chega de skate cai na água, e ele vai para a mochila |
@@ -53,6 +60,7 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 - **Entrada nos prédios e câmera de dentro do carro mais rápidas.** Na primeira vez, a imagem ficava parada por 0,4 a 0,8 segundo. Agora para por menos de 0,2, e a barra anda durante a espera.
 - **Trailers apoiados no chão.** Eles flutuavam nos terrenos inclinados. Agora ficam sobre uma base de concreto que acompanha o terreno, com rodas, calços, engate e uma escadinha de madeira até a porta.
 - **Degrau da porta** das outras casas e dos prédios baixos, que também ficava no ar quando o terreno descia.
+- **Pintura do Cybertruck.** A carroceria de aço agora aceita cor.
 - **Visual da piscina**, com placas de pedra, escada de metal, reflexo de luz na água e iluminação à noite.
 
 ## 26 de dezembro

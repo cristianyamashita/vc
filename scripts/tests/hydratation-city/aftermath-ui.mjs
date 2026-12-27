@@ -34,7 +34,7 @@ try {
       const { w, p, cam } = game(), { vehicle } = await import('./core.js'), { height } = await import('./world.js');
       const at = (x, z) => ({ x, z, y: height(x, z) });
       Object.assign(w, { hour: 11, hourPaused: true, weather: 'clear', people: [{ id: 3, ...at(-421, 209), a: 0, v: 0, floor: 'G', route: 'bar' }] });
-      w.cars = [{ ...vehicle('patrol3-0', 'car', -416, 197.4, 0), ...at(-416, 197.4), police: 'beat', cops: 2, round: 3, damage: 0.9 }];
+      w.cars = [{ ...vehicle('patrol3-0', 'car', -416, 197.4, 0), ...at(-416, 197.4), police: 'beat', cops: 2, round: 3, damage: 0.9 }]; delete w.market;
       // Without the rest of the force nobody interrupts the test.
       w.force.desk = 0;
       w.force.lost = [0, 1, 2, 4, 5, 6, 7, 8, 9];

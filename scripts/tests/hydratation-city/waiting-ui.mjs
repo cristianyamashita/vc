@@ -44,7 +44,7 @@ async function visit(lang, quality) {
     window.leave = () => Object.assign(game().p, { x: -380, z: -8, y: height(-380, -8), floor: 'G' });
     window.sit = (type) => {
       const { w, p } = game(), c = Object.assign(C.vehicle('mine', type, -380, -1.7, 0), { driver: p.id, owner: p.id, floor: 'G', y: height(-380, -1.7), v: 0 });
-      w.cars = [c];
+      w.cars = [c]; delete w.market;
       Object.assign(p, { x: c.x, z: c.z, y: c.y, a: 0, floor: 'G' });
     };
     // Whether the bar was ever there, and the light of the middle of the picture.
@@ -97,7 +97,7 @@ async function visit(lang, quality) {
     await page.keyboard.press('c');
     await page.waitForFunction(() => game().cam.first);
     await page.waitForTimeout(300);
-    await page.evaluate(() => { game().w.cars = []; enter('office'); });
+    await page.evaluate(() => { game().w.cars = []; delete game().w.market; enter('office'); });
     await page.waitForTimeout(400);
     quiet = !(await page.evaluate(() => window.seen));
   }

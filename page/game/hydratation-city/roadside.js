@@ -3,6 +3,8 @@ import { trackOffset, inWorkshop } from './speedway.js';
 import { airfields, clearForFlight } from './airfields.js';
 import { clubs } from './clubs.js';
 import { stoneBy } from './yard-pools.js';
+import { homeDrivesIn, onHomeDrive } from './home-parking.js';
+import { onUsedDrive } from './car-lots.js';
 import { accessRoads, gardens, lamps as shoreLamps, palms } from './seafront.js';
 import { fireStation } from './shore.js';
 import { districtAt, roadWidth } from './districts.js';
@@ -217,6 +219,7 @@ function plant(list, i, j) {
   const near = lots.filter(
     (b) => Math.abs(b.x - i * 100 - 50) < b.w / 2 + 54 && Math.abs(b.z - j * 100 - 50) < b.d / 2 + 54,
   );
+  const drives = homeDrivesIn(i, j);
   const r = random(Math.imul(i, 142339) ^ Math.imul(j, 94291) ^ 82355);
   const zone = districtAt(i * 100 + 50, j * 100 + 50)?.zone;
   const count = zone === 'villa' ? 35 : zone === 'compact' ? 8 : 16;
@@ -237,7 +240,7 @@ function plant(list, i, j) {
     // Keep the seeded planting sequence outside the new paving unchanged.
     const flower = r() < 0.13,
       scale = k % 3 === 1 ? 0 : 0.79 + r() * 0.61;
-    if (novaParking.surfaces.some(overlaps)) continue;
+    if (novaParking.surfaces.some(overlaps) || drives.some((b) => Math.abs(x - b.x) < b.w / 2 + 2.7 && Math.abs(z - b.z) < b.d / 2 + 2.7)) continue;
     if (scale && !stoneBy(x, z, 1.4)) list.push(trunk(x, z, scale, flower, { garden: true }));
     // Leaves spread up to 2.6 m around the middle of a bush.
     if (k % 3 !== 0 && !stoneBy(x, z, 2.6)) list.push({ kind: 'bush', x, z, flower });
@@ -325,6 +328,8 @@ export function blockProps(i, j) {
       onAccess(x, z, 9) ||
       onLocalStreet(x, z, 6) ||
       yards.some((y) => Math.abs(x - y.x) < 7 && z > y.streetZ && z < y.z + 22) ||
+      onUsedDrive(x, z) ||
+      onHomeDrive(x, z, 0.5) ||
       (x > 600 &&
         z > 600 &&
         buildings.some((b) => b.style === 'house' && Math.abs(x - b.x - 13) < 4 && z > b.z && z < b.z + 34))

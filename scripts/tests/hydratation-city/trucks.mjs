@@ -56,9 +56,11 @@ function advance(w, n, input = {}) {
     assert.equal(strings[key].filter(Boolean).length, 3, key);
   delete w.trucks;
   w.cars = w.cars.filter((c) => !isTruck(c) && c.id !== 'platform-car');
+  delete w.market;
   restoreCrowd(w);
   assert.equal(trucks(w).length, 8);
   w.cars = w.cars.filter((c) => c.id !== 'box1');
+  delete w.market;
   restoreCrowd(w);
   assert.equal(trucks(w).length, 7);
   assert.equal(new Set(w.cars.map((c) => c.id)).size, w.cars.length);
@@ -70,6 +72,7 @@ function setup() {
   const truck = byId(w, 'flatbed0'),
     car = byId(w, 'platform-car');
   w.cars = [truck, car];
+  delete w.market;
   w.people = [];
   car.owner = p.id;
   truck.stolen = p.id;

@@ -91,7 +91,7 @@ function upper(x, y) {
   return [x, y, wide + ((w - wide) * (y - belt(x))) / (h - belt(x) || 1)];
 }
 
-function fenders(b, side, s) {
+function fenders(b, side, s, skin) {
   // Polygonal cutouts leave room for the tyres to turn and climb a kerb. The
   // leg towards the doors is long and runs down into the sill.
   const lower = [[-nose, 0.42]];
@@ -114,8 +114,8 @@ function fenders(b, side, s) {
     if (u - x < 0.001) continue;
     const at = (x, y) => [x, y, s * flank(y)];
     const fold = [max(y, 0.61), max(h, 0.61)];
-    if (y < 0.61 || h < 0.61) side(at(x, y), at(u, h), at(u, fold[1]), at(x, fold[0]), brushed, paint, steel);
-    side(at(x, fold[0]), at(u, fold[1]), [u, belt(u), s * wide], [x, belt(x), s * wide], brushed, paint, steel, 4);
+    if (y < 0.61 || h < 0.61) side(at(x, y), at(u, h), at(u, fold[1]), at(x, fold[0]), skin, paint, steel);
+    side(at(x, fold[0]), at(u, fold[1]), [u, belt(u), s * wide], [x, belt(x), s * wide], skin, paint, steel, 4);
   }
   b.box(0, 0.36, s * 0.948, 2 * axle - 1.72, 0.145, 0.139, trim);
 }
@@ -142,7 +142,8 @@ function sideMirror(b, s, interior) {
   b.bar([1.13, belt(1.13) + 0.004, s * 0.965], [1.06, 1.158, s * 1.085], 0.026, black);
 }
 
-export function pickup(b, driver, brake, plate, interior) {
+// `skin`: bare steel, or the paint it got at a shop for used cars
+export function pickup(b, driver, brake, plate, interior, skin = brushed) {
   const quad = (a, p, q, r, color, mode = 0, key = '', reverse = false, n = 1) =>
     b.surface(
       n,
@@ -186,14 +187,14 @@ export function pickup(b, driver, brake, plate, interior) {
   for (const s of sides)
     for (let i = 1; i < 4; i++) {
       const p = roofline[i - 1], q = roofline[i], at = (o, by) => [o[0], o[1] + 0.001, s * (o[2] - by)];
-      quad(at(p, 0.05), at(q, 0.05), at(q, 0), at(p, 0), brushed, paint, steel, s < 0);
+      quad(at(p, 0.05), at(q, 0.05), at(q, 0), at(p, 0), skin, paint, steel, s < 0);
     }
-  span(windshield, [corner, belt(corner), flat + 0.004], brushed, paint, steel, 8);
-  span([corner, belt(corner), flat + 0.004], [nose, 1.032, flat], brushed, paint, steel, 8);
+  span(windshield, [corner, belt(corner), flat + 0.004], skin, paint, steel, 8);
+  span([corner, belt(corner), flat + 0.004], [nose, 1.032, flat], skin, paint, steel, 8);
   for (const s of sides) {
     const at = (x, y, z) => [x, y, s * z];
-    quad(at(...windshield), at(...cut), at(corner, belt(corner), flat + 0.004), at(...windshield), brushed, paint, steel, s < 0);
-    quad(at(corner, belt(corner), flat + 0.004), at(...cut), at(nose, 1.032, flat), at(corner, belt(corner), flat + 0.004), brushed, paint, steel, s < 0);
+    quad(at(...windshield), at(...cut), at(corner, belt(corner), flat + 0.004), at(...windshield), skin, paint, steel, s < 0);
+    quad(at(corner, belt(corner), flat + 0.004), at(...cut), at(nose, 1.032, flat), at(corner, belt(corner), flat + 0.004), skin, paint, steel, s < 0);
   }
 
   // Chassis. The cabin keeps a deep, flat floor between the axles.
@@ -227,7 +228,7 @@ export function pickup(b, driver, brake, plate, interior) {
     const up = (x, y) => at(...upper(x, y));
     const eave = (x) => at(...top(x));
     const edge = (x) => at(x, belt(x), wide);
-    fenders(b, side, s);
+    fenders(b, side, s, skin);
     // Stainless frame around the windows: a wide rail that grows towards the
     // front, where the glass ends in a sharp tip.
     const sill = 0.016, rail = 0.082;
@@ -236,7 +237,7 @@ export function pickup(b, driver, brake, plate, interior) {
     const back = -1.1, high = -1.19, tip = 1.72;
     // Steel outside, the dark lining of the pillars inside.
     const sheet = (a, p, q, r, n) => {
-      side(a, p, q, r, brushed, paint, steel, n);
+      side(a, p, q, r, skin, paint, steel, n);
       if (interior && !n) quad(a, p, q, r, 0x1c1e22, 0, '', s > 0);
     };
     sheet(edge(-nose), edge(bed[0]), eave(bed[0]), eave(-nose), 4);
@@ -287,10 +288,10 @@ export function pickup(b, driver, brake, plate, interior) {
 
   // Nose, from the bonnet lip down: light bar, stainless face, lamp slot and
   // bumper with a wide intake.
-  prow(1.018, 1.032, -0.004, brushed, paint, steel);
+  prow(1.018, 1.032, -0.004, skin, paint, steel);
   prow(0.982, 1.018, -0.03, led, glow);
   prow(0.968, 0.984, -0.012, black);
-  prow(0.636, 0.97, 0, brushed, paint, steel);
+  prow(0.636, 0.97, 0, skin, paint, steel);
   prow(0.585, 0.638, -0.03, black);
   prow(0.345, 0.59, 0.055, trim);
   // Lips close the steps between one face and the next.
@@ -308,7 +309,7 @@ export function pickup(b, driver, brake, plate, interior) {
   // Tail: a black band holds the lamp, over a plain stainless tailgate.
   const lip = belt(-nose);
   beam(-nose + 0.012, lip - 0.045, 0, 0.05, 0.09, 1.976, black);
-  beam(-nose - 0.01, (lip - 0.09 + 0.64) / 2, 0, 0.03, lip - 0.09 - 0.64, 1.944, brushed, paint, steel);
+  beam(-nose - 0.01, (lip - 0.09 + 0.64) / 2, 0, 0.03, lip - 0.09 - 0.64, 1.944, skin, paint, steel);
   beam(-nose + 0.02, 0.9, 0, 0.05, 0.64, 1.956, trim);
   beam(-nose - 0.014, lip - 0.05, 0, 0.012, 0.017, 1.93, 0xe21e18, glow);
   beam(-nose + 0.05, 0.48, 0, 0.22, 0.27, 1.98, trim);

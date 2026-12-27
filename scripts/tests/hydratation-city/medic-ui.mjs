@@ -46,7 +46,7 @@ async function visit(phone) {
       }[to];
       const y = height(q.x, q.z);
       if (what === 'unit') {
-        w.cars = w.cars.filter((c) => c === u || Math.hypot(c.x - q.x, c.z - q.z) > 25);
+        w.cars = w.cars.filter((c) => c === u || Math.hypot(c.x - q.x, c.z - q.z) > 25); delete w.market;
         Object.assign(u, { x: q.x, z: q.z, y, a: 0, v: 0 });
       }
       Object.assign(p, { x: q.x, z: q.z, y, v: 0, floor: 'G', a: (-side * Math.PI) / 2 });

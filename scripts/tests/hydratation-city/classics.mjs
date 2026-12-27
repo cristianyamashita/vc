@@ -29,7 +29,7 @@ import { tuning } from '../../../page/game/hydratation-city/speedway.js';
 import { maverickStripe } from '../../../page/game/hydratation-city/classics.js';
 
 const w = world();
-const fleet = (game) => game.cars.filter((c) => neighborhoodModels[c.type] && c.ring === undefined);
+const fleet = (game) => game.cars.filter((c) => neighborhoodModels[c.type] && c.ring === undefined && !c.sale && c.home === undefined);
 const parked = fleet(w);
 assert.equal(parked.length, 16);
 assert.deepEqual(new Set(parked.map((c) => c.type)), new Set(Object.keys(neighborhoodModels)));

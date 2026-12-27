@@ -19,7 +19,7 @@ import { blockedGround, roadsideHits, vehiclesTouch } from '../../../page/game/h
 const speeds = { lamborghini: 355, ferrari: 340, hilux: 220, fordGT: 347, mustang: 320 };
 const resale = { lamborghini: 35000, ferrari: 45000, hilux: 12000, fordGT: 30000, mustang: 18000 };
 const w = world();
-const fleet = w.cars.filter((c) => Object.hasOwn(speeds, c.type));
+const fleet = w.cars.filter((c) => Object.hasOwn(speeds, c.type) && !c.sale && c.home === undefined);
 const pickups = fleet.filter((c) => c.type === 'hilux');
 assert.deepEqual(new Set(pickups.map((c) => c.paint)), new Set(Object.keys(hiluxColors)));
 assert.equal(new Set(Object.values(hiluxColors)).size, 9);
@@ -150,7 +150,7 @@ delete w.premiumParking;
 w.cars = w.cars.filter((c) => !fleet.includes(c));
 restoreCrowd(w);
 assert.deepEqual(
-  w.cars.filter((c) => Object.hasOwn(speeds, c.type)),
+  w.cars.filter((c) => Object.hasOwn(speeds, c.type) && !c.sale && c.home === undefined),
   fleet,
 );
 const sold = w.cars.pop();

@@ -55,7 +55,8 @@ import { cruise, keepRing, openRing } from './ring-traffic.js';
 import { aheadOnRing, bendRadius, circuits, laneAngle, laneOf, northStops, ringLane, southStops, streetCorner } from './lanes.js';
 import { bodies, vehicles } from './dispatch.js';
 import { backsUp, berth, negotiate, rejoin, shifted, shiftSpeed, stationary } from './right-of-way.js';
-import { burnt, restoreUpkeep, updateUpkeep } from './upkeep.js';
+import { burnt, busyCar, restoreUpkeep, updateUpkeep } from './upkeep.js';
+import { buyUsed, intake, openMarket, scrap, updateMarket, usedAction, usedCarAt } from './car-market.js';
 import { bodyMass, lift, loose, loosen, overturn, returned, severeSpeed, tumble } from './tumble.js';
 import { busMove, busPose, busSpeed, following, lines, nearbyBus, nextStop, stopPay } from './transit.js';
 import {
@@ -347,6 +348,7 @@ export function world() {
   truckParking(state);
   premiumParking(state);
   neighborhoodParking(state);
+  openMarket(state, marketTools);
   footPatrols(state);
   neighbors(state);
   createForce(state);
@@ -539,6 +541,12 @@ function recoverWrecks(w) {
       const parked = { ...vehicle(car.id, car.type, dealer.x + offset, 19, -PI / 2), ...car };
       if (!clearParking(w, parked)) continue;
       w.cars.push(parked);
+      return false;
+    }
+    // The row by the dealership is full.
+    entry.since ??= w.tick;
+    if (w.market && w.tick - entry.since > 18000) {
+      intake(w, car);
       return false;
     }
     entry.retryAt = w.tick + 30;
@@ -1095,6 +1103,8 @@ export function restoreCrowd(w) {
   truckParking(w);
   premiumParking(w);
   neighborhoodParking(w);
+  // What was taken before there was a market comes back without waiting.
+  openMarket(w, marketTools, true);
   footPatrols(w);
   neighbors(w);
 }
@@ -1237,6 +1247,9 @@ export function nearest(w, p) {
         !c.sinking &&
         !c.breakdown &&
         !c.wreck &&
+        !c.rebuild &&
+        // The seller of a shop for used cars goes home at night.
+        (!c.sale || !dealerOpen(w.hour)) &&
         !c.police &&
         !c.carrier &&
         !c.ramp &&
@@ -1268,6 +1281,8 @@ export function availableSeat(w, p) {
   for (const c of w.cars) {
     if (
       c.exhibit ||
+      c.sale ||
+      c.rebuild ||
       c.service != null ||
       c.sinking ||
       c.breakdown ||
@@ -1466,6 +1481,8 @@ export function action(w, p) {
   const nearbyCar = nearest(w, p);
   const bus = nearbyBus(w, p);
   if (bus && (!nearbyCar || dist(bus, p) < dist(nearbyCar, p))) return 'bus';
+  const shop = dealerOpen(w.hour) && usedAction(w, p), offered = shop && usedCarAt(w, p);
+  if (shop && (!nearbyCar || (offered && dist(offered, p) < dist(nearbyCar, p)))) return 'usedCars';
   if (nearbyCar) return theft(nearbyCar) ? 'steal' : 'enter';
   if (p.floor === 'G' && close(p, tuning, 8)) return 'tuning';
   if (atDealer(p) && dealerOpen(w.hour)) return 'dealer';
@@ -1597,6 +1614,16 @@ function spawn(w, p, type, loan) {
 function clearParking(w, c) {
   return !blockedGround(c) && !roadsideHits(w, c).length && free(w, c, c.x, c.z) && !contact(c, walkers(w));
 }
+
+const marketTools = {
+  remove,
+  clear: clearParking,
+  // On an expressway
+  open: (w, c) => clearRing(w, c),
+  busy: busyCar,
+  value: vehicleValue,
+  fleet: () => world().cars,
+};
 
 // Use the job slot and the same receipt ledger as the other paid activities.
 export function missionBlock(w, p, key) {
@@ -2554,7 +2581,8 @@ export function command(w, p, key) {
   if (key.startsWith('hair:')) return action(w, p) === 'barber' ? styleHair(p, key) : 'busy';
   if (key.startsWith('me:')) return shapeLook(p, key, action(w, p) === 'barber');
   if (key.startsWith('kit:')) return action(w, p) === 'clothingStore' ? buyClothes(p, key) : 'busy';
-  if (['order', 'dealer', 'armory', 'barber', 'clothingStore', 'blackMarket', 'barMenu', 'rangeMenu', 'rangeDesk', 'hotelDesk'].includes(key) && action(w, p) === key)
+  if (key.startsWith('own-') && !c) return w.market ? buyUsed(w, p, key.slice(4)) : 'busy';
+  if (['order', 'dealer', 'usedCars', 'armory', 'barber', 'clothingStore', 'blackMarket', 'barMenu', 'rangeMenu', 'rangeDesk', 'hotelDesk'].includes(key) && action(w, p) === key)
     return key;
   if (key.startsWith('stay:')) return action(w, p) === 'hotelDesk' ? hotelCommand(w, p, key) : 'busy';
   if (key === 'greet' || key === 'throwOut') return action(w, p) === key ? guestCommand(w, p, key, walkers(w)) : 'busy';
@@ -2617,6 +2645,7 @@ export function command(w, p, key) {
       // Respond at the showroom entrance so the patrol can follow onto the street.
       report(w, p, c.exhibit ? { ...dealer, y: 0, z: 22 } : c);
       delete c.exhibit;
+      delete c.sale;
       delete c.forTheft;
     }
     if (p.job?.mission && p.job.car === c.id) {
@@ -2674,6 +2703,7 @@ export function command(w, p, key) {
     const car = handoffCar(w, p, c);
     if (!car || !credit(p, p.offer.id, p.offer.price)) return 'busy';
     remove(w, car);
+    intake(w, car);
     p.offer = null;
     p.v = 0;
     return 'paid';
@@ -4082,7 +4112,8 @@ export function step(w, inputs = {}) {
   for (const p of Object.values(w.players))
     if (!p.rescue && p.hospitalUntil && w.tick >= p.hospitalUntil) discharge(w, p);
   recoverWrecks(w);
-  updateUpkeep(w, { remove, clear: clearParking });
+  updateUpkeep(w, { remove, clear: clearParking, scrap });
+  updateMarket(w, marketTools);
   const people = recoverWalkers(w, walkers(w));
   updateGestures(w, (p) => canGesture(w, p));
   updateRides(w, {

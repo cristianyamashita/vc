@@ -6,6 +6,7 @@ import { branches, carRent, fieldsFor } from './airfields.js';
 import { aboard, aircraftTypes, landingField, ticketPrice } from './aviation.js';
 import { hairPrices } from './barber.js';
 import { garments } from './clothing.js';
+import { usedLots } from './car-lots.js';
 import { clubs } from './clubs.js';
 import { catalog, driver, garage, homeFood, occupiedCar } from './core.js';
 import { hasPilot, isCar, isTesla } from './drivetrain.js';
@@ -45,7 +46,7 @@ const door = (a, label) => place({ x: a.x + a.nx * 1.1, z: a.z + a.nz * 1.1 }, l
 // The nearest empty vehicle of a kind that the player may drive off with.
 function empty(w, p, test, label) {
   const free = w.cars.filter((c) =>
-    test(c) && !c.driver && !c.ai && !c.exhibit && !c.police && !c.wreck && !c.sinking && !c.breakdown && !c.carrier &&
+    test(c) && !c.driver && !c.ai && !c.exhibit && !c.sale && !c.rebuild && !c.police && !c.wreck && !c.sinking && !c.breakdown && !c.carrier &&
     !c.ramp && !c.stored && (!c.loan || c.loan === p.id) && (!c.owner || c.owner === p.id) && c.floor === 'G');
   const car = closest(p, free);
   return car && place(car, label);
@@ -139,6 +140,7 @@ const table = {
     tuning: { at: () => place(tuning, 'tuning'), near: 12, phase: (w, p) => +drives(w, p), done: (now, was, seen) => ['installed', 'neonSaved', 'repainted'].some((k) => seen.has(k)) },
     garage: { at: (w, p) => place(garage(p), 'garage'), near: 9, phase: (w, p) => +drives(w, p), done: (now, was, seen) => seen.has('park') },
     dealer: { cost: Math.min(...Object.values(catalog)), at: () => place(dealer, 'dealer'), near: 12, closed: (w) => !dealerOpen(w.hour), phase: (w) => +!dealerOpen(w.hour), done: (now, was, seen) => seen.has('purchased') || (!!now.bought && now.bought !== was.bought) },
+    used: { cost: 2600, at: (w, p) => place(closest(p, usedLots, (l) => l.desk), 'usedCars'), near: 26, closed: (w) => !dealerOpen(w.hour), phase: (w) => +!dealerOpen(w.hour), done: (now, was, seen) => seen.has('usedBought') },
     sell: {
       at: (w, p) => (p.offer?.accepted ? place(closestYard(driver(w, p) ?? p), 'yard') : null), near: 24,
       phase: (w, p) => (p.offer?.accepted ? 2 : +drives(w, p)), done: (now, was) => was.offer > 0 && !now.offer && now.cash >= was.cash + was.offer,

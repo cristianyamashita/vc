@@ -1460,6 +1460,9 @@
     "game/hydratation-city/burnt.js",
     "game/hydratation-city/bus-model.js",
     "game/hydratation-city/cab.js",
+    "game/hydratation-city/car-lots-view.js",
+    "game/hydratation-city/car-lots.js",
+    "game/hydratation-city/car-market.js",
     "game/hydratation-city/car-tops.js",
     "game/hydratation-city/cayenne-cabin.js",
     "game/hydratation-city/cayenne.js",
@@ -1502,6 +1505,7 @@
     "game/hydratation-city/ferrari.js",
     "game/hydratation-city/finish.js",
     "game/hydratation-city/footing.js",
+    "game/hydratation-city/garage-plan.js",
     "game/hydratation-city/gauge.js",
     "game/hydratation-city/gestures.js",
     "game/hydratation-city/glb.js",
@@ -1514,6 +1518,7 @@
     "game/hydratation-city/handling.js",
     "game/hydratation-city/harbor.js",
     "game/hydratation-city/hilux.js",
+    "game/hydratation-city/home-parking.js",
     "game/hydratation-city/homes.js",
     "game/hydratation-city/hotel-ui.js",
     "game/hydratation-city/hotel.js",
@@ -2604,6 +2609,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "156d4ad1fdf9"
+  "version": "d5cd3e68f437"
 };
 })(typeof self !== "undefined" ? self : window);
