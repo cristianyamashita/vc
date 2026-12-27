@@ -2214,6 +2214,14 @@ main #reticle {
   stroke-width: 2;
   fill: currentColor;
 }
+/* Out of the window of a car: as wide as the shots go. */
+#reticle svg {
+  scale: var(--open, 1);
+}
+main #reticle.blocked {
+  color: #ff9d8a;
+  opacity: 0.55;
+}
 main #reticle.hit {
   color: #ffce65;
   transform: translate(-50%, -50%) rotate(45deg);
@@ -2288,9 +2296,91 @@ main #combat {
   gap: 6px;
   padding: 4px;
 }
+/* The weapon, its rounds and how far a reload is, above the buttons. */
+main #combat {
+  flex-wrap: wrap;
+  width: max-content;
+}
+#ammo {
+  position: relative;
+  flex: 1 0 100%;
+  /* As wide as the buttons, without a say in it. */
+  width: 0;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+  padding: 3px 6px 2px;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+#ammo b {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0.86;
+}
+#ammo > span {
+  font-size: 12px;
+  white-space: nowrap;
+}
+#ammo strong {
+  font-size: 17px;
+  line-height: 1;
+}
+#ammo > i {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 2px;
+  background: linear-gradient(to right, #36c6a3 var(--left, 100%), #ffffff2e var(--left, 100%));
+  /* One notch for every round. */
+  -webkit-mask: linear-gradient(to right, #000 calc(100% - 1.5px), #0000 0) 0 0 / calc(100% / var(--size, 1)) 100%;
+  mask: linear-gradient(to right, #000 calc(100% - 1.5px), #0000 0) 0 0 / calc(100% / var(--size, 1)) 100%;
+}
+#ammo.few strong {
+  color: #ff9d8a;
+}
+#ammo.few > i {
+  background: linear-gradient(to right, #ff7a5c var(--left, 100%), #ffffff2e var(--left, 100%));
+}
+#ammo.changing > i {
+  background: linear-gradient(to right, #ffcb70 var(--left, 0%), #ffffff2e var(--left, 0%));
+}
+#ammo small {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #0d151acc;
+  font-size: 12px;
+  white-space: nowrap;
+}
+#content .slider {
+  gap: 8px;
+}
+#content .slider input {
+  flex: 1;
+  min-width: 90px;
+}
+#content .slider output {
+  min-width: 42px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#content .weapon-option.rounds {
+  margin-left: 18px;
+  padding: 7px 10px;
+  border-left-color: #ffcb70;
+}
 #combat button {
   display: flex;
+  flex: 1 0 auto;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   color: white;
   background: #253e4e;
@@ -2313,6 +2403,18 @@ main:has(#combat.poised:not([hidden])) #touch [data-key='Space'] {
 #combat:not(.poised) #fire kbd {
   /* With the weapon low the space bar jumps. A click still fires. */
   display: none;
+}
+/* Next to the weapon buttons the speed gives way a little in a small window. */
+@media (min-width: 701px) and (max-width: 1120px) and (pointer: fine) {
+  main:has(#combat:not([hidden])) #speed {
+    left: min(50%, calc(100% - 557px));
+  }
+}
+@media (min-width: 701px) and (max-width: 890px) and (pointer: fine) {
+  main:has(#combat:not([hidden])) #speed {
+    left: 50%;
+    bottom: 100px;
+  }
 }
 @media (pointer: coarse), (max-width: 700px) {
   /* The right side holds the weapon buttons: the card lies above the minimap. */
@@ -2338,7 +2440,20 @@ main:has(#combat.poised:not([hidden])) #touch [data-key='Space'] {
     right: 12px;
     bottom: 104px;
     transform: none;
-    flex-direction: column;
+    /* Two by two, with the trigger under the thumb. */
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  /* The pedals are below while there is a car. */
+  main:has(#speed:not(:empty)) #combat {
+    bottom: 160px;
+  }
+  #ammo {
+    grid-column: 1 / -1;
+    width: auto;
+  }
+  #reload[hidden] ~ #fire {
+    grid-column: 1 / -1;
   }
   #combat button {
     min-height: 40px;
@@ -2353,6 +2468,103 @@ main:has(#combat.poised:not([hidden])) #touch [data-key='Space'] {
     right: 54px;
     top: 0;
   }
+}
+/* A fight: both sides and the keys, in one strip. */
+main #spar {
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: 116px auto 116px;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 12px 6px;
+  pointer-events: none;
+}
+main:has(#combat:not([hidden])) #spar {
+  bottom: 104px;
+}
+main:has(#spar:not([hidden])) #ammo small {
+  display: none;
+}
+main:has(#spar:not([hidden])) #use {
+  bottom: max(12%, 74px);
+}
+main:has(#combat:not([hidden])):has(#spar:not([hidden])) #use {
+  bottom: 164px;
+}
+#spar .grip {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 4px;
+  text-align: center;
+}
+#spar .grip b {
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #ffcb70;
+  opacity: 1;
+}
+/* The handcuffs come closer from the left, and the hold gives way from the right. */
+#spar .grip i {
+  background:
+    linear-gradient(to left, #36c6a3 var(--loose, 0%), #0000 var(--loose, 0%)),
+    linear-gradient(to right, #ff7a5c var(--left, 0%), #ffffff2e var(--left, 0%));
+}
+#spar .side {
+  display: grid;
+  gap: 3px;
+}
+#spar .side[hidden] {
+  /* The keys stay where they are. */
+  display: grid !important;
+  visibility: hidden;
+}
+#spar .side.foe {
+  text-align: right;
+}
+#spar b {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0.86;
+}
+#spar i {
+  height: 7px;
+  border-radius: 2px;
+  background: linear-gradient(to right, #36c6a3 var(--left, 100%), #ffffff2e var(--left, 100%));
+}
+#spar .foe i {
+  background: linear-gradient(to left, #ffb35c var(--left, 100%), #ffffff2e var(--left, 100%));
+}
+#spar .low .life {
+  background: linear-gradient(to right, #ff7a5c var(--left, 100%), #ffffff2e var(--left, 100%));
+}
+#spar i.guard {
+  height: 3px;
+  background: linear-gradient(to right, #8fd0ff var(--left, 100%), #ffffff2e var(--left, 100%));
+}
+#spar .broken i.guard {
+  background: #ff7a5c;
+}
+#spar .keys {
+  display: flex;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+#spar .keys > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px 2px 2px;
+  border-radius: 6px;
+}
+#spar .keys > .on {
+  background: #00705f;
 }
 /* Laguna workshop */
 #modal:has(.garage-parts) {
@@ -3891,5 +4103,12 @@ body:has(#modal[data-welcome]) :is(#tutor, #create) {
     left: auto;
     right: 12px;
     transform: none;
+  }
+  /* From the seat of the driver, the way out goes above the weapon. */
+  main.driving:has(#combat:not([hidden])) #use {
+    bottom: 100px;
+  }
+  main.driving:has(#combat:not([hidden])) #speed {
+    display: none;
   }
 }

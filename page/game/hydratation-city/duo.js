@@ -2,7 +2,7 @@
 // World saves keep achievements, never a trigger, a target or a second driver.
 import { driver, passengerShot } from './core.js';
 import { isCar, isHeavy } from './drivetrain.js';
-import { sightHeight, windowPose } from './weapons.js';
+import { sightHeight, weapons, windowPose } from './weapons.js';
 import { dist } from './world.js';
 
 export function pairCar(w, p) {
@@ -18,11 +18,11 @@ export function trust(p) {
   return Math.min(5, 1 + Math.floor((trips + 2 * escapes) / 3));
 }
 
-// Only respond to active pursuers. A pedestrian, another car or scenery
-// between the passenger and the selected target prevents a shot.
-function defend(w, p, c, level) {
+// The pursuer that is nearest to the window. Only they are ever a target.
+const reach = 52;
+function pursuer(w, p, c) {
   const origin = windowPose(c, 0, 0);
-  let target, gap = 52;
+  let target, gap = reach + 14;
   function consider(o) {
     const d = dist(origin, o);
     if (d < gap && d > 2) {
@@ -34,16 +34,26 @@ function defend(w, p, c, level) {
     if (unit.police === p.id && !unit.wreck && !unit.down && !unit.sinking && !unit.out) consider(unit);
   for (const cop of w.people)
     if (cop.duty === p.id && cop.weapon && !cop.fall) consider(cop);
-  if (!target) return false;
-  const yaw = Math.atan2(target.z - origin.z, target.x - origin.x) - c.a;
-  const pitch = Math.atan2(target.y + 0.92 - (origin.y + sightHeight), gap);
+  if (!target) return;
+  return {
+    target, gap,
+    a: Math.atan2(target.z - origin.z, target.x - origin.x),
+    pitch: Math.atan2(target.y + 0.92 - (origin.y + sightHeight), gap),
+  };
+}
+// A pedestrian, another car or scenery between her and the target prevents a shot.
+function defend(w, p, c, level, { target, a, pitch }) {
   const sway = Math.min(0.14, Math.abs(c.v) * 0.0009 + Math.abs(c.yawRate || 0) * 0.06);
   const error = Math.sin(w.tick * 0.43) * sway / (1 + level * 0.18);
-  return passengerShot(w, p, c, yaw + error, pitch, target);
+  return passengerShot(w, p, c, a - c.a + error, pitch, target);
 }
+
+const leanTicks = 15;
 
 export function createPair(pilot, cam, say) {
   let car, who, course, chased, next, damage;
+  // Her own pistol. The spare magazines last, the one in it does not.
+  let clip = weapons.pistol.clip, change;
   function finish(kind) {
     const record = (who.noa ??= { trips: 0, escapes: 0 });
     record[kind]++;
@@ -56,6 +66,7 @@ export function createPair(pilot, cam, say) {
       cam.zoom = cam.gunner = false;
     }
     cam.cover = null;
+    cam.guard = cam.shoulder = false;
     car = who = null;
     chased = false;
   }
@@ -73,7 +84,7 @@ export function createPair(pilot, cam, say) {
       cam.pitch = -0.045;
       cam.gunner = true;
       course = pilot.remaining;
-    }
+    } else cam.guard = true;
     next = w.tick + 9;
     damage = c.damage || 0;
     car = c;
@@ -91,7 +102,10 @@ export function createPair(pilot, cam, say) {
   }
   function tick(w, p, present, fire) {
     if (!check(w, p, present)) return;
-    if (cam.cover && (!p.pursuit || w.tick - cam.cover.tick > 36)) cam.cover = null;
+    if (cam.gunner && !!p.pursuit !== pilot.fleeing) {
+      pilot.flee(w, car, !!p.pursuit);
+      if (pilot.fleeing) say('duoFlee');
+    }
     if (p.pursuit) chased = true;
     else if (chased) {
       chased = false;
@@ -103,13 +117,36 @@ export function createPair(pilot, cam, say) {
     }
     if (cam.gunner) {
       if (fire) passengerShot(w, p, car, cam.yaw, cam.pitch);
-    } else if (p.pursuit && w.tick >= next) {
+      return;
+    }
+    // She leans out as soon as somebody is near, follows them with the pistol and
+    // sits down again a while after the last one is gone.
+    const found = p.pursuit && pursuer(w, p, car);
+    // An empty magazine is changed at once, a half empty one when nobody is near.
+    if (change && w.tick >= change.until) {
+      clip = weapons.pistol.clip;
+      change = null;
+    } else if (!change && clip < (found ? 1 : p.pursuit ? 9 : weapons.pistol.clip)) {
+      change = { item: 'pistol', from: w.tick, until: w.tick + weapons.pistol.reload };
+      if (p.pursuit) say('duoReload');
+    }
+    let { cover } = cam;
+    if (found) {
+      if (!cover?.out) next = Math.max(next, w.tick + leanTicks);
+      cover = cam.cover ??= { id: 'noa-cover', a: found.a, aim: found.pitch };
+      Object.assign(cover, { out: true, seen: w.tick });
+      cover.a += 0.4 * Math.atan2(Math.sin(found.a - cover.a), Math.cos(found.a - cover.a));
+      cover.aim += 0.4 * (found.pitch - cover.aim);
+    } else if (cover) {
+      if (cover.out && w.tick - cover.seen > (p.pursuit ? 45 : 10)) Object.assign(cover, { out: false, seen: w.tick });
+      else if (!cover.out && w.tick - cover.seen > leanTicks + 9) cam.cover = null;
+    }
+    if (cover) cover.reload = change;
+    if (found && found.gap < reach && !change && w.tick >= next) {
       const level = trust(p);
-      if (defend(w, p, car, level)) {
-        const { origin, end } = w.shots.at(-1);
-        const a = Math.atan2(end.z - origin.z, end.x - origin.x);
-        const aim = Math.atan2(end.y - origin.y, dist(end, origin));
-        cam.cover = { id: 'noa-cover', tick: w.tick, a, aim };
+      if (defend(w, p, car, level, found)) {
+        cover.tick = w.tick;
+        clip--;
         next = w.tick + 26 - level * 2;
       } else next = w.tick + 6;
     }
@@ -120,5 +157,7 @@ export function createPair(pilot, cam, say) {
       if (car && cam.gunner && course >= 100) finish('trips');
     },
     get active() { return !!car; },
+    get clip() { return clip; },
+    get reload() { return change; },
   };
 }

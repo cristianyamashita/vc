@@ -531,7 +531,7 @@ export function ownArms({ sex, parts, build = {} }) {
   mesh.receiveShadow = true;
   mesh.name = 'arms';
   const pose = solver(sex, rig, { limbs: [{ s: -1 }, { s: 1 }] });
-  return { mesh, pose: (hold) => pose({ mode: 'sighted', hold }, 0) };
+  return { mesh, pose: (hold, fight) => pose({ mode: 'sighted', hold, fight }, 0) };
 }
 // People inside a vehicle never change pose, so theirs is baked into a plain
 // mesh. The dashboard of a car hides everything from the knees down.
@@ -752,6 +752,99 @@ function solver(sex, rig, { torso, face, limbs }) {
     });
   }
 
+  // Out of the window on the left. The figure stands in the middle of the car and is
+  // turned by `course` towards its target, so everything about the car is turned back
+  // here. The hips go from the seat to the sill and the feet stay inside.
+  const nose = new V(), inward = new V(), roll = new Q();
+  const ofCar = (out, x, y, z) => out.copy(nose).multiplyScalar(x).addScaledVector(inward, z).setY(y);
+  function leaning({ through, up, course, eye, floor, feel, scale }) {
+    nose.set(Math.cos(course), 0, -Math.sin(course));
+    inward.set(Math.sin(course), 0, Math.cos(course));
+    // Bend over the sill on the way, then sit up on it.
+    const over = 1.02 * through * (1 - up) + 0.14 * up + 0.13 * feel.side + 0.05 * feel.shake;
+    roll.setFromAxisAngle(nose, -over).multiply(a4.setFromAxisAngle(inward, 0.16 * feel.surge + 0.05 * feel.shake));
+    // The hips stay turned towards the inside of the car as far as the back allows.
+    const twist = 0.85 * Math.cos(course) * up;
+    [1, 0.75, 0.4, 0.1, 0, 0].forEach((share, b) =>
+      turn[b].setFromAxisAngle(axisY, -twist * share).premultiply(b4.identity().slerp(roll, b > 3 ? 0.45 : 1)));
+    const sill = eye.y - 0.79;
+    ofCar(spot[0], -0.1 + 0.06 * through, 0.5 + 0.2 * through + (sill - 0.7) * up, -0.37 - 0.2 * through - 0.19 * up).divideScalar(scale);
+    chain(1);
+    for (const b of bones) turn[b.clavicle].copy(turn[3]);
+    chain(1);
+    for (const bone of bones) {
+      ofCar(target, 0.5 - 0.3 * up, floor, -0.33 + bone.s * 0.09).divideScalar(scale);
+      ofCar(pole, 1 - 0.6 * up, 1, 0.7 * up);
+      reach(bone.thigh, bone.femur, bone.shin, axisZ);
+      turn[bone.thigh + 2].setFromAxisAngle(axisY, course);
+      turn[bone.ball].copy(turn[bone.thigh + 2]);
+      // At rest the left hand holds on to the door and the right one the weapon.
+      if (bone.s < 0) ofCar(target, 0.24, 1.02 + 0.06 * up, -0.52 - 0.32 * through).divideScalar(scale);
+      else target.set(0.3, 1.13, 0.1).sub(rest[3]).applyQuaternion(turn[3]).add(spot[3]);
+      pole.set(-0.45, -1, bone.s * 0.6).applyQuaternion(turn[3]);
+      reach(bone.arm, bone.upper, bone.fore, bone.elbow);
+      turn[bone.arm + 2].copy(turn[bone.arm + 1]).multiply(a4.setFromAxisAngle(axisZ, 0.3));
+    }
+  }
+
+  // At the wheel with one arm out of the window beside it, or across the cabin and out
+  // of the other one. The other hand keeps the rim. `yaw` and `pitch` are the aim in
+  // the frame of the car, `side` the one of the window and `own` that of the driver.
+  const shift = new V();
+  function reaching({ eyes, hands: rim, lean, base, out, yaw, pitch, side, own, sill, hold, scale }) {
+    const at = (x, y, z) => v.set(x, y, z).divideScalar(scale);
+    const inFrame = ([x, y, z]) => [x / scale, y / scale, z / scale];
+    aboard({ eyes: inFrame(eyes), hands: rim.map(inFrame), lean });
+    const k = smooth(out), near = side === own, i = own > 0 ? 1 : 0;
+    // The shoulders turn after the weapon and lean towards the window.
+    const twist = 0.52 * max(-1.55, min(1.55, yaw)) * k;
+    shift.copy(spot[5]);
+    [0.12, 0.45, 0.8, 1].forEach((share, b) =>
+      turn[b].premultiply(a4.setFromAxisAngle(axisY, -twist * share)).premultiply(a4.setFromAxisAngle(axisX, (near ? 0.13 : 0.06) * side * share * k)));
+    level.setFromAxisAngle(axisY, -max(-1.75, min(1.75, yaw))).multiply(a4.setFromAxisAngle(axisZ, pitch * 0.8));
+    turn[5].slerp(level, 0.9 * k);
+    turn[4].copy(turn[3]).slerp(turn[5], 0.45);
+    chain(1);
+    for (const b of bones) turn[b.clavicle].copy(turn[3]);
+    chain(1);
+    for (const j of [0, 1]) {
+      const bone = bones[j];
+      target.fromArray(rim[j]).divideScalar(scale);
+      pole.set(-0.45, -1, bone.s * 0.6);
+      reach(bone.arm, bone.upper, bone.fore, bone.elbow);
+      turn[bone.arm + 2].copy(turn[bone.arm + 1]).multiply(a4.setFromAxisAngle(axisZ, 0.3));
+    }
+    chain(1);
+    if (!hold) return;
+    const { spec, object, kick, swap } = hold, busy = swap?.share ?? 0, aside = abs(Math.sin(yaw)), ahead = Math.cos(yaw);
+    level.setFromAxisAngle(axisY, -yaw).multiply(a4.setFromAxisAngle(axisZ, pitch + kick * spec.kick[0]));
+    if (near) from.copy(at(base.x + 0.16 + 0.3 * ahead, sill + 0.1, side * (0.93 + 0.13 * aside)));
+    else from.copy(at(base.x + 0.32 + 0.1 * ahead, sill + 0.07, eyes[2] + side * (0.16 + 0.26 * aside)));
+    from.add(v.set(-kick * spec.kick[1], 0, 0).applyQuaternion(level));
+    // From the lap to the window, and back in front of the chest to change the magazine.
+    object.position.copy(at(base.x + 0.24, sill - 0.26, eyes[2] + own * 0.12)).lerp(from, k);
+    carried.setFromAxisAngle(axisY, -own * 0.4).multiply(a4.setFromAxisAngle(axisZ, -0.25));
+    object.quaternion.slerpQuaternions(carried, level, k);
+    if (busy) {
+      object.position.lerp(at(base.x + 0.3, sill - 0.12, eyes[2] + 0.03), busy);
+      level.setFromAxisAngle(axisY, 0.35).multiply(a4.setFromAxisAngle(axisZ, swap.tilt[1])).multiply(b4.setFromAxisAngle(axisX, swap.tilt[0]));
+      object.quaternion.slerp(level, busy);
+    }
+    fit(hold);
+    if (i) grasp(1, hold, 1);
+    else {
+      // The left hand holds it like the right one does, seen in a mirror.
+      const grip = grips[sex][hold.weapon][1], share = 1 - busy;
+      if (share > 0.01) {
+        palm.set(-grip[0], -grip[1], grip[2], grip[3]).normalize().premultiply(object.quaternion);
+        clasp.set(grip[4], grip[5], -grip[6]).applyQuaternion(object.quaternion).add(object.position);
+        hand(0);
+      }
+      if (busy) grasp(1, hold, busy);
+    }
+    if (busy) grasp(0, hold, busy);
+  }
+
   // Put a hand on the weapon and let the arm follow.
   const palm = new Q(), clasp = new V();
   function hand(i) {
@@ -771,12 +864,19 @@ function solver(sex, rig, { torso, face, limbs }) {
     turn[bone.arm + 1].multiply(b4.identity().slerp(a4, 0.5));
     turn[wrist].copy(palm);
   }
-  function hands({ weapon, object: { position, quaternion } }) {
-    grips[sex][weapon].forEach((grip, i) => {
-      palm.fromArray(grip).normalize().premultiply(quaternion);
-      clasp.fromArray(grip, 4).applyQuaternion(quaternion).add(position);
+  // During a reload the left hand is somewhere else than on the weapon.
+  function place(i, { weapon, swap, object: { position, quaternion } }) {
+    const grip = grips[sex][weapon][i];
+    palm.fromArray(grip).normalize().premultiply(quaternion);
+    clasp.fromArray(grip, 4);
+    if (swap && !i) for (let c = 0; c < 3; c++) clasp.setComponent(c, clasp.getComponent(c) + swap.shift[c]);
+    clasp.applyQuaternion(quaternion).add(position);
+  }
+  function hands(hold) {
+    for (const i of [0, 1]) {
+      place(i, hold);
       hand(i);
-    });
+    }
   }
   // Bring a wrist to `target` with the elbow towards `pole`, over the clip.
   function gesture(i, share, wrap = 0) {
@@ -872,6 +972,55 @@ function solver(sex, rig, { torso, face, limbs }) {
       gesture(i, share);
     }
   }
+  // The stance of a fight and the blows that come from it. `ready` puts the fists up,
+  // `guard` hides the face behind them, and `punch`, `kick`, `butt` and `grab` go from
+  // 0 to 1 at the impact and back. `back` is the moment before, when the arm or the
+  // knee is drawn. The weapon in the right hand goes along.
+  function boxing({ kind, ready, guard, punch, kick, butt, grab, back, side }, busy, long) {
+    const free = (i) => !(busy & (1 << i));
+    let i = side > 0 ? 1 : 0;
+    if (!free(i) && free(1 - i)) i = 1 - i;
+    const hits = punch + butt, s = bones[i].s, foot = kind === 'kick', drawn = foot ? 0 : back;
+    const twist = s * (0.62 * hits - 0.32 * drawn - 0.35 * kick);
+    if (abs(twist) > 0.002) {
+      [0.2, 0.5, 0.8, 1].forEach((share, b) => turn[b].premultiply(a4.setFromAxisAngle(axisY, twist * share)));
+      // The eyes stay on the other one.
+      turn[4].premultiply(a4.setFromAxisAngle(axisY, twist * 0.4));
+      for (let b = 6; b < 14; b++) turn[b].premultiply(a4.setFromAxisAngle(axisY, twist));
+      chain(1);
+    }
+    bend(0, 1, -0.05 * guard - 0.12 * hits - 0.2 * grab + 0.3 * kick);
+    turn[5].multiply(a4.setFromAxisAngle(axisZ, 0.14 * ready - 0.12 * guard));
+    if (foot) {
+      const bone = bones[i], sole = bone.thigh + 2;
+      // From the ground to the raised knee and then straight ahead.
+      v.set(0.12, 0.62, bone.s * 0.09);
+      target.copy(spot[sole]).lerp(v, max(back, smooth(kick * 2.2)));
+      target.lerp(v.set(0.86, 0.94, bone.s * 0.02), smooth(kick * 1.6 - 0.6));
+      pole.set(1, 0.9, bone.s * 0.15);
+      reach(bone.thigh, bone.femur, bone.shin, axisZ);
+      turn[sole].setFromAxisAngle(axisZ, 0.75 * kick + 0.1);
+      turn[bone.ball].copy(turn[sole]);
+      chain(1);
+    }
+    for (const j of [0, 1]) {
+      if (!free(j) || (long && j)) continue;
+      const own = bones[j].s, own1 = j === i;
+      // In front of the chin, a little lower on the side that waits.
+      target.copy(before(0.33 - 0.09 * guard, (own1 ? 1.45 : 1.5) + 0.2 * guard, own * (0.14 - 0.055 * guard)));
+      if (own1) {
+        if (drawn) target.lerp(kind === 'butt' ? before(0.03, 1.86, own * 0.26) : before(0.1, 1.36, own * 0.25), drawn);
+        if (punch) target.lerp(before(0.78, 1.5, own * 0.03), punch);
+        if (butt) target.lerp(before(0.6, 1.5, own * 0.02), butt);
+      }
+      if (grab) target.lerp(before(0.6, 1.42, own * 0.17), grab);
+      pole.set(-0.25, -1, own * (0.42 - 0.22 * guard + 0.5 * punch * +own1)).applyQuaternion(turn[3]);
+      gesture(j, smooth(max(ready, guard, own1 ? max(hits, drawn) : 0, grab)));
+    }
+  }
+  const spare = new V();
+  // Straight ahead of the chest, however it is bent or turned.
+  const before = (x, y, z) => spare.set(x, (y * rest[5].y) / 1.6, z).sub(rest[3]).add(spot[3]);
   // Both hands on the wrists of whoever stands in front, or one on their arm.
   function holding(both, one) {
     for (const i of [0, 1]) {
@@ -897,12 +1046,11 @@ function solver(sex, rig, { torso, face, limbs }) {
     chainLink.scale.y = max(0.01, gap - 0.05);
   }
   // One hand on the weapon, from the pose of the clip at 0 to the grip at 1.
-  function grasp(i, { weapon, object: { position, quaternion } }, share) {
+  function grasp(i, hold, share) {
     if (share < 0.01) return;
-    const { clavicle, arm: upper } = bones[i], joints = [clavicle, upper, upper + 1, upper + 2], grip = grips[sex][weapon][i];
+    const { clavicle, arm: upper } = bones[i], joints = [clavicle, upper, upper + 1, upper + 2];
     for (const b of joints) second[b].copy(turn[b]);
-    palm.fromArray(grip).normalize().premultiply(quaternion);
-    clasp.fromArray(grip, 4).applyQuaternion(quaternion).add(position);
+    place(i, hold);
     hand(i);
     if (share > 0.99) return;
     for (const b of joints) turn[b].slerpQuaternions(second[b], a4.copy(turn[b]), share);
@@ -912,7 +1060,7 @@ function solver(sex, rig, { torso, face, limbs }) {
   // the pose on a board. Low, a short one hangs from the right hand, which keeps
   // swinging with the steps, and a long one lies across the chest.
   const level = new Q(), carried = new Q(), from = new V();
-  function armed(hold, share, riding) {
+  function armed(hold, share, riding, fight) {
     const { spec, object, kick, short, single } = hold, up = smooth(hold.raise), pitch = hold.pitch * up;
     const twist = spec.twist * (0.4 + 0.6 * up), firm = short ? up : 0.35 + 0.65 * up;
     [0, 0.35, 0.7, 1].forEach((k, b) => {
@@ -939,9 +1087,39 @@ function solver(sex, rig, { torso, face, limbs }) {
     }
     object.position.lerpVectors(v, from, up);
     object.quaternion.slerpQuaternions(carried, level, up);
+    const thrust = (fight?.butt ?? 0) + 0.35 * (fight?.kind === 'butt' ? fight.back : 0) + 0.3 * (fight?.guard ?? 0);
+    if (thrust && !short) {
+      // Across the chest and away from it, with both hands.
+      v.set(0.14 + 0.34 * (fight.butt + 0.3 * fight.guard) - 0.1 * fight.back, 1.3 + 0.12 * thrust, 0.12);
+      v.y *= rest[5].y / 1.6;
+      v.sub(rest[3]).add(spot[3]);
+      level.setFromAxisAngle(axisY, 1.15).multiply(a4.setFromAxisAngle(axisZ, 0.75));
+      object.position.lerp(v, min(1, thrust));
+      object.quaternion.slerp(level, min(1, thrust));
+    }
+    const { swap } = hold, busy = swap?.share ?? 0;
+    if (busy) {
+      // In front of the chest, turned so that the left hand gets at the magazine.
+      v.set(short ? 0.33 : 0.2, (short ? 1.33 : 1.2) + (hold.high ?? 0), short ? 0.03 : 0.1);
+      v.y *= rest[5].y / 1.6;
+      v.sub(rest[3]).applyQuaternion(turn[3]).add(spot[3]);
+      object.position.lerp(v, busy);
+      level.setFromAxisAngle(axisY, short ? 0.35 : 0.5).multiply(a4.setFromAxisAngle(axisZ, swap.tilt[1])).multiply(b4.setFromAxisAngle(axisX, swap.tilt[0]));
+      if (riding) level.premultiply(turn[3]);
+      object.quaternion.slerp(level, busy);
+    }
+    fit(hold);
     if (!short) return hands(hold);
-    grasp(1, hold, min(1, up * 4));
-    if (!single) grasp(0, hold, smooth((up - 0.3) / 0.7));
+    grasp(1, hold, min(1, (busy + up) * 4));
+    grasp(0, hold, max(busy, single ? 0 : smooth((up - 0.3) / 0.7)));
+  }
+  // The magazine goes with the hand that brings it.
+  function fit({ swap, box, object }) {
+    if (!box) return;
+    box.visible = !!swap?.magazine;
+    if (!box.visible) return;
+    box.position.fromArray(swap.magazine).applyQuaternion(object.quaternion).add(object.position);
+    box.quaternion.copy(object.quaternion);
   }
   // First person: the weapon is already in place in front of the eyes.
   function sighted(hold) {
@@ -952,7 +1130,49 @@ function solver(sex, rig, { torso, face, limbs }) {
     chain(1);
     mid.set(sight.x, sight.y, 0).sub(rest[5]).applyQuaternion(turn[5]).add(spot[5]);
     for (const p of spot) p.sub(mid);
-    hands(hold);
+    fit(hold);
+    if (!hold.single || hold.swap?.share > 0.02) return hands(hold);
+    // The left hand is on the wheel of the car, out of sight.
+    grasp(1, hold, 1);
+    const { arm: upper, upper: long, fore, elbow, clavicle } = bones[0];
+    turn[clavicle].copy(turn[3]);
+    chain(clavicle);
+    target.set(-0.1, -0.75, -0.3);
+    pole.set(-1, -0.4, -0.4);
+    reach(upper, long, fore, elbow);
+    turn[upper + 2].copy(turn[upper + 1]);
+  }
+
+  // Turn a hand about the forearm, half of it in the forearm itself, and bend the wrist.
+  function clench(i, roll, bent) {
+    const bone = bones[i], { s, fore } = bone;
+    a4.setFromAxisAngle(fore.dir, -s * roll);
+    turn[bone.arm + 1].multiply(b4.identity().slerp(a4, 0.5));
+    turn[bone.arm + 2].multiply(a4).multiply(b4.setFromAxisAngle(axisX, s * bent));
+  }
+  // First person with empty hands: the same fists, seen from the eyes.
+  function fists({ ready, guard, punch, back, kind, side, grab, sway = 0 }) {
+    const i = side > 0 ? 1 : 0, own = bones[i].s, drawn = kind === 'punch' ? back : 0;
+    const twist = own * (0.5 * punch - 0.2 * drawn);
+    turn[0].identity();
+    for (let b = 1; b < root; b++) turn[b].setFromAxisAngle(axisY, b < 4 || b > 5 && b < 14 ? twist : 0);
+    spot[0].set(0, 0, 0);
+    chain(1);
+    const sight = eyeLevel(sex);
+    mid.set(sight.x, sight.y, 0).sub(rest[5]).applyQuaternion(turn[5]).add(spot[5]);
+    for (const p of spot) p.sub(mid);
+    for (const j of [0, 1]) {
+      const s = bones[j].s, mine = j === i, up = max(ready, guard);
+      target.set(0.37 - 0.05 * guard, -0.6 + 0.43 * up + 0.07 * guard + sway * (mine ? 1 : -1), s * (0.17 - 0.05 * guard));
+      if (mine) {
+        target.lerp(spare.set(0.24, -0.25, s * 0.22), drawn);
+        target.lerp(spare.set(0.66, -0.1, s * 0.05), punch);
+      }
+      target.lerp(spare.set(0.58, -0.2, s * 0.17), grab);
+      pole.set(-0.3, -1, s * 0.6);
+      gesture(j, 1);
+      clench(j, 1.6, -0.62 + 0.25 * punch * +mine);
+    }
   }
 
   // Hand over hand on a ladder or a downpipe, `high` metres above its foot. The
@@ -991,7 +1211,12 @@ function solver(sex, rig, { torso, face, limbs }) {
   return (state, dt) => {
     const { mode = 'walk', v: speed = 0, t = 0, scale = 1, seed = 0, item, down: fallen = 0, arms = 0, grip = 0, seated = 0, still, talk = 0, formal, gaze = 0, tilt = 0, lean = 0, call = 0, fold = 0, wave = 0, cheer = 0, dance = 0, pump = 0, hop = 0, beat = 0, air = 0, dip = 0 } = state;
     if (mode === 'aboard') aboard(state);
-    else if (mode === 'sighted') sighted(state.hold);
+    else if (mode === 'wheel') reaching(state);
+    else if (mode === 'sighted') state.hold ? sighted(state.hold) : fists(state.fight);
+    else if (mode === 'window') {
+      leaning(state);
+      if (state.hold) armed(state.hold, state.up, true);
+    }
     else if (mode === 'rungs') rungs(state);
     else if (mode === 'driver') {
       driven(grip, seated);
@@ -1039,7 +1264,7 @@ function solver(sex, rig, { torso, face, limbs }) {
       }
       // The idle clips stand ready for a fight. Keep their breathing, but let
       // the arms hang and bring the feet together. A fall leaves the clip.
-      const calm = (1 - groove) * (1 - go);
+      const { fight } = state, calm = (1 - groove) * (1 - go) * (1 - 0.85 * smooth(fight?.ready ?? 0));
       if (fallen || calm > 0.01) {
         for (let b = 0; b < root; b++) second[b].copy(turn[b]);
         pelvis.copy(spot[0]);
@@ -1087,7 +1312,8 @@ function solver(sex, rig, { torso, face, limbs }) {
       if (fold && !fallen) folded(smooth(fold));
       if (cheer && !fallen) raised(smooth(cheer), pump);
       if (wave && !fallen) waving(smooth(wave), beat);
-      if (state.hold) armed(state.hold, 1 - smooth(fallen * 3));
+      if (fight && !fallen) boxing(fight, arms, state.hold ? !state.hold.short : undefined);
+      if (state.hold) armed(state.hold, 1 - smooth(fallen * 3), false, fallen ? null : fight);
       if (go < 1 || dip || fallen || limp) {
         let low = Infinity;
         for (const [b, clear] of contacts) low = min(low, spot[b].y - (b === 16 || b === 19 ? rest[b].y : clear));

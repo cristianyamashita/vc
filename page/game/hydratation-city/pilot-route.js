@@ -179,14 +179,64 @@ function edges(start, end) {
   }
   return graph;
 }
-// Dijkstra over directed links. Reject hairpins at the ends of ramps.
-function itinerary(start, end, heading, quick) {
+// The cheapest first. A route is planned again in the middle of a chase, so it
+// has to fit into a frame.
+function push(heap, item) {
+  let i = heap.push(item) - 1;
+  while (i) {
+    const up = (i - 1) >> 1;
+    if (heap[up].cost <= item.cost) break;
+    heap[i] = heap[up];
+    i = up;
+  }
+  heap[i] = item;
+}
+function pop(heap) {
+  const top = heap[0], item = heap.pop(), n = heap.length;
+  if (!n) return top;
+  let i = 0;
+  for (;;) {
+    let k = 2 * i + 1;
+    if (k >= n) break;
+    if (k + 1 < n && heap[k + 1].cost < heap[k].cost) k++;
+    if (heap[k].cost >= item.cost) break;
+    heap[i] = heap[k];
+    i = k;
+  }
+  heap[i] = item;
+  return top;
+}
+// How much a stretch near something to stay away from adds to its cost.
+function dread({ road, s, sign, len }, avoid) {
+  let worst = 0;
+  const n = Math.min(6, Math.ceil(len / 60));
+  for (const o of avoid)
+    for (let i = 0; i <= n; i++) {
+      const q = road.p ? point(road.p, s + (sign * len * i) / n) : road.a;
+      let gap;
+      if (road.p) gap = dist(q, o) + 4 * abs(q.y - (o.y ?? q.y));
+      else {
+        // The nearest point of a straight street says it all.
+        const t = clamp((o.x - road.a.x) * road.dx + (o.z - road.a.z) * road.dz, Math.min(s, s + sign * len), Math.max(s, s + sign * len));
+        const near = at(road, t);
+        gap = dist(near, o) + 4 * abs(near.y - (o.y ?? near.y));
+        i = n;
+      }
+      if (gap < o.r) worst = Math.max(worst, o.cost * (1 - (0.6 * gap) / o.r));
+    }
+  return worst;
+}
+// Dijkstra over directed links. Reject hairpins at the ends of ramps. `escape`
+// is how somebody flees: which places to stay away from, whether there is time to
+// turn around, how many metres it takes to slow down for a corner, and a taste for
+// the expressways, where the patrols are slower.
+function itinerary(start, end, heading, quick, escape) {
   const graph = edges(start, end);
-  const queue = [{ node: start.node, to: heading, cost: 0 }];
+  const queue = [{ node: start.node, to: heading, cost: 0, run: 0 }];
   const costs = new Map();
+  const [ring, deck] = escape ? [0.3, 0.5] : [0.53, 0.76];
   while (queue.length) {
-    queue.sort((a, b) => b.cost - a.cost);
-    const q = queue.pop();
+    const q = pop(queue);
     if (q.link && q.cost > costs.get(q.link)) continue;
     if (q.node === end.node) {
       const result = [];
@@ -205,15 +255,17 @@ function itinerary(start, end, heading, quick) {
       )
         continue;
       const turn = cos(link.from - q.to);
-      const uTurn = !q.link && quick && !link.road.p && !link.road.divided && link.len > 18;
+      const uTurn = !q.link && quick && escape?.turn !== false && !link.road.p && !link.road.divided && link.len > 18;
       if (turn < -0.35 && !uTurn) continue;
+      if (escape && turn < 0.8 && q.run < escape.reach && !uTurn) continue;
       const cost =
         q.cost +
-        link.len * (link.road.p?.loop || link.road.p?.radial ? 0.53 : link.road.p ? 0.76 : 1) +
-        (turn < 0.5 ? 21 : 0);
+        link.len * (link.road.p?.loop || link.road.p?.radial ? ring : link.road.p ? deck : 1) +
+        (turn < 0.5 ? 21 : 0) +
+        (escape ? dread(link, escape.avoid) : 0);
       if (cost >= (costs.get(link) ?? Infinity)) continue;
       costs.set(link, cost);
-      queue.push({ node: link.node, to: link.to, link, cost, prev: q });
+      push(queue, { node: link.node, to: link.to, link, cost, prev: q, run: q.run + link.len });
     }
   }
 }
@@ -254,12 +306,12 @@ function lane(raw) {
   }
   return line;
 }
-export function pilotRoute(c, d, quick = false) {
+export function pilotRoute(c, d, quick = false, escape) {
   const driveway = d.garage || d.yard || d.place === 'tuning' || d.place === 'speedway';
   const start = split(locate(c, true));
   // A place or a home near an elevated route is always on the street.
   const end = split(locate(d.yard ? { ...d, z: d.streetZ } : d, false));
-  const links = itinerary(start, end, c.a, quick);
+  const links = itinerary(start, end, c.a, quick, escape);
   if (!links) return;
   if (!links.length && !d.ramps) {
     if (!driveway || dist(c, d) < 4) return;
@@ -323,4 +375,34 @@ export function pilotRoute(c, d, quick = false) {
     }
   }
   return line;
+}
+
+// Where to lose the police: far along an expressway, where most cars are faster
+// than a patrol, and away from the ones that are near. A car that is only a little
+// faster needs the long straights of the outer ring. `tried` counts the best places
+// that did not work out.
+const havens = paths
+  .filter((p) => p.loop)
+  .flatMap((p) => {
+    const n = Math.round(p.len / 1200);
+    return Array.from({ length: n }, (_, i) => ({ ...point(p, ((i + 0.5) * p.len) / n), p, s: ((i + 0.5) * p.len) / n, floor: p.id }));
+  });
+export function haven(c, threats, slow, tried = 0) {
+  const deck = nearby(c.x, c.z).find((h) => h.id === c.floor && h.p.loop);
+  const ranked = havens.map((h) => {
+    const gap = dist(c, h), away = angle(c, h), outer = h.p.id === 'R', far = slow && outer ? 3600 : 1900;
+    let score = abs(gap - far) / far + (h.p.id === 'I' ? 0.35 : 0) - (slow && outer ? 1.4 : 0);
+    for (const o of threats) score += cos(angle(c, o) - away) * Math.max(0, 1 - dist(c, o) / 900) * 0.9;
+    if (!deck) score += 0.5 * (1 - cos(away - c.a));
+    else if (h.p === deck.p) {
+      // Straight on, about a third of the way around, and never back.
+      const sign = Math.sign(cos(point(deck.p, deck.s).a - c.a)) || 1;
+      const ahead = (((sign * (h.s - deck.s)) % h.p.len) + h.p.len) % h.p.len;
+      score = abs(ahead - Math.min(3200, 0.4 * h.p.len)) / 3200 - (slow && !outer ? 0 : 1) - (slow && outer ? 1.4 : 0);
+    } else score += 0.6;
+    return { h, score };
+  });
+  ranked.sort((a, b) => a.score - b.score);
+  const { h } = ranked[tried % ranked.length];
+  return { x: h.x, y: h.y, z: h.z, floor: h.floor };
 }

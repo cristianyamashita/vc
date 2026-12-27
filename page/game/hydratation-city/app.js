@@ -10,7 +10,8 @@ import { missions, missionHours, remainingSeconds } from './missions.js';
 import {
   fleet, services, workshopParts, rentalExtras, onTrack, neonSettings, neonOrder, vinyls, wrapOrder,
 } from './speedway.js';
-import { weapons, maxPitch, steady } from './weapons.js';
+import { weapons, magazine, maxPitch, mostSpare, roundsOf, steady, wheelChoices, wheelGun, windowChoices, windowWeapon } from './weapons.js';
+import { canLean, sideFor, ownSide, spreadAt, steepest } from './drive-by.js';
 import { fabrics, accessoryColors, fits, rack, pieceCost, clothingCost, clothingOrder } from './clothing.js';
 import { hairStyles, cutsFor, cutOn, hairColors, hairPrices, hairSettings, lookCost, hairOrder, lookOrder, firstVisit } from './barber.js';
 import { bodyOf, bodies, eyeColors, faceShapes, firstLook, readCharacter, skinTones, writeCharacter } from './character.js';
@@ -34,6 +35,7 @@ import { sandGrade, sandUnder } from './sand.js';
 import { gestureOf, posing } from './gestures.js';
 import { wayOut } from './way-out.js';
 import { canLeap } from './footing.js';
+import { fightPanel } from './fight-panel.js';
 import { rangeCard, rangeDesk, rangeMenu } from './club-ui.js';
 import { hotelDesk, nightsLeft, ownRoom } from './hotel-ui.js';
 import { resortOf, statusOf, suiteOf } from './hotel.js';
@@ -52,7 +54,9 @@ import { arrestTicks } from './police.js';
 import { forceSize } from './precinct.js';
 import { custodyCut, orderTicks } from './officers.js';
 import { createPair, pairCar, trust } from './duo.js';
+import { createDrill, drills } from './drill.js';
 import { createPilot } from './pilot.js';
+import { aimDefaults, carried as gunsOf, mouseAim, nextWeapon, perPixel, roundsPanel } from './combat.js';
 import { laneAssist } from './lane-assist.js';
 import { arcadeSteering, drivingSpecs, steeringSpeed, stickTurn } from './handling.js';
 import { platformAction, truckingPay } from './trucks.js';
@@ -108,6 +112,7 @@ import {
   rentalQuote,
   canReturnAtDesk,
   availableSeat,
+  canBrawl,
   canGesture,
   flightSeat,
   garage,
@@ -145,6 +150,7 @@ const pref = 'vc.hydratationCity.prefs.v1',
     voices: true,
     subtitles: true,
     music: true,
+    ...aimDefaults,
     ...JSON.parse(localStorage.getItem(pref) || '{}'),
   };
 settings.quality ??= settings.auto === false ? 'high' : 'auto';
@@ -274,8 +280,58 @@ function duoMenu() {
   command('duoWait', '4', () => { close(); guide.wait(); }, withNoa() && guide.tutor.way === 'foot');
   if (pin && car) command('duoPin', '5', () => { close(); shareRide(pin); });
   if (pair.active) command(cam.gunner ? 'duoBack' : 'duoPeace', '0', () => { close(); pair.stop(); resetKeys(); });
+  // Two exercises that leave the saved game alone.
+  element('b', t('drills'), box);
+  const training = element('div', '', box);
+  training.className = 'duo-actions';
+  for (const [i, kind] of drills.entries()) button(t('drill-' + kind), () => startDrill(kind), training, '89'[i]).id = 'drill-' + kind;
+  if (drill) button(t('drillLeave'), leaveDrill, training, 'X').id = 'drillLeave';
   element('p', t(car ? 'duoHelp' : 'duoNeed'), box);
   element('small', t('duoRisk'), box);
+}
+let drill = null;
+// Into another city, or back. The saved game is `solo` all along.
+function enter(next, player) {
+  pair.stop();
+  pilot.cancel();
+  recorder.cut();
+  w = next;
+  p = player;
+  pending = [];
+  pin = null;
+  cam.parking = cam.previous = null;
+  cam.yaw = cam.pitch = 0;
+  cam.first = cam.cinema = cam.zoom = false;
+  resetKeys();
+  close();
+}
+function startDrill(kind) {
+  if (room) return;
+  if (!drill) save();
+  drill = createDrill(kind, solo.players.local);
+  enter(drill.w, drill.p);
+  shareRide(drill.goal);
+  notice(t('drillGo-' + kind), 6000);
+  mouse.capture();
+}
+function leaveDrill() {
+  drill = null;
+  enter(solo, solo.players.local);
+}
+function finishDrill() {
+  const { kind } = drill, { end, seconds, shots, hits, damage } = drill.result();
+  drill.over = true;
+  dialog('drills');
+  const box = element('section');
+  box.id = 'drill-result';
+  element('strong', t(end), box);
+  element('p', `${t('drillTime-taken')} ${clock(seconds * rate)}  ·  ${t('drillShots')} ${hits} / ${shots}  ·  ${t('drillDamage')} ${damage}%`, box);
+  const actions = element('div', '', box);
+  actions.className = 'duo-actions';
+  button(t('drillAgain'), () => startDrill(kind), actions, '1');
+  const other = drills.find((k) => k !== kind);
+  button(t('drill-' + other), () => startDrill(other), actions, '2');
+  button(t('drillLeave'), leaveDrill, actions, '3');
 }
 // The last minutes are kept here and in this browser, reel by reel.
 const recorder = createRecorder({
@@ -372,6 +428,9 @@ modal.onclose = () => {
   modal.classList.remove('previewing');
   clearMap();
   city.focus();
+  if (drill?.over) leaveDrill();
+  // The key or the click that closed the menu gives the mouse back to the game.
+  mouse.capture();
 };
 function help() {
   dialog('help');
@@ -384,6 +443,7 @@ function help() {
     'medicHelp',
     'bankHelp',
     'gunHelp',
+    'wheelHelp',
     'rangeHelp',
     'resortHelp',
     'hotelHelp',
@@ -392,6 +452,7 @@ function help() {
     'trailerHelp',
     'pierHelp',
     'deckHelp',
+    'fightHelp',
     'jumpHelp',
     'gestureHelp',
     'photoHelp',
@@ -470,6 +531,7 @@ $('config').onclick = () => {
     localStorage.setItem(pref, JSON.stringify(settings));
   };
   settingRow('laneAssist', 'Z');
+  aimRows();
   let row = element('label', t('quality')),
     select = element('select', '', row);
   select.id = 'quality';
@@ -587,6 +649,25 @@ function settingRow(k, key) {
   shortcut(box, key, row);
   box.checked = settings[k];
   box.onchange = () => change(k);
+}
+// How the mouse aims, and how much a shot shakes the view.
+function aimRows() {
+  settingRow('mouseAim', 'F');
+  settingRow('invertAim', 'I');
+  for (const [k, key, min, max, step] of [['aimSpeed', 'A', 0.2, 3, 0.1], ['shake', 'X', 0, 100, 10]]) {
+    const row = element('label', t(k)), box = element('input', '', row), value = element('output', '', row);
+    row.className = 'slider';
+    Object.assign(box, { type: 'range', id: 'hc-' + k, min, max, step, value: settings[k] });
+    box.setAttribute('aria-label', t(k));
+    shortcut(box, key, row);
+    const show = () => (value.textContent = k === 'shake' ? settings[k] + '%' : settings[k].toLocaleString(lang, { minimumFractionDigits: 1 }) + '×');
+    box.oninput = () => {
+      settings[k] = Number(box.value);
+      localStorage.setItem(pref, JSON.stringify(settings));
+      show();
+    };
+    show();
+  }
 }
 // How much is recorded, here and in the list of replays.
 function recordingRow() {
@@ -1625,11 +1706,24 @@ function after(key) {
       );
       element('b', owned ? t('inBag') : '$' + spec.price.toLocaleString(document.documentElement.lang), row);
       row.disabled = owned || p.cash < spec.price;
+      if (!owned || !p.ammo) continue;
+      const { spare } = roundsOf(p, item), full = spare >= mostSpare(item);
+      const box = option('ammo-' + item, '');
+      box.className = 'weapon-option rounds';
+      const what = element('div', '', box);
+      element('strong', t('ammo') + ' · ' + t(item), what);
+      element('small', '+' + spec.box + '  ·  ' + t('spareRounds') + ' ' + spare + ' / ' + mostSpare(item), what);
+      element('b', full ? t('fullBag') : '$' + spec.refill, box);
+      box.disabled = full || p.cash < spec.refill;
     }
+  } else if (key === 'rounds') {
+    // The shop stays open for the next box.
+    return after(action(w, p));
   } else if (key === 'armed') {
     cam.zoom = false;
     if (!bag.hidden) togglePanel($('backpack'), bag);
     notice(t(key) + ' · ' + t(p.weapon));
+    mouse.capture();
   } else if (key === 'robbed') {
     notice(t(key) + ' · +$' + p.loot);
     return;
@@ -1693,6 +1787,8 @@ function faceRoad() {
   if (cam.gunner) {
     cam.yaw = 0;
     cam.pitch = -0.045;
+    delete cam.steady;
+    cam.heldUntil = 0;
   }
   if (p.weapon) cam.pitch = 0;
   if (p.drone && cam.flight) cam.flight.pitch = levelPitch;
@@ -1704,7 +1800,8 @@ $('cruise').onclick = () => act('fast');
 $('skate-normal').onclick = () => act('slow');
 $('skate-fast').onclick = () => act('fast');
 function camera() {
-  if (cam.gunner) return faceRoad();
+  if (cam.gunner) return void (cam.shoulder = !cam.shoulder);
+  if (cam.wheel) return;
   if (cam.parking) {
     cam.parking = null;
     return;
@@ -1724,9 +1821,40 @@ let kicked;
 // A weapon in the hand is carried low. It is up while the player aims, and all the
 // time on the lane of a shooting club and at the window of the car that Noa drives.
 // Only then the space bar is a trigger.
-const poised = () => !!cam.gunner || (!!p.weapon && (!!cam.zoom || !!trainingOf(w, p)));
+const poised = () => !!cam.gunner || !!cam.wheel || (!!p.weapon && (!!cam.zoom || !!trainingOf(w, p)));
+// At the wheel the weapon waits in the pocket. It goes out of the window while the
+// right button or Shift is down, and the rest of the keys still drive.
+function windowCar() {
+  const car = !cam.gunner && !cam.parking && !lensOn() && !recovering(w, p) && driver(w, p);
+  return car && canLean(w, p, car) ? car : null;
+}
+const atSill = () => !!cam.gunner || !!cam.wheel;
+const gunNow = () => (cam.wheel ? wheelGun(p) : cam.gunner ? windowWeapon(p).item : p.weapon);
+const whose = () => (cam.wheel ? 'wheel' : !!cam.gunner);
+// `fresh` for the event of a key or a button, which may also take the mouse.
+function lean(fresh) {
+  const wants = closer || keys.has('ShiftLeft') || keys.has('ShiftRight');
+  const car = wants && !modal.open && !$('choices')?.open ? windowCar() : null;
+  if (!car) {
+    if (!cam.wheel) return;
+    cam.wheel = false;
+    delete cam.steady;
+    keys.delete('Trigger');
+    trigger = 0;
+    // The view goes back to the road on its own.
+    cam.level = true;
+    return;
+  }
+  if (!cam.wheel) {
+    cam.wheel = true;
+    cam.level = false;
+    if ($('notice').textContent === t('wheelTip')) notice('');
+    cam.steady = car.a + cam.yaw;
+  }
+  if (fresh) mouse.capture();
+}
 function canShoot() {
-  if (cam.gunner) return true;
+  if (atSill()) return true;
   if (!p.weapon || steady(w, p)) return !!p.weapon;
   notice(t('longGun'));
   return false;
@@ -1736,6 +1864,15 @@ function canShoot() {
 const pull = () => (trigger = room ? 3 : 1);
 const aim = (on = !cam.zoom) => (cam.zoom = !!on && canShoot());
 $('aim').onclick = () => aim();
+// Fists, feet and the guard belong to whoever has both feet on the ground.
+const fights = () => !lensOn() && !p.fall && !p.rescue && !p.hospitalUntil && !recovering(w, p) && !occupiedCar(w, p) && canBrawl(w, p);
+function hit(kind) {
+  if (!fights()) return false;
+  blow = kind;
+  blowLeft = room ? 3 : 8;
+  return true;
+}
+const showFight = fightPanel($('spar'), t);
 function flightPanel(craft) {
   dialog('airPilot');
   const form = element('form', '');
@@ -1911,7 +2048,12 @@ function updateRadio(vehicle = occupiedCar(w, p)) {
   level.onchange = () => city.focus({ preventScroll: true });
 }
 $('radio').onclick = () => openRadio();
-city.addEventListener('pointerdown', () => stations.hidden || openRadio(false));
+// The click that closes the stations is not a punch.
+let radioShut = false;
+city.addEventListener('pointerdown', () => {
+  radioShut = !stations.hidden;
+  if (radioShut) openRadio(false);
+});
 addEventListener('resize', () => stations.hidden || placeRadio());
 
 const missionPay = (amount) => '$' + amount.toLocaleString(document.documentElement.lang);
@@ -2125,6 +2267,8 @@ function updatePanels(
       p.drone?.fast,
       pilot.active,
       !!canSetFlight(aboard(w, p)),
+      !c && fights(),
+      !!p.weapon,
       aboard(w, p)?.ticket?.to,
       pilot.quick,
       cam.cinema,
@@ -2203,6 +2347,10 @@ function updatePanels(
   if (withBeer(w, p)) {
     if (primary !== 'drinkBeer') row('J', 'drinkBeer');
     row('N', 'putBeer');
+  }
+  if (!c && fights()) {
+    row('Q', 'punch', t(p.weapon ? 'butt' : 'punch'), () => hit(1));
+    row('E', 'kick', undefined, () => hit(2));
   }
   if (canGesture(w, p))
     for (const [code, key] of Object.entries(gestureKeys))
@@ -2343,11 +2491,16 @@ const keys = new Set(),
   steerTaps = new Set(),
   sticks = { x: 0, z: 0 },
   stick = $('stick');
-let drag,
+let drag = null,
   yaw = 0,
+  // What the simulation took of it on its last tick.
+  turned = 0,
   trigger = 0,
   // Ticks left of a tap on the jump key. A room reads the input at its own pace.
   spring = 0,
+  // A blow asked for, 1 for the hand and 2 for the foot, and the ticks it waits for its turn.
+  blow = 0,
+  blowLeft = 0,
   tap;
 function release() {
   sticks.x = sticks.z = 0;
@@ -2359,12 +2512,14 @@ function resetKeys() {
   steerTaps.clear();
   trigger = 0;
   windowTrigger = false;
-  spring = 0;
+  spring = blow = 0;
   tap = null;
   drag = null;
-  yaw = 0;
+  yaw = turned = 0;
   release();
 }
+let focused = -Infinity;
+addEventListener('focus', () => (focused = performance.now()));
 addEventListener('blur', resetKeys);
 document.addEventListener('visibilitychange', () => {
   resetKeys();
@@ -2435,7 +2590,7 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (
-    pilot.active && !(cam.gunner && (e.code === 'Space' || e.code.startsWith('Arrow'))) &&
+    pilot.active && !(atSill() && !/^Key[WASD]$/.test(e.code)) &&
     [
       'KeyW',
       'KeyS',
@@ -2453,6 +2608,7 @@ addEventListener('keydown', (e) => {
     pilot.cancel('manual');
   keys.add(e.code);
   if (e.repeat) return;
+  if (e.code.startsWith('Shift')) lean(true);
   if (settings.showKeys) showKey(e.code, key);
   // A quick correction can start and end between two 30 Hz physics ticks.
   if (steerKeys.has(e.code) && !p.drone) {
@@ -2469,7 +2625,6 @@ addEventListener('keydown', (e) => {
   if (!$('care').hidden && /^[123]$/.test(key)) return $('care').children[key - 1].click();
   if (key === 'F') use();
   else if (key === 'G') $('passenger').click();
-  else if (key === 'R') faceRoad();
   else if (key === 'H' && cam.gunner) $('holster').click();
   else if (key === 'H' && driver(w, p)?.mods?.nitro) act('boost');
   else if (key === 'H' && p.drone) act('recall');
@@ -2480,6 +2635,10 @@ addEventListener('keydown', (e) => {
     e.preventDefault();
     if ($('choices')?.open) resetKeys();
   } else if (gestureKeys[key] && bag.hidden && canGesture(w, p)) act(gestureKeys[key]);
+  else if ((key === 'Q' || key === 'E') && bag.hidden && hit(key === 'Q' ? 1 : 2)) return;
+  // After every menu that uses the same letter.
+  else if (key === 'N') faceRoad();
+  else if (key === 'Escape') bag.hidden ? $('menu').click() : $('backpack').click();
 });
 addEventListener('keyup', (e) => {
   keys.delete(e.code);
@@ -2650,51 +2809,139 @@ city.tabIndex = -1;
 const lensOn = () => (photo.on ? photo : replay.on ? replay : null);
 city.ondblclick = () => (lensOn() ? lensOn().face() : faceRoad());
 city.onwheel = (e) => {
-  if (!lensOn()) return;
+  if (!lensOn()) {
+    // One weapon further for every notch, however fine the wheel reports.
+    if (!mouse.on || e.timeStamp - wheeled < 180 || Math.abs(e.deltaY) < 2) return;
+    wheeled = e.timeStamp;
+    return changeGun(Math.sign(e.deltaY));
+  }
   e.preventDefault();
   lensOn().zoomBy(-Math.sign(e.deltaY) * Math.min(6, Math.abs(e.deltaY) * 0.08));
 };
-city.onpointerdown = (e) => {
-  city.setPointerCapture(e.pointerId);
-  if (lensOn()) return lensOn().touch(e);
-  drag = e.pointerId;
-  if ((p.weapon || cam.gunner) && e.pointerType === 'mouse' && e.button === 0) tap = { x: e.clientX, y: e.clientY };
-};
-city.onpointermove = (e) => {
-  if (lensOn()) return lensOn().drag(e);
-  if (e.pointerId !== drag || cam.parking) return;
-  if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 4) tap = null;
-  // On the lanes of a shooting club, the further the target the finer the aim.
-  const fine = cam.zoom && p.weapon ? laneAt(p) : null;
-  const sensitivity =
-    (p.weapon || cam.gunner) && cam.zoom ? (p.weapon === 'sniper' ? 0.0008 : 0.002) * (fine ? clamp(25 / fine.lane.at, 0.3, 1) : 1) : 0.004;
-  let dx = e.movementX * sensitivity;
+let wheeled = 0, closer = false; // the right button is down
+let lastSill;
+// The mouse and the finger turn the view the same way, in radians.
+function look(dx, dy) {
+  if (atSill()) {
+    const most = cam.wheel ? steepest : 1.2;
+    cam.yaw += dx;
+    if (cam.steady !== undefined) cam.steady += dx;
+    cam.pitch = clamp(cam.pitch - dy, -most, most);
+    return;
+  }
   if (p.boat || p.rescue || carried(w, p) || aboard(w, p) || posing(w, p) || kneeling(p) || cam.out?.waiting || (occupiedCar(w, p) && !p.drone))
     cam.yaw += dx;
   else yaw += dx;
-  if (p.drone && cam.flight) cam.flight.pitch = clamp(cam.flight.pitch - e.movementY * 0.005, -1.56, 1.5);
-  else if (cam.gunner) cam.pitch = clamp(cam.pitch - e.movementY * sensitivity, -1.2, 1.2);
-  else if (poised()) cam.pitch = clamp(cam.pitch - e.movementY * sensitivity, -maxPitch, maxPitch);
-  else cam.pitch = clamp(cam.pitch - e.movementY * 0.004, -1, 1);
+  cam.pitch = poised() ? clamp(cam.pitch - dy, -maxPitch, maxPitch) : clamp(cam.pitch - dy, -1, 1);
+}
+// How much finer the aim is through the sight. On the lanes of a shooting club, the
+// further the target the finer.
+function fineness() {
+  if (!cam.zoom || !(p.weapon || cam.gunner)) return 1;
+  const spot = p.weapon && laneAt(p);
+  return (!cam.gunner && p.weapon === 'sniper' ? 0.2 : 0.5) * (spot ? clamp(25 / spot.lane.at, 0.3, 1) : 1);
+}
+const aiming = () =>
+  !!settings.mouseAim && !document.hidden && !modal.open && !$('choices')?.open && !lensOn() && !recovering(w, p) &&
+  (atSill() || (!!p.weapon && !p.fall && !p.drone && !occupiedCar(w, p) && !aboard(w, p)));
+const mouse = mouseAim(city, {
+  wanted: aiming,
+  look(x, y) {
+    const speed = perPixel * settings.aimSpeed * fineness();
+    look(x * speed, y * speed * (settings.invertAim ? -1 : 1));
+  },
+  release() {
+    keys.delete('Trigger');
+    if (closer) aim((closer = false));
+    lean();
+  },
+});
+const showRounds = roundsPanel($('ammo'), t);
+// Without act(), which would level the aim.
+function quietly(key) {
+  if (room) return act(key);
+  const result = command(w, p, key);
+  if (result === 'noRounds') notice(t(result));
+  return result;
+}
+function changeGun(by) {
+  if (cam.wheel) {
+    const next = nextWeapon(wheelChoices(p), wheelGun(p), by);
+    if (next) quietly('window-' + next);
+    return;
+  }
+  if (cam.gunner) {
+    const { item, shared } = windowWeapon(p), next = nextWeapon(windowChoices(p), shared ? 'shared' : item, by);
+    if (next) quietly('window-' + next);
+    return;
+  }
+  if (trainingOf(w, p)) return;
+  const next = nextWeapon(gunsOf(p), p.weapon, by);
+  if (!next) return;
+  cam.zoom = false;
+  quietly('draw-' + next);
+}
+$('reload').onclick = () => quietly(cam.wheel ? 'reloadWheel' : 'reload');
+$('ammo').onclick = () => changeGun(1);
+city.onpointerdown = (e) => {
+  if (mouse.on) return;
+  // The first click brings the mouse into the game and does not shoot.
+  if (e.pointerType === 'mouse' && mouse.waits) return void mouse.capture();
+  city.setPointerCapture(e.pointerId);
+  if (lensOn()) return lensOn().touch(e);
+  drag = e.pointerId;
+  // With empty hands a click hits. The one that brings the window back does not.
+  if ((p.weapon || cam.gunner || (performance.now() - focused > 300 && !radioShut && fights())) && e.pointerType === 'mouse' && e.button === 0)
+    tap = { x: e.clientX, y: e.clientY };
+};
+city.onpointermove = (e) => {
+  if (mouse.on) return mouse.move(e);
+  if (lensOn()) return lensOn().drag(e);
+  if (e.pointerId !== drag || cam.parking) return;
+  if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 4) tap = null;
+  if (p.drone && cam.flight) {
+    yaw += e.movementX * 0.004;
+    cam.flight.pitch = clamp(cam.flight.pitch - e.movementY * 0.005, -1.56, 1.5);
+    return;
+  }
+  const speed = 0.004 * fineness() * (p.weapon || atSill() ? settings.aimSpeed : 1);
+  look(e.movementX * speed, e.movementY * speed * (settings.invertAim && (p.weapon || atSill()) ? -1 : 1));
 };
 city.onpointerup = (e) => {
-  if (tap && e.pointerId === drag && canShoot()) pull();
+  if (!tap || e.pointerId !== drag) return;
+  if (!p.weapon && !atSill()) hit(1);
+  else if (canShoot()) pull();
 };
 // The right button aims while it is held, and the left one still fires.
 city.oncontextmenu = (e) => {
-  if (p.weapon || cam.gunner) e.preventDefault();
+  if (p.weapon || cam.gunner || windowCar()) e.preventDefault();
 };
 city.onmousedown = (e) => {
+  if (windowCar()) {
+    if (e.button === 2) {
+      closer = true;
+      lean(true);
+    } else if (e.button === 0 && cam.wheel) {
+      pull();
+      keys.add('Trigger');
+    }
+    return;
+  }
   if ((!p.weapon && !cam.gunner) || lensOn()) return;
-  if (e.button === 2) aim(true);
-  else if (e.button === 0 && e.buttons & 2 && canShoot()) {
+  if (e.button === 2) aim((closer = true));
+  else if (e.button === 0 && (mouse.on || e.buttons & 2) && canShoot()) {
     pull();
     keys.add('Trigger');
   }
 };
 city.onmouseup = (e) => {
   if (e.button === 0) keys.delete('Trigger');
-  if (e.button === 2 && (p.weapon || cam.gunner)) aim(false);
+  if (e.button === 2 && (p.weapon || cam.gunner)) aim((closer = false));
+  else if (e.button === 2 && closer) {
+    closer = false;
+    drag = null;
+  }
+  lean();
 };
 city.onlostpointercapture = (e) => {
   photo.lift(e);
@@ -2739,6 +2986,19 @@ for (let el of document.querySelectorAll('[data-key]')) {
 const held = (k) => +keys.has(k);
 const leaps = () =>
   !poised() && !p.drone && !p.boat && !p.rescue && !p.rest && canLeap(w, p) && !occupiedCar(w, p) && !aboard(w, p) && !carried(w, p);
+// Where the arm out of the window of the driver points, in the world, so that the
+// aim stays on the target while the car turns.
+function sillInput(car) {
+  const speed = 0.045;
+  cam.steady ??= car.a + cam.yaw;
+  look((held('ArrowRight') - held('ArrowLeft')) * speed, (held('ArrowDown') - held('ArrowUp')) * speed * 0.5);
+  cam.yaw = cam.steady - car.a;
+  const out = { window: 1, at: Math.atan2(Math.sin(cam.steady), Math.cos(cam.steady)) / Math.PI, tilt: cam.pitch / steepest };
+  if (trigger > 0 || held('Trigger') || held('Space')) out.shoot = 1;
+  // Somebody on the other seat is not shot across.
+  if (guide.tutor?.car === car.id) out.beside = 1;
+  return out;
+}
 function input() {
   if (lensOn()) {
     // A room goes on. Whoever takes a picture or watches a replay stands still, or brakes.
@@ -2764,13 +3024,21 @@ function input() {
     cam.pitch = clamp(cam.pitch + (held('ArrowUp') - held('ArrowDown') - sticks.z) * speed * 0.55, -1.2, 1.2);
     windowTrigger = !!(trigger || held('Trigger') || held('Space'));
     trigger = 0;
+    // While the player aims or shoots, the view stays on the target even if the car
+    // turns. Otherwise it goes along with the car.
+    if (windowTrigger || cam.zoom) cam.heldUntil = w.tick + 40;
+    if (w.tick < cam.heldUntil) cam.steady ??= car.a + cam.yaw;
+    else delete cam.steady;
+    if (cam.steady !== undefined) cam.yaw = cam.steady - car.a;
     steerTaps.clear();
     spring = yaw = 0;
     lane.release();
     return pilot.controls(w, car, {}, dt);
   }
-  const forward = held('KeyW') || held('ArrowUp');
-  const back = held('KeyS') || held('ArrowDown');
+  // Out of the window the arrows aim, and only the letters drive.
+  const arrow = (code) => (cam.wheel ? 0 : held(code));
+  const forward = held('KeyW') || arrow('ArrowUp');
+  const back = held('KeyS') || arrow('ArrowDown');
   const motor = car && gearLimits(car);
   const reverse = back || (motor ? held('KeyX') : 0);
   const speed = p.drone ? 0 : steeringSpeed(car);
@@ -2780,9 +3048,9 @@ function input() {
     // Sets preserve press order. Honour the newest tap even if released
     // between ticks, then fall back to the most recently held direction.
     turn = 0;
-    for (const code of steerTaps.size ? steerTaps : keys) turn = steerKeys.get(code) ?? turn;
+    for (const code of steerTaps.size ? steerTaps : keys) if (!cam.wheel || !code.startsWith('Arrow')) turn = steerKeys.get(code) ?? turn;
   } else if (speed) {
-    const steer = (key) => keys.has(key) || steerTaps.has(key);
+    const steer = (key) => (keys.has(key) || steerTaps.has(key)) && !(cam.wheel && key.startsWith('Arrow'));
     const right = steer('KeyD') || steer('ArrowRight');
     const left = steer('KeyA') || steer('ArrowLeft');
     turn = right - left + stickTurn(sticks.x, speed);
@@ -2790,7 +3058,7 @@ function input() {
     turn = held('ArrowRight') - held('ArrowLeft') + (car || p.boat || aboard(w, p) ? side : 0) + sticks.x;
   }
   steerTaps.clear();
-  const handbrake = held('Space');
+  const handbrake = cam.wheel ? 0 : held('Space');
   const driving = car && isCar(car) && !p.drone;
   let lift = driving ? held('KeyE') * Math.sign(car.slideSide || turn || 1) : held('KeyE') - held('KeyQ');
   if (motor && reverse) lift = 0;
@@ -2821,12 +3089,19 @@ function input() {
     a.jump = +(handbrake || spring > 0);
     a.brake = Math.min(0, a.brake);
   }
+  if (!car && (blowLeft > 0 || keys.has('KeyX')) && fights()) {
+    if (blowLeft > 0) a.hit = blow;
+    if (keys.has('KeyX')) a.guard = 1;
+  }
+  blowLeft = Math.max(0, blowLeft - 1);
+  const shot = car && cam.wheel ? sillInput(car) : null;
   spring = Math.max(0, spring - 1);
   trigger = Math.max(0, trigger - 1);
+  turned = yaw;
   yaw = 0;
-  if (settings.laneAssist && driving && !pilot.active) return lane.controls(w, car, a, dt);
+  if (settings.laneAssist && driving && !pilot.active) return Object.assign(lane.controls(w, car, a, dt), shot);
   lane.release();
-  return pilot.controls(w, car, a, dt);
+  return Object.assign(pilot.controls(w, car, a, dt), shot);
 }
 // Use the room socket so this measures a full round trip, independently
 // of the simulation tick rate. Colyseus supports one outstanding ping.
@@ -3115,7 +3390,7 @@ function hud(vehicle) {
   if (c?.mods?.nitro) {
     const active = c.nitroUntil > w.tick;
     const seconds = Math.ceil(((active ? c.nitroUntil : c.nitroReady) - w.tick) * dt);
-    status.push(t('nitro') + ' ' + (seconds > 0 ? (active ? '⚡ ' : '↻ ') + seconds + ' s' : '· H'));
+    status.push(t('nitro') + ' ' + (seconds > 0 ? (active ? '⚡ ' : '↻ ') + seconds + ' s' : cam.gunner ? '✓' : '· H'));
   }
   if (c?.lap && onTrack(c)) {
     const time = (ticks) => (ticks * dt).toFixed(2) + ' s';
@@ -3166,11 +3441,11 @@ function hud(vehicle) {
     if (w.tick - chase.fatalAt < 90) status.push(t('fatal'));
     if (p.weapon && w.people.some((n) => n.duty === p.id && n.weapon)) status.unshift(t('dropGun'));
     else if (p.fall && !p.fall.fatal && chase.order) status.unshift(t('grounded'));
-    else if (chase.order && !chase.held) {
+    else if (chase.order && !chase.held && !p.grip && w.people.some((n) => n.duty === p.id && !n.fall)) {
       // Standing still ends it. The time only runs while they move.
       const moving = w.tick - chase.movedAt < 15, left = Math.ceil(Math.max(0, orderTicks - (chase.defied ?? 0)) * dt);
       if (!moving) status.unshift(t('surrender'));
-      else status.unshift(t({ stop: 'orderStop', tackle: 'orderTackle', fire: 'orderFire' }[chase.order]) + (chase.order === 'stop' ? ' · ' + left + ' s' : ''));
+      else status.unshift(t({ stop: 'orderStop', grab: 'orderGrab', tackle: 'orderTackle', fire: 'orderFire' }[chase.order]) + (chase.order === 'stop' ? ' · ' + left + ' s' : ''));
     }
   } else if (custody) {
     status.length = 0;
@@ -3188,6 +3463,9 @@ function hud(vehicle) {
   if (!vehicle && !p.drone && ['skate', 'roller'].includes(equipment(w, p)) && stuck(p)) status.unshift(t(equipment(w, p) === 'skate' ? 'sandBoard' : 'sandSkates'));
   if (vehicle?.driver === p.id && sandUnder(vehicle) && sandGrade(vehicle).top < 90) status.unshift(t('sandCar'));
   if (w.tick - p.trespassAt < 150) status.unshift(t('policeCalled'));
+  if (w.tick - p.calledAt < 150) status.unshift(t('witnessCalled'));
+  else if (w.tick - p.brawledAt < 1500 && !p.pursuit && w.people?.some((n) => n.phoning !== undefined && dist(n, p) < 60)) status.unshift(t('callingPolice'));
+  if (p.fall?.out) status.unshift(t('fainted') + ' · ' + Math.max(0, Math.ceil((p.fall.tick + p.fall.out - w.tick) * dt)) + ' s');
   if (w.tick - p.stayOver?.at < 240) status.unshift(t(p.stayOver.key));
   if (w.tick - p.towed?.at < 270) status.unshift(t(p.towed.type) + ' · ' + t('carAtWorkshop'));
   if (p.fall?.fatal)
@@ -3401,6 +3679,7 @@ async function resumeRoom(saved, ready) {
 }
 function attachRoom(r) {
   pair.stop();
+  drill = null;
   guide.resume();
   save();
   pilot.cancel();
@@ -3721,6 +4000,10 @@ async function launch() {
           step(w, { local: a });
           if (pair.active) pair.tick(w, p, withNoa(), windowTrigger);
           windowTrigger = false;
+          if (drill && !drill.over && drill.result()) {
+            finishDrill();
+            break;
+          }
           recorder.sample(w, me, occupiedCar(w, p));
           // Checkpoint the landing before a reload can interrupt pagehide.
           const changedLevel = p.floor !== before && (isIndoors(p) || before === 'H0');
@@ -3776,18 +4059,43 @@ async function launch() {
       lastRadar = now;
       lastHeading = focus.a;
     }
-    if (!cam.gunner && drag === null && !cam.parking && !seated(vehicle) && !posing(w, p) && !kneeling(p) && !cam.out.waiting) cam.yaw *= Math.exp(-delta * 2.5);
+    lean();
+    // Told the first times that somebody sits down at the wheel with a weapon.
+    const sill = windowCar();
+    if (sill?.id !== lastSill) {
+      lastSill = sill?.id;
+      if (sill && !opening && (settings.wheelTips ?? 0) < 3) {
+        settings.wheelTips = (settings.wheelTips ?? 0) + 1;
+        localStorage.setItem(pref, JSON.stringify(settings));
+        notice(t('wheelTip'), 6000);
+      }
+    }
+    if (cam.level) {
+      // The arm is in again.
+      const ease = Math.exp(-delta * 5);
+      cam.pitch *= ease;
+      if (seated(vehicle)) cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)) * ease;
+      if (!vehicle || drag !== null || Math.abs(cam.pitch) + (seated(vehicle) ? Math.abs(cam.yaw) : 0) < 0.004) cam.level = false;
+    }
+    if (!atSill() && drag === null && !cam.parking && !seated(vehicle) && !posing(w, p) && !kneeling(p) && !cam.out.waiting) cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)) * Math.exp(-delta * 2.5);
     cam.fraction = paused ? 1 : acc / dt;
+    // The aim answers with the frame, not with the next tick of the simulation.
+    cam.lead = !room && !paused && p.weapon && !vehicle ? yaw + turned * (1 - cam.fraction) : 0;
+    mouse.check();
     cam.motion?.frame(w.tick, pending.length, cam.fraction, delta);
     card(w, lensOn() || vehicle ? null : p, document.documentElement.lang);
-    const armed = cam.gunner ||
+    const armed = atSill() ||
       !!p.weapon && !p.fall && !recovering(w, p) && !p.drone && !vehicle && !aboard(w, p);
     $('combat').hidden = $('reticle').hidden = !armed;
+    showFight(w, p, !lensOn() && !vehicle && !p.drone && !p.rescue && !p.hospitalUntil && !recovering(w, p));
     // A hit by somebody else flashes. Weak from many of them, a trace stays.
     const struck = w.tick - p.hitAt, faint = p.damage > 0.6 ? 0.3 : 0;
-    const red = String(p.fall || p.rescue ? 0 : struck >= 0 && struck < 22 ? Math.max(faint, 1 - struck / 22).toFixed(2) : faint);
+    const red = String(p.fall || p.rescue ? 0 : struck >= 0 && struck < 22 ? Math.max(faint, (p.dazeAt === p.hitAt ? 0.5 : 1) * (1 - struck / 22)).toFixed(2) : faint);
     if ($('struck').style.opacity !== red) $('struck').style.opacity = red;
     if (armed) {
+      showRounds(w, p, { gunner: whose(), waits: mouse.waits });
+      $('reload').hidden = !magazine(w, p, whose());
+      $('aim').hidden = $('holster').hidden = !!cam.wheel;
       const holster = $('holster').lastElementChild;
       const label = t(cam.gunner ? 'duoWheel' : 'holster');
       if (holster.textContent !== label) holster.textContent = label;
@@ -3801,11 +4109,15 @@ async function launch() {
         yaw += kick.yaw;
         cam.pitch = clamp(cam.pitch + kick.pitch, -1.45, 1.45);
       }
-      if (cam.zoom && !steady(w, p)) cam.zoom = false;
+      if (cam.zoom && !cam.wheel && !steady(w, p)) cam.zoom = false;
       if (!poised()) cam.pitch = clamp(cam.pitch, -1, 1);
       // Low, only a dot tells where a click would shoot.
       $('reticle').classList.toggle('low', !poised() && !p.raised);
-      $('reticle').hidden = !steady(w, p);
+      $('reticle').hidden = !steady(w, p) && !cam.wheel;
+      // As wide as the shots go, and faint where the arm does not get.
+      const own = cam.wheel && vehicle, far = own && sideFor(own, cam.yaw) !== ownSide(own) && !!(own.passenger || guide.tutor?.car === own.id);
+      $('reticle').classList.toggle('blocked', !!far);
+      $('reticle').style.setProperty('--open', own ? (1 + spreadAt(own, gunNow()) * 26).toFixed(2) : 1);
       $('combat').classList.toggle('poised', poised());
       $('reticle').classList.toggle('hit', !!hit);
       $('reticle').classList.toggle('scope', p.weapon === 'sniper' && !!cam.zoom);
@@ -3816,7 +4128,7 @@ async function launch() {
           : '';
       $('fire').style.setProperty(
         '--ready',
-        clamp(1 - ((p.readyAt || 0) - w.tick) / weapons[cam.gunner ? 'pistol' : p.weapon].delay, 0, 1) * 100 + '%',
+        clamp(1 - ((p.readyAt || 0) - w.tick) / weapons[gunNow()].delay, 0, 1) * 100 + '%',
       );
     } else cam.zoom = false;
     cam.auto = pilot.active;
@@ -3859,6 +4171,8 @@ async function launch() {
     const ears = {
       a: (vehicle || p).a + cam.yaw + Math.PI * cam.out.front,
       cabin: seated(vehicle),
+      armed: !!(atSill() || cam.guard),
+      change: cam.cover?.reload,
       indoors: !vehicle && !p.drone && isIndoors(p),
       music: settings.music,
     };
@@ -3896,6 +4210,9 @@ async function launch() {
   loading.done();
   if (settings.welcomed === false) welcome();
   if (news) notice(t(news));
+  // A link straight to one of the exercises with Noa: ?drill=1 or ?drill=2.
+  const wanted = drills[new URLSearchParams(location.search).get('drill') - 1];
+  if (wanted) startDrill(wanted);
   requestAnimationFrame(frame);
 }
 // Keep the desktop's existing offline worker in charge when embedded.

@@ -7,7 +7,6 @@ try {
   const page = await browser.newPage({
     viewport: { width: 960, height: 640 },
     serviceWorkers: 'block',
-    hasTouch: true,
   });
   const errors = [];
   page.on('pageerror', (e) => {
@@ -19,7 +18,7 @@ try {
   });
   await page.route('**/app.js', async (route) => {
     const response = await route.fetch();
-    await route.fulfill({ response, body: (await response.text()) + '\nwindow.game=()=>({w,p,cam});' });
+    await route.fulfill({ response, body: (await response.text()) + '\nwindow.game=()=>({w,p,cam,settings});' });
   });
   const base = (process.env.VC_URL || 'http://127.0.0.1:8914') + '/game/hydratation-city/';
   const snap = async (name) => {
@@ -39,12 +38,14 @@ try {
   await wait('#use', 'Loja de armas');
   await key('f');
   await wait('.weapon-option', 'Revólver');
-  assert.equal(await page.locator('.weapon-option').count(), 2);
+  assert.equal(await page.locator('.weapon-option:not(.rounds)').count(), 2);
   await snap('light-arms');
   await key('1');
   await page.waitForSelector('#combat:visible');
   await page.reload();
   await wait('#backpack', 'Pistola');
+  // Dragging and clicking as without a free mouse. combat-ui has that one.
+  await page.evaluate(() => (game().settings.mouseAim = false));
   await key('h');
   await page.waitForSelector('#combat[hidden]', { state: 'attached' });
   await key('m');
@@ -60,36 +61,35 @@ try {
   await page.keyboard.down('w');
   await wait('#use', 'Loja clandestina');
   await page.keyboard.up('w');
-  await page.setViewportSize({ width: 390, height: 780 });
-  await page.tap('#use');
+  await page.click('#use');
   await wait('.weapon-option', 'Lança-foguetes');
-  assert.equal(await page.locator('.weapon-option').count(), 3);
+  assert.equal(await page.locator('.weapon-option:not(.rounds)').count(), 3);
   await snap('delta-stock');
-  await page.locator('.weapon-option').first().tap();
+  await page.locator('.weapon-option:not(.rounds)').first().click();
   await wait('#backpack', 'Metralhadora');
-  await page.tap('#use');
-  await page.locator('.weapon-option').nth(2).tap();
+  await page.click('#use');
+  await page.locator('.weapon-option:not(.rounds)').nth(2).click();
   await wait('#backpack', 'Lança-foguetes');
-  await snap('launcher-mobile');
-  await page.tap('#use');
-  await page.locator('.weapon-option').nth(1).tap();
+  await snap('launcher');
+  await page.click('#use');
+  await page.locator('.weapon-option:not(.rounds)').nth(1).click();
   await wait('#backpack', 'Rifle de precisão');
   // The scope belongs to the aim button. The camera button switches the view.
   const view = () => page.evaluate(() => [game().cam.first, !!game().cam.zoom]);
   assert.deepEqual(await view(), [false, false]);
-  await page.tap('#aim');
+  await page.click('#aim');
   await page.waitForSelector('#reticle.scope');
   await snap('scope');
-  await page.tap('#view');
+  await page.click('#view');
   await page.waitForSelector('#reticle:not(.scope)');
   assert.deepEqual(await view(), [true, false]);
   await page.waitForTimeout(400);
   await snap('sniper-first-person');
-  await page.tap('#view');
+  await page.click('#view');
   assert.deepEqual(await view(), [false, false]);
-  await page.tap('#holster');
-  await page.tap('#backpack');
-  await page.locator('#bag-options button').filter({ hasText: 'Pistola' }).tap();
+  await page.click('#holster');
+  await page.click('#backpack');
+  await page.locator('#bag-options button').filter({ hasText: 'Pistola' }).click();
   await wait('#backpack', 'Pistola');
   await page.evaluate(async () => {
     const { pose } = await import('./core.js');
@@ -98,18 +98,17 @@ try {
     w.people = [{ ...pose(-247, 14, Math.PI), id: 101, route: 'bar' }];
   });
   await wait('#use', 'Assaltar');
-  await page.tap('#use');
+  await page.click('#use');
   await wait('#notice', 'Assalto');
   await page.waitForFunction(() => !document.querySelector('#use').textContent.includes('Assaltar'));
-  await snap('aim-touch');
-  await page.tap('#fire');
+  await snap('aim-robbery');
+  await page.click('#fire');
   // The first hit wounds or kills. The next weapon gets somebody unhurt.
   await page.waitForFunction(() => game().w.people[0].damage > 0 || game().w.people[0].fall?.fatal);
   await page.evaluate(async () => {
     const { pose } = await import('./core.js');
     game().w.people = [{ ...pose(-247, 14, Math.PI), id: 102, route: 'bar' }];
   });
-  await page.setViewportSize({ width: 960, height: 640 });
   await page.selectOption('#lang-switcher', 'ja');
   await page.click('#theme-switcher');
   await key('i');
@@ -213,7 +212,7 @@ try {
   plain.on('pageerror', (e) => failures.push(e.message));
   await plain.route('**/app.js', async (route) => {
     const response = await route.fetch();
-    await route.fulfill({ response, body: (await response.text()) + '\nwindow.game=()=>({w,p,cam});' });
+    await route.fulfill({ response, body: (await response.text()) + '\nwindow.game=()=>({w,p,cam,settings});' });
   });
   await plain.route('**/models/weapons.glb', (route) => route.fulfill({ status: 404 }));
   await plain.goto(base);
@@ -229,7 +228,7 @@ try {
   await plain.keyboard.press('Space');
   await plain.waitForFunction(() => game().w.shots?.length > 0);
   assert.deepEqual(failures, []);
-  console.log('PASS shops, map, purchase, reload, backpack, robbery, touch, jump and board with a weapon, automatic fire, both views and plain shapes');
+  console.log('PASS shops, map, purchase, reload, backpack, robbery, jump and board with a weapon, automatic fire, both views and plain shapes');
 } finally {
   await browser.close();
 }

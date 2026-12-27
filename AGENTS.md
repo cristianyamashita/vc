@@ -58,6 +58,11 @@ Pages also open inside the desktop shell (`page/os/`), where a window is 960×64
 - Do not use `<header>` for dialog headers: the desktop hides `<header>` elements that contain no visible controls.
 - Reference pages: `utils/time_tools.html` (top bar with tabs, help dialog, tokens), `utils/kanban.html` (single top bar), `utils/collage.html` (grouped toolbar).
 
+## Keyboard Shortcuts
+
+- Avoid the function keys `F1` to `F12` as shortcuts. They are bad keys on a Mac: by default they control the brightness, the volume and other system features, and only reach the page together with `fn`.
+- Use letters, digits, `Space`, `Esc`, `Shift` or the arrows instead. The Help dialog opens with `?`.
+
 ## Merged Pages
 
 Related tools are grouped into one page with tabs. The tab id is the URL hash (`page.html#tab`) and the last tab is remembered in localStorage.

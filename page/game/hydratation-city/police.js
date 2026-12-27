@@ -1,9 +1,11 @@
 // Shared fixed-step pursuit simulation. All incident times are world ticks,
 // including when a solo save is reopened in the middle of the countdown.
+import { menacing, shootBack } from './drive-by.js';
 import { bridge, clamp, dist, floor, PI, river, solid } from './world.js';
 import { contact, roadsideHits, vehicleHitsBase, vehiclesTouch } from './contacts.js';
 import { vehicles } from './dispatch.js';
 import { barrierContact } from './handling.js';
+import { resisting } from './blows.js';
 import { dismiss, patrol, pinned } from './officers.js';
 import { doorstep, sheltered } from './manhunt.js';
 import { sandUnder, sink } from './sand.js';
@@ -153,7 +155,7 @@ function pursue(w, c, p, chase, dt, people) {
   const gap = dist(c, p);
   const desired = target(c, p, chase);
   // Nobody parks in front of a weapon.
-  const stop = p.weapon && !p.fall ? 15 : stopDistance;
+  const stop = (p.weapon || menacing(w, p)) && !p.fall ? 15 : stopDistance;
   const approach = c.floor === p.floor && Math.abs(p.v) < arrestSpeed ? gap - stop : Infinity;
   if (c.aim === undefined || (w.tick + c.slot) % 5 === 0)
     c.aim = steer(w, c, desired, people, Math.max(2, approach));
@@ -282,6 +284,7 @@ export function updatePursuit(w, p, dt, people, tools) {
     else if (door && dist(c, door) > 60) Object.assign(c, { path: wayThere(c, door), call: { x: door.x, z: door.z } });
     else pursue(w, c, door || p, chase, dt, people);
   }
+  if (tools) shootBack(w, p, chase, there, people, tools.destroy, tools.inSight);
   const close = !!tools && patrol(w, p, chase, units.filter((c) => !c.path), people, tools);
   chase.active = units.length;
   chase.left = officersLeft(w);
@@ -294,7 +297,10 @@ export function updatePursuit(w, p, dt, people, tools) {
   }
   // Count once per suspect, even if several patrols surround them.
   const held =
-    !p.fall &&
+    !p.fall && !p.grip &&
+    // Whoever still hits or keeps the guard up has not given up.
+    !resisting(w, p) &&
+    !menacing(w, p) &&
     (!p.weapon || !tools) &&
     (p.drone || Math.abs(p.v) < arrestSpeed) &&
     !(p.floor === 'G' && river(p.x, p.z) && !bridge(p.x, p.z)) &&
@@ -305,5 +311,6 @@ export function updatePursuit(w, p, dt, people, tools) {
   const caught = !!tools && pinned(w, p, tools) && (units.some((c) => !c.path && !c.down && !c.wreck) || w.tick - p.fall.tick > 45);
   // The room only streams cars nearby. Keep the larger map useful beyond it.
   chase.distant = units.filter((c) => dist(c, p) >= 440).map((c) => ({ id: c.id, x: c.x, z: c.z }));
-  return caught || chase.held >= arrestTicks;
+  const taken = chase.taken && units.some((c) => !c.path && !c.down && !c.wreck);
+  return caught || taken || chase.held >= arrestTicks;
 }

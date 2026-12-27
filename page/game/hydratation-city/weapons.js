@@ -15,13 +15,91 @@ import { driverOf, seatOf, slay } from './drivers.js';
 import { shove } from './ricochet.js';
 import { lent, markAt, onRange, score, trainingOf } from './training.js';
 
+// `clip` rounds fit into the weapon, `reload` ticks change them, and the shops sell
+// `box` more rounds for `refill`.
 export const weapons = {
-  pistol: { shop: 'armory', price: 400, power: 34, range: 55, delay: 8 },
-  revolver: { shop: 'armory', price: 600, power: 58, range: 75, delay: 15 },
-  machineGun: { shop: 'blackMarket', price: 2600, power: 44, range: 125, delay: 3, long: true },
-  sniper: { shop: 'blackMarket', price: 3800, power: 165, range: 400, delay: 32, long: true },
-  launcher: { shop: 'blackMarket', price: 6000, power: 560, range: 210, delay: 50, blast: 7, long: true },
+  pistol: { shop: 'armory', price: 400, power: 34, range: 55, delay: 8, clip: 15, reload: 45, box: 30, refill: 45 },
+  revolver: { shop: 'armory', price: 600, power: 58, range: 75, delay: 15, clip: 6, reload: 69, box: 12, refill: 40 },
+  machineGun: { shop: 'blackMarket', price: 2600, power: 44, range: 125, delay: 3, long: true, clip: 30, reload: 60, box: 60, refill: 150 },
+  sniper: { shop: 'blackMarket', price: 3800, power: 165, range: 400, delay: 32, long: true, clip: 5, reload: 84, box: 10, refill: 160 },
+  launcher: { shop: 'blackMarket', price: 6000, power: 560, range: 210, delay: 50, blast: 7, long: true, clip: 1, reload: 60, box: 2, refill: 700 },
 };
+// Rounds are counted for whoever has `ammo`: the player of the solo game. In a
+// room nobody runs out. A new weapon, and one of a save from before there was
+// ammunition, comes with a full magazine and six more. The pistol that Noa keeps in
+// the car never runs out of spare ones.
+const spares = 6;
+export const mostSpare = (item) => weapons[item].clip * spares * 2;
+export function roundsOf(p, item, shared) {
+  if (!p.ammo) return;
+  if (shared) return (p.ammo.shared ??= { clip: weapons[item].clip });
+  return (p.ammo[item] ??= { clip: weapons[item].clip, spare: weapons[item].clip * spares });
+}
+// What can be fired out of the window of a car. Whoever had something else in the
+// hand, or nothing, gets the pistol of the car.
+const outOfWindow = ['pistol', 'revolver', 'machineGun'];
+export function windowWeapon(p) {
+  const own = p.pocket ?? p.weapon;
+  if (outOfWindow.includes(own) && p.owned.includes(own)) return { item: own };
+  return { item: 'pistol', shared: true };
+}
+export const windowChoices = (p) => [...outOfWindow.filter((item) => p.owned.includes(item)), 'shared'];
+// At the wheel, without Noa: the one in the pocket if it goes through a window, or
+// else the first one that does. Undefined for whoever has none.
+export const wheelChoices = (p) => outOfWindow.filter((item) => p.owned.includes(item));
+export function wheelGun(p) {
+  const choices = wheelChoices(p), own = p.pocket ?? p.weapon;
+  return choices.includes(own) ? own : choices[0];
+}
+// The weapon whose magazine counts right now. `inCar` is 'wheel' for whoever drives
+// and true for whoever leans out beside Noa. Nothing on the lanes of a club, where
+// the rounds are part of the price.
+function loaded(w, p, inCar) {
+  if (inCar) {
+    const { item, shared } = inCar === 'wheel' ? { item: wheelGun(p) } : windowWeapon(p);
+    return { item, shared, mag: item && roundsOf(p, item, shared) };
+  }
+  if (!p.weapon || trainingOf(w, p)) return {};
+  return { item: p.weapon, mag: roundsOf(p, p.weapon) };
+}
+export function magazine(w, p, inCar) {
+  const { item, shared, mag } = loaded(w, p, inCar);
+  return mag && { item, shared, clip: mag.clip, spare: mag.spare ?? Infinity, size: weapons[item].clip };
+}
+export function reload(w, p, inCar) {
+  const { item, shared, mag } = loaded(w, p, inCar);
+  if (!mag || p.reload || p.fall) return 'busy';
+  if (mag.clip >= weapons[item].clip) return 'fullClip';
+  if (!(mag.spare ?? Infinity)) return 'noRounds';
+  p.reload = { item, from: w.tick, until: w.tick + weapons[item].reload, ...(shared && { shared }), ...(inCar && { inCar }) };
+  return 'ok';
+}
+// Called once per tick. Whoever puts the weapon away has to start again.
+export function reloading(w, p) {
+  const r = p.reload;
+  if (!r) return;
+  const { item, shared, mag } = loaded(w, p, r.inCar);
+  if (!mag || item !== r.item || !!shared !== !!r.shared || p.fall || w.tick > r.until + 30) return void delete p.reload;
+  if (w.tick < r.until) return;
+  const take = Math.min(weapons[item].clip - mag.clip, mag.spare ?? Infinity);
+  mag.clip += take;
+  if (mag.spare !== undefined) mag.spare -= take;
+  delete p.reload;
+}
+// One round less, or a click and a new magazine.
+function spend(w, p, inCar) {
+  const { mag } = loaded(w, p, inCar);
+  if (p.reload) return false;
+  if (!mag) return true;
+  if (mag.clip > 0) {
+    mag.clip--;
+    return true;
+  }
+  p.dryAt = w.tick;
+  p.readyAt = w.tick + 12;
+  reload(w, p, inCar);
+  return false;
+}
 // A weapon in the hand is carried low, and nothing else changes. It goes up while
 // its owner aims and stays up for a moment after a shot. Only then `raised` is
 // set and `aim` holds the pitch.
@@ -35,9 +113,11 @@ export function lower(p) {
 export function pocket(p) {
   if (p.owned.includes(p.weapon)) p.pocket = p.weapon;
   delete p.weapon;
+  if (!p.reload?.inCar) delete p.reload;
   lower(p);
 }
 export function holster(p) {
+  delete p.reload;
   delete p.weapon;
   delete p.pocket;
   lower(p);
@@ -47,6 +127,9 @@ export const steady = (w, p) => !(weapons[p.weapon]?.long && w.skating?.[p.lot])
 // In handcuffs, or on the way out of the police station.
 const detained = (w, o) => !!o.arrest?.stage || o.arrest?.exitUntil > w.tick;
 export const sightHeight = 1.58;
+// The parts of a reload at which the hand lets go of the old magazine, pushes in the
+// new one and works the slide, for the drawing and the sounds.
+export const swapSounds = { out: 0.13, in: 0.69, rack: 0.86 };
 export const maxPitch = 1.48;
 
 // A ray against oriented boxes in the target's frame. Returning the entry
@@ -163,9 +246,9 @@ function atWheel(w, c, origin, d) {
 
 // Where a shot from `pose` would end, for the reticle seen over the shoulder.
 // Past this range the two lines of sight meet on screen.
-export function sightline(w, p, pose, range = 90) {
+export function sightline(w, p, pose, car, range = 90) {
   const people = walkers(w).filter((o) => o.id !== p.id);
-  return trace(w, pose, people, Math.min(range, weapons[p.weapon].range), pose.pitch).end;
+  return trace(w, pose, people, Math.min(range, weapons[pose.weapon ?? p.weapon].range), pose.pitch, car).end;
 }
 
 export function victim(w, p) {
@@ -235,10 +318,12 @@ export function fire(w, p, input, people, destroy) {
   if (!steady(w, p) || !(trigger || input.aim || series || w.tick < p.upUntil)) return lower(p);
   p.raised = true;
   p.aim = clamp(+input.lift || 0, -1, 1) * maxPitch;
-  if (!trigger || w.tick < p.readyAt || series?.over) return;
+  if (!trigger || w.tick < p.readyAt || series?.over || !spend(w, p)) return;
   p.readyAt = w.tick + spec.delay;
   p.upUntil = w.tick + upTicks;
   const { severe, fatal, target, mark } = discharge(w, p, spec, people, destroy);
+  // A single round: the next one goes in at once.
+  if (spec.clip === 1) reload(w, p);
   score(w, p, mark);
   // On the range of a club nobody is frightened and nobody calls the police.
   if (!target && !spec.blast && onRange(w, p, w.shots.at(-1).end)) return;
@@ -262,30 +347,36 @@ function reportShot(w, p, people, spec, weapon, target, severe, fatal) {
   if (target?.police && target.slain === w.tick) enlist(w, target, p);
 }
 
-// Use a shared pose for the passenger camera and the simulated shot. The
-// passenger leans out on the right, above the roofline when looking across.
-export function windowPose(c, yaw, pitch) {
+// Use a shared pose for the passenger camera and the simulated shot. The driver
+// sits on the right in this city, so the passenger leans out on the left, above
+// the roofline when looking across.
+export function windowPose(c, yaw, pitch, weapon = 'pistol') {
   const side = -0.86;
   const height = ['suv', 'cybertruck', 'hilux', 'pajero', 'bentayga'].includes(c.type) ? 2.12 : 1.86;
   return {
     x: c.x - side * Math.sin(c.a), z: c.z + side * Math.cos(c.a), y: c.y + height - sightHeight,
-    floor: c.floor, a: c.a + yaw, aim: pitch, pitch, v: 0, weapon: 'pistol',
+    floor: c.floor, a: c.a + yaw, aim: pitch, pitch, v: 0, weapon,
   };
 }
 
 // Offline only. Keep the driver as the legal owner of the action without
 // equipping them on foot or changing their heading, car controls or inventory.
 export function windowShot(w, p, c, yaw, pitch, cover, people, destroy) {
-  if (w.tick < p.readyAt || !Number.isFinite(yaw) || !Number.isFinite(pitch)) return;
-  const shooter = windowPose(c, yaw, clamp(pitch, -1.2, 1.2));
-  const spec = weapons.pistol;
-  const others = people.filter((o) => o !== p);
+  if ((!cover && w.tick < p.readyAt) || !Number.isFinite(yaw) || !Number.isFinite(pitch)) return;
+  const item = cover ? 'pistol' : windowWeapon(p).item;
+  const shooter = windowPose(c, yaw, clamp(pitch, -1.2, 1.2), item);
+  return shotFrom(w, p, c, shooter, item, people, destroy, true, cover);
+}
+// A shot from `shooter`, a pose at a window of the car `c`, that goes through
+// everything of that car. `inCar` tells whose magazine it is, see loaded().
+export function shotFrom(w, p, c, shooter, item, people, destroy, inCar, cover) {
+  const spec = weapons[item], others = people.filter((o) => o !== p);
   const ray = trace(w, shooter, others, spec.range, shooter.aim, c);
-  if (cover && ray.target !== cover) return;
+  if (cover ? ray.target !== cover : !spend(w, p, inCar)) return;
   const { severe, fatal, target } = discharge(w, p, spec, others, destroy, shooter, ray);
-  p.readyAt = w.tick + spec.delay;
   if (cover) w.shots.at(-1).companion = true;
-  reportShot(w, p, others, spec, 'pistol', target, severe, fatal);
+  else p.readyAt = w.tick + spec.delay;
+  reportShot(w, p, others, spec, item, target, severe, fatal);
   return true;
 }
 
@@ -338,7 +429,7 @@ function discharge(w, p, spec, people, destroy, shooter = p, ray) {
       if (!player.fall) return void (severe = true);
       delete c.driver;
       shove(w, c, { x: Math.cos(c.a) * c.v, z: Math.sin(c.a) * c.v, w: 0 });
-      sentence(p, 'people');
+      if (!p.officer) sentence(p, 'people');
       return;
     }
     shot.remaining = 0;
@@ -373,7 +464,7 @@ function discharge(w, p, spec, people, destroy, shooter = p, ray) {
   }
   // One shot at the driver is enough, and it does not blow the car up. Officers
   // shoot at the suspect only.
-  const driver = target && !spec.blast && !p.officer && atWheel(w, target, origin, d);
+  const driver = target && !spec.blast && (!p.officer || target === p.against) && atWheel(w, target, origin, d);
   if (driver) atDriver(target, driver);
   else if (target) damage(target, spec.power);
   return { severe, fatal, target, mark };
@@ -383,6 +474,8 @@ function discharge(w, p, spec, people, destroy, shooter = p, ray) {
 // harder it gets, and with anybody else in the way they hold it.
 export const sidearm = { ...weapons.pistol, power: 15 };
 export function returnFire(w, cop, p, people, destroy) {
+  const car = w.cars.find((c) => c.driver === p.id);
+  if (car) return fireAtCar(w, cop, undefined, car, p, people, destroy);
   const gap = dist(cop, p), pitch = Math.atan2(p.y + 1.2 - cop.y - sightHeight, gap);
   const aimed = { ...cop, a: Math.atan2(p.z - cop.z, p.x - cop.x) };
   const others = people.filter((o) => o !== cop);
@@ -395,6 +488,20 @@ export function returnFire(w, cop, p, people, destroy) {
   alarm(w, cop, others, loudness.pistol);
   cop.a = a;
   cop.aim = pitch;
+  return true;
+}
+// The same at a suspect who shoots out of the window of the car `c`. Most of what
+// hits stays in the car, and one in three can get as far as the driver. `from` is the patrol car of an officer who leans out of it, if any.
+export function fireAtCar(w, cop, from, c, p, people, destroy) {
+  const seat = seatOf(c), x = c.x + seat.x * Math.cos(c.a), z = c.z + seat.x * Math.sin(c.a);
+  const gap = Math.hypot(x - cop.x, z - cop.z), a = Math.atan2(z - cop.z, x - cop.x);
+  const pitch = Math.atan2(c.y + 0.75 - cop.y - sightHeight, gap), others = people.filter((o) => o !== cop && o !== p);
+  if (trace(w, { ...cop, a }, others, sidearm.range, pitch, from).target !== c) return false;
+  const spread = 0.055 + 0.0018 * Math.min(40, Math.abs(c.v || 0)), roll = (n) => 2 * dice(cop.slot ?? 5, (w.tick * 3 + n) % 2003) - 1;
+  const shooter = { ...cop, a: a + spread * roll(1), aim: pitch + 0.03 * roll(2), against: roll(3) < -0.34 ? c : undefined };
+  const ray = trace(w, shooter, others, sidearm.range, shooter.aim, from);
+  discharge(w, shooter, sidearm, others, destroy, shooter, ray);
+  alarm(w, cop, others, loudness.pistol);
   return true;
 }
 // Whether one person sees another, over the cars and past the walls.

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Pack the voices, effects and music of Hydratation City.
 
-    python3 scripts/build_hydratation_voices.py
+    python3 scripts/build_hydratation_voices.py            everything
+    python3 scripts/build_hydratation_voices.py reload     only this pack
 
 Reads scripts/hydratation_voices/: `lines.txt` has the script with its
 translations and `original/` the recordings, lossless and untouched. Writes to
@@ -21,6 +22,7 @@ ffmpeg, numpy and soundfile.
 """
 import json
 import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -41,6 +43,26 @@ effects = {
     'guns': ['pistol', 'revolver', 'machineGun', 'sniper', 'explosion'],
     'body': ['stepRoad', 'stepSand', 'splash', 'fall', 'cuffs'],
     'shop': ['register', 'lift', 'camera', 'clippers'],
+}
+# Small sounds put together from pieces of the recordings above. Each piece has its
+# recording, where it begins and ends, its speed, its loudness and when it starts.
+cuts = {
+    'reload': {
+        'dry': [('camera', 0.02, 0.075, 1.2, 1, 0)],
+        'magOut': [('cuffs', 0.575, 0.665, 0.8, 1, 0), ('door', 0.065, 0.2, 1.25, 0.5, 0.02)],
+        'magIn': [('door', 0.065, 0.16, 0.95, 0.8, 0), ('cuffs', 0.915, 1.03, 0.72, 1, 0.045)],
+        'rack': [('camera', 0.02, 0.09, 0.62, 0.8, 0), ('cuffs', 0.86, 0.9, 0.6, 0.6, 0.05), ('camera', 0.125, 0.21, 0.72, 1, 0.13)],
+    },
+    # A fight. The air and the sleeves are sand under a foot, and the thuds a body that falls.
+    'fight': {
+        'swing': [('stepSand', 0.2, 0.42, 1.7, 1, 0, 1.6)],
+        'heavy': [('stepSand', 0.2, 0.5, 1.3, 1, 0, 1.6)],
+        'punch': [('fall', 0.258, 0.34, 1.3, 1, 0), ('bump', 0.308, 0.345, 0.75, 0.35, 0), ('stepSand', 0.15, 0.24, 1.2, 0.3, 0.004)],
+        'kick': [('fall', 0.258, 0.36, 0.85, 1, 0), ('door', 0.074, 0.17, 0.75, 0.45, 0.004), ('stepSand', 0.15, 0.26, 1, 0.25, 0.01)],
+        'butt': [('fall', 0.258, 0.35, 1.1, 1, 0), ('camera', 0.02, 0.075, 0.55, 0.5, 0), ('door', 0.074, 0.13, 1.5, 0.35, 0.002)],
+        'block': [('door', 0.074, 0.15, 1.5, 0.7, 0), ('stepSand', 0.15, 0.26, 1.5, 0.8, 0.002)],
+        'grab': [('stepSand', 0.13, 0.4, 0.95, 1, 0, 0.7), ('fall', 0.258, 0.32, 1.5, 0.3, 0.05)],
+    },
 }
 loops = ['siren', 'skid', 'city', 'rain', 'sea', 'bar', 'pier', 'crowd', 'coaster', 'speedboat', 'plane']
 stations = ['sunday-tide', 'windows-down', 'rev-limit', 'paint-and-chrome', 'late-edition', 'city-lights']
@@ -117,6 +139,25 @@ def one_shot(name):
     return opus(x, rate, 40), len(x) / rate, *extra
 
 
+def cut(pack, name):
+    rate = 48000
+    out = np.zeros(rate)
+    for file, start, end, speed, gain, at, *swell in cuts[pack][name]:
+        x, own = sf.read(original / f'effects/{file}.flac', always_2d=True)
+        x = x[int(start * own):int(end * own)].mean(1)
+        x = np.interp(np.arange(0, len(x) - 1, speed * own / rate), np.arange(len(x)), x)
+        n = min(len(x) // 3, rate // 100)
+        if swell:
+            # Something that passes: it grows and is gone again.
+            x *= np.sin(np.linspace(0, np.pi, len(x))) ** swell[0]
+        x[:rate // 1000] *= np.linspace(0, 1, rate // 1000)
+        x[-n:] *= np.linspace(1, 0, n)
+        first = int(at * rate)
+        out[first:first + len(x)] += x * (gain / np.abs(x).max())
+    out = out[:np.flatnonzero(out)[-1] + rate // 50]
+    return opus(level(out[:, None], False), rate, 40), len(out) / rate
+
+
 def loop(name):
     x, rate = sf.read(original / f'effects/{name}.flac', always_2d=True)
     x = level(closed(x, rate), True)
@@ -143,8 +184,12 @@ def main():
     order = {id: i for i, id in enumerate(lines)}
     jobs.sort(key=lambda j: (j[0], order[j[1]]))
     jobs += [(pack, name, one_shot, (name,)) for pack, names in effects.items() for name in names]
+    jobs += [(pack, name, cut, (pack, name)) for pack, names in cuts.items() for name in names]
     jobs += [(name, name, loop, (name,)) for name in loops]
     jobs += [(name, name, tune, (name, name in themes)) for name in stations + themes]
+    only = set(sys.argv[1:])
+    if only:
+        jobs = [j for j in jobs if j[0] in only]
     with ThreadPoolExecutor(8) as pool:
         made = list(pool.map(lambda j: j[2](*j[3]), jobs))
     packs, index = {}, {}
@@ -153,13 +198,15 @@ def main():
         index.setdefault(pack, {})[id] = [len(body), len(data), round(seconds, 2), *extra]
         body += data
     audio.mkdir(exist_ok=True)
-    for old in [*audio.glob('*.pack'), *audio.glob('*.ogg')]:
+    for old in [] if only else [*audio.glob('*.pack'), *audio.glob('*.ogg')]:
         old.unlink()
     single = set(stations + themes)
     for name, body in packs.items():
         head = json.dumps(index[name], separators=(',', ':')).encode()
         head = b'' if name in single else len(head).to_bytes(4, 'little') + head
         (audio / f"{name}.{'ogg' if name in single else 'pack'}").write_bytes(head + body)
+    if only:
+        return print(', '.join(f'{k}: {len(v)} bytes' for k, v in packs.items()))
     note = '// Generated by scripts/build_hydratation_voices.py. Do not edit.\n'
     said = ',\n'.join(f'  {json.dumps(k)}: {json.dumps(v["text"], ensure_ascii=False)}' for k, v in lines.items() if len(v['text']) == 3)
     (game / 'voice-lines.js').write_text(note + f'// Spoken in English. The subtitles follow the language of the page: EN, PT and JA.\nexport const lines = {{\n{said},\n}};\n', encoding='utf-8')

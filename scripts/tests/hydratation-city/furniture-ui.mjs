@@ -29,7 +29,7 @@ async function open(lang, width, height, touch) {
   });
   await patch('app.js', (s) => s.replace('const paused = opening || ', 'const paused = opening || window.hold || ') +
     '\nwindow.game=()=>({w,p,cam});window.turn=(n,input={})=>{for(let i=0;i<n;i++)step(w,{local:input});};');
-  await patch('weapon-view.js', (s) => s.replace('const marks = bulletMarks(scene);', 'const marks = window.marks = bulletMarks(scene);'));
+  await patch('weapon-view.js', (s) => s.replace('const marks = bulletMarks(scene)', 'const marks = window.marks = bulletMarks(scene)'));
   await page.goto(base);
   await page.waitForSelector('#time:not(:empty)', { timeout: 40000 });
   await page.evaluate(async () => {

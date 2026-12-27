@@ -28,10 +28,33 @@ Abra **Ações → Dupla com Noa** ou pressione **F6**. A pé, **3** chama Noa e
 
 Entre como motorista em um carro com o banco da frente vazio, fora de rachas. **F6** abre os comandos da dupla.
 
-- **1 · Me dê cobertura** — você dirige. Durante uma perseguição, Noa reage a viaturas e policiais armados que estejam perseguindo você. Ela segura o disparo se houver um obstáculo na frente. **F6 → 0** interrompe a cobertura.
-- **2 · Dirija até…** — marque um destino no mapa. Noa assume o volante mesmo sem o acessório de piloto automático. Se já houver uma marcação, use **F6 → 5** para ir até ela. O trajeto segue as vias, respeitando trânsito e semáforos.
-- **No banco do passageiro**, arraste o mouse ou use as setas para mirar. **Z** ou o botão direito aproxima a mira. **R** centraliza. Clique ou segure **Espaço** para disparar. **WASD** ou **H** retoma a direção. A pistola é emprestada apenas para o trajeto. Os disparos podem levar a perseguições, multas e danos.
+- **1 · Me dê cobertura** — você dirige. Durante uma perseguição, Noa reage a viaturas e policiais armados que estejam perseguindo você. Ela sai pela janela, acompanha o alvo com a pistola, segura o disparo se houver um obstáculo na frente, recarrega sozinha e volta para o banco quando não há mais ninguém atrás. **F6 → 0** interrompe a cobertura.
+- **2 · Dirija até…** — marque um destino no mapa. Noa assume o volante mesmo sem o acessório de piloto automático. Se já houver uma marcação, use **F6 → 5** para ir até ela. Sem perseguição, ela dirige com calma e respeita o trânsito, os limites e os semáforos.
+- **Em fuga**, Noa muda de jeito assim que a polícia aparece: usa toda a potência, ignora limites e semáforos, ultrapassa, freia antes das curvas, usa o nitro se o carro tiver e muda de rota quando algo fecha o caminho. Ela procura uma via longa em que o carro seja mais rápido que as viaturas. Quando despista todos, volta a dirigir com calma até o destino. O carro obedece à mesma física de quando você dirige, então um carro lento ou danificado pode ser alcançado.
+- **No banco do passageiro**, você sai pela janela da esquerda e mira em volta do carro inteiro com o mouse ou as setas. A mira fica no alvo enquanto o carro faz a curva.
+
+  | Para | Tecla |
+  | --- | --- |
+  | Atirar | Clique ou **Espaço**. Segure para continuar |
+  | Aproximar a mira | Segure o botão direito, ou **Z** |
+  | Recarregar | **R** |
+  | Trocar de arma | Roda do mouse, ou clique no painel das balas |
+  | Ver o carro por fora ou pela janela | **C** |
+  | Olhar para a frente | **N** |
+  | Soltar o mouse | **Esc** |
+  | Retomar o volante | **WASD** ou **H** |
+
+  Pela janela dá para usar a pistola, o revólver e a metralhadora da mochila, a começar pela que estava na sua mão. Sem nenhuma delas, você usa a pistola que Noa empresta, com munição à vontade. Os disparos podem levar a perseguições, multas e danos.
 - A confiança aumenta um nível a cada três pontos, até o nível 5. Viagens de pelo menos 100 m concluídas por Noa valem um ponto, e fugas em dupla valem dois. A confiança melhora a precisão e a frequência da cobertura. Os resultados ficam no jogo salvo. Ao recarregar, solicite a dupla novamente.
+
+#### Treinos com Noa
+
+**F6** também abre dois treinos, em qualquer lugar e sem precisar de carro. Cada um começa com duas viaturas logo atrás, em uma cidade separada. Seu dinheiro, seus carros e o jogo salvo não mudam.
+
+- **8 · Treino 1** — você dirige um Mustang, e Noa dá cobertura.
+- **9 · Treino 2** — Noa foge com um SUV com nitro, e você atira pela janela.
+
+O treino acaba quando vocês escapam, são presos, o carro quebra ou passam 4 minutos. O resultado mostra o tempo, os acertos e o dano do carro, com as opções de repetir, fazer o outro treino ou voltar ao seu jogo. Para sair antes, use **F6 → X**. Também dá para abrir direto pelo endereço da página, com `?drill=1` ou `?drill=2` no final.
 
 ### Tutor e lista de atividades
 
@@ -420,9 +443,36 @@ O preço de compra vale na Aura Auto. O aluguel do sedã fica nas locadoras e os
 | Táxi | $2.250 | $9.000 | — |
 | Sedã | $1.850 | $8.000 | $500 |
 
+### Brigas
+
+A pé e com as mãos livres, você luta com socos e chutes. Ninguém morre em uma briga.
+
+| Para | Tecla |
+| --- | --- |
+| Soco | **Q**, ou clique sem arma na mão |
+| Chute | **E** |
+| Defesa | Segure **X** |
+| Coronhada, com uma arma na mão | **Q**. O clique continua atirando |
+
+O chute é mais lento, alcança mais longe e tira mais força do que o soco. A coronhada é o golpe mais forte. A defesa segura o que vem da frente até se gastar, e um chute gasta mais. Durante a briga, uma faixa embaixo da tela mostra as teclas, a sua força, a do outro e a sua defesa.
+
+Quem fica sem força desmaia: uma pessoa ou um policial por 8 segundos, você por menos de 5. A força volta quando deixam você em paz.
+
+- **A maioria das pessoas foge.** Cerca de uma em cada três revida.
+- **Quem viu pode ligar para a polícia.** A ligação leva 4,5 segundos. Chegue perto de quem está no telefone e ela acaba.
+- **Cada pessoa agredida** entra na [conta](#conta-do-hospital-e-da-delegacia) da delegacia, por $200, ou $280 se for um policial.
+
+#### Brigas com a polícia
+
+Com você de mãos vazias e só **um ou dois policiais** no local, eles não sacam a arma: tentam agarrar você. Segure-os com a defesa, desvie ou bata.
+
+- **Agarrado**, uma barra mostra quanto falta para se soltar. Três socos ou dois chutes bastam. Depois de cerca de 2,5 segundos nas mãos deles, você é algemado.
+- **Um policial pode desmaiar.** Isso dá tempo para fugir, mas chama mais uma viatura.
+- **A partir de três policiais**, ou se você tiver uma arma na mão, vale a abordagem de sempre.
+
 ### Armas e assaltos
 
-No mapa, escolha **Loja de armas** no Central para comprar uma pistola ou um revólver. A **Loja clandestina · Delta** vende metralhadora, rifle de precisão e lança-foguetes. Aproxime-se a pé do balcão ou da janela com a placa Δ / 07 e pressione **F**. O preço inclui munição ilimitada.
+No mapa, escolha **Loja de armas** no Central para comprar uma pistola ou um revólver. A **Loja clandestina · Delta** vende metralhadora, rifle de precisão e lança-foguetes. Aproxime-se a pé do balcão ou da janela com a placa Δ / 07 e pressione **F**. A arma vem carregada e com seis carregadores de reserva.
 
 A compra equipa a arma, e ela fica **abaixada** na mão. Assim, nada muda no jogo: a câmera é a mesma, e você corre, pula com **Espaço**, anda de skate e de patins, abre portas e entra em prédios normalmente. Um ponto na tela mostra aonde iria um tiro.
 
@@ -432,10 +482,29 @@ A compra equipa a arma, e ela fica **abaixada** na mão. Assim, nada muda no jog
 | Mirar | Segure o botão direito do mouse, ou **Z** para ligar e desligar | **Mirar** |
 | Atirar mirando | Clique ou **Espaço** | **Atirar** |
 | Continuar atirando | Segure o clique ou **Espaço** enquanto mira | Segure **Atirar** |
-| Nivelar a mira | **R** | |
+| Recarregar | **R** | **Recarregar** |
+| Trocar de arma | Roda do mouse | |
+| Nivelar a mira | **N** | |
+| Soltar o mouse | **Esc**, e um clique no jogo devolve | |
 | Guardar | **H** | **Guardar** |
 
-Ao mirar, o personagem levanta a arma e a câmera chega perto do ombro. O rifle de precisão abre a luneta. O retículo se desloca até o ponto que o tiro vai atingir. Sem espaço atrás do personagem, a visão passa para primeira pessoa até você se afastar da parede. Depois de um tiro, a arma fica levantada por um segundo e meio e abaixa sozinha. Arraste para virar, use **C** para alternar entre terceira e primeira pessoa e troque de arma pela **Mochila (I)**.
+Ao mirar, o personagem levanta a arma e a câmera chega perto do ombro. O rifle de precisão abre a luneta. O retículo se desloca até o ponto que o tiro vai atingir. Sem espaço atrás do personagem, a visão passa para primeira pessoa até você se afastar da parede. Depois de um tiro, a arma fica levantada por um segundo e meio e abaixa sozinha. Use **C** para alternar entre terceira e primeira pessoa. Também dá para trocar de arma pela **Mochila (I)**.
+
+Com uma arma na mão, **o mouse gira a visão sozinho**, sem segurar botão. O primeiro clique entrega o mouse ao jogo e não atira. Ele volta com **Esc**, ao abrir qualquer menu e ao guardar a arma. Em **K** ficam a **Velocidade da mira**, o eixo vertical invertido, o **Tremor da câmera ao atirar** e a opção de desligar o mouse livre e arrastar, como antes.
+
+#### Munição
+
+O painel acima dos botões mostra a arma, as balas no carregador e as da mochila. **R** recarrega a qualquer momento. Sem balas no carregador, a arma faz um clique e é recarregada sozinha. Não dá para atirar durante a recarga.
+
+| Arma | Carregador | Recarga | Caixa na loja | Máximo na mochila |
+| --- | ---: | ---: | --- | ---: |
+| Pistola | 15 | 1,5 s | 30 por $45 | 180 |
+| Revólver | 6 | 2,3 s | 12 por $40 | 72 |
+| Metralhadora | 30 | 2,0 s | 60 por $150 | 360 |
+| Rifle de precisão | 5 | 2,8 s | 10 por $160 | 60 |
+| Lança-foguetes | 1 | 2,0 s | 2 por $700 | 12 |
+
+A munição é vendida na mesma loja da arma, para quem já tem uma. Quem já tinha armas em um jogo salvo recebe todas carregadas e com a reserva inicial. No clube de tiro e nas salas com outros jogadores, a munição não acaba.
 
 De skate ou patins, só a pistola e o revólver atiram. As armas longas vão junto, abaixadas.
 
@@ -456,6 +525,29 @@ Quem cai com um tiro morre e não levanta mais. O corpo fica no chão por um min
 | Lança-foguetes | 95 m |
 
 Diante de alguém armado, os policiais descem da viatura, apontam a arma e mandam guardar a sua. O painel mostra **Polícia! Guarde a arma (H)**. Você tem cerca de 2,5 segundos. Se guardar, eles abaixam a arma e prendem você. Se não guardar, ou se atirar, eles atiram. Cada tiro tira 15% da vida e deixa a borda da tela vermelha. Quem cai é levado de ambulância e a perseguição termina. Policiais usam colete e aguentam até quatro tiros de pistola, com mais chance de cair a cada um. Feridos, eles se protegem atrás da viatura. Quem cai não levanta mais, e outras viaturas são chamadas. Os policiais que fazem ronda a pé reagem do mesmo jeito.
+
+### Tiro ao volante
+
+Dá para atirar pela janela enquanto você dirige um carro, com a pistola, o revólver ou a metralhadora. Um braço sai com a arma e a outra mão fica no volante.
+
+| Para | Tecla |
+| --- | --- |
+| Pôr a arma para fora | Segure o botão direito do mouse ou **Shift** |
+| Mirar | Mouse ou setas |
+| Atirar | Clique ou **Espaço** |
+| Continuar dirigindo | **WASD** |
+| Trocar de arma | Roda do mouse |
+| Recarregar | **R** |
+
+Enquanto a arma está para fora, **Espaço** atira em vez de frear, e as setas miram em vez de virar o carro. A mira fica no alvo quando o carro faz a curva. Ao soltar, a arma volta para o bolso e a câmera olha para a frente.
+
+- **Para o outro lado**, o braço passa por dentro do carro. Com alguém no banco ao lado, a mira fica apagada e a arma não atira.
+- **A velocidade abre a mira.** Com o carro parado, os tiros quase não se espalham. A 100 km/h, podem passar a um metro e meio do alvo a 20 m. O retículo cresce para mostrar isso.
+- **O piloto automático (P) e o assistente de faixa (3)** mantêm o carro na pista enquanto você mira.
+- **O rifle de precisão e o lança-foguetes** ficam no bolso. De moto, caminhão, ônibus ou barco não dá para atirar assim.
+- **Em uma sala**, os outros jogadores veem e ouvem os tiros, mas não o braço para fora.
+
+**A polícia atira de volta.** Com a arma no bolso, a perseguição é como sempre foi. Se você a deixa para fora com uma viatura por perto, ou se atira, o policial do banco do passageiro sai pela janela e responde. No máximo duas viaturas atiram ao mesmo tempo, a até 48 m. Os tiros danificam o carro, e alguns acertam você. Guarde a arma, e eles param em poucos segundos.
 
 ### Marcas de tiro
 
@@ -829,6 +921,7 @@ Na saída do hospital ou da delegacia aparece uma lista com tudo o que o jogador
 | Fiança por pessoa morta | $1.500 |
 | Fiança por policial morto | $3.000 |
 | Fiança por assalto | $300 |
+| Fiança por agressão | $200, ou $280 se for um policial |
 | Fiança por veículo roubado | $500 |
 | Fiança por invadir um quarto ocupado | $400 |
 | Viatura destruída | $5.000 |

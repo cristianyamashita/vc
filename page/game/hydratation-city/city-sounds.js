@@ -3,6 +3,7 @@
 // Both answer false until the recording is there, and audio.js plays its own
 // synthesized version meanwhile.
 import { visit } from './addresses.js';
+import { blows } from './blows.js';
 import { aboard } from './aviation.js';
 import { elevatorRide } from './elevators.js';
 import { isIndoors } from './house-plan.js';
@@ -12,6 +13,7 @@ import { poolDepth } from './seafront.js';
 import { islands, shore } from './shore.js';
 import { forget, needTune, ready, sound, steps, tune } from './sound-bank.js';
 import { grandstand, onTrack } from './speedway.js';
+import { swapSounds } from './weapons.js';
 import { barAt, depthOf, dist, snowCover } from './world.js';
 
 const { abs, cos, hypot, max, min, sin } = Math;
@@ -118,6 +120,48 @@ export function citySounds(ctx, out) {
     if (now.cash <= old.cash - 5 || (now.paid && now.paid !== old.paid)) hit('shop', 'register', { level: 0.6 });
     if (!now.lift && old.lift) hit('shop', 'lift', { level: 0.6 });
   }
+  // The magazine out, the new one in and the slide, at the moments of the drawing in
+  // weapon-view.js. Then the click of a weapon that is empty.
+  const stages = [[swapSounds.out, 'magOut'], [swapSounds.in, 'magIn'], [swapSounds.rack, 'rack']];
+  const heard = new Map();
+  let dry;
+  function handling(w, p, ears) {
+    for (const [who, change, level] of [['own', p.reload, 0.8], ['noa', ears.change, 0.45]]) {
+      if (!change) continue;
+      let known = heard.get(who);
+      if (known?.from !== change.from || known.item !== change.item) heard.set(who, (known = { from: change.from, item: change.item, next: 0 }));
+      const f = (w.tick - change.from) / (change.until - change.from), stage = stages[known.next];
+      if (!stage || f < stage[0]) continue;
+      known.next++;
+      // A rifle is heavier than a pistol.
+      if (f < stage[0] + 0.2) hit('reload', stage[1], { level, rate: { machineGun: 0.86, sniper: 0.8, launcher: 0.66, revolver: 1.08 }[change.item] ?? 1 });
+    }
+    if (p.dryAt !== dry && w.tick - p.dryAt < 10) hit('reload', 'dry', { level: 0.75 });
+    dry = p.dryAt;
+  }
+  // The arm through the air, what it meets, and somebody who goes down.
+  const fought = new Map();
+  function scuffle(w, p, ears) {
+    const close = (o) => abs(o.x - p.x) < 40 && abs(o.z - p.z) < 40;
+    const loud = (o, level) => (o === p ? { level } : { level: level * nearness(dist(o, p), 4, 40), at: o, ears });
+    for (const [key, f, o] of [
+      ...Object.values(w.players ?? {}).map((q) => ['p' + q.lot, w.fights?.[q.lot], q]),
+      ...(w.people ?? []).filter((n) => (n.fight || fought.has(n.id)) && close(n)).map((n) => [n.id, n.fight, n]),
+    ]) {
+      const old = fought.get(key), down = o.fall?.out && o.fall.tick;
+      if (!f && !down) {
+        fought.delete(key);
+        continue;
+      }
+      fought.set(key, { at: f?.at, landed: f?.landed, down });
+      if (!close(o)) continue;
+      const rate = 0.93 + Math.random() * 0.14, late = w.tick - f?.at > 8;
+      if (f?.kind && f.at !== old?.at && !late) hit('fight', f.kind === 'punch' || f.kind === 'grab' ? 'swing' : 'heavy', { ...loud(o, 0.42), rate, delay: max(0, blows[f.kind].at - 5) / 30 });
+      if (f?.landed && f.landed !== old?.landed && w.tick - f.landed < 8) hit('fight', f.kind === 'grab' ? 'grab' : f.met === 'guard' ? 'block' : f.kind, { ...loud(o, f.met === 'guard' ? 0.55 : 0.95), rate });
+      // The player's own fall is heard already.
+      if (down && down !== old?.down && o !== p && w.tick - down < 8) hit('body', 'fall', { ...loud(o, 0.7), delay: 0.12 });
+    }
+  }
   function surroundings(w, p, c, ears, t, music) {
     const inside = ears.indoors, closed = inside ? 0.25 : ears.cabin ? 0.4 : 1, snow = snowCover(p.x, p.z) > 0.3, craft = aboard(w, p);
     const high = clamp(1 - (p.y - 6) / 60, 0, 1), day = w.hour > 6 && w.hour < 20;
@@ -161,12 +205,16 @@ export function citySounds(ctx, out) {
       if (w.tick !== was?.tick) {
         once(w, p, c, ears);
         horns(w, p, c, ears);
+        handling(w, p, ears);
+        scuffle(w, p, ears);
         // A slow computer skips ticks, so this counts from the last look.
         if (Math.abs(w.tick - looked) >= 15) {
           looked = w.tick;
           if (p.weapon || p.pursuit || w.people?.some((n) => n.weapon && dist(n, p) < armed)) ready(ctx, 'guns');
+          if (p.weapon || ears.armed) ready(ctx, 'reload');
           if (c || w.cars.some((q) => q.ai && dist(q, p) < 25)) ready(ctx, 'street');
           ready(ctx, 'body');
+          if (!c) ready(ctx, 'fight');
           if (c || visit(p.floor) || barAt(p) || p.floor === 'H0') ready(ctx, 'shop');
         }
       }

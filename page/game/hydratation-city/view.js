@@ -29,10 +29,12 @@ import { distantF40 } from './ferrari.js';
 import { buildSpeedway, addTuning } from './speedway-view.js';
 import { onTuningPad, padHeight, updateUnderglow } from './underglow.js';
 import { weaponView } from './weapon-view.js';
+import { eyesAt, windowSeat as windowMotion } from './window-seat.js';
 import { gestureOf, gestures } from './gestures.js';
 import { airborne, support } from './footing.js';
 import { holds } from './arsenal.js';
-import { sightHeight, sightline, windowPose } from './weapons.js';
+import { sightHeight, sightline, wheelGun, windowPose, windowWeapon } from './weapons.js';
+import { ownSide, sideFor, sillOf, wheelPose } from './drive-by.js';
 import { trainingOf } from './training.js';
 import { chasing } from './dispatch.js';
 import { body as armLength, onRungs, roofStops } from './roofs.js';
@@ -78,8 +80,9 @@ import { atmosphere, lightCycle, localLights, vehicleHeadlights } from './lighti
 import { roadDeck, accessSigns } from './expressway.js';
 import { renderPose } from './motion.js';
 import { cockpit } from './cockpit.js';
-import { fallTicks, halfLength, halfWidth } from './contacts.js';
+import { fallLasts, halfLength, halfWidth } from './contacts.js';
 import { hurt } from './alarm.js';
+import { blows, guarding as covered, stanceOf } from './blows.js';
 import { inCustody } from './officers.js';
 import { adaptiveQuality, drawnSettings } from './quality.js';
 import { createGauge } from './gauge.js';
@@ -109,7 +112,7 @@ import {
   Batch,
   patrolKit,
   automobile,
-  frontOccupant,
+  frontOccupant, seatPlan,
   slump,
   person,
   disposeActor,
@@ -1389,11 +1392,15 @@ export function createView(canvasEl, chosen) {
     centre = { x: Infinity, z: Infinity };
   const drawRings = waterRings(scene);
   const arsenal = weaponView(scene, reflections.bind);
+  const gunners = new Map();
+  const hang = windowMotion(), hangTurn = new T.Quaternion(), upright = new T.Vector3(0, 1, 0);
+  const tremors = { pistol: 0.6, revolver: 1.05, machineGun: 0.5, sniper: 1.4, launcher: 1.6 };
+  let rattle = 0, rattled = -1;
   const crashes = crashView(scene, canvas), wreckPose = wreckPoses(), blazes = fires(scene, canvas);
   const bulk = (c) => ({ l: halfLength(c), w: 1.5 * halfWidth(c), h: isHeavy(c) ? 2.6 : ['bike', 'moto'].includes(c.type) ? 0.9 : 1.42 });
   const reticle = new T.Vector3(), sightAt = new T.Vector3(), shoulderAt = new T.Vector3();
   let clock = 0;
-  let aimed = 0, closing = 0, cramped = false, facing = 0, raised = 0, chase = null, guard = null, angle = { of: '', turn: PI - 0.62 };
+  let armOut = 0, armOf = '', aimed = 0, closing = 0, cramped = false, facing = 0, raised = 0, beside = 0, chase = null, guard = null, angle = { of: '', turn: PI - 0.62 };
   const mirrors = [];
   // Many parked cars enter the detail radius within a single second at the
   // dealership. Stage their actual bodies once, behind the loading screen.
@@ -1491,15 +1498,26 @@ export function createView(canvasEl, chosen) {
       sun.shadow.map = null;
       sun.shadow.mapSize.setScalar(shadowSize);
     }
-    const covering = cam.cover && c && !cam.replay && !photo && !c.wreck && tutor?.car === c.id;
+    // While Noa guards the player she is made in advance, and seen once she leans out.
+    const guarding = cam.guard && c && !cam.replay && !photo && !c.wreck && tutor?.car === c.id;
+    const covering = guarding && cam.cover;
     const passengerAim = cam.gunner && c && !photo && !cam.replay && !p.drone && !c.wreck;
-    const gun = passengerAim ? 'pistol' : !p.drone && !flight && !c && !p.fall && !p.hospitalUntil && !exiting && p.weapon;
+    // At the wheel with an arm out of the window. A replay only knows the recorded one.
+    const atWheel = !cam.gunner && c && c.driver === p.id && !photo && !p.drone && !c.wreck && !c.sinking && !c.ramp;
+    const wheelAim = atWheel && !cam.replay && cam.wheel;
+    if (armOf !== (atWheel ? c.id : '')) (armOf = atWheel ? c.id : ''), (armOut = 0);
+    const reaches = atWheel && (wheelAim || (p.window && w.tick - p.window.at < 12));
+    armOut += (+!!reaches - armOut) * (1 - Math.exp(-delta * (reaches ? 14 : 8)));
+    if (armOut < 0.004) armOut = 0;
+    else if (armOut > 0.996) armOut = 1;
+    const wheelItem = atWheel && (armOut || reaches) ? wheelGun(p) ?? 'pistol' : undefined;
+    const gun = wheelAim ? wheelItem : passengerAim ? windowWeapon(p).item : !p.drone && !flight && !c && !p.fall && !p.hospitalUntil && !exiting && p.weapon;
     const scoped = gun === 'sniper' && cam.zoom;
     aimed += (+!!(gun && cam.zoom) - aimed) * (1 - Math.exp(-delta * 13));
     const followed = p.drone || flight || c || p;
     // The camera only comes to the shoulder to aim. The rest of the time a weapon
     // in the hand changes nothing about it.
-    const poised = gun && (cam.zoom || !!trainingOf(w, p));
+    const poised = gun && !passengerAim && !wheelAim && (cam.zoom || !!trainingOf(w, p));
     closing += (+!!poised - closing) * (1 - Math.exp(-delta * 10));
     if (followed !== p || closing < 0.004) closing = 0;
     else if (closing > 0.996) closing = 1;
@@ -1512,7 +1530,7 @@ export function createView(canvasEl, chosen) {
       return ride ? { ...who, ...seatPose(ride.kind, ride.seat, clock) } : null;
     };
     const fun = followed === p && seatOn(p), funKind = fun && funRide(w, p).kind;
-    const q = fun ||
+    let q = fun ||
       (cam.motion && c && !p.drone
         ? cam.motion.pose(c, c.driver === p.id, cam.previous)
         : renderPose(followed, cam.previous, cam.fraction));
@@ -1520,10 +1538,26 @@ export function createView(canvasEl, chosen) {
     const guidePose = tutor && (tutor.way === 'lift' ? { ...tutor, ...cabinMate(q) }
       : renderPose(tutor, tutor.fresh ? null : tutor.before, cam.fraction ?? 1));
     // With no room behind the player, third person gives way to first person.
-    const windowSeat = passengerAim && windowPose(q, cam.yaw, cam.pitch);
+    // The mouse turns the aim right away, ahead of the simulation. Out of the window
+    // it stays on the target while the car turns.
+    if (cam.lead && gun && !passengerAim && !wheelAim) q = { ...q, a: q.a + cam.lead };
+    if ((passengerAim || wheelAim) && cam.steady !== undefined) cam.yaw = cam.steady - q.a;
+    const wheelYaw = wheelItem && (wheelAim || !p.window ? cam.yaw : p.window.a - q.a), wheelPitch = wheelAim ? cam.pitch : p.window?.aim ?? 0;
+    // Somebody on the other seat keeps the arm on its own side.
+    const wheelSide = wheelItem && (c.passenger || tutor?.car === c.id ? ownSide(c) : wheelAim ? sideFor(c, wheelYaw) : p.window?.side ?? ownSide(c));
+    const wheelSeat = wheelAim && wheelPose(q, wheelSide, wheelYaw, wheelPitch, gun);
+    const windowSeat = passengerAim && windowPose(q, cam.yaw, cam.pitch, gun);
+    const sillAt = (passengerAim || guarding) && { x: 0, y: windowPose(q, 0, 0).y + sightHeight - q.y, z: -0.86 };
+    if (passengerAim || covering)
+      hang.step({ id: passengerAim ? p.id : 'noa', q, car: c, aim: passengerAim ? cam.yaw : cam.cover.a - q.a, wanted: passengerAim || cam.cover.out, delta });
+    else hang.stop();
+    if (windowSeat && hang.out < 1) {
+      const at = eyesAt(hang, sillAt), C = cos(q.a), S = sin(q.a);
+      Object.assign(windowSeat, { x: q.x + at.x * C - at.z * S, z: q.z + at.x * S + at.z * C, y: q.y + at.y - sightHeight });
+    }
     const shoulder = closing > 0 && !cam.first && !scoped && overShoulder(q);
     cramped = !!poised && !!shoulder && shoulder.back < (cramped ? 0.95 : 0.7);
-    const sighted = gun && !photo && (passengerAim || cam.first || scoped || cramped);
+    const sighted = gun && !photo && (passengerAim ? !cam.shoulder : wheelAim ? cam.first : cam.first || scoped || cramped);
     drawLifts(w, p, q, cam.motion);
     // Follow the travel direction as the rear swings out.
     const follow = q.axleMotion && !q.brakeSlide ? Math.min(1, Math.abs(q.v) / 12) : 1;
@@ -1583,10 +1617,18 @@ export function createView(canvasEl, chosen) {
     const indoors = !c && !p.drone && isIndoors(p);
     streetLamps.update(q, day, res, settings, w.broken, house, indoors);
     let used = new Set();
+    // Somebody in or on a car moves with its body, which leans and dives.
+    function aboardOf(g, body, course = 0) {
+      const frame = body.userData.frame ?? body;
+      frame.updateWorldMatrix(true, false);
+      g.position.setFromMatrixPosition(frame.matrixWorld);
+      frame.getWorldQuaternion(g.quaternion);
+      if (course) g.quaternion.multiply(hangTurn.setFromAxisAngle(upright, -course));
+    }
     const fallPose = (item) => {
       if (!item.fall) return 0;
       const age = w.tick - item.fall.tick;
-      return smooth(age / 13) * (item.fall.fatal ? 1 : smooth((fallTicks - age) / 24));
+      return smooth(age / 13) * (item.fall.fatal ? 1 : smooth((fallLasts(item.fall) - age) / 24));
     };
     const down = fallPose(p);
     // Who is being arrested, and how far it has got. A room does not send the
@@ -1608,13 +1650,22 @@ export function createView(canvasEl, chosen) {
         hands: player && (task === 'hands' || task === 'cuff'),
       };
     }
+    // What the arms and legs of somebody do in a fight.
+    function boutOf(who) {
+      const f = stanceOf(w, who);
+      if (!f && !who.brawl) return who.grip ? { ready: true, kind: '', side: 1 } : null;
+      // An officer who has hold of somebody keeps the arms out.
+      if (f?.holds) return { ready: true, kind: 'grab', age: blows.grab.at, at: blows.grab.at, lasts: blows.grab.lasts, side: 1 };
+      const spec = f && blows[f.kind], age = spec ? w.tick - f.at + (cam.fraction ?? 0) : 0, on = spec && age >= 0 && age < spec.lasts;
+      return { ready: !!(spec || f?.guard || who.brawl), guard: covered(w, who), kind: on ? f.kind : '', age, at: spec?.at, lasts: spec?.lasts, side: f?.side ?? 1 };
+    }
     let playerActor, seat, driven, motorcycle;
     // Residents glance at whoever walks by, and keep an eye on a weapon.
     function notice(w, npc, g, delta) {
       const now = w.tick / 30, s = (g.userData.glance ??= { until: 0, again: 0 });
       // Half of the tables at the bar talk instead of dancing.
       g.userData.habit =
-        npc.habit ?? (npc.route === 'bar' && npc.id & 2 ? { kind: 'chat', stage: 'stay', with: npc.id ^ 1 } : null);
+        npc.phoning !== undefined ? { kind: 'call', stage: 'stay' } : npc.habit ?? (npc.route === 'bar' && npc.id & 2 ? { kind: 'chat', stage: 'stay', with: npc.id ^ 1 } : null);
       let near, reach = 6.5;
       for (const other of Object.values(w.players)) {
         const d = dist(other, npc);
@@ -1698,13 +1749,15 @@ export function createView(canvasEl, chosen) {
         g.rotation.z = Math.atan(grade(dx, dz));
         g.rotation.x = -Math.atan(grade(-dz, dx) * cos(g.rotation.z));
       }
+      if (entity.leaning) g.userData.leaning = entity.leaning;
       if (g.userData.armed)
         arsenal.carry(g, w, entity, {
+          change: entity.reload,
           pitch: entity === p ? cam.pitch : entity.aim || 0,
           own: entity === p,
           // Residents and officers have no lot. Rooms tell the aim of the others only
           // while their weapon is up.
-          aiming: entity.lot === undefined ? undefined
+          aiming: entity.leaning ? entity.steady : entity.lot === undefined ? undefined
             : !!(entity.raised || (entity === p ? poised : !cam.replay && entity.aim !== undefined)),
           far: entity !== p && dist(item, camera.position) > 14,
           fraction: cam.fraction ?? 0,
@@ -1722,6 +1775,7 @@ export function createView(canvasEl, chosen) {
           if (!item.fall && age >= 0 && age < 26) bend = 0.62 * smooth(age / 5) * smooth((26 - age) / 14);
           g.userData.toil = entity.task === 'floor' && !(item.v > 0.4) ? 'kneel' : '';
         }
+        g.userData.bout = entity.type || entity.a === undefined ? null : boutOf(entity);
         const plight = (g.userData.plight = entity.type || entity.a === undefined ? null : plightOf(entity));
         g.userData.pose(
           liftRide(w, item) || aloft ? 0 : item.v,
@@ -1930,11 +1984,12 @@ export function createView(canvasEl, chosen) {
         g.userData.redress(player ? hairKey(player.hair) + outfitKey(player.clothes) : 'resident', player);
       }
       if (g?.userData.driver)
-        g.userData.driver.visible = !swapped && (!seated || (passengerView && (car.service === 0 || isTruck(car)))) && !!(car.driver || car.slain !== undefined || (car.police ? car.cops > 0 : (car.ai || car.moved?.back.ai) && !car.out));
+        g.userData.driver.visible = !swapped && !(wheelItem && car === c) && (!seated || (passengerView && (car.service === 0 || isTruck(car)))) && !!(car.driver || car.slain !== undefined || (car.police ? car.cops > 0 : (car.ai || car.moved?.back.ai) && !car.out));
       const victim = g?.userData.pilot ?? g?.userData.driver;
       if (victim) slump(victim, car.slain === undefined ? 0 : smooth((w.tick - car.slain + (cam.fraction ?? 0)) / 11));
-      if (g?.userData.companion) g.userData.companion.visible = !(car === c && covering);
+      if (g?.userData.companion) g.userData.companion.visible = !(car === c && covering && hang.out > 0);
       if (car === c && !p.drone) driven = g;
+      if (g && car.gunner) g.userData.carId = car.id;
       if (seated) seat = g?.userData.cockpit;
       if (g?.userData.rider) g.userData.rider.visible = car !== c || !cam.first;
       if (car === c && car.type === 'moto' && !p.drone && g) {
@@ -1953,21 +2008,81 @@ export function createView(canvasEl, chosen) {
     if (!room) ladders.update(q);
     crews(w, { scene, actor, q, delta, fraction: cam.fraction, loads: transports, near: (ultra ? 156 : 104) * res });
     const beamsOn = c && (day < 0.86 || w.rain > 0.2 || hills(c.x, c.z));
-    // Keep the lower body inside the seat as the companion leans out.
-    // The normal weapon rig supplies hand positions, recoil and muzzle flash.
-    if (covering && driven) {
-      const eye = windowPose(q, 0, 0);
-      const rider = { ...cam.cover, x: q.x, y: eye.y, z: q.z, floor: q.floor, v: 0, weapon: 'pistol' };
-      const g = actor(rider, 'noa-cover', () => {
-        const o = person(scene, 3, shirtColor(tutor), '', false, false, '', tutor.hair, tutor.clothes, 'pistol');
-        o.userData.armed = 'pistol';
+    // Whoever leans out of the window sits on the sill with the legs inside. The
+    // usual weapon rig brings the hands, the recoil and the flash.
+    if (driven && (guarding || (passengerAim && !sighted))) {
+      const weapon = passengerAim ? gun : 'pistol';
+      const rider = {
+        id: passengerAim ? p.id : 'noa-cover', x: q.x, y: q.y, z: q.z, a: q.a, floor: q.floor, v: 0, weapon,
+        aim: passengerAim ? cam.pitch : cam.cover?.aim ?? 0,
+        reload: passengerAim ? p.reload : cam.cover?.reload,
+        steady: hang.out > 0.7,
+        leaning: { through: hang.through, up: hang.up, course: hang.course, eye: sillAt, floor: q.type === 'willys' ? 0.62 : 0.27, feel: hang.feel },
+      };
+      const g = actor(rider, passengerAim ? `gunner:${weapon}:${outfitKey(p.clothes)}${hairKey(p.hair)}` : 'noa-cover', () => {
+        const o = passengerAim
+          ? person(scene, 1, shirtColor(p), '', false, false, '', p.hair, p.clothes, weapon)
+          : person(scene, 3, shirtColor(tutor), '', false, false, '', tutor.hair, tutor.clothes, 'pistol');
+        o.userData.armed = weapon;
         return o;
       });
       if (g) {
-        g.position.set(q.x + 0.28 * sin(q.a), eye.y + 0.09, q.z - 0.28 * cos(q.a));
-        g.rotation.set(0, -rider.a, 0);
-        g.rotateOnWorldAxis(new T.Vector3(cos(q.a), 0, sin(q.a)), -0.42);
+        aboardOf(g, driven, hang.course);
+        g.visible &&= passengerAim || hang.out > 0;
       }
+    }
+    // The driver with the arm out of the window, in place of the still figure.
+    if (driven && atWheel && p.owned.length && !(cam.first && !cam.replay)) {
+      const weapon = wheelItem ?? wheelGun(p), key = weapon && `wheel:${weapon}:${outfitKey(p.clothes)}${hairKey(p.hair)}`;
+      if (wheelItem) {
+        const plan = seatPlan(bodyType(c), true);
+        const rider = {
+          id: p.id, x: q.x, y: q.y, z: q.z, a: q.a, floor: q.floor, v: 0, weapon, aim: wheelPitch, reload: p.reload, steady: true,
+          leaning: {
+            ...plan, eyes: [plan.base.x + plan.eyes[0], plan.base.y + plan.eyes[1], plan.eyes[2]],
+            hands: plan.hands.map(([x, y, z]) => [plan.base.x + x, plan.base.y + y, z]),
+            out: armOut, yaw: Math.atan2(sin(wheelYaw), cos(wheelYaw)), pitch: wheelPitch, side: wheelSide, own: ownSide(c), sill: sillOf(c),
+          },
+        };
+        const g = actor(rider, key, () => {
+          const o = person(scene, 1, shirtColor(p), '', false, false, '', p.hair, p.clothes, weapon);
+          o.userData.armed = weapon;
+          return o;
+        });
+        if (g) aboardOf(g, driven);
+      } else if (key && actors.has(key)) {
+        // Ready for the next time.
+        used.add(key);
+        actors.get(key).visible = false;
+      }
+    }
+    // An officer leans out of the patrol car to shoot back.
+    for (const unit of w.cars) {
+      const { gunner } = unit;
+      if (!(gunner && w.tick - gunner.at < 20) && !gunners.has(unit.id)) continue;
+      const body = unit.police && !unit.wreck && dist(unit, q) < 130 * res && [...actors.values()].find((o) => o.userData.carId === unit.id && o.visible);
+      if (!body) {
+        gunners.delete(unit.id);
+        continue;
+      }
+      if (!gunners.has(unit.id)) gunners.set(unit.id, windowMotion());
+      const move = gunners.get(unit.id), pose = { ...unit, x: body.position.x, z: body.position.z, a: -body.rotation.y };
+      const wanted = !!gunner && w.tick - gunner.at < 20 && unit.slain === undefined;
+      const eye = { x: 0, y: windowPose(unit, 0, 0).y + sightHeight - unit.y, z: -0.86 };
+      move.step({ id: 'officer', q: pose, car: unit, aim: gunner ? gunner.a - pose.a : 0, wanted, delta });
+      if (!move.out) {
+        gunners.delete(unit.id);
+        continue;
+      }
+      const g = actor(
+        { id: unit.id, x: unit.x, y: unit.y, z: unit.z, a: unit.a, floor: unit.floor, v: 0, weapon: 'pistol', aim: 0, steady: move.out > 0.7,
+          leaning: { through: move.through, up: move.up, course: move.course, eye, floor: 0.27, feel: move.feel } },
+        'gunner:' + unit.id, () => {
+          const o = person(scene, 5 + (unit.slot ?? 0) * 3, 0x153459, '', false, true, '', undefined, undefined, 'pistol');
+          o.userData.armed = 'pistol';
+          return o;
+        });
+      if (g) aboardOf(g, body, move.course);
     }
     headlights(driven, c, beamsOn ? (atDealer(q) ? 24 : 970) : 0);
     skids(q, driven, t);
@@ -2117,6 +2232,7 @@ export function createView(canvasEl, chosen) {
     if (parking) fov = parking.fov;
     // On a long lane of a shooting club, the scope comes closer to the target.
     else if (scoped) fov = Math.min(15, Math.max(6, 1100 / (laneAt(q)?.lane.at ?? 1)));
+    else if (armOut && atWheel) fov = mix(inCabin ? 71 : 63, inCabin ? 60 : 54, smooth(armOut));
     else if (gun) fov = mix(63, sighted ? 41 : 45, aimed > 0.995 ? 1 : aimed < 0.005 ? 0 : aimed);
     if (photo) fov = photo.eye.fov;
     if (camera.fov !== fov) {
@@ -2263,10 +2379,26 @@ export function createView(canvasEl, chosen) {
         q.z + (asleep ? (narrow ? 2.85 : 1.32) : 1.47),
       );
       camera.lookAt(q.x, q.y + (asleep ? 1.15 : 0.92), q.z);
+    } else if (wheelSeat && sighted && seat) {
+      // The eyes go to the window, and outside to look along the car.
+      seat.update(camera, q, cam.yaw, 0, delta, day, w);
+      const across = (camera.position.z - q.z) * cos(q.a) - (camera.position.x - q.x) * sin(q.a);
+      const shift = wheelSide === ownSide(c) ? smooth(armOut) * (wheelSide * (0.56 + 0.46 * cos(cam.yaw) ** 2) - across) : 0;
+      camera.position.x -= sin(q.a) * shift;
+      camera.position.z += cos(q.a) * shift;
+      const { x, y, z } = camera.position;
+      camera.lookAt(x + cos(q.a + cam.yaw), y + Math.tan(cam.pitch), z + sin(q.a + cam.yaw));
     } else if (sighted) {
       const eye = windowSeat || q;
       camera.position.set(eye.x, eye.y + sightHeight, eye.z);
       camera.lookAt(eye.x + cos(eye.a), eye.y + sightHeight + Math.tan(cam.pitch), eye.z + sin(eye.a));
+    } else if (windowSeat) {
+      // Over the shoulder of whoever hangs out of the window
+      const { x, y, z, a } = windowSeat, back = mix(2.7, 1.5, aimed), wide = mix(0.66, 0.46, aimed) * Math.min(1, 0.45 + 0.55 * camera.aspect);
+      const flat = cos(cam.pitch) * back, u = x - cos(a) * flat - sin(a) * wide, v = z - sin(a) * flat + cos(a) * wide;
+      const high = Math.max(y + sightHeight + 0.24 - sin(cam.pitch) * back, (q.floor === 'G' ? height(u, v) : q.y) + 0.4);
+      camera.position.set(u, high, v);
+      camera.lookAt(u + cos(a), high + Math.tan(cam.pitch), v + sin(a));
     } else if (seat) {
       const car = cam.auto ? { ...q, auto: true, pilotRoute: cam.pilotRoute } : q;
       seat.update(camera, car, cam.yaw, cam.pitch, delta, day, w);
@@ -2294,6 +2426,14 @@ export function createView(canvasEl, chosen) {
         }
       }
       if (!first && equipment(w, p)) pitch -= 0.095;
+      if (armOut && atWheel && !first) {
+        // Closer, on the side of the window, and along the line of fire.
+        const k = smooth(armOut);
+        dir += k * (q.slip || 0) * follow;
+        back = mix(back, 5.3, k);
+        y -= 0.62 * k;
+        pitch = mix(pitch, cam.pitch - 0.075, k);
+      }
       // Follow the ground at once and the height above it with some delay, so
       // that a jump is seen instead of moving the whole city.
       const lift = !c && !p.drone && !fun && w.jumps && (p.floor === 'G' || elevated(p.floor)) && !p.boat ? q.y - groundBelow(q) : 0;
@@ -2453,10 +2593,20 @@ export function createView(canvasEl, chosen) {
         pitch = -0.32;
       }
       const focus = c?.ramp ? 4.6 : 0;
+      // In a fight the camera goes over the shoulder, so that both of them are seen.
+      const boxes = !first && !c && !held && !p.fall && !p.drone && !vessel && !fun && (stanceOf(w, p) || w.tick - p.brawledAt < 60);
+      const over = [q.x - cos(dir) * back - sin(dir) * 0.8, y + 0.2, q.z - sin(dir) * back + cos(dir) * 0.8];
+      const clear = boxes && !(room ? visitCameraBlocked(room, ...over, w.roomDoors) : hides(...over));
+      beside += ((clear ? 1 : 0) - beside) * (1 - Math.exp(-delta * (clear ? 4.5 : boxes ? 9 : 2)));
+      if (first || c) beside = 0;
+      let wide = 0.72 * beside;
+      y += 0.3 * beside;
+      pitch -= 0.075 * beside;
+      if (armOut && atWheel && !first) wide = 0.95 * smooth(armOut) * wheelSide * cos(cam.yaw);
       camera.position.set(
-        q.x - cos(dir) * back - cos(q.a) * focus,
+        q.x - cos(dir) * back - cos(q.a) * focus - sin(dir) * wide,
         y,
-        q.z - sin(dir) * back - sin(q.a) * focus,
+        q.z - sin(dir) * back - sin(q.a) * focus + cos(dir) * wide,
       );
       if (loading) {
         const { unit, team } = loading;
@@ -2515,6 +2665,21 @@ export function createView(canvasEl, chosen) {
       w.cloud,
       settings.wind,
     );
+    // A shot by the player, or by Noa beside them, shakes the picture for a moment, and
+    // out of the window so do knocks and curves. The aim itself never moves.
+    const fired = !cam.replay && w.shots?.findLast((s) => s.by === p.id);
+    if (fired && fired.tick !== rattled) {
+      rattled = fired.tick;
+      rattle = Math.min(1.6, rattle * 0.6 + tremors[fired.weapon] * (fired.companion ? 0.3 : 1));
+    }
+    rattle *= Math.exp(-12 * delta);
+    const shaken = (settings.shake ?? 60) / 60, { feel } = hang;
+    if (shaken && (rattle > 0.01 || windowSeat)) {
+      const out = windowSeat ? 1 : 0;
+      camera.rotateX((0.0075 * rattle * (0.55 + 0.45 * sin(t * 71)) + out * 0.006 * feel.shake) * shaken);
+      camera.rotateY(0.004 * rattle * sin(t * 57) * shaken);
+      camera.rotateZ((0.006 * rattle * sin(t * 63) + out * (0.004 * feel.shake - 0.022 * feel.side)) * shaken);
+    }
     dome.position.copy(camera.position);
     illuminate(w, q, c, day);
     reflections.update(q, settings, res, t, w);
@@ -2523,16 +2688,18 @@ export function createView(canvasEl, chosen) {
     reflect(camera, m, settings.reflections && !room, res, ultra, w.cars);
     drawVisit.outlook(room, q, camera, w, res < 0.8 ? 'low' : settings.quality);
     seat?.reflect?.(gpu, scene, t, settings.reflections, res);
-    const pose = windowSeat || { x: q.x, y: q.y, z: q.z, a: q.a, v: q.v, pitch: cam.pitch };
+    const pose = wheelSeat || windowSeat || { x: q.x, y: q.y, z: q.z, a: q.a, v: q.v, pitch: cam.pitch };
     arsenal.update(w, p, cam, camera, {
-      gun, sighted, pose, delta, t, aimed, fraction: cam.fraction ?? 0, low: settings.quality === 'low',
+      gun, sighted, pose, delta, t, aimed, bout: c ? null : boutOf(p),
+      fists: cam.first && !gun && !photo && !c && !flight && !p.drone && !p.fall && !p.rest && !act && !exiting && !held, fraction: cam.fraction ?? 0, low: settings.quality === 'low',
+      feel: windowSeat && hang.feel, single: !!wheelSeat, out: windowSeat ? hang.out : 1, ride: c && { a: q.a, v: q.v }, change: p.reload,
       used: (g) => used.has(g.userData.id),
       outfit: { id: outfitKey(p.clothes) + hairKey(p.hair) + shirtColor(p), shirtColor: shirtColor(p), look: p.hair, clothes: p.clothes },
     });
     // The camera is beside the barrel, so nearby targets shift the reticle.
-    if (gun && !sighted) {
+    if (gun && (!sighted || wheelSeat)) {
       camera.updateMatrixWorld();
-      const { x, y, z } = sightline(w, p, pose);
+      const { x, y, z } = sightline(w, p, pose, wheelSeat || windowSeat ? c : undefined);
       sightAt.set(x, y, z).project(camera);
       reticle.lerp(sightAt, cam.reticle ? 1 - Math.exp(-delta * 28) : 1);
       cam.reticle = { x: clamp(0.5 + reticle.x / 2, 0.03, 0.97), y: clamp(0.5 - reticle.y / 2, 0.03, 0.97) };

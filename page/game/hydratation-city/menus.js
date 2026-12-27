@@ -173,6 +173,7 @@ export function activate(scope, key, t) {
     if (binding === code) {
       if (!control.disabled) {
         if (control.matches('select')) showChoices(control, t);
+        else if (control.type === 'range') control.focus();
         else control.click();
       }
       return true;

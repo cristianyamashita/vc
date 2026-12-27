@@ -406,7 +406,7 @@ export function bulletMarks(scene) {
       const by = w.players?.[shot.by] ?? w.people?.find((o) => o.id === shot.by);
       if (dist2(shot.end, p) < 160 ** 2) queue.push({ shot, floor: by?.floor?.startsWith('I:') ? by.floor : '', blast: blasts(shot) });
     }
-    if (p.weapon) {
+    if (p.weapon || cam.gunner || cam.cover) {
       if (!mesh) make();
       prepare(scene);
     }

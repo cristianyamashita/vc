@@ -7,10 +7,13 @@
 // so a room sends it like anything else. No Three.js here.
 import { clearStep, fallTicks, halfLength, halfWidth, knockDown, walk } from './contacts.js';
 import { dice, makeWay, halt, hurt, leaveWalk, remember, retrace, run, turn, wrap } from './alarm.js';
+import { menacing } from './drive-by.js';
 import { takeWheel } from './drivers.js';
 import { drive } from './right-of-way.js';
 import { journey } from './rescue.js';
 import { climbOn, doorstep, goTo, placeOf, sheltered } from './manhunt.js';
+import { relax, resisting } from './blows.js';
+import { arms, gripping, handsOnly, letGo, wrestle } from './grapple.js';
 import { ladderBy } from './roofs.js';
 import { deskOfficers } from './precinct.js';
 import { dist, policeStation } from './world.js';
@@ -139,12 +142,22 @@ function insist(w, p, chase, mine, tools) {
   const seen = mine.some((cop) => !cop.fall && dist(cop, p) < within && abs(cop.y - p.y) < 3.5 && tools.inSight(w, cop, p, within));
   if (seen) {
     chase.seenAt = w.tick;
-    if (abs(p.v || 0) >= strolling) {
+    // Fists up count like walking away.
+    if (abs(p.v || 0) >= strolling || resisting(w, p)) {
       chase.defied = (chase.defied || 0) + 1;
       chase.movedAt = w.tick;
     }
   } else if (!(w.tick - chase.seenAt < 20 * second)) {
     for (const key of ['order', 'defied', 'missed', 'fireAt', 'seenAt', 'movedAt']) delete chase[key];
+    return;
+  }
+  // Whoever hits an officer has heard enough.
+  const hit = w.tick - chase.struckAt < 30 * second;
+  if (hit) chase.defied = max(chase.defied || 0, orderTicks);
+  if (chase.hands) {
+    // Nobody draws while this can be settled by hand.
+    chase.defied = min(chase.defied || 0, orderTicks);
+    chase.order = chase.defied < orderTicks ? 'stop' : 'grab';
     return;
   }
   const { defied = 0, missed = 0 } = chase;
@@ -174,9 +187,12 @@ function rushAt(w, cop, p, gap, heading, people) {
   run(w, cop, heading, speed, people, max(0.6, min(5, gap - 0.8)));
 }
 // Weapon in hand, a few steps behind them.
-function point(w, cop, p, gap, heading, people) {
-  cop.weapon = 'pistol';
-  cop.aim ??= 0;
+function point(w, cop, p, gap, heading, people, empty) {
+  if (empty) holster(cop);
+  else {
+    cop.weapon = 'pistol';
+    cop.aim ??= 0;
+  }
   delete cop.calm;
   const pace = abs(p.v || 0);
   if (gap > 3.4) return run(w, cop, heading, gap > 9 ? 5.1 : max(1.6, min(5.1, pace * (gap > 5 ? 1.15 : 0.9))), people, max(0.7, min(5, gap - 2.6)));
@@ -255,11 +271,11 @@ function serve(w, cop, p, chase, people, tools, rank, lead) {
   // whoever is up there first makes room for the next one.
   const where = placeOf(p), range = where.house || where.room ? 8 : where.roof ? 34 : 24;
   const crowded = where.roof && gap > 3 && people.some((q) => q !== cop && q.climb && dist(q, cop) < 2.2);
-  const sees = tools.inSight(w, cop, p, sight), armed = !!p.weapon && !p.fall && !theirs;
+  const sees = tools.inSight(w, cop, p, sight), armed = !p.fall && (theirs ? theirs.driver === p.id && menacing(w, p) : !!p.weapon);
   if (armed) {
     cop.weapon = 'pistol';
     cop.aim ??= 0;
-    const recent = w.tick - (chase.attackAt ?? -Infinity) < 6 * second;
+    const recent = w.tick - max(chase.attackAt ?? -Infinity, chase.firedAt ?? -Infinity) < 6 * second;
     if (sees) cop.warnAt ??= w.tick;
     // Hurt: get behind the car, and shoot from there.
     if (c && !c.wreck && cop.damage > 0.45) {
@@ -288,6 +304,7 @@ function serve(w, cop, p, chase, people, tools, rank, lead) {
   }
   delete cop.behind;
   delete cop.hunt;
+  if (cop.fight) arms(w, cop, p, people, (a, b) => tools.inSight(w, a, b, 4));
   const alongside = !theirs && sees && abs(cop.y - p.y) < 1.5;
   if (alongside && p.fall && !p.fall.fatal) {
     // On them before they get up.
@@ -296,16 +313,23 @@ function serve(w, cop, p, chase, people, tools, rank, lead) {
     halt(cop);
     return turn(cop, heading, 7);
   }
+  if (alongside && !p.climb && gap < within && (p.grip?.by === cop.id || (chase.hands && chase.order === 'grab'))) {
+    holster(cop);
+    return wrestle(w, cop, p, people, rank, rushAt);
+  }
   if (alongside && chase.order && !p.fall && !p.climb && gap < within) {
     if (w.tick - chase.movedAt < 15) {
       if (chase.order === 'fire') return bringDown(w, cop, p, chase, c, gap, heading, people, tools);
       if (chase.order === 'tackle' && rank < 2 && !hurt(cop)) return charge(w, cop, p, chase, gap, heading, people);
-      return point(w, cop, p, gap, heading, people);
+      return point(w, cop, p, gap, heading, people, chase.hands);
     }
     // They stopped. One officer goes there, and the others cover them.
-    if (rank > 0 && lead < 6 && gap < 15) {
-      cop.weapon = 'pistol';
-      cop.aim ??= 0;
+    if (rank > 0 && lead < 6 && gap < 15 && !(chase.hands && gap > 4)) {
+      if (chase.hands) holster(cop);
+      else {
+        cop.weapon = 'pistol';
+        cop.aim ??= 0;
+      }
       halt(cop);
       return turn(cop, heading, 7);
     }
@@ -336,23 +360,24 @@ function serve(w, cop, p, chase, people, tools, rank, lead) {
 
 // Called with every pursuit. Returns whether an officer has the suspect in reach.
 export function patrol(w, p, chase, units, people, tools) {
-  const armed = !!p.weapon && !p.fall, mine = forces(w, p), door = doorstep(p), nobody = !carOf(w, p);
+  const mine = forces(w, p), door = doorstep(p), nobody = !carOf(w, p), armed = !p.fall && (nobody ? !!p.weapon : menacing(w, p));
   let out = mine.length;
   for (const c of units) {
     if (!(c.cops > 0) || c.down || c.wreck || c.skid || c.v > 1.2 || out >= most) continue;
     // Whoever sat beside a driver who was shot gets out wherever it stopped.
     if (!c.out && c.slain === undefined) {
-      const gap = dist(c, p), still = abs(p.v || 0) < 4 || armed || c.drop;
+      const gap = dist(c, p), still = abs(p.v || 0) < 4 || (armed && nobody) || c.drop;
       // A patrol that cannot get any closer by car goes on foot.
       c.jam = c.v < 0.4 && gap < 85 && !carOf(w, p) ? (c.jam || 0) + 1 : 0;
       if (door ? !c.near && dist(c, door) > 45 : !level(c, p) || (p.drone ? gap > 9 : gap > outside + (armed ? 8 : c.drop ? 14 : 0) && c.jam < 40)) continue;
       if (!door && !still && c.jam < 25) continue;
-      if (!nobody && gap > 9) continue;
+      if (!nobody && gap > (armed ? 22 : 9)) continue;
     } else if (w.tick % 8) continue; // the second one, right behind
     const cop = getOut(w, c, people, p.id);
     if (cop) out++;
     if (cop) mine.push(cop);
   }
+  chase.hands = handsOnly(w, p, chase, mine, units);
   insist(w, p, chase, mine, tools);
   const ranks = mine.filter((cop) => !cop.fall && !cop.climb && !hurt(cop)).sort((a, b) => dist(a, p) - dist(b, p));
   const lead = ranks.length ? dist(ranks[0], p) : Infinity;
@@ -360,6 +385,8 @@ export function patrol(w, p, chase, units, people, tools) {
     serve(w, cop, p, chase, people, tools, ranks.indexOf(cop) < 0 ? ranks.length : ranks.indexOf(cop), lead);
     if (!cop.unit) remember(cop, cop.beat);
   }
+  if (gripping(w, p, mine)) chase.taken = true;
+  else delete chase.taken;
   // On a ladder, an officer right below or above holds on to them.
   const held = (cop) => !cop.fall && !!p.climb && dist(cop, p) < 1.1 && abs(cop.y - p.y) < 2.8;
   return mine.some(
@@ -369,7 +396,9 @@ export function patrol(w, p, chase, units, people, tools) {
 
 // The pursuit is over. Officers on a beat walk back to it.
 export function dismiss(w, p, keep) {
+  letGo(w, p);
   for (const cop of forces(w, p)) {
+    relax(w, cop);
     if (cop === keep) continue;
     holster(cop);
     halt(cop);
@@ -418,7 +447,7 @@ export function detain(w, p, people, free) {
   let cop = nearest(forces(w, p).filter((n) => !n.fall && units.some((c) => c.id === n.unit)));
   const closed = nearest(units.filter((c) => c.cops > 0 && dist(c, p) < 40)), indoors = sheltered(p);
   if (!cop && !closed) return false;
-  const fall = p.fall && !p.fall.fatal ? { ...p.fall, tick: max(p.fall.tick, w.tick - 14) } : null;
+  const fall = p.fall && !p.fall.fatal ? { ...p.fall, tick: max(p.fall.tick, w.tick - 14), out: undefined } : null;
   free(cop ?? closed);
   if (closed && (!cop || (!indoors && (dist(cop, p) > 14 || dist(units.find((c) => c.id === cop.unit), p) > 16))))
     cop = getOut(w, closed, people, p.id) ?? cop;
@@ -429,6 +458,7 @@ export function detain(w, p, people, free) {
   for (const o of w.cars) if (o.police === p.id && o !== c) Object.assign(o, { police: o.down ? 'off' : 'home', v: 0, braking: true, path: undefined, wait: 0 });
   Object.assign(c, { v: 0, braking: true, out: true });
   delete p.pursuit;
+  relax(w, p);
   delete cop.duty;
   const stage = fall ? 'floor' : 'hands';
   Object.assign(cop, { escort: p.id, task: stage });

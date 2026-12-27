@@ -16,6 +16,8 @@ import { low, onDeck } from './villa-plan.js';
 // used when walking up to a parked car and when the car moves past someone.
 export const radius = 0.34;
 export const fallTicks = 72;
+// Whoever fainted lies there for longer.
+export const fallLasts = (fall) => fall.out ?? fallTicks;
 // Somebody who will not get up again. The others step over them.
 export const dead = (p) => !!p.fall?.fatal;
 const dentSpeed = 6,

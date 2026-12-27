@@ -21,12 +21,12 @@ export function noPatrols(w) {
   return w;
 }
 // The same on an open page that has window.game: `page.evaluate(callOnPage, {})`.
-export async function callOnPage({ away = 55 }) {
+export async function callOnPage({ away = 55, cops = 2 }) {
   const { w, p } = game(), [{ vehicle }, { doorstep }, { report }, { wayThere }, { height }] = await Promise.all(
     ['core', 'manhunt', 'police', 'precinct', 'world'].map((name) => import(`./${name}.js`)));
   const to = doorstep(p) ?? p, x = to.x - away, z = Math.round(to.z / 200) * 200;
   report(w, p, p);
-  const c = { ...vehicle('crew', 'car', x, z, 0), y: height(x, z), floor: 'G', police: p.id, reserve: true, cops: 2, ai: true, fast: true, damage: 0, slot: 0 };
+  const c = { ...vehicle('crew', 'car', x, z, 0), y: height(x, z), floor: 'G', police: p.id, reserve: true, cops, ai: true, fast: true, damage: 0, slot: 0 };
   Object.assign(c, { path: wayThere(c, to), call: { x: to.x, z: to.z } });
   w.cars.push(c);
 }

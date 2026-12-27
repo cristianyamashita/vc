@@ -29,6 +29,8 @@ function scene(gun = 'pistol') {
     p = join(w, 'local', 'Sol');
   w.cars = [];
   w.people = [];
+  // What a shot does. The magazines are tested in ammo.mjs.
+  delete p.ammo;
   p.owned.push(gun);
   Object.assign(p, pose(-3200, 0));
   assert.equal(command(w, p, 'draw-' + gun), 'armed');

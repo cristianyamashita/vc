@@ -13,7 +13,7 @@ import {
 import { gearLimits, hasPilot } from './drivetrain.js';
 import { driveLimit, drivingSpecs, pavement, steeringSpeed, steeringGain } from './handling.js';
 import { vehicles } from './dispatch.js';
-import { pilotRoute } from './pilot-route.js';
+import { haven, pilotRoute } from './pilot-route.js';
 const { sin, cos, atan2, abs, min, max, sqrt } = Math;
 const expressways = new Set(paths.filter((p) => p.loop || p.id === p.radial).map((p) => p.id));
 const wrap = (a) => atan2(sin(a), cos(a));
@@ -59,14 +59,17 @@ function traffic(w, c, people, heading, reach, quick) {
         angle = o.a - there.a + (direction < 0 ? PI : 0);
       }
     }
-    if (d < -12 || d > reach + 10 || abs(side) > (quick ? 18 : 12)) return;
     const u = abs(cos(angle)),
       v = abs(sin(angle));
+    // Somebody who drives into the way counts from further to the side.
+    const wide = !quick ? 12 : !pedestrian && o.v * side * sin(angle) < 0 && v > 0.5 ? 38 : 18;
+    if (d < -12 || d > reach + 10 || abs(side) > wide) return;
     items.push({
       d,
       side,
       turning: quick && o.ai && !o.loop && (o.arc || (o.braking && o.v > 0)),
       speed: pedestrian ? 0 : o.v * cos(angle),
+      across: pedestrian ? 0 : o.v * sin(angle),
       width: halfWidth(c) + width * u + length * v + 0.2,
       length: halfLength(c) + length * u + width * v + (pedestrian ? 1.25 : 0.85),
       pedestrian,
@@ -179,6 +182,8 @@ function fastLane(w, c, path, index, left, lateral, items, shift, quick, preview
   return 0;
 }
 
+// A companion at the wheel keeps to this on an expressway, unless she is fleeing.
+const cruise = 110 / 3.6;
 export function createPilot(notify = () => {}, changeGear = () => {}) {
   let path,
     index,
@@ -196,9 +201,18 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
     turnAround = 0,
     slide = 0,
     lastSlide = -1,
-    retries = 0;
+    retries = 0,
+    // The way of driving somebody chose, and the one of a chase.
+    hacked = false,
+    fleeing = false,
+    home,
+    planned = -Infinity,
+    dodges = 0,
+    jams = [];
   function cancel(message) {
-    companion = false;
+    companion = fleeing = false;
+    quick = hacked;
+    home = null;
     path = destination = id = null;
     if (message) notify(message);
   }
@@ -212,9 +226,18 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
       cancel('noRoute');
       return false;
     }
-    wrongWay = false;
     entryGear = null;
     companion = withCompanion;
+    fleeing = false;
+    quick = hacked;
+    home = target;
+    jams = [];
+    dodges = 0;
+    follow(c, line, target);
+    return true;
+  }
+  function follow(c, line, target) {
+    wrongWay = false;
     path = line;
     index = 1;
     id = c.id;
@@ -225,7 +248,43 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
     remaining = line[0].left;
     const a = path[0].angle;
     turnAround = quick && cos(c.a - a) < -0.5 ? Math.sign(forward(c, path[0], c.a + PI / 2)) || 1 : 0;
+  }
+  // Another way from here: around whatever is in the way, and in a chase also
+  // away from the patrols. She takes the trip up again when nobody follows.
+  function detour(w, c, stuck) {
+    if (w.tick - planned < (stuck ? 20 : 60)) return true;
+    planned = w.tick;
+    if (stuck) {
+      jams.push({ x: c.x + 5 * cos(c.a), y: c.y, z: c.z + 5 * sin(c.a), r: 30, cost: 700, tick: w.tick });
+      // The same corner over and over: this is one for the player.
+      if (jams.filter((o) => dist(o, c) < 15 && w.tick - o.tick < 900).length > 6) return false;
+    }
+    jams = jams.filter((o) => w.tick - o.tick < 900).slice(-8);
+    const patrols = fleeing ? w.cars.filter((o) => o.police === c.driver && !o.wreck && !o.down) : [];
+    const avoid = [...jams, ...patrols.filter((o) => dist(o, c) > 8).map((o) => ({ x: o.x, y: o.y, z: o.z, r: 110, cost: 900 }))];
+    const escape = { avoid, turn: abs(c.v) < 13, reach: (c.v * c.v) / 18 };
+    let target = home;
+    // Do not lead them to the door.
+    if (fleeing && (dist(home, c) < 1300 || close(w, c))) target = haven(c, patrols, gearLimits(c).fast < 240, dodges);
+    const line = pilotRoute(c, target, quick, escape);
+    if (!line) {
+      dodges++;
+      return !!path;
+    }
+    follow(c, line, target);
     return true;
+  }
+  const close = (w, c) => w.cars.some((o) => o.police === c.driver && !o.wreck && !o.down && dist(o, c) < 420);
+  function flee(w, c, chased) {
+    if (chased === fleeing || !path) return;
+    fleeing = chased;
+    quick = chased || hacked;
+    dodges = 0;
+    planned = -Infinity;
+    if (chased) {
+      if (!c.fast) changeGear('fast');
+    } else if (c.fast && !hacked && c.floor === 'G') changeGear('slow');
+    detour(w, c);
   }
   // Angles are measured from +X in this city. Match the steering lock in driveCar.
   function controls(w, c, input, dt) {
@@ -256,6 +315,8 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
       a = path[index - 1].angle;
     const left = forward(c, q, a);
     remaining = q.left + max(0, left);
+    // In a chase there is always somewhere else to go.
+    if (fleeing && (remaining < 60 + v * 4 || abs(forward(c, q, a + PI / 2)) > 26 || (destination === home && w.tick % 15 === 0 && close(w, c)))) detour(w, c);
     if (index === end && left < 1.2) {
       if (abs(c.v) < 0.15) cancel(dist(c, q) < 6 ? 'arrived' : 'takeOver');
       return { ...brake };
@@ -265,7 +326,8 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
       anchor = { ...c };
       idle = 0;
     } else idle += dt;
-    if (idle > 12 || retries > 3 || dist(q, c) - max(0, left) > 22) {
+    if (idle > (fleeing ? 5 : 12) || retries > (fleeing ? 1 : 3) || dist(q, c) - max(0, left) > 22) {
+      if (companion && detour(w, c, true)) return fleeing && v < 6 ? { go: -1, turn: 0 } : { ...brake };
       if (abs(c.v) < 0.15) cancel('takeOver');
       return { ...brake };
     }
@@ -308,8 +370,11 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
       bend += dist(path[j], path[j + 1]);
       j++;
     }
-    let speed = fullSpeed ? cap : c.fast ? 13.5 : 8;
-    if (connector) speed = quick || c.fast ? 17 : 11;
+    // Without the electronics of the autopilot a car runs wide under power, the
+    // sooner the less it grips.
+    const hold = hasPilot(c) ? 7.5 : (fleeing ? 0.55 : 0.47) * corner;
+    let speed = quick ? cap : expressway ? (companion ? min(cap, cruise) : cap) : c.fast ? 13.5 : companion ? 12 : 8;
+    if (connector) speed = fleeing ? min(cap, 46) : quick || c.fast ? 17 : 11;
     // Cap speed *before* a sweeping bend or a narrow link. Estimate
     // curvature from the change of heading per metre of deck.
     if (road) {
@@ -319,8 +384,8 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
           length = dist(node, path[k + 1]);
         const curvature = abs(wrap(node.angle - path[k - 1].angle)) / max(4, length);
         const safe = min(
-          expressways.has(node.floor) ? cap : 16,
-          sqrt(((fullSpeed ? 7.5 : 5.3) * grip) / max(0.0001, curvature)),
+          expressways.has(node.floor) ? cap : fleeing ? 46 : 16,
+          sqrt(((fullSpeed ? hold : 5.3) * grip) / max(0.0001, curvature)),
         );
         speed = min(speed, sqrt(safe * safe + 2 * decel * max(0, range - 16)));
         range += length;
@@ -338,7 +403,7 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
       !((destination.garage || destination.yard) && j === end - 1);
     if (j < end && abs(path[j].bend) > 0.38) {
       // Use the available lateral acceleration for a 9 m urban corner.
-      const apexSpeedSquared = sharp ? 9 * corner * grip : quick ? 30 : 17;
+      const apexSpeedSquared = sharp ? 9 * corner * grip : fleeing ? 4.6 * corner * grip : quick ? 30 : 17;
       speed = min(speed, sqrt(apexSpeedSquared + 2 * decel * max(0, bend - (sharp ? 11 : 8))));
     }
     speed = min(speed, sqrt(2 * decel * max(0, min(remaining - 1, signal))));
@@ -389,6 +454,14 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
     const lane = lateral + shift * clamp((bend - 7) / 12, 0, 1);
     for (const o of items) {
       if (o.d < 0 || o.d > bend + 3) continue;
+      // Through a red light: whoever crosses is where they will be by then.
+      if (fleeing && abs(o.across) > 1.5 && o.d > o.length && v > 6) {
+        const early = o.side + (o.across * (o.d - o.length)) / v, late = o.side + (o.across * (o.d + o.length)) / v;
+        if (o.d < v * 3 && min(early, late) < lane + o.width && max(early, late) > lane - o.width) {
+          speed = min(speed, sqrt(2 * decel * max(0, o.d - o.length - 1)));
+          continue;
+        }
+      }
       const aligned = abs(o.side - lane) < o.width;
       if (!aligned && (abs(o.side) >= o.width || o.d > max(11, v * 0.9))) continue;
       if (quick && !aligned && !o.pedestrian && o.side * lane < 0 && o.side * sin(c.a - a) < 0) continue;
@@ -443,13 +516,13 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
     // Short reverse to free a blocked nose, with the same collision probes
     // as the forward path. Never back away from a traffic light.
     if (
-      idle > 3 &&
+      idle > (fleeing ? 0.8 : 3) &&
       (speed > 1 || (!ahead?.pedestrian && abs(lane) > 1)) &&
       signal > 9 &&
       v < 0.3 &&
       remaining > 8
     ) {
-      reverse = 1.1;
+      reverse = fleeing ? 0.9 : 1.1;
       retries++;
       idle = 0;
     }
@@ -467,7 +540,16 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
       }
       return { turn: -Math.sign(error), go: c.v > -2.5 ? -1 : 0 };
     }
+    // Off the throttle once the wheels are at full lock and the car still drifts out.
+    const wide = road && !hasPilot(c) && v > 18 && abs(turn) > 0.97 && abs(error) > 0.12;
+    if (wide) speed = min(speed, v - (abs(error) > 0.2 ? 0.6 : 0.2));
     const slow = v > speed + 0.38 || speed < 0.18;
+    // Nitro on a long straight, while there is speed left to gain.
+    if (
+      fleeing && c.mods?.nitro && !(c.nitroReady > w.tick) && !slow && !lift &&
+      v > 12 && v < cap * 0.9 && bend > max(120, v * 4) && !ahead && speed > v + 6
+    )
+      changeGear('boost');
     if (slow && v >= 9 && !expressway) turn = 0;
     return {
       turn,
@@ -479,6 +561,7 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
   return {
     start,
     cancel,
+    flee,
     controls(w, c, input, dt) {
       const command = controls(w, c, input, dt);
       if (command !== input) command.pilot = 1;
@@ -489,7 +572,10 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
       return !!path;
     },
     get target() {
-      return destination;
+      return home ?? destination;
+    },
+    get fleeing() {
+      return fleeing;
     },
     get route() {
       return path ? [...path.slice(index)] : null;
@@ -504,7 +590,8 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
       return quick;
     },
     set quick(value) {
-      quick = !!value;
+      hacked = !!value;
+      quick = hacked || fleeing;
       wrongWay = false;
       shift = slide = planIn = 0;
     },

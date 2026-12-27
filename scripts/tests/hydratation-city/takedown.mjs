@@ -1,12 +1,13 @@
 // Somebody without a weapon who walks away from the police: the order to stop,
-// then an officer brings them down, and shots at whoever still gets away.
+// then an officer brings them down, and shots at whoever still gets away. These are
+// the rules with three officers. One or two use their hands, see grapple.mjs.
 import assert from 'node:assert/strict';
 import { command, join, recovering, restoreCrowd, step, vehicle, world } from '../../../page/game/hydratation-city/core.js';
 import { besideBody, inCustody, orderTicks, tackleTicks } from '../../../page/game/hydratation-city/officers.js';
 import { dist, height } from '../../../page/game/hydratation-city/world.js';
 import { callPolice } from './on-call.mjs';
 
-function scene(x = -150, z = -14.5) {
+function scene(x = -150, z = -14.5, cops = 3) {
   const w = world(), p = join(w, 'local', 'Kai');
   w.hour = 11;
   w.hourPaused = true;
@@ -15,7 +16,7 @@ function scene(x = -150, z = -14.5) {
   w.cars = w.cars.filter((c) => dist(c, p) < 90);
   delete w.market;
   w.people = w.people.filter((n) => dist(n, p) < 70);
-  callPolice(w, p);
+  callPolice(w, p, { cops });
   for (let i = 0; i < 900 && !p.pursuit.order; i++) step(w);
   assert.equal(p.pursuit.order, 'stop', 'the first thing is an order');
   assert(!p.pursuit.defied);
@@ -129,7 +130,7 @@ console.log('PASS whoever walks on is brought to the ground');
   for (let i = 0; i < 40; i++) step(w);
   assert(p.pursuit.defied <= defied + 3 && !p.fall, 'the clock stops with them');
   const covering = crew(w, p).filter((n) => n.weapon).length;
-  assert(covering <= 1 && crew(w, p).some((n) => !n.weapon), 'one goes there, the other one covers them');
+  assert(covering && crew(w, p).some((n) => !n.weapon), 'one goes there, the others cover them');
   const { seen, shots } = resist(w, p, () => ({}));
   assert(p.arrest.stage === 'hands' && !shots && !seen.includes('down'));
   const second = scene();

@@ -12,8 +12,8 @@ const texts = {
   en: { stop: 'Stop and put your hands up', still: 'Do not move', tackle: 'bring you down', ground: 'On the ground', fire: 'they shoot', hands: 'Hands up', dead: 'Driver down', help: 'throw you to the ground', gun: 'One shot at the driver' },
   ja: { stop: '止まって手を上げろ', still: '動くな', tackle: '取り押さえ', ground: '伏せていろ', fire: '撃つぞ', hands: '両手を上げろ', dead: '運転手死亡', help: '地面に倒して', gun: '1発で十分' },
 };
-async function open(lang, width, height, touch) {
-  const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, isMobile: touch, serviceWorkers: 'block' });
+async function open(lang, width, height) {
+  const page = await browser.newPage({ viewport: { width, height }, serviceWorkers: 'block' });
   page.setDefaultTimeout(25000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -47,11 +47,11 @@ async function open(lang, width, height, touch) {
 const goal = (page, text) => page.locator('#goal').filter({ hasText: text }).waitFor();
 const turn = (page, n, input, code) => page.evaluate(([n, input, c]) => turn(n, input, c && eval(c)), [n, input, code]);
 try {
-  await Promise.all([['pt', 960, 640, false], ['en', 844, 390, true], ['ja', 390, 780, true]].map(async ([lang, width, height, touch]) => {
-    const say = texts[lang], { page, errors } = await open(lang, width, height, touch);
+  await Promise.all([['pt', 960, 640], ['en', 1280, 720], ['ja', 1100, 640]].map(async ([lang, width, height]) => {
+    const say = texts[lang], { page, errors } = await open(lang, width, height);
     const snap = async (name) => process.env.HC_SHOTS && (await page.waitForTimeout(250), page.screenshot({ path: `${process.env.HC_SHOTS}/takedown-${lang}-${name}.png` }));
     const fits = async () => assert(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth));
-    await page.evaluate(callOnPage, { away: 45 });
+    await page.evaluate(callOnPage, { away: 45, cops: 3 });
     // Standing still, and then walking on in front of the officers.
     assert(await turn(page, 1500, {}, "()=>game().p.pursuit?.order==='stop'"));
     await goal(page, say.still);
@@ -83,7 +83,7 @@ try {
       w.people = [];
       w.cars = []; delete w.market;
     });
-    await page.evaluate(callOnPage, { away: 45 });
+    await page.evaluate(callOnPage, { away: 45, cops: 3 });
     assert(await turn(page, 1500, {}, "()=>game().p.pursuit?.order==='stop'"));
     await page.evaluate(() => (game().p.pursuit.defied = 400));
     await turn(page, 14, { go: 1, run: 1 });

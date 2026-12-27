@@ -1,6 +1,6 @@
 # Hydratation City: novidades por dia
 
-O que entrou no jogo entre 24 e 27 de dezembro de 2026, do dia mais recente para o mais antigo. Cada dia separa o que é **novo**, o que **mudou de regra** e o que foi **corrigido ou melhorado**.
+O que entrou no jogo entre 24 e 28 de dezembro de 2026, do dia mais recente para o mais antigo. Cada dia separa o que é **novo**, o que **mudou de regra** e o que foi **corrigido ou melhorado**.
 
 Os itens marcados com **(Rafael)** foram feitos por [Rafael Privitera](https://github.com/privz). A lista completa está em [Atualizações do Rafael](#atualizações-do-rafael) e inclui também o que entrou no dia 21.
 
@@ -8,10 +8,34 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 
 | Dia | Principais novidades | Principais mudanças de regra |
 | --- | --- | --- |
-| [27/12](#27-de-dezembro) | Casas de luxo de Sora e Laguna abertas e mobiliadas, com varandas, portas e janelas que funcionam, e piscinas com borda, água e espreguiçadeiras de verdade. Trailers sobre rodas, com interior novo. Personagens que falam, rádio com músicas e locutores, efeitos sonoros gravados. Correr, pular e andar de skate com uma arma na mão. Garagens com carro nas casas de luxo e duas lojas de carros usados | Nas casas de luxo se entra andando, e carros não passam mais por dentro da piscina. Os carros roubados, vendidos ou queimados voltam para a cidade |
+| [28/12](#28-de-dezembro) | Brigas com soco, chute, defesa e coronhada. Um ou dois policiais tentam agarrar você, e dá para se soltar. Tiro pela janela enquanto você dirige | A pé e de mãos vazias, até dois policiais não sacam a arma. Ao volante, a arma para fora faz a polícia atirar de volta |
+| [27/12](#27-de-dezembro) | Casas de luxo de Sora e Laguna abertas e mobiliadas, com varandas, portas e janelas que funcionam, e piscinas com borda, água e espreguiçadeiras de verdade. Trailers sobre rodas, com interior novo. Personagens que falam, rádio com músicas e locutores, efeitos sonoros gravados. Correr, pular e andar de skate com uma arma na mão. Dupla com Noa (Rafael), com fuga da polícia, tiro pela janela e dois treinos. Munição, recarga e mira livre com o mouse. Garagens com carro nas casas de luxo e duas lojas de carros usados | Nas casas de luxo se entra andando, e carros não passam mais por dentro da piscina. Os carros roubados, vendidos ou queimados voltam para a cidade |
 | [26/12](#26-de-dezembro) | Píer com parque de diversões, avenida da praia, dois resorts, hospedagem e hóspedes nos resorts, banho de mar, casas de praia, placas de rua, trânsito na estrada C, sentar e deitar em qualquer móvel, portas que abrem e fecham, marcas de tiro, gráficos avançados (Rafael) | Um tiro mata o motorista, areia segura carros e trava skate, polícia mais agressiva, conta detalhada do hospital e da delegacia, sair do carro na via expressa, jogo só para computador |
 | [25/12](#25-de-dezembro) | Telhados, 30 policiais na cidade, geladeira, novas peças, pintura e faixas na oficina (Rafael), direção Arcade (Rafael) | Quem morre não levanta, a polícia vem dirigindo e entra nos prédios, Arcade vira a direção padrão (Rafael) |
 | [24/12](#24-de-dezembro) | Assistente de faixa, equipe de manutenção, guincho, Mitsubishi Pajero | O que foi derrubado é consertado depois de um tempo |
+
+## 28 de dezembro
+
+### Novo
+
+- **Brigas.** A pé, **Q** ou um clique dá soco, **E** dá chute e segurar **X** levanta a defesa. Com uma arma na mão, **Q** dá uma coronhada. Ninguém morre: quem fica sem força desmaia por alguns segundos.
+- **As pessoas reagem.** A maioria foge, cerca de uma em cada três revida, e quem viu pode ligar para a polícia. Chegar perto de quem está no telefone acaba com a ligação.
+- **Brigas com a polícia.** Um ou dois policiais tentam agarrar você com as mãos. Dá para segurá-los com a defesa, desviar, bater até eles soltarem ou fazer um deles desmaiar e fugir.
+- **Faixa da briga**, embaixo da tela, com as teclas, a força dos dois lados, a defesa e quanto falta para se soltar.
+- **Tiro ao volante.** Segure o botão direito ou **Shift** para pôr a arma para fora da janela, mire com o mouse ou as setas e atire com um clique ou **Espaço**. **WASD** continua dirigindo. Vale para a pistola, o revólver e a metralhadora, nos dois lados do carro, por fora e em primeira pessoa.
+- **Policiais atiram das viaturas.** O do banco do passageiro sai pela janela e responde.
+- **Sons de briga**: golpe no ar, soco, chute, defesa e agarrão.
+
+### Mudou de regra
+
+| Assunto | Antes | Agora |
+| --- | --- | --- |
+| Policiais a pé, com você de mãos vazias | Apontavam a arma, derrubavam e atiravam | Com um ou dois no local, tentam agarrar. A partir de três, continua como antes |
+| Policial que desmaia | Não existia | Chama mais uma viatura |
+| Clique sem arma na mão | Não fazia nada | Dá um soco |
+| **Espaço** e setas ao volante | Freio e direção | Enquanto a arma está para fora, atiram e miram. Ao soltar, voltam ao normal |
+| Arma ao volante numa perseguição | Ficava sempre no bolso | Para fora ou depois de um tiro, a polícia atira no carro. No bolso, nada muda |
+| Conta da delegacia | Sem agressões | $200 por pessoa agredida, ou $280 se for um policial |
 
 ## 27 de dezembro
 
@@ -39,6 +63,14 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 - **Música de perseguição e de elevador.**
 - **Arma na mão sem mudar o jogo.** Ela fica abaixada, com a câmera de sempre. Dá para correr, pular, andar de skate e de patins, abrir portas e entrar em prédios.
 - **Tiro de skate e de patins**, com a pistola e o revólver.
+- **Dupla com Noa (Rafael)**, [cristianyamashita/vc#23](https://github.com/cristianyamashita/vc/pull/23). **F6** chama Noa no modo solo. Ela dá cobertura enquanto você dirige, ou assume o volante e você atira do banco do passageiro. A confiança sobe até o nível 5 com viagens e fugas em dupla.
+- **Noa foge da polícia.** Numa perseguição, ela usa toda a potência, ignora sinais e limites, ultrapassa, freia antes das curvas, usa o nitro e muda de rota quando algo fecha o caminho. Sem ninguém atrás, volta a dirigir com calma.
+- **Corpo inteiro para fora da janela.** Noa e o seu personagem saem pela janela, seguem o alvo, sentem as curvas, freadas e batidas e trocam o carregador com as mãos. **C** mostra o carro por fora.
+- **Dois treinos com Noa**, em **F6**: você dirige e ela cobre, ou ela foge e você atira. Eles não mexem no jogo salvo.
+- **Munição e recarga.** Cada arma tem um carregador e um tempo de recarga próprios. **R** recarrega, e a arma vazia é recarregada sozinha. As duas lojas de armas vendem munição.
+- **Painel da arma**, com o nome, as balas no carregador e na mochila e o andamento da recarga.
+- **Mira livre com o mouse.** Com uma arma na mão, o mouse gira a visão sem segurar botão, e a roda troca de arma. **Esc** solta o mouse. Em **K** ficam a velocidade da mira, o eixo invertido e o tremor da câmera.
+- **Efeitos de tiro.** Cápsulas que saltam, fumaça no cano, faíscas no metal, recuo próprio de cada arma e sons de recarga e de arma vazia.
 - **Opções novas** em Configurações: vozes, legendas e música. Cada gravação só é baixada quando está perto de ser usada.
 
 ### Mudou de regra
@@ -55,6 +87,9 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 | Carro, moto e bicicleta | Atravessavam a piscina | A borda segura |
 | Arma na mão | O personagem ficava sempre com ela apontada, com a câmera no ombro | Fica abaixada. A câmera só chega perto ao mirar, com o botão direito do mouse ou **Z** |
 | **Espaço** com uma arma | Atirava sempre | Pula. Só atira enquanto você mira. O clique atira sempre |
+| Munição | Ilimitada | Acaba, no modo solo. Quem já tinha armas em um jogo salvo recebe todas carregadas e com reserva. No clube de tiro e nas salas, continua ilimitada |
+| **R** | Centralizava a câmera | Recarrega. Quem centraliza é o **N** ou o clique duplo |
+| Mouse com uma arma na mão | Era preciso arrastar para virar | Vira sozinho depois do primeiro clique. Para voltar ao jeito antigo, desligue **Mouse livre para mirar** em **K** |
 | Skate, patins e prédios | Guardavam a arma | Ela continua na mão |
 | Carro, escada, cama, comida e gestos | Guardavam a arma de vez | Ela vai para o bolso e volta sozinha para a mão |
 | Skate e patins | Atravessavam a piscina | Quem chega de skate cai na água, e ele vai para a mochila |
@@ -217,6 +252,7 @@ O que [Rafael Privitera](https://github.com/privz) fez no jogo, do mais recente 
 
 | Dia | Atualização | Pull request |
 | --- | --- | --- |
+| 27/12 | [Dupla com Noa no modo solo](#27-de-dezembro) | [cristianyamashita/vc#23](https://github.com/cristianyamashita/vc/pull/23) |
 | 26/12 | [Gráficos avançados e menos engasgos ao dirigir](#26-de-dezembro) | [cristianyamashita/vc#22](https://github.com/cristianyamashita/vc/pull/22) |
 | 25/12 | [Direção Arcade, peças, pintura e neon na Oficina Laguna](#25-de-dezembro) | [cristianyamashita/vc#21](https://github.com/cristianyamashita/vc/pull/21) |
 | 21/12 | [Física dos carros e das motos, drift e batidas](#física-ao-volante-21-de-dezembro) | [cristianyamashita/vc#19](https://github.com/cristianyamashita/vc/pull/19) |

@@ -41,7 +41,7 @@ const moment = (w, p, car, craft) => {
   return {
     id: p.id, tick: w.tick, car: car?.id, drives: car?.driver === p.id, stolen: car?.stolen === p.id, kmh: car ? abs(car.v) * 3.6 : 0,
     bump: car?.impact?.tick, dents: car?.damage || 0, sinking: !!car?.sinking, nitro: car?.nitroUntil > w.tick, lap: car?.bestLap,
-    hit: p.hitAt, harm: p.damage || 0, fall: p.fall?.tick, out: p.dischargedAt, chase: !!chase, active: chase?.active || 0, order: chase?.order,
+    hit: p.hitAt, harm: p.damage || 0, fall: p.fall?.tick, grip: p.grip?.at, out: p.dischargedAt, chase: !!chase, active: chase?.active || 0, order: chase?.order,
     attack: chase?.attackAt, escaped: p.escapedAt, stage: p.arrest?.stage, exit: p.arrest?.stage ? undefined : p.arrest?.exitUntil,
     alarm: w.alarm, cash: p.cash, job: p.job?.id, reward: p.job?.reward || 0, result: p.missionResult?.at, race: p.activity?.kind === 'nightRace',
     cup: p.cupResult?.at, homes: p.homes?.length || 0, bought: p.purchase, toast: p.toastUntil, act: act?.kind, actAt: act?.at,
@@ -62,7 +62,7 @@ export function cues() {
     const residents = w.people || [], old = was, before = { people, cars }, passed = old ? now.tick - old.tick : 0;
     const near = residents.filter((n) => abs(n.x - p.x) < 60 && abs(n.z - p.z) < 60 && abs(n.y - p.y) < 14);
     people = new Map(near.map((n) => [n.id, {
-      panic: !!n.panic && !n.panic.calm, hit: n.hitAt, dead: !!n.fall?.fatal, robbed: n.robbedUntil, says: n.says?.at, warn: n.warnAt,
+      panic: !!n.panic && !n.panic.calm, struck: n.struckAt, brawl: !!n.brawl, phoning: n.phoning !== undefined, hit: n.hitAt, dead: !!n.fall?.fatal, robbed: n.robbedUntil, says: n.says?.at, warn: n.warnAt,
     }]));
     cars = new Map(w.cars.filter((c) => dist(c, p) < 16).map((c) => [c.id, c.ai && c.slain === undefined]));
     was = now;
@@ -129,11 +129,13 @@ export function cues() {
 
     // --------------------------------------------------- Pain and hospital
     const dying = p.fall?.fatal || p.rescue || p.hospitalUntil;
-    if (since('hit') && !dying) me('hit', you(15, 16, 17), { rank: 4, gap: 3 });
+    const punched = p.dazeAt === p.hitAt;
+    if (since('hit') && !dying) punched ? me('punched', you(17, 66), { rank: 3, gap: 5 }) : me('hit', you(15, 16, 17), { rank: 4, gap: 3 });
     if (now.harm > 0.65 && old.harm <= 0.65 && !dying) me('weak', you(18, 19), { gap: 40, wait: 2.5, rank: 2 });
     if (since('fall') && now.fall && !dying && !(now.tick - (now.hit ?? -99) < 8)) {
       const tackled = cops.concat(near).find((n) => now.tick - n.lunge < 12);
       if (tackled) officer(tackled, 'down', cop(14), { rank: 3, wait: 0.7 });
+      else if (p.fall.out) me('oof', you(66), { rank: 4 });
       else if (!p.fall.own) me('knocked', you(20, 21), { rank: 4, wait: 0.25 });
       else me('oof', you(66), { rank: 4 });
     }
@@ -173,6 +175,7 @@ export function cues() {
         else officer(cop1, 'drop', cop(6, 7), { gap: 6, rank: 2 });
       } else if (cop1 && foot && now.order === 'stop' && dist(cop1, p) < 27) officer(cop1, 'halt', cop(1, 2, 3), { gap: 5, rank: 2 });
       else if (cop1 && foot && now.order && speed > 2) officer(cop1, 'run', cop(12, 13), { gap: 7, rank: 2 });
+      if (now.grip && now.grip !== old.grip) officer(near.find((n) => n.id === p.grip.by), 'grip', cop(2, 13), { gap: 5, rank: 3 });
       if (dead) reason = { say: hq(8), until: now.tick + 20 * second };
       if (old.chase && now.active > old.active && old.active > 0) reason ??= { say: hq(5), until: now.tick + 12 * second };
       if (old.chase && !!now.car !== !!old.car) reason ??= { say: hq(now.car ? 7 : 6), until: now.tick + 10 * second };
@@ -184,7 +187,8 @@ export function cues() {
       }
     } else hiding = 0;
     for (const n of near)
-      if (n.officer && !n.fall?.fatal && n.hitAt !== before.people.get(n.id)?.hit && before.people.has(n.id)) officer(n, 'copHit', cop(11), { rank: 3, gap: 4 });
+      if (n.officer && !n.fall?.fatal && n.hitAt !== before.people.get(n.id)?.hit && before.people.has(n.id))
+        n.dazeAt === n.hitAt ? officer(n, 'copPunched', cop(13), { rank: 3, gap: 7, wait: 0.4 }) : officer(n, 'copHit', cop(11), { rank: 3, gap: 4 });
     if (since('escaped')) {
       officer(closest(cops, 75), 'lost', cop(21, 22), { rank: 2, far: 80 });
       reason = { say: hq(9), until: now.tick + 12 * second };
@@ -219,7 +223,12 @@ export function cues() {
         me('rob', you(35, 36), { rank: 3 });
         person(n, 'victim', ped(5, 6), { rank: 3, wait: 1.7 });
         person(n, 'robbed', ped(7), { rank: 2, wait: 5 });
-      } else if (n.panic && !n.panic.calm && !saw.panic) person(n, 'panic', ped(1, 2, 3, 4), { gap: 2.2, rank: 2, wait: 0.35, far: 48 });
+      } else if (n.struckAt !== undefined && n.struckAt !== saw.struck && !n.fall) {
+        // "Are you out of your mind?" from whoever hits back, "Whoa!" from the others.
+        person(n, n.brawl ? 'dared' : 'struck', n.brawl ? ped(12) : ped(11, 12), { rank: 2, gap: 9, wait: 0.35 });
+      } else if (n.phoning !== undefined && !saw.phoning) person(n, 'phoning', ped(4), { rank: 3, gap: 20, wait: 0.6, far: 40 });
+      else if (n.panic?.far && !saw.panic) person(n, 'fight', ped(2, 14), { gap: 14, wait: 0.8, chance: 0.6 });
+      else if (n.panic && !n.panic.calm && !saw.panic) person(n, 'panic', ped(1, 2, 3, 4), { gap: 2.2, rank: 2, wait: 0.35, far: 48 });
     }
     if (now.act !== old.act || now.actAt !== old.actAt) {
       if (now.act === 'wave') {

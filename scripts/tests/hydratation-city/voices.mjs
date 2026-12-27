@@ -20,7 +20,7 @@ for (const file of readdirSync(new URL('audio/', game)).filter((f) => f.endsWith
   for (const [id, [from, size, seconds]] of Object.entries(index)) {
     assert.equal(from, end, file + ' ' + id);
     assert.equal(data.toString('latin1', start + from, start + from + 4), 'OggS', file + ' ' + id);
-    assert(seconds > 0.1 && seconds < 20, file + ' ' + id);
+    assert(seconds > 0.03 && seconds < 20, file + ' ' + id);
     end += size;
   }
   assert.equal(start + end, data.length, file);

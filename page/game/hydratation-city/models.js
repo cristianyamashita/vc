@@ -7,6 +7,7 @@ import { motorcycle, bikeRims, helmet } from './motorcycle.js';
 import { backpack, footwear } from './accessories.js';
 import { hairstyle } from './hair.js';
 import { hairColors as dyes } from './barber.js';
+import { sparring } from './blows.js';
 import { chestAt, embody, occupant, peopleReady, straps } from './people.js';
 import { resident } from './residents.js';
 import { snowGear } from './yuki.js';
@@ -284,10 +285,7 @@ const sharedWheels = new Set(
 );
 // Seat coordinates are local to the car. Use a full upper body for the
 // neighbouring occupant, including the hands at the wheel or in the lap.
-export function frontOccupant(body, type, shirt, driving, look, clothes, driver) {
-  const b = new Batch();
-  const skin = 0xb77952,
-    hair = 0x292329;
+export function seatPlan(type, driving) {
   const classic = classicModels[type]?.classic;
   const z = (driving ? 1 : -1) * (classic?.driverSide ?? customModels[type]?.driverSide ?? (type === 'cybertruck' ? truckSide : driverSide));
   const sport = isSport(type);
@@ -295,18 +293,26 @@ export function frontOccupant(body, type, shirt, driving, look, clothes, driver)
     : type === 'fordGT' ? 0.173
     : sport ? 0.24
     : ['taxi', 'suv', 'cybertruck', 'hilux', 'modely', 'vezel', 'bentayga', 'cayenne', 'pajero'].includes(type) ? 0.34 : 0.29;
+  const reach = driving ? [0.355, -0.04, 0.172] : [0.2, h - 0.545, 0.1];
+  return {
+    z, h, classic, base: { x: classic ? classic.seat : 0, y: beltHeight(type) },
+    eyes: [0.005, h, z], hands: [-1, 1].map((s) => [reach[0], reach[1], z + s * reach[2]]), lean: h < 0.28 ? 0.36 : 0.26,
+  };
+}
+export function frontOccupant(body, type, shirt, driving, look, clothes, driver) {
+  const b = new Batch();
+  const skin = 0xb77952,
+    hair = 0x292329;
+  const { z, h, classic, base, eyes, hands, lean } = seatPlan(type, driving);
   if (peopleReady()) {
-    const reach = driving ? [0.355, -0.04, 0.172] : [0.2, h - 0.545, 0.1];
     const g = new T.Group();
     // The driver of a car in the street is far away and changes with the car.
     const cast = resident(clothes ? { shirtColor: shirt, look, clothes } : driver ?? body.userData.crew ?? { index: 5 });
     g.add(occupant(cast, {
-      eyes: [0.005, h, z],
-      hands: [-1, 1].map((s) => [reach[0], reach[1], z + s * reach[2]]),
-      lean: h < 0.28 ? 0.36 : 0.26,
+      eyes, hands, lean,
       close: !driver || !!clothes,
     }));
-    g.position.set(classic ? classic.seat : 0, beltHeight(type), 0);
+    g.position.set(base.x, base.y, 0);
     g.userData.hip = new T.Vector3(g.position.x - 0.04, g.position.y + h - 0.7, z);
     body.add(g);
     return g;
@@ -338,7 +344,7 @@ export function frontOccupant(body, type, shirt, driving, look, clothes, driver)
   return g;
 }
 
-function beltHeight(type) {
+export function beltHeight(type) {
   if (customModels[type]) return customModels[type].belt;
   if (type === 'cybertruck' || type === 'hilux') return 1.135;
   if (type === 'taxi') return 0.975;
@@ -1658,6 +1664,7 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     woe.from = plight?.from ?? 0;
     return any || woe.jolt > 0;
   }
+  const spar = sparring();
   // Down on the heels with the head low.
   function cower() {
     const k = woe.duck;
@@ -1674,7 +1681,14 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
   let sip = 0;
   const drive = (v, t, ride, dt, rain, detail, down = 0, item, lean = 0, surrender = false) => {
     if (held) held.visible = false;
-    const { leap, lift = 0, climb } = root.userData;
+    const { leap, lift = 0, climb, leaning } = root.userData;
+    // Out of the window of a car. The simple figure is not drawn there.
+    if (leaning) {
+      contactShadow.visible = false;
+      if (parasol) parasol.visible = false;
+      root.visible = !!cast;
+      return { mode: leaning.eyes ? 'wheel' : 'window', scale, hold: root.userData.hold, ...leaning };
+    }
     // On the rungs of a ladder. The simple figure only lifts its limbs.
     if (climb && !down && !gear && !ride) {
       contactShadow.visible = false;
@@ -1835,7 +1849,8 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     const busy = pause(down || v || surrender ? null : habit, t, dt);
     const joyful = rejoice(down || surrender ? null : act, t, dt);
     const suffering = suffer(down || fixed ? null : root.userData.plight, dt || 0) && !down;
-    if (parasol && (busy || joyful || vaulting || suffering)) parasol.visible = false;
+    const fighting = !down && !fixed && !surrender && spar.step(root.userData.bout, dt || 0);
+    if (parasol && (busy || joyful || vaulting || suffering || fighting)) parasol.visible = false;
     if (vaulting) spring();
     else if (suffering && woe.duck) cower();
     // Pose about the pelvis rather than rotating the entire upright mesh
@@ -1880,6 +1895,12 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
           shoulder.rotation.z += (-0.55 - shoulder.rotation.z) * cuffs + 1.9 * up + 0.7 * clasp;
           elbow.rotation.z += (0.35 - elbow.rotation.z) * cuffs + 1.3 * up;
         }
+      if (fighting)
+        for (const { s, shoulder, elbow } of limbs) {
+          const reach = s === spar.side ? Math.max(spar.punch, spar.butt) : 0;
+          shoulder.rotation.z += (0.9 + 0.6 * Math.max(reach, spar.grab) - shoulder.rotation.z) * spar.ready;
+          elbow.rotation.z += (1.9 - 1.7 * Math.max(reach, spar.grab) - elbow.rotation.z) * spar.ready;
+        }
       if (!down) clutch(hold);
       return;
     }
@@ -1904,6 +1925,7 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
       hold: root.userData.hold,
       ...(joyful && joy),
       air: vaulting ? bound.air : 0, dip: vaulting ? bound.dip : suffering ? woe.duck : 0,
+      ...(fighting && { fight: spar }),
       ...(suffering && { woe, irons: woe.cuffs > 0.55 ? (irons ??= handcuffs(root)) : null }),
     };
   };

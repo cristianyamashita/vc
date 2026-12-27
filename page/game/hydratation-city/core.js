@@ -12,8 +12,11 @@ import { missions, remainingSeconds, missionHours, advanceMission } from './miss
 import {
   fleet, services, workshopParts, parseWrap, rentalExtras, speedway, tuning, inPaddock, timeLap, parseNeon,
 } from './speedway.js';
-import { weapons, fire, windowShot, holster, pocket, victim, rob, returnFire, inSight } from './weapons.js';
+import { weapons, fire, windowShot, holster, pocket, victim, rob, returnFire, inSight, mostSpare, reload, reloading, roundsOf, wheelChoices, windowChoices } from './weapons.js';
+import { leanOut } from './drive-by.js';
 import { flee } from './alarm.js';
+import { brawling, updateBrawls } from './brawl.js';
+import { blows, stanceOf } from './blows.js';
 import { clearScene, detain, handOver, inCustody, onDuty, release, restoreOfficers, returnToCar, updateCustody } from './officers.js';
 import { charge, chargeDeaths, holdToAccount, hospitalFee, payBill, present, sentence, stationFee } from './billing.js';
 import { habit, homeward } from './habits.js';
@@ -125,6 +128,7 @@ import {
   crossingTarget,
   yieldingSpeed,
   dead,
+  fallLasts,
   fallTicks,
 } from './contacts.js';
 import {
@@ -1161,6 +1165,8 @@ export function join(w, id, name) {
   } else if (equipment(w, p)) p.v = speed;
   p.name = name;
   p.online = true;
+  // Magazines are counted in the solo game only.
+  if (id === 'local') p.ammo ??= {};
   updateSoloControls(w);
   return p;
 }
@@ -2101,6 +2107,8 @@ export function command(w, p, key) {
     p.arrest.skip = true;
     return 'ok';
   }
+  // An officer has them by the arm.
+  if (p.grip && key !== 'reset') return 'busy';
   if (p.boat) {
     if (key === 'use') key = boatAction(w, p);
     if (key === 'reset') detachBoat(w, p, true);
@@ -2279,6 +2287,28 @@ export function command(w, p, key) {
   if (p.drone) return 'recall';
   if (key === 'holster') {
     holster(p);
+    return 'ok';
+  }
+  if (key === 'reload' || key === 'reloadWheel')
+    return p.drone || !p.ammo || (c && c.driver !== p.id) ? 'busy' : reload(w, p, c && key === 'reloadWheel' ? 'wheel' : !!c);
+  // More rounds for a weapon somebody already has.
+  if (key.startsWith('ammo-')) {
+    const item = key.slice(5), spec = Object.hasOwn(weapons, item) && weapons[item];
+    if (!spec || c || !p.ammo || action(w, p) !== spec.shop || !p.owned.includes(item)) return 'busy';
+    const mag = roundsOf(p, item);
+    if (mag.spare >= mostSpare(item)) return 'fullBag';
+    if (p.cash < spec.refill) return 'poor';
+    p.cash -= spec.refill;
+    mag.spare = Math.min(mostSpare(item), mag.spare + spec.box);
+    return 'rounds';
+  }
+  // Which weapon goes out of the window, at the wheel or beside Noa.
+  if (key.startsWith('window-')) {
+    const item = key.slice(7);
+    if (c?.driver !== p.id || !(p.ammo ? windowChoices : wheelChoices)(p).includes(item)) return 'busy';
+    delete p.reload;
+    if (item === 'shared') delete p.pocket;
+    else p.pocket = item;
     return 'ok';
   }
   if (key.startsWith('gun-') || key.startsWith('draw-')) {
@@ -3151,6 +3181,14 @@ export function roomInput(message) {
   if (message.rev === 1) input.rev = 1;
   if (message.jump === 1) input.jump = 1;
   if (message.aim === 1) input.aim = 1;
+  if (message.guard === 1) input.guard = 1;
+  if (message.hit === 1 || message.hit === 2) input.hit = message.hit;
+  // Out of the window of a car, see drive-by.js.
+  if (message.window === 1) {
+    for (const key of ['at', 'tilt']) input[key] = clamp(Number(message[key]) || 0, -1, 1);
+    input.window = 1;
+    if (message.shoot === 1) input.shoot = 1;
+  }
   // The bend that lane assist follows, no tighter than a street corner.
   if (Number.isFinite(message.arc)) input.arc = clamp(message.arc, -0.25, 0.25);
   return input;
@@ -3316,7 +3354,7 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
     q.a += turn * step * 2.2 + clamp(+input.yaw || 0, -1, 1);
     const side = clamp(+input.side || 0, -1, 1);
     const act = !p.drone && gestureOf(w, p);
-    const leaps = !p.drone && canLeap(w, p);
+    const leaps = !p.drone && !p.grip && canLeap(w, p);
     const moves = throttle || side || turn || (leaps && input.jump);
     if (act && !gestures[act.kind].walking && moves) stopGesture(w, p);
     if (kneeling(p) && moves) delete p.activity.kneel;
@@ -3325,15 +3363,18 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
       oz = q.z;
     // The water of a pool holds one back, and the sea more and more.
     const wet = swimming(p) ? 0.6 : 1 - 0.55 * Math.min(1, depthOf(p) / 1.2);
-    const forward = throttle * wet * (input.run ? 6.4 : 2.5);
+    // Behind the guard, or in the middle of a blow, nobody runs.
+    const f = !p.drone && stanceOf(w, p), busy = f && f.kind && w.tick - f.at < blows[f.kind].lasts;
+    const pace = p.grip ? 0 : input.guard ? 0.62 : busy ? (f.kind === 'kick' ? 0.3 : 0.75) : 1;
+    const forward = throttle * wet * pace * (input.run && pace === 1 ? 6.4 : 2.5);
     if (leaps) leap(w, p, input);
     const over = leaps && airborne(w, p)?.over;
     if (Number.isFinite(over)) walk(w, p, Math.cos(over) * 2.6 * step, Math.sin(over) * 2.6 * step, people, step);
     else walk(
       w,
       p,
-      (Math.cos(q.a) * forward - Math.sin(q.a) * side * wet * 3) * step,
-      (Math.sin(q.a) * forward + Math.cos(q.a) * side * wet * 3) * step,
+      (Math.cos(q.a) * forward - Math.sin(q.a) * side * wet * pace * 3) * step,
+      (Math.sin(q.a) * forward + Math.cos(q.a) * side * wet * pace * 3) * step,
       people,
       step,
     );
@@ -3886,7 +3927,9 @@ function stroll(w, p, people) {
   if (p.fall) {
     delete p.stride;
     delete p.fear;
-  } else if (p.officer ? onDuty(w, p, people) : !(p.surrenderUntil > w.tick) && flee(w, p, people)) return;
+  }
+  if (p.brawl && brawling(w, p, people)) return;
+  if (!p.fall && (p.officer ? onDuty(w, p, people) : !(p.surrenderUntil > w.tick) && flee(w, p, people))) return;
   if (p.fall || p.contract || p.route === 'bar' || p.surrenderUntil > w.tick) {
     // Whatever happened, the break is over.
     if (p.habit) p.habit.until = w.tick;
@@ -4006,7 +4049,7 @@ function recoverWalkers(w, people) {
     if (!p.fall) continue;
     const age = w.tick - p.fall.tick;
     if (!p.fall.fatal) {
-      if (age >= fallTicks) delete p.fall;
+      if (age >= fallLasts(p.fall)) delete p.fall;
       continue;
     }
     if (w.players[p.id] === p) {
@@ -4099,11 +4142,14 @@ const handsFull = (w, p) =>
     gestureOf(w, p) ||
     kneeling(p)
   );
+// Both feet on the ground, and nothing else to do with the hands.
+export const canBrawl = (w, p) =>
+  !handsFull(w, p) && !equipment(w, p) && !inCustody(p) && !elevatorRide(w, p) && !trainingOf(w, p) && !swimming(p) && !caring(p);
 // Called directly by the solo client, never from network input.
 export function passengerShot(w, p, car, yaw, pitch, cover) {
   if (!w.soloControls || w.players.local !== p || !p.online || !car || driver(w, p) !== car ||
       car.passenger || car.wreck || car.sinking || car.ramp || car.carrier || !isCar(car) || isHeavy(car) ||
-      p.fall || p.arrest || p.drone || p.rescue || p.hospitalUntil || p.readyAt > w.tick) return false;
+      p.fall || p.arrest || p.drone || p.rescue || p.hospitalUntil || (!cover && p.readyAt > w.tick)) return false;
   let fired = false;
   holdToAccount(w, p, { things: [...w.cars, ...(w.aircraft ?? [])], value: vehicleValue }, () => {
     fired = windowShot(w, p, car, yaw, pitch, cover, walkers(w), destroyTarget);
@@ -4177,13 +4223,21 @@ export function step(w, inputs = {}) {
       p.weapon = p.pocket;
       delete p.pocket;
     }
-    if (!p.weapon) continue;
+    if (p.reload) reloading(w, p);
     // Nobody shoots in an elevator.
     const input = (!elevatorRide(w, p) && inputs[p.id]) || {};
+    const car = full && (input.window || p.window) && !p.weapon && driver(w, p);
+    if (car) {
+      const out = () => leanOut(w, p, car, input, people, destroyTarget);
+      if (input.shoot || p.window?.wish) holdToAccount(w, p, { things: [...w.cars, ...(w.aircraft ?? [])], value: vehicleValue }, out);
+      else out();
+    } else if (p.window) delete p.window;
+    if (!p.weapon) continue;
     if (input.brake < 0)
       holdToAccount(w, p, { things: [...w.cars, ...(w.aircraft ?? [])], value: vehicleValue }, () => fire(w, p, input, people, destroyTarget));
     else fire(w, p, input, people, destroyTarget);
   }
+  updateBrawls(w, inputs, people, (p) => canBrawl(w, p));
   updateTraining(w);
   for (const p of Object.values(w.players)) {
     if (p.job?.mission !== 'target') continue;

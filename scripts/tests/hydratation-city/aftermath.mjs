@@ -19,6 +19,7 @@ function scene({ x = -422, z = 197.4, people = [], cars = [] } = {}) {
   step(w);
   Object.assign(p, { x, z, y: height(x, z), floor: 'G', a: 0, v: 0 });
   p.owned.push(...Object.keys(weapons));
+  delete p.ammo; // Reloads have a test of their own.
   return { w, p };
 }
 const resident = (id, x, z, rest) => ({ id, x, z, y: height(x, z), a: 0, v: 0, floor: 'G', ...rest });

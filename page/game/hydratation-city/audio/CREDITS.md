@@ -14,6 +14,12 @@ original voices. The originals of the effects and songs are not in the repositor
 because the terms do not allow them as loose files.
 `scripts/build_hydratation_voices.py` writes the files of this folder.
 
+`reload.pack` has the magazine going out and in, the slide and the click of an
+empty weapon. Nothing was downloaded for it: the script cuts them from three effects
+above (the camera, the handcuffs and a door) with `cuts` and `cut()`. `fight.pack` has
+the blows of a fight and is made the same way, from the steps in the sand and the
+thuds of a body that falls.
+
 ## Engines
 
 Every `.mp3` loop in this folder was cut from a real recording published on Freesound

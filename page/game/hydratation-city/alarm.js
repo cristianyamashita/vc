@@ -3,7 +3,7 @@
 // has been quiet for a while. Whoever was hit limps. The officers use the same
 // legs to reach a suspect and to walk back. No Three.js here, the room server
 // runs it too.
-import { clearStep, fallTicks, walk } from './contacts.js';
+import { clearStep, fallLasts, walk } from './contacts.js';
 import { homeward } from './habits.js';
 import { dist } from './world.js';
 
@@ -33,20 +33,22 @@ export function leaveWalk(p) {
   return { home, trail: [[near(p.x), near(p.z)]] };
 }
 
-export function startle(w, p, noise, late = 0) {
+// `far` is for something less frightening than a shot: that many metres are enough.
+export function startle(w, p, noise, late = 0, { far } = {}) {
   const quiet = w.tick + late + floor((7 + 8 * dice(p.id, 2)) * second);
   const f = p.panic;
   if (f) {
     delete f.calm;
+    if (!far) delete f.far;
     Object.assign(f, { x: near(noise.x), z: near(noise.z), until: max(f.until, quiet) });
     if (f.stage === 'back' || f.stage === 'watch') f.stage = 'run';
     return;
   }
-  const stays = settled(p) || (!p.contract && !p.board && dice(p.id, w.tick % 997) < 0.2);
+  const stays = settled(p) || (!far && !p.contract && !p.board && dice(p.id, w.tick % 997) < 0.2);
   p.panic = {
     x: near(noise.x), z: near(noise.z), stage: stays ? 'duck' : 'run',
     // Everybody takes a moment to understand, and not the same one.
-    at: w.tick + late + 3 + floor(dice(p.id, w.tick % 1009) * 14), until: quiet, ...leaveWalk(p),
+    at: w.tick + late + 3 + floor(dice(p.id, w.tick % 1009) * 14), until: quiet, ...(far && { far: near(far) }), ...leaveWalk(p),
   };
 }
 
@@ -55,7 +57,7 @@ export function alarm(w, noise, people, reach) {
     if (!resident(w, p) || abs(p.y - (noise.y ?? p.y)) > 9 || dist(p, noise) > reach) continue;
     // A skater after a stolen board has other worries.
     if (p.route === 'skater' && !p.board) continue;
-    startle(w, p, noise, p.surrenderUntil > w.tick ? p.surrenderUntil - w.tick : p.fall ? fallTicks - (w.tick - p.fall.tick) : 0);
+    startle(w, p, noise, p.surrenderUntil > w.tick ? p.surrenderUntil - w.tick : p.fall ? fallLasts(p.fall) - (w.tick - p.fall.tick) : 0);
   }
 }
 export function turn(p, a, rate = 6) {
@@ -189,9 +191,9 @@ export function flee(w, p, people) {
     return true;
   }
   if (f.stage === 'run') {
-    if (!f.calm) p.fear = 'run';
-    if (gap < (f.calm ? 3.4 : safe) && w.tick < f.until) {
-      run(w, p, from + 0.5 * (dice(p.id, 5) - 0.5), f.calm ? 1.9 : hurt(p) ? 1.75 : p.board ? 6 : 4.3 + 1.2 * dice(p.id, 6), people);
+    if (!f.calm && !f.far) p.fear = 'run';
+    if (gap < (f.calm ? 3.4 : f.far ?? safe) && w.tick < f.until) {
+      run(w, p, from + 0.5 * (dice(p.id, 5) - 0.5), f.calm ? 1.9 : f.far ? 2.9 : hurt(p) ? 1.75 : p.board ? 6 : 4.3 + 1.2 * dice(p.id, 6), people);
       remember(p, f);
       return true;
     }

@@ -91,7 +91,8 @@ try {
   }));
   await key('Space');
   await page.waitForFunction(() => game().p.readyAt > 0);
-  assert(await page.evaluate(() => game().pilot.companion && !game().car.brakeSlide && !game().p.weapon));
+  // Space never brakes. A slide can only be Noa's own, once the shot has brought the police.
+  assert(await page.evaluate(() => game().pilot.companion && (game().pilot.fleeing || !game().car.brakeSlide) && !game().p.weapon));
   await key('a');
   await page.waitForFunction(() => !game().pair.active && !game().cam.gunner);
   await page.waitForSelector('#reticle', { state: 'hidden' });
