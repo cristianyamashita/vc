@@ -1094,7 +1094,7 @@ export function rearMonitor(vehicle, origin) {
         glass.needsUpdate = true;
       }
       if (!enabled || t - last < (scale < 0.9 ? 0.15 : 0.075)) return;
-      last = t;
+      if (!gpu.asking) last = t;
       rear.position.copy(origin);
       vehicle.localToWorld(rear.position);
       rear.quaternion.copy(vehicle.quaternion).multiply(rearRotation);

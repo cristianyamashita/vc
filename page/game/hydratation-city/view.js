@@ -68,7 +68,7 @@ import {
 import { destinations } from './roadside.js';
 import { breakage, bodyDamage } from './damage.js';
 import { cityReflections } from './reflections.js';
-import { finish } from './finish.js';
+import { askFirst, finish } from './finish.js';
 import { passages, strip as islandField } from './shore.js';
 import { waterRings } from './wade-view.js';
 import { wearAsphalt } from './street-wear.js';
@@ -656,6 +656,7 @@ export function createView(canvasEl, settings) {
   scene.add(sun, sun.target, ambient);
   const sky = atmosphere(),
     streetLamps = localLights(scene),
+    shaders = askFirst(gpu),
     present = finish(gpu);
   const reflections = cityReflections(scene, gpu);
   ambient.layers.enable(1);
@@ -1395,6 +1396,8 @@ export function createView(canvasEl, settings) {
     const finish = o.material?.userData?.cityFinish;
     if (finish) reflections.bind(o.material, finish);
   }
+  // The kind of open house that is built around this place.
+  draw.house = (q) => (beachHouse.near(q) ? 'beach' : grandHouse.near(q) ? 'villa' : undefined);
   draw.prepare = (w) => {
     if (settings.quality === 'low') return;
     const cars = new T.Group();
@@ -1442,6 +1445,7 @@ export function createView(canvasEl, settings) {
     const W = canvasEl.clientWidth,
       H = canvasEl.clientHeight;
     if (!W || !H) return;
+    shaders.asking = !!cam.arriving;
     // A saved picture is larger than the screen for a single frame.
     const ratio = photo?.pixels
       ? Math.max(sharpness, Math.min(photo.pixels, gpu.capabilities.maxTextureSize) / Math.max(W, H))
@@ -2484,6 +2488,7 @@ export function createView(canvasEl, settings) {
     } else cam.reticle = null;
     present(scene, camera, settings, res, day, !!photo?.pixels, warmup);
     warmup = null;
+    return cam.arriving ? shaders.missing() : undefined;
   }
   return draw;
 }

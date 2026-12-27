@@ -136,7 +136,7 @@ function villaShapes(b) {
 function homeShapes(b) {
   if (b.manor) return villaShapes(b);
   const { x, z, w, d, h, kind, facing } = b, list = [], van = kind === 'trailer', flat = kind === 'flats';
-  const base = max(...[-1, 1].flatMap((i) => [-1, 1].map((j) => height(x + (i * w) / 2, z + (j * d) / 2)))) + (van ? 0.52 : 0.18);
+  const base = van ? b.trailer.level : max(...[-1, 1].flatMap((i) => [-1, 1].map((j) => height(x + (i * w) / 2, z + (j * d) / 2)))) + 0.18;
   const own = flat ? floor(abs(x * 7.3 + z * 3.1)) : 0, look = flat ? own % 5 : -1, top = base + h;
   const add = (u, v, W, D, from, to, slope) => list.push(box(x + u, z + facing * v, W / 2, D / 2, from, to, slope));
   add(0, 0, w, d, b.y - 3, top);

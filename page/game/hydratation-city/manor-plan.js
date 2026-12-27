@@ -4,7 +4,7 @@
 // and from its floor: the street is on the -z side, the garden on the +z side.
 // The drawing, the feet, the camera and the shots use the same list, through
 // house-plan.js. No Three.js here, the room server runs it too.
-import { hop, layStones, outdoor } from './yard-pools.js';
+import { descend, hop, layStones, outdoor } from './yard-pools.js';
 
 const { abs, ceil, cos, floor, hypot, max, min, sin } = Math;
 
@@ -286,7 +286,7 @@ export function floorLevel(x, z, facing, ground, pool) {
   if (pool) over(-10.4, 10.4, veranda.to, 26);
   return level + 0.18;
 }
-const riser = 0.17, tread = 0.32;
+const tread = 0.32;
 // Stone under the house, the veranda and the porch, and steps down to the land.
 // Returns what world.js keeps with the building.
 export function found(x, z, facing, ground, level, pool) {
@@ -295,14 +295,9 @@ export function found(x, z, facing, ground, level, pool) {
   list.push(box(o, 0, -(half.z + porch.to) / 2, 2 * porch.x, porch.to - half.z, level));
   if (pool) list.push(box(o, 0, (veranda.to + 16) / 2, 20.8, 16 - veranda.to, level));
   const flight = (from, way, wide) => {
-    const land = (v) => { const p = box(o, 0, v); return ground(p.x, p.z); };
-    let v = from, y = level;
-    for (let i = 0; i < 26 && y - land(v + way * 0.3) > 0.28; i++) {
-      y -= riser;
-      list.push(box(o, 0, v + (way * tread) / 2, wide, tread, y));
-      v += way * tread;
-    }
-    return v;
+    const { steps, end } = descend(from, way, level, (v) => { const p = box(o, 0, v); return ground(p.x, p.z); }, tread);
+    for (const s of steps) list.push(box(o, 0, s.v, wide, tread, s.top));
+    return end;
   };
   const foot = flight(-porch.to, -1, 3.6);
   if (!pool) flight(veranda.to, 1, 5.2);

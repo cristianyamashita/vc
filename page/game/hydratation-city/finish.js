@@ -164,3 +164,42 @@ export function finish(gpu) {
     gpu.render(quadScene, eye);
   };
 }
+
+// The first picture of a room stands still while the browser translates its
+// shaders. `gpu.asking` asks for them without drawing anything, and the browser
+// makes them on the side. Every picture of the frame goes through gpu.render,
+// also those of mirrors and windows, with its own lights and target.
+export function askFirst(gpu) {
+  const render = gpu.render, frustum = new T.Frustum(), view = new T.Matrix4(), sphere = new T.Sphere();
+  gpu.asking = false;
+  function ask(scene, camera) {
+    scene.updateMatrixWorld();
+    camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const eye = new T.Vector3().setFromMatrixPosition(camera.matrixWorld), list = [];
+    // What stands around the camera counts too, for when it turns.
+    function near(o) {
+      const holder = o.isInstancedMesh || o.isSkinnedMesh ? o : o.geometry;
+      if (!holder.boundingSphere) holder.computeBoundingSphere();
+      sphere.copy(holder.boundingSphere).applyMatrix4(o.matrixWorld);
+      return sphere.radius < 40 && sphere.distanceToPoint(eye) < 20;
+    }
+    scene.traverseVisible((o) => {
+      if (o.material && o.layers.test(camera.layers) && (o.isSprite || !o.frustumCulled || frustum.intersectsObject(o) || near(o))) list.push(o);
+    });
+    // compile() takes a tree. These are only the objects of this picture.
+    gpu.compile({ traverse: (each) => list.forEach(each), traverseVisible() {} }, camera, scene);
+  }
+  gpu.render = (scene, camera) => (gpu.asking ? ask(scene, camera) : render.call(gpu, scene, camera));
+  return {
+    set asking(on) {
+      gpu.asking = on;
+    },
+    // Nothing if all of them are there, or how much is, from 0 to 1.
+    missing() {
+      gpu.asking = false;
+      const waits = () => gpu.info.programs.filter((program) => !program.isReady()).length, all = waits();
+      return all ? () => 1 - Math.min(1, waits() / all) : undefined;
+    },
+  };
+}

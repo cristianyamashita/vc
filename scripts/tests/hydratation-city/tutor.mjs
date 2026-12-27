@@ -17,7 +17,7 @@ import { lifts } from '../../../page/game/hydratation-city/yuki.js';
 // languages, and every menu entry that a sentence mentions exists.
 assert.equal(new Set(tasks.map((task) => task.id)).size, tasks.length);
 assert(tasks.length > 60);
-const controls = ['move', 'run', 'use', 'seat', 'jump', 'up', 'down', 'map', 'bag', 'menu', 'city', 'jobs', 'drone', 'parking', 'pilot', 'rooms', 'chat', 'photo', 'replay', 'place', 'n', 'cost', 'cash', 'name'];
+const controls = ['move', 'run', 'use', 'seat', 'jump', 'up', 'down', 'map', 'bag', 'menu', 'city', 'jobs', 'drone', 'parking', 'pilot', 'radio', 'rooms', 'chat', 'photo', 'replay', 'place', 'n', 'cost', 'cash', 'name'];
 for (const key of [...groups.map((g) => 'tour_' + g), ...tasks.flatMap(({ id }) => ['do_' + id, 'how_' + id])])
   assert(strings[key]?.length === 3 && strings[key].every(Boolean), key);
 for (const [key, texts] of Object.entries(strings).filter(([key]) => /^(do_|how_|tour|tutor)/.test(key))) {

@@ -72,6 +72,8 @@ function furniture() {
   for (const q of yardPools) for (const o of [...q.sides, ...q.steps]) list.push({ ...slab(o.x, o.z, o.w, o.d, 0, o.top ?? q.top), hop });
   // The base of the villas, up to their verandas and doors
   for (const b of manors) for (const o of b.stones) list.push({ ...slab(o.x, o.z, o.w, o.d, 0, o.top), hop });
+  // The steps to the door of a trailer
+  for (const b of buildings) for (const o of b.trailer?.steps ?? []) list.push({ ...slab(o.x, o.z, o.w, o.d, 0, o.top), hop });
   for (const o of list) {
     const w = (o.car ? 2.6 : o.w) + 1, d = (o.car ? 2.6 : o.d) + 1;
     for (let i = Math.floor((o.x - w) / size); i <= Math.floor((o.x + w) / size); i++)

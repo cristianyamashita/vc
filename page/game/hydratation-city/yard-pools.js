@@ -72,7 +72,20 @@ export function poolBy(x, z, r = 0) {
 export function poolOver(x, z) {
   return cells.get(key(x, z))?.find((o) => within(o.water, x, z));
 }
-// The base of a villa, its veranda and its steps: { x, z, w, d, top }
+// Steps down from `level` at the place `from` along a line until they meet the
+// land. `way` is 1 or -1, and `land` how high it is there.
+export function descend(from, way, level, land, tread = flight.tread) {
+  const steps = [];
+  let v = from, y = level;
+  for (let i = 0; i < 26 && y - land(v + way * 0.3) > 0.28; i++) {
+    y -= flight.riser;
+    steps.push({ v: v + (way * tread) / 2, top: y });
+    v += way * tread;
+  }
+  return { steps, end: v };
+}
+// The base of a villa, its veranda and its steps, and the steps of a trailer:
+// { x, z, w, d, top }
 const stones = new Map(), beside = 4;
 let land;
 export function layStones(list, ground) {

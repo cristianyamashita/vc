@@ -1611,6 +1611,8 @@
     "game/hydratation-city/thrown.js",
     "game/hydratation-city/tower-view.js",
     "game/hydratation-city/towers.js",
+    "game/hydratation-city/trailer-view.js",
+    "game/hydratation-city/trailers.js",
     "game/hydratation-city/training.js",
     "game/hydratation-city/transit.js",
     "game/hydratation-city/transport-detail.js",
@@ -1633,6 +1635,7 @@
     "game/hydratation-city/villa-view.js",
     "game/hydratation-city/visit-view.js",
     "game/hydratation-city/wade-view.js",
+    "game/hydratation-city/waiting.js",
     "game/hydratation-city/watercraft.js",
     "game/hydratation-city/way-out.js",
     "game/hydratation-city/weapon-view.js",
@@ -2554,6 +2557,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "a99e8e3fa710"
+  "version": "b50f3b3134c2"
 };
 })(typeof self !== "undefined" ? self : window);

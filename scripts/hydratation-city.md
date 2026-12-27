@@ -57,7 +57,7 @@ Em acidentes graves, a ambulância recolhe os feridos na maca. Do embarque até 
 
 **Banco Central.** Em uma sala com dois a quatro jogadores, cada participante escolhe seu veículo ao entrar no plano pelo **F3**, já ao volante. O líder pode alternar as funções e mudar a divisão dos $12.000. Todos confirmam. O motorista aguarda no carro perto do banco e envia a sequência de símbolos ao operador pelo chat. Dentro do banco, o operador usa **F3 → Banco Central** para reproduzi-la. Todos, exceto o motorista, pegam uma bolsa e guardam no próprio carro com **F**. Despistem a polícia e confirmem a chegada juntos no ponto de encontro.
 
-**Rádio.** No veículo, o motorista escolhe uma das três emissoras com **F3 → Rádio**. O volume é individual. As músicas são sintetizadas no navegador. Os boletins têm legendas e usam uma voz local quando disponível no idioma selecionado.
+**Rádio.** No veículo, pressione **4** ou o botão **Rádio**, ao lado de **K** na barra de cima. A lista abre logo abaixo, sem parar o carro: **1**, **2** e **3** escolhem a emissora, e **0** desliga. **4**, **Esc** ou um clique na cidade fecham a lista. O botão fica verde com o rádio ligado. Só quem dirige troca de emissora, e o volume da lista é individual. O caminho por **F3 → Rádio** continua valendo. As músicas são sintetizadas no navegador. Os boletins têm legendas e usam uma voz local quando disponível no idioma selecionado.
 
 ### Missões
 
@@ -142,6 +142,14 @@ Os 42 lotes de jogadores ficam no noroeste de Nova, perto do acesso I-2. Porto, 
 - Junto à espreguiçadeira, **F** senta e levanta.
 - Quem cai na água não se machuca. Quem chega de skate ou patins cai na água, e eles vão para a mochila.
 - Carros não passam pela borda. Policiais entram na água atrás do jogador.
+
+**Barra de carregamento.** Ao entrar em um prédio, ou ao passar para a câmera de dentro do carro com **C**, a última imagem fica na tela e uma barra mostra quanto falta. Ela só aparece quando há espera, em geral na primeira vez de cada tipo de interior. Jogando sozinho, a cidade espera junto. Em sala, ela continua.
+
+**Trailers.** Os 358 trailers de Porto, Nori, Delta e Nova ficam sobre uma base de concreto nivelada, que acompanha o terreno. Têm rodas, calços, engate com botijões de gás e uma escadinha de madeira até a porta. Lá em cima, **F** entra.
+
+- **Dentro:** quarto, banheiro, cozinha, mesa com dois bancos e sala com sofá e TV. O tamanho muda de um para outro, de 10 a 15 m, e há cinco combinações de cores.
+- **Janelas:** mostram a vizinhança de verdade, na hora e no clima do jogo.
+- **Portas e móveis:** **F** abre e fecha a porta do quarto e a do banheiro. Dá para deitar na cama e sentar no sofá, na poltrona, na cadeira e nos bancos da mesa.
 
 Nos demais imóveis, aproxime-se a pé da porta e pressione **F** quando aparecer **Entrar**. Cada porta dá acesso à loja da placa. Em algumas lojas ela fica ao lado da vitrine, e não no meio. Em becos estreitos, vire-se para a loja desejada. Nos fundos, caminhe pela escada da esquerda para a direita para subir e no sentido inverso para descer. Para sair, use **F** na porta da frente do térreo. Os balcões de serviço externos continuam funcionando.
 
@@ -831,6 +839,11 @@ node scripts/tests/hydratation-city/yard-pools.mjs
 node scripts/tests/hydratation-city/yard-pools-ui.mjs
 node scripts/tests/hydratation-city/manors.mjs
 node scripts/tests/hydratation-city/manors-ui.mjs
+node scripts/tests/hydratation-city/trailers.mjs
+node scripts/tests/hydratation-city/trailers-ui.mjs
+node scripts/tests/hydratation-city/radio-ui.mjs
+node scripts/tests/hydratation-city/waiting.mjs
+node scripts/tests/hydratation-city/waiting-ui.mjs
 node scripts/tests/hydratation-city/standalone.mjs
 node scripts/tests/hydratation-city/core.mjs
 node scripts/tests/hydratation-city/contacts.mjs

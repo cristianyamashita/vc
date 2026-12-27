@@ -115,13 +115,17 @@ const X = 640, Z = 813;
   assert.ok(kinds.length > 12);
   for (const o of kinds) if (o.h < 1.4) climb(o.x, o.z, o.h);
   const beside = lowWalls().filter((b) => poolBy(b.x, b.z)), veranda = lowWalls().filter((b) => !beside.includes(b) && manorAt(b.x, b.z, 0, 6));
-  const tables = lowWalls().filter((b) => !b.type && !beside.includes(b) && !veranda.includes(b));
+  const hitches = buildings.flatMap((b) => b.trailer?.hitch ?? []);
+  const tables = lowWalls().filter((b) => !b.type && !beside.includes(b) && !veranda.includes(b) && !hitches.includes(b));
   assert.ok(beside.length > 100);
   for (const b of beside.filter((_, i) => i % 25 === 0)) climb(b.x, b.z, b.low);
   // The furniture outside the villas, except the big pots at the edge of the stone
   assert.ok(veranda.length > 1000);
   for (const b of veranda.filter((b) => b.low < 1.2).filter((_, i) => i % 131 === 0)) climb(b.x, b.z, b.low);
   for (const b of tables.filter((_, i) => i % 5 === 0)) climb(b.x, b.z, (b.low ?? b.h ?? b.cover) + (b.y === undefined ? 0 : b.y - height(b.x, b.z)));
+  // The tow bars of the trailers, where the land is not too far below
+  assert.equal(hitches.length, 358);
+  for (const b of hitches.filter((b) => b.low < 1).filter((_, i) => i % 60 === 0)) climb(b.x, b.z, b.low);
   for (const [x, z, , , h] of fixtures.filter((f) => f[4] < 1.5)) climb(x, z, h);
   for (const o of landmarks.filter((o) => o.kind === 'bollard').slice(0, 3)) climb(o.x, o.z, 0.88);
   const house = buildings.find((b) => b.style === 'house');

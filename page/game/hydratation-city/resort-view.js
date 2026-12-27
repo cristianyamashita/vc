@@ -358,14 +358,23 @@ export function resortView(scene, gpu, dome) {
   // floor, and again when the player moves on or time passes.
   const sides = [0, 1].map(() => ({ shot: { value: null }, from: { value: new T.Vector3() }, targets: [], ready: -1, face: 6, hour: 0, cloud: 0, at: { u: 0, level: -1, block: null } }));
   const eye = { value: new T.Vector3() }, normal = { value: new T.Vector2(0, 1) };
-  const panorama = new T.Mesh(new T.BoxGeometry(60, 60, 60), new T.ShaderMaterial({
+  // The walls of a trailer: x and z of both ends. A hotel has glass only at the
+  // front and at the back.
+  const shell = { value: new T.Vector4() }, corners = { value: 0 };
+  // Its corners are nearer than the end of the view in any room.
+  const panorama = new T.Mesh(new T.BoxGeometry(20, 20, 20), new T.ShaderMaterial({
     side: T.BackSide, depthWrite: false, depthTest: false, fog: false,
-    uniforms: { ahead: sides[0].shot, behind: sides[1].shot, near: sides[0].from, far: sides[1].from, eye, normalOut: normal },
+    uniforms: { ahead: sides[0].shot, behind: sides[1].shot, near: sides[0].from, far: sides[1].from, eye, normalOut: normal, shell, corners },
     vertexShader: `varying vec3 way; void main() { way = position; gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition + position, 1.); }`,
-    fragmentShader: `uniform samplerCube ahead, behind; uniform vec3 near, far, eye; uniform vec2 normalOut; varying vec3 way;
+    fragmentShader: `uniform samplerCube ahead, behind; uniform vec3 near, far, eye; uniform vec2 normalOut; uniform vec4 shell; uniform float corners; varying vec3 way;
       void main() {
         vec3 d = normalize(way);
         bool out_ = dot(d.xz, normalOut) >= 0.;
+        if (corners > .5) {
+          // The wall one looks at. The first picture has the front and one end.
+          vec2 s = abs(d.xz) + 1e-5, t = (mix(shell.xy, shell.zw, step(0., d.xz)) - eye.xz) * sign(d.xz) / s;
+          if (t.x < t.y) out_ = d.x * normalOut.y >= 0.;
+        }
         // What lies on the ground stays where it is when one walks along the glass.
         float t = d.y < -.001 ? min(eye.y / -d.y, 70.) : 70.;
         vec3 v = eye + d * t - (out_ ? near : far);
@@ -380,14 +389,27 @@ export function resortView(scene, gpu, dome) {
   scene.add(panorama);
   let cube;
   const realFloor = (level) => (level ? storeys.ground + (level - 1) * storeys.floor : 0);
+  // Where the floor and the ground in front really are, how far the place of the
+  // picture follows the player, and that place on both sides
+  function site({ a: { b }, level }) {
+    if (!b.trailer) return { nx: b.nx, nz: b.nz, floor: realFloor(level), ground: 0, reach: house.w / 2 - 2, spot: (u, i) => blockPoint(b, u, i ? -house.d - 0.7 : 0.7) };
+    // Two opposite corners, so that each one sees along two walls.
+    const { trailer: { level: floor, top }, x, z, w, d, facing } = b;
+    return { nx: 0, nz: facing, floor, ground: top - 0.1, reach: 0, walls: [x - w / 2, z - d / 2, x + w / 2, z + d / 2], spot: (u, i) => ({ x: x + (i ? -1 : 1) * facing * (w / 2 + 0.6), z: z + (i ? -1 : 1) * facing * (d / 2 + 0.6) }) };
+  }
+  let place;
   function outlook(room, p, camera, w, quality, floorAt) {
     const { b } = room.a, { level } = room;
-    normal.value.set(b.nx, b.nz);
-    eye.value.set(camera.position.x, max(0.4, camera.position.y - floorAt + realFloor(level)), camera.position.z);
+    if (place?.room !== room) place = { room, ...site(room) };
+    const { nx, nz, floor, ground, reach, walls, spot } = place, above = floor - ground;
+    normal.value.set(nx, nz);
+    corners.value = walls ? 1 : 0;
+    if (walls) shell.value.fromArray(walls);
+    eye.value.set(camera.position.x, max(0.4, camera.position.y - floorAt + above), camera.position.z);
     const size = quality === 'low' ? 384 : quality === 'balanced' ? 768 : 1024;
-    const u = (p.x - b.x) * b.nz - (p.z - b.z) * b.nx;
+    const u = (p.x - b.x) * nz - (p.z - b.z) * nx;
     for (const [i, o] of sides.entries()) {
-      const want = max(-house.w / 2 + 2, min(house.w / 2 - 2, i ? round(u / 11) * 11 : round(u / 4) * 4));
+      const want = max(-reach, min(reach, i ? round(u / 11) * 11 : round(u / 4) * 4));
       const stale = o.at.block !== b || o.at.level !== level || abs(o.at.u - want) > (i ? 8 : 3) || abs(o.hour - w.hour) > 0.12 || abs(o.cloud - w.cloud) > 0.25 || o.targets[0]?.width !== size;
       if (o.face >= 6 && stale) {
         if (o.targets[0]?.width !== size) {
@@ -395,22 +417,26 @@ export function resortView(scene, gpu, dome) {
           o.targets = [0, 1].map(() => new T.WebGLCubeRenderTarget(size, { type: T.HalfFloatType, generateMipmaps: false, minFilter: T.LinearFilter }));
           o.ready = -1;
         }
-        const { x, z } = blockPoint(b, want, i ? -house.d - 0.7 : 0.7);
-        o.next = new T.Vector3(x, realFloor(level) + 1.6, z);
+        const { x, z } = spot(want, i);
+        o.next = new T.Vector3(x, floor + 1.6, z);
+        o.above = above + 1.6;
         // A place that was not seen before must not show the last one.
         // In the passage between two buildings there is no window yet.
-        const next = o.at.block !== b && o.at.block?.resort === b.resort;
+        const next = o.at.block !== b && b.resort && o.at.block?.resort === b.resort;
         o.fresh = (o.at.block !== b && !next) || o.at.level !== level || o.ready < 0;
         Object.assign(o.at, { block: b, level, u: want }), Object.assign(o, { hour: w.hour, cloud: w.cloud, face: 0 });
       }
     }
     // One picture in each frame, all of them at once on arrival.
     const next = sides.find((o) => o.face < 6);
-    if (next) {
+    // While the shaders are being prepared, every side asks for its own.
+    if (next && gpu.asking) for (; next.fresh && next.face < 6; next.face++) shoot(next);
+    if (next && gpu.asking) next.face = 0;
+    else if (next) {
       do shoot(next); while (next.fresh && next.face < 6);
       next.fresh = false;
     }
-    panorama.visible = sides[0].ready >= 0;
+    panorama.visible = gpu.asking || sides[0].ready >= 0;
     panorama.position.copy(camera.position);
   }
   function shoot(o) {
@@ -435,10 +461,10 @@ export function resortView(scene, gpu, dome) {
     dome.updateMatrixWorld();
     panorama.visible = seen;
     gpu.shadowMap.autoUpdate = auto;
-    if (++o.face < 6) return;
+    if (gpu.asking || ++o.face < 6) return;
     o.ready = o.targets.indexOf(target);
     o.shot.value = target.texture;
-    o.from.value.copy(o.next);
+    o.from.value.copy(o.next).setY(o.above);
   }
   function leave() {
     if (!panorama.visible && !sides[0].targets.length) return;

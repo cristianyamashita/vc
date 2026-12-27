@@ -7,6 +7,7 @@ import { faceAt } from './towers.js';
 import { backWall, cabinDoors, cabinParts } from './elevator-view.js';
 import { leafView } from './leaf-view.js';
 import { doorLights, resortView } from './resort-view.js';
+import { trailerView } from './trailer-view.js';
 import { statusOf } from './hotel.js';
 import { strings } from './strings.js';
 import { assembly, floorBoards, furnisher, look, palettes, shell, smudge, street } from './shop-rooms.js';
@@ -28,7 +29,7 @@ export function visitView(scene, label, gpu, dome) {
   const leaf = new T.MeshStandardMaterial({ color: 0xaab3b6, roughness: 0.42, metalness: 0.35 });
   const steel = new T.MeshStandardMaterial({ roughness: 0.32, metalness: 0.7 });
   const outdoors = new T.MeshBasicMaterial({ map: street() });
-  const hotels = resortView(scene, gpu, dome);
+  const hotels = resortView(scene, gpu, dome), vans = trailerView();
   // Three floors of one building, and the same floor of its neighbours in a
   // resort. The lamps belong to the first three, so there are always as many.
   const slots = Array.from({ length: 5 }, () => {
@@ -39,8 +40,9 @@ export function visitView(scene, label, gpu, dome) {
   });
   const lamps = Array.from({ length: 3 }, () => new T.PointLight(0xffe5c6, 28, 13));
   // After the camera has its place: what is seen through the glass of a hotel
+  // or a trailer
   draw.outlook = (room, p, camera, w, quality) => {
-    if (room && room.a.type === 'resort') hotels.outlook(room, p, camera, w, quality, floorY(room.level));
+    if (room && ['resort', 'trailer'].includes(room.a.type)) hotels.outlook(room, p, camera, w, quality, floorY(room.level));
     else hotels.leave();
   };
   return draw;
@@ -51,6 +53,7 @@ export function visitView(scene, label, gpu, dome) {
     for (const lamp of lamps) lamp.visible = false;
     if (!room) return;
     hotels.daylight(day);
+    vans.daylight(day);
     const hotel = room.a.type === 'resort', wanted = [room];
     for (const i of [room.level - 1, room.level + 1]) if (i >= 0 && i < room.a.levels) wanted.push(visit(`I:${room.a.id}:${i}`));
     if (hotel && p) wanted.push(...nextDoor(room, p));
@@ -152,7 +155,8 @@ export function visitView(scene, label, gpu, dome) {
     const glow = (...args) => part(...args, box, lit);
     const sign = (text, x, h, z, w, t, bg, angle = 0) =>
       label(group, text, x, h, z, w, t, bg, '#fff5d5', angle);
-    const hotel = type === 'resort';
+    // Both are drawn by modules of their own.
+    const hotel = type === 'resort', van = type === 'trailer', apart = hotel || van;
     const wood = !!b.kind || hotel || homes(a, level) || ['planks', 'oak'].includes(palette?.floor);
     const { stair, lift } = room;
     const { half, width: span, steps } = stairwell;
@@ -170,7 +174,14 @@ export function visitView(scene, label, gpu, dome) {
       }
       part(white, x, -0.16, z, w, 0.08, d);
     }
-    if (hotel) {
+    if (van) {
+      const looks = vans.build(group, room);
+      leaves.build(room, vans.finish, looks);
+      contact(room.items.filter((o) => !o.air && o.kind !== 'partition'));
+      light.at.set(1.7, 2.1, -2.2);
+      light.intensity = 2.2;
+      light.color = 0xffe9cf;
+    } else if (hotel) {
       Object.assign(slot, (({ fine, hallway }) => ({ fine, hallway }))(hotels.build(group, room)));
       light.intensity = 3.6;
       light.color = 0xffe9cf;
@@ -184,8 +195,8 @@ export function visitView(scene, label, gpu, dome) {
     // floor is outside the rendering window.
     // In a shop it has one even tone, or the lamp would burn a spot into it.
     const roof = palette ? (...at) => part(palette.ceiling ?? 0xa79c8e, ...at, box, lit) : (...at) => part(white, ...at);
-    if (hotel) {
-      // resort-view.js has drawn it.
+    if (apart) {
+      // It is there already.
     } else if (level + 1 === a.levels) roof(0, 3.2, -D / 2, W + 0.4, 0.2, D + 0.4);
     else {
       roof(0, 3.2, stair.front / 2, W, 0.2, -stair.front);
@@ -239,10 +250,10 @@ export function visitView(scene, label, gpu, dome) {
       }
     }
     if (hotel) leaves.build(room, hotels.finish, hotels.leaf(b.resort.id));
-    else leaves.build(room, { matte: finish, metal: steel }, { panel: oak, inset: new T.Color(oak).multiplyScalar(0.86).getHex(), handle: brass, trim: oak, wall: cream, deep: 0.14 });
+    else if (!van) leaves.build(room, { matte: finish, metal: steel }, { panel: oak, inset: new T.Color(oak).multiplyScalar(0.86).getHex(), handle: brass, trim: oak, wall: cream, deep: 0.14 });
     if (lift) cabinParts(room, part, glow, accent);
     if (palette) kit();
-    else if (!hotel) for (const side of [-1, 1]) {
+    else if (!apart) for (const side of [-1, 1]) {
       const z = side > 0 ? 0 : -D;
       if (stair && level + 1 < a.levels) {
         part(cream, 0, 3.3, z + side * 0.1, W + 0.4, 0.4, 0.2);
@@ -329,7 +340,7 @@ export function visitView(scene, label, gpu, dome) {
       const geo = shape === 'cylinder' ? round : shape === 'round' ? ball : box;
       part(c, L - 0.2 + x, 1.97 + y, -D * 0.36 + z, w, h, d, geo);
     });
-    if (!palette && !hotel) for (const { kind, x, z, w, d, h } of room.items) {
+    if (!palette && !apart) for (const { kind, x, z, w, d, h } of room.items) {
       const item = (color, u, v, f, ...size) => part(color, x + u, v, z + f, ...size);
       const slab = (color, v, t) => item(color, 0, v, 0, w, t, d);
       const screen = () => {
@@ -441,6 +452,12 @@ export function visitView(scene, label, gpu, dome) {
     }
     if (palette) pieces.build(group);
 
+    function contact(list) {
+      const shadows = new T.InstancedMesh(shade, shadeMat, list.length);
+      list.forEach((o, i) => shadows.setMatrixAt(i, new T.Matrix4().makeScale(o.w * 1.28 + 0.16, 1, o.d * 1.28 + 0.16).setPosition(o.x, (van ? 0.02 : 0.006) + i * 0.0004, o.z)));
+      shadows.renderOrder = 1;
+      group.add(shadows);
+    }
     // Walls, front and furniture of a shop, from the same plans as its window.
     function kit() {
       const { put } = pieces;
@@ -479,10 +496,7 @@ export function visitView(scene, label, gpu, dome) {
         draw(o);
         if (!o.air) under.push(o);
       }
-      const shadows = new T.InstancedMesh(shade, shadeMat, under.length);
-      under.forEach((o, i) => shadows.setMatrixAt(i, new T.Matrix4().makeScale(o.w * 1.28 + 0.16, 1, o.d * 1.28 + 0.16).setPosition(o.x, 0.006 + i * 0.0004, o.z)));
-      shadows.renderOrder = 1;
-      group.add(shadows);
+      contact(under);
       // Lower than the lamps, so that the ceiling has no bright spot.
       light.at.y = 1.95;
       light.intensity = type === 'arcade' && !level ? 7 : 12;

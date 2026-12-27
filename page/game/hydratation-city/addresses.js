@@ -5,6 +5,7 @@ import { plazaAt, retailSite, shopSite } from './plazas.js';
 import { shops as garages } from './speedway.js';
 import { blocks, doorsOf } from './seafront.js';
 import { passage, plan as resortPlan, resortFloor } from './resort-rooms.js';
+import { trailerRoom } from './trailers.js';
 import { allot, doorAt, furnish, groundRoom, pavement, seats, shops, upstairs } from './shops.js';
 
 // Shared by the exterior signs and the walkable rooms behind each bay.
@@ -264,7 +265,8 @@ export function wayAcross(from, to, level) {
 }
 export function visitAction(room, p, elevators) {
   const { x, z } = local(room.a, p.x, p.z);
-  if (room.level === 0 && Math.abs(x - room.a.shift) <= 1.75 && z > -2.15) return 'leaveBuilding';
+  // In a trailer the way to the bedroom is right beside it.
+  if (room.level === 0 && Math.abs(x - room.a.shift) <= (room.a.type === 'trailer' ? 0.85 : 1.75) && z > -2.15) return 'leaveBuilding';
   if (room.level === 0 && room.a.rear && Math.abs(x - room.a.rear.u) <= 1.75 && z < 2.15 - room.depth) return 'leaveBuilding';
   return elevators && atLift(room, p) ? 'elevator' : '';
 }
@@ -390,9 +392,8 @@ function layout(a, level) {
     items.push(...(level ? upstairs(a.id, level, width) : brand != null ? furnish(type, width, D, shops[brand].flip) : groundRoom(type, width)));
   } else if (b.kind) {
     if (type === 'trailer') {
-      bed(1.45 - L, -D / 2);
-      put('kitchen', L - 1.65, -D + 0.5, 3, 0.85, 2);
-      sofa(L - 1.6, -0.65);
+      const { items, windows } = trailerRoom(width);
+      return { a, level, width, depth, items, windows };
     } else if (type === 'flats' || level) {
       for (const s of [-1, 1]) {
         // A room on each side of the hall, closed towards the stairs as well

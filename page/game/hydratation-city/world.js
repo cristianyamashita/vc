@@ -21,6 +21,7 @@ import { alignment, radials } from './alignments.js';
 import { onPier, pierAloft, pierHeight, pierWalls, top as pierTop } from './pier.js';
 import { outside, shore, isleAt, islandHeight, radial, strand, sea, coastalShot, coastalWall, villas } from './shore.js';
 import { onDeck } from './villa-plan.js';
+import { park } from './trailers.js';
 import { digPool, poolOver, stoneBy, yardHeight } from './yard-pools.js';
 import { floorLevel, found, manorAt, roof, half as manorHalf, settle } from './manor-plan.js';
 export const VERSION = 'hc-1',
@@ -970,7 +971,9 @@ for (let x = -1500; x <= 1500; x += 200)
           continue;
         }
         const walk = { x: X, z: Z + (facing * (d + length)) / 2, w: 1.8, d: length };
-        block(X, Z, w, d, floors * 3.15, style, { kind, floors, pool: null, facing, walk });
+        const trailer = trailers ? park(X, Z, w, facing, terrain) : undefined;
+        block(X, Z, w, d, floors * 3.15, style, { kind, floors, pool: null, facing, walk, ...(trailer && { trailer }) });
+        if (trailer) walls.push(trailer.hitch);
       }
   }
 // The first district has a continuous retail frontage and a quieter park

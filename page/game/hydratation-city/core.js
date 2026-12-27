@@ -961,8 +961,9 @@ export function restoreCrowd(w) {
     const room = visit(p.floor);
     // Older saves placed each floor on a separate, descending plane.
     if (room && p.y === -100 - 6 * room.level) p.y = floorY(room.level);
-    // The shops were refurnished. Nobody wakes up inside a counter.
-    if (room && furnished(room, p.x, p.z, 0.2, false, p.y)) Object.assign(p, visitPose(room.a, room.level));
+    // The shops and the trailers were refurnished. Nobody wakes up inside a counter
+    // or wedged beside a new wall.
+    if (room && furnished(room, p.x, p.z, room.a.type === 'trailer' ? 0.33 : 0.2, false, p.y, w.roomDoors)) Object.assign(p, visitPose(room.a, room.level));
     // The villas have become houses on the map. Whoever was in one of their old
     // rooms wakes up at its front door.
     if (room?.a.type === 'villa') {

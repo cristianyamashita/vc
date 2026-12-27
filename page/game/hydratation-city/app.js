@@ -1,5 +1,6 @@
 import { cityMenu, activityText, objective } from './city-menu.js';
 import { radio } from './radio.js';
+import { sceneOf, waiting } from './waiting.js';
 import { liftRide, lifts, snowGear, stationAt } from './yuki.js';
 import { carried, funTurn, pier, pierNear, rideAt, rides, rideWait, snackPrice, stallAt } from './pier.js';
 import { atLift, brands, entranceAt, onFlight, visit, visitKeys } from './addresses.js';
@@ -342,6 +343,7 @@ function help() {
     'hotelHelp',
     'seaHelp',
     'manorHelp',
+    'trailerHelp',
     'pierHelp',
     'deckHelp',
     'jumpHelp',
@@ -382,6 +384,7 @@ function help() {
     'soloControlsGuide',
     'cityRepairsGuide',
     'laneHelp',
+    'radioHelp',
     'pilotHelp',
     'districtHelp',
     'characterHelp',
@@ -1711,6 +1714,52 @@ function togglePanel(trigger, panel) {
 $('backpack').onclick = () => togglePanel($('backpack'), bag);
 $('menu').onclick = () => togglePanel($('menu'), actions);
 
+// The stations hang below their button, and the car goes on meanwhile.
+const stations = $('stations');
+function openRadio(open = stations.hidden) {
+  stations.hidden = !open;
+  $('radio').setAttribute('aria-expanded', String(open));
+  updateRadio();
+  if (open) placeRadio();
+  city.focus({ preventScroll: true });
+}
+function placeRadio() {
+  const main = city.parentElement.getBoundingClientRect(), at = $('radio').getBoundingClientRect();
+  stations.style.left = clamp(at.left - main.left, 6, main.width - stations.offsetWidth - 6) + 'px';
+}
+function updateRadio(vehicle = occupiedCar(w, p)) {
+  const drives = vehicle?.driver === p.id, on = vehicle?.fm || 0;
+  // Whoever is only riding can turn down what the driver has chosen.
+  $('radio').hidden = !drives && !on;
+  $('radio').title = t('radio') + ' · ' + t('fm' + on);
+  $('radio').classList.toggle('playing', !!on && settings.sound);
+  if ($('radio').hidden && !stations.hidden) return openRadio(false);
+  if (!panelChanged(stations, [on, drives, settings.sound])) return;
+  if (!settings.sound) button(t('radioSound'), () => change('sound'), stations, 'V').className = 'radio-sound';
+  if (!drives) element('p', t('radioDriver'), stations);
+  for (const i of [1, 2, 3, 0]) {
+    const row = button(t('fm' + i), () => {
+      act('fm' + i);
+      openRadio(false);
+    }, stations, String(i));
+    row.disabled = !drives;
+    row.setAttribute('aria-pressed', String(i === on));
+  }
+  const label = element('label', t('radioLevel'), stations), level = element('input', '', label);
+  level.type = 'range';
+  level.max = 100;
+  level.value = settings.radioVolume ?? 48;
+  level.oninput = () => {
+    settings.radioVolume = +level.value;
+    localStorage.setItem(pref, JSON.stringify(settings));
+  };
+  // The arrow keys steer again as soon as the pointer lets go.
+  level.onchange = () => city.focus({ preventScroll: true });
+}
+$('radio').onclick = () => openRadio();
+city.addEventListener('pointerdown', () => stations.hidden || openRadio(false));
+addEventListener('resize', () => stations.hidden || placeRadio());
+
 const missionPay = (amount) => '$' + amount.toLocaleString(document.documentElement.lang);
 const countdown = (seconds) =>
   [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
@@ -2215,6 +2264,14 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+  // While the stations are open, 0 to 3 choose one instead of a gear.
+  if (!stations.hidden && (key === 'Escape' || /^[0-4]$/.test(key))) {
+    e.preventDefault();
+    if (e.repeat) return;
+    if (key === 'Escape' || key === '4') openRadio(false);
+    else activate(stations, key, t);
+    return;
+  }
   if (
     pilot.active &&
     [
@@ -2849,6 +2906,7 @@ function hud(vehicle) {
   $('pilot').classList.toggle('airborne', !!craft);
   $('lane').hidden = !c || !isCar(c) || !!c.wreck;
   laneButton();
+  updateRadio(vehicle ?? null);
   $('goal').classList.toggle('air-hold', !!craft?.autopilot);
   if (assisted) status.push(t(c.type === 'taxi' ? 'cab' : c.type) + (pilot.quick ? ' · Hacked Bad Boy' : ''));
   if (!assisted && namedModel(vehicle?.type)) status.push(t(vehicle.type));
@@ -3399,6 +3457,7 @@ async function launch() {
       recorder.reels.unshift(...reels.filter((r) => !recorder.reels.some((o) => o.key === r.key)));
       recorder.trim();
     }, () => {});
+  const loader = waiting($('waiting'), t);
   let opening = true,
     last = performance.now(),
     lastHud = 0,
@@ -3423,7 +3482,7 @@ async function launch() {
       soloMode(stale, true);
       stale.leave(false);
     }
-    const paused = opening || (!room && (modal.open || lensOn() || $('choices')?.open));
+    const paused = opening || (!room && (loader.busy || modal.open || lensOn() || $('choices')?.open));
     if (!paused) {
       acc += delta;
       while (acc >= dt) {
@@ -3542,7 +3601,17 @@ async function launch() {
       } catch (error) {
         replay.broken(error);
       }
-    } else draw(w, p, cam, now / 1000, delta, goal()[0]);
+    } else {
+      const flight = cam.first && aboard(w, p),
+        place = sceneOf(!p.drone && visit(p.floor), flight || (seated(vehicle) && vehicle), w.houseInteriors && draw.house(p.drone || p));
+      if (opening) loader.start(place);
+      loader.frame(place, now, (arriving) => {
+        cam.arriving = arriving;
+        const part = draw(w, p, cam, now / 1000, delta, goal()[0]);
+        cam.arriving = false;
+        return part;
+      });
+    }
     if (armed) {
       const { x, y } = cam.reticle ?? { x: 0.5, y: 0.5 };
       $('reticle').style.translate = `${(x - 0.5) * city.clientWidth}px ${(y - 0.5) * city.clientHeight}px`;

@@ -76,6 +76,14 @@
           ><span data-t="rooms"></span>
         </button>
         <button id="config" data-shortcut="K">⚙</button>
+        <button id="radio" data-shortcut="4" aria-controls="stations" aria-expanded="false" hidden>
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M4 7 15 2" />
+            <rect x="2" y="7" width="16" height="10" rx="2" />
+            <circle cx="7" cy="12" r="2.4" />
+            <path d="M12 10.5h3m-3 3h3" /></svg
+          ><span data-t="radio"></span>
+        </button>
       </nav>
       <button id="help" data-shortcut="F1">?</button>
       <label class="lang-selector" id="lang-selector">
@@ -162,6 +170,11 @@
         <section id="bag-options" hidden aria-labelledby="backpack"></section>
         <section id="action-options" hidden aria-labelledby="menu"></section>
       </aside>
+      <div id="waiting" role="status" hidden>
+        <p></p>
+        <div role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+      </div>
+      <section id="stations" hidden aria-labelledby="radio"></section>
       <div id="hospital" role="status" hidden><b data-t="hospital"></b><span id="treatment"></span></div>
       <div id="notice" role="status"></div>
       <button id="radar" aria-keyshortcuts="M">

@@ -14,6 +14,7 @@ import {
 } from './house-plan.js';
 import { balcony, ceilings, high, outer, porch, posts, roof, veranda } from './manor-plan.js';
 import { tones as villaTones } from './manor-view.js';
+import { bands, trailerRoom, wheel as tyre } from './trailers.js';
 import { yard } from './roadside.js';
 import { snaps } from './thrown.js';
 import * as T from 'three';
@@ -113,6 +114,18 @@ export function residences({
   // One shared hip roof mesh. The lower skirt overhangs the masonry.
   const wheel = new T.CylinderGeometry(0.5, 0.5, 1, 12).rotateX(PI / 2);
   const roofShape = hipRoof();
+  // Upper half of a disc, for the arch above a wheel
+  const arch = new T.CylinderGeometry(0.5, 0.5, 1, 14, 1, false, PI / 2, PI).rotateX(PI / 2);
+  const bottle = new T.CylinderGeometry(0.5, 0.5, 1, 12);
+  // The boards of a trailer
+  const siding = material(16, 512, (c) => {
+    for (let i = 0; i < 18; i++) {
+      const y = (i * 512) / 18, shade = c.createLinearGradient(0, y, 0, y + 512 / 18);
+      shade.addColorStop(0, '#b9b5a6'), shade.addColorStop(0.16, '#e9e5d8'), shade.addColorStop(0.85, '#d9d5c7'), shade.addColorStop(1, '#8f8b7e');
+      c.fillStyle = shade;
+      c.fillRect(0, y, 16, 512 / 18 + 1);
+    }
+  });
   // The net of light on the bottom of a pool: bright where two of the nearest
   // points are equally far away. It repeats without a seam.
   const ripples = canvas(256, 256, (c) => {
@@ -283,14 +296,117 @@ export function residences({
     }
     hollow = b;
   }
+  // The path to the street, and what `more` draws from nearby
+  function lot(b, more) {
+    const { x, z, facing, walk } = b;
+    entries.push(walk);
+    const key = Math.floor(x / 100) + ',' + Math.floor(z / 100);
+    if (!lots.has(key)) lots.set(key, []);
+    lots.get(key).push(() => {
+      // Short segments follow the grade and stop at a public lane.
+      // It starts where the steps of a trailer end.
+      const last = b.trailer?.steps.at(-1), skip = last ? Math.abs(last.z - z) + last.d / 2 + walk.d / 2 - Math.abs(walk.z - z) : 0;
+      const long = walk.d - skip, slabs = Math.ceil(long / 2.5);
+      for (let i = 0; i < slabs; i++) {
+        const len = long / slabs,
+          start = z + facing * (Math.abs(walk.z - z) - walk.d / 2 + skip + i * len),
+          end = start + facing * len;
+        if (onLocalStreet(x, (start + end) / 2, 5.6)) break;
+        const lo = height(x, start + facing * 0.01),
+          hi = height(x, end);
+        const slope = new T.Quaternion().setFromAxisAngle(
+          new T.Vector3(1, 0, 0),
+          -Math.atan((hi - lo) / (end - start)),
+        );
+        add(
+          pavement,
+          x,
+          (lo + hi) / 2 - 0.07,
+          (start + end) / 2,
+          walk.w,
+          0.17,
+          Math.hypot(len, hi - lo) - 0.025,
+          cube,
+          slope,
+          'flat',
+        );
+      }
+      more();
+    });
+  }
+  // A trailer on its slab, see trailers.js: two axles and blocks below it, a tow
+  // bar at one end and wooden steps to the door. The windows are where the room
+  // has them. Returns what only shows from nearby.
+  function trailer(b) {
+    const { x, z, w, d, h, style, facing } = b, { level, top, bottom, steps, hitch } = b.trailer, front = d / 2, room = trailerRoom(w);
+    const box = (m, u, y, v, W, H, D, geo = cube, turn = 0) => add(m, x + u, level + y, z + facing * v, W, H, D, geo, turn);
+    const color = bands[style], base = top - level, bogie = -w * 0.25, axles = [-1, 1].map((s) => bogie + (s * tyre.gap) / 2), hub = base + tyre.radius;
+    add(concrete, x, (bottom + top) / 2, z, w + 0.3, top - bottom, d + 0.3);
+    box(metal, 0, -0.03, 0, w - 0.06, 0.08, d - 0.06);
+    for (const v of [-1, 1]) for (const u of axles) box(0x1c1f21, u, hub, v * (front - tyre.wide / 2 + 0.07), 2 * tyre.radius, 2 * tyre.radius, tyre.wide, wheel);
+    // Boards close the gap on some of them.
+    if (style % 2) {
+      const from = bogie + 1.1, to = w / 2 - 0.05, end = bogie - 1.1;
+      for (const v of [-1, 1]) box(timber, (from + to) / 2, base / 2, v * (front - 0.06), to - from, -base, 0.05), box(timber, (end - to) / 2, base / 2, v * (front - 0.06), end + to, -base, 0.05);
+    }
+    box(siding, 0, h / 2, 0, w, h, d);
+    box(color, 0, 0.42, 0, w + 0.04, 0.47, d + 0.04);
+    box(trim, 0, h, 0, w + 0.65, 0.22, d + 0.65);
+    // Each window with its place on the wall: u and v of the middle, and how far
+    // it goes along x and z
+    const panes = room.windows.map(({ side, at, w: wide, low, high }, i) => {
+      const long = side === 'front' || side === 'back', near = side === 'front' || side === 'right' ? 1 : -1;
+      return { long, near, wide, low, high, y: (low + high) / 2, tall: high - low, u: long ? facing * at : near * facing * (w / 2), v: long ? near * front : front + at, glass: windows[(i + style) % 3] };
+    });
+    for (const o of panes) box(o.glass, o.u, o.y, o.v, o.long ? o.wide : 0.1, o.tall, o.long ? 0.1 : o.wide);
+    box(timber, 0, 1.08, front + 0.03, 0.98, 2.12, 0.1);
+    // The steps are drawn 3 cm higher, like all the paving.
+    for (const o of steps) add(timber, o.x, o.top - 0.01, o.z, o.w, 0.08, o.d + 0.03);
+    const [landing, ...flight] = steps;
+    add(0x6b5138, landing.x, (bottom + landing.top) / 2 - 0.03, landing.z, landing.w - 0.14, landing.top - bottom - 0.05, landing.d - 0.14);
+    entries.push(...steps);
+    return () => {
+      for (const v of [-1, 1]) {
+        box(metal, 0, -0.16, v * 1.1, w - 0.1, 0.2, 0.16);
+        for (const u of axles) {
+          box(color, u, hub, v * front, 1.12, 1.12, 0.05, arch);
+          box(0x15181a, u, hub, v * front, 0.98, 0.98, 0.07, arch);
+          box(0xc4c9ca, u, hub, v * (front + 0.035), 0.46, 0.46, 0.09, wheel);
+        }
+        // Blocks under the beams
+        for (const u of [-w / 2 + 0.5, w * 0.08, w / 2 - 0.5]) box(concrete, u, (base - 0.26) / 2, v * (front - 0.32), 0.42, -0.26 - base, 0.42), box(metal, u, -0.17, v * (front - 0.32), 0.3, 0.2, 0.3);
+        // Tow bar: two beams that meet, on a leg
+        box(metal, w / 2 + 0.56, base + 0.38, v * 0.42, 1.55, 0.12, 0.1, cube, v * facing * Math.atan2(0.84, 1.3));
+        box(0xe9ebe8, w / 2 + 0.32, base + 0.7, v * 0.19, 0.3, 0.52, 0.3, bottle), box(0xb4573f, w / 2 + 0.32, base + 0.99, v * 0.19, 0.12, 0.09, 0.12, bottle);
+        for (const s of [-1, 1]) box(trim, s * (w / 2 - 0.02), h / 2, v * (front - 0.02), 0.1, h, 0.1);
+        for (const o of flight) add(0x6b5138, o.x + v * (o.w / 2 - 0.12), (bottom + o.top) / 2 - 0.04, o.z, 0.09, o.top - bottom - 0.03, o.d);
+        box(metal, v * 0.98, 2.5, front + 0.5, 0.05, 0.05, 1);
+      }
+      const end = w / 2 + 1.2, y = top + 0.38;
+      box(0x8b9294, end + 0.02, base + 0.43, 0, 0.3, 0.14, 0.16);
+      add(metal, x + end - 0.12, (hitch.y - 0.1 + y) / 2, z, 0.09, y - hitch.y + 0.1, 0.09);
+      // Door with its frame, roof, small pane, handle and lamp
+      box(trim, 0, 1.13, front, 1.16, 2.26, 0.1);
+      box(trim, 0, 2.6, front + 0.55, 2.1, 0.1, 1.1);
+      box(windows[0], 0, 1.62, front + 0.085, 0.44, 0.52, 0.01);
+      box(0xdba864, facing * 0.38, 1.04, front + 0.1, 0.05, 0.16, 0.05);
+      box(light, facing * 0.72, 1.95, front + 0.06, 0.1, 0.17, 0.08);
+      // Frames of the windows, with a sill and a bar in the middle of the wide ones
+      for (const { long, near, wide, low, y, tall, u, v } of panes) {
+        const put = (along, up, off, W, H, D) => (long ? box(trim, u + along, up, v + near * off, W, H, D) : box(trim, u + near * facing * off, up, v + along, D, H, W));
+        put(0, y, 0, wide + 0.16, tall + 0.16, 0.07);
+        put(0, low - 0.07, 0.05, wide + 0.24, 0.06, 0.16);
+        if (wide > 1) put(0, y, 0.05, 0.06, tall, 0.03);
+      }
+    };
+  }
   function neighborhood(b) {
-    const { x, z, w, d, h, kind, floors, style, facing, walk } = b;
+    if (b.kind === 'trailer') return lot(b, trailer(b));
+    const { x, z, w, d, h, kind, floors, style, facing } = b;
     const villa = kind === 'villa',
-      flat = kind === 'flats',
-      van = kind === 'trailer';
+      flat = kind === 'flats';
     const base = villa ? b.y :
-      Math.max(...[-1, 1].flatMap((i) => [-1, 1].map((j) => height(x + (i * w) / 2, z + (j * d) / 2)))) +
-      (van ? 0.52 : 0.18);
+      Math.max(...[-1, 1].flatMap((i) => [-1, 1].map((j) => height(x + (i * w) / 2, z + (j * d) / 2)))) + 0.18;
     const box = (m, u, y, v, W, H, D, geo = cube) => add(m, x + u, base + y, z + facing * v, W, H, D, geo);
     if (villa) manor(b);
     else shell();
@@ -302,17 +418,10 @@ export function residences({
         : [0xe2d7c6, 0xd1b5a4, 0xabbab3, 0xc5ac7e, 0xbcb9b0][style];
       const tile = [0x874a36, 0x464950, 0x535e66, 0x904f3a, 0x695249][style];
       const front = d / 2;
-      if (!van) box(concrete, 0, -1, 0, w + 0.16, 2, d + 0.16);
-      else {
-        box(metal, 0, -0.14, 0, w - 0.2, 0.29, d - 0.18);
-        for (const side of [-1, 1])
-          for (const offset of [-0.6, 0.6])
-            box(metal, offset, -0.26, side * (front - 0.18), 0.88, 0.87, 0.42, wheel);
-      }
-      box(van ? trim : stucco(color), 0, h / 2, 0, w, h, d);
-      box(van ? trim : metal, 0, h, 0, w + 0.65, 0.22, d + 0.65);
-      if ((!van && !flat) || look === 1) box(roofing(tile), 0, h + 0.86, 0, w + 1.12, 1.78, d + 1.12, roofShape);
-      if (van) box(color, 0, 0.42, 0, w + 0.04, 0.47, d + 0.04);
+      box(concrete, 0, -1, 0, w + 0.16, 2, d + 0.16);
+      box(stucco(color), 0, h / 2, 0, w, h, d);
+      box(metal, 0, h, 0, w + 0.65, 0.22, d + 0.65);
+      if (!flat || look === 1) box(roofing(tile), 0, h + 0.86, 0, w + 1.12, 1.78, d + 1.12, roofShape);
       if (flat && look !== 1) box(metal, -w * 0.24, h + 0.52, 0, w * 0.22, 1, d * 0.27);
       if (flat) apartments(b, box, look, own, color);
       for (let i = 0; i < floors; i++) {
@@ -349,36 +458,7 @@ export function residences({
         part(0x2f7d84, 0.68, -0.74, 0.56, 0.1, 0.24, 0.75);
       }
     }
-    entries.push(walk);
-    const key = Math.floor(x / 100) + ',' + Math.floor(z / 100);
-    if (!lots.has(key)) lots.set(key, []);
-    lots.get(key).push(() => {
-      // Short segments follow the grade and stop at a public lane.
-      const slabs = Math.ceil(walk.d / 2.5);
-      for (let i = 0; i < slabs; i++) {
-        const len = walk.d / slabs,
-          start = z + facing * (Math.abs(walk.z - z) - walk.d / 2 + i * len),
-          end = start + facing * len;
-        if (onLocalStreet(x, (start + end) / 2, 5.6)) break;
-        const lo = height(x, start),
-          hi = height(x, end);
-        const slope = new T.Quaternion().setFromAxisAngle(
-          new T.Vector3(1, 0, 0),
-          -Math.atan((hi - lo) / (end - start)),
-        );
-        add(
-          pavement,
-          x,
-          (lo + hi) / 2 - 0.07,
-          (start + end) / 2,
-          walk.w,
-          0.17,
-          Math.hypot(len, hi - lo) - 0.025,
-          cube,
-          slope,
-          'flat',
-        );
-      }
+    lot(b, () => {
       if (b.pool) poolside(b.pool);
       const front = d / 2;
       if (villa) {
@@ -387,7 +467,9 @@ export function residences({
         for (const u of [-2.38, 2.38]) box(metal, u, 1.95, front + 0.05, 0.13, 0.34, 0.1), box(light, u, 1.95, front + 0.115, 0.08, 0.26, 0.05);
         for (const u of [-9.6, 0, 9.6]) box(light, u, 3.155, -front - 2.4, 0.5, 0.02, 0.5);
       } else {
-        box(concrete, 0, -0.24, front + 0.89, 2.6, 0.56, 1.8);
+        // Down to the land wherever that falls away in front of the door
+        const low = Math.min(...[-1.3, 0, 1.3].flatMap((u) => [0, 1.8].map((v) => height(x + u, z + facing * (front + v))))) - base - 0.12;
+        box(concrete, 0, Math.min(-0.24, (0.04 + low) / 2), front + 0.89, 2.6, Math.max(0.56, 0.04 - low), 1.8);
         box(light, 0.49, 2.13, front + 0.15, 0.1, 0.17, 0.08);
       }
       if (kind === 'town' || villa)

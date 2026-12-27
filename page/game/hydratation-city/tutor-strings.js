@@ -86,7 +86,7 @@ how_parking|Get into a car with {use}.|Entre em um carro com {use}.|{use}で車�
 how_parking1|Slow down and press {parking}. The lines show where the car will go.|Diminua e aperte {parking}. As linhas mostram por onde o carro vai passar.|減速して{parking}を押す。線が車の通り道を示します。
 do_radio|Change the radio station|Trocar a estação de rádio|ラジオ局を変える
 how_radio|Get into a car with {use}.|Entre em um carro com {use}.|{use}で車に乗ります。
-how_radio1|Open {city}, then {=radio}, and choose a station.|Abra {city}, depois {=radio}, e escolha uma estação.|{city}から{=radio}を開き、局を選びます。
+how_radio1|Open {radio} at the top and choose a station.|Abra {radio}, lá em cima, e escolha uma estação.|上の{radio}を開き、局を選びます。
 do_pilot|Use the autopilot|Usar o piloto automático|自動運転を使う
 how_pilot|Teslas drive themselves. Get in with {use}.|Os Tesla dirigem sozinhos. Entre com {use}.|テスラは自動で走ります。{use}で乗ります。
 how_pilot1|Press {pilot}, choose a destination and enjoy the ride.|Aperte {pilot}, escolha o destino e aproveite o passeio.|{pilot}を押して目的地を選べば、あとはおまかせ。

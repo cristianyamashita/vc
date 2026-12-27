@@ -74,6 +74,8 @@ const kinds = {
   dining6: (w, d) => [-1, 1].flatMap((s) => [-0.7, 0, 0.7].map((z) => seat(s * ((w - 1.05) / 2 + 0.3), z * ((d - 0.5) / 2.1), 0.515, (-s * PI) / 2))),
   piano: (w, d) => [seat(0, d / 2 + 0.44, 0.56, PI)],
   bench: (w, d) => [seat(0, 0.3, 0.51)],
+  // One slides in from the end.
+  booth: () => [seat(0, 0.06, 0.5)],
   // Homes, offices, the hospital and the airports
   bed: () => [-1, 1].map((s) => seat(s * 0.5, -0.16, 0.785, 0, lying)),
   sofa: (w) => [-1, 1].map((s) => seat(s * w * 0.2, 0.15, 0.555, 0, { lean: 0.2 })),
