@@ -664,7 +664,7 @@
       { name: 'PostcardsDB', version: 1, stores: ['photos'] },
       // Code Generator stores Single/Batch drafts and options under explicit keys.
       { name: 'CodeGeneratorDB', version: 1, stores: ['workspace'] },
-      // Comic Studio: projects with page formats, named issues, ordered pages and original image blobs.
+      // Comic Studio stores the format (including square) on both the project and its pages.
       // Portable JSON imports, removed dividers and preserved image frames use these same stores.
       // Comic projects include balloon typography and panel/balloon image references; all assets are backed up.
       // comicStudio.prefs.v1 (including the last balloon font) is included in localStorage.

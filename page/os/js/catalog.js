@@ -1165,9 +1165,9 @@ window.OSCatalog = (function () {
       "ja": "コミック工房"
     },
     "desc": {
-      "en": "Create comics with projects, issues and ordered pages in vertical, horizontal or strip formats. Draw and edit cuts, place images and balloons, export PDFs, and transfer editable projects with images in JSON.",
-      "pt": "Crie quadrinhos com projetos, edições e páginas em formato vertical, horizontal ou tira. Desenhe e edite cortes, posicione imagens e balões, exporte PDFs e transfira projetos editáveis com imagens em JSON.",
-      "ja": "プロジェクト・巻・ページで縦・横・縦長・横長の漫画を作成。コマ割りの作成・編集、画像と吹き出しの配置、PDF書き出し、画像を含む編集可能なプロジェクトのJSON入出力に対応。"
+      "en": "Create comics with projects, issues and ordered pages in vertical, horizontal, square or strip formats. Draw and edit cuts, place images and balloons, export PDFs, and transfer editable projects with images in JSON.",
+      "pt": "Crie quadrinhos com projetos, edições e páginas em formato vertical, horizontal, quadrado ou tira. Desenhe e edite cortes, posicione imagens e balões, exporte PDFs e transfira projetos editáveis com imagens em JSON.",
+      "ja": "プロジェクト・巻・ページで縦・横・正方形・縦長・横長の漫画を作成。コマ割りの作成・編集、画像と吹き出しの配置、PDF書き出し、画像を含む編集可能なプロジェクトのJSON入出力に対応。"
     }
   },
   {

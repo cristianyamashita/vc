@@ -20,6 +20,7 @@ const formats = [
   ["b5Landscape", 1000, 704, 708.661, 498.898],
   ["b5JisPortrait", 728, 1028, 515.906, 728.504],
   ["b5JisLandscape", 1028, 728, 728.504, 515.906],
+  ["square", 840, 840, 595.276, 595.276],
   ["stripVertical", 600, 1800, 425.197, 1275.591],
   ["stripHorizontal", 1800, 600, 1275.591, 425.197],
 ];
@@ -101,7 +102,7 @@ try {
     await page.evaluate(() => current().panels.map((p) => p.points)),
     geometry,
   );
-  await page.locator("#page-action").selectOption("duplicate");
+  await page.locator("#page-duplicate").click();
   await page.locator("#issue-new").click();
   await name("Outra edição");
   const otherIssue = await page.evaluate(() => issue().id);
@@ -185,7 +186,7 @@ try {
   );
   await page.locator("#redo").click();
   await page.locator("#issue-select").selectOption(otherIssue);
-  await page.locator("#page-new").click();
+  await page.locator("#page-after").click();
   assert.equal(
     await page.evaluate(() => current().format),
     "stripHorizontal",
@@ -237,7 +238,7 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: A4, B5 ISO, B5 JIS and strip formats, legacy migration, all-edition conversion, image/text preservation, cuts and undo after resizing, thumbnails, offline PNG/PDF dimensions, new projects/pages/issues and persistence.",
+    "PASS: A4, B5 ISO, B5 JIS, square and strip formats, legacy migration, all-edition conversion, image/text preservation, cuts and undo after resizing, thumbnails, offline PNG/PDF dimensions, new projects/pages/issues and persistence.",
   );
 } finally {
   await browser.close();

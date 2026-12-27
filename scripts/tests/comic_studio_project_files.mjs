@@ -31,17 +31,15 @@ const image = async (color) =>
     x.fillRect(0, 0, 600, 400);
     x.fillStyle = "#fff";
     x.fillRect(50, 50, 150, 150);
-    await importImage(
-      new File([await canvasBlob(c, "image/png")], "original.png", {
-        type: "image/png",
-      }),
-    );
+    const file = new File([await canvasBlob(c, "image/png")], "original.png", {
+      type: "image/png",
+    });
+    await importImage(file);
+    return Array.from(new Uint8Array(await file.arrayBuffer()));
   }, color);
-const archive = async (p) => {
-  if (!(await p.locator("#project-file-dialog").isVisible()))
-    await p.locator("#project-file-open").click();
+const downloadArchive = async (p, button) => {
   const pending = p.waitForEvent("download");
-  await p.locator("#project-file-export").click();
+  await p.locator(button).click();
   const download = await pending,
     stream = await download.createReadStream(),
     chunks = [];
@@ -49,6 +47,11 @@ const archive = async (p) => {
   await p.waitForFunction(() => !projectIOBusy);
   assert(download.suggestedFilename().endsWith(".comic.json"));
   return JSON.parse(Buffer.concat(chunks).toString());
+};
+const archive = async (p) => {
+  if (!(await p.locator("#project-file-dialog").isVisible()))
+    await p.locator("#project-file-open").click();
+  return downloadArchive(p, "#project-file-export");
 };
 const upload = async (p, data) => {
   if (!(await p.locator("#project-file-dialog").isVisible()))
@@ -109,7 +112,7 @@ try {
     );
     changed(true);
   });
-  await image("#008f7d");
+  const firstImage = await image("#008f7d");
   await page.locator("#image-zoom").fill("1.7");
   await page.locator("#image-zoom").dispatchEvent("change");
   await page.locator("#image-x").fill("45");
@@ -123,7 +126,7 @@ try {
   await page.locator("#balloon-add").click();
   await page.locator("#balloon-text").fill("Pensamento… 💭");
   await page.locator("#balloon-text").blur();
-  await page.locator("#page-action").selectOption("duplicate");
+  await page.locator("#page-duplicate").click();
   await page.locator("#page-position").selectOption("0");
   const originalPage = await page.evaluate(() => current().id);
   const expectedRender = await page.evaluate(async () =>
@@ -131,7 +134,7 @@ try {
   );
   await page.locator("#issue-new").click();
   await name("Edição 2");
-  await image("#ffae55");
+  const secondImage = await image("#ffae55");
   await page.locator("#balloon-add").click();
   await page.locator("#balloon-text").fill("Outra edição");
   await page.locator("#balloon-text").blur();
@@ -140,6 +143,14 @@ try {
   assert.equal(source.format, "vc-comic-studio-project");
   assert.equal(source.version, 3);
   assert.equal(source.assets.length, 2, "shared images are embedded once");
+  assert.deepEqual(
+    source.assets.map((asset) => [asset.type, asset.data]),
+    [firstImage, secondImage].map((bytes) => [
+      "image/png",
+      Buffer.from(bytes).toString("base64"),
+    ]),
+    "the JSON contains the exact original PNG bytes in Base64",
+  );
   assert.equal(source.project.issues.length, 2);
   assert.equal(source.project.issues[0].pages.length, 2);
   assert.equal(
@@ -300,13 +311,53 @@ try {
       expectedRender,
     );
     assert.deepEqual(normalized(await archive(clean)), normalized(source));
+    await clean.locator("#project-file-close").click();
+    // The main export menu can transfer a resized project while offline.
+    await clean.locator("#project-format").selectOption("square");
+    const squareRender = await clean.evaluate(async () =>
+      (await exportCanvas(current())).toDataURL(),
+    );
+    await clean.locator("#export-open").click();
+    await clean.locator("#export-type").selectOption("json");
+    assert(await clean.locator("#export-dimensions").isHidden());
+    assert.match(await clean.locator("#export-info").innerText(), /Base64/);
+    const square = await downloadArchive(clean, "#export-run");
+    assert.equal(square.project.format, "square");
+    assert.equal(square.project.issues.length, 2);
+    assert.deepEqual(
+      square.assets.map((a) => a.data),
+      source.assets.map((a) => a.data),
+    );
+    await clean.locator("#export-type").selectOption("png");
+    assert.match(
+      await clean.locator("#export-dimensions").innerText(),
+      /2520 × 2520 px/,
+    );
+    await clean.locator('[data-close="export-dialog"]').click();
+    await upload(clean, square);
+    assert.notEqual(
+      await clean.locator("#project-select").inputValue(),
+      square.project.id,
+    );
+    assert.equal(await clean.locator("#project-format").inputValue(), "square");
+    assert.equal(
+      await clean.evaluate(async () =>
+        (await exportCanvas(current())).toDataURL(),
+      ),
+      squareRender,
+      "the imported square page renders identically",
+    );
     // Empty projects are portable too.
     await clean.locator("#project-file-close").click();
     await clean.locator("#issue-delete").click();
     await clean.locator("#confirm-yes").click();
     await clean.locator("#issue-delete").click();
     await clean.locator("#confirm-yes").click();
-    const empty = await archive(clean);
+    await clean.locator("#export-open").click();
+    assert.equal(await clean.locator("#export-type").inputValue(), "json");
+    assert.equal(await clean.locator("#export-type option:enabled").count(), 1);
+    const empty = await downloadArchive(clean, "#export-run");
+    await clean.locator('[data-close="export-dialog"]').click();
     assert.equal(empty.project.issues.length, 0);
     assert.equal(empty.assets.length, 0);
     await upload(clean, empty);
@@ -316,7 +367,7 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: complete JSON transfer, embedded original images, shared assets, multi-issue page order, ID remapping, duplicate import, exact rendering, persistence, invalid input, atomic quota failure, offline clean-browser import and empty projects.",
+    "PASS: complete JSON transfer from both menus, square pages, original Base64 images, shared assets, multi-issue page order, ID remapping, duplicate import, exact rendering, persistence, invalid input, atomic quota failure, offline clean-browser import and empty projects.",
   );
 } finally {
   await browser.close();

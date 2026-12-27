@@ -42,6 +42,11 @@ try {
   await name("História de teste");
   await page.locator("#issue-rename").click();
   await name("Volume A");
+  await page.locator("#page-delete").click();
+  await page.locator("#confirm-yes").click();
+  assert.equal(await page.locator("#page-actions button:enabled").count(), 1);
+  await page.locator("#page-after").click();
+  assert.equal(await page.evaluate(() => issue().pages.length), 1);
   const originalPage = await page.evaluate(() => current().id);
   await page.locator("#mode-cut").click();
   await drag([36, 450], [804, 450]);
@@ -175,7 +180,8 @@ try {
     await page.evaluate(() => current().panels.find((x) => x.image).image),
     transform,
   );
-  await page.locator("#page-new").click();
+  await page.locator("#page-after").click();
+  assert.equal(await page.evaluate(() => issue().pages.indexOf(current())), 1);
   await page.locator("#mode-cut").click();
   await page.locator("#reuse-page").selectOption(originalPage);
   await page.locator("#reuse").click();
@@ -189,12 +195,17 @@ try {
   await page.locator("#undo").click();
   assert.equal(await panelCount(), 1);
   await page.locator("#redo").click();
-  await page.locator("#page-action").selectOption("before");
+  await page.locator("#page-before").click();
   const inserted = await page.evaluate(() => current().id);
+  assert.equal(await page.evaluate(() => issue().pages.indexOf(current())), 1);
   await page.locator("#page-position").selectOption("0");
   assert.equal(await page.evaluate(() => issue().pages[0].id), inserted);
-  await page.locator("#page-action").selectOption("duplicate");
-  await page.locator("#page-action").selectOption("delete");
+  await page.locator("#page-duplicate").click();
+  assert.equal(await page.evaluate(() => issue().pages.length), 4);
+  await page.locator("#page-delete").click();
+  await page.locator('[data-close="confirm-dialog"]').click();
+  assert.equal(await page.evaluate(() => issue().pages.length), 4);
+  await page.locator("#page-delete").click();
   await page.locator("#confirm-yes").click();
   assert.equal(await page.evaluate(() => issue().pages.length), 3);
   await page.locator(`[data-page-id="${originalPage}"]`).click();
@@ -280,6 +291,8 @@ try {
   }
   await context.setOffline(false);
   // Exercise the shared backup serializer and restore into a separate, empty browser.
+  await page.locator("#project-format").selectOption("square");
+  await page.waitForFunction(() => !saving);
   const backup = await context.newPage();
   await backup.goto(`${base}/page/utils/backup.html`);
   const data = await backup.evaluate(async () => {
@@ -326,6 +339,7 @@ try {
     await clean.waitForFunction(
       () => ready && [...images.values()].some((x) => x.image),
     );
+    assert.equal(await clean.locator("#project-format").inputValue(), "square");
     assert.equal(
       await clean.evaluate(() => projects[0].issues[0].pages.length),
       3,
