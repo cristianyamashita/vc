@@ -1,7 +1,6 @@
-// The rings that somebody leaves on the water of the sea.
+// The rings that somebody leaves on the water of the sea or of a pool.
 import * as T from 'three';
-import { sea } from './shore.js';
-import { depthOf } from './world.js';
+import { depthOf, waterOver } from './world.js';
 
 const each = 3, most = 4; // rings of a person, people
 export function waterRings(scene) {
@@ -21,7 +20,7 @@ export function waterRings(scene) {
       if (!p) return;
       // Walking makes more of them, and floating keeps a slow one.
       const share = (t * (0.45 + 0.16 * Math.min(4, Math.abs(p.v || 0))) + k / each) % 1, slim = Math.min(1, 0.4 + depthOf(p));
-      o.position.set(p.x, sea + 0.035 + 0.004 * k, p.z);
+      o.position.set(p.x, waterOver(p.x, p.z) + 0.035 + 0.004 * k, p.z);
       o.scale.setScalar((0.2 + 1.15 * share) * slim);
       o.material.color.setScalar(0.22 + 0.78 * day);
       o.material.opacity = 0.34 * (1 - share) * Math.min(1, share * 6);

@@ -1,11 +1,10 @@
 // How the officers follow somebody indoors and up to the roofs: which building
 // a person is in, where its door or its ladder is, and the way there on foot,
 // through doors, up the stairs, by lift and hand over hand. No Three.js here.
-import { entry } from './villa-plan.js';
 import { addresses, liftPose, local, visit, visitPose, visitStep, wayAcross } from './addresses.js';
 import { run, turn } from './alarm.js';
 import { clearStep, halfWidth, radius, walk } from './contacts.js';
-import { atHouse, houseStep, nearbyDoor } from './house-plan.js';
+import { atHouse, doorstepOf, houseStep, nearbyDoor } from './house-plan.js';
 import { inLeaf, leafNear, toggleLeaf } from './places.js';
 import { buildingsBy, climbStep, crown, ladderBy, ladderKey, roofUnder, startClimb, upHigh } from './roofs.js';
 import { deckStep, dist, elevated, floor, height, houseAt, solid } from './world.js';
@@ -50,7 +49,10 @@ export function doorstep(o) {
   const { room, house, roof, garden } = placeOf(o);
   if (garden) return visitPose(garden.rear, -1);
   if (room) return visitPose(mainOf(room)?.rear ?? room, -1);
-  if (house) return house.villa ? ground(house.x + entry.x, house.z + entry.z) : ground(house.x + 4, house.z + 8.9);
+  if (house) {
+    const { x, z } = doorstepOf(house);
+    return ground(x, z);
+  }
   if (roof) {
     const [l] = crown(roof).ladders;
     return ground(l.x + l.nx * 0.5, l.z + l.nz * 0.5);

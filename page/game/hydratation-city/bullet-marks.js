@@ -4,7 +4,7 @@
 // nothing is saved or sent.
 import * as T from 'three';
 import { together, visit } from './addresses.js';
-import { bank, height, random, waterLevel } from './world.js';
+import { bank, height, random, waterLevel, waterOver } from './world.js';
 
 const { PI, abs, cos, hypot, max, min, sin } = Math;
 export const most = 140;
@@ -374,8 +374,8 @@ export function bulletMarks(scene) {
     // A bullet stops at the box around a piece of furniture. What is drawn may
     // be a little behind it, or be the wall behind its legs.
     const hits = meets(scene, max(0.3, gap - 1.6), gap + (shot.hit ? 1.2 : 3.5)), solid = hits.find((h) => !h.glass) ?? ground(end, floor);
-    // The bed of the river and of the sea is under water.
-    if (solid && !floor && solid.point.y < waterLevel(solid.point.x, solid.point.z)) return;
+    // The bed of the river, of the sea and of a pool is under water.
+    if (solid && !floor && solid.point.y < Math.max(waterLevel(solid.point.x, solid.point.z), (waterOver(solid.point.x, solid.point.z) ?? -Infinity) + 0.05)) return;
     const reach = solid ? solid.distance : gap + 0.3;
     const mine = (h) => { let r = h.object; while (r.parent && r.parent !== scene) r = r.parent; return r.userData.id !== undefined; };
     if (blast) return void (solid && made(solid) && lay(shot, solid, 'scorch', floor));

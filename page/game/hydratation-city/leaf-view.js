@@ -1,5 +1,6 @@
 // The doors between the rooms of a home, an apartment or a suite. They swing on
-// their hinges, and the glass ones of a balcony slide behind the fixed pane.
+// their hinges, and the glass ones of a balcony slide behind the fixed pane. The
+// sash of a window (`sash`) is glass on hinges, `base` metres above the floor.
 import * as T from 'three';
 
 const { PI, abs, atan2, cos, max, min, sin } = Math;
@@ -18,12 +19,12 @@ export function leafView() {
   };
   // Pieces of a leaf 1 m wide and high: [set, color, x, y, z, w, h, d], where
   // the sizes are functions of the leaf. x goes from the hinges to the lock.
-  function pieces({ glass, long, h }, { panel, inset, handle, frame }) {
+  function pieces({ glass, sash, long, h }, { panel, inset, handle, frame }) {
     if (glass) {
       const list = [['glass', 0xffffff, long / 2, h / 2, 0, long, h, 0.02]];
       for (const x of [0.04, long - 0.04]) list.push(['matte', frame, x, h / 2, 0, 0.07, h, 0.05]);
       for (const y of [0.04, h - 0.04]) list.push(['matte', frame, long / 2, y, 0, long, 0.07, 0.05]);
-      list.push(['metal', handle, long - 0.05, 1.05, 0.05, 0.03, 0.5, 0.05]);
+      list.push(['metal', handle, long - 0.05, sash ? h / 2 : 1.05, 0.05, 0.03, sash ? 0.16 : 0.5, 0.05]);
       return list;
     }
     const list = [['matte', panel, long / 2, h / 2, 0, long - 0.01, h - 0.006, 0.045]];
@@ -76,14 +77,14 @@ export function leafView() {
       if (o.open === target) continue;
       changed = true;
       o.open = o.open === null ? target : o.open + min(abs(target - o.open), delta / seconds) * (target > o.open ? 1 : -1);
-      const t = o.open * o.open * (3 - 2 * o.open), a = o.shut + (o.glass ? 0 : o.sweep * t), slide = o.glass ? t * (o.long - 0.1) : 0, aside = o.glass ? 0.06 : 0;
+      const t = o.open * o.open * (3 - 2 * o.open), slides = o.glass && !o.sash, a = o.shut + (slides ? 0 : o.sweep * t), slide = slides ? t * (o.long - 0.1) : 0, aside = slides ? 0.06 : 0;
       o.at = [...[0, 1].map((i) => o.pivot[i] + o.hinge[i] * slide + o.swing[i] * aside), a];
     }
     if (!changed) return;
     for (const { list, mesh } of sets) {
       list.forEach(({ leaf, at: [x, y, z, w, h, d] }, i) => {
         const [u, v, a] = leaf.at;
-        place.makeRotationY(a).setPosition(u, 0, v).multiply(size.makeScale(w, h, d).setPosition(x, y, z));
+        place.makeRotationY(a).setPosition(u, leaf.base ?? 0, v).multiply(size.makeScale(w, h, d).setPosition(x, y, z));
         mesh.setMatrixAt(i, place);
       });
       mesh.instanceMatrix.needsUpdate = true;

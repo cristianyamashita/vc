@@ -162,11 +162,15 @@ export function drawTerrain(ctx, center, scale, rotation) {
     ctx.fillRect(x, z, b.w, b.d);
     ctx.fillStyle = b.style === 'house' ? '#98573f' : palette[b.style ?? 1];
     ctx.fillRect(x + 1, z + 1, b.w - 2, b.d - 2);
+    if (b.manor) {
+      ctx.fillStyle = '#d5d3bd';
+      for (const o of b.stones.slice(1)) ctx.fillRect(o.x - o.w / 2, o.z - o.d / 2, o.w, o.d);
+    }
     if (b.pool) {
       ctx.fillStyle = '#d5d3bd';
-      ctx.fillRect(b.x - 8, b.pool.z - 5, 16, 10);
+      for (const o of [b.pool.deck, ...b.pool.steps]) ctx.fillRect(o.x - o.w / 2, o.z - o.d / 2, o.w, o.d);
       ctx.fillStyle = '#35bace';
-      ctx.fillRect(b.x - 7, b.pool.z - 4, 14, 8);
+      ctx.fillRect(b.pool.x - b.pool.water.w / 2, b.pool.z - b.pool.water.d / 2, b.pool.water.w, b.pool.water.d);
     }
     if (scale > 0.45) {
       ctx.fillStyle = '#ffffff42';

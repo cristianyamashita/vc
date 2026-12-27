@@ -10,6 +10,8 @@ const { benches, gestureOf } = await import(root + 'gestures.js');
 const { blockProps, landmarks, yard } = await import(root + 'roadside.js');
 const { entranceAt, addresses } = await import(root + 'addresses.js');
 const { createRoomMotion } = await import(root + 'room-motion.js');
+const { poolBy } = await import(root + 'yard-pools.js');
+const { manorAt } = await import(root + 'manor-plan.js');
 const { buildings, fixtures, height, lowWalls, medians, river, solid } = await import(root + 'world.js');
 
 function scene(gear) {
@@ -112,7 +114,13 @@ const X = 640, Z = 813;
   const kinds = [...new Map(pots.map((o) => [o.kind, o])).values()];
   assert.ok(kinds.length > 12);
   for (const o of kinds) if (o.h < 1.4) climb(o.x, o.z, o.h);
-  const tables = lowWalls().filter((b) => !b.type);
+  const beside = lowWalls().filter((b) => poolBy(b.x, b.z)), veranda = lowWalls().filter((b) => !beside.includes(b) && manorAt(b.x, b.z, 0, 6));
+  const tables = lowWalls().filter((b) => !b.type && !beside.includes(b) && !veranda.includes(b));
+  assert.ok(beside.length > 100);
+  for (const b of beside.filter((_, i) => i % 25 === 0)) climb(b.x, b.z, b.low);
+  // The furniture outside the villas, except the big pots at the edge of the stone
+  assert.ok(veranda.length > 1000);
+  for (const b of veranda.filter((b) => b.low < 1.2).filter((_, i) => i % 131 === 0)) climb(b.x, b.z, b.low);
   for (const b of tables.filter((_, i) => i % 5 === 0)) climb(b.x, b.z, (b.low ?? b.h ?? b.cover) + (b.y === undefined ? 0 : b.y - height(b.x, b.z)));
   for (const [x, z, , , h] of fixtures.filter((f) => f[4] < 1.5)) climb(x, z, h);
   for (const o of landmarks.filter((o) => o.kind === 'bollard').slice(0, 3)) climb(o.x, o.z, 0.88);

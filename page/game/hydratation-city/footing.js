@@ -8,16 +8,18 @@ import { hedge } from './plazas.js';
 import { outside, visit } from './addresses.js';
 import { bodyTop, climbable } from './car-tops.js';
 import { clearStep, dead, halfLength, halfWidth, occupied, radius, touchesCar } from './contacts.js';
-import { balconyLedges, eavesOf, isIndoors, outFront, pastRail, upstairs } from './house-plan.js';
+import { balconyLedges, eavesOf, isIndoors, offBalcony, outFront, pastRail, upstairs } from './house-plan.js';
+import { manors } from './manor-plan.js';
 import { porches } from './villa-plan.js';
-import { villas } from './shore.js';
+import { shore, villas } from './shore.js';
 import { onPier } from './pier.js';
 import { visitProps } from './roadside.js';
 import { porch } from './towers.js';
 import { besideWall, roofBlocks, roofUnder } from './roofs.js';
 import { snowGear } from './yuki.js';
+import { hop, stoneBy, yardPools } from './yard-pools.js';
 import {
-  buildings, deckBelow, depthOf, deckStep, deckUnder, elevated, fixtures, floor, groundBelow, height, houseAt, lowWalls, onMedian, solid, solidAloft, wade,
+  buildings, deckBelow, depthOf, deckStep, deckUnder, elevated, fixtures, floor, groundBelow, height, houseAt, lowWalls, onMedian, solid, solidAloft, wade, waterOver,
 } from './world.js';
 
 // Metres and m/s. A jump on foot rises 1.04 m. A step on the ground climbs
@@ -66,6 +68,10 @@ function furniture() {
   for (const b of buildings) for (const o of [...planters(b), ...porch(b)]) list.push(slab(o.x, o.z, o.w, o.d, o.h));
   // The decks of the beach houses, with a step on both sides
   for (const b of villas) for (const o of porches(b)) list.push(slab(o.x, o.z, o.w, o.d, o.top, o.y));
+  // The stone around the pools of the villas, and its steps
+  for (const q of yardPools) for (const o of [...q.sides, ...q.steps]) list.push({ ...slab(o.x, o.z, o.w, o.d, 0, o.top ?? q.top), hop });
+  // The base of the villas, up to their verandas and doors
+  for (const b of manors) for (const o of b.stones) list.push({ ...slab(o.x, o.z, o.w, o.d, 0, o.top), hop });
   for (const o of list) {
     const w = (o.car ? 2.6 : o.w) + 1, d = (o.car ? 2.6 : o.d) + 1;
     for (let i = Math.floor((o.x - w) / size); i <= Math.floor((o.x + w) / size); i++)
@@ -161,12 +167,12 @@ export function footStep(w, p, x, z, people) {
     p.y = y;
     return f && { ...f, room: true };
   }
-  // The sea is for feet, not for wheels.
-  const wet = w.skating?.[p.lot] ? undefined : wade(p, x, z);
+  // The sea is for feet, not for wheels. Those fall into a pool.
+  const wet = w.skating?.[p.lot] && z >= shore ? undefined : wade(p, x, z);
   const ground = wet ?? height(x, z), rise = high ? 0 : ground - p.y;
   if ((wet === undefined && !floor({ floor: 'G', y: ground }, x, z, false)) || rise >= 1.4) return;
   // Do not walk off a cliff. Getting down from something tall is fine.
-  if (!jump && rise <= -1.4 && p.y - height(p.x, p.z) < 0.05) return;
+  if (!jump && rise <= -1.4 && p.y - height(p.x, p.z) < 0.05 && !stoneBy(p.x, p.z)) return;
   const up = reach(w, p);
   if (p.y > ground + overhead) {
     if (solidAloft(x, z, radius, p.y) || roofBlocks(p, x, z, p.y, radius, up)) return;
@@ -177,10 +183,11 @@ export function footStep(w, p, x, z, people) {
 }
 // Nothing in the way that is too high to step on, and nobody.
 function clearOf(w, p, x, z, people) {
-  const up = reach(w, p);
+  // Out of the water over an edge that is no higher than a hand above it
+  const up = Math.max(reach(w, p), depthOf(p) > 0 ? waterOver(p.x, p.z) + 0.1 - p.y : 0);
   let blocked = false;
   const meet = (o) => {
-    if (blocked || topOf(o, x, z) - up <= p.y) return;
+    if (blocked || topOf(o, x, z) - (w.skating?.[p.lot] ? up : Math.max(up, o.hop ?? 0)) <= p.y) return;
     // Whoever is already touching it, after landing beside it or standing up
     // from a bench, can still step away.
     const before = gap(o, p.x, p.z);
@@ -196,9 +203,12 @@ function clearOf(w, p, x, z, people) {
 // Follow the surface after a step: up a kerb, down a slope or off an edge.
 export function stand(w, p, f, step) {
   const jump = airborne(w, p);
+  // Up onto the stone of a villa or its pool one climbs, instead of being there
+  // at once.
+  const stone = stoneBy(p.x, p.z), least = stone ? p.y : f.y;
   if (jump) {
     jump.base = f.y;
-    p.y = Math.max(p.y, f.y);
+    p.y = Math.max(p.y, least);
     return;
   }
   if (f.room) {
@@ -206,7 +216,7 @@ export function stand(w, p, f, step) {
     return;
   }
   const top = support(w, p.x, p.z, p.y, f.y);
-  if (top > p.y) p.y = Math.max(f.y, Math.min(top, p.y + haul * step));
+  if (top > p.y) p.y = Math.max(least, Math.min(top, p.y + haul * (stone ? 0.5 : 1) * step));
   else if (p.y - top > ledge) w.jumps[p.lot] = { vy: 0, at: w.tick, base: f.y, edge: true };
   else p.y = top;
 }
@@ -219,12 +229,12 @@ export function leap(w, p, input) {
   const base = isIndoors(p) || inHouse(w, p) ? p.y : groundBelow(p);
   w.jumps[p.lot] = { vy: leaps[w.skating?.[p.lot]] ?? leaps.foot, at: w.tick, base };
 }
-// Over the rail of the balcony and down. `over` is the way to go, straight to
-// the street: the player has already decided, so the keys do not matter until
-// the landing, and neither does the way they look or aim.
+// Over the rail of the balcony and down. `over` is the way to go, straight out:
+// the player has already decided, so the keys do not matter until the landing,
+// and neither does the way they look or aim.
 export function vaultRail(w, p) {
   p.sprung = true;
-  w.jumps[p.lot] = { vy: 5.8, at: w.tick, base: p.y, over: Math.PI / 2 };
+  w.jumps[p.lot] = { vy: 5.8, at: w.tick, base: p.y, over: offBalcony(houseAt(p.x, p.z, 0, 2)) };
 }
 const inHouse = (w, p) => w.houseInteriors && inside(houseAt(p.x, p.z, radius), p);
 

@@ -9,7 +9,7 @@ import { neighborhoodModels, isHeavy, resistance } from './drivetrain.js';
 import { vehicles } from './dispatch.js';
 import { houseStep } from './house-plan.js';
 import { clamp, deckStep, elevated, floor, solid, PI, hitsBase, houseAt, onMedian, wade } from './world.js';
-import { sea, villas } from './shore.js';
+import { sea, shore, villas } from './shore.js';
 import { low, onDeck } from './villa-plan.js';
 
 // Metres, measured from the centre of each model. The same footprint is
@@ -207,6 +207,8 @@ export function clearStep(w, p, x, z, people) {
   )
     return;
   if (p.officer && !house && f.id === 'G' && onMedian(x, z)) f = { ...f, y: f.y + 0.23 };
+  // Into the pool of a villa
+  if (!house && f.id === 'G' && z < shore) f = { ...f, y: wade(p, x, z) ?? f.y };
   if (!house && f.id === 'G' && z > 4850) {
     const porch = villas.find((v) => onDeck(x - v.x, z - v.z));
     if (porch) f = { ...f, y: porch.y + low };

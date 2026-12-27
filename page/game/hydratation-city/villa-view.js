@@ -12,6 +12,33 @@ import { villas } from './shore.js';
 const { PI, abs, atan2, hypot, max, min, round } = Math;
 const reach = 70;
 
+// The kitchen of a home, drawn like the furniture of resort-view.js
+export function fittings({ k, look, white, ink, brass }) {
+  const steel = 0xc3cacc;
+  return {
+    counter(w, d, h, o) {
+      k(white, 0, h / 2 - 0.02, -0.02, w, h - 0.1, d - 0.06), k(ink, 0, 0.05, 0, w - 0.04, 0.1, d - 0.12), k(look.wood, 0, h - 0.02, 0, w + 0.03, 0.05, d + 0.03, 'box', 'polished');
+      const n = round(w / 0.6);
+      for (let i = 0; i < n; i++) k(0xe6dfd0, (i + 0.5 - n / 2) * (w / n), h / 2, d / 2 - 0.04, w / n - 0.03, h - 0.22, 0.03), k(brass, (i + 0.5 - n / 2) * (w / n), h - 0.17, d / 2 - 0.01, 0.16, 0.02, 0.03, 'box', 'metal');
+      if (o.sink) {
+        k(steel, -0.35, h + 0.008, 0.02, 0.62, 0.02, 0.42, 'box', 'metal'), k(0x59666a, -0.35, h + 0.014, 0.02, 0.5, 0.02, 0.32, 'box', 'metal'), k(steel, -0.35, h + 0.18, -0.2, 0.035, 0.34, 0.035, 'cylinder', 'metal'), k(steel, -0.35, h + 0.34, -0.1, 0.03, 0.03, 0.22, 'box', 'metal');
+        for (const s of [-1, 0, 1]) k(white, s * 0.72, 1.85, -d / 2 + 0.17, 0.7, 0.7, 0.34), k(brass, s * 0.72 + 0.26, 1.6, -d / 2 + 0.35, 0.02, 0.16, 0.03, 'box', 'metal');
+        k(0xfff0cf, 0, 1.49, -d / 2 + 0.2, w - 0.2, 0.02, 0.05, 'box', 'lit');
+      }
+      if (o.stove) {
+        k(ink, 0.72, h + 0.01, 0, 0.62, 0.02, 0.5, 'box', 'polished');
+        for (const s of [-1, 1]) for (const v of [-1, 1]) k(0x51595c, 0.72 + s * 0.15, h + 0.022, v * 0.12, 0.2, 0.01, 0.2, 'cylinder', 'metal');
+        k(0xc4452f, 0.87, h + 0.1, -0.12, 0.24, 0.15, 0.24, 'cylinder', 'polished'), k(ink, 0.72, 0.5, d / 2 - 0.02, 0.54, 0.4, 0.03, 'box', 'polished');
+        k(look.dark, -0.7, h + 0.02, 0.05, 0.42, 0.03, 0.26), k(0xe0a24a, -0.78, h + 0.08, 0.05, 0.1, 0.09, 0.1, 'sphere'), k(0x7fa83f, -0.66, h + 0.08, 0.07, 0.1, 0.09, 0.1, 'sphere');
+      }
+    },
+    fridge(w, d, h) {
+      k(0xdfe5e5, 0, h / 2, 0, w, h, d, 'rounded', 'polished'), k(ink, 0, h * 0.64, d / 2 + 0.002, w - 0.04, 0.02, 0.01);
+      for (const [y, tall] of [[h * 0.4, 0.5], [h * 0.8, 0.3]]) k(steel, -w / 2 + 0.1, y, d / 2 + 0.03, 0.03, tall, 0.03, 'box', 'metal');
+    },
+  };
+}
+
 export function villaView(scene) {
   const lamp = { value: 0.3 }, indoors = hotelKit.softLight(lamp), { solids } = hotelKit;
   const finish = { ...hotelKit.finishes(indoors), plain: new T.MeshStandardMaterial({ roughness: 0.82 }) };
@@ -116,29 +143,7 @@ export function villaView(scene) {
     k(look.wood, (foot + top) / 2, rise((foot + top) / 2) + 1, front + 0.06, long, 0.06, 0.08, 'box', 'matte', 0, 0, slope);
 
     // ------------------------------------------------------------- Furniture
-    const steel = 0xc3cacc;
-    const extra = {
-      counter(w, d, h, o) {
-        k(white, 0, h / 2 - 0.02, -0.02, w, h - 0.1, d - 0.06), k(ink, 0, 0.05, 0, w - 0.04, 0.1, d - 0.12), k(look.wood, 0, h - 0.02, 0, w + 0.03, 0.05, d + 0.03, 'box', 'polished');
-        const n = round(w / 0.6);
-        for (let i = 0; i < n; i++) k(0xe6dfd0, (i + 0.5 - n / 2) * (w / n), h / 2, d / 2 - 0.04, w / n - 0.03, h - 0.22, 0.03), k(brass, (i + 0.5 - n / 2) * (w / n), h - 0.17, d / 2 - 0.01, 0.16, 0.02, 0.03, 'box', 'metal');
-        if (o.sink) {
-          k(steel, -0.35, h + 0.008, 0.02, 0.62, 0.02, 0.42, 'box', 'metal'), k(0x59666a, -0.35, h + 0.014, 0.02, 0.5, 0.02, 0.32, 'box', 'metal'), k(steel, -0.35, h + 0.18, -0.2, 0.035, 0.34, 0.035, 'cylinder', 'metal'), k(steel, -0.35, h + 0.34, -0.1, 0.03, 0.03, 0.22, 'box', 'metal');
-          for (const s of [-1, 0, 1]) k(white, s * 0.72, 1.85, -d / 2 + 0.17, 0.7, 0.7, 0.34), k(brass, s * 0.72 + 0.26, 1.6, -d / 2 + 0.35, 0.02, 0.16, 0.03, 'box', 'metal');
-          k(0xfff0cf, 0, 1.49, -d / 2 + 0.2, w - 0.2, 0.02, 0.05, 'box', 'lit');
-        }
-        if (o.stove) {
-          k(ink, 0.72, h + 0.01, 0, 0.62, 0.02, 0.5, 'box', 'polished');
-          for (const s of [-1, 1]) for (const v of [-1, 1]) k(0x51595c, 0.72 + s * 0.15, h + 0.022, v * 0.12, 0.2, 0.01, 0.2, 'cylinder', 'metal');
-          k(0xc4452f, 0.87, h + 0.1, -0.12, 0.24, 0.15, 0.24, 'cylinder', 'polished'), k(ink, 0.72, 0.5, d / 2 - 0.02, 0.54, 0.4, 0.03, 'box', 'polished');
-          k(look.dark, -0.7, h + 0.02, 0.05, 0.42, 0.03, 0.26), k(0xe0a24a, -0.78, h + 0.08, 0.05, 0.1, 0.09, 0.1, 'sphere'), k(0x7fa83f, -0.66, h + 0.08, 0.07, 0.1, 0.09, 0.1, 'sphere');
-        }
-      },
-      fridge(w, d, h) {
-        k(0xdfe5e5, 0, h / 2, 0, w, h, d, 'rounded', 'polished'), k(ink, 0, h * 0.64, d / 2 + 0.002, w - 0.04, 0.02, 0.01);
-        for (const [y, tall] of [[h * 0.4, 0.5], [h * 0.8, 0.3]]) k(steel, -w / 2 + 0.1, y, d / 2 + 0.03, 0.03, tall, 0.03, 'box', 'metal');
-      },
-    };
+    const extra = fittings({ k, look, white, ink, brass });
     for (const [level, list] of [[0, items[0]], [1, items[1]], [0, outdoors]]) {
       const kinds = { ...hotelKit.furniture({ k, c: look, brass, white, green: 0x3f7a3d, ink, level }), ...extra };
       for (const o of list) {

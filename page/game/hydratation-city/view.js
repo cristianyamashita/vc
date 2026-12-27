@@ -11,6 +11,8 @@ import { speaking } from './guests.js';
 import { elevatorRide } from './elevators.js';
 import { coast } from './coast-view.js';
 import { villaView } from './villa-view.js';
+import { manorAt, place, previewFrom } from './manor-plan.js';
+import { manorView } from './manor-view.js';
 import { ambulance, serviceName, stretcher } from './emergency.js';
 import { boarding, kneeling } from './medic.js';
 import { watercraft, updateCraft } from './watercraft.js';
@@ -67,7 +69,7 @@ import { destinations } from './roadside.js';
 import { breakage, bodyDamage } from './damage.js';
 import { cityReflections } from './reflections.js';
 import { finish } from './finish.js';
-import { passages, sea, strip as islandField } from './shore.js';
+import { passages, strip as islandField } from './shore.js';
 import { waterRings } from './wade-view.js';
 import { wearAsphalt } from './street-wear.js';
 import { groundPhoto, lend, updateRelief } from './relief.js';
@@ -135,6 +137,7 @@ import {
   elevated,
   groundBelow,
   depthOf,
+  waterOver,
   nearby,
   river,
   bank,
@@ -695,6 +698,7 @@ export function createView(canvasEl, settings) {
           v.slider.parts.push({ mesh: o, index: i, original: v, travel: v.travel });
           o.userData.moves = true;
         }
+        v.body?.push({ mesh: o, index: i, original: v });
         if (v.prop)
           debris.attach(
             parent,
@@ -939,7 +943,7 @@ export function createView(canvasEl, settings) {
 
   const renderCoast = coast(scene, { add, flush, cylinder, label, group });
   const drawVisit = visitView(scene, label, gpu, dome);
-  const beachHouse = villaView(scene);
+  const beachHouse = villaView(scene), grandHouse = manorView(scene);
   const furniture = group(scene);
   const floorboards = furnish({ add, canvas, cylinder, sphere });
   flush(furniture);
@@ -1394,7 +1398,7 @@ export function createView(canvasEl, settings) {
   draw.prepare = (w) => {
     if (settings.quality === 'low') return;
     const cars = new T.Group();
-    warmup = [cars];
+    warmup = [cars, grandHouse.prepare()];
     // Include a representative of each textured instance batch, even if
     // the first block with that facade detail is outside the initial view.
     const materials = new Set();
@@ -1536,9 +1540,12 @@ export function createView(canvasEl, settings) {
       stop.visible = dist(stop.userData.stop, q) < (ultra ? 390 : 230) * res;
     debris.update(w);
     drawVisit(room, cam.preview ?? w.decor, day, w, w.tick + (cam.fraction ?? 0), delta, q, p);
-    // The beach house right there is hollow, see villa-view.js.
+    // The beach house or the villa right there is hollow, see villa-view.js.
     const villa = room || !w.houseInteriors ? undefined : beachHouse.near(q);
     beachHouse.update(villa, w.houseDoors?.[villa?.lot], day, delta);
+    const manor = room || !w.houseInteriors ? undefined : grandHouse.near(q);
+    grandHouse.update(manor, w.houseDoors?.[manor?.lot], cam.preview ?? w.decor, day, delta);
+    homes.open(manor);
     const lot = !room && houseAt(q.x, q.z, 4.4, 16), house = lot?.villa ? undefined : lot;
     furniture.visible = !!house;
     const palette = JSON.stringify((cam.preview ?? w.decor)?.['h' + house?.lot] ?? {});
@@ -2127,6 +2134,9 @@ export function createView(canvasEl, settings) {
         if (r > most + 0.1) (most = r), (angle = { of, turn });
       }
     }
+    function homeHides(b, x, y, z) {
+      return b && houseCameraBlocked(b, x, y, z, w.houseDoors?.[b.lot]);
+    }
     // Whether a wall would come between the camera and the player.
     function hides(x, y, z) {
       if (room) return visitCameraBlocked(room, x, y, z, w.roomDoors);
@@ -2146,11 +2156,12 @@ export function createView(canvasEl, settings) {
           (b) =>
             Math.abs(b.x - x) < b.w / 2 + 0.15 &&
             Math.abs(b.z - z) < b.d / 2 + (b.style === 'house' ? 1.95 : 0.15) &&
+            !b.manor &&
             y > b.y - 0.2 &&
             within(b, x, y, z, 0.15) &&
             (b.style !== 'house' || houseCameraBlocked(b, x, y, z, w.houseDoors?.[b.lot])),
         ) ||
-        (villaAt(x, z, 0.6, 0.9) && houseCameraBlocked(villaAt(x, z, 0.6, 0.9), x, y, z, w.houseDoors?.[villaAt(x, z, 0.6, 0.9).lot])) ||
+        homeHides(villaAt(x, z, 0.6, 0.9) ?? manorAt(x, z, 0.6, 2.6), x, y, z) ||
         (y > height(x, z) + 2.4 && roofStops(x, y, z, 0.15)) ||
         columns.some((column) => y < column.y && (x - column.x) ** 2 + (z - column.z) ** 2 < 3.1) ||
         (hills(x, z) && Math.abs(z) > tunnel.inside - 0.2) ||
@@ -2174,6 +2185,10 @@ export function createView(canvasEl, settings) {
       }[cam.previewSlot];
       camera.position.set(house.x + x, house.y + y, house.z + z);
       camera.lookAt(house.x + u, house.y + v, house.z + f);
+    } else if (cam.previewSlot && manor) {
+      const [x, y, z, u, v, f] = previewFrom[cam.previewSlot], from = place(manor, x, z), to = place(manor, u, f);
+      camera.position.set(from.x, manor.y + y, from.z);
+      camera.lookAt(to.x, manor.y + v, to.z);
     } else if (cam.previewSlot && room) {
       const { a, width, depth } = room;
       const item = room.items.find(
@@ -2238,7 +2253,7 @@ export function createView(canvasEl, settings) {
       raised = Math.abs(lift - raised) > 3 ? lift : raised + (lift - raised) * (1 - Math.exp(-delta * 7));
       if (!first && !c) y += raised - lift;
       // Above the waves, also when only the head is
-      if (depthOf(p) > 0) y = Math.max(y, sea + (first ? 0.26 : 1.3));
+      if (depthOf(p) > 0) y = Math.max(y, waterOver(p.x, p.z) + (first ? 0.26 : 1.3));
       // Keep the patient in the picture.
       if (act?.kind === 'aid') pitch -= 0.3 * facing;
       if (lying) pitch -= 0.24 * facing;

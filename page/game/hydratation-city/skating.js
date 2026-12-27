@@ -1,5 +1,5 @@
 import { onSand } from './sand.js';
-import { barAt, barFront, clamp, dist, elevated, groundBelow, height, home, inside, interiors, PI, snowCover } from './world.js';
+import { barAt, barFront, clamp, depthOf, dist, elevated, groundBelow, height, home, inside, interiors, PI, snowCover } from './world.js';
 import { groundLevel } from './house-plan.js';
 import { onPiste, runs } from './yuki.js';
 import { visitProps } from './roadside.js';
@@ -12,6 +12,7 @@ export const equipment = (w, p) => w.skating?.[p.lot];
 export const canSkate = (p) =>
   (p.floor === 'G' || elevated(p.floor)) &&
   !inside(p) &&
+  !(depthOf(p) > 0.3) &&
   !(barAt(p) && p.z >= barFront) &&
   !interiors.some((b) => Math.abs(p.x - b.x) < b.w / 2 && Math.abs(p.z - b.z) < b.d / 2);
 

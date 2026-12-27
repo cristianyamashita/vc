@@ -1,6 +1,6 @@
 # Hydratation City: novidades por dia
 
-O que entrou no jogo entre 24 e 26 de dezembro de 2026, do dia mais recente para o mais antigo. Cada dia separa o que é **novo**, o que **mudou de regra** e o que foi **corrigido ou melhorado**.
+O que entrou no jogo entre 24 e 27 de dezembro de 2026, do dia mais recente para o mais antigo. Cada dia separa o que é **novo**, o que **mudou de regra** e o que foi **corrigido ou melhorado**.
 
 Os itens marcados com **(Rafael)** foram feitos por [Rafael Privitera](https://github.com/privz). A lista completa está em [Atualizações do Rafael](#atualizações-do-rafael) e inclui também o que entrou no dia 21.
 
@@ -8,9 +8,38 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 
 | Dia | Principais novidades | Principais mudanças de regra |
 | --- | --- | --- |
+| [27/12](#27-de-dezembro) | Casas de luxo de Sora e Laguna abertas e mobiliadas, com varandas, portas e janelas que funcionam, e piscinas com borda, água e espreguiçadeiras de verdade | Nas casas de luxo se entra andando, e carros não passam mais por dentro da piscina |
 | [26/12](#26-de-dezembro) | Píer com parque de diversões, avenida da praia, dois resorts, hospedagem e hóspedes nos resorts, banho de mar, casas de praia, placas de rua, trânsito na estrada C, sentar e deitar em qualquer móvel, portas que abrem e fecham, marcas de tiro, gráficos avançados (Rafael) | Um tiro mata o motorista, areia segura carros e trava skate, polícia mais agressiva, conta detalhada do hospital e da delegacia, sair do carro na via expressa, jogo só para computador |
 | [25/12](#25-de-dezembro) | Telhados, 30 policiais na cidade, geladeira, novas peças, pintura e faixas na oficina (Rafael), direção Arcade (Rafael) | Quem morre não levanta, a polícia vem dirigindo e entra nos prédios, Arcade vira a direção padrão (Rafael) |
 | [24/12](#24-de-dezembro) | Assistente de faixa, equipe de manutenção, guincho, Mitsubishi Pajero | O que foi derrubado é consertado depois de um tempo |
+
+## 27 de dezembro
+
+### Novo
+
+- **Casas de luxo refeitas por dentro e por fora.** As 169 casas de Sora e Laguna ganharam uma planta nova, no estilo das casas de praia.
+  - **Térreo:** entrada com pé-direito duplo, lustre e escada, sala com lareira, piano e bilhar, cozinha com ilha, sala de jantar, escritório, academia e banheiro.
+  - **Andar de cima:** suíte com closet e banheiro, dois quartos, outro banheiro e sala íntima.
+- **Varanda no térreo e no andar de cima.** Portas de vidro de correr ligam a sala à varanda, que fica no mesmo nível da piscina. Da varanda de cima dá para pular com **F**.
+- **16 portas e 15 janelas** em cada casa, que abrem e fecham com **F**. Todos os sofás, cadeiras e camas podem ser usados.
+- **Entrar na piscina das casas.** As 73 casas com piscina em Sora e Laguna agora têm água de verdade. Ela chega ao peito, segura o passo e amortece a queda de quem pula. Para sair, basta andar até a borda.
+- **Sentar na espreguiçadeira** da piscina, com **F**.
+
+### Mudou de regra
+
+| Assunto | Antes | Agora |
+| --- | --- | --- |
+| Entrar nas casas de luxo | **F** levava a uma sala separada do mapa | **F** abre a porta, e o personagem entra andando. Quem salvou o jogo dentro de uma delas acorda na porta da frente |
+| Mansão comprada | Geladeira e cores ficavam na sala separada | Ficam na própria casa, no mapa |
+| Borda da piscina | O personagem andava com os pés dentro da pedra | Ele anda por cima. Até 62 cm de altura sobe andando, e acima disso pula ou usa a escadinha |
+| Carro, moto e bicicleta | Atravessavam a piscina | A borda segura |
+| Skate e patins | Atravessavam a piscina | Quem chega de skate cai na água, e ele vai para a mochila |
+
+### Corrigido ou melhorado
+
+- **Varanda dos fundos.** O personagem afundava as pernas no concreto da varanda das 169 casas. Agora ele anda por cima.
+- **Espreguiçadeiras apoiadas na borda.** Elas flutuavam ao lado da piscina. A borda ficou mais larga e passa por baixo delas, também em terreno inclinado.
+- **Visual da piscina**, com placas de pedra, escada de metal, reflexo de luz na água e iluminação à noite.
 
 ## 26 de dezembro
 

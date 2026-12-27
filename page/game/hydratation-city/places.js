@@ -6,10 +6,13 @@ import { pierSeats, tables, top as pierTop, underPier } from './pier.js';
 import { plazaSeats } from './plazas.js';
 import { kiosks, resorts, seats as shoreSeats } from './seafront.js';
 import { islands, villas } from './shore.js';
-import { hidden as walled, low, outdoors, roomOf } from './villa-plan.js';
+import { floorOf, walled } from './house-plan.js';
+import { manors, outdoors as onVeranda, place as beside } from './manor-plan.js';
+import { low, outdoors } from './villa-plan.js';
 import { seats } from './shops.js';
-import { bank, barberChairs, barberShop, buildings, height, random, venues, villaAt } from './world.js';
+import { bank, barberChairs, barberShop, buildings, height, houseAt, random, venues } from './world.js';
 import { busStops } from './transit.js';
+import { yardPools } from './yard-pools.js';
 
 const { PI, abs, atan2, cos, hypot, max, min, sign, sin } = Math;
 
@@ -161,7 +164,12 @@ function survey() {
     const a = i + (k * 2 * PI) / 3;
     towards(o.x + 0.95 * cos(a), o.z + 0.95 * sin(a), o, 0.46, pierTop);
   }
+  for (const q of yardPools) for (const o of q.loungers) piece('deckchair', o.x, o.z, atan2(0, q.facing), q.top, o.w, o.d);
   for (const b of villas) for (const o of outdoors) piece(o.kind, b.x + o.x, b.z + o.z, 0, b.y + low, o.w, o.d);
+  for (const b of manors) for (const o of onVeranda) {
+    const at = beside(b, o.x, o.z), across = o.fx !== 0;
+    piece(o.kind, at.x, at.z, atan2(b.turn * o.fx, b.turn * o.fz), b.y, across ? o.d : o.w, across ? o.w : o.d);
+  }
   // In front of the bars, around the tables of the quay and at the barber's
   for (const { x } of venues) for (const s of [-1, 1]) for (let i = 0; i < 4; i++) add({ x: x + s * (4 + 2 * i), z: 24.4, y: height(x, 22), a: PI / 2, seat: 0.955 });
   for (const s of [-1, 1]) for (const x of [-135, -121]) for (const z of [-22, -30]) add({ x: x + s * 1.26, z, y: 0, a: s > 0 ? PI : 0, seat: 0.742 });
@@ -178,8 +186,8 @@ function hidden(room, p, o, doors) {
 // The nearest place within reach that `taken` does not refuse. What somebody
 // looks at comes before what lies behind them.
 export function placeNear(p, reach, taken, doors, homes) {
-  const house = (p.floor === 'H0' || p.floor === 'H1') && villaAt(p.x, p.z, 0, 2);
-  const room = house ? roomOf(house, +(p.floor === 'H1')) : visit(p.floor);
+  const home = (p.floor === 'H0' || p.floor === 'H1') && houseAt(p.x, p.z, 0, 2), house = home?.villa && home;
+  const room = house ? floorOf(house, +(p.floor === 'H1')) : visit(p.floor);
   let list, best, least = Infinity;
   if (room) list = [room, ...(room.gates ?? []).map((g) => visit(`I:${g.to.id}:${room.level}`))].flatMap(seatsIn);
   else {

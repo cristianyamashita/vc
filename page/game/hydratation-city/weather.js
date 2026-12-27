@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { halfLength, halfWidth } from './contacts.js';
+import { half, manors, place, veranda } from './manor-plan.js';
 import {
   buildings,
   interiors,
@@ -36,7 +37,9 @@ function rainCover() {
         }
     }
   }
-  for (const b of [...buildings.filter((b) => b.style === 'house'), ...interiors]) {
+  // Under the balcony of a villa it is dry as well.
+  const verandas = manors.map((b) => ({ ...b, ...place(b, 0, (veranda.to - half.z) / 2), d: veranda.to + half.z, h: b.h - 0.4 }));
+  for (const b of [...buildings.filter((b) => b.style === 'house'), ...interiors, ...verandas]) {
     const roof = (b.y ?? height(b.x, b.z)) + (b.h ?? 5.3);
     for (let i = Math.floor((b.x - b.w / 2) / cell); i <= Math.floor((b.x + b.w / 2) / cell); i++)
       for (let j = Math.floor((b.z - b.d / 2) / cell); j <= Math.floor((b.z + b.d / 2) / cell); j++) {

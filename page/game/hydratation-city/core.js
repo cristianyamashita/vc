@@ -3,7 +3,7 @@ import { rescue, updateRescues } from './rescue.js';
 import { travelHeading } from './motion.js';
 import { abandon, eventAction, eventCommand, updateEvents } from './events.js';
 import { caring, kneeling } from './medic.js';
-import { housing, address } from './properties.js';
+import { housing, address, propertyAt } from './properties.js';
 import { outside } from './shore.js';
 import { lifts, liftRide, cabinAt, stationAt, snowGear, runs } from './yuki.js';
 import { blocked as furnished, doorOf, floorY, visitPose, entranceAt, visit, visitAction, visitKeys } from './addresses.js';
@@ -963,6 +963,12 @@ export function restoreCrowd(w) {
     if (room && p.y === -100 - 6 * room.level) p.y = floorY(room.level);
     // The shops were refurnished. Nobody wakes up inside a counter.
     if (room && furnished(room, p.x, p.z, 0.2, false, p.y)) Object.assign(p, visitPose(room.a, room.level));
+    // The villas have become houses on the map. Whoever was in one of their old
+    // rooms wakes up at its front door.
+    if (room?.a.type === 'villa') {
+      Object.assign(p, visitPose(room.a, -1));
+      if (p.lot !== undefined) delete w.gestures?.[p.lot];
+    }
     if (p.floor === 'HS') restoreStair(houseAt(p.x, p.z), p);
     if (p.climb && !ladderBy(p.climb.on)) delete p.climb;
     if (!p.boat && !p.rescue && !isIndoors(p) && !aboard(w, p) && !carried(w, p) && !p.climb) {
@@ -1414,7 +1420,7 @@ export function action(w, p) {
     const way = villaAction(w, house, p);
     if (way) return way;
   }
-  const furniture = furnitureAction(house, p);
+  const furniture = furnitureAction(house, p, house?.manor && propertyAt(p) === 'mansion');
   if (furniture) return furniture;
   if (balconyAction(house, p)) return canLeap(w, p) && !airborne(w, p) ? 'jumpOff' : '';
   const door = !house?.villa && nearbyDoor(house, p);
@@ -1491,7 +1497,7 @@ function roomAction(w, room, p) {
 function villaAction(w, house, p) {
   if (airborne(w, p) || balconyAction(house, p)) return '';
   const door = nearbyDoor(house, p), seat = canRest(w, p) && seatNear(w, p);
-  if (door && !(seat?.score < door.score)) return w.houseDoors?.[house.lot] & door.bit ? 'closeDoor' : 'openDoor';
+  if (door && !(seat?.score < door.score)) return (w.houseDoors?.[house.lot] & door.bit ? 'close' : 'open') + (door.sash ? 'Window' : 'Door');
   return seat && p.floor !== 'G' ? restKey(seat) : '';
 }
 
@@ -2506,7 +2512,7 @@ export function command(w, p, key) {
     }
     return key;
   }
-  if (key === 'openDoor' || key === 'closeDoor') {
+  if (['openDoor', 'closeDoor', 'openWindow', 'closeWindow'].includes(key)) {
     if (!w.houseDoors || action(w, p) !== key) return 'busy';
     const room = visit(p.floor);
     if (room) {

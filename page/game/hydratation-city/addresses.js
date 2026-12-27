@@ -142,6 +142,8 @@ export function entranceAt(p) {
   for (let i = Math.floor((p.x - 3) / 20); i <= Math.floor((p.x + 3) / 20); i++)
     for (let j = Math.floor((p.z - 3) / 20); j <= Math.floor((p.z + 3) / 20); j++) {
       for (const a of cells.get(i * 1000 + j) || []) {
+        // One walks into a villa through its real door: see manor-plan.js.
+        if (a.type === 'villa') continue;
         const u = p.x - a.x,
           v = p.z - a.z,
           front = u * a.nx + v * a.nz;

@@ -125,6 +125,24 @@ Selecione um aeródromo no mapa e siga o GPS até o escritório junto ao pátio.
 
 Os 42 lotes de jogadores ficam no noroeste de Nova, perto do acesso I-2. Porto, Nori, Delta e Nova têm casas menores, trailers, blocos de apartamentos e ruas internas irregulares. Lima e Mira têm casas de dois ou três andares. Em Sora e Laguna, as casas têm jardins maiores e algumas têm piscina. O comércio e os edifícios altos ficam em Central. Nas duas margens do rio há praças e calçadões ao longo de Sora, Central e Laguna.
 
+**Casas de luxo.** As 169 casas de Sora e Laguna podem ser visitadas, sem tela de entrada: **F** abre a porta da frente, e o personagem entra andando. Todas têm a mesma planta, com cinco cores de parede, e as visitas não custam nada.
+
+- **Térreo:** entrada com pé-direito duplo, lustre e escada, sala de estar com lareira, piano e mesa de bilhar, cozinha com ilha, sala de jantar, escritório, academia e banheiro.
+- **Andar de cima:** suíte principal com closet e banheiro, dois quartos, mais um banheiro e uma sala íntima.
+- **Varandas:** três portas de vidro de correr levam da sala à varanda dos fundos, com sofás, mesa de jantar, espreguiçadeiras e churrasqueira. Outras três, no andar de cima, levam à varanda que acompanha a fachada inteira. De lá se pula para o jardim ou para a piscina com **F**.
+- **Portas e janelas:** **F** abre e fecha as 16 portas e 15 janelas. Tiros atravessam o vidro e param na parede, e a polícia também entra.
+- **Móveis:** dá para sentar ou deitar em todos os sofás, poltronas, cadeiras, bancos, camas e espreguiçadeiras, dentro e fora.
+- **Dono da casa:** quem compra a mansão em **F3 → Compras em casa** pode comer na geladeira, dormir ali e escolher as cores do sofá, da cama, da mesa, do quadro e da peça da entrada.
+- **Ladeira:** a casa fica sobre uma base de pedra, com degraus até a rua e até o jardim. Em terreno inclinado, a base chega a cerca de 3 m de um dos lados.
+
+**Piscinas das casas.** Em Sora e Laguna, 73 casas têm piscina no jardim dos fundos. A borda de pedra passa por baixo das duas espreguiçadeiras e continua, no mesmo nível, até a varanda da casa.
+
+- Para entrar na água, basta passar da borda. Ela chega ao peito, o personagem anda mais devagar e não pula. Para sair, ande até qualquer lado.
+- Do lado do jardim, a borda fica mais alta onde o terreno desce. Até 62 cm, o personagem sobe andando. Acima disso, pule com **Espaço** ou use a escadinha.
+- Junto à espreguiçadeira, **F** senta e levanta.
+- Quem cai na água não se machuca. Quem chega de skate ou patins cai na água, e eles vão para a mochila.
+- Carros não passam pela borda. Policiais entram na água atrás do jogador.
+
 Nos demais imóveis, aproxime-se a pé da porta e pressione **F** quando aparecer **Entrar**. Cada porta dá acesso à loja da placa. Em algumas lojas ela fica ao lado da vitrine, e não no meio. Em becos estreitos, vire-se para a loja desejada. Nos fundos, caminhe pela escada da esquerda para a direita para subir e no sentido inverso para descer. Para sair, use **F** na porta da frente do térreo. Os balcões de serviço externos continuam funcionando.
 
 A avenida tem 32 lojas de nomes inventados, duas de cada tipo: café, floricultura, conveniência, galeria, mercado, móveis, padaria, roupas, livraria, farmácia, eletrônicos, lámen, pet shop, discos, lavanderia e fliperama. O mesmo nome só volta a aparecer na avenida a mais de 150 m, e lojas vizinhas têm tipos e fachadas diferentes. O que se vê pela vitrine é a própria sala: os móveis, as cores e os produtos são os mesmos quando você entra. Nos andares de cima há estoques, escritórios e apartamentos. Nas laterais dos prédios ficam também a portaria e o depósito. Mesas, caixas de frutas, vasos e bancos na calçada param quem anda, e dá para subir nos mais baixos com **Espaço**. As compras nessas lojas ainda não existem.
@@ -809,6 +827,10 @@ node scripts/tests/hydratation-city/hotel-ui.mjs
 node scripts/tests/hydratation-city/villas.mjs
 node scripts/tests/hydratation-city/beach.mjs
 node scripts/tests/hydratation-city/beach-ui.mjs
+node scripts/tests/hydratation-city/yard-pools.mjs
+node scripts/tests/hydratation-city/yard-pools-ui.mjs
+node scripts/tests/hydratation-city/manors.mjs
+node scripts/tests/hydratation-city/manors-ui.mjs
 node scripts/tests/hydratation-city/standalone.mjs
 node scripts/tests/hydratation-city/core.mjs
 node scripts/tests/hydratation-city/contacts.mjs

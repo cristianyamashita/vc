@@ -80,6 +80,7 @@ import { createBill } from './bill-panel.js';
 import { createWelcome } from './welcome.js';
 import { createRoomMotion } from './room-motion.js';
 import { advanced, restoreGraphics, preset, levels, switches } from './quality.js';
+import { propertyAt } from './properties.js';
 import { VERSION, dist, height, snowCover, clamp, dealerOpen, barAt, inYard, houseAt } from './world.js';
 import {
   world,
@@ -340,6 +341,7 @@ function help() {
     'resortHelp',
     'hotelHelp',
     'seaHelp',
+    'manorHelp',
     'pierHelp',
     'deckHelp',
     'jumpHelp',
@@ -617,7 +619,7 @@ function act(k) {
     }
     if (['hotelDesk', 'greet', 'throwOut'].includes(primary)) k = primary;
     if (['funRide', 'snack'].includes(primary) && !w.funRides) return notice(t('pierUpdate'));
-    if (primary === 'openDoor' || primary === 'closeDoor') {
+    if (['openDoor', 'closeDoor', 'openWindow', 'closeWindow'].includes(primary)) {
       if (!w.houseDoors) return notice(t('houseUpdate'));
       k = primary;
     }
@@ -2787,7 +2789,7 @@ function hud(vehicle) {
   }
   const house = !visitedRoom && isIndoors(p) && houseAt(p.x, p.z, 0, 2);
   if (house && house.lot === p.lot && pin?.place === 'home') pin = null;
-  if (house) status.push(t(house.villa ? 'beachHouse' : house.lot === p.lot ? 'home' : 'residence') + ' · ' + t(roomName(p, house)));
+  if (house) status.push(t(house.manor ? (propertyAt(p) ? 'mansion' : 'villaHouse') : house.villa ? 'beachHouse' : house.lot === p.lot ? 'home' : 'residence') + ' · ' + t(roomName(p, house)));
   if (closed && !vehicle && !a)
     status.push(t(w.cars.some((o) => o.exhibit) ? 'nightDealer' : 'dealerClosed'));
   if (vehicle && atDealer(p) && !p.drone) status.push(t('dealerExit'));

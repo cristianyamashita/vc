@@ -126,12 +126,23 @@ export function propertyAt(p) {
         return key;
     }
   }
-  if (p.floor?.startsWith('H') && houseAt(p.x, p.z, 1, 2)?.lot === p.lot) return 'home';
+  if (!p.floor?.startsWith('H')) return;
+  const b = houseAt(p.x, p.z, 1, 2);
+  if (b?.lot === p.lot) return 'home';
+  // The villa is a real house on the map.
+  if (b?.manor && p.homes?.includes('mansion') && catalogues.mansion[p.lot]?.b === b) return 'mansion';
+}
+// The decoration of a villa belongs to its address, whoever walks through it.
+const villaKeys = new Map();
+export function villaKey(b) {
+  if (!villaKeys.size) for (const a of catalogues.mansion) villaKeys.set(a.b, 'a' + a.id);
+  return villaKeys.get(b);
 }
 export function interiorKey(p) {
   const r = visit(p.floor);
   if (r) return 'a' + r.a.id + (r.a.penthouse ? '-' + r.level : '');
-  return 'h' + p.lot;
+  const b = p.floor?.startsWith('H') && houseAt(p.x, p.z, 1, 2);
+  return b?.manor ? villaKey(b) : 'h' + p.lot;
 }
 export const hasHome = (p, key) => key === 'home' || p.homes?.includes(key);
 export function housing(w, p, key, placeWalker) {

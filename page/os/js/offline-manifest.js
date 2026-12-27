@@ -1529,6 +1529,8 @@
     "game/hydratation-city/lighting.js",
     "game/hydratation-city/loading.js",
     "game/hydratation-city/manhunt.js",
+    "game/hydratation-city/manor-plan.js",
+    "game/hydratation-city/manor-view.js",
     "game/hydratation-city/map-terrain.js",
     "game/hydratation-city/maverick-cabin.js",
     "game/hydratation-city/maverick.js",
@@ -1638,6 +1640,7 @@
     "game/hydratation-city/weather.js",
     "game/hydratation-city/welcome.js",
     "game/hydratation-city/world.js",
+    "game/hydratation-city/yard-pools.js",
     "game/hydratation-city/yuki.js",
     "game/mercer-st/assets/interiors.webp",
     "game/mercer-st/block.js",
@@ -2551,6 +2554,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "2d5949e13530"
+  "version": "a99e8e3fa710"
 };
 })(typeof self !== "undefined" ? self : window);

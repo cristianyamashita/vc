@@ -525,7 +525,8 @@ function furniture({ k, c, brass, white, green, ink, level }) {
     wall(w, d, h) {
       k(board, 0, h / 2, 0, w, h, d);
       const long = w > d;
-      k(trim, 0, 0.06, 0, w + (long ? 0 : 0.03), 0.12, d + (long ? 0.03 : 0));
+      // A little longer than the wall, whose end may be in sight
+      k(trim, 0, 0.06, 0, w + (long ? 0.006 : 0.03), 0.12, d + (long ? 0.03 : 0.006));
     },
     // Around the door of a suite
     lintel(w, d, h) {

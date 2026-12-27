@@ -6,6 +6,7 @@
 import { airfields, branches } from './airfields.js';
 import { clubPoint, clubs, lodge } from './clubs.js';
 import { housePlan, slabEdge, upperLevel } from './house-plan.js';
+import { place, roof } from './manor-plan.js';
 import { blocks, plant, storeys as resortStoreys } from './seafront.js';
 import { fireStation, strip as islandField, villas } from './shore.js';
 import { shops } from './speedway.js';
@@ -120,7 +121,20 @@ function towerShapes(t) {
 
 // A roof with four slopes and a flat top, as in relief.js.
 const hip = (w, d, rise) => (dx, dz) => rise * clamp((1 - max(abs(dx) / w, abs(dz) / d)) / (1 - 0.311), 0, 1);
+// The villas are hollow: below the eaves manor-plan.js knows every wall.
+function villaShapes(b) {
+  const at = (u, v, w, d, from, to) => {
+    const { x, z } = place(b, u, v);
+    return box(x, z, w / 2, d / 2, b.y + from, b.y + to);
+  };
+  return [
+    at(0, 0, b.w, b.d, -3, roof - 0.3),
+    at(0, 0.525, b.w + 0.7, b.d + 1.75, roof - 0.35, roof),
+    at(6.6, 0, 6, 5.4, roof, roof + 0.95),
+  ];
+}
 function homeShapes(b) {
+  if (b.manor) return villaShapes(b);
   const { x, z, w, d, h, kind, facing } = b, list = [], van = kind === 'trailer', flat = kind === 'flats';
   const base = max(...[-1, 1].flatMap((i) => [-1, 1].map((j) => height(x + (i * w) / 2, z + (j * d) / 2)))) + (van ? 0.52 : 0.18);
   const own = flat ? floor(abs(x * 7.3 + z * 3.1)) : 0, look = flat ? own % 5 : -1, top = base + h;
@@ -297,7 +311,7 @@ function homeLadders(b, shapes) {
     : (b.shed ? [...(b.aside ? [] : [[-fx, -fz]]), [fz, fx], [-fz, -fx], front] : [[-1, 0], [1, 0], [0, -fz], front]).map(([nx, nz]) => {
         // Along the sides, first towards the back.
         const at = nx ? b.z : b.x, long = nx ? roof.d : roof.w, back = (nx ? -fz : -fx) || 1;
-        return [nx, nz, [0.66, 0.8, -0.8, -0.66, 0.5, -0.5].map((k) => at + k * back * long)];
+        return [nx, nz, (b.manor ? [0.84, -0.9, 0.2, -0.3] : [0.66, 0.8, -0.8, -0.66, 0.5, -0.5]).map((k) => at + k * back * long)];
       });
   for (const [nx, nz, places] of sides)
     for (const along of places) {

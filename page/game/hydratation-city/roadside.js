@@ -2,6 +2,7 @@ import { skiClearing, onPiste } from './yuki.js';
 import { trackOffset, inWorkshop } from './speedway.js';
 import { airfields, clearForFlight } from './airfields.js';
 import { clubs } from './clubs.js';
+import { stoneBy } from './yard-pools.js';
 import { accessRoads, gardens, lamps as shoreLamps, palms } from './seafront.js';
 import { fireStation } from './shore.js';
 import { districtAt, roadWidth } from './districts.js';
@@ -199,12 +200,16 @@ export function approach({ x, z, w, d }) {
     d: alongX ? 4.95 : length,
   };
 }
-const lots = [...plazas, ...buildings, ...yards.map((y) => ({ x: y.x, z: y.z, w: 48, d: 46 }))];
+const lots = [...plazas, ...buildings.map((b) => b.plot ?? b), ...yards.map((y) => ({ x: y.x, z: y.z, w: 48, d: 46 }))];
 for (const b of buildings) if (b.pool) lots.push(b.pool);
 for (const b of buildings) {
   if (b.style === 'house') {
     const { x, z } = b;
     lots.push({ x: x + 13, z: z + 7, w: 7.2, d: 25 }, { x: x + 4, z: z + 13.5, w: 2.4, d: 13 });
+  } else if (b.manor) {
+    // The way to the door, with its steps
+    const from = b.plot.d / 2, to = Math.abs(b.walk.z - b.z) + b.walk.d / 2;
+    lots.push({ ...b.walk, z: b.z + (b.facing * (from + to)) / 2, d: to - from });
   } else if (b.walk) lots.push(b.walk);
   else if (Math.abs(b.z) > 85 || Math.abs(b.x) >= 565) lots.push(approach(b));
 }
@@ -233,8 +238,9 @@ function plant(list, i, j) {
     const flower = r() < 0.13,
       scale = k % 3 === 1 ? 0 : 0.79 + r() * 0.61;
     if (novaParking.surfaces.some(overlaps)) continue;
-    if (scale) list.push(trunk(x, z, scale, flower, { garden: true }));
-    if (k % 3 !== 0) list.push({ kind: 'bush', x, z, flower });
+    if (scale && !stoneBy(x, z, 1.4)) list.push(trunk(x, z, scale, flower, { garden: true }));
+    // Leaves spread up to 2.6 m around the middle of a bush.
+    if (k % 3 !== 0 && !stoneBy(x, z, 2.6)) list.push({ kind: 'bush', x, z, flower });
   }
 }
 

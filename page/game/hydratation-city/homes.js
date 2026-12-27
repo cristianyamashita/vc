@@ -12,6 +12,8 @@ import {
   stepX,
   stairBack,
 } from './house-plan.js';
+import { balcony, ceilings, high, outer, porch, posts, roof, veranda } from './manor-plan.js';
+import { tones as villaTones } from './manor-view.js';
 import { yard } from './roadside.js';
 import { snaps } from './thrown.js';
 import * as T from 'three';
@@ -111,7 +113,30 @@ export function residences({
   // One shared hip roof mesh. The lower skirt overhangs the masonry.
   const wheel = new T.CylinderGeometry(0.5, 0.5, 1, 12).rotateX(PI / 2);
   const roofShape = hipRoof();
-  const water = new T.MeshStandardMaterial({ color: 0x28b8c3, roughness: 0.1, metalness: 0.15 });
+  // The net of light on the bottom of a pool: bright where two of the nearest
+  // points are equally far away. It repeats without a seam.
+  const ripples = canvas(256, 256, (c) => {
+    const n = 7, r = random(71), dots = Array.from({ length: n * n }, () => [r(), r()]), image = c.createImageData(256, 256);
+    for (let y = 0; y < 256; y++)
+      for (let x = 0; x < 256; x++) {
+        const u = (x / 256) * n + 0.22 * Math.sin((y / 128) * 2 * PI), v = (y / 256) * n + 0.22 * Math.sin((x / 128) * 2 * PI);
+        const i = Math.floor(u), j = Math.floor(v);
+        let near = 9, next = 9;
+        for (let k = i - 1; k <= i + 1; k++)
+          for (let l = j - 1; l <= j + 1; l++) {
+            const [p, q] = dots[((k + n) % n) * n + ((l + n) % n)], d = Math.hypot(k + p - u, l + q - v);
+            if (d < near) (next = near), (near = d);
+            else if (d < next) next = d;
+          }
+        const line = Math.max(0, 1 - (next - near) * 3.4) ** 2, deep = 0.5 + 0.5 * near;
+        image.data.set([30 + 74 * line, 176 - 34 * deep + 66 * line, 196 - 28 * deep + 44 * line, 255], (y * 256 + x) * 4);
+      }
+    c.putImageData(image, 0, 0);
+  });
+  ripples.wrapS = ripples.wrapT = T.RepeatWrapping;
+  ripples.repeat.set(2.1, 1.2);
+  const water = new T.MeshStandardMaterial({ map: ripples, roughness: 0.12, metalness: 0.12, emissive: 0x1493ac, emissiveIntensity: 0 });
+  let drift = 0;
   function apartments({ w, d, h, floors }, box, look, own, color) {
     const front = d / 2, accent = [0x2f5d62, 0x9c4a34, 0x3f5476, 0xc98a2e, 0x5b6b45][own % 7 % 5], storey = 3.15;
     const level = (i) => i * storey;
@@ -167,73 +192,161 @@ export function residences({
       box(solar, w * 0.2, h + 0.6, 0, w * 0.4, 0.08, d * 0.5);
     }
   }
+  // Plates of stone with their joints on the slab `o`, whose top is at y
+  function plates(o, y) {
+    const nx = Math.max(1, Math.round(o.w / 1.3)), nz = Math.max(1, Math.round(o.d / 1.3)), W = o.w / nx, D = o.d / nz;
+    for (let i = 0; i < nx; i++)
+      for (let j = 0; j < nz; j++)
+        add([0xc6bfae, 0xbab3a2, 0xc1baa9][(i * 5 + j * 3) % 3], o.x + (i + 0.5) * W - o.w / 2, y + 0.004, o.z + (j + 0.5) * D - o.d / 2, W - 0.02, 0.016, D - 0.02);
+  }
+  // From nearby: those plates, a band of tiles down to the water and the ladder.
+  function poolside({ sides, water: w, top, level, facing }) {
+    const y = top + 0.03;
+    for (const o of sides) plates(o, y);
+    const mid = (y + level) / 2 - 0.02, high = y - level + 0.03;
+    for (const s of [-1, 1]) {
+      add(0x2b7f97, w.x, mid, w.z + s * (w.d / 2 - 0.01), w.w, high, 0.03);
+      add(0x2b7f97, w.x + s * (w.w / 2 - 0.01), mid, w.z, 0.03, high, w.d);
+      // Two rails bent over the edge
+      const x = w.x - w.w / 2 + 1.6 + s * 0.27, edge = w.z + (facing * w.d) / 2;
+      for (const [v, foot] of [[0.34, y], [-0.22, level - 0.15]]) add(0xc9d1d4, x, (foot + y + 0.72) / 2, edge + facing * v, 0.045, y + 0.72 - foot, 0.045);
+      add(0xc9d1d4, x, y + 0.72, edge + facing * 0.06, 0.045, 0.045, 0.605);
+    }
+  }
+  // The villas of manor-plan.js, all with the same shape. Their stone, roof,
+  // columns and balcony are always drawn. The walls and the windows are too, as
+  // one block, until manor-view.js draws the hollow house in their place.
+  const bodies = new Map(), gone = new T.Matrix4().makeScale(0, 0, 0);
+  let hollow;
+  function manor(b) {
+    const { x, z, y: floor, turn, style, stones, bottom } = b, body = [];
+    const wall = stucco(villaTones[style]), clad = [0x8a7a66, 0x6f7478, 0x9a8a72, 0x7d6a58, 0x77807c][style], white = 0xece7da;
+    const box = (m, u, y, v, W, H, D) => add(m, x + turn * u, floor + y, z + turn * v, W, H, D);
+    // As one piece from a to b along each axis
+    const span = (m, x0, x1, y0, y1, z0, z1) => box(m, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0);
+    for (const [i, o] of stones.entries()) {
+      // The feet outside are drawn 3 cm above the ground, see the pools.
+      const top = o.top + (i ? 0.03 : -0.01);
+      add(i ? trim : concrete, o.x, (bottom + top) / 2, o.z, o.w, top - bottom, o.d);
+    }
+    // Hidden while somebody is close, so in batches of their own
+    const solid = (m, u, y, v, W, H, D) => (add(m, x + turn * u, floor + y, z + turn * v, W, H, D, cube, 0, 'manor').body = body);
+    solid(wall, 0, ceilings[1] / 2, 0, b.w, ceilings[1], b.d);
+    for (const { level, axis, at, holes } of outer) {
+      const base = level * high, out = Math.sign(at) * (Math.abs(at) + 0.07);
+      // Panes side by side are one window.
+      for (let i = 0; i < holes.length; ) {
+        let [from, to, low, top, what] = holes[i], door = what === 'door' && top < 2.5;
+        for (i++; i < holes.length && holes[i][0] === to && holes[i][3] === top && !door && !(holes[i][4] === 'door' && top < 2.5); i++) (to = holes[i][1]), (low = Math.min(low, holes[i][2]));
+        const m = door ? timber : windows[(level + style + (Math.abs(from) > 7 ? 1 : 0)) % 3], y = base + (low + top) / 2, mid = (from + to) / 2;
+        axis === 'x' ? solid(m, mid, y, out, to - from, top - low, 0.1) : solid(m, out, y, mid, 0.1, top - low, to - from);
+      }
+    }
+    bodies.set(b, body);
+
+    // The edge of the floor above, all around
+    const [lower, upper] = [ceilings[0], high], W = b.w / 2, D = b.d / 2;
+    for (const s of [-1, 1]) box(white, 0, (lower + upper) / 2, s * (D + 0.05), b.w + 0.2, upper - lower, 0.1), box(white, s * (W + 0.05), (lower + upper) / 2, 0, 0.1, upper - lower, b.d);
+    // Balcony
+    span(white, -W, W, lower, upper - 0.02, D + 0.1, veranda.to);
+    span(timber, -W + 0.1, W - 0.1, lower - 0.03, lower, D + 0.12, veranda.to - 0.1);
+    span(balconyGlass, -balcony.x, balcony.x, upper + 0.06, upper + balcony.rail - 0.04, balcony.z - 0.015, balcony.z + 0.015);
+    span(metal, -balcony.x, balcony.x, upper + balcony.rail - 0.04, upper + balcony.rail, balcony.z - 0.03, balcony.z + 0.03);
+    for (const s of [-1, 1]) {
+      box(balconyGlass, s * balcony.x, upper + balcony.rail / 2, (D + balcony.z) / 2, 0.03, balcony.rail - 0.1, balcony.z - D);
+      box(metal, s * balcony.x, upper + balcony.rail - 0.02, (D + balcony.z) / 2, 0.06, 0.04, balcony.z - D);
+    }
+    for (const [u, v, r, h] of posts) box(white, u, h / 2, v, 2 * r, h, 2 * r);
+    // Roof with a wide edge, more of it over the balcony
+    span(white, -W - 0.35, W + 0.35, roof - 0.35, roof, -D - 0.35, D + 1.4);
+    span(timber, -W - 0.25, W + 0.25, roof - 0.375, roof - 0.35, D, D + 1.32);
+    span(0x9b9d98, -W - 0.1, W + 0.1, roof, roof + 0.015, -D - 0.1, D + 1.15);
+    span(metal, 3.6, 9.6, roof, roof + 0.95, -2.7, 2.7);
+    span(solar, -10, -1.5, roof + 0.12, roof + 0.17, -3, 3);
+    // Front door: a roof on two posts, stone beside it and timber up to the eaves
+    span(white, -porch.x - 0.15, porch.x + 0.15, porch.canopy, porch.canopy + 0.26, -porch.to - 0.15, -D);
+    span(timber, -porch.x, porch.x, porch.canopy - 0.03, porch.canopy, -porch.to, -D);
+    for (const s of [-1, 1]) {
+      box(concrete, s * 4.25, lower / 2, -D - 0.05, 3.6, lower, 0.1);
+      box(clad, s * 4.25, lower / 2, -D - 0.09, 3.4, lower - 0.2, 0.04);
+      for (let i = 0; i < 9; i++) box(timber, s * (2.62 + i * 0.4), (upper + roof - 0.35) / 2, -D - 0.09, 0.13, roof - 0.35 - upper, 0.18);
+    }
+  }
+  // The one whose inside is on view, or none
+  function open(b) {
+    if (hollow === b) return;
+    const list = [...(bodies.get(hollow) ?? []).map((o) => [o, o.original]), ...(bodies.get(b) ?? []).map((o) => [o, gone])];
+    for (const [{ mesh, index }, matrix] of list) {
+      mesh.setMatrixAt(index, matrix);
+      mesh.instanceMatrix.addUpdateRange(index * 16, 16);
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    hollow = b;
+  }
   function neighborhood(b) {
     const { x, z, w, d, h, kind, floors, style, facing, walk } = b;
     const villa = kind === 'villa',
       flat = kind === 'flats',
       van = kind === 'trailer';
-    const base =
+    const base = villa ? b.y :
       Math.max(...[-1, 1].flatMap((i) => [-1, 1].map((j) => height(x + (i * w) / 2, z + (j * d) / 2)))) +
       (van ? 0.52 : 0.18);
     const box = (m, u, y, v, W, H, D, geo = cube) => add(m, x + u, base + y, z + facing * v, W, H, D, geo);
-    // Five kinds of small apartment blocks, whatever their neighbours are.
-    const own = flat ? Math.floor(Math.abs(x * 7.3 + z * 3.1)) : 0, look = flat ? own % 5 : -1;
-    const color = flat
-      ? [0xe2d7c6, 0xc98a6b, 0xa9bcb2, 0xd9b96f, 0xb9c4cb, 0xb86f55, 0xe8e2d6][Math.floor(own / 5) % 7]
-      : [0xe2d7c6, 0xd1b5a4, 0xabbab3, 0xc5ac7e, 0xbcb9b0][style];
-    const tile = [0x874a36, 0x464950, 0x535e66, 0x904f3a, 0x695249][style];
-    const front = d / 2;
-    if (!van) box(concrete, 0, -1, 0, w + 0.16, 2, d + 0.16);
-    else {
-      box(metal, 0, -0.14, 0, w - 0.2, 0.29, d - 0.18);
-      for (const side of [-1, 1])
-        for (const offset of [-0.6, 0.6])
-          box(metal, offset, -0.26, side * (front - 0.18), 0.88, 0.87, 0.42, wheel);
-    }
-    box(van ? trim : stucco(villa ? trim : color), 0, h / 2, 0, w, h, d);
-    box(van ? trim : metal, 0, h, 0, w + 0.65, 0.22, d + 0.65);
-    if ((!villa && !van && !flat) || look === 1) box(roofing(tile), 0, h + 0.86, 0, w + 1.12, 1.78, d + 1.12, roofShape);
-    if (van) box(color, 0, 0.42, 0, w + 0.04, 0.47, d + 0.04);
-    if ((flat && look !== 1) || villa) box(metal, -w * 0.24, h + 0.52, 0, w * 0.22, 1, d * 0.27);
-    if (flat) apartments(b, box, look, own, color);
-    for (let i = 0; i < floors; i++) {
-      const mid = i * 3.15 + 1.68;
-      for (const side of [-1, 1]) {
-        const span = villa ? 0.35 : flat ? 0.37 : 0.222;
-        box(windows[(i + style) % 3], w * 0.255 * side, mid, 0, w * span, villa ? 2.43 : 1.54, d + 0.09);
+    if (villa) manor(b);
+    else shell();
+    function shell() {
+      // Five kinds of small apartment blocks, whatever their neighbours are.
+      const own = flat ? Math.floor(Math.abs(x * 7.3 + z * 3.1)) : 0, look = flat ? own % 5 : -1;
+      const color = flat
+        ? [0xe2d7c6, 0xc98a6b, 0xa9bcb2, 0xd9b96f, 0xb9c4cb, 0xb86f55, 0xe8e2d6][Math.floor(own / 5) % 7]
+        : [0xe2d7c6, 0xd1b5a4, 0xabbab3, 0xc5ac7e, 0xbcb9b0][style];
+      const tile = [0x874a36, 0x464950, 0x535e66, 0x904f3a, 0x695249][style];
+      const front = d / 2;
+      if (!van) box(concrete, 0, -1, 0, w + 0.16, 2, d + 0.16);
+      else {
+        box(metal, 0, -0.14, 0, w - 0.2, 0.29, d - 0.18);
+        for (const side of [-1, 1])
+          for (const offset of [-0.6, 0.6])
+            box(metal, offset, -0.26, side * (front - 0.18), 0.88, 0.87, 0.42, wheel);
       }
-      box(windows[(style + 1) % 3], 0, mid, 0, w + 0.09, 1.39, d * 0.28);
-      if (i > 0 && (villa || look === 0)) {
-        box(trim, 0, mid - 1.63, front + 0.7, w + 0.7, 0.21, 1.84);
-        box(metal, 0, mid - 0.66, front + 1.53, w, 0.09, 0.11);
-        box(villa ? pane : color, 0, mid - 1.1, front + 1.53, w, 0.85, 0.08);
+      box(van ? trim : stucco(color), 0, h / 2, 0, w, h, d);
+      box(van ? trim : metal, 0, h, 0, w + 0.65, 0.22, d + 0.65);
+      if ((!van && !flat) || look === 1) box(roofing(tile), 0, h + 0.86, 0, w + 1.12, 1.78, d + 1.12, roofShape);
+      if (van) box(color, 0, 0.42, 0, w + 0.04, 0.47, d + 0.04);
+      if (flat && look !== 1) box(metal, -w * 0.24, h + 0.52, 0, w * 0.22, 1, d * 0.27);
+      if (flat) apartments(b, box, look, own, color);
+      for (let i = 0; i < floors; i++) {
+        const mid = i * 3.15 + 1.68;
+        for (const side of [-1, 1]) {
+          const span = flat ? 0.37 : 0.222;
+          box(windows[(i + style) % 3], w * 0.255 * side, mid, 0, w * span, 1.54, d + 0.09);
+        }
+        box(windows[(style + 1) % 3], 0, mid, 0, w + 0.09, 1.39, d * 0.28);
+        if (i > 0 && look === 0) {
+          box(trim, 0, mid - 1.63, front + 0.7, w + 0.7, 0.21, 1.84);
+          box(metal, 0, mid - 0.66, front + 1.53, w, 0.09, 0.11);
+          box(color, 0, mid - 1.1, front + 1.53, w, 0.85, 0.08);
+        }
       }
-    }
-    box(timber, 0, 1.22, front + 0.06, villa ? 2.8 : 1.42, 2.44, 0.15);
-    box(metal, 0, 2.63, front + 0.52, villa ? 5 : 2.43, 0.16, 1.37);
-    if (villa) {
-      box(timber, w * 0.36, h / 2, front + 0.15, 1.54, h, 0.35);
-      box(concrete, -w * 0.33, 1.58, front + 0.18, w * 0.29, 3.16, 0.4);
-      box(metal, -w * 0.33, 1.36, front + 0.4, w * 0.25, 2.72, 0.05);
-      // An overhanging terrace and timber sun screens on the garden side.
-      box(trim, 0, 3.17, -front - 1.2, w * 0.92, 0.2, 2.6);
-      for (let i = -3; i <= 3; i++) box(timber, i * w * 0.14, 1.51, -front - 2.29, 0.17, 3.16, 0.19);
-      box(concrete, 0, -0.25, -front - 1.22, w * 0.92, 0.56, 2.66);
-      for (const side of [-1, 1])
-        for (let n = 0; n < 5; n++) box(timber, side * (w / 2 + 0.09), 3.21, -2 + n * 0.6, 0.36, 5.75, 0.12);
-      for (let i = 0; i < 6; i++)
-        box(trim, -w * 0.33, 0.26 + i * 0.45, front + 0.441, w * 0.25, 0.036, 0.022);
+      box(timber, 0, 1.22, front + 0.06, 1.42, 2.44, 0.15);
+      box(metal, 0, 2.63, front + 0.52, 2.43, 0.16, 1.37);
     }
     if (b.pool) {
-      const y =
-        Math.max(...[-8, 8].flatMap((dx) => [-5, 5].map((dz) => height(x + dx, b.pool.z + dz)))) - base;
-      box(trim, 0, y - 0.8, -21, 16, 1.83, 10);
-      box(water, 0, y + 0.13, -21, 14, 0.09, 8);
-      entries.push(b.pool);
-      for (const side of [-1, 1]) {
-        box(timber, side * 9, y + 0.21, -21, 1.1, 0.22, 2.55);
-        box(trim, side * 9, y + 0.37, -21, 1.05, 0.11, 2.42);
-        box(trim, side * 9, y + 0.53, -21.89, 1.05, 0.28, 0.54);
+      // The measures of yard-pools.js, 3 cm higher like all the paving: the feet
+      // are drawn that much above the ground.
+      const { pool } = b, lift = 0.03, top = pool.top + lift, level = pool.level + lift;
+      const slab = (m, o, from, to) => add(m, o.x, (from + to) / 2, o.z, o.w, to - from, o.d);
+      for (const o of pool.sides) slab(trim, o, pool.bottom, top);
+      for (const o of pool.steps) slab(trim, o, pool.bottom, o.top + lift);
+      slab(water, pool.water, level - 0.2, level);
+      entries.push(pool.deck, ...pool.steps);
+      for (const o of pool.loungers) {
+        const part = (m, y, v, W, H, D, tilt = 0) =>
+          add(m, o.x, top + y, o.z + facing * v, W, H, D, cube, new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), facing * tilt));
+        part(timber, 0.13, 0, o.w, 0.26, o.d);
+        part(trim, 0.31, 0.32, o.w - 0.1, 0.1, 1.32);
+        part(trim, 0.53, -0.62, o.w - 0.1, 0.1, 0.76, 0.75);
+        part(0x2f7d84, 0.68, -0.74, 0.56, 0.1, 0.24, 0.75);
       }
     }
     entries.push(walk);
@@ -244,7 +357,7 @@ export function residences({
       const slabs = Math.ceil(walk.d / 2.5);
       for (let i = 0; i < slabs; i++) {
         const len = walk.d / slabs,
-          start = z + facing * (front + i * len),
+          start = z + facing * (Math.abs(walk.z - z) - walk.d / 2 + i * len),
           end = start + facing * len;
         if (onLocalStreet(x, (start + end) / 2, 5.6)) break;
         const lo = height(x, start),
@@ -266,8 +379,17 @@ export function residences({
           'flat',
         );
       }
-      box(concrete, 0, -0.24, front + 0.89, 2.6, 0.56, 1.8);
-      box(light, 0.49, 2.13, front + 0.15, 0.1, 0.17, 0.08);
+      if (b.pool) poolside(b.pool);
+      const front = d / 2;
+      if (villa) {
+        // Veranda and porch, with lamps on both sides of the front door
+        for (const o of b.stones.slice(1)) if (Math.min(o.w, o.d) > 1) plates(o, o.top + 0.03);
+        for (const u of [-2.38, 2.38]) box(metal, u, 1.95, front + 0.05, 0.13, 0.34, 0.1), box(light, u, 1.95, front + 0.115, 0.08, 0.26, 0.05);
+        for (const u of [-9.6, 0, 9.6]) box(light, u, 3.155, -front - 2.4, 0.5, 0.02, 0.5);
+      } else {
+        box(concrete, 0, -0.24, front + 0.89, 2.6, 0.56, 1.8);
+        box(light, 0.49, 2.13, front + 0.15, 0.1, 0.17, 0.08);
+      }
       if (kind === 'town' || villa)
         for (const side of [-1, 1]) {
           const X = x + side * w * 0.27,
@@ -470,6 +592,7 @@ export function residences({
   return {
     build,
     neighborhood,
+    open,
     detail(i, j) {
       for (const render of lots.get(i + ',' + j) || []) render();
     },
@@ -488,6 +611,10 @@ export function residences({
         }
       }
       balconyGlass.emissiveIntensity = 0.28 * (1 - day);
+      // Lamps under the water in the evening
+      water.emissiveIntensity = 0.5 * (1 - day);
+      drift = (drift + delta) % 1000;
+      ripples.offset.set(0.03 * Math.sin(drift * 0.31) + drift * 0.004, 0.035 * Math.cos(drift * 0.23));
       curtain.emissiveIntensity = 0.44 * (1 - day);
       windows.forEach((m, i) => (m.emissiveIntensity = 0.022 + (1 - day) * [0.25, 1.6, 1.13][i]));
     },

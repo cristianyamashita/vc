@@ -45,6 +45,11 @@ for (const a of addresses) {
   if (a.brand == null) assert.equal(strings['place_' + a.type]?.length, 3, a.type);
   const door = visitPose(a, -1);
   Object.assign(p, pose(door.x, door.z, door.a + Math.PI));
+  if (a.type === 'villa') {
+    // Hollow houses, see manors.mjs: the door opens instead of leading elsewhere.
+    assert(a.b.manor && !entranceAt(p) && action(w, p) === 'openDoor', `door of ${a.id}`);
+    continue;
+  }
   if (!clearStep(w, p, p.x, p.z, people) || entranceAt(p) !== a || action(w, p) !== 'enterBuilding') {
     failed.push([a.id, a.type, a.x, a.z, action(w, p)]);
     continue;

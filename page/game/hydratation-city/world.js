@@ -21,6 +21,8 @@ import { alignment, radials } from './alignments.js';
 import { onPier, pierAloft, pierHeight, pierWalls, top as pierTop } from './pier.js';
 import { outside, shore, isleAt, islandHeight, radial, strand, sea, coastalShot, coastalWall, villas } from './shore.js';
 import { onDeck } from './villa-plan.js';
+import { digPool, poolOver, stoneBy, yardHeight } from './yard-pools.js';
+import { floorLevel, found, manorAt, roof, half as manorHalf, settle } from './manor-plan.js';
 export const VERSION = 'hc-1',
   PI = Math.PI,
   TAU = 2 * PI,
@@ -299,7 +301,8 @@ export function bridgeRise(x, z) {
   return 2.7 * (1 - smooth((Math.abs(x - mid) - 12) / length)) * smooth((15 - Math.abs(z - line)) / 2);
 }
 // What people walk on. Below a pier the beach goes on: see `terrain`.
-export const height = (x, z = 0) => (z >= 4849 ? pierHeight(x, z) : undefined) ?? terrain(x, z);
+// The stone of a villa and its pool covers the land as well: see yard-pools.js.
+export const height = (x, z = 0) => (z >= 4849 ? pierHeight(x, z) : yardHeight(x, z)) ?? terrain(x, z);
 export function terrain(x, z = 0) {
   if (z >= shore) {
     const i = isleAt(x, z);
@@ -788,26 +791,30 @@ const shoulder = 0.36;
 // The first metres of a ramp are still the street.
 const above = (r) => decks.has(r.id) && (r.s > 2 || !r.id.startsWith('A'));
 export const deckUnder = (p) => (decks.has(p.floor) ? nearby(p.x, p.z).find((r) => r.id === p.floor && above(r)) : undefined);
-// The bottom of the sea by the beaches, for whoever walks into the water.
+// The bottom of the sea by the beaches and of the pools behind the villas, for
+// whoever walks into the water.
 // Boats, shots and the camera meet its surface instead, see `height`.
 const swimZone = 90, shelf = 45; // metres from the beach and from an island
 // `y`: how high somebody is, because the pier is a roof for a swimmer. On the
 // beach its sides are walls of stone.
 export function seabed(x, z, y = Infinity) {
-  if (z < shore || pierHeight(x, z) < y + 0.5) return;
+  if (z < shore) return poolOver(x, z)?.floor;
+  if (pierHeight(x, z) < y + 0.5) return;
   const i = isleAt(x, z, shelf), d = i ? radial(i, x, z) - i.r : z - shore;
   if (d < 0 || d > (i ? shelf : swimZone)) return;
   return sea - (i ? 0.17 * d : 0.029 * d + 0.0006 * d * d);
 }
+// The surface of that water
+export const waterOver = (x, z) => (z < shore ? poolOver(x, z)?.level : sea);
 // Where the feet are in the sea: on the sand, or below the chin where it is too
 // deep to stand. Whoever is knocked down floats.
 const chin = 1.42;
 export function wade(p, x = p.x, z = p.z) {
   const bed = p.floor === 'G' && !p.type ? seabed(x, z, p.y) : undefined;
-  return bed === undefined ? undefined : Math.max(bed, sea - (p.fall ? 0.24 : chin));
+  return bed === undefined ? undefined : Math.max(bed, waterOver(x, z) - (p.fall ? 0.24 : chin));
 }
-// Metres of sea water around somebody on foot
-export const depthOf = (p) => (p.z >= shore && !p.boat && !p.drone && wade(p) !== undefined ? Math.max(0, sea - p.y) : 0);
+// Metres of water around somebody on foot
+export const depthOf = (p) => (!p.boat && !p.drone && wade(p) !== undefined ? Math.max(0, waterOver(p.x, p.z) - p.y) : 0);
 export const groundBelow = (p) => deckUnder(p)?.y ?? wade(p) ?? height(p.x, p.z);
 // Whether the rail is between a point beside a road and that road.
 function fenced(r, x, z) {
@@ -854,7 +861,8 @@ export function villaAt(x, z, margin = 0, depthMargin = margin) {
 }
 export function houseAt(x, z, margin = 0, depthMargin = margin) {
   if (z > 4800) return villaAt(x, z, margin, depthMargin);
-  if (x < 620 - margin || z < 740 - depthMargin) return;
+  const manor = manorAt(x, z, margin, depthMargin);
+  if (manor || x < 620 - margin || z < 740 - depthMargin) return manor;
   return houses.find((b) => Math.abs(b.x - x) <= 8.5 + margin && Math.abs(b.z - z) <= 7 + depthMargin);
 }
 function block(x, z, w, d, h, style, details) {
@@ -943,15 +951,26 @@ for (let x = -1500; x <= 1500; x += 200)
         if (!clearDeck(X, Z, w, d)) continue;
         const facing = j < 0 ? -1 : 1;
         const poolZ = Z - facing * 21;
-        const pool =
-          villa && rng() < 0.39 && clearDeck(X, poolZ, 16, 10) ? { x: X, z: poolZ, w: 16, d: 10 } : null;
+        const swim = villa && rng() < 0.39 && clearDeck(X, poolZ, 16, 10);
         // Short paths for infill lots, longer ones to the public sidewalk.
         const length = Math.min(
           100 - Math.abs(Z - z) - 15 - d / 2,
           j === 0 ? 6 : villa ? 32 : compact ? 14 : 26,
         );
-        const walk = { x: X, z: Z + (facing * (d + length)) / 2, w: villa ? 3.5 : 1.8, d: length };
-        block(X, Z, w, d, floors * 3.15, Math.floor(rng() * 5), { kind, floors, pool, facing, walk });
+        const style = Math.floor(rng() * 5);
+        if (villa) {
+          // Hollow, with one plan for all of them: see manor-plan.js. The trees
+          // around keep to `plot`.
+          const level = floorLevel(X, Z, facing, terrain, swim), pool = swim ? digPool(X, poolZ, facing, terrain, level) : null;
+          const site = found(X, Z, facing, terrain, level, swim), end = d / 2 + length, long = end + site.foot;
+          const walk = { x: X, z: Z + facing * (end - long / 2), w: 3.5, d: long };
+          block(X, Z, 2 * manorHalf.x, 2 * manorHalf.z, roof, style, { kind, floors, pool, facing, walk, plot: { x: X, z: Z, w, d }, ...site });
+          walls.push(...settle(buildings.at(-1)));
+          if (pool) for (const o of pool.loungers) walls.push({ x: o.x, z: o.z, w: o.w, d: o.d, y: pool.top, low: o.h });
+          continue;
+        }
+        const walk = { x: X, z: Z + (facing * (d + length)) / 2, w: 1.8, d: length };
+        block(X, Z, w, d, floors * 3.15, style, { kind, floors, pool: null, facing, walk });
       }
   }
 // The first district has a continuous retail frontage and a quieter park
@@ -1228,8 +1247,8 @@ export function solid(x, z, r, drive, climbing = false) {
   )
     return true;
   if (drive && Math.abs(x + 128) < 10 + r && Math.abs(z + 26) < 8 + r) return true;
-  // The pools of the resorts are for people.
-  if (drive && poolside(x, z, r)) return true;
+  // The pools and the verandas are for people.
+  if (drive && (poolside(x, z, r) || stoneBy(x, z, r))) return true;
   if (drive && z > 4850 && villas.some((v) => onDeck(x - v.x, z - v.z, r))) return true;
   if (
     x > tunnel.start - r &&
