@@ -335,6 +335,21 @@ welcomeLater|You can change everything later in Actions › Your character.|Dá 
 createCharacter|Create character|Criar personagem|キャラクター作成
 characterTab|Character|Personagem|キャラクター
 hairTab|Hair|Cabelo|髪
+physiqueTab|Build|Físico|体格
+build-bust|Bust|Busto|バスト
+bustLevel-0|Small|Pequeno|小さめ
+bustLevel-1|Standard|Padrão|標準
+bustLevel-2|Large|Grande|大きめ
+bustLevel-3|Max|Máximo|最大
+build-hips|Hips|Quadril|腰幅
+build-torso|Torso|Tronco|胴体
+build-arms|Arms|Braços|腕
+build-legs|Legs|Pernas|脚
+build-glutes|Glutes|Glúteos|お尻
+buildLevel-0|Slim|Leve|細め
+buildLevel-1|Standard|Padrão|標準
+buildLevel-2|Strong|Forte|太め
+buildLevel-3|Max|Máximo|最大
 lookBody|Body|Corpo|体型
 body-m|Masculine|Masculino|男性
 body-f|Feminine|Feminino|女性
@@ -356,7 +371,7 @@ lookUse|Use this look|Usar este visual|この見た目にする
 lookDone|Character saved|Personagem salvo|キャラクターを保存しました
 lookLater|Change it any time in Actions.|Mude quando quiser em Ações.|「行動」からいつでも変更できます。
 lookBarber|For a new haircut, visit the barbershop.|Para mudar o cabelo, vá à barbearia.|髪型は理髪店で変更できます。
-characterHelp|Choose your body, skin, face, eyes and details for free in Actions > Your character. The first hairstyle is free too. After that, change it at the barbershop. In a new room you start with your solo character.|Escolha de graça corpo, pele, rosto, olhos e detalhes em Ações > Seu personagem. O primeiro penteado também é grátis. Depois, mude o cabelo na barbearia. Ao entrar em uma sala nova, você começa com o personagem do jogo solo.|体型、肌、顔、目などは「行動」の「キャラクター」で無料で選べます。最初の髪型も無料です。その後は理髪店で変更します。新しいルームには、ソロのキャラクターで参加します。
+characterHelp|Choose your body, build, skin, face, eyes and details for free in Actions > Your character. The first hairstyle is free too. After that, change it at the barbershop. In a new room you start with your solo character.|Escolha de graça corpo, físico, pele, rosto, olhos e detalhes em Ações > Seu personagem. O primeiro penteado também é grátis. Depois, mude o cabelo na barbearia. Ao entrar em uma sala nova, você começa com o personagem do jogo solo.|体型、体格、肌、顔、目などは「行動」の「キャラクター」で無料で選べます。最初の髪型も無料です。その後は理髪店で変更します。新しいルームには、ソロのキャラクターで参加します。
 hairStyle|Hairstyle|Penteado|髪型
 hairColor|Hair color|Cor do cabelo|髪色
 hairCustom|Custom color|Cor personalizada|好きな色
@@ -790,6 +805,7 @@ duoPin|Drive to my pin|Vá até minha marcação|ピンまで運転
 duoDestination|Noa drives to…|Noa dirige até…|ノアの行き先
 duoFollow|Follow me|Me acompanhe|ついてきて
 duoWait|Wait here|Espere aqui|ここで待って
+duoBuild|Noa’s build|Físico da Noa|ノアの体格
 duoClothes|Noa's clothes|Roupas da Noa|ノアの服
 duoWaiting|I'll wait here. Call me with the ; key.|Espero aqui. Me chama com a tecla ;|ここで待つね。「;」キーで呼んで。
 duoTogether|Noa is with you.|Noa está com você.|ノアが同行中。

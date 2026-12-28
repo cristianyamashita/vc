@@ -51,7 +51,7 @@ try {
   await page.click('[data-part="tone"] [data-value="5"]');
   await page.click('[data-part="eyes"] [data-value="green"]');
   await key('6');
-  for (const tab of ['g', 'h']) {
+  for (const tab of ['g', 'b', 'h']) {
     await key(tab);
     for (const size of [[960, 640], [390, 780], [320, 640], [780, 380]]) await checkLayout(...size);
   }
@@ -87,11 +87,17 @@ try {
   await ready();
   await key('2');
   await page.click('[data-part="tone"] [data-value="5"]');
+  await key('b');
+  await page.locator('input[data-part="arms"]').press('End');
+  await page.locator('input[data-part="legs"]').press('End');
+  await page.locator('input[data-part="glutes"]').press('End');
+  await page.waitForFunction(() => game().cam.appearancePreview.draft.me === 'f5000b7f');
+  await snap('build');
   await key('h');
   await page.click('[data-style="long"]');
   await key('p');
   await wait('#notice', 'Personagem salvo');
-  const chosen = { style: 'long', color: '#251c1a', me: 'f5000', cash: 0 };
+  const chosen = { style: 'long', color: '#251c1a', me: 'f5000b7f', cash: 0 };
   assert.deepEqual(await look(), chosen);
   await snap('chosen');
   await page.reload();
@@ -104,13 +110,16 @@ try {
   await key('y');
   await ready();
   await wait('#title', 'キャラクター');
-  assert.equal(await page.locator('.clothing-tabs').count(), 0);
+  assert.equal(await page.locator('.clothing-tabs button').count(), 2);
+  await page.tap('[data-category="body"]');
+  assert.equal(await page.locator('input[data-part="legs"]').inputValue(), '3');
+  await page.tap('[data-category="character"]');
   assert(await checkout.isDisabled());
   await checkLayout(390, 780);
   await page.tap('[data-part="face"] [data-value="round"]');
   await snap('ja');
   await checkout.tap();
-  assert.deepEqual(await look(), { ...chosen, me: 'f5200' });
+  assert.deepEqual(await look(), { ...chosen, me: 'f5200b7f' });
   await page.selectOption('#lang-switcher', 'en');
   await page.setViewportSize({ width: 960, height: 640 });
   await page.evaluate(async () => {
@@ -131,7 +140,7 @@ try {
   await snap('barber');
   await key('p');
   await wait('#notice', 'Character saved');
-  assert.deepEqual(await look(), { style: 'buzz', color: '#251c1a', me: 'm5201', cash: 10 });
+  assert.deepEqual(await look(), { style: 'buzz', color: '#251c1a', me: 'm5201b7f', cash: 10 });
   assert.deepEqual(errors, []);
   console.log('PASS first look, cancel, actions entry, preview, reload, free body, paid hair, EN/PT/JA and touch layouts');
 } finally {

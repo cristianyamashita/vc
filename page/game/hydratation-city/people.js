@@ -4,6 +4,7 @@
 // riding or lying down. Here they steer the skeleton through two-bone IK.
 import * as T from 'three';
 import { closeUp, openPack } from './glb.js';
+import { defaultLevel } from './character.js';
 import { grips } from './grips.js';
 
 const { PI, abs, acos, exp, floor, hypot, max, min, sin, sqrt } = Math;
@@ -159,13 +160,33 @@ function eyelid(sex) {
 
 // Everybody has their own build. The same field moves skin and clothes, so
 // neither shows through the other.
-function figure(sex, { girth = 1, hand = girth, belly = 0, face = 1, jaw = 1 }) {
+// Local displacement in metres, shared by the body, fabric and backpack straps.
+function bustOffset(level, x, y, z) {
+  if (x <= 0.025 || y < 1.1 || y > 1.5 || abs(z) > 0.21) return 0;
+  const front = min(1, (x - 0.025) / 0.09);
+  return (level - defaultLevel) * 0.023 * front * exp(-(((y - 1.302) / 0.071) ** 2 + ((abs(z) - 0.068) / 0.077) ** 2));
+}
+function figure(sex, { bust = defaultLevel, girth = 1, hand = girth, belly = 0, face = 1, jaw = 1, physique = {} }) {
   const rest = pack.rest[sex], scale = 32767 / span;
   const centre = rest.map((p) => [p.x * scale, p.y * scale, p.z * scale]);
   const waist = (rest[1].y + 0.02) * scale, chin = (rest[5].y + 0.05) * scale;
+  // In the bind pose X points forward and the arms run along Z.
+  // Taper towards joints so wrists, shoes and hand grips stay in place.
+  const volume = (field) => [0, 1, 1.45, 1.9][physique[field] ?? defaultLevel];
+  const torso = volume('torso'), arms = volume('arms'), legs = volume('legs'), glutes = volume('glutes');
+  const hips = volume('hips') * (sex === 'm' ? 0.17 : 0.115);
+  const hip = rest[0].y, shoulder = abs(rest[7].z);
+  const peak = (d, width) => exp(-((d / width) ** 2));
   return (p, i, bones, weights) => {
     let dx = 0, dy = 0, dz = 0;
     const x = p[i], y = p[i + 1], z = p[i + 2];
+    const height = y / scale;
+    if (bust !== defaultLevel) dx += scale * bustOffset(bust, x / scale, height, z / scale);
+    if (height > hip - 0.33 && height < hip + 0.28 && abs(z) < 0.35 * scale) {
+      const seat = glutes * peak(height - hip + 0.045, 0.115);
+      dx += min(0, x - centre[0][0]) * 0.27 * seat;
+      dz += z * (hips * peak(height - hip, 0.135) + 0.035 * seat);
+    }
     for (let k = 0; k < 4; k++) {
       const w = weights[i + k] / 255, b = bones[i + k];
       if (!w || b === root) continue;
@@ -173,14 +194,30 @@ function figure(sex, { girth = 1, hand = girth, belly = 0, face = 1, jaw = 1 }) 
       if (b === 5) {
         dz += w * z * (face * (y < chin ? jaw : 1) - 1);
       } else if (b < 5) {
+        const chest = torso * (b === 4 ? 0.04 : 0.105) * peak(height - rest[3].y, 0.27);
+        dx += w * (x + 0.02 * scale) * chest;
+        dz += w * z * chest * 0.67;
         const h = (y - waist) / (0.16 * scale);
         dx += w * ((x + 0.02 * scale) * (girth - 1) + (x > 0 ? belly * exp(-h * h) * 0.055 * scale : 0));
         dz += w * z * (girth - 1) * (b === 4 ? 0.5 : 0.8);
       } else if (b < 14) {
-        const wide = (b === 9 || b === 13 ? hand : girth) - 1;
+        const reach = abs(z) / scale - shoulder;
+        // Limit the expansion of loose sleeves to that of the arm inside.
+        const radius = max(abs(x - c[0]), abs(y - c[1]));
+        const muscle = min(1, 0.043 * scale / max(1, radius)) * arms * (0.37 * peak(reach - 0.09, 0.15) + 0.24 * peak(reach - 0.31, 0.1));
+        const wide = b === 9 || b === 13 ? hand - 1 : girth - 1 + (b === 6 || b === 10 ? 0 : muscle);
         dx += w * (x - c[0]) * wide;
         dy += w * (y - c[1]) * wide;
       } else {
+        const thigh = b === 14 || b === 17, shin = b === 15 || b === 18;
+        if (thigh || shin) {
+          const bulk = legs * (thigh ? 0.21 * peak(height - hip + 0.19, 0.21) : 0.29 * peak(height - 0.36, 0.15));
+          const axis = thigh ? c[0] : c[0] - 0.045 * scale * (c[1] / scale - height) / 0.45;
+          const radius = max(abs(x - axis), abs(z - c[2]));
+          const stretch = bulk * min(1, (thigh ? 0.07 : 0.045) * scale / max(1, radius));
+          dx += w * (x - axis) * stretch;
+          dz += w * (z - c[2]) * stretch;
+        }
         dx += w * (x - c[0]) * (girth - 1) * 0.8;
         dz += w * (z - c[2]) * (girth - 1) * 0.8;
       }
@@ -247,6 +284,23 @@ function drape(name, skirt) {
   };
 }
 
+// Tailor the flared shorts in bind space before applying the wearer's build.
+// Keep the waistband and drawstring fixed, lower the inseam at the centre
+// and taper the outside of each leg towards the hem.
+function fitShorts(p, start, end, swim) {
+  const scale = 32767 / span;
+  for (let i = start; i < end; i += 4) {
+    const y = p[i + 1] / scale, z = abs(p[i + 2]) / scale;
+    if (y >= 0.94) continue;
+    const taper = min(1, (0.94 - y) / (swim ? 0.27 : 0.18));
+    const outside = max(0, (z - 0.095) / 0.12);
+    p[i] -= (p[i] + 0.04 * scale) * 0.17 * taper;
+    p[i + 2] -= Math.sign(p[i + 2]) * scale * 0.039 * taper * outside;
+    const seam = max(0, 1 - z / 0.085) * max(0, 1 - abs(y - 0.89) / 0.075);
+    p[i + 1] -= scale * (swim ? 0.055 : 0.03) * seam;
+  }
+}
+
 function merge(sex, list, extra, shape, far) {
   const parts = [], level = far ? '.far' : '';
   const skirt = list.find(({ name }) => name === 'bottom.skirt' || name === 'bottom.pleats');
@@ -269,10 +323,12 @@ function merge(sex, list, extra, shape, far) {
     color: new Uint8Array(count * 4), skinIndex: new Uint8Array(count * 4), skinWeight: new Uint8Array(count * 4),
   };
   const index = new (count > 65535 ? Uint32Array : Uint16Array)(faces);
-  for (const { piece, base, first, dye, shift, lid } of parts) {
+  for (const { name, piece, base, first, dye, shift, lid } of parts) {
     for (const key of ['position', 'normal', 'color', 'skinIndex', 'skinWeight']) out[key].set(piece[key], base * 4);
     out.uv.set(piece.uv, base * 2);
     const n = piece.position.length / 4;
+    if (sex === 'm' && (name === 'swim.trunks' || name === 'bottom.shorts'))
+      fitShorts(out.position, base * 4, (base + n) * 4, name === 'swim.trunks');
     const [r, g, b] = dye.map(sqrt);
     for (let i = base * 4; i < (base + n) * 4; i += 4)
       if (out.color[i + 3] < 128) {
@@ -326,7 +382,7 @@ export function chestAt({ sex, cloth }, y, z) {
 }
 
 // Straps are laid over the garment being worn, so they fit both bodies.
-export function straps(b, { sex, cloth }, style, color) {
+export function straps(b, { sex, cloth, build }, style, color) {
   const lift = wornOffset(sex);
   const middle = new V(-0.02, lift + 0.27, 0);
   const wide = style === 'trek' || style === 'tactical' ? 0.029 : 0.022;
@@ -334,6 +390,7 @@ export function straps(b, { sex, cloth }, style, color) {
     const path = [];
     for (const [from, way] of rays) {
       const hit = cast(sex, cloth, from, way.clone());
+      if (hit && build?.bust != null) hit.x += bustOffset(build.bust, hit.x, hit.y, hit.z);
       if (hit) path.push({ p: hit, out: way.clone().normalize().negate(), least: 0 });
     }
     // Loose cloth has folds. A strap spans them.
@@ -477,7 +534,7 @@ export function embody(host, { sex, parts, joints, build = {}, close = false, sh
     }
     strip(ankle, shift(rest[foot].x + 0.024, 0.092, rest[foot].z), fixed(foot));
   }
-  const varied = build.girth || build.belly || build.face ? figure(sex, build) : null;
+  const varied = figure(sex, build);
   const make = (far) => merge(sex, parts, extra, varied, far);
   const levels = [null, make(!close)];
   const mesh = new T.SkinnedMesh(levels[1], pack.material);
@@ -540,7 +597,7 @@ export function ownArms({ sex, parts, build = {} }) {
 // mesh. The dashboard of a car hides everything from the knees down.
 export function occupant({ sex, parts, build }, { eyes, hands, lean = 0.2, close = false, shins = false }) {
   const worn = parts.filter(({ name }) => name !== 'skin.legs');
-  const raw = merge(sex, worn, [], build.girth ? figure(sex, build) : null, !close);
+  const raw = merge(sex, worn, [], figure(sex, build), !close);
   const rig = { boneMatrices: new Float32Array((root + 1) * 16) };
   solver(sex, rig, { limbs: [{ s: -1 }, { s: 1 }] })({ mode: 'aboard', eyes, hands, lean }, 0);
   const { position: p, normal: n, uv, color, skinIndex, skinWeight } = raw.attributes, index = raw.index.array;

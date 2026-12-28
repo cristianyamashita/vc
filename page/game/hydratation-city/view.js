@@ -583,7 +583,7 @@ function outfitKey(clothes) {
     (backpack ? backpack.style + backpack.color : '') + (shoes ? shoes.style + shoes.color : '') +
     (bathing(clothes) ? swim.style + swim.color : '');
 }
-const hairKey = (look) => look ? ':' + look.style + look.color + (look.me ?? '') : '';
+const hairKey = (look) => look ? ':' + look.style + look.color + (look.me ?? '') + (look.bust ?? '') : '';
 
 // Draw the mirror with the city's renderer, then copy it before the normal
 // frame. Only a change of angle or appearance needs another portrait.
@@ -609,7 +609,8 @@ function appearanceMirror(gpu) {
     const dressed = full && preview.focus === 'backpack' ? { swim: undefined } : null;
     const clothes = full ? { ...preview.draft, ...dressed } : preview?.clothes ?? player.clothes;
     const hair = full ? preview.hair ?? player.hair : preview?.draft;
-    const id = preview && preview.place + hairKey(hair) + outfitKey(clothes) + peopleReady();
+    const fitting = full || preview?.focus === 'body';
+    const id = preview && preview.place + fitting + hairKey(hair) + outfitKey(clothes) + peopleReady();
     if (actor && id !== previous) {
       disposeActor(actor);
       studio.remove(actor);
@@ -618,7 +619,7 @@ function appearanceMirror(gpu) {
     if (!preview) return;
     const { mirror, angle } = preview;
     if (!actor) {
-      actor = person(studio, 0, shirtColor(player), null, false, false, full ? 'fitting' : 'unpacked', hair, clothes);
+      actor = person(studio, 0, shirtColor(player), null, false, false, fitting ? 'fitting' : 'unpacked', hair, fitting && !full ? { ...clothes, backpack: null } : clothes);
       previous = id;
     } else if (actor.rotation.y === angle && target === mirror && focus === preview.focus) return;
     focus = preview.focus;
@@ -630,7 +631,7 @@ function appearanceMirror(gpu) {
     } else if (focus === 'shoes') {
       lens.position.set(1.31, 0.423, 0);
       lens.lookAt(0, 0.081, 0);
-    } else if (full || focus === 'body') {
+    } else if (fitting) {
       lens.position.set(3.88, 1.12, 0);
       lens.lookAt(0, 0.91, 0);
     } else {

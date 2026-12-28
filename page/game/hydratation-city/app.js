@@ -14,7 +14,7 @@ import { weapons, magazine, maxPitch, mostSpare, roundsOf, steady, wheelChoices,
 import { canLean, sideFor, ownSide, spreadAt, steepest } from './drive-by.js';
 import { fabrics, accessoryColors, bathing, fits, garments, rack, pieceCost, clothingCost, clothingOrder, tryOn, uncolored } from './clothing.js';
 import { hairStyles, cutsFor, cutOn, hairColors, hairPrices, hairSettings, lookCost, hairOrder, lookOrder, firstVisit } from './barber.js';
-import { bodyOf, bodies, eyeColors, faceShapes, firstLook, readCharacter, skinTones, writeCharacter } from './character.js';
+import { bodyOf, bodies, defaultLevel, physiqueFields, eyeColors, faceShapes, firstLook, readCharacter, skinTones, writeCharacter } from './character.js';
 import {
   aircraftTypes,
   availableAircraft,
@@ -301,6 +301,7 @@ function duoMenu() {
   command('duoFollow', '3', () => { close(); pair.stop(); guide.callNoa(); notice(t('duoTogether')); });
   command('duoWait', '4', () => { close(); guide.wait(); }, withNoa() && guide.tutor.way === 'foot');
   command('duoClothes', 'Q', () => appearanceMenu('outfits', undefined, 'noa'));
+  command('duoBuild', 'B', () => appearanceMenu('duoBuild', undefined, 'noa'));
   if (pin && car) command('duoPin', '5', () => { close(); shareRide(pin); });
   if (cam.ride && !pilot.fleeing) command(pair.brisk ? 'duoCalm' : 'duoFaster', 'V', () => { close(); pair.hurry(!pair.brisk); });
   if (cam.ride) command(cam.gunner ? 'duoSit' : 'duoLean', '6', () => { close(); pair.lean(); });
@@ -1160,8 +1161,9 @@ function appearanceMenu(place, start, who = '', drafts = {}) {
   modal.scrollTop = 0;
   if (pin?.place === place) pin = null;
   const closet = place === 'outfits', clothes = closet || place === 'clothingStore', creating = place === 'character';
+  const partnerBuild = place === 'duoBuild';
   const wearer = who ? partnerLook(p, who) : p;
-  const current = clothes ? wearer.clothes : { me: firstLook, ...hairSettings(wearer.hair) };
+  const current = clothes ? wearer.clothes : who ? { bust: defaultLevel, ...wearer.hair } : { me: firstLook, ...hairSettings(wearer.hair) };
   const draft = structuredClone(start ?? current);
   const first = creating && firstVisit(p);
   // Each body has its own cuts and clothes. A room server from before them
@@ -1170,6 +1172,7 @@ function appearanceMenu(place, start, who = '', drafts = {}) {
   const cuts = {};
   const recut = (look) => look.style !== current.style || look.color !== current.color;
   const order = clothes ? clothingOrder
+    : partnerBuild ? (look) => 'me:' + look.me + ':' + look.bust
     : (look) => creating || look.me !== current.me ? lookOrder(look, recut(look)) : hairOrder(look);
   if (creating) {
     $('create').hidden = true;
@@ -1177,11 +1180,11 @@ function appearanceMenu(place, start, who = '', drafts = {}) {
     localStorage.setItem(pref, JSON.stringify(settings));
   }
   const editor = element('div');
-  editor.className = 'barber-editor' + (clothes ? ' clothing-editor' : creating ? ' character-editor' : '');
+  editor.className = 'barber-editor' + (clothes ? ' clothing-editor' : creating || partnerBuild ? ' character-editor' : '');
   const portrait = element('div', '', editor);
   portrait.className = 'barber-portrait';
   // A room knows nothing of who goes along on this screen.
-  if (!creating && !room) wearerSwitch(portrait);
+  if (!creating && !room && !partnerBuild) wearerSwitch(portrait);
   const mirror = element('canvas', '', portrait);
   mirror.width = clothes ? 392 : 512;
   mirror.height = 512;
@@ -1209,7 +1212,7 @@ function appearanceMenu(place, start, who = '', drafts = {}) {
 
   const tabs = [], sections = [];
   const titles = { top: 'clothesTop', bottom: 'clothesBottom', swim: 'swimwear', backpack: 'backpack', shoes: 'footwear', hair: 'hairStyle' };
-  const pages = clothes ? [
+  const pages = partnerBuild ? [['physiqueTab', 'B', ['body'], -0.52]] : clothes ? [
     ['clothesTab', 'T', ['top', 'bottom'], -0.36],
     ['swimTab', 'H', ['swim'], -0.36],
     ['backpacksTab', 'M', ['backpack'], 2.79],
@@ -1222,6 +1225,7 @@ function appearanceMenu(place, start, who = '', drafts = {}) {
   if (creating) pages.reverse().splice(first ? 2 : 1);
   // Those who go along keep their own body and face.
   if (!clothes && (!w.characters || who)) pages.length = 1;
+  if (!clothes && w.characters && !who) pages.push(['physiqueTab', 'B', ['body'], -0.52]);
   // A room server from before swimwear would refuse the order.
   const swims = !!wearer.wardrobe.swim;
   if (clothes && !swims) pages.splice(1, 1);
@@ -1255,7 +1259,7 @@ function appearanceMenu(place, start, who = '', drafts = {}) {
     options.scrollTop = 0;
     choiceIndex = 0;
     sections.length = 0;
-    for (const part of parts) sections.push(part === 'character' ? characterControls() : closet ? ownedControls(part) : partControls(part));
+    for (const part of parts) sections.push(part === 'body' ? physiqueControls() : part === 'character' ? characterControls() : closet ? ownedControls(part) : partControls(part));
   }
   function section(key, price) {
     const row = element('div', '', options);
@@ -1322,6 +1326,38 @@ function appearanceMenu(place, start, who = '', drafts = {}) {
         item.setAttribute('aria-pressed', String(item.dataset.style === style && item.dataset.color === color && !taken(part)));
       name.value = covered(part);
       return [t('garment-' + style), name.value || (!uncolored(style) && byName(paletteOf(part), color))].filter(Boolean).join(' · ');
+    };
+  }
+  function physiqueControls() {
+    const fields = partnerBuild ? [...physiqueFields, 'bust'] : physiqueFields;
+    const controls = fields.map((field) => {
+      const row = element('label', '', options);
+      row.className = 'character-row physique-row';
+      const label = t('build-' + field);
+      element('strong', label, row);
+      const slider = element('input', '', row);
+      Object.assign(slider, { type: 'range', min: 0, max: 3, step: 1 });
+      slider.dataset.part = field;
+      slider.setAttribute('aria-label', label);
+      const level = element('output', '', row);
+      slider.oninput = () => {
+        if (field === 'bust') draft.bust = +slider.value;
+        else {
+          const look = readCharacter(draft.me);
+          draft.me = writeCharacter({ ...look, physique: { ...look.physique, [field]: +slider.value } });
+        }
+        refresh();
+      };
+      return (look) => {
+        slider.value = field === 'bust' ? draft.bust : look.physique?.[field] ?? defaultLevel;
+        level.value = t((field === 'bust' ? 'bustLevel-' : 'buildLevel-') + slider.value);
+        slider.setAttribute('aria-valuetext', level.value);
+        return label + ' · ' + level.value;
+      };
+    });
+    return () => {
+      const look = readCharacter(draft.me);
+      return controls.map((update) => update(look)).join(' · ');
     };
   }
   function characterControls() {
@@ -1466,12 +1502,12 @@ function appearanceMenu(place, start, who = '', drafts = {}) {
     // The barber also gives the first full look for free, as in creation.
     const free = creating || (!clothes && draft.me !== current.me && firstVisit(p));
     const cost = clothes ? clothingCost(wearer, draft) : free ? 0 : lookCost(current, draft);
-    reset.disabled = clothes ? order(current) === order(draft) : draft.me === current.me && !recut(draft);
-    balance.textContent = closet ? t('outfitsMore')
+    reset.disabled = clothes || partnerBuild ? order(current) === order(draft) : draft.me === current.me && !recut(draft);
+    balance.textContent = partnerBuild ? t('noCharge') : closet ? t('outfitsMore')
       : creating ? t(first ? 'lookLater' : 'lookBarber')
       : t('balance') + ' · $' + p.cash.toLocaleString(document.documentElement.lang);
     pay.disabled = (reset.disabled && !first) || p.cash < cost;
-    total.textContent = closet ? t('clothesWear')
+    total.textContent = partnerBuild ? t('lookUse') : closet ? t('clothesWear')
       : creating ? t('lookUse')
       : !clothes && !cost && !reset.disabled ? t('lookUse') + ' · ' + t('noCharge')
       : clothes && !cost ? t('clothesWear') + ' · ' + t('noCharge')

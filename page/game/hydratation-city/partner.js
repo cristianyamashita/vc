@@ -1,6 +1,7 @@
 // Who goes along with a player, and what they wear. `tutor.js` moves them, on one
 // screen only. What was bought for them belongs to the player who paid, in `p.noa`
 // and `p.leo`, so it is saved with the solo game. No DOM and no Three.js here.
+import { validCharacter } from './character.js';
 import { hairSettings, styleHair } from './barber.js';
 import { buyClothes, dry, restoreClothes } from './clothing.js';
 
@@ -21,7 +22,9 @@ export const tutors = {
 // Body, skin and face stay their own. The outfit they came in is always in the wardrobe.
 function repaired(who, record) {
   const { hair, clothes } = tutors[who], look = structuredClone({ clothes, ...record });
-  look.hair = hairSettings({ ...hair, ...look.hair, me: hair.me });
+  const me = look.hair?.me;
+  look.hair = hairSettings({ ...hair, ...look.hair, me: validCharacter(me) && me.startsWith(hair.me) ? me : hair.me });
+  if (who === 'noa' && [0, 1, 2, 3].includes(record?.hair?.bust)) look.hair.bust = record.hair.bust;
   restoreClothes(look, clothes);
   return look;
 }
@@ -35,10 +38,20 @@ export function restorePartners(p) {
 
 // An order for them is the one of the player with a name in front: `noa.kit:…`,
 // `noa.hair:…`. The player pays, and the same counters serve it.
-const orders = RegExp(`^(${Object.keys(tutors).join('|')})\\.((?:kit|hair):.+)$`);
+const orders = RegExp(`^(${Object.keys(tutors).join('|')})\\.((?:kit|hair|me):.+)$`);
 export const partnerOrder = (key) => orders.exec(key)?.slice(1);
 export function servePartner(p, [who, key], place) {
   const { hair, clothes, wardrobe } = structuredClone(partnerLook(p, who)), look = { hair, clothes, wardrobe };
+  if (key.startsWith('me:')) {
+    const match = /^me:([^:]+)(?::([0-3]))?$/.exec(key);
+    if (!match || (match[2] !== undefined && who !== 'noa')) return 'busy';
+    const [, me, bust] = match;
+    if (!validCharacter(me) || !me.startsWith(tutors[who].hair.me)) return 'busy';
+    hair.me = me;
+    if (bust !== undefined) hair.bust = +bust;
+    p[who] = { ...p[who], ...look };
+    return 'lookDone';
+  }
   const result = key.startsWith('kit:') ? buyClothes(p, key, place === 'clothingStore', look)
     : place === 'barber' ? styleHair(p, key, look) : 'busy';
   if (['clothingDone', 'dressed', 'hairDone'].includes(result)) p[who] = { ...p[who], ...look };

@@ -3202,6 +3202,17 @@ main #create {
   align-items: center;
   gap: 8px;
 }
+.character-row.physique-row {
+  grid-template-columns: 5em minmax(0, 1fr) 5em;
+}
+.physique-row input {
+  width: 100%;
+  margin: 0;
+  height: 30px;
+  accent-color: #008f7d;
+  cursor: pointer;
+}
+.physique-row output { text-align: end; }
 .character-row :is(.barber-styles, .barber-colors) {
   grid-template-columns: repeat(var(--choices), minmax(0, 1fr));
 }

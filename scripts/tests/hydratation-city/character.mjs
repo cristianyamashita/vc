@@ -24,11 +24,21 @@ for (const body of bodies)
           }
 assert.equal(codes.size, 8 * 4 * 4 * (4 + 2));
 assert(validCharacter(firstLook));
+for (let i = 0; i < 1024; i++) {
+  const physique = { hips: i >> 8, torso: (i >> 6) & 3, arms: (i >> 4) & 3, legs: (i >> 2) & 3, glutes: i & 3 };
+  const me = writeCharacter({ ...readCharacter(firstLook), physique });
+  assert(validCharacter(me));
+  if (i === 0x155) assert.equal(me, firstLook);
+  else assert.deepEqual(readCharacter(me).physique, physique);
+  assert(lookOrder({ me, style: 'buzz', color: '#ffffff' }).length <= 18);
+}
 for (const bad of [undefined, null, 7, {}, '', 'm', 'x2000', 'm9000', 'm2900', 'm2090', 'm2009', 'f2001', 'm20000', 'M2000', 'm2000 '])
   assert(!validCharacter(bad), String(bad));
 const labels = [
   ...bodies.map((id) => 'body-' + id), ...Object.keys(faceShapes).map((id) => 'face-' + id),
   ...Object.keys(eyeColors).map((id) => 'eye-' + id), 'character', 'createCharacter', 'characterTab', 'hairTab',
+  'physiqueTab', 'build-hips', 'build-torso', 'build-arms', 'build-legs', 'build-glutes',
+  'buildLevel-0', 'buildLevel-1', 'buildLevel-2', 'buildLevel-3',
   'lookBody', 'lookSkin', 'lookFace', 'lookEyes', 'lookExtras', 'lookBeard', 'lookGlasses', 'lookUse', 'lookDone',
   'lookLater', 'lookBarber', 'characterHelp',
 ];
@@ -59,7 +69,7 @@ assert.equal(command(w, p, lookOrder({ ...first, style: 'buzz' })), 'busy');
 assert.deepEqual(p.hair, { ...first, me: 'm3201' });
 assert.equal(p.cash, 1000);
 Object.assign(p, pose(barber.x, barber.z), { cash: 49 });
-const cut = { me: 'm3203', style: 'buzz', color: first.color };
+const cut = { me: 'm3203ba2', style: 'buzz', color: first.color };
 assert.equal(command(w, p, lookOrder(cut)), 'poor');
 assert.deepEqual(p.hair, { ...first, me: 'm3201' });
 p.cash = 200;

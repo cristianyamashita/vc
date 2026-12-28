@@ -136,7 +136,7 @@ export function resident({ index, shirtColor, officer, pose, look, clothes, weap
     glasses: pose === 'jet' || (!helmet && pose !== 'sleep' && (self ? self.glasses : !player && dice(id, 17) < 0.2)),
     pack: !shirtColor && dice(id, 18) < 0.24
       ? { style: pick(['classic', 'sport', 'urban', 'sling'], id, 19), color: pick(coats, id, 20) } : null,
-    build: self ? { girth: 1, ...faceShapes[self.face] } : player ? {} : {
+    build: self ? { girth: 1, physique: self.physique, bust: look.bust, ...faceShapes[self.face] } : player ? {} : {
       girth: 1.02 + vary(21, 0.075), belly: Math.max(0, vary(22, 1) - 0.35) * (sex === 'm' ? 1.3 : 0.7),
       face: 1 + vary(23, 0.05), jaw: 1 + vary(24, 0.07),
     },

@@ -116,6 +116,19 @@ enter(street);
 assert.equal(command(w, p, 'noa.' + clothingOrder(tutors.noa.clothes)), 'dressed');
 assert.equal(p.noa.trips, 3);
 assert.equal(trust(p), 2);
+// Only physique can change, independently of the player and her haircut.
+const prior = structuredClone(noa().hair);
+assert.equal(command(w, p, 'noa.me:f2000hvv'), 'busy');
+assert.equal(command(w, p, 'noa.me:f3000hvv'), 'lookDone');
+assert.deepEqual(noa().hair, { ...prior, me: 'f3000hvv' });
+assert.equal(command(w, p, 'noa.me:f3000hvv:4'), 'busy');
+assert.equal(command(w, p, 'leo.me:m5010:2'), 'busy');
+for (const bust of [0, 1, 2, 3]) {
+  assert.equal(command(w, p, 'noa.me:f3000hvv:' + bust), 'lookDone');
+  assert.deepEqual(noa().hair, { ...prior, me: 'f3000hvv', bust });
+}
+assert.equal(p.noa.trips, 3);
+assert.deepEqual(p.hair, own.hair);
 // The exercises borrow her look.
 assert.deepEqual(partnerLook(createDrill('guard', p).p, 'noa').hair, noa().hair);
 
@@ -141,6 +154,6 @@ assert.deepEqual(partnerLook(old.players.local, 'noa').clothes, tutors.noa.cloth
 // With somebody else in the room there is no partner to dress.
 join(w, 'guest', 'Sol');
 assert.equal(command(w, p, 'noa.' + clothingOrder(dress)), 'soloOnly');
-for (const key of ['outfits', 'outfitsMore', 'dressed', 'wearer', 'wearerYou', 'duoClothes'])
+for (const key of ['outfits', 'outfitsMore', 'dressed', 'wearer', 'wearerYou', 'duoClothes', 'duoBuild', 'build-bust', 'bustLevel-0', 'bustLevel-1', 'bustLevel-2', 'bustLevel-3'])
   assert.equal(strings[key].filter(Boolean).length, 3, key);
 console.log('PASS clothes and hair for the partner, separate wardrobes, changing anywhere, saves and drills');

@@ -67,7 +67,7 @@ export const lookOrder = ({ me, style, color }, hair = true) =>
 // creating the character. Later cuts are paid for inside the barbershop.
 export const firstVisit = (p) => !p.hair.me;
 export function shapeLook(p, key, atBarber) {
-  const match = /^me:([mf]\d{4})(?:([\da-z])([\da-f]{6}))?$/.exec(key);
+  const match = /^me:([mf]\d{4}(?:[bh][0-9a-v]{2})?)(?:([\da-z])([\da-f]{6}))?$/.exec(key);
   if (!match || !validCharacter(match[1])) return 'busy';
   const [, me, cut, dye] = match;
   const body = me[0];
