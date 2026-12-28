@@ -1,3 +1,5 @@
+import { buildPrison, prisonPerson } from './prison-view.js';
+import { prison, prisonDoorBlocks, prisonRoof, prisonWalls } from './prison.js';
 import { distantCayenne } from './cayenne.js';
 import { distantPajero } from './pajero.js';
 import { distantBentayga } from './bentayga.js';
@@ -840,7 +842,7 @@ export function createView(canvasEl, chosen) {
       strip(ribbons, line, s * 9.5, s * 9.62, 0.036, 0xe9e3c8);
     }
   }
-  for (const f of [...airfields, ...clubs.filter((c) => c.station), ...accessRoads]) {
+  for (const f of [...airfields, ...clubs.filter((c) => c.station), prison, ...accessRoads]) {
     const line = [];
     for (const { a, dx, dz, len, s } of f.segments) {
       const count = Math.ceil(len / 4);
@@ -1067,7 +1069,8 @@ export function createView(canvasEl, chosen) {
   });
   flush();
   const ranges = clubView({ scene, add, flush, label, canvas, white, asphalt, cylinder, sphere, spray, names: strings });
-  shopSigns.push(...ranges.signs);
+  const facility = buildPrison(scene, label, strings);
+  shopSigns.push(...ranges.signs, ...facility.signs);
   const carLots = carLotsView({ scene, add, flush, label, canvas, white, asphalt, cylinder, entries, names: strings });
   shopSigns.push(...carLots.signs);
   retail.finish(scene);
@@ -1872,6 +1875,7 @@ export function createView(canvasEl, chosen) {
     for (const l of usedLots)
       if (dealerOpen(w.hour) && dist(l.clerk, q) < 90)
         actor({ ...l.clerk, y: l.y + 0.045, v: 0 }, 'seller-' + l.id, () => person(scene, l === usedLots[0] ? 7 : 3, l.color, null, false, false, 'unpacked'));
+    if (dist(q, prison) < 520) facility.update(w, delta);
     const club = clubNear(q, 60);
     if (club) actor({ ...club.clerk, v: 0 }, 'club-' + club.id, () => person(scene, club.host, club.shirt, null, false, false, 'unpacked'));
     if (q.x < -3800 && Math.abs(q.z) < 240)
@@ -2130,11 +2134,12 @@ export function createView(canvasEl, chosen) {
       if (known) notice(w, npc, known, delta);
       const g = actor(npc, key, () => {
         const uniform = npc.officer ? 0x153459 : npc.contract ? 0xd8242e : npc.shirt ?? null;
-        const o = person(scene, npc.cast ?? npc.id, uniform, gear, false, npc.officer, pose, undefined, undefined, weapon || undefined);
+        const o = npc.prisonRole ? prisonPerson(scene, npc, pose, weapon || undefined)
+          : person(scene, npc.cast ?? npc.id, uniform, gear, false, npc.officer, pose, undefined, undefined, weapon || undefined);
         if (weapon) o.userData.armed = weapon;
         return o;
       });
-      if (!g || !npc.inn) continue;
+      if (!g || (!npc.inn && !npc.prisonRole)) continue;
       g.userData.seat = sits?.seat;
       g.userData.lean = sits?.lean;
       const words = !photo && !npc.fall && npc.says && w.tick - npc.says.at < speaking && npc.says.line, language = document.documentElement.lang.slice(0, 2);
@@ -2266,6 +2271,7 @@ export function createView(canvasEl, chosen) {
       blockers = buildings
         .concat(
           deltaShop,
+          dist(q, prison) < 125 ? prisonWalls : [],
           airfields.map((f) => f.terminal),
           islandField.kiosk,
           liftSolids,
@@ -2334,6 +2340,8 @@ export function createView(canvasEl, chosen) {
           shopWalls.some(
             (wall) => Math.abs(x - wall.x) < wall.w / 2 + 0.17 && Math.abs(z - wall.z) < wall.d / 2 + 0.17,
           )) ||
+        (x > 4160 && y < prison.y + 2.55 && prisonDoorBlocks(w, x, z, 0.12, false)) ||
+        prisonRoof(x, y, z, 0.15) ||
         blockers.some(
           (b) =>
             Math.abs(b.x - x) < b.w / 2 + 0.15 &&

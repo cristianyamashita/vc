@@ -1,6 +1,7 @@
 import { skiClearing, onPiste } from './yuki.js';
 import { trackOffset, inWorkshop } from './speedway.js';
 import { airfields, clearForFlight } from './airfields.js';
+import { prison } from './prison.js';
 import { clubs } from './clubs.js';
 import { stoneBy } from './yard-pools.js';
 import { homeDrivesIn, onHomeDrive } from './home-parking.js';
@@ -403,7 +404,7 @@ for (const { radial, fork } of paths) {
   );
 }
 // Sign both approaches to each airfield, club and road to the beach, on the driver's right shoulder.
-for (const field of [...airfields, ...clubs, ...accessRoads]) {
+for (const field of [...airfields, ...clubs, ...accessRoads, prison]) {
   if (!field.station) continue;
   for (const dir of [-1, 1]) {
     const p = point(regional, field.station - dir * 78);
@@ -415,7 +416,7 @@ for (const field of [...airfields, ...clubs, ...accessRoads]) {
         y: p.y,
         yaw: -PI / 2 - a,
         right: field.exitSide * dir > 0,
-        ...(field.lanes ? { club: field.name } : field.name === 'seafront' ? { beach: field.name } : { airfield: field.id }),
+        ...(field === prison ? { name: 'prison', radial: 'link' } : field.lanes ? { club: field.name } : field.name === 'seafront' ? { beach: field.name } : { airfield: field.id }),
       }),
     );
   }

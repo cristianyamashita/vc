@@ -27,6 +27,8 @@ import { driverOf, pullOut } from './drivers.js';
 import { gestureOf, gestures, onBench, seatNear, startGesture, stopGesture, updateGestures } from './gestures.js';
 import { inLeaf, leafNear, toggleLeaf } from './places.js';
 import { atDesk, checkout, hotelCommand, newHotel, noon } from './hotel.js';
+import { cellAt, toggleCell } from './prison.js';
+import { updatePrison } from './prison-life.js';
 import { guestCommand, guestStep, personNear, restoreGuests, updateGuests } from './guests.js';
 import { airborne, canLeap, leap, settle, updateJumps, vaultRail } from './footing.js';
 import { garments, restoreClothes, buyRedJacket, buyClothes } from './clothing.js';
@@ -63,7 +65,7 @@ import { burnt, busyCar, restoreUpkeep, updateUpkeep } from './upkeep.js';
 import { buyUsed, intake, openMarket, returnCar, scrap, updateMarket, usedAction, usedCarAt } from './car-market.js';
 import { fitGps, legalize, updateGps } from './car-services.js';
 import { bodyMass, lift, loose, loosen, overturn, returned, severeSpeed, tumble } from './tumble.js';
-import { busMove, busPose, busSpeed, following, lines, nearbyBus, nextStop, stopPay } from './transit.js';
+import { shuttle, inService, busMove, busPose, busSpeed, following, lines, nearbyBus, nextStop, stopPay } from './transit.js';
 import {
   boardAction,
   checkEscape,
@@ -809,11 +811,33 @@ function scheduledBus(line, index, waitUntil, id = 'b' + lines[line].number + '-
   };
 }
 
+function updateShuttle(w) {
+  w.shuttleOpen = inService(w.hour);
+  const line = lines.indexOf(shuttle);
+  const bus = w.cars.find((c) => c.type === 'bus' && c.line === line);
+  if (w.shuttleOpen) {
+    if (bus) return;
+    const c = scheduledBus(line, 0, w.tick + 180);
+    if (free(w, c, c.x, c.z) && !contact(c, walkers(w))) w.cars.push(c);
+    else w.shuttleOpen = false;
+  } else if (bus && !bus.driver && !bus.carrier && !bus.wreck) {
+    // At closing time leave a rider at the nearer terminal, clear of traffic.
+    if (bus.passenger) {
+      const stop = shuttle.stops.reduce((a, b) => dist(a, bus) < dist(b, bus) ? a : b);
+      const rider = w.players[bus.passenger];
+      if (rider && placeWalker(w, rider, pose(stop.sign.x, stop.sign.z))) releaseSeat(bus);
+    }
+    remove(w, bus);
+  }
+}
+
 function populateBuses(w) {
+  updateShuttle(w);
   if (w.transit) return;
   w.transit = true;
   const people = walkers(w);
   for (const [line, route] of lines.entries()) {
+    if (route === shuttle) continue;
     for (const index of route.stops.keys()) {
       const wait = line === 0 && index === 0 ? 540 : 60 + 30 * ((index + line) % 5);
       const c = scheduledBus(line, index, w.tick + wait);
@@ -1080,6 +1104,7 @@ export function restoreCrowd(w) {
   // Older worlds were saved with an empty crowd before their first tick.
   if (!w.people.length && !w.replacements?.length) w.people = initialCrowd();
   for (const p of w.people) {
+    if (p.prisonRole) continue;
     if (p.route === 'quay') p.x = bank(p.z, p.x) + 4 * Math.sign(p.x);
     placeWalker(w, p, p);
   }
@@ -1400,6 +1425,8 @@ export function action(w, p) {
     const way = !airborne(w, p) && ladderAt(p);
     if (way) return way.down ? 'climbDown' : 'climbUp';
     if (upHigh(p)) return '';
+    const cell = cellAt(p);
+    if (cell >= 0) return w.roomDoors?.prison?.includes(cell) ? 'closeDoor' : 'openDoor';
   }
   // Nor is it from an expressway: up there it is only cars and people.
   if (!c && elevated(p.floor)) {
@@ -2031,6 +2058,7 @@ function setEnvironment(w, key) {
   if (match[1] !== '-') {
     const wasOpen = dealerOpen(w.hour);
     w.hour = +match[1] / 60;
+    updateShuttle(w);
     if (!wasOpen && dealerOpen(w.hour)) restock(w);
   }
   w.hourPaused = match[2] === '1';
@@ -2487,7 +2515,7 @@ export function command(w, p, key) {
       bus.passenger = p.id;
       if (bus.ai) bus.waitUntil = Math.min(bus.waitUntil, w.tick + 45);
     } else {
-      if (bus.driver || p.job || p.offer) return 'busy';
+      if (lines[bus.line] === shuttle || bus.driver || p.job || p.offer) return 'busy';
       stow(w, p);
       pullOut(w, bus, walkers(w));
       if (bus.stolen !== p.id) {
@@ -2586,6 +2614,8 @@ export function command(w, p, key) {
   }
   if (['openDoor', 'closeDoor', 'openWindow', 'closeWindow'].includes(key)) {
     if (!w.houseDoors || action(w, p) !== key) return 'busy';
+    const cell = cellAt(p);
+    if (cell >= 0) return toggleCell(w, cell);
     const room = visit(p.floor);
     if (room) {
       const { index, door } = leafNear(room, p);
@@ -3951,6 +3981,7 @@ function initialCrowd() {
 }
 
 function stroll(w, p, people) {
+  if (p.prisonRole) return;
   if (p.guest) return guestStep(w, p, people);
   if (p.fall) {
     delete p.stride;
@@ -4204,6 +4235,7 @@ export function step(w, inputs = {}) {
     });
   const wasOpen = dealerOpen(w.hour), hour = w.hour;
   if (!w.hourPaused) w.hour = (w.hour + (24 * dt) / (60 * w.day)) % 24;
+  if (w.shuttleOpen !== inService(w.hour)) updateShuttle(w);
   if (hour < checkout && w.hour >= checkout) noon(w);
   if (dealerOpen(w.hour) && (!wasOpen || (w.awaitingStock && w.tick % 150 === 0))) restock(w);
   updateWeather(w, 0.004);
@@ -4215,6 +4247,7 @@ export function step(w, inputs = {}) {
   updateUpkeep(w, { remove, clear: clearParking, scrap, returnCar });
   updateMarket(w, marketTools);
   updateGps(w);
+  updatePrison(w);
   const people = recoverWalkers(w, walkers(w));
   updateGestures(w, (p) => canGesture(w, p));
   updateRides(w, {

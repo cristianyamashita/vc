@@ -1,3 +1,4 @@
+import { prison } from './prison.js';
 import { lifts, runs, stations } from './yuki.js';
 import { outerLine, trackLine, oval, speedway, tuning } from './speedway.js';
 import { fieldsFor, branches, fieldAt, fieldById } from './airfields.js';
@@ -313,6 +314,8 @@ export function chart(
     }
     ctx.lineCap = 'round';
   }
+  line(prison.road.concat(prison.arrival), '#485461', Math.max(2, 14 * scale));
+  line([{ x: 4183, z: 855 }, { x: 4271, z: 855 }], '#a97d54', Math.max(5, 74 * scale));
   // The road, the car park, the building and the range of each shooting club.
   for (const c of clubs) {
     ctx.lineCap = 'butt';
@@ -472,6 +475,7 @@ export function chart(
     circle(d, large ? 10 : 7, active);
   }
   for (const spot of [
+    prison.arrival,
     ...marinas,
     meet,
     bankFront,
@@ -1307,6 +1311,7 @@ export function mapPanel({
   const hint = element('option', t('explore'), life);
   hint.selected = hint.disabled = true;
   const places = [
+    prison.arrival,
     ...marinas,
     meet,
     ...bases,

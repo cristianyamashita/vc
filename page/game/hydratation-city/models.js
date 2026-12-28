@@ -1786,6 +1786,15 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
         shoulder.rotation.set(-s * 0.07, 0, 0.02);
         elbow.rotation.z = flat ? 1.05 : 1.42;
       }
+      if(root.userData.dining) {
+        const bite=Math.max(0,Math.sin(t*1.8+index))**2;
+        for(const {s,shoulder,elbow} of limbs) {
+          shoulder.rotation.z=0.68-(s>0?0.42*bite:0);
+          elbow.rotation.z=0.78+(s>0?1.66*bite:0);
+        }
+        face.rotation.z=-0.21-0.14*bite;
+        return {mode:'driver',seated:1};
+      }
       return { mode: 'driver', seated: 1, lap: true };
     }
     if (fixedPose === 'aid' || root.userData.toil === 'kneel') {

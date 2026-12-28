@@ -15,6 +15,7 @@ import {
   world,
 } from '../../../page/game/hydratation-city/core.js';
 import {
+  shuttle,
   busGuide,
   busPose,
   busStops,
@@ -34,6 +35,7 @@ import {
 } from '../../../page/game/hydratation-city/contacts.js';
 import { strings } from '../../../page/game/hydratation-city/strings.js';
 
+const capacity = lines.reduce((sum, route) => sum + (route === shuttle ? 1 : route.stops.length), 0);
 const fleet = (w) => w.cars.filter((c) => c.type === 'bus');
 const homeBus = (w) => fleet(w).find((c) => c.line === 0 && c.stop === 1);
 function setup() {
@@ -47,9 +49,9 @@ function setup() {
 
 {
   const w = world();
-  assert.equal(fleet(w).length, busStops.length);
+  assert.equal(fleet(w).length, capacity);
   assert(dist(home(0), lines[0].stops[0].sign) < 30);
-  assert.deepEqual(new Set(busStops.map((s) => s.name)), new Set(districts.map((d) => d.name)));
+  assert.deepEqual(new Set(busStops.filter((s) => s.number !== shuttle.number).map((s) => s.name)), new Set(districts.map((d) => d.name)));
   for (const key of [
     'bus',
     'busRide',
@@ -64,7 +66,8 @@ function setup() {
   ])
     assert(strings[key].length === 3 && strings[key].every(Boolean), key);
   for (const [i, line] of lines.entries()) {
-    assert(line.stops.some((s) => s.name === 'Central'));
+    if (line === shuttle) assert.deepEqual(line.stops.map(s => s.name), ['prison', 'Maré']);
+    else assert(line.stops.some((s) => s.name === 'Central'));
     const bus = fleet(w).find((c) => c.line === i);
     for (const stop of line.stops) {
       const q = { ...bus, ...busPose(line, stop.s) };
@@ -78,10 +81,11 @@ function setup() {
     }
   }
   // Run the same fixed-step traffic and signal logic with one bus per line.
+  w.hour = 8;
   w.cars = lines.map((_, i) => fleet(w).find((c) => c.line === i));
   w.people = [];
   const served = w.cars.map(() => []);
-  for (let i = 0; i < 15000 && served.some((list, j) => list.length < lines[j].stops.length); i++) {
+  for (let i = 0; i < 26000 && served.some((list, j) => list.length < lines[j].stops.length); i++) {
     step(w);
     for (const bus of w.cars)
       if (bus.waitUntil === w.tick + 180) {
@@ -244,7 +248,37 @@ function setup() {
   delete w.transit;
   restoreCrowd(w);
   restoreCrowd(w);
-  assert.equal(fleet(w).length, busStops.length);
-  assert.equal(new Set(fleet(w).map((c) => c.id)).size, busStops.length);
+  assert.equal(fleet(w).length, capacity);
+  assert.equal(new Set(fleet(w).map((c) => c.id)).size, capacity);
   console.log('PASS shared bus, separate controls, reset and idempotent save migration');
+}
+{
+  const w = world(), p = join(w, 'local', 'Sol');
+  const service = () => fleet(w).filter((bus) => lines[bus.line] === shuttle);
+  w.hourPaused = true;
+  w.hour = 7.99;
+  step(w);
+  assert.equal(service().length, 0);
+  w.hour = 8;
+  step(w);
+  restoreCrowd(w);
+  assert.equal(service().length, 1);
+  const [bus] = service();
+  const [gate, mare] = shuttle.stops;
+  assert(dist(gate, bus) < 0.01);
+  Object.assign(p, pose(gate.sign.x, gate.sign.z));
+  assert.equal(command(w, p, 'busDrive:' + bus.id), 'busy');
+  assert.equal(command(w, p, 'busRide:' + bus.id), 'busBoarded');
+  w.hour = 18.99;
+  step(w);
+  assert.equal(occupiedCar(w, p), bus);
+  Object.assign(bus, busPose(shuttle, mare.s - 200));
+  w.hour = 19;
+  step(w);
+  assert.equal(service().length, 0);
+  assert(!occupiedCar(w, p));
+  assert(dist(mare.sign, p) < 0.1);
+  restoreCrowd(w);
+  assert.equal(service().length, 0);
+  console.log('PASS one prison shuttle, 08:00–19:00, safe closing and save restoration');
 }

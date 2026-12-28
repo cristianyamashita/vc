@@ -204,7 +204,7 @@ export function clearStep(w, p, x, z, people) {
   let f = up ?? (house ? houseStep(house, p, x, z, radius, w.houseDoors?.[house.lot]) : floor(p, x, z, false) ?? shallow(p, x, z));
   if (
     !f ||
-    (!house && !elevated(f.id) && solid(x, z, radius, false, p.officer && 'kerb')) ||
+    (!house && !elevated(f.id) && solid(x, z, radius, false, p.officer && 'kerb', w)) ||
     (!w.doors && Math.abs(z + 18) <= 0.36 && Math.abs(x + 128) <= 2)
   )
     return;

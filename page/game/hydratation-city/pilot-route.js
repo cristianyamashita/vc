@@ -1,3 +1,4 @@
+import { prison } from './prison.js';
 import { airfields } from './airfields.js';
 import { clubs } from './clubs.js';
 import { accessRoads, avenue as beachAvenue, resorts } from './seafront.js';
@@ -59,7 +60,7 @@ for (const f of airfields)
     );
     road.joins.push({ s: dist(road.a, f.driveway), node: f.driveway });
   }
-const spurs = [...clubs.filter((c) => c.station), ...accessRoads];
+const spurs = [...clubs.filter((c) => c.station), prison, ...accessRoads];
 // The roads at the beach meet in the same nodes.
 const corners = new Map();
 const corner = (p) => {
@@ -69,7 +70,7 @@ const corner = (p) => {
 };
 const seaLines = [...accessRoads, beachAvenue, ...resorts.map((r) => r.drive)].map((f) => ({ line: f.road.map(corner), wide: f === beachAvenue }));
 const wideLines = new Set(seaLines.filter((o) => o.wide).map((o) => o.line));
-for (const line of [...localStreets, ...[...airfields, ...clubs.filter((c) => c.station)].map((f) => f.road), ...seaLines.map((o) => o.line)]) {
+for (const line of [...localStreets, ...[...airfields, ...clubs.filter((c) => c.station), prison].map((f) => f.road), ...seaLines.map((o) => o.line)]) {
   const wide = wideLines.has(line);
   for (let i = 1; i < line.length; i++) {
     const a = line[i - 1],
@@ -309,7 +310,7 @@ function lane(raw) {
   return line;
 }
 export function pilotRoute(c, d, quick = false, escape, streets = false) {
-  const driveway = d.garage || d.yard || d.place === 'tuning' || d.place === 'speedway';
+  const driveway = d.place === 'prison' || d.garage || d.yard || d.place === 'tuning' || d.place === 'speedway';
   const start = split(locate(c, true));
   // A place or a home near an elevated route is always on the street.
   const end = split(locate(d.yard ? { ...d, z: d.streetZ } : d, false));

@@ -33,14 +33,14 @@ function sign(route, stop) {
       g.fillRect(295, 0, 217, 96);
       g.fillStyle = '#112835';
       g.font = 'bold 44px Arial';
-      g.fillText('Central', 403, 51);
+      g.fillText(route.hours || 'Central', 403, 51, 206);
     } else {
       g.fillStyle = '#ffad2d';
       g.fillText(number, 81, 53);
       g.fillStyle = '#ffe094';
       g.font = 'bold 49px Arial';
       const suburb = stops.find((s) => ['Nova', 'Delta', 'Nori', 'Porto'].includes(s.name));
-      g.fillText(suburb.name.toUpperCase() + ' • CENTRAL', 333, 52, 327);
+      g.fillText(route.hours ? 'MARÉ • 4227' : suburb.name.toUpperCase() + ' • CENTRAL', 333, 52, 327);
       g.fillStyle = '#08121970';
       for (let i = 0; i < 512; i += 4) g.fillRect(i, 0, 1, 96);
       for (let i = 0; i < 96; i += 4) g.fillRect(0, i, 512, 1);
@@ -651,7 +651,7 @@ function schedule(ctx, car) {
   ctx.fillStyle = '#' + route.color.toString(16).padStart(6, '0');
   ctx.fillRect(0, 0, 400, 77);
   readout(ctx, route.number, 200, 42, 52);
-  readout(ctx, next.name.toUpperCase(), 200, 131, 46);
+  readout(ctx, next.name === 'prison' ? '4227' : next.name.toUpperCase(), 200, 131, 46);
   readout(ctx, Math.round(Math.hypot(next.x - car.x, next.z - car.z)) + ' m', 200, 202, 43, '#69fff6');
 }
 

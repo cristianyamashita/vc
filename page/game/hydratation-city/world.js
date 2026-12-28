@@ -1,3 +1,5 @@
+import { prison, prisonDoorBlocks, prisonGrade, prisonRoof, prisonWalls } from './prison.js';
+import { connectRoad } from './spurs.js';
 import { sportsPaints } from './drivetrain.js';
 import { houseStops } from './house-plan.js';
 import { buildLifts, hitsCable, skiGrade, skiSurface } from './yuki.js';
@@ -402,13 +404,14 @@ export const inner = ring('I', 12),
   outer = ring('II', 24),
   regional = ring('R', 0);
 const roadbed = regionalRoadbed(regional, (x, z, y, d = Infinity, profile) =>
-  skiGrade(x, z, clubGrade(x, z, airfieldGrade(x, z, y, d, profile), d, profile), d),
+  skiGrade(x, z, clubGrade(x, z, airfieldGrade(x, z, prisonGrade(x, z, y, d), d, profile), d, profile), d),
 );
 connectFields((s) => point(regional, s));
 connectClubs((s) => point(regional, s), naturalHeight);
 connectSeafront((s) => point(regional, s));
 // Places at the end of a road of their own from the ring.
-const spurs = [...airfields, ...clubs, ...accessRoads].filter((f) => f.station);
+connectRoad(prison, point(regional, prison.station));
+const spurs = [prison, ...airfields, ...clubs, ...accessRoads].filter((f) => f.station);
 for (const b of cityBranches) b.kiosk.y = b.lot.y = naturalHeight(b.kiosk.x, b.kiosk.z);
 // A single street junction serves both directions of each raised ring.
 export const accesses = [];
@@ -1159,7 +1162,7 @@ export const inside = (q) => Math.abs(q.x + 128) < 10 && q.z < -18 && q.z > -34 
 // Index static footprints once. A pedestrian step or a parking probe
 // only visits the 50 m cells actually covered by its collision radius.
 export const liftSolids = buildLifts(height);
-walls.push(...liftSolids);
+walls.push(...liftSolids, ...prisonWalls);
 for (const field of airfields) walls.push(field.terminal, field.mast);
 for (const b of branches) walls.push(b.kiosk);
 for (const c of clubs) walls.push(...clubWalls(c));
@@ -1189,7 +1192,7 @@ export const within = (b, x, y, z, r = 0, over = 0, ground = 0) =>
     ? b.parts.some((o) => y < o.to + over && y > o.from - r && Math.abs(o.x - x) < o.w / 2 + r && Math.abs(o.z - z) < o.d / 2 + r)
     : y < (b.y ?? ground) + (b.h ?? b.cover ?? 4.8) + over;
 export function flightBlocked(x, y, z, r, rides) {
-  if (hitsCable(x, y, z, r, rides)) return true;
+  if (prisonRoof(x, y, z, r) || hitsCable(x, y, z, r, rides)) return true;
   if (outside(x, z, 10 + r) || y < height(x, z) + 0.3 || coastalWall(x, z, r, y - height(x, z)) || pierAloft(x, z, r, y - pierTop)) return true;
   if (z < -1800 && Math.abs(x) < 220) {
     if (river(x, z) && y < waterLevel(x, z - r) + 0.3) return true;
@@ -1222,7 +1225,7 @@ export function flightBlocked(x, y, z, r, rides) {
 export function shotBlocked(w, { x, y, z }, blast) {
   const ground = height(x, z);
   if (y <= ground || nearby(x, z).some((deck) => y < deck.y + 0.1 && y > deck.y - 1)) return true;
-  if (coastalShot(x, z, y - ground)) return true;
+  if ((x > 4160 && y < ground + 2.55 && prisonDoorBlocks(w,x,z,0,false)) || prisonRoof(x, y, z) || coastalShot(x, z, y - ground)) return true;
   // The houses of the players are hollow.
   const house = w.houseInteriors && houseAt(x, z, 0.4, 1.9);
   if (house && houseStops(house, x, y, z, w.houseDoors?.[house.lot], blast)) return true;
@@ -1253,7 +1256,8 @@ export function wall(x, z, r = 0, climbing = false) {
     }
   return fixtures.some(([X, Z, w, d, h]) => Math.abs(x - X) < w / 2 + r && Math.abs(z - Z) < d / 2 + r && !(climbing && h < 1.5));
 }
-export function solid(x, z, r, drive, climbing = false) {
+export function solid(x, z, r, drive, climbing = false, w) {
+  if (x > 4160 && prisonDoorBlocks(w, x, z, r, drive)) return true;
   if (outside(x, z, 10 + r) || coastalWall(x, z, r)) return true;
   // The open door is for pedestrians only.
   if (drive && Math.abs(x - bars.x) < 45 + r && z > barFront - r && z < 47.5 + r) return true;

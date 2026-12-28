@@ -1,3 +1,4 @@
+import { prisonLine } from './shuttle.js';
 import { districtAt } from './districts.js';
 import { dist, height, PI } from './world.js';
 
@@ -51,6 +52,9 @@ export const lines = [
   line(103, 0x3978dc, -200, -1000, 1000, -200, [[305, 900], [-900], [902, 320], [-710, -310]]),
   line(104, 0x9153c7, -1000, -800, -200, 200, [[-900, -340], [-300, -700], [-900], [-100]]),
 ];
+export const shuttle = prisonLine();
+lines.push(shuttle);
+export const inService = (hour) => hour >= 8 && hour < 19;
 export const busStops = lines.flatMap((l) => l.stops);
 export const nextStop = (c) => lines[c.line].stops[c.stop];
 export const following = (c) => (c.stop + 1) % lines[c.line].stops.length;
@@ -75,6 +79,7 @@ export function busPose(route, s) {
 export function busSpeed(c) {
   const section = lines[c.line].sections.findLast((part) => c.s >= part.start);
   const bend = Math.max(0, section.start + section.run - c.s);
+  if (section.speed) return Math.min(section.speed, Math.sqrt(8 * stopDistance(c)), Math.sqrt(section.exit ** 2 + 7 * bend));
   return Math.min(15, Math.sqrt(8 * stopDistance(c)), Math.sqrt(25 + 7 * bend));
 }
 

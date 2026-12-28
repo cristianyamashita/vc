@@ -1,3 +1,4 @@
+import { prison, watchtowers } from './prison.js';
 // The roofs of the houses and buildings, and the way up to them. Every building
 // has a downpipe or a steel ladder outside, on the side with the most room, and
 // one more at each setback. What is on a roof and how high it is comes from the
@@ -225,7 +226,18 @@ export const sheds = [
   ...usedLots.map((l) => shed({ ...l.at(0, l.office.v + 0.5), w: pavilion.w + 1.6, d: pavilion.d + 2 }, l.office, [0, l.toStreet], l.y, pavilion.h, pavilion.h + 0.34, { open: true })),
   ...garages.map((g) => shed(inset(g.x, g.z + g.facing * 0.25, g.w + 0.6, g.d + 1.1), g, [0, g.facing], g.top - 3.3, 3.3 - slab, 3.3, { open: true })),
 ];
-const roofed = [...buildings, ...sheds];
+// The inside face of each observation deck has a break in the railing.
+const decks = watchtowers.map(t => {
+  const {x,z,y,h} = t, nx=Math.sign(prison.x-x), nz=Math.sign(prison.z-z);
+  const more = [
+    ...[-1,1].map(s=>[x,z+s*2.9,6,0.16,h,h+1,true]),
+    [x-nx*2.9,z,0.16,6,h,h+1,true],
+    [x+nx*2.9,z-nz*1.1,0.16,3.8,h,h+1,true],
+    [x+nx*2.9,z+nz*2.65,0.16,0.7,h,h+1,true],
+  ];
+  return shed(inset(x,z,6,6),t,[nx,0],y,h-0.45,h,{steel:true,watch:true,more});
+});
+const roofed = [...buildings, ...sheds, ...decks];
 function shedShapes(b) {
   const { body } = b, list = [box(b.x, b.z, b.w / 2, b.d / 2, b.from, b.to)];
   if (!b.open) list.push(box(body.x, body.z, body.w / 2, body.d / 2, b.y - 3, b.to));
@@ -308,6 +320,10 @@ function towerLadders(t, shapes) {
 }
 
 function homeLadders(b, shapes) {
+  if (b.watch) {
+    const nx=b.front[0], z=b.z+Math.sign(prison.z-b.z)*1.55, at=d=>({x:b.x+nx*d,z});
+    return [{...at(3.4),nx,nz:0,rung:at(3.1),wall:at(2),land:at(2.22),foot:b.y,top:b.to,stage:0}];
+  }
   const own = b.style === 'house', { front = [0, b.facing] } = b, [fx, fz] = front, roof = own || b.shed ? shapes[0] : shapes[shapes.length > 2 && shapes[2].w > shapes[1].w ? 2 : 1], list = [];
   // Behind the houses of the players there is a porch, and beside it just enough
   // room at the corner.

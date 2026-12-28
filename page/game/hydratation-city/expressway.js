@@ -250,7 +250,7 @@ export function accessSigns({ breakable, add, canvas, cube, cylinder, white, pla
       c.fillRect(143, 44, 140, 168);
       c.fillStyle = ringColor[ring] ?? ringColor.link;
       c.font = '900 112px system-ui';
-      const code = name && accesses.find((a) => a.name === name)?.code;
+      const code = name === 'prison' ? '105' : name && accesses.find((a) => a.name === name)?.code;
       if (code) c.font = '900 68px system-ui';
       c.fillText(ring === 'airfield' ? '✈' : ring === 'shootingClubs' ? '◎' : ring === 'resorts' ? '☂' : code || ring, 213, 123, 126);
       c.fillStyle = 'white';

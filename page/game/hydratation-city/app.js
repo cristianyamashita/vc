@@ -51,7 +51,8 @@ import { clock, replayMode } from './replay.js';
 import { recentReels, replays } from './replay-store.js';
 import { anonymous, createRecorder, fromFile, largest, rate, toFile } from './tape.js';
 import { choosing, kneeling, treatments } from './medic.js';
-import { busStops, lines, nearbyBus, nextStop, stopDistance, stopPay } from './transit.js';
+import { prison, cellAt } from './prison.js';
+import { shuttle, busStops, lines, nearbyBus, nextStop, stopDistance, stopPay } from './transit.js';
 import { arrestTicks } from './police.js';
 import { forceSize } from './precinct.js';
 import { custodyCut, orderTicks } from './officers.js';
@@ -957,20 +958,22 @@ function busMenu() {
   const trip = element('div', '');
   trip.className = 'bus-route';
   trip.style.borderColor = '#' + route.color.toString(16).padStart(6, '0');
-  element('strong', t('nextStop') + ' · ' + nextStop(bus).name, trip);
+  element('strong', t('nextStop') + ' · ' + t(nextStop(bus).name), trip);
   const stops = route.stops.slice(bus.stop).concat(route.stops.slice(0, bus.stop));
   element(
     'p',
     stops
-      .map((s) => s.name)
+      .map((s) => t(s.name))
       .filter((n, i, arr) => n !== arr[i - 1])
       .join(' → '),
     trip,
   );
+  if (route.hours) element('p', route.hours, trip);
   for (const [digit, key, blocked] of [
     ['1', 'busRide', bus.passenger || (!bus.ai && !bus.driver)],
     ['2', 'busDrive', bus.driver || p.job || p.offer],
   ]) {
+    if (route === shuttle && key === 'busDrive') continue;
     const choice = option(key + ':' + bus.id, '');
     choice.className = 'equipment';
     choice.dataset.busKey = digit;
@@ -978,7 +981,7 @@ function busMenu() {
     element('strong', t(key), choice);
     if (blocked) element('span', t('busy'), choice);
   }
-  element('p', t('busPay') + ' · $' + stopPay);
+  if (route !== shuttle) element('p', t('busPay') + ' · $' + stopPay);
 }
 function serviceRow(row, item, description, cost) {
   row.className = 'equipment service';
@@ -3518,7 +3521,9 @@ function hud(vehicle) {
         : atBar
           ? barAt(p)?.name
           : model;
-  $('use').textContent = a ? 'F · ' + t(a) + (detail ? ' · ' + detail : '') : '';
+  const label = (a === 'climbUp' || a === 'climbDown') && dist(p, prison) < 65 ? (a === 'climbUp' ? 'towerUp' : 'towerDown')
+    : (a === 'openDoor' || a === 'closeDoor') && cellAt(p) >= 0 ? a === 'openDoor' ? 'cellOpen' : 'cellClose' : a;
+  $('use').textContent = a ? 'F · ' + t(label) + (detail ? ' · ' + detail : '') : '';
   const secondary = secondaryAction(vehicle);
   $('passenger').textContent = secondary ? 'G · ' + t(secondary) : '';
   updatePanels(vehicle ?? null, a, secondary ?? null);
@@ -3618,6 +3623,7 @@ function hud(vehicle) {
         t('busLine') +
           ' ' +
           stop.number +
+          (stop.number === shuttle.number ? ' · ' + shuttle.hours : '') +
           (isFinite(distance) ? ' · ' + t('nextBus') + ' · ' + Math.ceil(distance) + ' m' : ''),
       );
     }
@@ -3686,7 +3692,7 @@ function hud(vehicle) {
   else if (pilot.active) status.push(t(!cam.ride ? 'pilot' : pilot.brisk && !pilot.fleeing ? 'duoRushing' : 'duoDriving') + ' · ' + Math.round(pilot.remaining) + ' m');
   else if (k === 'nextStop')
     status.push(
-      t(k) + ' · ' + d.name + ' · ' + Math.round(vehicle.ai ? stopDistance(vehicle) : dist(p, d)) + ' m',
+      t(k) + ' · ' + t(d.name) + ' · ' + Math.round(vehicle.ai ? stopDistance(vehicle) : dist(p, d)) + ' m',
     );
   else if (k === 'buyer' && inYard(p)) {
     if (room && !w.cityLife) status.push(t('yardUpdate'));

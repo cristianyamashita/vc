@@ -160,6 +160,16 @@ taxiOnly|Use a taxi for this job.|Este serviço exige um táxi.|タクシー専�
 armory|Gun shop|Loja de armas|ガンショップ
 clubCity|Central Shooting Club|Clube de Tiro Central|セントラル射撃クラブ
 clubSnow|Snowline Shooting Club|Clube de Tiro da Neve|スノーライン射撃クラブ
+visitGranted|Visitor cleared. Come in!|Visita autorizada. Pode entrar!|面会を許可します。どうぞ！
+prisonKitchen|Kitchen|Cozinha|厨房
+towerDown|Descend watchtower|Descer da torre|監視塔を降りる
+towerUp|Climb watchtower|Subir na torre|監視塔に登る
+cellOpen|Open cell|Abrir cela|独房を開ける
+cellClose|Close cell|Fechar cela|独房を閉める
+prison|Desert Prison|Presídio do Deserto|砂漠刑務所
+messHall|Dining hall|Refeitório|食堂
+administration|Administration|Administração|管理室
+infirmary|Infirmary|Enfermaria|医務室
 clubDesert|Desert Shooting Club|Clube de Tiro do Deserto|デザート射撃クラブ
 shootingClubs|Shooting clubs|Clubes de tiro|射撃クラブ
 usedCars|Used cars|Carros usados|中古車
@@ -924,7 +934,7 @@ busRequested|Stop requested|Parada solicitada|降車ボタンを押しました
 busPay|Driver pay per stop|Pagamento por parada atendida|停留所ごとの報酬
 serveStop|Serve this stop|Atender parada|乗降扱い
 stopPaid|Stop served|Parada atendida|乗降完了
-busHelp|Find a bus stop on the map or outside your home in Nova. Press F near a bus, then 1 to ride or 2 to steal it and work as a driver. As a passenger, press F to get off while stopped or request the next stop on an NPC bus. As a driver, follow the GPS, brake at each marked stop and press F to get paid. Stealing a bus alerts the police.|Procure uma parada no mapa ou na calçada perto de casa em Nova. Perto do ônibus, pressione F e escolha 1 para viajar ou 2 para roubar o ônibus e trabalhar como motorista. Como passageiro, use F para descer com o ônibus parado ou pedir para descer na próxima parada se um NPC estiver dirigindo. Como motorista, siga o GPS, freie na parada indicada e pressione F para receber. O roubo alerta a polícia.|地図やNovaの自宅近くの歩道でバス停を探します。バスの近くでFを押し、1で乗車、2でバスを奪って運転手になります。乗客は停車中にFで降車できます。NPCが運転するバスでは走行中にFを押すと次の停留所で降ります。運転手はGPSに従い、指定のバス停で停車してFを押すと報酬を受け取れます。バスを奪うと警察に通報されます。
+busHelp|Line 105 runs between Desert Prison and Maré from 08:00 to 19:00 for passengers only. Find a bus stop on the map or outside your home in Nova. Press F near a bus, then 1 to ride or 2 to steal it and work as a driver. As a passenger, press F to get off while stopped or request the next stop on an NPC bus. As a driver, follow the GPS, brake at each marked stop and press F to get paid. Stealing a bus alerts the police.|A linha 105 liga o Presídio do Deserto à Maré das 8h às 19h e só permite viajar como passageiro. Procure uma parada no mapa ou na calçada perto de casa em Nova. Perto do ônibus, pressione F e escolha 1 para viajar ou 2 para roubar o ônibus e trabalhar como motorista. Como passageiro, use F para descer com o ônibus parado ou pedir para descer na próxima parada se um NPC estiver dirigindo. Como motorista, siga o GPS, freie na parada indicada e pressione F para receber. O roubo alerta a polícia.|105番バスは8時から19時まで砂漠刑務所とMaréを往復します。乗客としてのみ利用できます。地図やNovaの自宅近くの歩道でバス停を探します。バスの近くでFを押し、1で乗車、2でバスを奪って運転手になります。乗客は停車中にFで降車できます。NPCが運転するバスでは走行中にFを押すと次の停留所で降ります。運転手はGPSに従い、指定のバス停で停車してFを押すと報酬を受け取れます。バスを奪うと警察に通報されます。
 ride|Ride as passenger|Entrar de carona|助手席に乗る
 riding|Passenger|Carona|助手席
 waitingDriver|Waiting for a driver|Aguardando motorista|運転手待ち

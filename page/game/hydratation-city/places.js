@@ -2,6 +2,7 @@
 // the doors between the rooms of the homes. The heights and the distances are
 // those of the drawing. No Three.js here, the room server uses the same list.
 import { blocked, floorY, local, outside, visit } from './addresses.js';
+import { prison } from './prison.js';
 import { pierSeats, tables, top as pierTop, underPier } from './pier.js';
 import { plazaSeats } from './plazas.js';
 import { kiosks, resorts, seats as shoreSeats } from './seafront.js';
@@ -32,6 +33,9 @@ export const benches = [
   }),
   ...plazaSeats.map(({ x, z, a }) => ({ x, z, a, seat: 0.52, places: three })),
   ...[...shoreSeats, ...pierSeats].map(({ x, z, a }) => ({ x, z, a, seat: 0.52, places: three })),
+  ...[-1, 1].flatMap((side) => [-9, 0, 9].map((x) => ({
+    x: prison.x + x, z: prison.z + side * 13, a: -side * PI / 2, seat: 0.57, places: [-1.6, ...three, 1.6],
+  }))),
 ];
 for (let z = -1500; z <= 1500; z += 200)
   for (const side of [-1, 1]) {

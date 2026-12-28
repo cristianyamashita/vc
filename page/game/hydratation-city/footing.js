@@ -149,7 +149,7 @@ export function footStep(w, p, x, z, people) {
   const jump = airborne(w, p);
   const high = elevated(p.floor), road = (high || p.floor === 'G') && deckStep(p, x, z);
   if (road && (high || elevated(road.id)) && !w.aircraft?.some((c) => !c.airborne && touchesCar(c, x, p.y, z)))
-    return clearOf(w, p, x, z, people) && !(road.id === 'G' && solid(x, z, radius, false, true)) ? road : undefined;
+    return clearOf(w, p, x, z, people) && !(road.id === 'G' && solid(x, z, radius, false, true, w)) ? road : undefined;
   // A jump goes over the rail, and then it is a long way down.
   if (high && (!jump || p.fall || p.y - groundBelow(p) < 0.5)) return;
   const lot = w.houseInteriors && houseAt(x, z, radius, 2), deck = below(lot, p) && lot;
@@ -178,7 +178,7 @@ export function footStep(w, p, x, z, people) {
   const up = reach(w, p);
   if (p.y > ground + overhead) {
     if (solidAloft(x, z, radius, p.y) || roofBlocks(p, x, z, p.y, radius, up)) return;
-  } else if (!(wet !== undefined && onPier(x, z)) && solid(x, z, radius, false, true)) return;
+  } else if (!(wet !== undefined && onPier(x, z)) && solid(x, z, radius, false, true, w)) return;
   if (!w.doors && Math.abs(z + 18) <= 0.36 && Math.abs(x + 128) <= 2) return;
   if (w.aircraft?.some((c) => !c.airborne && touchesCar(c, x, p.y, z))) return;
   return clearOf(w, p, x, z, people) ? { id: 'G', y: ground } : undefined;
