@@ -1,21 +1,67 @@
 // The pair shares one playable car. Only the solo page owns this controller.
+// `cam.ride` tells that Noa has the wheel and the player the seat of the passenger,
+// and `cam.gunner` that they are out of its window with a weapon.
 // World saves keep achievements, never a trigger, a target or a second driver.
-import { driver, passengerShot } from './core.js';
+import { canSlide, driver, occupiedCar, passengerShot, recovering } from './core.js';
 import { isCar, isHeavy } from './drivetrain.js';
 import { sightHeight, weapons, windowPose } from './weapons.js';
+import { windowSeat } from './window-seat.js';
 import { dist } from './world.js';
 
-export function pairCar(w, p) {
-  if (!w.soloControls || w.players.local !== p || !p.online || p.drone || p.fall || p.rescue ||
-      p.hospitalUntil || p.arrest || p.activity?.kind === 'nightRace') return;
-  const c = driver(w, p);
-  if (c && isCar(c) && !isHeavy(c) && !c.passenger && !c.prisoner && !c.wreck &&
-      !c.sinking && !c.carrier && !c.ramp && c.service !== 0) return c;
+// What keeps the two from sharing a car now, as the text that says it. The passenger
+// of a car with a free wheel can ask too, and moves over first.
+export function pairHurdle(w, p) {
+  // `p.arrest` stays until the next chase, so only being held now counts.
+  if (!w.soloControls || w.players.local !== p || !p.online || p.drone || p.fall || p.rescue || recovering(w, p)) return 'duoNotNow';
+  if (p.activity?.kind === 'nightRace') return 'duoNoRace';
+  const c = occupiedCar(w, p);
+  if (!c) return 'duoNoCar';
+  if (!isCar(c) || isHeavy(c) || c.service === 0) return 'duoNoModel';
+  if (c.wreck || c.sinking || c.carrier || c.ramp) return 'duoNoRoad';
+  if (c.driver !== p.id) return canSlide(w, p, c) ? undefined : 'duoNoWheel';
+  if (c.passenger || c.prisoner) return 'duoNoSeat';
 }
+export const pairCar = (w, p) => (pairHurdle(w, p) ? undefined : driver(w, p));
 
 export function trust(p) {
   const { trips = 0, escapes = 0 } = p.noa ?? {};
   return Math.min(5, 1 + Math.floor((trips + 2 * escapes) / 3));
+}
+
+// Whoever goes along exists on this screen only, so the recorder gets them apart from
+// the world: once per step, after they moved. In a car that includes who has the wheel
+// and how far out of the window the one beside it is, looking along `a`.
+export function alongside(step) {
+  const seat = windowSeat();
+  return (tutor, cam, car) => {
+    const { id, who, way, gear, act, sits, hair, clothes, x, y, z, a, v, floor } = tutor;
+    if (way === 'away') return void seat.stop();
+    const mate = { id, who, way, gear, act, sits, hair, clothes, x, y, z, a, v, floor, car: tutor.car };
+    if (!car || tutor.car !== car.id || !(cam.ride || cam.guard)) {
+      seat.stop();
+      return mate;
+    }
+    const { cover } = cam, leaning = !!(cam.ride ? cam.gunner : cover?.out);
+    const turn = !cam.ride ? (cover ? cover.a - car.a : 0) : !leaning ? 0 : cam.steady === undefined ? cam.yaw : cam.steady - car.a;
+    if (cam.ride || cover) seat.step({ id: way, q: car, car, aim: turn, wanted: leaning, delta: step });
+    else seat.stop();
+    return Object.assign(mate, {
+      role: cam.ride ? 'drive' : 'guard', leaning, lean: seat.out, a: car.a + (seat.out && seat.course),
+      aim: (cam.ride ? leaning && cam.pitch : cover?.aim) || 0, reload: cam.ride ? undefined : cover?.reload,
+    });
+  };
+}
+// The same from a replay, as the camera has it during the game. `outside` is the
+// exact place of whoever leans out at that moment.
+export function sharedRide(mate, car) {
+  const role = car && mate?.car === car.id ? mate.role : '', { lean = 0, a, aim = 0 } = mate ?? {};
+  // A recorded line is only almost straight.
+  const out = lean < 0.01 ? 0 : lean > 0.99 ? 1 : lean;
+  return {
+    tutor: mate, ride: role === 'drive', guard: role === 'guard', gunner: role === 'drive' && !!mate.leaning,
+    cover: role === 'guard' && out ? { aim, reload: mate.reload } : null,
+    outside: role ? { out, a, aim } : null,
+  };
 }
 
 // The pursuer that is nearest to the window. Only they are ever a target.
@@ -52,49 +98,88 @@ const leanTicks = 15;
 
 export function createPair(pilot, cam, say) {
   let car, who, course, chased, next, damage;
+  // Asked to go faster. For this ride only, a new one starts calmly.
+  let brisk = false;
   // Her own pistol. The spare magazines last, the one in it does not.
   let clip = weapons.pistol.clip, change;
   function finish(kind) {
-    const record = (who.noa ??= { trips: 0, escapes: 0 });
-    record[kind]++;
+    // The clothes bought for her are in the same record.
+    who.noa = { trips: 0, escapes: 0, ...who.noa };
+    who.noa[kind]++;
     say(kind === 'trips' ? 'duoArrived' : 'duoEscaped');
   }
   function stop() {
     if (pilot.companion) pilot.cancel();
-    if (cam.gunner) {
+    if (cam.ride) {
       cam.yaw = cam.pitch = 0;
-      cam.zoom = cam.gunner = false;
+      cam.zoom = cam.gunner = cam.ride = false;
+      delete cam.steady;
     }
     cam.cover = null;
     cam.guard = cam.shoulder = false;
     car = who = null;
-    chased = false;
+    chased = brisk = false;
   }
-  function start(w, p, destination) {
+  // Faster, or calmly again. In a chase she gives all the car has anyway.
+  function hurry(value) {
+    if (!car || !cam.ride) return false;
+    if (pilot.fleeing) {
+      say('duoFlatOut');
+      return false;
+    }
+    brisk = !!value;
+    pilot.hurry(brisk, car);
+    say(brisk ? 'duoHurry' : 'duoEasy');
+    return true;
+  }
+  // Out of the window or back on the seat, while she drives. Whoever looked through
+  // their own eyes still does.
+  function lean(out = !cam.gunner) {
+    if (!car || !cam.ride || out === !!cam.gunner) return false;
+    if (out) {
+      cam.shoulder = !cam.first;
+      cam.first = cam.cinema = false;
+      cam.parking = null;
+    } else {
+      cam.first = !cam.shoulder;
+      cam.shoulder = cam.zoom = false;
+    }
+    cam.gunner = out;
+    cam.yaw = 0;
+    cam.pitch = out ? -0.045 : 0;
+    delete cam.steady;
+    return true;
+  }
+  // `outside` starts at the window instead of on the seat. The destination 'away' is
+  // anywhere without police.
+  function start(w, p, destination, outside = false) {
+    // Another destination on the way changes nothing about how fast she goes.
+    const faster = !!cam.ride && brisk;
     stop();
-    const c = pairCar(w, p);
-    if (!c) return false;
+    const c = pairCar(w, p), away = destination === 'away';
+    if (!c || (away && !p.pursuit)) return false;
     pilot.cancel();
     if (destination) {
       pilot.quick = false;
-      if (!pilot.start(c, destination, true)) return false;
-      cam.first = cam.cinema = false;
+      if (!(away ? pilot.escape(w, c) : pilot.start(c, destination, true))) return false;
+      cam.cinema = false;
       cam.parking = null;
-      cam.yaw = 0;
-      cam.pitch = -0.045;
-      cam.gunner = true;
+      cam.yaw = cam.pitch = 0;
+      cam.ride = true;
       course = pilot.remaining;
     } else cam.guard = true;
     next = w.tick + 9;
     damage = c.damage || 0;
     car = c;
     who = p;
-    say(destination ? 'duoReady' : 'duoGuard');
+    if (outside) lean(true);
+    if (faster) pilot.hurry((brisk = true), c);
+    say(!destination ? 'duoGuard' : away ? 'duoFlee' : outside ? 'duoReady' : 'duoRide');
     return true;
   }
   function check(w, p, present) {
     if (!car) return false;
-    if (!present || who !== p || pairCar(w, p) !== car || (!!cam.gunner !== pilot.companion)) {
+    if (!present || who !== p || pairCar(w, p) !== car || (!!cam.ride !== pilot.companion)) {
       stop();
       return false;
     }
@@ -102,7 +187,7 @@ export function createPair(pilot, cam, say) {
   }
   function tick(w, p, present, fire) {
     if (!check(w, p, present)) return;
-    if (cam.gunner && !!p.pursuit !== pilot.fleeing) {
+    if (cam.ride && !!p.pursuit !== pilot.fleeing) {
       pilot.flee(w, car, !!p.pursuit);
       if (pilot.fleeing) say('duoFlee');
     }
@@ -115,8 +200,8 @@ export function createPair(pilot, cam, say) {
       damage = car.damage;
       say('duoBump');
     }
-    if (cam.gunner) {
-      if (fire) passengerShot(w, p, car, cam.yaw, cam.pitch);
+    if (cam.ride) {
+      if (cam.gunner && fire) passengerShot(w, p, car, cam.yaw, cam.pitch);
       return;
     }
     // She leans out as soon as somebody is near, follows them with the pistol and
@@ -152,11 +237,12 @@ export function createPair(pilot, cam, say) {
     }
   }
   return {
-    start, stop, check, tick,
+    start, stop, check, tick, lean, hurry,
     arrived() {
-      if (car && cam.gunner && course >= 100) finish('trips');
+      if (car && cam.ride && course >= 100) finish('trips');
     },
     get active() { return !!car; },
+    get brisk() { return brisk; },
     get clip() { return clip; },
     get reload() { return change; },
   };

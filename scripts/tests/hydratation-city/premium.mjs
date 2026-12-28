@@ -89,7 +89,7 @@ for (const [type, speed] of Object.entries(speeds)) {
   assert.equal(command(game, player, 'use'), 'ok');
   assert.equal(driver(game, player), car);
   assert.equal(car.stolen, player.id);
-  assert.equal(player.pursuit.limit, 500);
+  assert(!player.pursuit && car.theft.knownAt === game.tick + 1800);
   assert.equal(instruments(car).gear, 2);
   command(game, player, 'slow');
   Object.assign(car, pose(-3500, 0));

@@ -10,6 +10,7 @@ import { hairColors as dyes } from './barber.js';
 import { sparring } from './blows.js';
 import { chestAt, embody, occupant, peopleReady, straps } from './people.js';
 import { resident } from './residents.js';
+import { bathing } from './clothing.js';
 import { snowGear } from './yuki.js';
 import { bareSteel, isCoupe, isSport } from './drivetrain.js';
 import { roadModels } from './road-cars.js';
@@ -1020,7 +1021,13 @@ function trouserDetails(thigh, calf, style, pants, s, cuff) {
 }
 
 export function person(parent, index, shirtColor, gear, packed = false, officer = false, fixedPose = '', look, clothes, weapon) {
-  // The stand-in below draws a skirt as wide shorts.
+  // The stand-in below draws a skirt as wide shorts, and swimwear as a tank top and shorts.
+  const ready = peopleReady();
+  if (!ready && bathing(clothes)) {
+    const { color } = clothes.swim;
+    clothes = { ...clothes, top: { style: 'tank', color }, bottom: { style: 'shorts', color } };
+    shirtColor = color;
+  }
   const top = clothes?.top.style, gown = top === 'dress' && clothes.bottom.style !== 'legging';
   const bottom = gown || ['skirt', 'pleats'].includes(clothes?.bottom.style) ? 'bermuda' : clothes?.bottom.style;
   const bareLeg = bottom === 'bermuda' || bottom === 'shorts';
@@ -1031,7 +1038,7 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
   const outfit = shirtColor ? [clothes?.top.color ?? shirtColor, (gown ? clothes.top.color : clothes?.bottom.color) ?? 0x334761, 0x394b54, 0x333439] : null,
     id = outfit ? 13 : index;
   // Until the character pack arrives, the primitives below stand in for it.
-  const cast = peopleReady()
+  const cast = ready
     ? resident({ index, shirtColor, officer, pose: fixedPose, look, clothes, weapon }) : null;
   const root = new T.Group();
   root.name = 'pedestrian';
@@ -1073,9 +1080,11 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
   if (!cast) b.cylinder(0.02, 0.574, 0, 0.062, 0.184, skin);
   if (cast) {
     if (officer) {
-      b.box(chestAt(cast.sex, cast.top, 0.352, -0.085) + 0.004, 0.352, -0.085, 0.012, 0.055, 0.044, brass, chrome);
+      b.box(chestAt(cast, 0.352, -0.085) + 0.004, 0.352, -0.085, 0.012, 0.055, 0.044, brass, chrome);
     } else {
-      const bag = cast.pack ?? (['', 'fitting', 'bench', 'aid'].includes(fixedPose) ? clothes?.backpack : null);
+      // Nobody bathes with a backpack, unless it holds the skateboard.
+      const carried = ['', 'fitting', 'bench', 'aid'].includes(fixedPose) && (packed || !bathing(clothes));
+      const bag = cast.pack ?? (carried ? clothes?.backpack : null);
       if (bag) backpack(b, bag, form, (style, color) => straps(b, cast, style, color));
     }
   } else if (outfit) {
@@ -1229,7 +1238,9 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     );
     if (bottom && !cast) trouserDetails(thigh, calf, bottom, pants, s, cuff);
     if (gear === 'roller') inlineSkate(foot, s);
-    else if (cast) {
+    else if (cast ? cast.shoes.style === 'bare' : clothes?.shoes?.style === 'bare') {
+      if (!cast) form(foot, [[-0.09, 0.128, 0.052, 0.05], [-0.066, 0.134, 0.056, 0.05], [-0.039, 0.118, 0.052, 0.036], [0.007, 0.07, 0.048], [0.05, 0.05, 0.046]], skin);
+    } else if (cast) {
       footwear(foot, cast.shoes, s, form, cast.skin);
       // Socks close the gap between a bare calf and the shoe.
       if (cast.bare && !['flats', 'mary'].includes(cast.shoes.style)) form(foot, [[0, 0.056, 0.05, -0.006], [0.07, 0.05, 0.046, -0.008], [0.104, 0.054, 0.05, -0.008]], 0xf4efdf);
@@ -1336,6 +1347,8 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     }
     limbs.push({ s, hip, knee, ankle, shoulder, elbow, bag });
   }
+  // A skate boot closes around the foot.
+  if (gear === 'roller' && cast) cast.parts = cast.parts.filter(({ name }) => name !== 'skin.feet');
   const body = cast && embody(root, {
     ...cast,
     joints: { torso, face, limbs },

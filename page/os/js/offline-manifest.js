@@ -1465,6 +1465,7 @@
     "game/hydratation-city/car-lots-view.js",
     "game/hydratation-city/car-lots.js",
     "game/hydratation-city/car-market.js",
+    "game/hydratation-city/car-services.js",
     "game/hydratation-city/car-tops.js",
     "game/hydratation-city/cayenne-cabin.js",
     "game/hydratation-city/cayenne.js",
@@ -1562,8 +1563,10 @@
     "game/hydratation-city/mustang.js",
     "game/hydratation-city/navigation.js",
     "game/hydratation-city/officers.js",
+    "game/hydratation-city/one-window.js",
     "game/hydratation-city/pajero-cabin.js",
     "game/hydratation-city/pajero.js",
+    "game/hydratation-city/partner.js",
     "game/hydratation-city/passing.js",
     "game/hydratation-city/people.js",
     "game/hydratation-city/photo.js",
@@ -2621,6 +2624,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "a386e37370b8"
+  "version": "93c241afa20b"
 };
 })(typeof self !== "undefined" ? self : window);

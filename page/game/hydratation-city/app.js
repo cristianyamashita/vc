@@ -12,7 +12,7 @@ import {
 } from './speedway.js';
 import { weapons, magazine, maxPitch, mostSpare, roundsOf, steady, wheelChoices, wheelGun, windowChoices, windowWeapon } from './weapons.js';
 import { canLean, sideFor, ownSide, spreadAt, steepest } from './drive-by.js';
-import { fabrics, accessoryColors, fits, rack, pieceCost, clothingCost, clothingOrder } from './clothing.js';
+import { fabrics, accessoryColors, bathing, fits, garments, rack, pieceCost, clothingCost, clothingOrder, tryOn, uncolored } from './clothing.js';
 import { hairStyles, cutsFor, cutOn, hairColors, hairPrices, hairSettings, lookCost, hairOrder, lookOrder, firstVisit } from './barber.js';
 import { bodyOf, bodies, eyeColors, faceShapes, firstLook, readCharacter, skinTones, writeCharacter } from './character.js';
 import {
@@ -39,10 +39,12 @@ import { fightPanel } from './fight-panel.js';
 import { rangeCard, rangeDesk, rangeMenu } from './club-ui.js';
 import { hotelDesk, nightsLeft, ownRoom } from './hotel-ui.js';
 import { resortOf, statusOf, suiteOf } from './hotel.js';
-import { forSale, plateOf, usedCarAt, usedShopAt } from './car-market.js';
+import { forSale, numberPlate, usedCarAt, usedShopAt } from './car-market.js';
+import { gpsOffer, gpsPrice, legalOffer, trackedCars } from './car-services.js';
 import { clubById, clubs, laneAt } from './clubs.js';
 import { resortNear, resorts } from './seafront.js';
 import { kickOf, trainingOf } from './training.js';
+import { soleWindow } from './one-window.js';
 import { photoMode } from './photo.js';
 import { watchCopy } from './saved-copy.js';
 import { clock, replayMode } from './replay.js';
@@ -53,7 +55,9 @@ import { busStops, lines, nearbyBus, nextStop, stopDistance, stopPay } from './t
 import { arrestTicks } from './police.js';
 import { forceSize } from './precinct.js';
 import { custodyCut, orderTicks } from './officers.js';
-import { createPair, pairCar, trust } from './duo.js';
+import { alongside, createPair, pairHurdle, trust } from './duo.js';
+import { nameOf, wayOf } from './tutor.js';
+import { partnerLook } from './partner.js';
 import { createDrill, drills } from './drill.js';
 import { createPilot } from './pilot.js';
 import { aimDefaults, carried as gunsOf, mouseAim, nextWeapon, perPixel, roundsPanel } from './combat.js';
@@ -123,6 +127,7 @@ import {
   catalog,
   canDeliver,
   canSell,
+  salePrice,
 } from './core.js';
 import { strings } from './strings.js';
 import { loading } from './loading.js';
@@ -232,9 +237,10 @@ let solo = world(),
 const lane = laneAssist();
 const pilot = createPilot((key) => {
   if (key === 'arrived') pin = null;
-  notice(t(key));
+  notice(key === 'duoParked' ? 'Noa · ' + t(key) : t(key));
   if (key === 'arrived') pair.arrived();
 }, act);
+pilot.prefer(settings.byStreets);
 let pilotCar;
 let cam = { yaw: 0, pitch: 0, fps: 0, first: false, cinema: false, parking: null };
 // Walks beside the player on this screen only and keeps the list of what is done.
@@ -247,12 +253,26 @@ cam.tutor = guide.tutor;
 const pair = createPair(pilot, cam, (key) => notice('Noa · ' + t(key), 4200));
 const withNoa = () => !room && !guide.hidden && !guide.waiting && guide.tutor.who === 'noa';
 let windowTrigger = false;
-function shareRide(d) {
-  if (room || !pairCar(w, p)) return notice(t('duoNeed'));
+function shareRide(d, outside) {
+  let hurdle = room ? 'duoNotNow' : pairHurdle(w, p);
+  if (!hurdle && !driver(w, p) && command(w, p, 'slide') !== 'ok') hurdle = 'duoNoWheel';
+  if (hurdle) return notice(t(hurdle));
   guide.callNoa();
   resetKeys();
   pilotCar = driver(w, p).id;
-  pair.start(w, p, d);
+  // Another destination on the way changes nothing about where the player is.
+  if (cam.gunner) {
+    cam.first = !cam.shoulder;
+    outside = true;
+  }
+  pair.start(w, p, d, outside);
+}
+// Where Noa can come along: on foot, and in a car with a free front seat.
+const noaCan = (vehicle) => !room && !p.drone && !p.fall && (vehicle ? !pairHurdle(w, p) : wayOf(w, p) === 'foot');
+function noaButton(vehicle) {
+  $('noa').hidden = !noaCan(vehicle);
+  $('noa').title = t('duoTitle') + (cam.ride ? ' · ' + t('duoDriving') : cam.guard ? ' · ' + t('duoCovering') : '');
+  $('noa').classList.toggle('playing', pair.active);
 }
 function duoMenu() {
   if (room) return;
@@ -265,7 +285,8 @@ function duoMenu() {
   element('span', t('duoTrust') + ' ' + trust(p) + '/5', head);
   element('p', (p.noa?.trips || 0) + ' ' + t('duoTrips') + '  ·  ' + (p.noa?.escapes || 0) + ' ' + t('duoEscapes'), box);
   element('small', t('duoTask'), box);
-  const car = pairCar(w, p);
+  const hurdle = pairHurdle(w, p), car = !hurdle;
+  if (hurdle) element('p', t(hurdle), box).className = 'duo-hurdle';
   const actions = element('div', '', box);
   actions.className = 'duo-actions';
   function command(id, key, fn, enabled = true) {
@@ -274,19 +295,23 @@ function duoMenu() {
     b.disabled = !enabled;
     return b;
   }
-  command('duoCover', '1', () => { close(); shareRide(); }, !!car);
-  command('duoDrive', '2', () => map(null, true), !!car);
+  if (p.pursuit && !pilot.aimless) command('duoAway', '7', () => { close(); shareRide('away'); }, car);
+  command('duoCover', '1', () => { close(); shareRide(); }, car);
+  command('duoDrive', '2', () => map(null, true), car);
   command('duoFollow', '3', () => { close(); pair.stop(); guide.callNoa(); notice(t('duoTogether')); });
   command('duoWait', '4', () => { close(); guide.wait(); }, withNoa() && guide.tutor.way === 'foot');
+  command('duoClothes', 'Q', () => appearanceMenu('outfits', undefined, 'noa'));
   if (pin && car) command('duoPin', '5', () => { close(); shareRide(pin); });
-  if (pair.active) command(cam.gunner ? 'duoBack' : 'duoPeace', '0', () => { close(); pair.stop(); resetKeys(); });
+  if (cam.ride && !pilot.fleeing) command(pair.brisk ? 'duoCalm' : 'duoFaster', 'V', () => { close(); pair.hurry(!pair.brisk); });
+  if (cam.ride) command(cam.gunner ? 'duoSit' : 'duoLean', '6', () => { close(); pair.lean(); });
+  if (pair.active) command(cam.ride ? 'duoBack' : 'duoPeace', '0', () => { close(); pair.stop(); resetKeys(); });
   // Two exercises that leave the saved game alone.
   element('b', t('drills'), box);
   const training = element('div', '', box);
   training.className = 'duo-actions';
   for (const [i, kind] of drills.entries()) button(t('drill-' + kind), () => startDrill(kind), training, '89'[i]).id = 'drill-' + kind;
   if (drill) button(t('drillLeave'), leaveDrill, training, 'X').id = 'drillLeave';
-  element('p', t(car ? 'duoHelp' : 'duoNeed'), box);
+  if (car) element('p', t('duoHelp'), box);
   element('small', t('duoRisk'), box);
 }
 let drill = null;
@@ -310,7 +335,9 @@ function startDrill(kind) {
   if (!drill) save();
   drill = createDrill(kind, solo.players.local);
   enter(drill.w, drill.p);
-  shareRide(drill.goal);
+  // The second one is all about shooting, so it starts at the window.
+  cam.first = !!drill.goal;
+  shareRide(drill.goal, true);
   notice(t('drillGo-' + kind), 6000);
   mouse.capture();
 }
@@ -339,8 +366,23 @@ const recorder = createRecorder({
   keep: (reel) => recentReels.keep(reel).catch(() => {}),
   drop: (reel) => recentReels.drop(reel).catch(() => {}),
 });
+const goesAlong = alongside(dt);
+const record = () => {
+  const car = occupiedCar(w, p);
+  recorder.sample(w, me, car, goesAlong(guide.tutor, cam, car));
+};
+// Opened in another window, this one stops where it is and never saves again.
+const sole = soleWindow(() => !room && elsewhere());
+function elsewhere() {
+  dialog('elsewhere');
+  const box = element('section');
+  box.id = 'elsewhere';
+  element('p', t('elsewhereText'), box);
+  element('small', t('elsewhereHint'), box);
+  button(t('elsewhereHere'), () => location.reload(), box, 'Enter');
+}
 function save() {
-  if (!db || room) return;
+  if (!db || room || !sole.holds()) return;
   let tx = db.transaction('saves', 'readwrite');
   tx.objectStore('saves').put({ id: 'solo', world: solo });
   tx.onabort = () => notice(t('lost'));
@@ -400,7 +442,7 @@ let refreshMap;
 function clearMap() {
   refreshMap = null;
   $('map-tools').hidden = $('map-help').hidden = true;
-  $('map-mark').onclick = $('map-layer').onclick = null;
+  $('map-mark').onclick = $('map-layer').onclick = $('map-streets').onclick = null;
   $('map-help').onclick = null;
 }
 function dialog(title) {
@@ -421,6 +463,7 @@ function close() {
 $('close').onclick = close;
 modal.onclose = () => {
   if (modal.open) return;
+  if (sole.lost && !room) return elsewhere();
   delete cam.shopPreview;
   delete cam.appearancePreview;
   delete cam.preview;
@@ -499,6 +542,7 @@ function help() {
     'usedHelp',
     'usedAdvice',
     'usedCycle',
+    'extraHelp',
     'characterHelp',
     'barberHelp',
     'clothingHelp',
@@ -824,6 +868,13 @@ function act(k) {
   after(result);
   updatePanels();
 }
+// The same order for whoever goes along with the player, who pays for it.
+function actFor(who, order) {
+  const result = command(w, p, who + '.' + order);
+  save();
+  notice(nameOf(who) + ' · ' + t(result));
+  updatePanels();
+}
 function chooseFloor() {
   elevatorPanel({
     dialog, element, t, title: $('title'),
@@ -853,7 +904,7 @@ function option(k, txt = t(k), parent) {
   );
 }
 function gearLabel(key, limits) {
-  return t(key) + ' · ' + limits[key] + ' km/h';
+  return t(key) + ' · ' + Math.round(limits[key]) + ' km/h';
 }
 function busMenu() {
   const bus = nearbyBus(w, p);
@@ -893,6 +944,55 @@ function serviceRow(row, item, description, cost) {
   element('strong', t(item), details);
   element('small', description, details);
   element('span', cost, row);
+}
+
+const money = (n) => '$' + n.toLocaleString(document.documentElement.lang);
+// The model of a car behind a dot in its colour
+function carName(c, parent) {
+  const name = element('strong', '', parent);
+  name.className = 'car-name';
+  element('i', '', name).style.background = '#' + (paintOf(c) & 0xffffff).toString(16).padStart(6, '0');
+  name.append(modelName(c));
+}
+// What the shops for used cars do on the side, for the car the player came in.
+function extraServices() {
+  dialog('extraServices');
+  element('p', t('extraOffer'));
+  element('b', t('balance') + ' · ' + money(p.cash));
+  // What is done already, or not possible with this car, says so and cannot be chosen.
+  const service = (kind, { car, why }, effect, cost, done) => {
+    const row = button('', () => extraService(kind));
+    // A car that was bought here comes after the one the player came in.
+    const which = car && !why && car.id !== p.drove ? modelName(car) + ' · ' + numberPlate(car) + '. ' : '';
+    serviceRow(row, kind, why ? t(why) : which + t(effect), done ? '✓ ' + t(done) : cost);
+    row.disabled = !!why;
+  };
+  const legal = legalOffer(w, p, salePrice), gps = gpsOffer(w, p);
+  service('legalizeCar', legal, 'legalizeEffect', t('legalCost'), legal.why === 'serviceOwned' && 'legalDone');
+  service('addGps', gps, 'addGpsEffect', money(gpsPrice), gps.why === 'gpsFitted' && 'installed');
+  button(t('rentalBack'), () => after('usedCars'), content, 'B');
+}
+function extraService(kind) {
+  const legal = kind === 'legalizeCar';
+  const { car, value, price, why } = legal ? legalOffer(w, p, salePrice) : gpsOffer(w, p);
+  // In a room the car may be gone since the menu was opened.
+  if (why) return extraServices();
+  dialog(kind);
+  element('b', t('balance') + ' · ' + money(p.cash));
+  const card = element('div');
+  card.className = 'service-car';
+  carName(car, card);
+  element('small', [numberPlate(car), value && t('resale') + ' ' + money(value)].filter(Boolean).join(' · '), card);
+  if (legal) {
+    const list = element('ul');
+    list.className = 'service-list';
+    for (const part of ['legalPlate', 'legalChassis', 'legalPapers']) element('li', t(part), list);
+  } else element('p', t('addGpsEffect'));
+  if (p.cash < price) element('p', t('poor'));
+  const footer = element('div');
+  footer.className = 'rental-footer';
+  button(t('rentalBack'), extraServices, footer, 'B');
+  option(legal ? 'legalize' : 'installGps', t(legal ? 'doLegalize' : 'installGps') + ' · ' + money(price), footer).disabled = p.cash < price;
 }
 
 function wrapEditor(car) {
@@ -1050,17 +1150,23 @@ function neonEditor(shop) {
   refresh();
 }
 
-function appearanceMenu(place, start) {
+// The keys of cuts and pieces. The other letters turn the preview, change tabs or pay.
+const pieceKeys = '123456789ABCDFIJKLOUWXYZ';
+// `outfits` is the wardrobe of the inventory: only what is already paid for, anywhere.
+// `who` is the partner that the shop serves, or '' for the player. `drafts` keeps what
+// was being tried on the other one while the menu goes from one to the other.
+function appearanceMenu(place, start, who = '', drafts = {}) {
   dialog(place);
   modal.scrollTop = 0;
   if (pin?.place === place) pin = null;
-  const clothes = place === 'clothingStore', creating = place === 'character';
-  const current = clothes ? p.clothes : { me: firstLook, ...hairSettings(p.hair) };
+  const closet = place === 'outfits', clothes = closet || place === 'clothingStore', creating = place === 'character';
+  const wearer = who ? partnerLook(p, who) : p;
+  const current = clothes ? wearer.clothes : { me: firstLook, ...hairSettings(wearer.hair) };
   const draft = structuredClone(start ?? current);
   const first = creating && firstVisit(p);
   // Each body has its own cuts and clothes. A room server from before them
   // knows the first ones only.
-  const varied = !!w.elevators, body = () => (draft.me ?? p.hair.me ?? firstLook)[0];
+  const varied = !!w.elevators, body = () => (draft.me ?? wearer.hair.me ?? firstLook)[0];
   const cuts = {};
   const recut = (look) => look.style !== current.style || look.color !== current.color;
   const order = clothes ? clothingOrder
@@ -1074,10 +1180,12 @@ function appearanceMenu(place, start) {
   editor.className = 'barber-editor' + (clothes ? ' clothing-editor' : creating ? ' character-editor' : '');
   const portrait = element('div', '', editor);
   portrait.className = 'barber-portrait';
+  // A room knows nothing of who goes along on this screen.
+  if (!creating && !room) wearerSwitch(portrait);
   const mirror = element('canvas', '', portrait);
   mirror.width = clothes ? 392 : 512;
   mirror.height = 512;
-  const preview = { place, draft, mirror, angle: clothes ? -0.36 : -0.52, refresh };
+  const preview = { place, draft, mirror, clothes: wearer.clothes, hair: wearer.hair, angle: clothes ? -0.36 : -0.52, refresh };
   cam.appearancePreview = preview;
   mirror.onpointerdown = (e) => {
     mirror.setPointerCapture(e.pointerId);
@@ -1100,9 +1208,10 @@ function appearanceMenu(place, start) {
   }, rotation, 'R');
 
   const tabs = [], sections = [];
-  const titles = { top: 'clothesTop', bottom: 'clothesBottom', backpack: 'backpack', shoes: 'footwear', hair: 'hairStyle' };
+  const titles = { top: 'clothesTop', bottom: 'clothesBottom', swim: 'swimwear', backpack: 'backpack', shoes: 'footwear', hair: 'hairStyle' };
   const pages = clothes ? [
     ['clothesTab', 'T', ['top', 'bottom'], -0.36],
+    ['swimTab', 'H', ['swim'], -0.36],
     ['backpacksTab', 'M', ['backpack'], 2.79],
     ['shoesTab', 'S', ['shoes'], -1.02],
   ] : [
@@ -1111,7 +1220,11 @@ function appearanceMenu(place, start) {
   ];
   // The first haircut comes with the character. Later ones belong to the barber.
   if (creating) pages.reverse().splice(first ? 2 : 1);
-  if (!clothes && !w.characters) pages.length = 1;
+  // Those who go along keep their own body and face.
+  if (!clothes && (!w.characters || who)) pages.length = 1;
+  // A room server from before swimwear would refuse the order.
+  const swims = !!wearer.wardrobe.swim;
+  if (clothes && !swims) pages.splice(1, 1);
   if (pages.length > 1) {
     const nav = element('div', '', editor);
     nav.className = 'clothing-tabs';
@@ -1125,7 +1238,7 @@ function appearanceMenu(place, start) {
       const subtotal = element('span', '', tab);
       tabs.push(() => {
         tab.setAttribute('aria-pressed', String(page === parts[0]));
-        const price = clothes ? parts.reduce((sum, part) => sum + pieceCost(p, part, draft[part]), 0)
+        const price = clothes ? parts.reduce((sum, part) => sum + pieceCost(wearer, part, draft[part]), 0)
           : creating || page === 'hair' || parts[0] !== 'hair' ? 0 : lookCost(current, draft);
         subtotal.textContent = price ? '$' + price : '';
       });
@@ -1137,12 +1250,12 @@ function appearanceMenu(place, start) {
   function showParts(parts, angle) {
     page = preview.focus = parts[0];
     preview.angle = angle;
-    options.classList.toggle('accessories', clothes && parts.length === 1);
+    options.classList.toggle('accessories', clothes && !closet && parts.length === 1);
     options.replaceChildren();
     options.scrollTop = 0;
     choiceIndex = 0;
     sections.length = 0;
-    for (const part of parts) sections.push(part === 'character' ? characterControls() : partControls(part));
+    for (const part of parts) sections.push(part === 'character' ? characterControls() : closet ? ownedControls(part) : partControls(part));
   }
   function section(key, price) {
     const row = element('div', '', options);
@@ -1150,6 +1263,66 @@ function appearanceMenu(place, start) {
     element('strong', t(key), row);
     if (price) element('span', '$' + price, row);
     return row;
+  }
+  function wearerSwitch(parent) {
+    const row = element('div', '', parent);
+    row.className = 'wearers';
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', t('wearer'));
+    // From the menu of Noa it is always her, whoever goes along now.
+    const partner = who || Object.keys(drafts).find(Boolean) || guide.tutor.who;
+    for (const [id, name, key] of [['', t('wearerYou'), 'V'], [partner, nameOf(partner), 'N']]) {
+      const item = button(name, () => {
+        if (id === who) return;
+        if (reset.disabled) delete drafts[who];
+        else drafts[who] = draft;
+        appearanceMenu(place, drafts[id], id, drafts);
+        content.querySelector('.wearers [aria-pressed=true]').focus();
+      }, row, key);
+      item.dataset.wearer = id;
+      item.setAttribute('aria-pressed', String(id === who));
+    }
+  }
+  const byName = (list, color) => {
+    const entry = Object.entries(list).find(([, value]) => value === color);
+    return entry ? t(entry[0]) : color.toUpperCase();
+  };
+  const paletteOf = (part) => !clothes ? hairColors : part === 'backpack' || part === 'shoes' ? accessoryColors : fabrics;
+  // Nothing shows below a dress but leggings, and swimwear takes the place of both.
+  const taken = (part) => ['top', 'bottom'].includes(part) && bathing(draft);
+  const covered = (part) => taken(part) ? t('underSwim')
+    : part === 'bottom' && draft.top.style === 'dress' && draft.bottom.style !== 'legging' ? t('underDress') : '';
+  const put = (part, piece) => {
+    Object.assign(draft, clothes ? tryOn(wearer, draft, part, { ...draft[part], ...piece }) : piece);
+    refresh();
+  };
+  // One button for each piece in the wardrobe, the same models side by side.
+  function ownedControls(part) {
+    const line = section(titles[part]), name = element('output', '', line);
+    const list = element('div', '', options);
+    list.className = 'closet-pieces';
+    list.dataset.part = part;
+    const models = Object.keys(garments[part]);
+    const pieces = wearer.wardrobe[part].filter(({ style }) => fits(body(), style))
+      .sort((a, b) => models.indexOf(a.style) - models.indexOf(b.style));
+    const items = pieces.map(({ style, color }) => {
+      const pick = () => put(part, { style, color });
+      const key = pieceKeys[choiceIndex++], item = key ? button('', pick, list, key) : element('button', '', list);
+      item.onclick = pick;
+      item.dataset.style = style;
+      item.dataset.color = color;
+      element('i', '', item).style.setProperty('--dye', color);
+      element('strong', t('garment-' + style), item);
+      element('small', uncolored(style) ? '' : byName(paletteOf(part), color), item);
+      return item;
+    });
+    return () => {
+      const { style, color } = draft[part];
+      for (const item of items)
+        item.setAttribute('aria-pressed', String(item.dataset.style === style && item.dataset.color === color && !taken(part)));
+      name.value = covered(part);
+      return [t('garment-' + style), name.value || (!uncolored(style) && byName(paletteOf(part), color))].filter(Boolean).join(' · ');
+    };
   }
   function characterControls() {
     const updates = [];
@@ -1205,11 +1378,7 @@ function appearanceMenu(place, start) {
     };
   }
   function partControls(part) {
-    const palette = !clothes ? hairColors : part === 'backpack' || part === 'shoes' ? accessoryColors : fabrics;
-    const colorName = (color) => {
-      const entry = Object.entries(palette).find(([, value]) => value === color);
-      return entry ? t(entry[0]) : color.toUpperCase();
-    };
+    const palette = paletteOf(part), colorName = (color) => byName(palette, color);
     const choice = () => clothes ? draft[part] : draft;
     const title = titles[part];
     const label = (style) => t(clothes ? 'garment-' + style : style === 'long' && body() === 'f' ? 'hair-loose' : 'hair-' + style);
@@ -1218,29 +1387,25 @@ function appearanceMenu(place, start) {
       const owned = element('select', '', line);
       owned.setAttribute('aria-label', t('wardrobe') + ' · ' + t(title));
       element('option', t('wardrobe'), owned).disabled = true;
-      const wearable = p.wardrobe[part].filter(({ style }) => fits(body(), style));
+      const wearable = wearer.wardrobe[part].filter(({ style }) => fits(body(), style) && !uncolored(style));
       for (const piece of wearable)
         element('option', label(piece.style) + ' · ' + colorName(piece.color), owned);
       owned.selectedIndex = 0;
       owned.onchange = () => {
-        Object.assign(choice(), wearable[owned.selectedIndex - 1]);
+        put(part, wearable[owned.selectedIndex - 1]);
         owned.selectedIndex = 0;
         owned.blur();
-        refresh();
       };
     }
     const styles = element('div', '', options);
     styles.className = 'barber-styles';
     styles.dataset.part = part;
     // What the player already has stays on the list, even if it is not sold here.
-    const offered = clothes ? rack(varied ? body() : 'm', part).filter((style) => varied || style !== 'blazer')
+    const offered = clothes ? rack(varied ? body() : 'm', part).filter((style) => (varied || style !== 'blazer') && (swims || style !== 'bare'))
       : varied ? cutsFor[body()] : hairStyles.slice(0, 12);
-    const extra = clothes ? p.wardrobe[part].map(({ style }) => style).filter((style) => fits(body(), style)) : bodyOf(current) === body() ? [current.style] : [];
+    const extra = clothes ? wearer.wardrobe[part].map(({ style }) => style).filter((style) => fits(body(), style)) : bodyOf(current) === body() ? [current.style] : [];
     for (const style of new Set([...offered, ...extra])) {
-      const item = button(label(style), () => {
-        choice().style = style;
-        refresh();
-      }, styles);
+      const item = button(label(style), () => put(part, { style }), styles, pieceKeys[choiceIndex++]);
       item.dataset.style = style;
       if (clothes) element('small', '', item);
     }
@@ -1250,10 +1415,7 @@ function appearanceMenu(place, start) {
     custom.type = 'color';
     custom.title = t('hairCustom') + (clothes ? ' · ' + t(title) : '');
     custom.setAttribute('aria-label', custom.title);
-    custom.oninput = () => {
-      choice().color = custom.value;
-      refresh();
-    };
+    custom.oninput = () => put(part, { color: custom.value });
     const colors = element('div', '', options);
     colors.className = 'barber-colors';
     colors.dataset.part = part;
@@ -1263,26 +1425,24 @@ function appearanceMenu(place, start) {
       swatch.style.setProperty('--dye', color);
       swatch.title = t(key);
       swatch.setAttribute('aria-label', t(key) + (clothes ? ' · ' + t(title) : ''));
-      swatch.onclick = () => {
-        choice().color = color;
-        refresh();
-      };
+      swatch.onclick = () => put(part, { color });
     }
     return () => {
-      const { style, color } = choice();
+      const { style, color } = choice(), blank = clothes && uncolored(style), off = clothes && taken(part);
       for (const item of styles.children) {
-        item.setAttribute('aria-pressed', String(item.dataset.style === style));
+        item.setAttribute('aria-pressed', String(item.dataset.style === style && !off));
         if (clothes) {
-          const price = pieceCost(p, part, { style: item.dataset.style, color });
+          const price = pieceCost(wearer, part, { style: item.dataset.style, color });
           item.lastElementChild.textContent = price ? '$' + price : '✓ ' + t('noCharge');
         }
       }
-      for (const item of colors.children)
-        item.setAttribute('aria-pressed', String(item.dataset.color === color));
+      for (const item of colors.children) {
+        item.setAttribute('aria-pressed', String(item.dataset.color === color && !off && !blank));
+      }
+      for (const item of [colors, custom]) item.classList.toggle('blank', blank);
       custom.value = color;
-      const hidden = part === 'bottom' && draft.top.style === 'dress' && style !== 'legging';
-      name.value = hidden ? t('underDress') : colorName(color);
-      return label(style) + ' · ' + name.value;
+      name.value = (clothes && covered(part)) || (blank ? '' : colorName(color));
+      return [label(style), name.value].filter(Boolean).join(' · ');
     };
   }
   showParts(pages[0][2], preview.angle);
@@ -1291,7 +1451,11 @@ function appearanceMenu(place, start) {
   const balance = element('strong', '', footer);
   const pay = button('', () => {
     close();
-    act(order(draft));
+    if (who) actFor(who, order(draft));
+    else act(order(draft));
+    // What was chosen for the other one is still waiting to be paid.
+    const next = Object.keys(drafts).find((id) => id !== who);
+    if (next !== undefined) appearanceMenu(place, drafts[next], next);
   }, footer, 'P');
   const total = element('span', '', pay);
   total.setAttribute('aria-live', 'polite');
@@ -1301,12 +1465,14 @@ function appearanceMenu(place, start) {
     mirror.setAttribute('aria-label', [t('hairPreview'), ...sections.map((update) => update())].join(' · '));
     // The barber also gives the first full look for free, as in creation.
     const free = creating || (!clothes && draft.me !== current.me && firstVisit(p));
-    const cost = clothes ? clothingCost(p, draft) : free ? 0 : lookCost(current, draft);
+    const cost = clothes ? clothingCost(wearer, draft) : free ? 0 : lookCost(current, draft);
     reset.disabled = clothes ? order(current) === order(draft) : draft.me === current.me && !recut(draft);
-    balance.textContent = creating ? t(first ? 'lookLater' : 'lookBarber')
+    balance.textContent = closet ? t('outfitsMore')
+      : creating ? t(first ? 'lookLater' : 'lookBarber')
       : t('balance') + ' · $' + p.cash.toLocaleString(document.documentElement.lang);
     pay.disabled = (reset.disabled && !first) || p.cash < cost;
-    total.textContent = creating ? t('lookUse')
+    total.textContent = closet ? t('clothesWear')
+      : creating ? t('lookUse')
       : !clothes && !cost && !reset.disabled ? t('lookUse') + ' · ' + t('noCharge')
       : clothes && !cost ? t('clothesWear') + ' · ' + t('noCharge')
       : t(p.cash < cost ? 'poor' : 'hairPay') + ' · $' + cost;
@@ -1592,7 +1758,6 @@ function after(key) {
   if (key === 'dealer') {
     dialog('dealer');
     element('p', t('showroom'));
-    const money = (n) => '$' + n.toLocaleString(document.documentElement.lang);
     element('b', t('balance') + ' · ' + money(p.cash));
     const models = element('div');
     for (const [type, price] of Object.entries(catalog)) {
@@ -1613,7 +1778,6 @@ function after(key) {
     if (!shop) return;
     dialog('usedCars');
     $('title').textContent = t(shop.id);
-    const money = (n) => '$' + n.toLocaleString(document.documentElement.lang);
     element('p', t('usedOffer'));
     element('b', t('balance') + ' · ' + money(p.cash));
     const models = element('div');
@@ -1623,15 +1787,20 @@ function after(key) {
       const entry = option('own-' + c.id, '', models);
       entry.className = 'dealer-option';
       entry.dataset.price = c.sale.price;
-      const name = element('strong', '', entry);
-      element('i', '', name).style.background = '#' + (paintOf(c) & 0xffffff).toString(16).padStart(6, '0');
-      name.append(modelName(c));
-      element('small', [plateOf(c.id), Math.round(gearLimits(c).fast) + ' km/h', c.damage && t('usedWorn')].filter(Boolean).join(' · '), entry);
+      carName(c, entry);
+      element('small', [numberPlate(c), Math.round(gearLimits(c).fast) + ' km/h', c.damage && t('usedWorn')].filter(Boolean).join(' · '), entry);
       element('span', money(c.sale.price), entry);
       entry.disabled = p.cash < c.sale.price;
     }
     if (models.children.length) carList(models, t);
     else element('p', t('usedEmpty'));
+    const footer = element('div');
+    footer.className = 'rental-footer';
+    button(t('extraServices'), extraServices, footer, ';').id = 'extra-services';
+  } else if (key === 'legalized' || key === 'gpsInstalled') {
+    const car = w.cars.find((c) => c.id === p.drove);
+    notice(t(key) + (key === 'legalized' && car ? ' · ' + numberPlate(car) : ''));
+    if (key === 'gpsInstalled') saveSetting('myCars', true);
   } else if (key === 'purchased') {
     const car = w.cars.find((c) => c.id === p.purchase);
     if (car) pin = { x: car.x, z: car.z, floor: 'G' };
@@ -1749,23 +1918,25 @@ function use() {
 }
 $('use').onclick = use;
 $('holster').onclick = () => {
-  if (!cam.gunner) return act('holster');
+  if (!cam.ride) return act('holster');
   pair.stop();
   resetKeys();
 };
 function secondaryAction(vehicle) {
   if (flightSeat(w, p)) return 'flightSeat';
+  if (cam.ride) return cam.gunner ? 'duoSit' : 'duoLean';
   return vehicle ? platformAction(w, p, vehicle) : availableSeat(w, p) ? 'ride' : undefined;
 }
 $('passenger').onclick = () => {
   const key = secondaryAction(occupiedCar(w, p));
-  if (key) act(key);
+  if (cam.ride && key) pair.lean();
+  else if (key) act(key);
 };
 function seated(car) {
   return cam.first && car && !car.wreck && !p.drone && !['bike', 'moto'].includes(car.type);
 }
 function canUseParking(car) {
-  if (cam.gunner) return false;
+  if (cam.ride) return false;
   // Speed is signed. Keep the full reverse range available.
   return (
     car?.driver === p.id &&
@@ -1825,7 +1996,7 @@ const poised = () => !!cam.gunner || !!cam.wheel || (!!p.weapon && (!!cam.zoom |
 // At the wheel the weapon waits in the pocket. It goes out of the window while the
 // right button or Shift is down, and the rest of the keys still drive.
 function windowCar() {
-  const car = !cam.gunner && !cam.parking && !lensOn() && !recovering(w, p) && driver(w, p);
+  const car = !cam.ride && !cam.parking && !lensOn() && !recovering(w, p) && driver(w, p);
   return car && canLean(w, p, car) ? car : null;
 }
 const atSill = () => !!cam.gunner || !!cam.wheel;
@@ -2048,6 +2219,7 @@ function updateRadio(vehicle = occupiedCar(w, p)) {
   level.onchange = () => city.focus({ preventScroll: true });
 }
 $('radio').onclick = () => openRadio();
+$('noa').onclick = duoMenu;
 // The click that closes the stations is not a punch.
 let radioShut = false;
 city.addEventListener('pointerdown', () => {
@@ -2159,6 +2331,8 @@ function refreshMissions(board) {
 $('missions').onclick = () => missionMenu();
 
 function switchGear(fast) {
+  // The gears are Noa's while she drives. The same two keys tell her how to.
+  if (cam.ride) return pair.hurry(fast);
   if (carried(w, p) || snowGear(equipment(w, p))) return;
   if (p.drone || occupiedCar(w, p) || equipment(w, p)) act(fast ? 'fast' : 'slow');
   else if (w.skating) act(fast ? 'skate' : 'roller');
@@ -2199,7 +2373,13 @@ function updatePanels(
   const outside = !unavailable && canSkate(p);
   const guns = unavailable ? [] : Object.keys(weapons).filter((key) => p.owned.includes(key));
   const pack = !unavailable && isIndoors(p) && packAction(houseAt(p.x, p.z, 0, 2), p);
-  if (panelChanged(bag, [gear, owned, outside, unavailable, !!p.boardChase, guns, p.weapon, p.floor, pack, !!p.rest])) {
+  if (panelChanged(bag, [gear, owned, outside, unavailable, !!p.boardChase, guns, p.weapon, p.floor, pack, !!p.rest, !!w.closet])) {
+    // A room on an older server only changes clothes at the shop.
+    if (w.closet) {
+      const row = button(t('outfits'), () => appearanceMenu('outfits'), bag, 'Q');
+      row.id = 'outfits';
+      row.disabled = unavailable;
+    }
     if (snowGear(gear)) button(t('putAway') + ' · ' + t(gear), () => act(gear), bag, '0');
     if (pack) button(t(pack), () => act(pack), bag, '5');
     if (p.boardChase) {
@@ -2292,7 +2472,7 @@ function updatePanels(
     row(']', 'replay', undefined, watchRecent);
   };
   if (primary) row('F', primary, t(primary), use);
-  if (secondary) row('G', secondary);
+  if (secondary) row('G', secondary, undefined, () => $('passenger').click());
   if (aboard(w, p) || pendingFlight(w, p)) {
     const flight = aboard(w, p);
     if (flight?.ticket) {
@@ -2323,10 +2503,11 @@ function updatePanels(
       ['1', 'slow', 'precision'],
       ['2', 'fast', 'cruise'],
     ]) {
-      const label = p.drone ? t(flight) : gearLabel(key, limits);
-      row(code, key, label.replace(/^[12] · /, '')).setAttribute(
+      const quicker = key === 'fast';
+      const label = p.drone ? t(flight) : cam.ride ? t(quicker ? 'duoFaster' : 'duoCalm') : gearLabel(key, limits);
+      row(code, key, label.replace(/^[12] · /, ''), () => switchGear(quicker)).setAttribute(
         'aria-pressed',
-        String((p.drone || c).fast === (key === 'fast')),
+        String(cam.ride ? pair.brisk === quicker : (p.drone || c).fast === quicker),
       );
     }
   }
@@ -2424,6 +2605,10 @@ function goal() {
   return [target, p.job.kind === 'delivery' && !p.job.loaded ? 'pickup' : p.job.kind];
 }
 const hotelName = (a) => a?.b.resort && t(a.b.resort.name);
+function saveSetting(key, value) {
+  settings[key] = value;
+  localStorage.setItem(pref, JSON.stringify(settings));
+}
 function locate(d) {
   pilot.cancel();
   pin = d;
@@ -2431,18 +2616,19 @@ function locate(d) {
   map(d);
   notice(t(d.place));
 }
-function map(shown, withDriver = false) {
+function map(shown, withDriver = !!cam.ride) {
   const assisted = !withDriver && hasPilot(driver(w, p));
   dialog(withDriver ? 'duoDestination' : assisted ? 'pilotTarget' : 'map');
   $('map-tools').hidden = false;
   refreshMap = mapPanel({
     layer: $('map-layer'),
+    lowRoad: $('map-streets'),
     target: $('map-target'),
     mark: $('map-mark'),
     settings,
     saveSetting(key, value) {
-      settings[key] = value;
-      localStorage.setItem(pref, JSON.stringify(settings));
+      saveSetting(key, value);
+      if (key === 'byStreets') pilot.prefer(value, driver(w, p));
     },
     position: $('map-position'),
     help: $('map-help'),
@@ -2458,7 +2644,11 @@ function map(shown, withDriver = false) {
     quickButton,
     job: p.job?.parked ?? destination(p),
     locate,
+    driven: withDriver,
+    // Marked by the player, or else by the job they are on.
+    marked: withDriver && (pin ?? p.job?.parked ?? destination(p)),
     shown: shown?.place && shown,
+    modelName,
     teleport(d) {
       close();
       act(teleportKey(d));
@@ -2520,7 +2710,11 @@ function resetKeys() {
 }
 let focused = -Infinity;
 addEventListener('focus', () => (focused = performance.now()));
-addEventListener('blur', resetKeys);
+addEventListener('blur', () => {
+  resetKeys();
+  // On the way to another window, which would start from here.
+  save();
+});
 document.addEventListener('visibilitychange', () => {
   resetKeys();
   if (document.hidden) save();
@@ -2590,7 +2784,7 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (
-    pilot.active && !(atSill() && !/^Key[WASD]$/.test(e.code)) &&
+    pilot.active && !((atSill() || cam.ride) && !/^Key[WASD]$/.test(e.code)) &&
     [
       'KeyW',
       'KeyS',
@@ -2625,7 +2819,7 @@ addEventListener('keydown', (e) => {
   if (!$('care').hidden && /^[123]$/.test(key)) return $('care').children[key - 1].click();
   if (key === 'F') use();
   else if (key === 'G') $('passenger').click();
-  else if (key === 'H' && cam.gunner) $('holster').click();
+  else if (key === 'H' && cam.ride) $('holster').click();
   else if (key === 'H' && driver(w, p)?.mods?.nitro) act('boost');
   else if (key === 'H' && p.drone) act('recall');
   else if (key === 'V') change('sound');
@@ -3018,6 +3212,16 @@ function input() {
   }
   let side = held('KeyD') - held('KeyA'),
     car = driver(w, p);
+  if (cam.ride && !cam.gunner && pilot.companion) {
+    // On the seat beside Noa the arrows look around.
+    cam.yaw += (held('ArrowRight') - held('ArrowLeft') + sticks.x) * 0.061;
+    cam.pitch = clamp(cam.pitch + (held('ArrowUp') - held('ArrowDown') - sticks.z) * 0.03, -1, 1);
+    windowTrigger = false;
+    steerTaps.clear();
+    trigger = spring = yaw = 0;
+    lane.release();
+    return pilot.controls(w, car, {}, dt);
+  }
   if (cam.gunner && pilot.companion) {
     const speed = cam.zoom ? 0.022 : 0.061;
     cam.yaw += (held('ArrowRight') - held('ArrowLeft') + sticks.x) * speed;
@@ -3211,9 +3415,12 @@ function hud(vehicle) {
   // Rooms keep running during a visit. A business payout can make the
   // draft affordable, or an arrest can move the player out of the shop.
   if (room && cam.appearancePreview && modal.open && cam.appearancePreview.place !== 'character') {
-    if (a !== cam.appearancePreview.place) close();
+    if (a !== cam.appearancePreview.place && cam.appearancePreview.place !== 'outfits') close();
     else if (cam.appearancePreview.cash !== p.cash) cam.appearancePreview.refresh();
   }
+  // The mark of a car with a GPS goes where the car goes.
+  const followed = pin?.tracked && p.gps?.[pin.tracked];
+  if (followed) for (const key of ['x', 'z', 'floor']) pin[key] = followed[key];
   const atBar = a === 'bar' || a === 'barMenu';
   const closed = !craft && !p.drone && !p.fall && !dealerOpen(w.hour) && (atDealer(p) ? 'dealer' : w.market && usedShopAt(p) && 'used');
   const target = (a === 'steal' || a === 'enter') && nearest(w, p);
@@ -3327,6 +3534,7 @@ function hud(vehicle) {
   if (closed && !vehicle && !a)
     status.push(t(closed === 'used' ? 'usedClosed' : w.cars.some((o) => o.exhibit) ? 'nightDealer' : 'dealerClosed'));
   if (vehicle && atDealer(p) && !p.drone) status.push(t('dealerExit'));
+  if (c && w.market && dealerOpen(w.hour) && !p.drone && usedShopAt(c)) status.push(t('serviceHint'));
   if (vehicle?.sinking) status.push(t('rescue'));
   if (w.transit && !craft && !vehicle && !a && !p.drone && p.floor === 'G') {
     const stop = busStops.find((s) => dist(s.sign, p) < 6);
@@ -3384,13 +3592,14 @@ function hud(vehicle) {
   $('lane').hidden = !c || !isCar(c) || !!c.wreck;
   laneButton();
   updateRadio(vehicle ?? null);
+  noaButton(vehicle ?? null);
   $('goal').classList.toggle('air-hold', !!craft?.autopilot);
   if (assisted) status.push(t(c.type === 'taxi' ? 'cab' : c.type) + (pilot.quick ? ' · Hacked Bad Boy' : ''));
   if (!assisted && namedModel(vehicle?.type)) status.push(t(vehicle.type));
   if (c?.mods?.nitro) {
     const active = c.nitroUntil > w.tick;
     const seconds = Math.ceil(((active ? c.nitroUntil : c.nitroReady) - w.tick) * dt);
-    status.push(t('nitro') + ' ' + (seconds > 0 ? (active ? '⚡ ' : '↻ ') + seconds + ' s' : cam.gunner ? '✓' : '· H'));
+    status.push(t('nitro') + ' ' + (seconds > 0 ? (active ? '⚡ ' : '↻ ') + seconds + ' s' : cam.ride ? '✓' : '· H'));
   }
   if (c?.lap && onTrack(c)) {
     const time = (ticks) => (ticks * dt).toFixed(2) + ' s';
@@ -3403,7 +3612,8 @@ function hud(vehicle) {
   const ride = liftRide(w, p), turn = funTurn(w, p);
   if (ride) status.push(t('takeLift') + ' · ' + Math.ceil(lifts[ride.index].length - ride.s) + ' m');
   else if (turn) status.push(t('ride_' + turn.kind) + ' · ' + (turn.wait ? t('rideStarts') + ' ' : '') + Math.ceil(rideWait(w, turn) * dt) + ' s');
-  else if (pilot.active) status.push(t(cam.gunner ? 'duoDriving' : 'pilot') + ' · ' + Math.round(pilot.remaining) + ' m');
+  else if (pilot.aimless) status.push(t('duoDriving') + ' · ' + (pilot.parking ? t('duoParking') + ' ' + Math.round(pilot.remaining) + ' m' : t('duoLosing')));
+  else if (pilot.active) status.push(t(!cam.ride ? 'pilot' : pilot.brisk && !pilot.fleeing ? 'duoRushing' : 'duoDriving') + ' · ' + Math.round(pilot.remaining) + ' m');
   else if (k === 'nextStop')
     status.push(
       t(k) + ' · ' + d.name + ' · ' + Math.round(vehicle.ai ? stopDistance(vehicle) : dist(p, d)) + ' m',
@@ -3488,10 +3698,9 @@ function hud(vehicle) {
       if (p.towedAt === p.dischargedAt) status.unshift(t('carTowed'));
       status.unshift(t('awake'));
     }
-    if (!room && c && pairCar(w, p)) {
-      const mode = cam.gunner ? 'duoShooting' : pair.active ? 'duoCovering' : 'duoTitle';
-      status.push(t('keyName') + ' ; · ' + t(mode));
-    }
+    // The button in the bar tells the key and that she is there.
+    if (pair.active) status.push(t(cam.gunner ? 'duoShooting' : cam.ride ? 'duoSeated' : 'duoCovering') +
+      (cam.ride && !cam.gunner && !pilot.fleeing ? ' · ' + t(pair.brisk ? 'duoCalmKey' : 'duoFasterKey') : ''));
     $('goal').textContent = status.join('\n');
   }
   // Offered until the player opens it once. It stays in Actions afterwards.
@@ -3605,6 +3814,7 @@ function soloMode(r, disconnected = false) {
   resetKeys();
   close();
   if (disconnected) notice(t('standalone'));
+  if (sole.lost) elsewhere();
 }
 async function roomClient() {
   if (!window.Colyseus)
@@ -3708,7 +3918,7 @@ function attachRoom(r) {
     }
     p = w.players[me];
     // The recording follows the server too, so everybody is on the same step.
-    recorder.sample(w, me, occupiedCar(w, p));
+    record();
     // Capture the authoritative samples before replaying our unacknowledged inputs.
     cam.motion ??= createRoomMotion(dt);
     cam.motion.receive(w);
@@ -3930,6 +4140,10 @@ const patience = 8000; // ms for the residents once the city itself is ready
 async function launch() {
   prefetch('people.glb', loading.people);
   let news;
+  // A page that the browser prepares in advance is not open yet.
+  if (document.prerendering)
+    await new Promise((ok) => document.addEventListener('prerenderingchange', ok, { once: true }));
+  sole.claim();
   await restore().catch(() => (news = 'lost'));
   if (settings.welcomed === false) localStorage.setItem(pref, JSON.stringify(settings));
   save();
@@ -3988,7 +4202,7 @@ async function launch() {
       soloMode(stale, true);
       stale.leave(false);
     }
-    const paused = opening || (!room && (loader.busy || modal.open || lensOn() || $('choices')?.open));
+    const paused = opening || (!room && sole.lost) || (!room && (loader.busy || modal.open || lensOn() || $('choices')?.open));
     if (!paused) {
       acc += delta;
       while (acc >= dt) {
@@ -4004,7 +4218,6 @@ async function launch() {
             finishDrill();
             break;
           }
-          recorder.sample(w, me, occupiedCar(w, p));
           // Checkpoint the landing before a reload can interrupt pagehide.
           const changedLevel = p.floor !== before && (isIndoors(p) || before === 'H0');
           if (
@@ -4027,6 +4240,8 @@ async function launch() {
         // Closer on an upright phone, which shows little to the sides.
         guide.tutor.narrow = city.clientWidth < city.clientHeight;
         if (!photo.on) guide.tick(w, p, dt, p.a + cam.yaw + Math.PI * (cam.out?.front || 0));
+        // Last, with whoever goes along already on this same step.
+        if (!room) record();
         acc -= dt;
       }
     }
@@ -4055,7 +4270,11 @@ async function launch() {
     const focus = p.drone || p;
     if (now - lastRadar > (focus.a === lastHeading ? 110 : 30)) {
       cam.pilotRoute = pilot.route;
-      chart(radar, 0.78, focus, w, p, goal()[0], t, false, cam.pilotRoute, { satellite: settings.satellite });
+      chart(radar, 0.78, focus, w, p, goal()[0], t, false, cam.pilotRoute, {
+        satellite: settings.satellite,
+        byStreets: settings.byStreets,
+        mine: settings.myCars === false ? [] : trackedCars(p),
+      });
       lastRadar = now;
       lastHeading = focus.a;
     }
@@ -4143,6 +4362,9 @@ async function launch() {
         cam.shopPreview.height = side ? city.clientHeight : rect.top - city.getBoundingClientRect().top - 8;
       }
     }
+    // In a room they wear what they have in the solo game, which is where they are dressed.
+    const { hair, clothes } = partnerLook(room ? solo.players.local : p, guide.tutor.who);
+    Object.assign(guide.tutor, { hair, clothes });
     let scene;
     if (photo.on) photo.draw(draw, delta);
     else if (replay.on) {
@@ -4180,12 +4402,12 @@ async function launch() {
     else audio(p, vehicle, w, settings.sound && !modal.open && !lensOn() && !$('choices')?.open, ears);
     if (photo.on || (modal.open && action(w, p) === 'barber')) audio.expect();
     onAir = playRadio(w, vehicle, {
-      ctx: audio.context(), volume: (settings.radioVolume ?? 48) / 100, on: settings.sound && !replay.on, shared: !!room, spoken: speak.speaking,
+      ctx: audio.context(), volume: (settings.radioVolume ?? 48) / 100, on: settings.sound && !replay.on && (!!room || !sole.lost), shared: !!room, spoken: speak.speaking,
     });
     speak.host(lensOn() ? null : onAir.line);
     const { x, y, z } = p.drone || p;
     speak.frame(audio.context(), w, p, {
-      on: settings.sound && settings.voices && !lensOn(), ears: { ...ears, x, y, z }, guide: guide.tutor, tour: settings.tour, aim: guide.aim,
+      on: settings.sound && settings.voices && !lensOn() && (!!room || !sole.lost), ears: { ...ears, x, y, z }, guide: guide.tutor, steers: !!cam.ride, tour: settings.tour, aim: guide.aim,
       shared: !!room, welcomed: settings.welcomed, radio: vehicle?.fm,
     });
     if (!opening) requestAnimationFrame(frame);

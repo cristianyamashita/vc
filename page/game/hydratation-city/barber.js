@@ -47,15 +47,16 @@ export const lookCost = (current, next) => hairCost(
   next.me && bodyOf(next) !== bodyOf(current) ? { ...current, style: cutOn(bodyOf(next), current.style) } : current, next);
 export const hairOrder = ({ style, color }) => 'hair:' + style + ':' + color.slice(1);
 
-export function styleHair(p, key) {
+// `wearer` sits in the chair and `p` pays: the player, or somebody with them.
+export function styleHair(p, key, wearer = p) {
   const match = /^hair:([a-z]{1,6}):([a-f\d]{6})$/.exec(key);
-  if (!match || !wearsCut(bodyOf(p.hair), match[1])) return 'busy';
+  if (!match || !wearsCut(bodyOf(wearer.hair), match[1])) return 'busy';
   const hair = { style: match[1], color: '#' + match[2] };
-  const cost = hairCost(p.hair, hair);
+  const cost = hairCost(wearer.hair, hair);
   if (!cost) return 'ok';
   if (p.cash < cost) return 'poor';
   p.cash -= cost;
-  p.hair = { ...p.hair, ...hair };
+  wearer.hair = { ...wearer.hair, ...hair };
   return 'hairDone';
 }
 

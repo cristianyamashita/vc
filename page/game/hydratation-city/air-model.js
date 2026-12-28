@@ -327,13 +327,15 @@ export function aircraftView(scene) {
       body.rotation.set(pose.lean, -pose.a, pose.pitch, 'YZX');
       occupants.forEach((o, i) => (o.visible = i < aboard && !(cam.first && i === seat)));
       // The tutor of this screen takes the next seat.
-      const guide = local && !cam.replay && cam.tutor?.way === 'air' && peopleReady() && occupants[aboard] ? cam.tutor : null;
-      if (guide && !obj.guides?.[guide.who]) {
+      const guide = local && cam.tutor?.way === 'air' && peopleReady() && occupants[aboard] ? cam.tutor : null;
+      // Dressed as they are now. Another outfit is another figure.
+      const look = guide && JSON.stringify([guide.who, guide.hair, guide.clothes]);
+      if (guide && !obj.guides?.[look]) {
         const { x, y, z } = occupants[aboard].position;
-        (obj.guides ??= {})[guide.who] = seatedPerson(body, x, y, z, guide.clothes.top.color, true, plane ? 'traveler' : 'aviator', guide);
+        (obj.guides ??= {})[look] = seatedPerson(body, x, y, z, guide.clothes.top.color, true, plane ? 'traveler' : 'aviator', guide);
       }
       for (const who in obj.guides) {
-        obj.guides[who].visible = who === guide?.who;
+        obj.guides[who].visible = who === look;
         if (guide) obj.guides[who].position.copy(occupants[aboard].position);
       }
       const running = !!(pilot || craft.crew.length);

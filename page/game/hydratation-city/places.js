@@ -185,19 +185,42 @@ function hidden(room, p, o, doors) {
   for (let i = 1; i < n; i++) if (blocked(room, p.x + ((o.x - p.x) * i) / n, p.z + ((o.z - p.z) * i) / n, 0, true, undefined, doors)) return true;
   return false;
 }
+function whereabouts(p) {
+  const home = (p.floor === 'H0' || p.floor === 'H1') && houseAt(p.x, p.z, 0, 2), house = home?.villa && home;
+  return { house, room: house ? floorOf(house, +(p.floor === 'H1')) : visit(p.floor) };
+}
+// Out in the city, those of the cells around somebody, `n` of them to each side
+function outdoorPlaces(p, n = 1) {
+  if (!cells) survey();
+  const i = Math.floor(p.x / size), j = Math.floor(p.z / size), list = [];
+  for (let u = i - n; u <= i + n; u++) for (let v = j - n; v <= j + n; v++) if (cells.has(key(u, v))) list.push(...cells.get(key(u, v)));
+  return list;
+}
+// Where somebody else can do the same as `p`, who is on the place `own`: the nearest
+// free one of its kind. Without another bed or lounger around, a seat will do. `from`
+// decides between the two sides. The pools of the yards have one lounger at each end.
+const nextTo = { same: 4.6, seat: 3.2, pool: 19 };
+export function placeBeside(p, own, from, taken, doors, homes) {
+  const { house, room } = whereabouts(p), sunny = !room && own.pose === 'recline';
+  const far = sunny ? nextTo.pool : own.pose ? nextTo.same : nextTo.seat;
+  let best, least = Infinity;
+  for (const o of room ? seatsIn(room) : outdoorPlaces(p, sunny ? 3 : 1)) {
+    const same = o.pose === own.pose, y = o.y ?? height(o.x, o.z), d = hypot(o.x - p.x, o.z - p.z);
+    if ((!same && o.pose) || d > (same ? far : nextTo.seat) || abs(y - p.y) > 0.8) continue;
+    const score = d + 0.1 * hypot(o.x - from.x, o.z - from.z) + (same ? 0 : 10);
+    if (score >= least || taken(o) || (room && (house ? walled(house, room.level, p, o, homes?.[house.lot]) : hidden(room, p, o, doors)))) continue;
+    least = score;
+    best = { ...o, y };
+  }
+  return best;
+}
 // The nearest place within reach that `taken` does not refuse. What somebody
 // looks at comes before what lies behind them.
 export function placeNear(p, reach, taken, doors, homes) {
-  const home = (p.floor === 'H0' || p.floor === 'H1') && houseAt(p.x, p.z, 0, 2), house = home?.villa && home;
-  const room = house ? floorOf(house, +(p.floor === 'H1')) : visit(p.floor);
+  const { house, room } = whereabouts(p);
   let list, best, least = Infinity;
   if (room) list = [room, ...(room.gates ?? []).map((g) => visit(`I:${g.to.id}:${room.level}`))].flatMap(seatsIn);
-  else {
-    if (!cells) survey();
-    const i = Math.floor(p.x / size), j = Math.floor(p.z / size);
-    list = [];
-    for (let u = i - 1; u <= i + 1; u++) for (let v = j - 1; v <= j + 1; v++) if (cells.has(key(u, v))) list.push(...cells.get(key(u, v)));
-  }
+  else list = outdoorPlaces(p);
   for (const o of list) {
     const y = o.y ?? height(o.x, o.z), c = cos(o.a), s = sin(o.a);
     const along = o.long ? max(0, min(o.long, (p.x - o.x) * c + (p.z - o.z) * s)) : 0;

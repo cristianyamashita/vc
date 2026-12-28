@@ -125,6 +125,62 @@ class Atlas:
         return color, normal
 
 
+def plain_skin(color, normal, p, uv, f, size=512):
+    """The skin sheets come with grey underwear painted on. Fill it with the
+    skin around it, because swimwear has its own outline. What is near on the
+    body `p` counts, since the sheet cuts it into islands."""
+    from PIL import Image, ImageFilter
+    a, n = (np.asarray(Image.open(q).convert('RGB')).astype(float) for q in (color, normal))
+    grey = (np.ptp(a, axis=2) < 14) & (a.mean(2) > 90)
+    grown = Image.fromarray(grey.astype(np.uint8) * 255).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(15))
+    # Where each texel of a small copy lies on the body
+    place = np.full((size, size, 3), np.nan)
+    for t in f:
+        q = uv[t] * size
+        lo, hi = np.maximum(0, np.floor(q.min(0) - 1)).astype(int), np.minimum(size, np.ceil(q.max(0) + 1)).astype(int)
+        y, x = np.mgrid[lo[1]:hi[1], lo[0]:hi[0]] + 0.5
+        (ax, ay), (bx, by), (cx, cy) = q
+        area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
+        if abs(area) < 1e-9 or not x.size:
+            continue
+        v = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / area
+        w = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / area
+        hit = (v > -0.35) & (w > -0.35) & (v + w < 1.35)
+        spot = p[t[0]] + v[..., None] * (p[t[1]] - p[t[0]]) + w[..., None] * (p[t[2]] - p[t[0]])
+        inside = (v >= 0) & (w >= 0) & (v + w <= 1)
+        old = place[lo[1]:hi[1], lo[0]:hi[0]]
+        old[hit & (inside | np.isnan(old[..., 0]))] = spot[hit & (inside | np.isnan(old[..., 0]))]
+    hole = np.asarray(grown.resize((size, size), Image.BOX)) > 0
+    near = np.asarray(Image.fromarray(hole.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(9))) > 0
+    known = ~np.isnan(place[..., 0])
+    small = np.asarray(Image.fromarray(a.astype(np.uint8)).resize((size, size), Image.BOX)).astype(float)
+    edge = np.argwhere(near & ~hole & known)
+    edge = edge[::max(1, len(edge) // 1600)]
+    at, tone = place[tuple(edge.T)], small[tuple(edge.T)]
+    want = np.argwhere(hole & known)
+    out = small.copy()
+    for i in range(0, len(want), 2000):
+        k = want[i:i + 2000]
+        d = np.linalg.norm(place[tuple(k.T)][:, None] - at[None], axis=2)
+        w = 1 / (d + 0.012) ** 3
+        out[tuple(k.T)] = (w @ tone) / w.sum(1, keepdims=True)
+    # Texels just outside the islands take the color of their neighbours.
+    lost = hole & ~known
+    if lost.any() and len(want):
+        for i, j in np.argwhere(lost):
+            q = want[np.abs(want - [i, j]).sum(1).argmin()]
+            out[i, j] = out[tuple(q)]
+    result = []
+    for im, new in ((a, out), (n, np.full((size, size, 3), [128.0, 128.0, 255.0]))):
+        wide = (im.shape[1], im.shape[0])
+        soft = np.asarray(grown.resize(wide).filter(ImageFilter.GaussianBlur(4 if new is out else 10))).astype(float)[..., None] / 255
+        solid = np.asarray(grown.resize(wide))[..., None] > 127
+        big = np.stack([np.asarray(Image.fromarray(new[..., c].astype(np.float32)).resize(wide, Image.BICUBIC)) for c in range(3)], -1)
+        k = np.where(solid, 1, soft)
+        result.append(np.clip(im * (1 - k) + big * k, 0, 255).astype(np.uint8))
+    return result
+
+
 def strand_patch(kind):
     """Neutral hair fibres for locks that have no sculpted texture."""
     h, w = 256, 128

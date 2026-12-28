@@ -18,7 +18,7 @@ sys.dont_write_bytecode = True
 import numpy as np
 from PIL import Image
 from meshes import Mesh, join
-from pack import Atlas, Writer, motions, strand_patch
+from pack import Atlas, Writer, motions, plain_skin, strand_patch
 from rig import BONES, PARENT
 
 OUT = HERE.parent / 'page/game/hydratation-city/models/people.glb'
@@ -77,7 +77,8 @@ def main():
         group = {'head': [], 'arms': [], 'legs': []}
         for (name, level, i), m in d['pieces'].items():
             if name.startswith('skin.'):
-                group['arms' if name.split('.')[1] in ('arms', 'hands', 'hold', 'shoulders') else name[5:]].append(m)
+                part = name.split('.')[1]
+                group['head' if part == 'head' else 'arms' if part in ('arms', 'hands', 'hold', 'shoulders') else 'legs'].append(m)
             elif name == 'face.eyes':
                 eyes.append(m)
             elif name.startswith(('hair', 'face.brows')):
@@ -88,7 +89,7 @@ def main():
                     clumps.append(m)
                 else:
                     sheets[m.sheet or (1 if sex == 'm' else 2)].append(m)
-        color, normal = (base + n for n in skins[sex])
+        color, normal = plain_skin(*(base + n for n in skins[sex]), *d['skin'])
         atlas.add(group['head'], color, normal, 0.86, mask=True)
         atlas.add(group['arms'], color, normal, 0.46, mask=True)
         atlas.add(group['legs'], color, normal, 0.36, mask=True)

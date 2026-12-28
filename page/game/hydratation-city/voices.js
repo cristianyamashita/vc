@@ -92,7 +92,7 @@ export function voices({ settings, t, language, write }) {
     host(line) {
       show('radio', line?.id, line && t('voice_' + line.pack));
     },
-    frame(ctx, w, p, { on, ears, guide, tour, aim, shared, welcomed, radio }) {
+    frame(ctx, w, p, { on, ears, guide, steers, tour, aim, shared, welcomed, radio }) {
       if (!ctx) return;
       if (!on) {
         finish(ctx);
@@ -110,7 +110,7 @@ export function voices({ settings, t, language, write }) {
         looked = w.tick;
         for (const pack of wanted(w, p, { guide: tour && !tour.hidden && tour.who, radio })) need(pack);
       }
-      for (const cue of listen(w, p, { guide, tour, aim, shared, welcomed, events })) offer(cue, now);
+      for (const cue of listen(w, p, { guide, steers, tour, aim, shared, welcomed, events })) offer(cue, now);
       events = [];
       if (current && now >= current.ends) finish(ctx);
       if (current) place(current, ears, now);

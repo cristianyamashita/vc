@@ -196,7 +196,7 @@ for (const degrees of [29, 31]) {
   assert.equal(action(saved, passenger), 'steal');
   assert.equal(command(saved, passenger, 'use'), 'ok');
   assert.equal(repaired.stolen, passenger.id);
-  assert(passenger.pursuit);
+  assert(!passenger.pursuit && repaired.theft.knownAt === saved.tick + 1800);
   // Negative cash survives a police fine and is repaid by ordinary earnings.
   driver.wanted = 4;
   command(saved, driver, 'reset');
@@ -243,7 +243,7 @@ for (const degrees of [29, 31]) {
   assert.equal(action(saved, driver), 'steal');
   assert.equal(command(saved, driver, 'use'), 'ok');
   assert.equal(occupiedCar(saved, driver), car);
-  assert(driver.pursuit);
+  assert(!driver.pursuit && car.theft.knownAt === saved.tick + 1800);
 }
 console.log('PASS towing after admission, simultaneous crashes, occupied bays, reload and repeat theft');
 console.log(

@@ -23,6 +23,8 @@ async function open(name, touch) {
   await page.fill('input[placeholder="Nickname"]', name);
   await page.locator('#content button').first().click();
   await page.waitForSelector('#chat:visible');
+  // Noa is company for whoever plays alone.
+  await page.waitForSelector('#noa', { state: 'hidden' });
   await page
     .locator('#latency')
     .filter({ hasText: /^\d+ ms$/ })

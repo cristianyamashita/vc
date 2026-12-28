@@ -33,7 +33,7 @@ import { eyesAt, windowSeat as windowMotion } from './window-seat.js';
 import { gestureOf, gestures } from './gestures.js';
 import { airborne, support } from './footing.js';
 import { holds } from './arsenal.js';
-import { sightHeight, sightline, wheelGun, windowPose, windowWeapon } from './weapons.js';
+import { passengerSide, sightHeight, sightline, wheelGun, windowPose, windowWeapon } from './weapons.js';
 import { ownSide, sideFor, sillOf, wheelPose } from './drive-by.js';
 import { trainingOf } from './training.js';
 import { chasing } from './dispatch.js';
@@ -53,7 +53,7 @@ import {
   clothingShop, clothingClerk, clothingDisplays,
   regional,
 } from './world.js';
-import { fabrics } from './clothing.js';
+import { bathing, fabrics } from './clothing.js';
 import { strings } from './strings.js';
 import { pavement as onPavement, reversePath, roadSteer, wheelHeights } from './handling.js';
 import {
@@ -98,6 +98,7 @@ import { accessRoads, resortNear, resorts } from './seafront.js';
 import { clubView } from './club-view.js';
 import { carLotsView } from './car-lots-view.js';
 import { usedLots, usedWalls } from './car-lots.js';
+import { numberPlate } from './car-market.js';
 import { garageBy } from './garage-plan.js';
 import { boulevard } from './boulevard.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -414,7 +415,7 @@ function model(scene, c, distant, seated, badge, passenger, nickname, shirt) {
       if (c.police) patrolKit(g, true, badge);
       return g;
     }
-    const plate = nickname || 'HC ' + (1000 + (hash % 9000));
+    const plate = nickname || numberPlate(c);
     const body = automobile(scene, color, plate, type, seated, c.mods?.wing);
     addVinyl(body, color, c.mods?.vinyl);
     if (c.race && c.mods) addTuning(body, c, box);
@@ -577,9 +578,10 @@ function hush(o) {
 }
 function outfitKey(clothes) {
   if (!clothes) return '';
-  const { top, bottom, backpack, shoes } = clothes;
+  const { top, bottom, backpack, shoes, swim } = clothes;
   return ':' + top.style + top.color + bottom.style + bottom.color +
-    (backpack ? backpack.style + backpack.color : '') + (shoes ? shoes.style + shoes.color : '');
+    (backpack ? backpack.style + backpack.color : '') + (shoes ? shoes.style + shoes.color : '') +
+    (bathing(clothes) ? swim.style + swim.color : '');
 }
 const hairKey = (look) => look ? ':' + look.style + look.color + (look.me ?? '') : '';
 
@@ -602,9 +604,11 @@ function appearanceMirror(gpu) {
   const viewport = new T.Vector4();
   let actor, previous, target, focus;
   return (preview, player) => {
-    const full = preview?.place === 'clothingStore';
-    const clothes = full ? preview.draft : preview?.clothes ?? player.clothes;
-    const hair = full ? player.hair : preview?.draft;
+    const full = ['clothingStore', 'outfits'].includes(preview?.place);
+    // Swimwear goes without a backpack, so this page shows it with the clothes.
+    const dressed = full && preview.focus === 'backpack' ? { swim: undefined } : null;
+    const clothes = full ? { ...preview.draft, ...dressed } : preview?.clothes ?? player.clothes;
+    const hair = full ? preview.hair ?? player.hair : preview?.draft;
     const id = preview && preview.place + hairKey(hair) + outfitKey(clothes) + peopleReady();
     if (actor && id !== previous) {
       disposeActor(actor);
@@ -1432,11 +1436,11 @@ export function createView(canvasEl, chosen) {
           isHeavy(car) || ['bike', 'moto'].includes(car.type) || dist(car, dealer) > 70) continue;
       const body = model(cars, car, false, false);
       body.traverse(bindFinish);
-      staged.set(car.id, { body, type: bodyType(car), paint: paintOf(car) });
+      staged.set(car.id, { body, type: bodyType(car), paint: paintOf(car), plate: numberPlate(car) });
     }
   };
   function draw(w, p, cam, t, delta, goal) {
-    const tutor = cam.replay ? null : cam.tutor;
+    const { tutor } = cam;
     const language = ['en', 'pt-BR', 'ja'].indexOf(document.documentElement.lang);
     for (const signs of [...branchSigns, ...shopSigns])
       signs.forEach((sign, i) => (sign.visible = i === Math.max(0, language)));
@@ -1499,11 +1503,13 @@ export function createView(canvasEl, chosen) {
       sun.shadow.mapSize.setScalar(shadowSize);
     }
     // While Noa guards the player she is made in advance, and seen once she leans out.
-    const guarding = cam.guard && c && !cam.replay && !photo && !c.wreck && tutor?.car === c.id;
+    const guarding = cam.guard && c && (cam.replay || !photo) && !c.wreck && tutor?.car === c.id;
     const covering = guarding && cam.cover;
-    const passengerAim = cam.gunner && c && !photo && !cam.replay && !p.drone && !c.wreck;
+    // Noa has the wheel. The player sits beside her, or is out of the window there.
+    const riding = cam.ride && c && !p.drone && !c.wreck;
+    const passengerAim = riding && cam.gunner && !photo;
     // At the wheel with an arm out of the window. A replay only knows the recorded one.
-    const atWheel = !cam.gunner && c && c.driver === p.id && !photo && !p.drone && !c.wreck && !c.sinking && !c.ramp;
+    const atWheel = !cam.ride && c && c.driver === p.id && !photo && !p.drone && !c.wreck && !c.sinking && !c.ramp;
     const wheelAim = atWheel && !cam.replay && cam.wheel;
     if (armOf !== (atWheel ? c.id : '')) (armOf = atWheel ? c.id : ''), (armOut = 0);
     const reaches = atWheel && (wheelAim || (p.window && w.tick - p.window.at < 12));
@@ -1547,10 +1553,12 @@ export function createView(canvasEl, chosen) {
     const wheelSide = wheelItem && (c.passenger || tutor?.car === c.id ? ownSide(c) : wheelAim ? sideFor(c, wheelYaw) : p.window?.side ?? ownSide(c));
     const wheelSeat = wheelAim && wheelPose(q, wheelSide, wheelYaw, wheelPitch, gun);
     const windowSeat = passengerAim && windowPose(q, cam.yaw, cam.pitch, gun);
-    const sillAt = (passengerAim || guarding) && { x: 0, y: windowPose(q, 0, 0).y + sightHeight - q.y, z: -0.86 };
-    if (passengerAim || covering)
-      hang.step({ id: passengerAim ? p.id : 'noa', q, car: c, aim: passengerAim ? cam.yaw : cam.cover.a - q.a, wanted: passengerAim || cam.cover.out, delta });
-    else hang.stop();
+    const farSide = (riding || guarding) && passengerSide(c);
+    const sillAt = farSide && { x: 0, y: windowPose(q, 0, 0).y + sightHeight - q.y, z: 0.86 * farSide };
+    if (!riding && !covering) hang.stop();
+    else if (cam.outside) hang.hold({ id: p.id, q, car: c, out: cam.outside.out, course: cam.outside.a - q.a, delta });
+    else
+      hang.step({ id: riding ? p.id : 'noa', q, car: c, aim: riding ? (cam.gunner ? cam.yaw : 0) : cam.cover.a - q.a, wanted: riding ? !!cam.gunner : cam.cover.out, delta });
     if (windowSeat && hang.out < 1) {
       const at = eyesAt(hang, sillAt), C = cos(q.a), S = sin(q.a);
       Object.assign(windowSeat, { x: q.x + at.x * C - at.z * S, z: q.z + at.x * S + at.z * C, y: q.y + at.y - sightHeight });
@@ -1880,19 +1888,19 @@ export function createView(canvasEl, chosen) {
       const nickname = cam.motion && !cam.replay && !distant && !two && car.driver ? w.players[car.driver]?.name : '';
       const shirt =
         two && (car.driver || car.ai) ? (car.ai ? 0xf47627 : shirtColor(w.players[car.driver])) : null;
-      const swapped = passengerAim && car === c;
-      const passengerView = seated && car.passenger === p.id;
+      const swapped = riding && car === c;
+      const passengerView = seated && (swapped || car.passenger === p.id);
       const beside = tutor?.car === car.id && !distant ? tutor : null;
       const passengerShirt =
         !distant && car.passenger && !passengerView ? shirtColor(w.players[car.passenger]) : beside && !two ? shirtColor(beside) : null;
       const driverShirt =
-        passengerView && (car.driver || car.ai)
+        passengerView && (swapped ? beside : car.driver || car.ai)
           ? car.ai
             ? 0x344561
-            : shirtColor(w.players[car.driver])
+            : shirtColor(swapped ? beside : w.players[car.driver])
           : null;
       const riderHair = shirt && car.type === 'bike' && w.players[car.driver]?.hair;
-      const occupant = (passengerShirt || driverShirt) && (w.players[passengerView ? car.driver : car.passenger] ?? beside);
+      const occupant = (passengerShirt || driverShirt) && (swapped ? beside : w.players[passengerView ? car.driver : car.passenger] ?? beside);
       const clothes = (shirt && !car.ai ? w.players[car.driver] : occupant)?.clothes;
       // Preview changes appearance only. Keep the real car as the movement key.
       const wrap = car === c && preview?.wrap;
@@ -1912,14 +1920,15 @@ export function createView(canvasEl, chosen) {
           (vinyl?.pattern ? '-v' + vinyl.pattern + vinyl.ink : '') +
           (look.bodyColor ?? '') +
           (car.paint || '') +
+          (car.plate || '') +
           ':' +
-          (swapped ? 'noa-driving' : passengerView ? 'passenger' : seated ? 'interior' + (car.fm || 0) : distant) +
+          (swapped && !seated ? 'noa-driving' + outfitKey(p.clothes) + hairKey(p.hair) : passengerView ? 'passenger' + (car.fm || 0) : seated ? 'interior' + (car.fm || 0) : distant) +
           badge +
           (shirt || '') +
           ':' +
           (passengerShirt || driverShirt || '') +
           hairKey(riderHair || occupant?.hair) + outfitKey(clothes) +
-          (beside && two ? beside.who : '') +
+          (beside && two ? beside.who + hairKey(beside.hair) + outfitKey(beside.clothes) : '') +
           ':' +
           (nickname || ''),
         () => {
@@ -1929,7 +1938,7 @@ export function createView(canvasEl, chosen) {
             staged.delete(car.id);
             ready.body.removeFromParent();
             if (!seated && !nickname && !badge && !look.mods && !look.police && look.service == null &&
-                ready.type === bodyType(look) && ready.paint === paintOf(look)) {
+                ready.type === bodyType(look) && ready.paint === paintOf(look) && ready.plate === numberPlate(look)) {
               body = ready.body;
               scene.add(body);
             } else disposeActor(ready.body);
@@ -1943,6 +1952,8 @@ export function createView(canvasEl, chosen) {
           else if (car.service !== 0 && !isHeavy(car) && (passengerShirt || driverShirt)) {
             const rider = frontOccupant(body, bodyType(car), passengerShirt || driverShirt, swapped || passengerView, occupant?.hair, occupant?.clothes);
             if (beside && !swapped) body.userData.companion = rider;
+            // The player on the other seat, until they lean out.
+            if (swapped && !seated) body.userData.companion = frontOccupant(body, bodyType(car), shirtColor(p), false, p.hair, p.clothes);
           }
           if (shirt && !distant) {
             const rider = person(body.userData.frame, 2, shirt, null, false, false,
@@ -1987,7 +1998,7 @@ export function createView(canvasEl, chosen) {
         g.userData.driver.visible = !swapped && !(wheelItem && car === c) && (!seated || (passengerView && (car.service === 0 || isTruck(car)))) && !!(car.driver || car.slain !== undefined || (car.police ? car.cops > 0 : (car.ai || car.moved?.back.ai) && !car.out));
       const victim = g?.userData.pilot ?? g?.userData.driver;
       if (victim) slump(victim, car.slain === undefined ? 0 : smooth((w.tick - car.slain + (cam.fraction ?? 0)) / 11));
-      if (g?.userData.companion) g.userData.companion.visible = !(car === c && covering && hang.out > 0);
+      if (g?.userData.companion) g.userData.companion.visible = !(car === c && (covering || riding) && hang.out > 0);
       if (car === c && !p.drone) driven = g;
       if (g && car.gunner) g.userData.carId = car.id;
       if (seated) seat = g?.userData.cockpit;
@@ -2010,17 +2021,18 @@ export function createView(canvasEl, chosen) {
     const beamsOn = c && (day < 0.86 || w.rain > 0.2 || hills(c.x, c.z));
     // Whoever leans out of the window sits on the sill with the legs inside. The
     // usual weapon rig brings the hands, the recoil and the flash.
-    if (driven && (guarding || (passengerAim && !sighted))) {
-      const weapon = passengerAim ? gun : 'pistol';
+    // Those who lean out on the right are the same figure seen in a mirror.
+    if (driven && (guarding || (riding && !(passengerAim && sighted)))) {
+      const weapon = riding ? windowWeapon(p).item : 'pistol';
       const rider = {
-        id: passengerAim ? p.id : 'noa-cover', x: q.x, y: q.y, z: q.z, a: q.a, floor: q.floor, v: 0, weapon,
-        aim: passengerAim ? cam.pitch : cam.cover?.aim ?? 0,
-        reload: passengerAim ? p.reload : cam.cover?.reload,
+        id: riding ? p.id : 'noa-cover', x: q.x, y: q.y, z: q.z, a: q.a, floor: q.floor, v: 0, weapon,
+        aim: cam.outside ? cam.outside.aim : riding ? cam.pitch : cam.cover?.aim ?? 0,
+        reload: riding ? p.reload : cam.cover?.reload,
         steady: hang.out > 0.7,
-        leaning: { through: hang.through, up: hang.up, course: hang.course, eye: sillAt, floor: q.type === 'willys' ? 0.62 : 0.27, feel: hang.feel },
+        leaning: { through: hang.through, up: hang.up, course: -farSide * hang.course, eye: sillAt, floor: q.type === 'willys' ? 0.62 : 0.27, feel: farSide > 0 ? { ...hang.feel, side: -hang.feel.side } : hang.feel },
       };
-      const g = actor(rider, passengerAim ? `gunner:${weapon}:${outfitKey(p.clothes)}${hairKey(p.hair)}` : 'noa-cover', () => {
-        const o = passengerAim
+      const g = actor(rider, riding ? `gunner:${weapon}:${outfitKey(p.clothes)}${hairKey(p.hair)}` : 'noa-cover' + outfitKey(tutor.clothes) + hairKey(tutor.hair), () => {
+        const o = riding
           ? person(scene, 1, shirtColor(p), '', false, false, '', p.hair, p.clothes, weapon)
           : person(scene, 3, shirtColor(tutor), '', false, false, '', tutor.hair, tutor.clothes, 'pistol');
         o.userData.armed = weapon;
@@ -2028,7 +2040,8 @@ export function createView(canvasEl, chosen) {
       });
       if (g) {
         aboardOf(g, driven, hang.course);
-        g.visible &&= passengerAim || hang.out > 0;
+        g.scale.z = -farSide;
+        g.visible &&= hang.out > 0 && !seat;
       }
     }
     // The driver with the arm out of the window, in place of the still figure.
@@ -2171,21 +2184,26 @@ export function createView(canvasEl, chosen) {
         if (other === p) playerActor = g;
       }
     if (tutor && ['foot', 'lift'].includes(tutor.way)) {
-      const { gear, act } = tutor, waving = act?.kind === 'wave' ? 'wave' : '', name = nameOf(tutor.who);
+      const { gear, act, sits } = tutor, waving = act?.kind === 'wave' ? 'wave' : '', name = nameOf(tutor.who);
+      // Beside the player on a sofa, a bed or a lounger.
+      const pose = sits ? sits.pose ?? (sits.lean ? 'recline' : 'bench') : '';
       const age = act ? (w.tick - act.at + (cam.fraction ?? 0)) / 30 : 0;
-      const g = actor(tutor, 'tutor' + name + gear + waving, () => {
-        const o = person(scene, 3, shirtColor(tutor), gear, false, false, '', tutor.hair, tutor.clothes, waving);
+      const g = actor(tutor, 'tutor' + name + gear + waving + pose + hairKey(tutor.hair) + outfitKey(tutor.clothes), () => {
+        const o = person(scene, 3, shirtColor(tutor), gear, false, false, pose, tutor.hair, tutor.clothes, waving);
         o.userData.gaze = 0;
         return o;
       });
       if (g) {
         g.userData.act = act && age < gestures[act.kind].lasts - 0.4 ? { kind: act.kind, age } : null;
         const turn = Math.atan2(q.z - tutor.z, q.x - tutor.x) - tutor.a, angle = Math.atan2(sin(turn), cos(turn));
-        const look = Math.abs(angle) < 2 && !act ? Math.max(-1, Math.min(1, -angle)) * (tutor.v > 0.4 ? 0.45 : 1) : 0;
+        const look = Math.abs(angle) < 2 && !act && !(pose && pose !== 'bench') ? Math.max(-1, Math.min(1, -angle)) * (tutor.v > 0.4 ? 0.45 : 1) : 0;
         g.userData.gaze += (look - g.userData.gaze) * (1 - Math.exp(-delta * 4));
+        g.userData.seat = sits?.seat;
+        g.userData.lean = sits?.lean;
         if (!g.userData.tag) g.add((g.userData.tag = nameTag(name, true)));
+        g.userData.tag.position.y = !sits ? 2.05 : pose === 'sleep' ? (sits.seat ?? 0.75) + 0.62 : (sits.seat ?? 0.5) + 1.08;
         // The roof of the cabin would cut the name in half.
-        g.userData.tag.visible = !photo && tutor.way !== 'lift';
+        g.userData.tag.visible = !photo && !cam.replay && tutor.way !== 'lift';
       }
     }
     for (let [k, o] of actors)
@@ -2394,7 +2412,7 @@ export function createView(canvasEl, chosen) {
       camera.lookAt(eye.x + cos(eye.a), eye.y + sightHeight + Math.tan(cam.pitch), eye.z + sin(eye.a));
     } else if (windowSeat) {
       // Over the shoulder of whoever hangs out of the window
-      const { x, y, z, a } = windowSeat, back = mix(2.7, 1.5, aimed), wide = mix(0.66, 0.46, aimed) * Math.min(1, 0.45 + 0.55 * camera.aspect);
+      const { x, y, z, a } = windowSeat, back = mix(2.7, 1.5, aimed), wide = -farSide * mix(0.66, 0.46, aimed) * Math.min(1, 0.45 + 0.55 * camera.aspect);
       const flat = cos(cam.pitch) * back, u = x - cos(a) * flat - sin(a) * wide, v = z - sin(a) * flat + cos(a) * wide;
       const high = Math.max(y + sightHeight + 0.24 - sin(cam.pitch) * back, (q.floor === 'G' ? height(u, v) : q.y) + 0.4);
       camera.position.set(u, high, v);

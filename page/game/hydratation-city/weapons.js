@@ -347,11 +347,13 @@ function reportShot(w, p, people, spec, weapon, target, severe, fatal) {
   if (target?.police && target.slain === w.tick) enlist(w, target, p);
 }
 
-// Use a shared pose for the passenger camera and the simulated shot. The driver
-// sits on the right in this city, so the passenger leans out on the left, above
-// the roofline when looking across.
+// The side of the front passenger, away from the wheel: -1 is the left one, where it
+// is in most cars of this city, and 1 the right one.
+export const passengerSide = (c) => (seatOf(c).z < 0 ? 1 : -1);
+// Use a shared pose for the passenger camera and the simulated shot. The passenger
+// leans out of the window beside them, above the roofline when looking across.
 export function windowPose(c, yaw, pitch, weapon = 'pistol') {
-  const side = -0.86;
+  const side = 0.86 * passengerSide(c);
   const height = ['suv', 'cybertruck', 'hilux', 'pajero', 'bentayga'].includes(c.type) ? 2.12 : 1.86;
   return {
     x: c.x - side * Math.sin(c.a), z: c.z + side * Math.cos(c.a), y: c.y + height - sightHeight,

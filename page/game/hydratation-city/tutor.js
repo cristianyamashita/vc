@@ -1,35 +1,27 @@
 // The tutor, who goes along with the player and shows what there is to do.
 // Everything here belongs to this screen only: nothing is added to the world,
-// so rooms, saves and replays do not know about it.
+// so rooms and saves do not know about it. The recorder gets it apart, see duo.js.
 import { liftPose, visit } from './addresses.js';
 import { aboard } from './aviation.js';
 import { clearStep, radius, walkers } from './contacts.js';
 import { occupiedCar, recovering } from './core.js';
 import { isHeavy } from './drivetrain.js';
 import { elevatorRide } from './elevators.js';
-import { gestureOf } from './gestures.js';
+import { gestureOf, onBench } from './gestures.js';
 import { boatOf } from './harbor.js';
+import { restPose } from './house-plan.js';
 import { poseSample } from './motion.js';
+import { tutors } from './partner.js';
+import { placeBeside } from './places.js';
 import { equipment } from './skating.js';
-import { dist, height } from './world.js';
+import { dist, height, houseAt } from './world.js';
 import { funRide } from './pier.js';
 import { liftRide, snowGear } from './yuki.js';
 
 const { abs, atan2, cos, hypot, max, min, sin, PI } = Math;
 const wrap = (a) => atan2(sin(a), cos(a));
 
-// Two people to choose from. The names appear only here, with their reading in
-// Japanese. The look follows the same format as a player's.
-const outfit = (top, bottom, shoes) => ({
-  top: { style: top, color: '#009c95' },
-  bottom: { style: bottom, color: '#334761' },
-  backpack: { style: 'sling', color: '#ffc043' },
-  shoes: { style: shoes, color: '#ffffff' },
-});
-export const tutors = {
-  noa: { name: 'Noa', ja: 'ノア', hair: { me: 'f3000', style: 'pony', color: '#73402e' }, clothes: outfit('hoodie', 'jeans', 'runner') },
-  leo: { name: 'Leo', ja: 'レオ', hair: { me: 'm5010', style: 'curls', color: '#251c1a' }, clothes: outfit('hoodie', 'cargo', 'runner') },
-};
+export { tutors };
 
 // How the tutor goes along: on foot (also on wheels and on snow), in the seat
 // beside the player, or out of sight where there is no room for a second one.
@@ -55,12 +47,18 @@ export const nameOf = (who) => (globalThis.document?.documentElement.lang === 'j
 // smooth position of the cabin, so both move as one.
 export const cabinMate = (q) => ({ x: q.x - sin(q.a) * 0.55, z: q.z + cos(q.a) * 0.55, y: q.y, a: q.a });
 
+// What the player sits or lies on: a place of `places.js`, or the sofa and the beds of
+// an ordinary house, which only have a kind.
+const restOf = (w, p) => (p.rest ? { pose: p.rest.kind, home: true } : onBench(w, p) ? gestureOf(w, p) : null);
+
 const trailStep = 0.5, sight = 26;
 export function companion(who = 'noa') {
   const tutor = {
     id: 'tutor', x: 0, y: 0, z: 0, a: 0, v: 0, floor: 'G', way: 'away', gear: '', act: null, who, ...tutors[who], side: 1,
+    // Seated or lying down next to the player: the pose, the height and the back.
+    sits: null,
   };
-  let trail = [], stuck = 0, sideAt = 0, idle = 0, came = 0;
+  let trail = [], stuck = 0, sideAt = 0, idle = 0, came = 0, plan = null, from = null;
 
   const put = (x, z, f) => Object.assign(tutor, { x, z, y: f.y, floor: f.id });
   // One step around walls, vehicles and people. The player counts as one of them.
@@ -101,6 +99,50 @@ export function companion(who = 'noa') {
     return false;
   }
 
+  // Down on the place beside the player, doing the same. It says whether there is one.
+  function settle(w, p, rest, people, step) {
+    const taken = (o) => people.some((q) => dist(q, o) < 0.6 && abs(q.y - (o.y ?? p.y)) < 1.5);
+    const key = [p.floor, p.x.toFixed(1), p.z.toFixed(1), rest.pose].join();
+    if (plan?.key !== key || (tutor.sits && taken(tutor))) {
+      if (tutor.sits) rise(w, p, people);
+      plan = { key, at: w.tick, next: 0, blocked: 0, held: 0 };
+    }
+    if (tutor.sits) return true;
+    if ((!plan.spot || taken(plan.spot)) && w.tick >= plan.next) {
+      plan.spot = rest.home ? restPose(houseAt(p.x, p.z), p, rest.pose, taken, true) : placeBeside(p, rest, tutor, taken, w.roomDoors, w.houseDoors);
+      plan.next = w.tick + 45;
+    }
+    const { spot } = plan;
+    if (!spot) return false;
+    // A bed has room along its whole side.
+    const along = max(0, min(spot.long ?? 0, (tutor.x - spot.x) * cos(spot.a) + (tutor.z - spot.z) * sin(spot.a)));
+    const dx = spot.x + cos(spot.a) * along - tutor.x, dz = spot.z + sin(spot.a) * along - tutor.z, d = hypot(dx, dz);
+    const lost = tutor.floor !== p.floor || d > 9 || plan.held > 30 || w.tick - plan.at > 110;
+    if (!lost && d > 0.7 && !(plan.blocked > 5 && d < 2.2)) {
+      const before = { x: tutor.x, z: tutor.z }, pace = min(3.4, max(1.5, d * 2)) * step;
+      go(w, (dx / d) * pace, (dz / d) * pace, people);
+      const moved = dist(before, tutor);
+      const held = moved < pace * 0.5;
+      plan.blocked = held ? plan.blocked + 1 : 0;
+      plan.held += +held;
+      tutor.v += (moved / step - tutor.v) * 0.35;
+      tutor.a += wrap(atan2(dz, dx) - tutor.a) * 0.4;
+      return true;
+    }
+    from = lost ? null : { x: tutor.x, y: tutor.y, z: tutor.z, floor: tutor.floor };
+    const { pose, lean, seat } = rest.home ? rest : spot;
+    Object.assign(tutor, { x: spot.x, z: spot.z, y: spot.y ?? p.y, a: spot.a, v: 0, floor: p.floor, act: null, fresh: lost, sits: { pose, lean, seat } });
+    return true;
+  }
+  // Up again, where they came from if that is still free.
+  function rise(w, p, people) {
+    tutor.sits = plan = null;
+    trail = [];
+    const f = from && dist(from, p) < 5 && clearStep(w, { ...tutor, ...from }, from.x, from.z, people);
+    if (f) put(from.x, from.z, f);
+    else if (!appear(w, p, people)) tutor.way = 'away';
+  }
+
   Object.assign(tutor, {
     choose(key) {
       Object.assign(tutor, { who: key, ...tutors[key] });
@@ -124,6 +166,10 @@ export function companion(who = 'noa') {
       tutor.gear = way === 'foot' ? gear : '';
       if (tutor.act && w.tick - tutor.act.at > (tutor.act.kind === 'wave' ? 66 : 74)) tutor.act = null;
       if (w.tick < (tutor.act?.at ?? 0)) tutor.act = null;
+      const people = walkers(w), rest = way === 'foot' && restOf(w, p);
+      if (!rest && way !== 'foot') tutor.sits = plan = null;
+      else if (rest ? settle(w, p, rest, people, step) : tutor.sits && rise(w, p, people)) return;
+      if (!rest) plan = null;
       if (way === 'lift') {
         Object.assign(tutor, cabinMate(p), { v: 0, floor: p.floor });
         return;
@@ -142,7 +188,6 @@ export function companion(who = 'noa') {
         trail = [];
         return;
       }
-      const people = walkers(w);
       const apart = dist(p, tutor), speed = p.drone || p.rest ? 0 : abs(p.v || 0);
       if (changed || apart > sight || (apart > 7 && tutor.floor !== p.floor) || abs(tutor.y - p.y) > 9 || stuck > 45) {
         if (stuck > 45 && apart < 4 && tutor.floor === p.floor) stuck = 0;
@@ -228,6 +273,9 @@ export function companion(who = 'noa') {
       }
       if (gestureOf(w, p)?.kind === 'dance' && moved < 0.01) tutor.act ??= { kind: 'dance', at: w.tick };
       else if (tutor.act?.kind === 'dance') tutor.act = null;
+      // Waves back and celebrates along, a moment later.
+      const own = gestureOf(w, p), age = own ? w.tick - own.at : 0;
+      if (['wave', 'cheer'].includes(own?.kind) && age > 8 && age < 20) tutor.act ??= { kind: own.kind, at: w.tick };
     },
   });
   // Along the player's own path, from the point nearest to the tutor.

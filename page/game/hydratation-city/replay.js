@@ -6,6 +6,7 @@ import { maxPitch } from './weapons.js';
 import { aboard } from './aviation.js';
 import { occupiedCar } from './core.js';
 import { isHeavy } from './drivetrain.js';
+import { sharedRide } from './duo.js';
 
 const { max, min, hypot } = Math;
 const clamp = (x, a, b) => max(a, min(b, x));
@@ -176,7 +177,7 @@ export function replayMode({ $, city, t, notice, controls, reset, takePhoto, sav
         show();
       }
       frame = tape.at(at);
-      const { w, p, fraction } = frame;
+      const { w, p, mate, fraction } = frame;
       if (!p) throw Error('player');
       if (frame.take !== take) lens.jump();
       take = frame.take;
@@ -188,15 +189,27 @@ export function replayMode({ $, city, t, notice, controls, reset, takePhoto, sav
       Object.assign(cam, {
         fraction, first: inside, photo: inside ? null : lens, fps: mode.fps || cam.fps, zoom: false,
         flight: p.drone ? { first: inside, pitch: cam.pitch + droneTilt } : null,
+        ...sharedRide(mate, car),
       });
       // The arms follow the aim of that moment.
-      const armed = p.weapon && !car && !p.drone, own = cam.pitch;
+      const armed = p.weapon && !car && !p.drone, own = cam.pitch, turned = cam.yaw;
       if (armed) cam.pitch = clamp((p.aim || 0) + (inside ? own : 0), -maxPitch, maxPitch);
+      if (cam.gunner && inside) {
+        cam.yaw = cam.outside.a - car.a + turned;
+        cam.pitch = clamp(cam.outside.aim + own, -maxPitch, maxPitch);
+      }
       render(w, p, cam, at / rate + 1000, passed, null);
       cam.pitch = own;
+      cam.yaw = turned;
       if (playing) tape.prepare(at);
       failed = 0;
-      return { w, p, car, sound: playing && speed === 1, ears: { a: inside ? (car || p).a + cam.yaw : lens.eye.yaw, cabin: inside && !!car, indoors: false } };
+      return {
+        w, p, car, sound: playing && speed === 1,
+        ears: {
+          a: inside ? (car || p).a + cam.yaw : lens.eye.yaw, cabin: inside && !!car && !cam.gunner, indoors: false,
+          armed: cam.gunner || cam.guard, change: cam.cover?.reload,
+        },
+      };
     },
     // A file may pass the checks and still hold something that can't be drawn.
     broken(error) {

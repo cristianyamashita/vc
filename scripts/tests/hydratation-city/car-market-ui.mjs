@@ -102,6 +102,8 @@ for (const { lang, width, height, touch = false, shop, say } of cases) {
   // Its key is its own, and takes the player to the closest of the two.
   const keys = await page.locator('#modal [data-shortcut]:visible').evaluateAll((rows) => rows.map((row) => row.dataset.shortcut));
   assert.equal(keys.length, new Set(keys).size, 'one key each');
+  // Not from the counter itself: whoever has arrived loses the mark at once.
+  await page.evaluate(async (shop) => { const { desk } = (await import('./car-lots.js')).usedLot(shop); stand(desk.x, desk.z + 10); }, shop);
   await page.keyboard.press('.');
   await page.locator('#modal').waitFor({ state: 'hidden' });
   await page.keyboard.press('m');

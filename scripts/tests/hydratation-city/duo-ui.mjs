@@ -26,6 +26,11 @@ try {
   };
   await page.goto((process.env.VC_URL || 'http://127.0.0.1:8914') + '/game/hydratation-city/');
   await page.waitForSelector('#time:not(:empty)');
+  // The button in the bar says which key it is.
+  assert.equal((await page.locator('#noa').innerText()).replace(/\s+/g, ' ').trim(), '; Noa');
+  await page.click('#noa');
+  await page.waitForSelector('#duoCover');
+  await key('Escape');
   await key(';');
   await page.waitForSelector('#duoCover');
   assert(await page.isDisabled('#duoCover'));
@@ -76,9 +81,53 @@ try {
   await key('2');
   await page.waitForSelector('.map-layout');
   await key('W');
-  await page.waitForFunction(() => game().cam.gunner && game().pilot.active);
-  await page.waitForSelector('#reticle');
+  // On the seat beside her, without a weapon, and still there after looking around.
+  await page.waitForFunction(() => game().cam.ride && game().pilot.active);
   await page.waitForFunction(() => game().car.v > 5);
+  assert(await page.evaluate(() => !game().cam.gunner && document.querySelector('#combat').hidden));
+  assert(await page.evaluate(() => document.querySelector('#noa').classList.contains('playing')));
+  assert.equal(await page.locator('#passenger').innerText(), 'G · Sair pela janela');
+  await snap('seat');
+  // Faster with 2, calmly with 1, and both in the menu. The gears stay hers.
+  const status = (text) => page.locator('#goal').filter({ hasText: text }).waitFor();
+  await status('Janela G · Dirigir H · Mais rápido 2');
+  await key('2');
+  await page.waitForFunction(() => game().pair.brisk && game().pilot.brisk && game().car.fast && game().cam.ride);
+  await page.locator('#notice').filter({ hasText: 'Pode deixar, vou acelerar!' }).waitFor();
+  await status('Noa ao volante, com pressa');
+  await status('Mais calma 1');
+  await page.waitForFunction(() => game().car.v * 3.6 > 55);
+  await snap('faster');
+  await key(';');
+  await page.waitForSelector('#duoCalm');
+  assert.equal((await page.locator('#duoCalm').innerText()).replace(/\s+/g, ' ').trim(), 'V Vá com calma');
+  assert.equal(await page.locator('#duoFaster').count(), 0);
+  await snap('pace');
+  await key('v');
+  await page.waitForFunction(() => !game().pilot.brisk && !game().car.fast && game().pilot.active);
+  await page.locator('#notice').filter({ hasText: 'Tá bom, vou com calma.' }).waitFor();
+  await key(';');
+  await page.waitForSelector('#duoFaster');
+  await key('v');
+  await page.waitForFunction(() => game().pilot.brisk);
+  await key('1');
+  await page.waitForFunction(() => !game().pair.brisk && !game().pilot.brisk && game().cam.ride);
+  await key('Space');
+  await key('c');
+  await page.keyboard.down('ArrowLeft');
+  await page.waitForFunction(() => game().cam.yaw < -0.3);
+  await page.keyboard.up('ArrowLeft');
+  await snap('cabin');
+  await key('c');
+  assert(await page.evaluate(() => game().cam.ride && game().pilot.active && !game().w.shots?.length));
+  // Out of the window, back and out again.
+  await key('g');
+  await page.waitForFunction(() => game().cam.gunner);
+  await page.click('#passenger');
+  await page.waitForFunction(() => game().cam.ride && !game().cam.gunner && game().pilot.active);
+  await key('g');
+  await page.waitForFunction(() => game().cam.gunner);
+  await page.waitForSelector('#reticle');
   await page.keyboard.down('ArrowRight');
   await page.waitForFunction(() => game().cam.yaw > 0.45);
   await page.keyboard.up('ArrowRight');
@@ -94,13 +143,126 @@ try {
   // Space never brakes. A slide can only be Noa's own, once the shot has brought the police.
   assert(await page.evaluate(() => game().pilot.companion && (game().pilot.fleeing || !game().car.brakeSlide) && !game().p.weapon));
   await key('a');
-  await page.waitForFunction(() => !game().pair.active && !game().cam.gunner);
+  await page.waitForFunction(() => !game().pair.active && !game().cam.gunner && !game().cam.ride);
   await page.waitForSelector('#reticle', { state: 'hidden' });
   await key(';');
   await key('5');
   await page.waitForFunction(() => game().pilot.companion);
+  // The shots brought the police, and she loses them where it goes best.
+  await page.evaluate(async () => {
+    const { w, p } = game();
+    const { endPursuit } = await import('./police.js');
+    endPursuit(w, p);
+    w.cars.length = 1;
+  });
+  await page.waitForFunction(() => game().pilot.companion && !game().pilot.fleeing);
+  // Anywhere without police: only offered in a chase, and not twice.
   await key('h');
-  await page.waitForFunction(() => !game().pilot.active && !game().cam.gunner);
+  await page.waitForFunction(() => !game().pilot.active && !game().cam.ride);
+  await key(';');
+  await page.waitForSelector('#duoCover');
+  assert.equal(await page.locator('#duoAway').count(), 0);
+  await key('Escape');
+  await page.evaluate(async () => {
+    const { w, p, car } = game();
+    const { vehicle } = await import('./core.js');
+    const { report, enlist } = await import('./police.js');
+    const patrol = Object.assign(vehicle('unit', 'car', car.x - 60 * Math.cos(car.a), car.z - 60 * Math.sin(car.a), car.a), { police: 'beat', cops: 2 });
+    w.cars.push(patrol);
+    report(w, p, p);
+    enlist(w, patrol, p);
+  });
+  await key(';');
+  await page.waitForSelector('#duoAway');
+  await snap('away');
+  await key('7');
+  await page.waitForFunction(() => game().pilot.aimless && game().pilot.fleeing && game().cam.ride && !game().cam.gunner);
+  await page.locator('#goal').filter({ hasText: 'fugindo da polícia' }).waitFor();
+  await key(';');
+  await page.waitForSelector('#duoCover');
+  assert.equal(await page.locator('#duoAway').count(), 0);
+  await key('Escape');
+  await page.evaluate(async () => {
+    const { w, p } = game();
+    const { endPursuit } = await import('./police.js');
+    endPursuit(w, p);
+    w.cars.length = 1;
+  });
+  await page.locator('#goal').filter({ hasText: 'vai encostar em' }).waitFor();
+  await page.waitForFunction(() => !game().pilot.active && !game().cam.ride && Math.abs(game().car.v) < 1, null, { timeout: 60000 });
+  await page.locator('#notice').filter({ hasText: 'Tudo calmo. O volante é seu.' }).waitFor();
+  // The point that was marked before is still there, and the map of Noa offers it.
+  await key('m');
+  await page.waitForSelector('.map-layout');
+  assert.equal(await page.locator('#map-marked').count(), 0);
+  await key('Escape');
+  await key(';');
+  await key('2');
+  assert.equal((await page.locator('#map-marked').innerText()).replace(/\s+/g, ' '), 'P Ponto marcado · Oficina');
+  await snap('marked');
+  await key('p');
+  await page.waitForFunction(() => game().pilot.companion && !game().pilot.aimless && game().pilot.target.place === 'workshop');
+  // The checkbox of the map changes the way she is on, and stays.
+  await key('m');
+  await page.waitForSelector('#map-streets');
+  const low = () => page.getAttribute('#map-streets', 'aria-pressed');
+  assert.equal(await low(), 'false');
+  assert.equal(await page.getAttribute('#map-streets', 'title'), 'Ignorar vias expressas');
+  await key('/');
+  assert.equal(await low(), 'true');
+  await snap('streets');
+  await key('Escape');
+  assert(await page.evaluate(() => game().pilot.companion && game().pilot.route.every((q) => q.floor === 'G') &&
+    JSON.parse(localStorage.getItem('vc.hydratationCity.prefs.v1')).byStreets === true));
+  await key('h');
+  await page.waitForFunction(() => !game().pilot.active && !game().cam.gunner && !game().cam.ride);
+  // From the eyes of the driver straight to those of the passenger, and out to theirs.
+  await page.evaluate(() => { game().cam.first = true; });
+  await key(';');
+  await key('5');
+  await page.waitForFunction(() => game().cam.ride && game().cam.first && game().guide.tutor.car === 'pair-car');
+  await page.waitForTimeout(400);
+  await snap('eyes');
+  await key('g');
+  await page.waitForFunction(() => game().cam.gunner && !game().cam.shoulder);
+  // Another destination on the way: she drives on, and the player stays at the window.
+  const before = await page.evaluate(() => game().pilot.target.x);
+  await key('m');
+  await page.waitForSelector('.map-layout');
+  await key('3');
+  await page.waitForFunction((before) => game().pilot.companion && game().pilot.target.x !== before, before);
+  assert(await page.evaluate(() => game().cam.ride && game().cam.gunner && !game().cam.shoulder));
+  await key('h');
+  await page.waitForFunction(() => !game().cam.ride);
+  // On foot the menu says what is missing. As a passenger, after an arrest long ago, she
+  // takes the car, and the player keeps the seat.
+  await page.evaluate(async () => {
+    const { w, p } = game();
+    const { pose } = await import('./core.js');
+    const c = w.cars[0];
+    delete c.driver;
+    c.owner = p.id;
+    Object.assign(c, pose(-240, 3, 0), { v: 0 });
+    Object.assign(p, pose(-240, 5.2, 0), { v: 0, arrest: { at: w.tick - 900, exitUntil: w.tick - 800 } });
+  });
+  await page.waitForFunction(() => !game().car);
+  await key(';');
+  await page.waitForSelector('.duo-hurdle');
+  assert.equal(await page.locator('.duo-hurdle').innerText(), 'Entre em um carro primeiro, ao volante ou de carona (G).');
+  assert(await page.isDisabled('#duoDrive'));
+  await snap('hurdle');
+  await key('Escape');
+  await key('g');
+  await page.waitForFunction(() => game().w.cars[0].passenger === game().p.id);
+  await page.waitForSelector('#noa:not([hidden])');
+  await key(';');
+  await key('2');
+  await page.waitForSelector('.map-layout');
+  await key('3');
+  await page.waitForFunction(() => game().cam.ride && game().pilot.companion && game().car.v > 3);
+  assert(await page.evaluate(() => game().w.cars[0].driver === game().p.id && !game().w.cars[0].passenger && !game().p.pursuit));
+  await key('h');
+  await page.waitForFunction(() => !game().cam.ride);
   assert.deepEqual(errors, []);
   console.log('PASS real map route, passenger camera, shooting, manual takeover');
 } finally {

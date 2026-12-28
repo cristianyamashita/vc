@@ -8,7 +8,7 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 
 | Dia | Principais novidades | Principais mudanças de regra |
 | --- | --- | --- |
-| [28/12](#28-de-dezembro) | Brigas com soco, chute, defesa e coronhada. Um ou dois policiais tentam agarrar você, e dá para se soltar. Tiro pela janela enquanto você dirige | A pé e de mãos vazias, até dois policiais não sacam a arma. Ao volante, a arma para fora faz a polícia atirar de volta |
+| [28/12](#28-de-dezembro) | Brigas com soco, chute, defesa e coronhada. Um ou dois policiais tentam agarrar você, e dá para se soltar. Tiro pela janela enquanto você dirige. Botão da Noa na barra de cima e opção de ignorar vias expressas. Lojas de usados legalizam carro roubado e instalam GPS | A pé e de mãos vazias, até dois policiais não sacam a arma. Ao volante, a arma para fora faz a polícia atirar de volta |
 | [27/12](#27-de-dezembro) | Casas de luxo de Sora e Laguna abertas e mobiliadas, com varandas, portas e janelas que funcionam, e piscinas com borda, água e espreguiçadeiras de verdade. Trailers sobre rodas, com interior novo. Personagens que falam, rádio com músicas e locutores, efeitos sonoros gravados. Correr, pular e andar de skate com uma arma na mão. Dupla com Noa (Rafael), com fuga da polícia, tiro pela janela e dois treinos. Munição, recarga e mira livre com o mouse. Garagens com carro nas casas de luxo e duas lojas de carros usados | Nas casas de luxo se entra andando, e carros não passam mais por dentro da piscina. Os carros roubados, vendidos ou queimados voltam para a cidade |
 | [26/12](#26-de-dezembro) | Píer com parque de diversões, avenida da praia, dois resorts, hospedagem e hóspedes nos resorts, banho de mar, casas de praia, placas de rua, trânsito na estrada C, sentar e deitar em qualquer móvel, portas que abrem e fecham, marcas de tiro, gráficos avançados (Rafael) | Um tiro mata o motorista, areia segura carros e trava skate, polícia mais agressiva, conta detalhada do hospital e da delegacia, sair do carro na via expressa, jogo só para computador |
 | [25/12](#25-de-dezembro) | Telhados, 30 policiais na cidade, geladeira, novas peças, pintura e faixas na oficina (Rafael), direção Arcade (Rafael) | Quem morre não levanta, a polícia vem dirigindo e entra nos prédios, Arcade vira a direção padrão (Rafael) |
@@ -24,6 +24,17 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 - **Faixa da briga**, embaixo da tela, com as teclas, a força dos dois lados, a defesa e quanto falta para se soltar.
 - **Tiro ao volante.** Segure o botão direito ou **Shift** para pôr a arma para fora da janela, mire com o mouse ou as setas e atire com um clique ou **Espaço**. **WASD** continua dirigindo. Vale para a pistola, o revólver e a metralhadora, nos dois lados do carro, por fora e em primeira pessoa.
 - **Policiais atiram das viaturas.** O do banco do passageiro sai pela janela e responde.
+- **Botão da Noa na barra de cima**, ao lado do rádio, com a tecla **;**. Aparece quando ela pode vir com você e fica verde enquanto ela dirige ou dá cobertura.
+- **Noa senta e deita com você.** Quem acompanha você usa o lugar livre ao lado: no sofá, no banco, na mesa, do outro lado da cama ou na espreguiçadeira vizinha. Também comemora e acena de volta.
+- **Fuja da polícia**, no menu da Noa (**; → 7**) durante uma perseguição. Ela assume o volante e foge para qualquer lugar. Quando despista todos, encosta e devolve o volante.
+- **Vá mais rápido**, com a tecla **2** enquanto Noa dirige, ou no menu dela (**; → V**). Ela anda a até 72 km/h na cidade e 170 km/h nas vias expressas, ultrapassa quem está devagar e continua parando no sinal vermelho. **1** pede para ela voltar a dirigir com calma.
+- **Ponto marcado** (**P**) no mapa do **Dirija até…**, quando já existe uma marcação ou um serviço com destino.
+- **Sair pela janela** virou uma ação, na tecla **G**. Quando Noa dirige, você decide quando pôr o corpo para fora com a arma e quando voltar para o banco.
+- **Ignorar vias expressas**, com o botão **Sem expressas** (**/**) no topo do mapa, ao lado de Satélite. O GPS, o piloto automático e Noa vão só pelas ruas, também em fuga da polícia. A exceção são os lugares aonde só uma expressa chega.
+- **Serviços extras nas lojas de carros usados**, no fim da lista de carros do balcão. Valem para o carro com que você chegou.
+  - **Legalizar carro roubado:** placa nova, numeração do chassi e documentos por 10% do valor de revenda. O carro passa a ser seu.
+  - **Adicionar GPS no carro**, por $300. O mapa mostra onde o carro está, mesmo longe ou levado por outra pessoa.
+- **Marcar meus carros** (**;**) no mapa. Mostra em amarelo os carros com GPS, também no radar. A lista **Meus carros** (**[**) traça a rota até um deles.
 - **Sons de briga**: golpe no ar, soco, chute, defesa e agarrão.
 
 ### Mudou de regra
@@ -31,6 +42,11 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 | Assunto | Antes | Agora |
 | --- | --- | --- |
 | Teclas F1 a F9 | Abriam a ajuda, as missões, a Vida na cidade e outros menus. São ruins de usar no Mac | Não são mais usadas. **?** ajuda, **,** Vida na cidade, **.** Missões, **;** Noa, **/** atividades do guia, **[** foto e **]** replay |
+| Noa ao volante | Você já começava para fora da janela, e sempre do lado esquerdo | Você viaja sentado no banco do passageiro e sai pela janela só com **G**. O lado é sempre o do passageiro, também nos carros com volante à esquerda |
+| Teclas **1** e **2** com Noa dirigindo | Trocavam a marcha do carro | Dizem a ela para ir com calma ou mais rápido |
+| Outro destino no mapa com Noa dirigindo | Ela largava o volante | Ela segue para o novo destino |
+| Jogo aberto em duas janelas | As duas salvavam, e a mais antiga apagava o que você fazia na outra | Só a última aberta joga e salva. A outra para e mostra um aviso, com **Continuar aqui** |
+| Pedir para Noa dirigir | Só com você ao volante | Também de carona em um carro seu. Quando não dá, o menu diz o motivo |
 | Policiais a pé, com você de mãos vazias | Apontavam a arma, derrubavam e atiravam | Com um ou dois no local, tentam agarrar. A partir de três, continua como antes |
 | Policial que desmaia | Não existia | Chama mais uma viatura |
 | Clique sem arma na mão | Não fazia nada | Dá um soco |
@@ -97,6 +113,9 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 
 ### Corrigido ou melhorado
 
+- **Noa depois de uma prisão.** Quem já tinha sido preso não conseguia pedir para ela dirigir nem dar cobertura, nem atirar pela janela com ela ao volante, até começar outra perseguição.
+- **Bancos ao lado das marinas.** O **F** sentava de novo em vez de levantar.
+- **Compras que sumiam com duas janelas.** Armas e outras coisas compradas podiam desaparecer se o jogo também estivesse aberto em outra janela ou aba.
 - **Varanda dos fundos.** O personagem afundava as pernas no concreto da varanda das 169 casas. Agora ele anda por cima.
 - **Espreguiçadeiras apoiadas na borda.** Elas flutuavam ao lado da piscina. A borda ficou mais larga e passa por baixo delas, também em terreno inclinado.
 - **Entrada nos prédios e câmera de dentro do carro mais rápidas.** Na primeira vez, a imagem ficava parada por 0,4 a 0,8 segundo. Agora para por menos de 0,2, e a barra anda durante a espera.

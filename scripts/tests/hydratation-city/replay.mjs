@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { dist, height } from '../../../page/game/hydratation-city/world.js';
 import { join, occupiedCar, step, world } from '../../../page/game/hydratation-city/core.js';
+import { alongside, sharedRide } from '../../../page/game/hydratation-city/duo.js';
 import { angles, replayCamera } from '../../../page/game/hydratation-city/replay-camera.js';
 import { createRecorder, createTape, fromFile, rate, toFile } from '../../../page/game/hydratation-city/tape.js';
 import { strings } from '../../../page/game/hydratation-city/strings.js';
@@ -144,6 +145,52 @@ for (let i = 1; i < 40; i++) {
 jump.cut();
 const leap = createTape(jump.reels);
 for (let t = 0; t < leap.ticks; t += 0.25) assert([0, 700].includes(leap.at(t).p.x));
+
+// Whoever goes along is not in the world, so they come apart: on foot, beside the player
+// in a car, out of its window and away, with the look they had.
+{
+  const pairCar = { id: 'c1', type: 'car', x: 0, y: 0, z: 0, a: 3, v: 5, damage: 0 }, step = alongside(1 / rate), along = createRecorder(), seen = [];
+  const tutor = { id: 'tutor', who: 'noa', way: 'foot', gear: '', act: null, sits: null, car: null, x: 0, y: 0, z: 0, a: 0, v: 2, floor: 'G', hair: { style: 'pony' }, clothes: { top: { style: 'hoodie' } }, before: {}, step() {} };
+  const live = { hour: 12, cars: [pairCar], people: [], players: { local: { ...p, id: 'local', online: true, x: 0, y: 0, z: 0 } } };
+  for (let i = 0; i < 700; i++) {
+    const cam = {}, inCar = i >= 100;
+    Object.assign(tutor, { way: i >= 680 ? 'away' : inCar ? 'car' : 'foot', car: inCar ? 'c1' : null, x: i * 0.07, a: Math.sin(i / 20), act: i === 50 ? { kind: 'wave', at: 50 } : null });
+    pairCar.a = 3 + i * 0.004;
+    if (i >= 200 && i < 400) Object.assign(cam, { guard: true, cover: i >= 230 && i < 350 ? { a: 1.2, aim: -0.1, out: i < 320, reload: i > 300 ? { item: 'pistol', from: 300, until: 340 } : null } : null });
+    if (i >= 400) Object.assign(cam, { ride: true, gunner: i >= 450 && i < 600, yaw: 0.8, pitch: 0.2 });
+    const mate = step(tutor, cam, inCar ? pairCar : null);
+    seen.push(mate && structuredClone(mate));
+    along.sample({ ...live, tick: 1000 + i }, 'local', null, mate);
+  }
+  along.cut();
+  const kept = createTape(along.reels);
+  assert.ok(along.reels.length > 1, 'over the end of a reel');
+  for (let i = 0; i < 699; i++) {
+    const { w: scene, mate } = kept.at(i), want = seen[i];
+    assert.ok(!('mates' in scene), 'never in the world');
+    // The step at which they leave still belongs to them.
+    if (!want) {
+      assert.ok(!mate || i === 680, 'gone at ' + i);
+      continue;
+    }
+    for (const key of ['who', 'way', 'gear', 'floor', 'role', 'leaning']) assert.equal(mate[key] ?? null, want[key] ?? null, key + ' at ' + i);
+    for (const key of ['act', 'sits', 'hair', 'clothes', 'reload']) assert.deepEqual(mate[key] ?? null, want[key] ?? null, key + ' at ' + i);
+    assert.ok(Math.abs(mate.x - want.x) < 0.02 && turnOf(mate.a, want.a) < 0.01 && Math.abs((mate.lean || 0) - (want.lean || 0)) < 0.01, 'place at ' + i);
+  }
+  const ride = (i) => sharedRide(kept.at(i).mate, inPlace(i));
+  const inPlace = (i) => (i >= 100 ? { id: 'c1' } : null);
+  assert.deepEqual([ride(50).ride, ride(50).guard, ride(50).outside, ride(150).guard], [false, false, null, false]);
+  assert.ok(ride(210).guard && !ride(210).cover, 'she sits until somebody comes');
+  assert.ok(ride(300).cover && ride(300).outside.out === 1 && turnOf(ride(300).outside.a, 1.2) < 0.02 && Math.abs(ride(300).outside.aim + 0.1) < 0.01);
+  assert.ok(ride(325).outside.out < 1 && ride(325).outside.out > 0 && !ride(380).cover, 'and sits down again');
+  assert.ok(ride(420).ride && !ride(420).gunner && ride(420).outside.out === 0);
+  assert.ok(ride(550).gunner && ride(550).outside.out === 1 && turnOf(ride(550).outside.a, 3 + 550 * 0.004 + 0.8) < 0.03);
+  // From a file, and nobody in one from before.
+  const text = toFile({ name: 'Noa', when: 1, from: 0, to: 699, reels: along.reels });
+  assert.equal(createTape(fromFile(text).reels).at(300).mate.who, 'noa');
+  assert.deepEqual([tape.at(5).mate, sharedRide(undefined, { id: 'c1' }).ride], [undefined, false]);
+  assert.throws(() => fromFile(text.replace('"mates":[[', '"mates":[[{},')));
+}
 
 // Cameras: always outside the ground and looking at the player.
 const subject = { x: 10, y: height(10, 5), z: 5, a: 0.4, v: 12, slip: 0 };

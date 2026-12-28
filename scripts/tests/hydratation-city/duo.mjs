@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { world, join, vehicle, move, command, pose, passengerShot } from '../../../page/game/hydratation-city/core.js';
 import { createPilot } from '../../../page/game/hydratation-city/pilot.js';
-import { createPair, trust, pairCar } from '../../../page/game/hydratation-city/duo.js';
-import { windowPose, sightHeight } from '../../../page/game/hydratation-city/weapons.js';
+import { createPair, trust, pairCar, pairHurdle } from '../../../page/game/hydratation-city/duo.js';
+import { passengerSide, windowPose, sightHeight } from '../../../page/game/hydratation-city/weapons.js';
 
 function setup() {
   const w = world(), p = join(w, 'local', 'Solo');
@@ -31,7 +31,7 @@ function setup() {
   }
   assert(messages.includes('arrived'), JSON.stringify([messages, c.x, c.z]));
   assert.equal(p.noa.trips, 1);
-  assert(!cam.gunner && !pair.active && !c.mods?.autopilot);
+  assert(!cam.gunner && !cam.ride && !pair.active && !c.mods?.autopilot);
   assert(!pilot.start(c, destination));
   console.log('PASS travel with Noa, arrival, trust, no permanent autopilot');
 }
@@ -70,6 +70,15 @@ function setup() {
   const { w, c, p, pair, cam, pilot } = setup();
   assert(pair.start(w, p, { x: -55, z: 3, floor: 'G' }));
   const inventory = [...p.owned];
+  // On the seat first, where nobody shoots. Then out of the window, back in and out.
+  assert(cam.ride && !cam.gunner);
+  pair.tick(w, p, true, true);
+  assert(!w.shots?.length);
+  assert(pair.lean() && cam.gunner && cam.shoulder && !cam.first);
+  assert(pair.lean() && !cam.gunner && !cam.first && !cam.shoulder && pair.active && pilot.companion);
+  cam.first = true;
+  assert(pair.lean(true) && !cam.shoulder && !cam.first);
+  assert(!pair.lean(true));
   cam.yaw = Math.PI;
   w.cars.push(Object.assign(vehicle('patrol', 'car', -130, 3, 0), { police: 'beat', cops: 2 }));
   const target = vehicle('behind', 'car', -264, 3, 0);
@@ -81,7 +90,8 @@ function setup() {
   assert(!p.weapon && !c.damage && !p.damage && c.driver === p.id && c.a === 0);
   assert.deepEqual(p.owned, inventory);
   pair.tick(w, p, false, true);
-  assert(!pair.active && !pilot.active && !cam.gunner);
+  assert(!pair.active && !pilot.active && !cam.gunner && !cam.ride);
+  assert(!pair.lean() && !cam.gunner);
   w.tick += 20;
   c.passenger = 'other';
   assert(!pairCar(w, p));
@@ -96,4 +106,62 @@ function setup() {
   assert(!pair.start(w, p));
   assert(!passengerShot(w, p, c, 0, 0));
   console.log('PASS rear shot, police response, inventory, dismissal, full seat and solo isolation');
+}
+{
+  // What is in the way, by name. An arrest counts only until they are let go.
+  const { w, p, c, pair } = setup();
+  const goal = { x: -55, z: 3, floor: 'G' };
+  const says = (change, back) => {
+    change();
+    const hurdle = pairHurdle(w, p);
+    back();
+    return hurdle;
+  };
+  assert.equal(pairHurdle(w, p), undefined);
+  p.arrest = { at: w.tick, exitUntil: w.tick + 72 };
+  assert.equal(pairHurdle(w, p), 'duoNotNow');
+  w.tick += 100;
+  assert(p.arrest && !pairHurdle(w, p) && pair.start(w, p, goal, true));
+  p.readyAt = 0;
+  assert(passengerShot(w, p, c, 1.5, 0), 'and they can shoot again');
+  pair.stop();
+  delete p.pursuit;
+  assert.equal(says(() => { p.activity = { kind: 'nightRace' }; }, () => { delete p.activity; }), 'duoNoRace');
+  assert.equal(says(() => { c.passenger = 'x'; }, () => { delete c.passenger; }), 'duoNoSeat');
+  assert.equal(says(() => { c.type = 'bus'; }, () => { c.type = 'car'; }), 'duoNoModel');
+  assert.equal(says(() => { c.type = 'moto'; }, () => { c.type = 'car'; }), 'duoNoModel');
+  assert.equal(says(() => { c.service = 0; }, () => { delete c.service; }), 'duoNoModel');
+  assert.equal(says(() => { delete c.driver; }, () => { c.driver = p.id; }), 'duoNoCar');
+  // From the seat of the passenger, in a car of theirs with a free wheel.
+  delete c.driver;
+  c.passenger = p.id;
+  c.v = 0;
+  assert.equal(pairHurdle(w, p), 'duoNoWheel', 'not a stranger\'s car');
+  assert.equal(command(w, p, 'slide'), 'busy');
+  assert(c.passenger === p.id && !p.pursuit);
+  c.owner = p.id;
+  assert.equal(pairHurdle(w, p), undefined);
+  assert.equal(pairCar(w, p), undefined, 'they move over first');
+  assert.equal(command(w, p, 'slide'), 'ok');
+  assert(c.driver === p.id && !c.passenger && pairCar(w, p) === c && pair.start(w, p, goal));
+  console.log('PASS the reason by name, after an arrest, and from the seat of the passenger');
+}
+{
+  // Out of the window beside the free seat: on the left in most cars, on the right in
+  // those that have the wheel on the left.
+  for (const [type, side] of [['car', -1], ['suv', -1], ['mustang', -1], ['cayenne', 1], ['bentayga', 1], ['cybertruck', 1], ['opala', 1]]) {
+    const c = vehicle(type, type, -240, 3, 0), eye = windowPose(c, 0, 0);
+    assert.equal(passengerSide(c), side, type);
+    assert(Math.abs(eye.z - c.z - side * 0.86) < 1e-9 && Math.abs(eye.x - c.x) < 1e-9, type);
+  }
+  // Noa covers from there too, and hits who is behind.
+  const { w, p, pair } = setup();
+  const c = (w.cars[0] = Object.assign(vehicle('left', 'cayenne', -240, 3, 0), { driver: p.id }));
+  assert(pair.start(w, p));
+  const police = Object.assign(vehicle('pursuer', 'car', -262, 3, 0), { police: p.id, cops: 2 });
+  w.cars.push(police);
+  p.pursuit = { limit: 500, trail: [], want: 1, active: 1 };
+  for (let i = 0; i < 60 && !w.shots?.length; i++, w.tick++) pair.tick(w, p, true);
+  assert(w.shots?.at(-1)?.companion && w.shots.at(-1).origin.z > c.z && police.damage > 0 && !c.damage);
+  console.log('PASS the window of the passenger on both sides, and cover from the right one');
 }

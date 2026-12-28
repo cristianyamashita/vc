@@ -59,6 +59,41 @@ const spots = { west: [-1597, -907, 0], bank: [-1080, 797, Math.PI], north: [300
   assert(city < 60 && highway > 90 && highway < 118, 'city ' + city + ' expressway ' + highway);
   console.log('PASS an ordinary trip: city at most', Math.round(city), 'km/h, expressway', Math.round(highway));
 }
+{
+  // Anywhere without police, then the nearest kerb, where the player takes the wheel.
+  const lost = [];
+  for (const [type, start, streets] of [['suv', 'west', false], ['car', 'west', true]]) {
+    const t = trip(type, spots[start], { x: 1200, z: 900, floor: 'G' }), { w, p, c, pilot, pair, said } = t;
+    pilot.prefer(streets, c);
+    assert(!pair.start(w, p, 'away') && !pair.active, 'nobody follows them');
+    report(w, p, p);
+    assert(pair.start(w, p, 'away') && pilot.fleeing && pilot.aimless && t.cam.ride && !t.cam.gunner);
+    let up = 0;
+    const seconds = t.run(120, () => ((up += c.floor !== 'G'), !p.pursuit || p.arrest));
+    assert(seconds && !p.arrest && !c.wreck && pilot.active && !pilot.fleeing, type + JSON.stringify([seconds, said]));
+    if (streets) assert.equal(up, 0, 'up on an expressway');
+    assert.deepEqual([p.noa.escapes, p.noa.trips], [1, 0]);
+    // She looks for a kerb while she drives on, also if the player changes their mind.
+    if (!streets) {
+      assert(!pilot.parking);
+      pilot.prefer(true, c);
+      assert(t.run(4, () => pilot.parking) !== undefined && pilot.route.at(-1).floor === 'G');
+    }
+    // Chased again before she stops, she is off once more.
+    if (streets) {
+      report(w, p, p);
+      t.run(1, () => pilot.fleeing);
+      assert(pilot.fleeing && pilot.aimless);
+      assert(t.run(120, () => !p.pursuit || p.arrest) && !p.arrest);
+    }
+    assert(t.run(150, () => !pilot.active), type + ' never stopped');
+    t.run(0.1, () => false);
+    assert(Math.abs(c.v) < 0.2 && c.floor === 'G' && !pair.active && !t.cam.ride && !pilot.aimless);
+    assert(said.at(-1) === 'duoParked' && !said.includes('arrived') && p.noa.trips === 0, said.join());
+    lost.push(type + ' ' + Math.round(seconds) + ' s');
+  }
+  console.log('PASS away with no destination, then the kerb:', lost.join(', '));
+}
 for (const [type, start, mods] of [['car', 'west'], ['suv', 'north'], ['ferrari', 'bank', { nitro: true }], ['gtr', 'west', { turbo: true, nitro: true }]]) {
   const t = trip(type, spots[start], { x: 1200, z: 900, floor: 'G' }, mods), { w, p, c, pilot } = t;
   report(w, p, p);

@@ -1,4 +1,4 @@
-// Leaning out of the left window of a car: how far out somebody is, which way they
+// Leaning out of the window beside the passenger of a car: how far out somebody is, which way they
 // face and what the drive does to their body. One of these serves Noa, who covers
 // the player, and the player, while Noa drives. view.js draws them and people.js
 // bends the skeleton.
@@ -47,6 +47,18 @@ export function windowSeat() {
       if (!out) course = 0;
       return out;
     },
+    // A moment of a replay, which already knows how far out they were and which way.
+    hold({ id, q, car, out: far, course: turn, delta }) {
+      if (who !== 'replay' + id + car.id) {
+        who = 'replay' + id + car.id;
+        speed = q.v;
+        damage = car.damage || 0;
+        feel.side = feel.surge = feel.jolt = 0;
+      }
+      ride(q, car, delta);
+      out = far;
+      course = wrap(turn);
+    },
     stop() {
       who = '';
       out = 0;
@@ -59,10 +71,11 @@ export function windowSeat() {
 }
 
 // The place of the eyes on the way from the seat to the window, in the frame of the
-// car: `eye` is where they end.
+// car: `eye` is where they end, on the side of that window.
 export function eyesAt({ through, up }, eye) {
-  const seat = { x: 0.02, y: 1.17, z: -0.37 };
-  const past = { x: 0.06, y: min(1.3, eye.y - 0.5), z: eye.z - 0.24 };
+  const side = eye.z < 0 ? -1 : 1;
+  const seat = { x: 0.02, y: 1.17, z: side * 0.37 };
+  const past = { x: 0.06, y: min(1.3, eye.y - 0.5), z: eye.z + side * 0.24 };
   const mix = (a, b, c) => a + (b - a) * through + (c - b) * up;
   return { x: mix(seat.x, past.x, eye.x), y: mix(seat.y, past.y, eye.y), z: mix(seat.z, past.z, eye.z) };
 }

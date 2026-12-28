@@ -29,9 +29,13 @@ const eyes = (w) => Object.values(w.players).filter((p) => p.online).map((p) => 
 const seenBy = (list, q, r) => list.some((e) => dist(e, q) < r);
 const stand = (id, type, { x, z, a }) => ({ x, z, a, y: height(x, z), floor: 'G', v: 0, id, type, damage: 0, fast: false });
 export const plateOf = (id) => 'HC ' + (1000 + (vehicleHash(id) % 9000));
+// The one it was born with, unless somebody paid for another, see car-services.js
+export const numberPlate = (c) => c.plate ?? plateOf(c.id);
 // A count of its own, so that nothing else in the city depends on it
 const serial = (w) => ++w.market.n;
 const burntOut = (c) => !!c.wreck?.shot;
+// Cars with a GPS of a player stay where they are.
+const followed = (w) => new Set(Object.values(w.players).flatMap((p) => Object.keys(p.gps ?? {})));
 
 // ----------------------------------------------------------------------- Looks
 // What a car keeps when it changes hands
@@ -48,7 +52,7 @@ const apart = (a, b) => [16, 8, 0].reduce((sum, k) => sum + abs(((a >> k) & 255)
 // The same model with another colour and another plate. A taxi leaves its lamp
 // and its colours behind.
 export function repainted(w, c) {
-  const before = paintOf(c), shape = bodyType(c), type = c.type === 'taxi' ? 'car' : c.type, plate = plateOf(c.id);
+  const before = paintOf(c), shape = bodyType(c), type = c.type === 'taxi' ? 'car' : c.type, plate = numberPlate(c);
   const car = { type };
   if (c.sedan || type !== c.type) car.sedan = true;
   const other = (id) => plateOf(id) !== plate && (type !== c.type || bodyType({ ...car, id }) === shape) && (type !== 'moto' || (vehicleHash(id) - vehicleHash(c.id)) % 4 !== 0);
@@ -147,8 +151,10 @@ function replacements(w, tools, list) {
     // Somebody brought it back, or never drove off with it.
     const back = w.cars.find((c) => c.stolen && !c.ai && dist(c, spot) < 2.5);
     if (back) {
-      if (lost({ ...back, stolen: undefined }) || tools.busy(w, back)) continue;
+      if (lost({ ...back, stolen: undefined }) || tools.busy(w, back) || followed(w).has(back.id)) continue;
       delete back.stolen;
+      delete back.theft;
+      delete back.recover;
       back.home = spot.i;
       kept[key] = identity(back);
       delete gone[key];
@@ -328,11 +334,40 @@ function street(w, tools, list) {
   }
   delete market.fresh;
 }
+// The tow crew has taken the car off the street. Restore the same plate
+// to the resident's parking space, or let the original driver resume the route.
+export function returnCar(w, c) {
+  const { home, spot } = c.theft ?? {};
+  if (!w.market || (home === undefined && !spot)) return false;
+  const car = { ...identity(c), damage: 0 };
+  if (c.plate) car.plate = c.plate;
+  if (home !== undefined) {
+    if (w.market.gone[home] !== undefined || c.home === home) {
+      w.market.kept[home] = car;
+      delete w.market.gone[home];
+    }
+  } else (w.market.returns ??= []).push({ ...spot, ...car, fast: false, v: 0 });
+  return true;
+}
+
+function returned(w, tools, list) {
+  if (!w.market.returns?.length) return;
+  w.market.returns = w.market.returns.filter((c) => {
+    // The ring and the street fleet might have replaced this car in the meantime.
+    if (w.cars.some((o) => c.ring !== undefined ? o.ring === c.ring :
+      base(o.id) === base(c.id) && (c.ai ? driving(o) : !lost(o) && dist(o, c) < 3))) return false;
+    if (seenBy(list, c, 90) || !(c.floor === 'G' ? tools.clear : tools.open)(w, c)) return true;
+    if (c.ring !== undefined && w.ringRoad) w.ringRoad.lost = w.ringRoad.lost.filter((i) => i !== c.ring);
+    w.cars.push(c);
+    return false;
+  });
+}
+
 // Cars that players took and left. The last ones stay where they are.
 function leftBehind(w, tools, list) {
-  const left = [];
+  const left = [], gps = followed(w);
   for (const c of w.cars) {
-    if (!c.stolen || c.owner || c.driver || c.passenger || c.loan || c.stored || c.ai || c.wreck || c.carrier || c.type === 'bus' || tools.busy(w, c)) {
+    if (!c.stolen || c.recover || c.owner || c.driver || c.passenger || c.loan || c.stored || c.ai || c.wreck || c.carrier || c.type === 'bus' || gps.has(c.id) || tools.busy(w, c)) {
       if (c.left !== undefined) delete c.left;
       continue;
     }
@@ -363,6 +398,7 @@ export function updateMarket(w, tools) {
   const list = eyes(w);
   if (w.tick % 10 === 3) residents(w, tools, list);
   if (w.tick % second === 11) {
+    returned(w, tools, list);
     shops(w, tools, list);
     yardWork(w, tools, list);
   }

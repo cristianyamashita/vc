@@ -67,7 +67,8 @@ for (const key of ['transfer', 'haul', 'theft']) {
   at(p, job.goal, -3);
   assert.equal(action(w, p), key === 'theft' ? 'steal' : 'enter');
   assert.equal(command(w, p, 'use'), 'ok');
-  assert.equal(!!p.pursuit, key === 'theft');
+  assert(!p.pursuit);
+  if (key === 'theft') assert.equal(car.theft.knownAt, w.tick + 1800);
   assert.equal(driver(w, p), car);
   assert.equal(job.stage, 1);
   assert.equal(command(w, p, 'leaveCar'), 'busy');

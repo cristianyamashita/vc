@@ -92,6 +92,7 @@ assert.equal(doSale('park'), 'park');
 sold = JSON.parse(JSON.stringify(sold));
 s = sold.players.s;
 assert.equal(doSale('enter'), 'ok');
+assert(driver(sold, s).stolen && !driver(sold, s).owner, 'parking did not legalize the car');
 assert.equal(doSale('sell'), 'offer');
 doSale('no');
 assert.equal(s.offer, null);

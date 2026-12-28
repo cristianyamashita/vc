@@ -38,14 +38,26 @@ Elas funcionam também enquanto você segura **Shift** para correr ou mirar, men
 
 ### Dupla com Noa no modo solo
 
-Abra **Ações → Dupla com Noa** ou pressione **;**. A pé, **3** chama Noa e **4** pede que ela espere onde está. As atividades e as dicas continuam em **/**.
+Clique no botão **Noa** na barra de cima ou pressione **;**. O botão aparece quando ela pode vir com você: a pé e em um carro com o banco da frente vazio. Ele fica verde enquanto ela dirige ou dá cobertura. O mesmo menu está em **Ações → Dupla com Noa**. A pé, **3** chama Noa e **4** pede que ela espere onde está. As atividades e as dicas continuam em **/**.
 
-Entre como motorista em um carro com o banco da frente vazio, fora de rachas. **;** abre os comandos da dupla.
+Enquanto acompanha você, Noa faz o que você está fazendo. Se você sentar, ela senta no lugar livre mais próximo, no mesmo sofá, banco ou mesa. Se você deitar, ela deita do outro lado da cama ou na espreguiçadeira ao lado. Quando você levanta, ela levanta também. Ela ainda dança, comemora e acena com você. Sem um lugar livre por perto, ela fica em pé ao seu lado. Com **4 · Espere aqui**, ela continua como está, até sentada ou deitada.
+
+Para ela dirigir ou dar cobertura, você precisa estar em um carro, com um dos bancos da frente livre. Vale estar ao volante ou de carona em um carro seu (**G**). Quando não dá, o menu mostra o motivo. Ficam de fora:
+
+- ônibus, caminhões, motos e viaturas
+- carros de outra pessoa, se você estiver de carona
+- carros com o banco da frente ocupado, quebrados, na água ou em cima de um caminhão
+- durante os rachas, e enquanto você está detido ou no hospital
 
 - **1 · Me dê cobertura** — você dirige. Durante uma perseguição, Noa reage a viaturas e policiais armados que estejam perseguindo você. Ela sai pela janela, acompanha o alvo com a pistola, segura o disparo se houver um obstáculo na frente, recarrega sozinha e volta para o banco quando não há mais ninguém atrás. **; → 0** interrompe a cobertura.
-- **2 · Dirija até…** — marque um destino no mapa. Noa assume o volante mesmo sem o acessório de piloto automático. Se já houver uma marcação, use **; → 5** para ir até ela. Sem perseguição, ela dirige com calma e respeita o trânsito, os limites e os semáforos.
-- **Em fuga**, Noa muda de jeito assim que a polícia aparece: usa toda a potência, ignora limites e semáforos, ultrapassa, freia antes das curvas, usa o nitro se o carro tiver e muda de rota quando algo fecha o caminho. Ela procura uma via longa em que o carro seja mais rápido que as viaturas. Quando despista todos, volta a dirigir com calma até o destino. O carro obedece à mesma física de quando você dirige, então um carro lento ou danificado pode ser alcançado.
-- **No banco do passageiro**, você sai pela janela da esquerda e mira em volta do carro inteiro com o mouse ou as setas. A mira fica no alvo enquanto o carro faz a curva.
+- **2 · Dirija até…** — marque um destino no mapa. Noa assume o volante mesmo sem o acessório de piloto automático, e você passa para o banco do passageiro. Para mudar o destino no caminho, abra o mapa (**M**) e escolha outro. Se o mapa já tiver um ponto marcado, por você ou pelo serviço em andamento, ele aparece no alto da lista como **Ponto marcado** (**P**). Para ir à sua marcação sem abrir o mapa, use **; → 5**. Sem perseguição, ela dirige com calma e respeita o trânsito, os limites e os semáforos.
+- **Vá mais rápido** — com Noa ao volante, pressione **2**. Ela passa a andar a até 72 km/h na cidade, em vez de 43, e a até 170 km/h nas vias expressas, em vez de 110. Também ultrapassa quem está mais devagar. Continua parando no sinal vermelho e não invade a contramão para ultrapassar quem está andando. **1** pede para ela voltar a dirigir com calma. As duas opções também estão no menu (**; → V**) e em **Ações**. O pedido vale até o fim da viagem, mesmo se você mudar o destino no caminho. Durante uma fuga ela já usa toda a potência, então o pedido não muda nada.
+- **7 · Fuja da polícia** — só aparece durante uma perseguição. Noa assume o volante e foge, sem destino. Depois de despistar todos, ela dirige com calma, encosta no lugar livre mais próximo e devolve o volante. O alto da tela mostra quantos metros faltam para encostar. Em uma via expressa regional, a próxima saída pode ficar a mais de 10 km. Se não quiser esperar, use **H** para assumir. Se a polícia voltar antes disso, ela foge de novo.
+- **Em fuga**, Noa muda de jeito assim que a polícia aparece: usa toda a potência, ignora limites e semáforos, ultrapassa, freia antes das curvas, usa o nitro se o carro tiver e muda de rota quando algo fecha o caminho. Ela procura uma via longa em que o carro seja mais rápido que as viaturas. Com **Sem expressas** ligado no mapa, ela foge só pelas ruas. Quando despista todos, volta a dirigir com calma até o destino. O carro obedece à mesma física de quando você dirige, então um carro lento ou danificado pode ser alcançado.
+- **No banco do passageiro**, você viaja dentro do carro. Use as setas ou arraste o mouse para olhar em volta. **C** troca entre a visão de fora e a de dentro.
+- **Sair pela janela** é a tecla **G**, ou o botão verde na tela. Você põe o corpo para fora, com a arma, pela janela do lado do passageiro, e mira em volta do carro inteiro. A mira fica no alvo enquanto o carro faz a curva. **G** de novo volta para o banco.
+
+  O lado depende do carro. A maioria tem o volante à direita, como no Japão, e o passageiro fica à esquerda. Nos modelos com volante à esquerda, como o Cayenne, o Bentayga, o Cybertruck e o Opala, ele fica à direita.
 
   | Para | Tecla |
   | --- | --- |
@@ -54,6 +66,7 @@ Entre como motorista em um carro com o banco da frente vazio, fora de rachas. **
   | Recarregar | **R** |
   | Trocar de arma | Roda do mouse, ou clique no painel das balas |
   | Ver o carro por fora ou pela janela | **C** |
+  | Voltar para o banco | **G** |
   | Olhar para a frente | **N** |
   | Soltar o mouse | **Esc** |
   | Retomar o volante | **WASD** ou **H** |
@@ -66,7 +79,7 @@ Entre como motorista em um carro com o banco da frente vazio, fora de rachas. **
 A tecla **;** também abre dois treinos, em qualquer lugar e sem precisar de carro. Cada um começa com duas viaturas logo atrás, em uma cidade separada. Seu dinheiro, seus carros e o jogo salvo não mudam.
 
 - **8 · Treino 1** — você dirige um Mustang, e Noa dá cobertura.
-- **9 · Treino 2** — Noa foge com um SUV com nitro, e você atira pela janela.
+- **9 · Treino 2** — Noa foge com um SUV com nitro, e você já começa na janela para atirar.
 
 O treino acaba quando vocês escapam, são presos, o carro quebra ou passam 4 minutos. O resultado mostra o tempo, os acertos e o dano do carro, com as opções de repetir, fazer o outro treino ou voltar ao seu jogo. Para sair antes, use **; → X**. Também dá para abrir direto pelo endereço da página, com `?drill=1` ou `?drill=2` no final.
 
@@ -80,7 +93,7 @@ Pressione **/**, toque no nome no cartão ou use **Atividades** em Ações para 
 
 No mesmo menu, dá para trocar Noa por Leo, dispensar ou chamar de volta quem acompanha e zerar a lista, com confirmação. Um jogo salvo antes desta versão já começa com ✓ no que dá para reconhecer, como a casa comprada ou as ilhas visitadas.
 
-Quem acompanha você anda, corre, patina e esquia ao seu lado, entra nas casas, nos prédios e no elevador, senta no banco do passageiro, na garupa da moto, na lancha, no jet ski e no avião e sobe no teleférico. Em caminhões, com o drone e quando não há lugar, espera e reaparece depois. Só você vê o seu tutor, inclusive nas salas. Ele sai nas fotos, mas não nos replays, e não atrapalha ninguém no caminho. A lista fica neste navegador e entra no backup.
+Quem acompanha você anda, corre, patina e esquia ao seu lado, entra nas casas, nos prédios e no elevador, senta no banco do passageiro, na garupa da moto, na lancha, no jet ski e no avião e sobe no teleférico. Em caminhões, com o drone e quando não há lugar, espera e reaparece depois. Só você vê o seu tutor, inclusive nas salas. Ele sai nas fotos e nos replays e não atrapalha ninguém no caminho. A lista fica neste navegador e entra no backup.
 
 ### Vida na cidade
 
@@ -301,6 +314,10 @@ Ao recarregar a mesma aba, o jogo tenta retomar a sessão. O servidor reserva su
 
 Para encerrar a sessão, use **Salas → Voltar ao solo**. Ao recarregar, você continuará no modo solo.
 
+### Jogo aberto em duas janelas
+
+O jogo solo fica com a última janela ou aba que você abriu. A anterior para, deixa de salvar e mostra **Aberto em outra janela**. Assim, ela não apaga o que você comprou ou ganhou na nova. Para voltar a jogar nela, use **Continuar aqui** (**Enter**): ela carrega o último jogo salvo, e a outra para. Quem está em uma sala continua na sala e só vê o aviso ao voltar ao solo.
+
 ### Modo solo sem servidor
 
 Se a tentativa de entrar ou reconectar falhar, o jogo retoma a partida solo deste navegador. A conexão inicial tem um limite de 5 segundos. Durante a partida, o jogo tenta se reconectar e volta ao solo se ficar 8 segundos sem receber o estado da sala. Os dois mundos têm progresso separado. Para voltar ao multiplayer, abra **Salas** quando a conexão estiver disponível.
@@ -341,11 +358,15 @@ Perto de um ônibus, pressione **F** e escolha uma opção pelo teclado ou pelo 
 - **1 · Entrar como passageiro**. O ônibus segue a rota e o GPS indica a próxima parada. Com um NPC ao volante, pressione **F** em movimento para descer na próxima parada. Pressione de novo para cancelar o pedido. Com o ônibus parado, **F** desembarca na hora.
 - **2 · Roubar o ônibus e trabalhar como motorista**. O roubo alerta a polícia. Siga o GPS, freie na parada indicada e pressione **F** para receber **$200** e ver a próxima. Para encerrar o trabalho, saia do ônibus.
 
-Use **C** para ver o interior. Fora do menu, **1** e **2** continuam selecionando as marchas ao dirigir e as velocidades ao andar de skate ou patins.
+Use **C** para ver o interior. Fora do menu, **1** e **2** continuam selecionando as marchas ao dirigir, o ritmo de Noa quando ela dirige e as velocidades ao andar de skate ou patins.
 
 ### Perseguição policial
 
 A cidade tem 30 policiais. Dez viaturas patrulham as ruas com dois policiais cada uma, e outros dez são da delegacia, dois deles em ronda a pé. No radar, as viaturas em ronda aparecem como pontos azuis pequenos.
+
+**Carros roubados.** Se o carro estiver vazio, na rua ou na garagem, ninguém chama a polícia. Depois de **um minuto de jogo**, uma viatura que veja o carro a até **30 m** começa a perseguir quem estiver dirigindo. Se o carro tiver motorista, ele avisa a polícia na hora. A viatura vai ao local do roubo e pode reconhecer o carro já no caminho.
+
+Afastar-se **500 m** encerra a perseguição pelo roubo. A placa continua procurada e uma nova viatura pode reconhecer o carro. Você pode legalizar o carro, vendê-lo ou abandoná-lo. Guardá-lo na garagem não o legaliza. Se uma viatura encontrar o carro vazio na rua após a denúncia, chama um guincho para devolvê-lo ao dono.
 
 Quando há uma ocorrência, a viatura mais próxima dirige até o local a cerca de 80 km/h. O tempo depende de onde ela está. O painel mostra **Chamando uma viatura** e, em seguida, em quantos segundos ela chega, depois a distância até a mais próxima, e quantos policiais ainda restam. O radar destaca em vermelho e azul as viaturas que procuram você. A perseguição acompanha o jogador a pé e ao trocar de veículo.
 
@@ -384,13 +405,28 @@ Escolha **Barbearia** no mapa e entre a pé pela porta entre os postes listrados
 
 Arraste a prévia ou use **Q** e **E** para girar. **R** recupera o visual atual. Trocar o penteado custa $50 e pintar o cabelo custa $80. **Pagar** confirma as mudanças e desconta o total indicado. Fechar com **Esc** cancela sem custo.
 
+No jogo solo, os botões **Você** (**V**) e **Noa** (**N**), acima da prévia, escolhem para quem é o corte. Quem paga é sempre você. Se Leo for o seu guia, o segundo botão é o dele.
+
 Para escolher seu personagem, use **Criar personagem** (**Y**) no início do jogo, **Ações → Seu personagem** ou a aba **Personagem** (**G**) da barbearia. Há dois corpos, oito tons de pele, quatro formatos de rosto e quatro cores de olhos, além de barba no corpo masculino e óculos escuros. Essas mudanças são grátis. O primeiro penteado também é. Depois, o cabelo só muda na barbearia. Ao entrar em uma sala nova, você começa com o personagem do jogo solo. Um servidor de salas que já estava ligado antes desta versão precisa ser reiniciado para aceitar a escolha.
 
 A **Loja de roupas** fica ao lado da barbearia, na direção da concessionária. Marque a loja no mapa, entre a pé e pressione **F**. No provador, escolha uma camiseta, regata, polo, camisa social, moletom ou jaqueta e combine com jeans, calça cargo, calça social, jogger, bermuda ou short esportivo. A lista muda com o personagem: o feminino tem modelos próprios, como vestido e saia, e o caimento de cada peça acompanha o corpo. Arraste a prévia ou use **Q** e **E** para girar o personagem.
 
-As abas **Roupas** (T), **Mochilas** (M) e **Calçados** (S) mostram o conjunto, as costas e os pés. Há seis mochilas e seis pares de calçados, de tênis a botas e sapatos sociais. Você pode escolher entre 14 cores para as roupas e 16 para os acessórios, ou usar uma cor personalizada em cada peça. Trocar a mochila preserva o conteúdo. Ao guardar os patins, o personagem volta a usar os calçados escolhidos.
+As abas **Roupas** (T), **Praia** (H), **Mochilas** (M) e **Calçados** (S) mostram o conjunto, a roupa de banho, as costas e os pés. Há seis mochilas e seis pares de calçados, de tênis a botas e sapatos sociais. Você pode escolher entre 14 cores para as roupas e 16 para os acessórios, ou usar uma cor personalizada em cada peça. Trocar a mochila preserva o conteúdo. Ao guardar os patins, o personagem volta a usar os calçados escolhidos.
 
-Os preços vão de $45 a $300 por peça. **Pagar** desconta o total das três abas e veste as peças escolhidas. Cada modelo comprado naquela cor fica disponível em **Minhas peças**, inclusive a jaqueta vermelha da garagem. Volte à loja para combinar peças que já tem e use **Vestir** sem pagar de novo. **R** recupera a roupa atual e **Esc** cancela.
+**Roupa de banho.** Na aba **Praia** (**H**) há a bermuda de banho ($65) para o personagem masculino, e o biquíni ($80) e o maiô ($95) para o feminino e para Noa. Escolha a cor como nas outras peças. Quem veste a roupa de banho fica descalço e sem mochila nas costas, mas tudo o que está guardado nela continua disponível. As roupas do dia a dia ficam esperando: escolha **Nenhuma** na aba **Praia**, ou qualquer peça da aba **Roupas**, para voltar a elas com os últimos calçados. A roupa de banho pode ser usada em qualquer lugar, na praia, na piscina, no rio ou na rua. Também dá para combinar com calçados na aba **Calçados**.
+
+**Descalço.** A última opção da aba **Calçados** (**S**) é **Descalço**. É grátis, vale com qualquer roupa e já está no guarda-roupa de todos. Os patins continuam funcionando.
+
+Os preços vão de $45 a $340 por peça. **Pagar** desconta o total das quatro abas e veste as peças escolhidas. Cada modelo comprado naquela cor fica disponível em **Minhas peças**, inclusive a jaqueta vermelha da garagem. Volte à loja para combinar peças que já tem e use **Vestir** sem pagar de novo. **R** recupera a roupa atual e **Esc** cancela.
+
+A loja também tem os botões **Você** (**V**) e **Noa** (**N**). Cada um tem o próprio guarda-roupa, então uma peça comprada para Noa não aparece nas suas, e vice-versa. Você pode escolher algo para um, passar para o outro e voltar sem perder a escolha. Cada compra é paga separadamente: depois da primeira, a loja continua aberta se faltar pagar a do outro.
+
+Para trocar de roupa fora da loja, a pé e de graça:
+
+- **A sua:** abra a **Mochila** (**I**) e escolha **Roupas** (**Q**).
+- **A de Noa:** abra o menu dela (**;**) e escolha **Roupas da Noa** (**Q**).
+
+Aparecem só as peças que cada um já tem, nas mesmas quatro abas. Escolha e pressione **Vestir** (**P**). Os botões **Você** e **Noa** também estão ali. As roupas e o cabelo de Noa ficam no jogo salvo e valem também dentro do carro e nos treinos. Nas salas, só dá para trocar a sua roupa, e um servidor que já estava ligado antes desta versão precisa ser reiniciado para mostrar **Roupas** na mochila, a aba **Praia** e a opção **Descalço**.
 
 No mapa, escolha **Concessionária** para visitar a Aura Auto. Das 8h às 20h, entre a pé pela porta central e pressione **F**. A loja exibe 13 modelos de carro, com a velocidade máxima e o preço. Use **Buscar carros** para filtrar por nome e escolha a ordem por nome ou preço de compra. A compra reserva uma vaga na frente da loja e marca seu carro no mapa. Se as vagas estiverem ocupadas, o saldo fica intacto.
 
@@ -401,6 +437,15 @@ Das 20h até antes das 8h, a Aura Auto fica sem atendente. Aproxime-se do carro 
 **Carros usados.** Há duas lojas, **Segunda Marcha** em Central e **Boa Quilometragem** em Nova. No mapa elas têm uma etiqueta branca com **$**. **Mapa → Carros usados** (tecla **.** no mapa) leva à mais próxima, e as duas também estão em **Vida na cidade**, no grupo Carros usados. Das 8h às 20h, vá a pé até o carro ou até o balcão e pressione **F**. A lista mostra cor, placa, velocidade máxima, estado e preço, com o mais próximo primeiro. O carro comprado é seu e sai dali mesmo, dirigindo. À noite não há vendedor, e os carros podem ser roubados.
 
 O preço de um usado é 40% maior que o de revenda da tabela abaixo e diminui conforme o dano. As lojas começam com 8 carros cada e recebem os que os jogadores vendem no ferro-velho, os que foram abandonados e os que a oficina reconstrói. Todos chegam com outra cor e outra placa, cerca de 3 minutos depois.
+
+**Serviços extras.** As duas lojas também fazem serviços por baixo do pano, no mesmo horário. Entre no pátio dirigindo o carro, desça, vá até o balcão e pressione **F**. No fim da lista, escolha **Serviços extras** (**;**). O serviço vale para o carro com que você chegou.
+
+| Serviço | Preço | O que faz |
+| --- | --- | --- |
+| **Legalizar carro roubado** | 10% do valor de revenda, já com o desconto do dano | Placa nova, numeração do chassi e documentos no seu nome. O carro passa a ser seu: ninguém mais pode pegá-lo, e ele não some da rua |
+| **Adicionar GPS no carro** | $300 | O mapa mostra onde o carro está. Também vale para um carro roubado que você não legalizou e para um usado que acabou de comprar na loja |
+
+Um serviço que já foi feito, ou que não vale para o carro, aparece desativado no menu, com o motivo. A loja recusa caminhões, carros alugados ou emprestados, viaturas, carros de outra pessoa e os que fazem parte de um trabalho ou de uma venda em andamento. Legalizar não apaga o roubo da conta da delegacia nem encerra uma perseguição.
 
 Há um ferro-velho Motors em cada um dos bairros Porto, Nori, Delta e Nova. **Mapa → Ferro-velho** indica o mais próximo. Para escolher outro, selecione o quadrado dourado do pátio no mapa. Com o carro parado, escolha **Ações → Vender este veículo**. Aceite a oferta e leve o mesmo veículo ao retângulo amarelo em qualquer um dos quatro pátios. Se chegar sem oferta, pressione **F** ao volante dentro da marcação para consultar o preço. Quando o botão mostrar **Concluir venda** e o valor, pressione **F** ou toque nele. A entrega também funciona a pé dentro do pátio se o carro da oferta continuar estacionado no retângulo e sem outro motorista.
 
@@ -704,9 +749,13 @@ O minimapa gira com o personagem, o veículo ou o drone. A seta aponta sempre pa
 
 No mapa, pressione **C** ou toque em **Localizar carro**. A lista começa em ordem alfabética e mostra o carro estacionado disponível mais próximo de cada modelo. Digite parte do nome em **Buscar carros** e ordene por nome ou valor de revenda, em ordem crescente ou decrescente. A revenda usa a oferta da Motors e leva em conta os danos. Toque no modelo para marcá-lo no GPS ou pressione **Enter** no campo de busca para marcar o primeiro resultado.
 
+**Marcar meus carros** (**;**) mostra em amarelo, no mapa e no radar, os seus carros com GPS, instalado nos **Serviços extras** das lojas de carros usados. Ao ligar, o mapa se ajusta para caber todos. A lista **Meus carros** (**[**) traz modelo, placa e distância, avisa quando outra pessoa está dirigindo e traça a rota até o carro escolhido. Se ele sair do lugar, a marca vai junto. O GPS também funciona com o carro na garagem, e nas salas, a qualquer distância. Quando o carro é vendido, o GPS vai embora com ele.
+
 Ative **Satélite** para ver o relevo, o rio, as ruas, as árvores e os telhados no mapa e no GPS. A camada é gerada com os dados do cenário. O navegador guarda a escolha da camada e o último nível de zoom do mapa completo.
 
 Clique ou toque no mapa para ver a rota pontilhada. O ícone amarelo no topo mostra as coordenadas do destino. Clique em outro ponto para ajustar a prévia, em **Marcar** para confirmar e fechar, ou em **×** para manter o destino anterior. Arrastar move o mapa sem marcar. Os atalhos laterais continuam selecionando o destino diretamente.
+
+Ligue **Sem expressas** (**/**), ao lado de **Satélite** no topo do mapa, para ignorar as vias expressas e ir só pelas ruas de baixo. A escolha vale para a linha do GPS, para o piloto automático e para Noa ao volante, e fica guardada no navegador. Se você ligar no meio do caminho, a rota é refeita dali, e quem já está em uma expressa sai no próximo acesso. Noa respeita a escolha também quando foge da polícia: ela procura um cruzamento distante e despista pelas ruas. A única exceção são os lugares aonde só uma expressa chega.
 
 No modo solo ou quando você é a única pessoa na sala, selecione um ponto no mapa e use **TelePort (Z)**. Sem uma nova seleção, o botão usa o destino indicado no mapa. Você chega em um espaço livre próximo, com o veículo que estiver usando, inclusive como passageiro. Veículos terrestres chegam parados. Fora de uma pista ou pátio, aeronaves chegam em voo.
 
@@ -729,7 +778,7 @@ Os anéis I e II têm cerca de 4,8 e 10,8 km. As ligações entre eles passam em
 
 ### A pé nas vias expressas
 
-Dá para sair do veículo com **F** em qualquer ponto das vias expressas, das ligações e das rampas, e também subir ou descer as rampas a pé, de skate ou de patins. O trânsito freia para quem está na faixa. Com o veículo parado, use **F** para roubá-lo ou **G** para pegar carona. O roubo chama a polícia como em qualquer rua. A viatura sobe pelas rampas, e a prisão pode acontecer lá em cima.
+Dá para sair do veículo com **F** em qualquer ponto das vias expressas, das ligações e das rampas, e também subir ou descer as rampas a pé, de skate ou de patins. O trânsito freia para quem está na faixa. Com o veículo parado, use **F** para roubá-lo ou **G** para pegar carona. Se houver motorista, ele avisa a polícia na hora, como em qualquer rua. A viatura sobe pelas rampas, e a prisão pode acontecer lá em cima.
 
 A grade lateral segura pessoas e carros em toda a borda das pistas elevadas, inclusive nas entradas, saídas e cruzamentos. Uma pessoa só passa por ela pulando por cima, e a queda machuca.
 
@@ -908,7 +957,7 @@ Arraste a barra para ir a qualquer momento. As marcas nela são batidas, tiros e
 
 Troque a câmera com **C** ou com os números: **1** atrás, **2** primeira pessoa, **3** frente, **4** lado, **5** de cima, **6** da rua, **7** ao redor e **8** livre. Arraste para girar e use a roda ou a pinça para aproximar. A câmera livre voa com **WASD** e **Q/E**, ou com o direcional da tela de toque, e **R** mantém o jogador na imagem. **[** tira uma foto do momento.
 
-Para guardar um trecho, marque o início com **I** e o fim com **O**. **Enter** salva com o nome que você escolher. Sem marcas, a gravação inteira é salva. **L** abre a lista, onde dá para assistir, renomear, excluir, **exportar** e **importar** em JSON. O arquivo exportado abre em outro navegador ou computador. Ele leva a cena e a aparência dos personagens, sem dinheiro, compras, missões, apelidos nem a identidade dos jogadores da sala.
+Para guardar um trecho, marque o início com **I** e o fim com **O**. **Enter** salva com o nome que você escolher. Sem marcas, a gravação inteira é salva. **L** abre a lista, onde dá para assistir, renomear, excluir, **exportar** e **importar** em JSON. O arquivo exportado abre em outro navegador ou computador. Ele leva a cena e a aparência dos personagens e do seu tutor, sem dinheiro, compras, missões, apelidos nem a identidade dos jogadores da sala.
 
 Em **Configurações → Gravar a partida** você escolhe 30 minutos, 15 minutos ou desligado. Desligar apaga a gravação recente e mantém os replays salvos. No solo a cidade espera enquanto você assiste. Nas salas ela continua, e o seu personagem fica parado no lugar. O replay mostra o que estava perto de você: carros e pessoas distantes podem faltar na câmera livre.
 
@@ -961,7 +1010,7 @@ Tijolo, concreto, reboco, calçadas e telhados têm relevo a partir de fotos CC0
 
 As janelas dos prédios e das casas mostram cômodos com profundidade: parede do fundo, móveis, luminária, persianas e cortinas. À noite, só parte deles está acesa. As vitrines das lojas mostram a sala real de cada uma, também na qualidade Baixa, só que sem profundidade. De longe, as janelas voltam a ser desenhadas, para manter o jogo leve. As paredes têm escorridos de chuva e sujeira perto do chão, e o tom varia de um prédio para outro. Nas ruas da cidade há remendos, rachaduras, marcas de pneu, óleo, pintura gasta, bueiros e bocas de lobo. Tudo é só visual e não muda a aderência. A qualidade Baixa mantém janelas e ruas simples.
 
-Os personagens usam corpos, cabelos e animações de caminhada CC0 da Quaternius, com roupas modeladas sobre os mesmos corpos. O arquivo tem 8,8 MB e é baixado na primeira visita, durante a barra de progresso. Em uma conexão lenta, a cidade abre antes, com os personagens simples. Quem está a mais de uns 25 m usa uma versão mais leve. Na qualidade Baixa, a textura dos personagens tem metade da resolução. As fontes e o comando para gerar o arquivo estão em `page/game/hydratation-city/models/CREDITS.md`.
+Os personagens usam corpos, cabelos e animações de caminhada CC0 da Quaternius, com roupas modeladas sobre os mesmos corpos. O arquivo tem 9,6 MB e é baixado na primeira visita, durante a barra de progresso. Em uma conexão lenta, a cidade abre antes, com os personagens simples. Quem está a mais de uns 25 m usa uma versão mais leve. Na qualidade Baixa, a textura dos personagens tem metade da resolução. As fontes e o comando para gerar o arquivo estão em `page/game/hydratation-city/models/CREDITS.md`.
 
 As formas dos veículos usam a base procedural do Mercer Street. A dinâmica, as rodas, as dianteiras e o táxi adaptam o código local de Tokyo Stroll. O táxi ganhou a identidade da Maré e o interior para a câmera do motorista. Os modelos distantes e os bancos do restaurante vêm do kit Sculta. Execute `python3 -B scripts/build_hydratation_kit.py` para regenerá-lo.
 
@@ -1006,6 +1055,8 @@ node scripts/tests/hydratation-city/manors.mjs
 node scripts/tests/hydratation-city/manors-ui.mjs
 node scripts/tests/hydratation-city/car-market.mjs
 node scripts/tests/hydratation-city/car-market-ui.mjs
+node scripts/tests/hydratation-city/car-services.mjs
+node scripts/tests/hydratation-city/car-services-ui.mjs
 node scripts/tests/hydratation-city/trailers.mjs
 node scripts/tests/hydratation-city/trailers-ui.mjs
 node scripts/tests/hydratation-city/radio-ui.mjs
@@ -1024,6 +1075,7 @@ node scripts/tests/hydratation-city/expansions-ui.mjs
 node scripts/tests/hydratation-city/crash-ui.mjs
 node scripts/tests/hydratation-city/replay.mjs
 node scripts/tests/hydratation-city/replay-ui.mjs
+node scripts/tests/hydratation-city/replay-noa-ui.mjs
 node scripts/tests/hydratation-city/river.mjs
 node scripts/tests/hydratation-city/dealer.mjs
 node scripts/tests/hydratation-city/barber.mjs
@@ -1038,6 +1090,8 @@ node scripts/tests/hydratation-city/tutor-ui.mjs
 node scripts/tests/hydratation-city/welcome-ui.mjs
 node scripts/tests/hydratation-city/plazas.mjs
 node scripts/tests/hydratation-city/clothing-ui.mjs
+node scripts/tests/hydratation-city/partner.mjs
+node scripts/tests/hydratation-city/outfits-ui.mjs
 node scripts/tests/hydratation-city/handling.mjs
 node scripts/tests/hydratation-city/electric.mjs
 node scripts/tests/hydratation-city/electric-ui.mjs

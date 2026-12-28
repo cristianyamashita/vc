@@ -42,8 +42,8 @@ assert.equal(p.cash, 20000);
 assert.equal(driver(w, p), demo);
 assert.equal(demo.stolen, p.id);
 assert(!demo.exhibit && !demo.owner);
-assert.equal(p.pursuit.limit, 500);
-assert.equal(p.pursuit.radioAt, w.tick + radioTicks);
+assert(!p.pursuit);
+assert.equal(demo.theft.knownAt, w.tick + 1800);
 assert.equal(command(w, q, 'steal'), 'busy');
 assert(!driver(w, q));
 assert.equal(command(w, q, 'ride'), 'ok');
@@ -54,7 +54,7 @@ restoreCrowd(saved);
 assert.equal(exhibits(saved).length, showroom.length - 1);
 assert.equal(driver(saved, saved.players.a).id, demo.id);
 for (let i = 0; i <= radioTicks; i++) step(w);
-assert.equal(w.cars.filter((c) => c.police === p.id).length, 1);
+assert.equal(w.cars.filter((c) => c.police === p.id).length, 0);
 w.hour = 7.99999;
 step(w);
 assert(w.hour >= 8);
@@ -199,5 +199,5 @@ for (const slot of showroom) {
   assert(c.z < 15 && c.v > 0 && !c.damage, c.type + ' exit');
 }
 console.log(
-  'PASS shop hours, stock locking, two players, pursuit, save/load, morning restock and all showroom exit drives',
+  'PASS shop hours, stock locking, two players, silent theft, save/load, morning restock and all showroom exit drives',
 );

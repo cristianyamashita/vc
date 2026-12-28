@@ -124,10 +124,15 @@ export function wayThere(from, to) {
   return path;
 }
 
+export function intercept(c, p) {
+  forget(c);
+  Object.assign(c, { police: p.id, fast: true, slot: 0, braking: true });
+}
+
 function send(w, c, p, to, slot) {
   const v = min(c.v || 0, urgent);
   forget(c);
-  Object.assign(c, { police: p.id, ai: true, fast: true, v, slot, path: wayThere(c, to), call: { x: to.x, z: to.z } });
+  Object.assign(c, { police: p?.id ?? 'incident', ai: true, fast: true, v, slot, path: wayThere(c, to), call: { x: to.x, z: to.z } });
   return c;
 }
 // An officer who walks a beat is back on it with the next shift.
@@ -166,6 +171,7 @@ export function assign(w, p, to, people, slot) {
   const [near] = w.cars.filter(free).sort((a, b) => dist(a, to) - dist(b, to));
   const c = near && (dist(near, to) < dist(policeStation, to) || !w.force.desk) ? near : fromStation(w, people) ?? near;
   if (c) return send(w, c, p, to, slot);
+  if (!p) return; // A report of a stolen car has no identified suspect.
   // Only the officers on the beat are left, and somebody is looking at them.
   for (const n of w.people) if (footOfficers.includes(n.id) && living(n)) n.duty ??= p.id;
 }
@@ -243,6 +249,15 @@ export function updateForce(w, people, goTo) {
       n.missed = true;
       mourn(w);
     }
+  // An eyewitness gave a location, not the driver's live position.
+  for (const c of w.cars) {
+    if (c.police !== 'incident') continue;
+    if (!c.cops || c.wreck || c.slain !== undefined || travel(w, c, urgent, people)) {
+      Object.assign(c, { police: 'home', v: 0, braking: true });
+      delete c.path;
+      delete c.call;
+    }
+  }
   for (const c of w.cars.filter((o) => o.police === 'home')) goHome(w, c, people, goTo);
   if (w.tick % second) return;
   const { force } = w;

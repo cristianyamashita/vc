@@ -1518,7 +1518,9 @@ for (const a of accesses) {
     edge(n, a);
   }
 }
-export function route(q, d, motor = true) {
+// `streets` keeps to them as long as they lead there, and takes something raised only
+// for a place that has no other way.
+export function route(q, d, motor = true, streets = false) {
   // From the ring use the exit facing traffic, even when another exit
   // followed by surface streets would be shorter.
   if (d.ramps && q.floor === d.ring) {
@@ -1543,19 +1545,19 @@ export function route(q, d, motor = true) {
   if (d.field === 'mira' && d.place === 'airfield') {
     const { driveway } = airfields[0];
     if (q.x >= driveway.x - 7 && q.z >= driveway.z + 18 && dist(q, d) < 95) return [q, { x: q.x, z: d.z }, d];
-    return [...route(q, driveway, motor), { x: driveway.x, z: d.z }, d];
+    return [...route(q, driveway, motor, streets), { x: driveway.x, z: d.z }, d];
   }
   if (d.garage || d.place === 'home') {
     const z = Math.round(d.z / 200) * 200;
     if (q.floor === 'G' && Math.abs(q.x - d.x) < 3 && Math.abs(q.z - d.z) < 35) return [q, d];
-    return [...route(q, { x: d.x, z, floor: 'G' }, motor), d];
+    return [...route(q, { x: d.x, z, floor: 'G' }, motor, streets), d];
   }
   if (d.yard) {
     if (inYard(q, d)) return [q, d];
-    return [...route(q, { x: d.x, z: d.streetZ, floor: 'G' }, motor), { x: d.x, z: d.streetZ + 18 }, d];
+    return [...route(q, { x: d.x, z: d.streetZ, floor: 'G' }, motor, streets), { x: d.x, z: d.streetZ + 18 }, d];
   }
   if (['dealer', 'bars', 'armory', 'barber', 'clothingStore'].includes(d.place) && Math.abs(q.z) < 18) {
-    return [...route(q, { x: d.x, z: 0 }, motor), d];
+    return [...route(q, { x: d.x, z: 0 }, motor, streets), d];
   }
   let nearest = (p) => {
     const elevation = p.y ?? height(p.x, p.z);
@@ -1583,7 +1585,7 @@ export function route(q, d, motor = true) {
     if (u === b) break;
     for (let e of graph.get(u) || []) {
       if (!motor && e.motor) continue;
-      let c = costs.get(u) + e.cost;
+      let c = costs.get(u) + e.cost * (streets && e.motor ? 30 : 1);
       if (c < (costs.get(e.b) ?? Infinity)) {
         costs.set(e.b, c);
         prev.set(e.b, [u, e.line]);

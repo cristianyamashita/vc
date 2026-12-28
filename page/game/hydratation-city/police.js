@@ -1,7 +1,8 @@
 // Shared fixed-step pursuit simulation. All incident times are world ticks,
 // including when a solo save is reopened in the middle of the countdown.
 import { menacing, shootBack } from './drive-by.js';
-import { bridge, clamp, dist, floor, PI, river, solid } from './world.js';
+import { roadWidth } from './districts.js';
+import { bridge, clamp, dist, floor, nearby, onLocalStreet, PI, river, solid, street } from './world.js';
 import { contact, roadsideHits, vehicleHitsBase, vehiclesTouch } from './contacts.js';
 import { vehicles } from './dispatch.js';
 import { barrierContact } from './handling.js';
@@ -9,7 +10,8 @@ import { resisting } from './blows.js';
 import { dismiss, patrol, pinned } from './officers.js';
 import { doorstep, sheltered } from './manhunt.js';
 import { sandUnder, sink } from './sand.js';
-import { assign, canSend, mourn, officersLeft, onFoot, secondsAway, travel, urgent, wayThere } from './precinct.js';
+import { isCar, isHeavy } from './drivetrain.js';
+import { assign, canSend, intercept, mourn, officersLeft, onFoot, secondsAway, travel, urgent, wayThere } from './precinct.js';
 
 export const radioTicks = 90, // from the crime until a car is on its way
   replaceTicks = 450, // from the loss of a crew until others are sent
@@ -34,10 +36,61 @@ export function enlist(w, c, p) {
   p.pursuit.came = true;
 }
 
+// Only a driver can call immediately. The plate stays on file across escapes.
+export function stolenCar(w, c, occupied, people) {
+  const { x, y, z, floor, a, home } = c;
+  c.theft = { knownAt: w.tick + (occupied ? 0 : 60 * 30), home };
+  if (home === undefined && !c.sale && !c.exhibit && !c.loan) {
+    const spot = c.theft.spot = { x, y, z, floor, a };
+    if (occupied) {
+      spot.ai = true;
+      for (const key of ['district', 'north', 'next', 'loop', 's', 'shift', 'ring', 'way', 'row'])
+        if (c[key] !== undefined) spot[key] = c[key];
+    }
+  }
+  if (occupied && w.force) assign(w, null, location(c), people, 0);
+}
+
+// Leave cars parked in a yard or garage alone.
+function inStreet({ x, z, floor }) {
+  return floor !== 'G' || street(z) <= roadWidth(true, Math.round(z / 200) * 200, x) ||
+    (Math.abs(x) > 100 && street(x) <= roadWidth(false, Math.round(x / 200) * 200, z)) ||
+    onLocalStreet(x, z) || nearby(x, z).some((r) => r.id === floor);
+}
+
+export function spotStolenCars(w, inSight) {
+  if (!w.force) return;
+  let units;
+  for (const c of w.cars) {
+    if (!c.stolen || c.ai || c.stored || c.carrier || c.wreck || c.sinking ||
+        !isCar(c) || isHeavy(c) || w.tick < (c.theft?.knownAt ?? 0)) continue;
+    const p = w.players[c.driver];
+    if (c.driver ? !p?.online || p.pursuit || p.arrest?.stage : c.passenger || c.recover || Math.abs(c.v) > 0.1) continue;
+    units ??= w.cars.filter((u) => u.police && u.police !== 'off' && u.cops > 0 && !u.down && !u.wreck && !u.out && u.slain === undefined);
+    for (const u of units) {
+      if (p && !['beat', 'home', 'incident'].includes(u.police)) continue;
+      if (u.floor !== c.floor || Math.abs(u.y - c.y) > 4 || !inSight(w, u, c, 30)) continue;
+      if (!p) {
+        if (inStreet(c)) c.recover = true;
+        break;
+      }
+      // The spotting unit is already here, even if it was answering the call.
+      intercept(u, p);
+      startPursuit(w, p, c);
+      p.pursuit.came = true;
+      break;
+    }
+  }
+}
+
 export function report(w, p, site, fatal = false, severe = fatal) {
   if (p.arrest?.stage || !w.force) return;
   // Nobody is left to come.
   if (!p.pursuit && !canSend(w)) return;
+  startPursuit(w, p, site, fatal, severe);
+}
+
+function startPursuit(w, p, site, fatal, severe) {
   const chase = (p.pursuit ??= { limit: 500, want: 0, active: 0, trail: [], radioAt: w.tick + radioTicks });
   if (severe) chase.limit = 1000;
   if (fatal) chase.fatalAt = w.tick;
@@ -253,10 +306,10 @@ export function updatePursuit(w, p, dt, people, tools) {
     p.escapedAt = p.sweptAt = w.tick;
     return;
   }
-  // Check separation before moving a pursuing unit, and only once everybody
-  // who was called has been there.
+  // Use the same pursuers as the distance meter. Backup still en route
+  // doesn't block escape, and an empty scene has no distance to measure.
   const nearest = () => Math.min(...there.map((c) => dist(c, p)), ...walking.map((n) => dist(n, p)));
-  if (chase.came && there.length === units.length && (units.length >= chase.want || !more) && nearest() >= chase.limit) {
+  if (chase.came && (there.length || walking.length) && nearest() >= chase.limit) {
     endPursuit(w, p);
     p.escapedAt = w.tick;
     return;

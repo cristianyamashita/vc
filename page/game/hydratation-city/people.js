@@ -19,8 +19,8 @@ export const hasPiece = (name) => !!pack?.pieces[name];
 export async function loadPeople(low = false) {
   let source = await openPack('people.glb');
   // The saved copy may predate the latest pieces. Ask the host past the offline worker.
-  if (!source.json.meshes.some(({ name }) => name === 'f.hair.pony'))
-    source = await openPack('people.glb?wear').catch(() => source);
+  if (!source.json.meshes.some(({ name }) => name === 'f.swim.bikini'))
+    source = await openPack('people.glb?swim').catch(() => source);
   const { json, read, image } = source;
   const pieces = {};
   for (const { name, primitives: [{ attributes: a, indices }] } of json.meshes)
@@ -303,34 +303,37 @@ function merge(sex, list, extra, shape, far) {
   return g;
 }
 
-// First hit on a garment, from outside towards the body.
-function cast(name, from, towards) {
-  const { position: p, index } = pack.pieces[name], k = span / 32767;
+// First hit on the pieces of `cloth`, from outside towards the body.
+function cast(sex, cloth, from, towards) {
+  const k = span / 32767;
   const ray = new T.Ray(from, towards.normalize()), corner = [new V(), new V(), new V()], hit = new V();
   let best = null, distance = Infinity;
-  for (let i = 0; i < index.length; i += 3) {
-    corner.forEach((c, j) => c.set(p[index[i + j] * 4], p[index[i + j] * 4 + 1], p[index[i + j] * 4 + 2]).multiplyScalar(k));
-    if (!ray.intersectTriangle(...corner, false, hit)) continue;
-    const d = hit.distanceTo(from);
-    if (d < distance) [best, distance] = [hit.clone(), d];
+  for (const name of cloth) {
+    const { position: p, index } = pack.pieces[sex + '.' + name];
+    for (let i = 0; i < index.length; i += 3) {
+      corner.forEach((c, j) => c.set(p[index[i + j] * 4], p[index[i + j] * 4 + 1], p[index[i + j] * 4 + 2]).multiplyScalar(k));
+      if (!ray.intersectTriangle(...corner, false, hit)) continue;
+      const d = hit.distanceTo(from);
+      if (d < distance) [best, distance] = [hit.clone(), d];
+    }
   }
   return best;
 }
 export const wornOffset = (sex) => pack.rest[sex][7].y - 0.441;
-export function chestAt(sex, top, y, z) {
+export function chestAt({ sex, cloth }, y, z) {
   const lift = wornOffset(sex);
-  return cast(sex + '.top.' + top, new V(0.6, y + lift, z), new V(-1, 0, 0))?.x ?? 0.1;
+  return cast(sex, cloth, new V(0.6, y + lift, z), new V(-1, 0, 0))?.x ?? 0.1;
 }
 
 // Straps are laid over the garment being worn, so they fit both bodies.
-export function straps(b, { sex, top }, style, color) {
-  const name = sex + '.top.' + top, lift = wornOffset(sex);
+export function straps(b, { sex, cloth }, style, color) {
+  const lift = wornOffset(sex);
   const middle = new V(-0.02, lift + 0.27, 0);
   const wide = style === 'trek' || style === 'tactical' ? 0.029 : 0.022;
   const lay = (rays) => {
     const path = [];
     for (const [from, way] of rays) {
-      const hit = cast(name, from, way.clone());
+      const hit = cast(sex, cloth, from, way.clone());
       if (hit) path.push({ p: hit, out: way.clone().normalize().negate(), least: 0 });
     }
     // Loose cloth has folds. A strap spans them.
@@ -519,7 +522,7 @@ export function embody(host, { sex, parts, joints, build = {}, close = false, sh
 // What somebody sees of themselves while holding a weapon: sleeves, arms and
 // hands. The eyes are at the origin and +X is straight ahead.
 export function ownArms({ sex, parts, build = {} }) {
-  const seen = parts.filter(({ name }) => /^(top|layer)\.|^skin\.(arms|shoulders|hands|hold\..+)$/.test(name));
+  const seen = parts.filter(({ name }) => /^(top|swim|layer)\.|^skin\.(arms|shoulders|hands|(hold|swim)\..+)$/.test(name));
   // A sleeve this close would hide the weapon, so it is drawn a little tighter.
   const sleeved = !seen.some(({ name }) => name === 'skin.arms');
   const varied = figure(sex, { ...build, girth: (build.girth ?? 1) * (sleeved ? 0.8 : 1), hand: 1 });
@@ -1322,6 +1325,9 @@ function solver(sex, rig, { torso, face, limbs }) {
       if (hop) for (const p of spot) p.y += hop;
       if (state.irons) shackle(state.irons);
     }
+    // Not every pose moves the toes along with the foot, and bare feet show it.
+    for (const { ball, thigh } of bones)
+      spot[ball].subVectors(rest[ball], rest[thigh + 2]).applyQuaternion(turn[thigh + 2]).add(spot[thigh + 2]);
     const out = rig.boneMatrices;
     for (let b = 0; b < root; b++) {
       m.makeRotationFromQuaternion(turn[b]);

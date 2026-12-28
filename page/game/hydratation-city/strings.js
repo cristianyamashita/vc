@@ -29,7 +29,7 @@ soloOnly|Only available when playing alone|Disponível só quando você joga soz
 soloControlsGuide|When playing alone, select a point on the map and use TelePort (Z) to travel with your vehicle to a nearby clear spot. Click the clock to set the time, pause it or change the weather. When someone joins, the clock runs and room weather resumes.|Quando estiver sozinho, escolha um ponto no mapa e use TelePort (Z) para ir com seu veículo até um local livre próximo. Clique no relógio para ajustar a hora, pausá-la ou mudar o clima. Quando alguém entrar, o relógio volta a andar e o clima segue a configuração da sala.|一人のときは地図で地点を選び、テレポート（Z）で乗り物ごと近くの空き場所に移動できます。時計を押すと時刻の変更や停止、天気の設定ができます。他の人が参加すると時計が動き、ルームの天気に戻ります。
 markedPoint|Destination|Destino|目的地
 previewRoute|Route preview|Prévia da rota|ルートのプレビュー
-mapGuide|Click the map to preview a dotted route. Mark confirms the destination. Closing discards the preview. Satellite changes both the map and GPS.|Clique no mapa para ver a rota pontilhada. Marcar confirma o destino. Fechar descarta a prévia. Satélite muda a visualização do mapa e do GPS.|地図を押すと点線でルートを表示します。「決定」で目的地を設定し、閉じると選択を取り消します。「衛星写真」で地図とGPSの表示が切り替わります。
+mapGuide|Click the map to preview a dotted route. Mark confirms the destination. Closing discards the preview. Satellite changes both the map and GPS. No expressways keeps the GPS, the autopilot and Noa on the streets, except for places that only an expressway reaches.|Clique no mapa para ver a rota pontilhada. Marcar confirma o destino. Fechar descarta a prévia. Satélite muda a visualização do mapa e do GPS. Sem expressas mantém o GPS, o piloto automático e a Noa nas ruas, menos para lugares aonde só uma expressa chega.|地図を押すと点線でルートを表示します。「決定」で目的地を設定し、閉じると選択を取り消します。「衛星写真」で地図とGPSの表示が切り替わります。「高速なし」にすると、GPS、自動運転、ノアは一般道を走ります。高速道路でしか行けない場所は例外です。
 coordinates|Position|Posição|現在地
 axes|Origin 0 / 0 at the world centre. East / south in metres, rounded to 3 m.|O centro do mundo é 0 / 0. Leste / sul em metros, arredondados de 3 em 3 m.|世界の中心は 0 / 0。東 / 南の順で、3 m 刻みで表示します。
 you|Your position and heading|Posição e direção|現在地と向き
@@ -174,6 +174,32 @@ usedClosed|Used cars from 08:00 to 20:00 · At night nobody watches them.|Carros
 usedAdvice|Two shops sell used cars, from 08:00 to 20:00. The price is beside each car, and you drive it straight out.|Duas lojas vendem carros usados, das 8h às 20h. O preço fica ao lado de cada carro, e você já sai dirigindo.|中古車店は2軒あり、営業は8:00～20:00です。価格は車の横にあり、買ったらそのまま運転できます。
 usedHelp|Every rich house has a garage with a car in it, and its door opens when you come close. One in three middle-class houses has a car in front, and so does one in five poor houses or trailers, at the kerb. The cars that disappear from the streets are replaced too, while you are not looking.|Toda casa de rico tem uma garagem com um carro dentro, e o portão abre quando você chega perto. Uma em cada três casas de classe média tem um carro na frente, e uma em cada cinco casas pobres ou trailers tem um na rua. Os carros que somem das ruas também são repostos, quando você não está olhando.|高級住宅にはどれも車の入ったガレージがあり、近づくと扉が開きます。中流の家は3軒に1軒、貧しい家やトレーラーは5軒に1軒の割合で、家の前に車が止まっています。通りから消えた車も、見ていない間に補充されます。
 usedCycle|A car sold at a scrapyard comes here in another color and with another plate. One that burnt out is towed to a scrapyard, rebuilt and sold here. Residents buy another car when theirs is stolen: after 30 minutes in the rich districts, 60 in the middle-class ones and 120 in the poor ones.|O carro vendido no ferro-velho vem para cá com outra cor e outra placa. O que pegou fogo vai de guincho para o ferro-velho, é reconstruído e vendido aqui. Os moradores compram outro carro quando o deles é roubado: em 30 minutos nos bairros ricos, 60 nos de classe média e 120 nos pobres.|解体場で売られた車は、色とナンバーを変えてここに並びます。燃えた車は解体場へ運ばれ、修復されてここで売られます。住民は車を盗まれると買い替えます。高級住宅街では30分、中流の地区では60分、貧しい地区では120分後です。
+extraServices|Extra services|Serviços extras|追加サービス
+extraOffer|Under the counter: no invoice and no questions. For the car you came in.|Por baixo do pano: sem nota e sem perguntas. Vale para o carro com que você chegou.|店の裏サービスです。領収書も質問もなし。対象は乗ってきた車です。
+legalizeCar|Make a stolen car legal|Legalizar carro roubado|盗難車を合法化
+legalizeEffect|New plate, chassis number and documents. The car becomes yours.|Placa nova, numeração do chassi e documentos. O carro passa a ser seu.|新しいナンバー、車台番号、書類。車はあなたのものになります。
+legalCost|10% of resale|10% da revenda|売却額の10%
+legalPlate|New number plate|Placa nova|新しいナンバープレート
+legalChassis|Chassis number redone|Numeração do chassi refeita|車台番号の打ち直し
+legalPapers|Documents in your name|Documentos no seu nome|あなた名義の書類
+doLegalize|Make it legal|Legalizar|合法化する
+legalDone|Legal|Legalizado|合法
+addGps|Add a GPS to the car|Adicionar GPS no carro|車にGPSを取り付ける
+addGpsEffect|The map shows where the car is, even if you left it far away or somebody took it.|O mapa mostra onde o carro está, mesmo que você o deixe longe ou que alguém o leve.|遠くに置いてきても、誰かに乗って行かれても、車の場所が地図に出ます。
+installGps|Install the GPS|Instalar o GPS|GPSを取り付ける
+serviceNoCar|Drive the car into this yard first, then come to the counter.|Primeiro entre neste pátio dirigindo o carro, depois venha ao balcão.|先に車でこの敷地に入り、それからカウンターへ来てください。
+serviceOwned|This car is already yours. There is nothing to make legal.|Este carro já é seu. Não há nada para legalizar.|この車はすでにあなたのものです。合法化は必要ありません。
+serviceRefused|Not this one. They refuse lorries, rented or borrowed cars and those of the police or of somebody else.|Este não. Eles recusam caminhões, carros alugados ou emprestados e os da polícia ou de outra pessoa.|この車は扱えません。トラック、レンタカーや借りた車、警察や他人の車は断られます。
+serviceJob|This car is part of a job or a sale. Finish that first.|Este carro faz parte de um trabalho ou de uma venda. Termine isso primeiro.|この車は仕事か売却の途中です。先にそちらを済ませてください。
+serviceHint|Extra services at the counter|Serviços extras no balcão|追加サービスはカウンターで
+legalized|The car is legal and yours. New plate|Carro legalizado: agora ele é seu. Placa nova|車は合法になり、あなたのものです。新しいナンバー
+gpsInstalled|GPS installed. The map marks the car under My cars.|GPS instalado. O mapa marca o carro em Meus carros.|GPSを取り付けました。地図の「マイカー」に表示されます。
+gpsFitted|This car already has a GPS.|Este carro já tem GPS.|この車にはもうGPSが付いています。
+gpsTaken|somebody is driving it|alguém está dirigindo|誰かが運転中
+myCars|My cars|Meus carros|マイカー
+markMyCars|Mark my cars|Marcar meus carros|マイカーを表示
+myCarsNone|No car with a GPS yet. The shops for used cars install one, under Extra services.|Nenhum carro com GPS ainda. As lojas de carros usados instalam, em Serviços extras.|GPS付きの車はまだありません。中古車店の「追加サービス」で取り付けられます。
+extraHelp|The shops for used cars have extra services. Drive the car into the yard and talk to the seller at the counter. For 10% of its resale value a stolen car gets a new plate, chassis number and documents, and is yours. A GPS costs $300: Mark my cars on the map then shows where the car is.|As lojas de carros usados têm serviços extras. Entre no pátio com o carro e fale com o vendedor no balcão. Por 10% do valor de revenda, um carro roubado ganha placa nova, numeração do chassi e documentos, e passa a ser seu. O GPS custa $300: Marcar meus carros, no mapa, mostra onde o carro está.|中古車店には追加サービスがあります。車で敷地に入り、カウンターの店員に話しかけてください。盗難車は売却額の10%で、新しいナンバー、車台番号、書類がそろい、あなたのものになります。GPSは$300で、地図の「マイカーを表示」で車の場所がわかります。
 seafront|Seafront Avenue|Avenida Beira-Mar|海岸通り
 resorts|Resorts|Resorts|リゾートホテル
 costaDourada|Costa Dourada Resort|Costa Dourada Resort|コスタ・ドウラーダ
@@ -240,6 +266,8 @@ clothingStore|Clothing store|Loja de roupas|洋服店
 clothesTab|Clothes|Roupas|服
 backpacksTab|Backpacks|Mochilas|リュック
 shoesTab|Shoes|Calçados|靴
+swimTab|Beach|Praia|水着
+swimwear|Swimwear|Roupa de banho|水着
 footwear|Footwear|Calçado|靴
 canvasBrown|Brown|Marrom|ブラウン
 charcoal|Charcoal|Grafite|チャコール
@@ -249,6 +277,11 @@ clothesReset|Current outfit|Roupa atual|今の服に戻す
 clothesWear|Wear|Vestir|着替える
 clothingDone|Outfit changed|Roupa trocada|着替えました
 wardrobe|My clothes|Minhas peças|持っている服
+outfits|Clothes|Roupas|服
+outfitsMore|Buy more at the clothing store.|Compre mais na loja de roupas.|洋服店で新しい服を買えます。
+dressed|Outfit changed|Roupa trocada|着替えました
+wearer|Who is it for?|Para quem?|だれの？
+wearerYou|You|Você|自分
 garment-tee|T-shirt|Camiseta|Tシャツ
 garment-tank|Tank top|Regata|タンク
 garment-polo|Polo|Polo|ポロシャツ
@@ -260,6 +293,7 @@ garment-blouse|Blouse|Blusa|ブラウス
 garment-knit|Turtleneck|Gola alta|ニット
 garment-dress|Dress|Vestido|ワンピース
 underDress|Only leggings show|Só a legging aparece|見えるのはレギンスのみ
+underSwim|Swimwear is on|Com roupa de banho|水着を着用中
 garment-jeans|Jeans|Jeans|ジーンズ
 garment-cargo|Cargo|Cargo|カーゴ
 garment-slacks|Slacks|Social|スラックス
@@ -283,9 +317,14 @@ garment-oxford|Dress shoes|Sapato social|革靴
 garment-loafer|Loafers|Mocassim|ローファー
 garment-flats|Flats|Sapatilha|パンプス
 garment-mary|Mary Janes|Boneca|ストラップ靴
+garment-bare|Barefoot|Descalço|はだし
+garment-none|None|Nenhuma|なし
+garment-trunks|Swim trunks|Bermuda de banho|サーフパンツ
+garment-bikini|Bikini|Biquíni|ビキニ
+garment-onepiece|One-piece|Maiô|ワンピース水着
 linen|Linen|Linho|リネン
 denim|Denim blue|Azul jeans|デニムブルー
-clothingHelp|Mark Clothing store on the map. Walk in next to the barbershop and press F. Choose clothes, a backpack and shoes in separate tabs. Each item has its own color. Confirm the whole outfit together. Drag the preview to turn. Pay once per style and color. Pick items from My clothes to wear them again for free.|Marque a Loja de roupas no mapa. Entre a pé ao lado da barbearia e pressione F. Escolha roupas, mochila e calçados nas abas. Defina a cor de cada peça e confirme o conjunto de uma vez. Arraste a prévia para girar. Você paga uma vez por modelo e cor. Em Minhas peças, vista de novo o que já comprou sem pagar.|地図で洋服店を選び、理髪店の隣の店に歩いて入ってFを押します。服、リュック、靴のタブで種類と色を選択し、まとめて確定します。プレビューをドラッグして回転します。料金は種類と色の組み合わせごとに一度だけです。「持っている服」から無料で着替えられます。
+clothingHelp|Mark Clothing store on the map. Walk in next to the barbershop and press F. Choose clothes, swimwear, a backpack and shoes in separate tabs. Each item has its own color. Swimwear takes the place of the other clothes, and choosing a top or a bottom puts them back on. In Shoes, Barefoot is free. Confirm the whole outfit together. Drag the preview to turn. Pay once per style and color. Pick items from My clothes to wear them again for free. You and Noa at the top choose who the clothes are for, and each one has a wardrobe. Anywhere on foot, Clothes in the Backpack (I) changes what you wear, and Noa's clothes in her menu (;) what she wears.|Marque a Loja de roupas no mapa. Entre a pé ao lado da barbearia e pressione F. Escolha roupas, roupa de banho, mochila e calçados nas abas. Defina a cor de cada peça e confirme o conjunto de uma vez. A roupa de banho fica no lugar das outras, e escolher uma parte de cima ou de baixo traz a roupa de volta. Em Calçados, ficar descalço é de graça. Arraste a prévia para girar. Você paga uma vez por modelo e cor. Em Minhas peças, vista de novo o que já comprou sem pagar. Em cima, escolha se é para você ou para Noa: cada um tem as próprias roupas. A pé, em qualquer lugar, troque a sua roupa em Mochila (I) > Roupas, e a de Noa em Roupas da Noa, no menu dela (;).|地図で洋服店を選び、理髪店の隣の店に歩いて入ってFを押します。服、水着、リュック、靴のタブで種類と色を選択し、まとめて確定します。水着はほかの服の代わりに着るもので、トップスかボトムスを選ぶと元の服に戻ります。靴のタブの「はだし」は無料です。プレビューをドラッグして回転します。料金は種類と色の組み合わせごとに一度だけです。「持っている服」から無料で着替えられます。上のボタンで自分用かノア用かを選べます。服は別々に管理されます。歩いているときは、どこでもリュック（I）の「服」で自分が、ノアのメニュー（;）の「ノアの服」でノアが着替えられます。
 character|Your character|Seu personagem|キャラクター
 welcome|Welcome|Boas-vindas|ようこそ
 welcomeCharacter|Who do you want to play as?|Com qual personagem você quer jogar?|どちらのキャラクターで遊びますか？
@@ -358,7 +397,7 @@ pink|Pink|Rosa|ピンク
 violet|Violet|Violeta|バイオレット
 teal|Teal|Verde-petróleo|青緑
 mint|Mint|Verde-menta|ミント
-barberHelp|Select Barbershop on the map, walk inside and press F. Each character has its own list of cuts. Try them with different colors. Drag the preview to turn. You only pay for changes when you confirm.|Marque a Barbearia no mapa, entre a pé e pressione F. Cada personagem tem a sua lista de cortes. Experimente e escolha a cor. Arraste a prévia para girar. Você só paga pelas mudanças que confirmar.|地図で理髪店を選び、歩いて中に入ってFを押します。髪型はキャラクターごとに異なり、髪色と一緒に自由に試せます。プレビューをドラッグすると回転します。確定した変更にだけ料金がかかります。
+barberHelp|Select Barbershop on the map, walk inside and press F. Each character has its own list of cuts. Try them with different colors. Drag the preview to turn. You only pay for changes when you confirm. You and Noa at the top choose whose hair it is.|Marque a Barbearia no mapa, entre a pé e pressione F. Cada personagem tem a sua lista de cortes. Experimente e escolha a cor. Arraste a prévia para girar. Você só paga pelas mudanças que confirmar. Em cima, escolha se o corte é para você ou para Noa.|地図で理髪店を選び、歩いて中に入ってFを押します。髪型はキャラクターごとに異なり、髪色と一緒に自由に試せます。プレビューをドラッグすると回転します。確定した変更にだけ料金がかかります。上のボタンで自分かノアかを選べます。
 blackMarket|Delta black market|Loja clandestina · Delta|Delta 闇市場
 lightArms|Light weapons|Armas leves|小型武器
 illegalArms|Unauthorized weapons|Armas não autorizadas|非合法武器
@@ -446,13 +485,15 @@ truckHelp|Find a box truck or car carrier on the map. Face the same way as an em
 pilot|Autopilot|Piloto automático|自動運転
 manual|Manual driving|Direção manual|手動運転
 takeWheel|Take over|Assumir direção|手動に戻す
-pilotTarget|Choose a destination|Escolha um destino|目的地を選択
+pilotTarget|Destination|Destino|目的地
 autoJob|Drive to objective|Ir ao objetivo|目的地まで自動運転
 arrived|Arrived at the nearest road|Chegada na via mais próxima|目的地付近に到着
 takeOver|Route blocked. Take over.|Caminho bloqueado. Assuma a direção.|通行できません。手動運転に切り替えてください。
 noRoute|No route from here|Sem rota a partir daqui|ここからの経路がありません
 wrongWay|Wrong way|Contramão|逆走中
 pilotHelp|Cars with autopilot · Press P or open the map and pick a destination. Select an expressway entrance to drive up the ramp. On the expressway, normal mode shifts into high gear and aims for top speed on clear straights. Press P again, steer, accelerate or brake to take over. In Actions or on the map, Hacked Bad Boy runs red lights, reaches top speed on clear straights and drifts through tight turns. It uses oncoming lanes to pass congestion and the sidewalk only as a last resort. Press 1 to downshift and return to normal mode.|Carros com piloto automático · Pressione P ou abra o mapa e escolha um destino. Selecione um acesso à Via Expressa para subir a rampa. Na expressa, o piloto normal engata a segunda marcha e busca a velocidade máxima nas retas livres. Para assumir a direção, pressione P novamente, vire, acelere ou freie. Em Ações ou no mapa, Hacked Bad Boy avança o sinal vermelho, atinge a velocidade máxima nas retas livres e faz drift em curvas fechadas. Usa a contramão para ultrapassar em congestionamentos e a calçada só em último caso. Pressione 1 para reduzir a marcha e voltar ao modo normal.|自動運転対応車では P キーまたは地図で目的地を指定。高速道路の入口を選ぶとランプを上ります。本線では通常モードでも自動で2速に入り、空いた直線では最高速を目指します。P キー、ハンドル、加速、ブレーキで手動に戻ります。アクションまたは地図で Hacked Bad Boy を選ぶと、赤信号を無視し、空いた直線では最高速で走り、急カーブではドリフトします。渋滞時の追い越しには対向車線を使い、ほかに通り道がない場合のみ歩道に乗り上げます。1キーで低速ギアに切り替わり、通常モードに戻ります。
+lowRoads|No expressways|Sem expressas|高速なし
+byStreets|Avoid expressways|Ignorar vias expressas|高速道路を使わない
 express|Expressway|Via Expressa|高速道路
 west|West|Oeste|西
 east|East|Leste|東
@@ -488,6 +529,7 @@ harbor|Harbor|Porto|港
 gardens|Gardens|Jardins|庭園
 ramps|Expressway entrances & exits|Entradas e saídas da expressa|高速道路の出入口
 nearestRamp|Nearest|Mais próximo|最寄り
+markedSpot|Marked point|Ponto marcado|マーカーの地点
 clearPin|Clear marker|Remover marcação|マーカーを消す
 rampTip|Drag the map to pan. Adjust zoom with the slider or mouse wheel. Choose an expressway entrance or exit by name or shield. The previous objective returns on the ramp.|Arraste o mapa para explorar. Ajuste o zoom pela barra ou roda do mouse. Escolha a entrada ou saída pelo nome ou pelo símbolo. O objetivo anterior volta na rampa.|地図をドラッグして移動し、スライダーかマウスホイールで拡大・縮小します。名前か標識から出入口を選べます。ランプに入ると元の目的地に戻ります。
 camera|Camera|Câmera|カメラ
@@ -703,7 +745,7 @@ theme|Change theme|Trocar tema|テーマを切り替える
 chat|Chat|Chat|チャット
 closeMenu|Close menu|Fechar menu|メニューを閉じる
 onFootOnly|Get back on foot to use your gear.|Volte a andar a pé para usar o equipamento.|徒歩に戻ると装備を使えます。
-menuHelp|Press I for Backpack or O for Actions. Each panel stays open as you play. Press the same key or button again to close it. In Backpack, 3 toggles skates, 4 toggles the skateboard and 5 leaves or returns it. Use the keys shown next to the options. While a dialog is open, only its shortcuts are active. Esc closes it.|Use I para a Mochila e O para Ações. Cada painel fica aberto enquanto você joga. Para fechar, pressione a mesma tecla ou toque no botão de novo. Na Mochila, 3 equipa ou guarda os patins, 4 faz o mesmo com o skate e 5 deixa ou devolve o skate. Use as teclas indicadas junto às opções. Com uma janela aberta, só os atalhos dela funcionam. Esc fecha a janela.|Iでリュック、Oで行動パネルを開きます。プレイ中も開いたままになり、同じキーかボタンをもう一度押すと閉じます。リュックでは3でインラインスケート、4でスケートボードを装備または収納し、5でボードを置くか返します。各項目に表示されたキーで選択できます。ダイアログが開いている間はその中のキーだけが有効です。Escで閉じます。
+menuHelp|Press I for Backpack or O for Actions. Each panel stays open as you play. Press the same key or button again to close it. In Backpack, Q opens your clothes, 3 toggles skates, 4 toggles the skateboard and 5 leaves or returns it. Use the keys shown next to the options. While a dialog is open, only its shortcuts are active. Esc closes it.|Use I para a Mochila e O para Ações. Cada painel fica aberto enquanto você joga. Para fechar, pressione a mesma tecla ou toque no botão de novo. Na Mochila, Q abre as suas roupas, 3 equipa ou guarda os patins, 4 faz o mesmo com o skate e 5 deixa ou devolve o skate. Use as teclas indicadas junto às opções. Com uma janela aberta, só os atalhos dela funcionam. Esc fecha a janela.|Iでリュック、Oで行動パネルを開きます。プレイ中も開いたままになり、同じキーかボタンをもう一度押すと閉じます。リュックではQで服を選び、3でインラインスケート、4でスケートボードを装備または収納し、5でボードを置くか返します。各項目に表示されたキーで選択できます。ダイアログが開いている間はその中のキーだけが有効です。Escで閉じます。
 rooms|Rooms|Salas|ルーム
 help|Help|Ajuda|ヘルプ
 config|Settings|Configurações|設定
@@ -736,21 +778,43 @@ surfaceDetail|Surface relief|Relevo das superfícies|表面の凹凸
 effectOff|Off|Desligado|オフ
 effectOn|On|Ligado|オン
 restoreGraphics|Reset advanced settings|Restaurar ajustes avançados|詳細設定をリセット
+noaName|Noa|Noa|ノア
 duoTitle|Ride with Noa|Dupla com Noa|ノアとコンビ
+duoAway|Lose the police|Fuja da polícia|警察から逃げて
+duoLosing|losing the police|fugindo da polícia|警察から逃走中
+duoParking|pulling over in|vai encostar em|停車まで
+duoParked|All clear. The wheel is yours.|Tudo calmo. O volante é seu.|もう大丈夫。運転、代わるね。
 duoCover|Cover me|Me dê cobertura|援護して
 duoDrive|Drive to…|Dirija até…|運転をお願い
 duoPin|Drive to my pin|Vá até minha marcação|ピンまで運転
-duoDestination|Noa drives · Pick a destination|Noa dirige · Escolha o destino|ノアが運転 · 目的地を選ぶ
+duoDestination|Noa drives to…|Noa dirige até…|ノアの行き先
 duoFollow|Follow me|Me acompanhe|ついてきて
 duoWait|Wait here|Espere aqui|ここで待って
-keyName|Key|Tecla|キー
+duoClothes|Noa's clothes|Roupas da Noa|ノアの服
 duoWaiting|I'll wait here. Call me with the ; key.|Espero aqui. Me chama com a tecla ;|ここで待つね。「;」キーで呼んで。
 duoTogether|Noa is with you.|Noa está com você.|ノアが同行中。
 duoBack|Take the wheel|Retomar o volante|自分で運転
 duoPeace|Hold fire|Pare de atirar|射撃をやめて
 duoRisk|Our shared pistol stays in the car. Shots attract police and may lead to fines.|A pistola da dupla fica no carro. Disparos atraem a polícia e podem gerar multas.|共用のピストルは車内専用。発砲すると警察に追われ、罰金の対象になります。
-duoNeed|Take the wheel of a car with an empty front seat. Pair driving is unavailable during street races.|Entre como motorista num carro com o banco da frente livre. A dupla fica indisponível nos rachas.|助手席が空いた車を運転しよう。ストリートレース中は利用できません。
-duoHelp|Drive and Noa covers you during a chase. Or pick a destination and she'll drive. In a chase she drives flat out, ignores the lights and loses the police. Aim with the mouse or the arrows, shoot with a click or Space, aim closer with the right button and reload with R. C shows the car from outside. H or WASD takes the wheel. The two exercises below start a chase right away and leave your saved game alone.|Você dirige e Noa dá cobertura nas perseguições. Ou escolha o destino e ela dirige. Numa perseguição ela acelera tudo, ignora os sinais e despista a polícia. Mire com o mouse ou as setas, atire com clique ou Espaço, aproxime a mira com o botão direito e recarregue com R. C mostra o carro por fora. H ou WASD retoma o volante. Os dois treinos já começam com uma perseguição e não mexem no seu jogo salvo.|自分が運転すれば追跡中にノアが援護。行き先を選べばノアが運転。追われると信号も制限速度も無視して全力で振り切ります。マウスか矢印で照準、クリックかスペースで発砲、右ボタンで拡大、Rでリロード。Cで車外からの視点。HかWASDで運転を交代。下の2つの訓練はすぐに追跡から始まり、セーブデータには影響しません。
+duoNoCar|Get in a car first, at the wheel or as a passenger (G).|Entre em um carro primeiro, ao volante ou de carona (G).|先に車に乗ろう。運転席でも助手席（G）でも大丈夫。
+duoNoModel|Noa only drives cars, not buses, trucks, motorcycles or patrol cars.|Noa só dirige carros. Ônibus, caminhões, motos e viaturas ficam de fora.|ノアが運転できるのは乗用車だけ。バス、トラック、バイク、パトカーは対象外です。
+duoNoSeat|The front seat has to be free.|O banco da frente precisa estar livre.|助手席が空いている必要があります。
+duoNoWheel|This car has a driver or is not yours. Use a car of yours, or get in at the wheel.|Este carro tem motorista ou não é seu. Use um carro seu ou entre pelo volante.|この車には運転手がいるか、自分の車ではありません。自分の車を使うか、運転席に乗ろう。
+duoNoRace|Not during a street race.|Indisponível durante os rachas.|ストリートレース中は利用できません。
+duoNoRoad|This car cannot drive now.|Este carro não pode rodar agora.|この車は今走れません。
+duoNotNow|Not right now. Try again in a moment.|Agora não dá. Tente de novo daqui a pouco.|今はできません。少し待ってからもう一度。
+duoHelp|You drive and Noa covers you in a chase. Or she drives to a destination with you on the passenger seat, and G takes you out of the window with a weapon and back. 2 asks her to go faster and 1 to drive calmly again. In a chase she can also just lose the police, no matter where, and pulls over afterwards. At the window: mouse or arrows aim, click or Space shoots, the right button aims closer and R reloads. C changes the view. H or WASD takes the wheel. The exercises leave your saved game alone.|Você dirige e Noa dá cobertura nas perseguições. Ou ela dirige até o destino, com você no banco do passageiro, e G leva você para fora da janela com uma arma e traz de volta. 2 pede para ela ir mais rápido, e 1 para voltar a dirigir com calma. Em uma perseguição, ela também pode só fugir da polícia, para qualquer lugar, e encosta depois. Na janela: mouse ou setas miram, clique ou Espaço atira, o botão direito aproxima e R recarrega. C troca a visão. H ou WASD retoma o volante. Os treinos não mexem no seu jogo salvo.|自分が運転すれば追跡中にノアが援護。ノアに運転を任せれば自分は助手席に座り、Gで武器を持って窓から乗り出し、もう一度Gで戻ります。2で急いでもらい、1でゆっくりした運転に戻します。追跡中は、行き先を決めずに警察から逃げてもらうこともでき、振り切ると停車します。窓ではマウスか矢印で照準、クリックかスペースで発砲、右ボタンで拡大、Rでリロード。Cで視点を切り替え、HかWASDで運転を交代。訓練はセーブデータに影響しません。
+duoRide|I'll drive. G if you want to go out of the window.|Eu dirijo. Se quiser sair pela janela, é G.|運転は任せて。窓から乗り出すならGキー。
+duoHurry|Hold on, I'll step on it! I still stop at red lights.|Pode deixar, vou acelerar! Mas paro no sinal vermelho.|了解、飛ばすよ！赤信号ではちゃんと止まるからね。
+duoEasy|Alright, nice and easy.|Tá bom, vou com calma.|わかった、のんびり行くね。
+duoFlatOut|I'm already going flat out!|Já estou no máximo!|もう全力だよ！
+duoLean|Lean out of the window|Sair pela janela|窓から乗り出す
+duoSit|Back to the seat|Voltar para o banco|座席に戻る
+duoFaster|Drive faster|Vá mais rápido|もっと急いで
+duoCalm|Drive calmly|Vá com calma|ゆっくり運転して
+duoFasterKey|Faster 2|Mais rápido 2|急ぐ 2
+duoCalmKey|Calmer 1|Mais calma 1|ゆっくり 1
+duoSeated|Window G · Drive H|Janela G · Dirigir H|窓 G · 運転 H
 duoReady|I'll drive. You've got the window!|Eu dirijo. A janela é sua!|運転は任せて！
 duoGuard|Watch the road. I'll cover you if we're chased.|Olho na rua! Se vierem atrás, eu te cubro.|運転に集中して。追われたら援護するよ。
 duoArrived|Here we are! Nice teamwork.|Chegamos! A gente faz uma boa dupla.|着いたよ。いいコンビだね！
@@ -760,7 +824,8 @@ duoReload|Reloading! Keep us moving.|Recarregando! Não para o carro.|リロー�
 duoBump|Easy! I liked that paint job.|Calma! Eu gostava dessa pintura.|気をつけて！この塗装好きだったのに。
 duoCovering|Noa on cover|Noa na cobertura|ノアが援護
 duoDriving|Noa driving|Noa ao volante|ノアが運転中
-duoShooting|Fire · click or Space · Drive H|Atirar · clique ou Espaço · Dirigir H|発砲 クリック／Space · 運転 H
+duoRushing|Noa driving fast|Noa ao volante, com pressa|ノアが急いで運転中
+duoShooting|Fire · click or Space · Seat G · Drive H|Atirar · clique ou Espaço · Banco G · Dirigir H|発砲 クリック／Space · 座席 G · 運転 H
 duoWheel|Drive|Dirigir|運転
 duoTrust|Trust|Confiança|信頼
 duoTrips|rides|viagens|回のドライブ
@@ -1059,7 +1124,7 @@ copsLeft|Officers left|Policiais restantes|残りの警官
 swept|All 30 officers are down. Nobody is after you|Os 30 policiais caíram. Ninguém mais procura você|警官30人を全員倒した。もう追われていない
 fatal|Fatality|Vítima fatal|死亡者発生
 respawning|Waiting for help|Aguardando socorro|救助を待っています
-pursuits|The city has 30 officers: ten patrol cars go around with two in each, and ten more belong to the station. The nearest car drives to the scene, so how long it takes depends on where it is. More cars come after an attack, up to five at a time. Get 500 m from the nearest one to escape, or 1 km after a death. If you hide in a building or on a roof, they park in front, come in or climb up after you. Whoever is shot is not replaced at once: use the time to run. Once all 30 are down nobody comes any more, and the next shift starts about 5 minutes later without looking for you. Stay almost still near an officer for 2 seconds with no weapon in hand and you’ll be handcuffed and taken to the police station, where you pay for what you did. Press F to skip the trip. If you walk on, they order you to stop. With empty hands and only one or two officers around, they then try to grab you: keep them out with your guard (X), step aside, or hit (Q and E) until they let go. Held for about two seconds, you are under arrest. An officer can faint, but that calls for others. From three officers on they point a weapon instead: after about 2.5 seconds they throw you to the ground and handcuff you, and if you still get away they shoot at your legs. If you hold a weapon, the officers tell you to put it away and then shoot. Being shot down ends in the hospital.|A cidade tem 30 policiais: dez viaturas rodam pelas ruas com dois em cada uma e mais dez ficam na delegacia. A viatura mais próxima dirige até o local, então o tempo depende de onde ela está. Um ataque traz mais viaturas, até cinco de cada vez. Para fugir, fique a 500 m da mais próxima ou a 1 km se alguém morreu. Se você se esconder em um prédio ou em um telhado, eles estacionam na frente e entram ou sobem atrás de você. Quem é abatido não é substituído na hora: aproveite para fugir. Quando os 30 caem, ninguém mais vem, e o próximo turno começa uns 5 minutos depois sem procurar você. Se ficar quase parado perto de um policial por 2 segundos, sem arma na mão, você será algemado e levado à delegacia, onde paga pelo que fez. Aperte F para pular o trajeto. Se você continuar andando, eles mandam parar. Se você estiver de mãos vazias e só houver um ou dois policiais, eles tentam agarrar você: segure-os com a defesa (X), desvie ou bata (Q e E) até soltarem. Preso nas mãos deles por uns dois segundos, você é algemado. Um policial pode desmaiar, mas isso chama reforço. A partir de três policiais, eles apontam a arma: depois de uns 2,5 segundos, derrubam você no chão e algemam e, se mesmo assim você escapar, atiram nas pernas. Com uma arma na mão, os policiais mandam guardar e depois atiram. Quem é derrubado vai para o hospital.|街の警官は30人です。2人乗りのパトカー10台が巡回し、残りの10人は警察署にいます。一番近いパトカーが現場まで走って来るので、到着時間は場所によって変わります。攻撃すると応援が増え、同時に最大5台です。最も近いパトカーから500 m、死者が出た場合は1 km離れると逃げ切れます。建物や屋根に隠れると、警官は前に車を止め、中に入るか登って追ってきます。倒した警官はすぐには補充されないので、その間に逃げられます。30人全員を倒すともう誰も来ません。約5分後に次の勤務が始まりますが、あなたは追われません。武器を持たずに警官の近くで2秒ほど止まっていると、手錠をかけられて警察署に連行され、したことの支払いをします。F で移送をスキップできます。そのまま歩き続けると、警官は止まるよう命じます。素手のときに警官が1人か2人だけなら、つかまえに来ます。ガード（X）で防ぐか、よけるか、放すまで殴って（QとE）ください。約2秒つかまれると逮捕されます。警官を気絶させることもできますが、応援が呼ばれます。警官が3人以上になると銃を向け、約2.5秒後に地面に倒して手錠をかけ、それでも逃げると足を撃ちます。武器を手にしていると、警官は武器をしまうよう命じてから撃ちます。撃ち倒されると病院に運ばれます。
+pursuits|Steal an empty car and patrols can recognize it after one minute. A driver reports the theft immediately and police go to the scene. A patrol must see the car within 30 m to chase you. Escaping leaves the plate on file until you legalize the car. Police call a tow truck for stolen cars left in the street. The city has 30 officers: ten patrol cars go around with two in each, and ten more belong to the station. The nearest car drives to the scene, so how long it takes depends on where it is. More cars come after an attack, up to five at a time. Get 500 m from the nearest one to escape, or 1 km after a death. If you hide in a building or on a roof, they park in front, come in or climb up after you. Whoever is shot is not replaced at once: use the time to run. Once all 30 are down nobody comes any more, and the next shift starts about 5 minutes later without looking for you. Stay almost still near an officer for 2 seconds with no weapon in hand and you’ll be handcuffed and taken to the police station, where you pay for what you did. Press F to skip the trip. If you walk on, they order you to stop. With empty hands and only one or two officers around, they then try to grab you: keep them out with your guard (X), step aside, or hit (Q and E) until they let go. Held for about two seconds, you are under arrest. An officer can faint, but that calls for others. From three officers on they point a weapon instead: after about 2.5 seconds they throw you to the ground and handcuff you, and if you still get away they shoot at your legs. If you hold a weapon, the officers tell you to put it away and then shoot. Being shot down ends in the hospital.|Se você roubar um carro vazio, as viaturas só poderão reconhecê-lo após um minuto. Se houver motorista, ele avisa a polícia na hora e uma viatura vai ao local. A perseguição começa quando uma viatura vê o carro a até 30 m. Mesmo depois da fuga, a placa continua procurada até você legalizar o carro. Se o encontrar abandonado na rua, a polícia chama o guincho. A cidade tem 30 policiais: dez viaturas rodam pelas ruas com dois em cada uma e mais dez ficam na delegacia. A viatura mais próxima dirige até o local, então o tempo depende de onde ela está. Um ataque traz mais viaturas, até cinco de cada vez. Para fugir, fique a 500 m da mais próxima ou a 1 km se alguém morreu. Se você se esconder em um prédio ou em um telhado, eles estacionam na frente e entram ou sobem atrás de você. Quem é abatido não é substituído na hora: aproveite para fugir. Quando os 30 caem, ninguém mais vem, e o próximo turno começa uns 5 minutos depois sem procurar você. Se ficar quase parado perto de um policial por 2 segundos, sem arma na mão, você será algemado e levado à delegacia, onde paga pelo que fez. Aperte F para pular o trajeto. Se você continuar andando, eles mandam parar. Se você estiver de mãos vazias e só houver um ou dois policiais, eles tentam agarrar você: segure-os com a defesa (X), desvie ou bata (Q e E) até soltarem. Preso nas mãos deles por uns dois segundos, você é algemado. Um policial pode desmaiar, mas isso chama reforço. A partir de três policiais, eles apontam a arma: depois de uns 2,5 segundos, derrubam você no chão e algemam e, se mesmo assim você escapar, atiram nas pernas. Com uma arma na mão, os policiais mandam guardar e depois atiram. Quem é derrubado vai para o hospital.|無人の車を盗むと、1分後からパトカーに手配車両として認識されます。運転手がいるとすぐに通報され、パトカーが現場に向かいます。パトカーが30 m以内で車を見つけると追跡が始まります。逃げ切っても合法化するまで再び追われます。路上に放置した盗難車は警察が見つけるとレッカー移動されます。 街の警官は30人です。2人乗りのパトカー10台が巡回し、残りの10人は警察署にいます。一番近いパトカーが現場まで走って来るので、到着時間は場所によって変わります。攻撃すると応援が増え、同時に最大5台です。最も近いパトカーから500 m、死者が出た場合は1 km離れると逃げ切れます。建物や屋根に隠れると、警官は前に車を止め、中に入るか登って追ってきます。倒した警官はすぐには補充されないので、その間に逃げられます。30人全員を倒すともう誰も来ません。約5分後に次の勤務が始まりますが、あなたは追われません。武器を持たずに警官の近くで2秒ほど止まっていると、手錠をかけられて警察署に連行され、したことの支払いをします。F で移送をスキップできます。そのまま歩き続けると、警官は止まるよう命じます。素手のときに警官が1人か2人だけなら、つかまえに来ます。ガード（X）で防ぐか、よけるか、放すまで殴って（QとE）ください。約2秒つかまれると逮捕されます。警官を気絶させることもできますが、応援が呼ばれます。警官が3人以上になると銃を向け、約2.5秒後に地面に倒して手錠をかけ、それでも逃げると足を撃ちます。武器を手にしていると、警官は武器をしまうよう命じてから撃ちます。撃ち倒されると病院に運ばれます。
 nickname|Nickname|Apelido|ニックネーム
 password|Room password|Senha da sala|ルームのパスワード
 savedCopy|Saved copy|Cópia guardada|保存版
@@ -1085,6 +1150,10 @@ temporary|Guest · use trusted HTTPS to keep your identity|Visitante · use HTTP
 send|Send|Enviar|送信
 mute|Mute|Silenciar|ミュート
 full|Full|Lotada|満員
+elsewhere|Open in another window|Aberto em outra janela|別のウィンドウで開いています
+elsewhereText|The game is open in another window or tab. This one stopped and no longer saves, so it cannot erase what you do in the other.|O jogo está aberto em outra janela ou aba. Esta parou e não salva mais, para não apagar o que você fizer na outra.|別のウィンドウかタブでゲームが開いています。あちらの進行を消さないように、この画面は停止し、保存も行いません。
+elsewhereHint|To play here, continue below. This window loads the latest save and the other one stops.|Para jogar aqui, continue abaixo. Esta janela carrega o último jogo salvo, e a outra para.|ここで遊ぶには、下のボタンを押してください。最新のセーブデータを読み込み、もう一方が停止します。
+elsewhereHere|Continue here|Continuar aqui|ここで続ける
 lost|Save unavailable|Falha ao salvar|保存できません
 loading|Loading the waterfront…|Carregando a orla…|水辺を読み込み中…
 guide|18+ · Drive on the left. Start on foot outside your home in Nova and explore at your own pace. To steal a car, approach a parked or stopped vehicle and press F. You can drive immediately. For an optional delivery job, visit Maré Kitchen and talk to the staff.|18+ · Dirija pela esquerda. Você começa a pé em frente de casa, em Nova. Explore a cidade no seu ritmo. Para roubar um carro, aproxime-se de um veículo parado e pressione F. Você já assume a direção. Se quiser fazer entregas, fale com o atendente do Maré Kitchen.|18歳以上。左側通行です。Novaの自宅の前から自由に街を探索できます。停車中の車に近づいてFを押すと、車を盗んですぐに運転できます。配達の仕事をしたいときは、マレ・キッチンの店員に話しかけてください。

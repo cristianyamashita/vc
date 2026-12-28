@@ -30,13 +30,23 @@ License text: <https://creativecommons.org/publicdomain/zero/1.0/>
   kinematics.
 - Hands that hold a weapon are closed around that weapon by a contact search, one
   pair for each weapon and body.
+- Swim trunks, a bikini and a one-piece were cut from the same bodies. The
+  underwear painted on the original skin was replaced by the skin tone around
+  it, because only skin outside the clothes is exported.
 - Shoes, backpacks, glasses, helmets and badges are drawn by the game.
 
 ### Rebuilding
 
 Download both packs from the links above. Extract the glTF files and textures
 of the first one into `<folder>/base` and `UAL1_Standard.glb` into
-`<folder>/anim`. With Blender, numpy and Pillow installed, run this from the
+`<folder>/anim`, all without subfolders. In the packs of 2026 the files are:
+
+- bodies: `Base Characters/Godot - UE`
+- hair: `Hairstyles/Origin at 0/glTF (Godot)`
+- textures: `Base Characters/Textures`, and then the normal maps of
+  `Base Characters/Textures/Normals Unity - Godot` over them
+
+With Blender, numpy and Pillow installed, run this from the
 repository root:
 
 ```sh

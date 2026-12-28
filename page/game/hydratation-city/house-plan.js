@@ -206,11 +206,12 @@ export function balconyLedges(b) {
 
 const bedAt = (x) => (x < 0 ? upperFurniture.double : upperFurniture.twin);
 // The first place that `taken` does not refuse, if there is one.
-export function restPose(b, p, kind, taken = () => false) {
+// `close`: Noa also fits on the other side of the narrow bed.
+export function restPose(b, p, kind, taken = () => false, close = false) {
   const seat = kind === 'sit';
   const target = seat ? lowerFurniture.sofa : bedAt(p.x - b.x), side = -Math.sign(target.x) * 0.235 * target.w;
   // Sit near the front edge, or line up with the pillow on the room side.
-  const offsets = seat ? [0, 1.15, -1.15].map((z) => [-0.32, z]) : (target.w > 2 ? [side, -side] : [side]).map((x) => [x, -0.17]);
+  const offsets = seat ? [0, 1.15, -1.15].map((z) => [-0.32, z]) : (close || target.w > 2 ? [side, -side] : [side]).map((x) => [x, -0.17]);
   return offsets
     .map(([x, z]) => ({ x: b.x + target.x + x, z: b.z + target.z + z, a: seat ? Math.PI : Math.PI / 2, v: 0 }))
     .find((at) => !taken(at));

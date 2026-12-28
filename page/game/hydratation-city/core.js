@@ -23,7 +23,7 @@ import { habit, homeward } from './habits.js';
 import { deskAt, laneAt } from './clubs.js';
 import { armsFor, beginTraining, endTraining, seriesOn, standAt, trainingOf, updateTraining } from './training.js';
 import { carried, leaveRide, rideAction, rideCommand, snackPrice, snacks, stallAt, strolls, updateRides, visitors } from './pier.js';
-import { pullOut } from './drivers.js';
+import { driverOf, pullOut } from './drivers.js';
 import { gestureOf, gestures, onBench, seatNear, startGesture, stopGesture, updateGestures } from './gestures.js';
 import { inLeaf, leafNear, toggleLeaf } from './places.js';
 import { atDesk, checkout, hotelCommand, newHotel, noon } from './hotel.js';
@@ -31,6 +31,7 @@ import { guestCommand, guestStep, personNear, restoreGuests, updateGuests } from
 import { airborne, canLeap, leap, settle, updateJumps, vaultRail } from './footing.js';
 import { garments, restoreClothes, buyRedJacket, buyClothes } from './clothing.js';
 import { hairSettings, shapeLook, styleHair } from './barber.js';
+import { partnerOrder, restorePartners, servePartner } from './partner.js';
 import { flightFields, fieldsFor, fieldById, standOf, branches, carRent } from './airfields.js';
 import {
   aboard,
@@ -59,7 +60,8 @@ import { aheadOnRing, bendRadius, circuits, laneAngle, laneOf, northStops, ringL
 import { bodies, vehicles } from './dispatch.js';
 import { backsUp, berth, negotiate, rejoin, shifted, shiftSpeed, stationary } from './right-of-way.js';
 import { burnt, busyCar, restoreUpkeep, updateUpkeep } from './upkeep.js';
-import { buyUsed, intake, openMarket, scrap, updateMarket, usedAction, usedCarAt } from './car-market.js';
+import { buyUsed, intake, openMarket, returnCar, scrap, updateMarket, usedAction, usedCarAt } from './car-market.js';
+import { fitGps, legalize, updateGps } from './car-services.js';
 import { bodyMass, lift, loose, loosen, overturn, returned, severeSpeed, tumble } from './tumble.js';
 import { busMove, busPose, busSpeed, following, lines, nearbyBus, nextStop, stopPay } from './transit.js';
 import {
@@ -84,7 +86,7 @@ import {
   restPose,
   restoreStair,
 } from './house-plan.js';
-import { report, endPursuit, standDown, updatePursuit, fatalSpeed } from './police.js';
+import { stolenCar, spotStolenCars, report, endPursuit, standDown, updatePursuit, fatalSpeed } from './police.js';
 import { createForce, footOfficers, mourn, nextShift, updateForce } from './precinct.js';
 import { swimming } from './seafront.js';
 import { sandUnder, sink } from './sand.js';
@@ -562,6 +564,8 @@ function recoverWrecks(w) {
 function cityLife(w) {
   // Tells a client that this room understands the character orders.
   w.characters = true;
+  // And that clothes already paid for go on anywhere.
+  w.closet = true;
   if (!w.cityLife || !w.barInteriors) {
     barGuests(w);
     w.barInteriors = true;
@@ -936,6 +940,7 @@ export function restoreCrowd(w) {
   for (const p of Object.values(w.players)) {
     p.hair = hairSettings(p.hair);
     restoreClothes(p);
+    restorePartners(p);
     if (p.boat && !boatOf(w, p)) delete p.boat;
     if (p.rescue && !w.ambulances.some((u) => u.id === p.rescue)) {
       delete p.rescue;
@@ -1270,6 +1275,11 @@ export function nearest(w, p) {
     )
     .sort((a, b) => dist(a, p) - dist(b, p))[0];
 }
+// Whether the passenger may move over to the free wheel. Nothing that would be a theft.
+export function canSlide(w, p, c = occupiedCar(w, p)) {
+  return c?.passenger === p.id && !c.driver && !theft(c) && !c.sale && !c.exhibit &&
+    (!c.loan || c.loan === p.id) && (!c.owner || c.owner === p.id) && nearest(w, p) === c;
+}
 // Passenger access never grants control or changes ownership.
 export function availableSeat(w, p) {
   if (
@@ -1365,7 +1375,7 @@ export function action(w, p) {
   if (p.boat) return boatAction(w, p);
   const extra = eventAction(w, p, c);
   if (extra) return extra;
-  if (!c && !p.job && !p.activity && !p.offer && (!reserved(w, p) || reserved(w, p).visit) && !aboard(w, p)) {
+  if (!c && !onBench(w, p) && !p.job && !p.activity && !p.offer && (!reserved(w, p) || reserved(w, p).visit) && !aboard(w, p)) {
     const port = boatAction(w, p);
     if (port && (!reserved(w, p) || port === 'salvage')) return port === 'portMenu' && canSit(w, p, 1.1) ? 'sit' : port;
   }
@@ -1492,7 +1502,9 @@ export function action(w, p) {
   const bus = nearbyBus(w, p);
   if (bus && (!nearbyCar || dist(bus, p) < dist(nearbyCar, p))) return 'bus';
   const shop = dealerOpen(w.hour) && usedAction(w, p), offered = shop && usedCarAt(w, p);
-  if (shop && (!nearbyCar || (offered && dist(offered, p) < dist(nearbyCar, p)))) return 'usedCars';
+  // Whoever drives up to the counter still gets to talk to the seller.
+  const seller = shop && dist(p, shop.desk) < 3.4 ? dist(p, shop.desk) : Infinity;
+  if (shop && (!nearbyCar || Math.min(seller, offered ? dist(offered, p) : Infinity) < dist(nearbyCar, p))) return 'usedCars';
   if (nearbyCar) return theft(nearbyCar) ? 'steal' : 'enter';
   if (p.floor === 'G' && close(p, tuning, 8)) return 'tuning';
   if (atDealer(p) && dealerOpen(w.hour)) return 'dealer';
@@ -1586,6 +1598,7 @@ function dismount(w, p, c) {
       if (p.job?.kind === 'busDriver') p.job = null;
       // Distant vehicles are omitted from room snapshots. Keep their last stop on the GPS.
       if (p.job?.mission && p.job.car === c.id) p.job.parked = { x: c.x, y: c.y, z: c.z, floor: c.floor };
+      p.drove = c.id;
       delete c.driver;
       c.v = 0;
       return 'ok';
@@ -2130,6 +2143,10 @@ export function command(w, p, key) {
   if (c?.sinking || c?.ramp) return '';
   if (key === 'use') key = action(w, p);
   if (!key) return '';
+  // Changing clothes is not tied to a place, and whoever sits stays seated.
+  const mate = partnerOrder(key);
+  if (mate) return w.soloControls ? servePartner(p, mate, action(w, p)) : 'soloOnly';
+  if (key.startsWith('kit:') && action(w, p) !== 'clothingStore') return buyClothes(p, key, false);
   if (onBench(w, p)) {
     // Anything else starts by getting up.
     if (!leaveBench(w, p)) return 'busy';
@@ -2378,6 +2395,10 @@ export function command(w, p, key) {
       if (key === 'requestStop') c.stopRequested = true;
       else delete c.stopRequested;
       return 'ok';
+    } else if (key === 'slide') {
+      if (!canSlide(w, p, c)) return 'busy';
+      releaseSeat(c);
+      return command(w, p, 'enter');
     } else return 'riding';
   }
   if (key === 'boost') {
@@ -2605,6 +2626,8 @@ export function command(w, p, key) {
   if (key.startsWith('me:')) return shapeLook(p, key, action(w, p) === 'barber');
   if (key.startsWith('kit:')) return action(w, p) === 'clothingStore' ? buyClothes(p, key) : 'busy';
   if (key.startsWith('own-') && !c) return w.market ? buyUsed(w, p, key.slice(4)) : 'busy';
+  if (key === 'legalize' && !c) return w.market ? legalize(w, p, salePrice) : 'busy';
+  if (key === 'installGps' && !c) return w.market ? fitGps(w, p) : 'busy';
   if (['order', 'dealer', 'usedCars', 'armory', 'barber', 'clothingStore', 'blackMarket', 'barMenu', 'rangeMenu', 'rangeDesk', 'hotelDesk'].includes(key) && action(w, p) === key)
     return key;
   if (key.startsWith('stay:')) return action(w, p) === 'hotelDesk' ? hotelCommand(w, p, key) : 'busy';
@@ -2660,13 +2683,15 @@ export function command(w, p, key) {
     c = nearest(w, p);
     if (!c) return 'busy';
     stow(w, p);
-    pullOut(w, c, walkers(w));
+    const occupied = !!driverOf(w, c), people = walkers(w);
+    pullOut(w, c, people);
     if (theft(c)) {
       c.stolen = p.id;
       sentence(p, 'theft');
-      if (isCar(c) && !isHeavy(c)) c.fast = true;
-      // Respond at the showroom entrance so the patrol can follow onto the street.
-      report(w, p, c.exhibit ? { ...dealer, y: 0, z: 22 } : c);
+      if (isCar(c) && !isHeavy(c)) {
+        c.fast = true;
+        stolenCar(w, c, occupied, people);
+      } else report(w, p, c);
       delete c.exhibit;
       delete c.sale;
       delete c.forTheft;
@@ -2680,6 +2705,9 @@ export function command(w, p, key) {
     for (const key of ['loop', 's', 'shift']) delete c[key];
     c.braking = false;
     c.driver = p.id;
+    // Storage reserves a space for the player, but does not legalize the car.
+    if (c.stolen && c.stored && isCar(c) && !isHeavy(c)) delete c.owner;
+    delete c.recover;
     c.stored = false;
     c.v = 0;
     sync(p, c);
@@ -4149,7 +4177,7 @@ export const canBrawl = (w, p) =>
 export function passengerShot(w, p, car, yaw, pitch, cover) {
   if (!w.soloControls || w.players.local !== p || !p.online || !car || driver(w, p) !== car ||
       car.passenger || car.wreck || car.sinking || car.ramp || car.carrier || !isCar(car) || isHeavy(car) ||
-      p.fall || p.arrest || p.drone || p.rescue || p.hospitalUntil || (!cover && p.readyAt > w.tick)) return false;
+      p.fall || p.drone || p.rescue || recovering(w, p) || (!cover && p.readyAt > w.tick)) return false;
   let fired = false;
   holdToAccount(w, p, { things: [...w.cars, ...(w.aircraft ?? [])], value: vehicleValue }, () => {
     fired = windowShot(w, p, car, yaw, pitch, cover, walkers(w), destroyTarget);
@@ -4176,8 +4204,9 @@ export function step(w, inputs = {}) {
   for (const p of Object.values(w.players))
     if (!p.rescue && p.hospitalUntil && w.tick >= p.hospitalUntil) discharge(w, p);
   recoverWrecks(w);
-  updateUpkeep(w, { remove, clear: clearParking, scrap });
+  updateUpkeep(w, { remove, clear: clearParking, scrap, returnCar });
   updateMarket(w, marketTools);
+  updateGps(w);
   const people = recoverWalkers(w, walkers(w));
   updateGestures(w, (p) => canGesture(w, p));
   updateRides(w, {
@@ -4290,6 +4319,7 @@ export function step(w, inputs = {}) {
   }
   // Copy the final pose after both player input and NPC traffic, independent of join order.
   syncPassengers(w);
+  spotStolenCars(w, inSight);
   for (const p of Object.values(w.players)) {
     if (!p.online) continue;
     if (inCustody(p)) {

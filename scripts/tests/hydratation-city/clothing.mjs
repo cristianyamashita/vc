@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { action, command, garage, join, pose, restoreCrowd, world } from '../../../page/game/hydratation-city/core.js';
-import { clothingOrder, accessoryColors, fits, garments, rack, redJacket } from '../../../page/game/hydratation-city/clothing.js';
+import { bathing, clothingOrder, accessoryColors, fits, garments, rack, redJacket, tryOn, uncolored } from '../../../page/game/hydratation-city/clothing.js';
 import { lookOrder } from '../../../page/game/hydratation-city/barber.js';
 import { barber, clothingStore, route, solid } from '../../../page/game/hydratation-city/world.js';
 import { canSkate } from '../../../page/game/hydratation-city/skating.js';
@@ -30,7 +30,8 @@ assert.equal(command(w, p, clothingOrder(look)), 'poor');
 assert.equal(p.cash, 204);
 assert.deepEqual(p.clothes, initial);
 assert.deepEqual(p.wardrobe, {
-  top: [initial.top], bottom: [initial.bottom], backpack: [initial.backpack], shoes: [initial.shoes],
+  top: [initial.top], bottom: [initial.bottom], backpack: [initial.backpack],
+  shoes: [{ style: 'bare', color: '#ffffff' }, initial.shoes], swim: [initial.swim],
 });
 p.cash++;
 assert.equal(command(w, p, clothingOrder(look)), 'clothingDone');
@@ -52,8 +53,8 @@ const outfit = { ...look, ...accessories };
 const order = clothingOrder(outfit);
 p.owned.push('pistol');
 p.cash = 289;
-for (const bad of [order + '0', order.slice(0, -1), order.slice(0, -7), order.slice(0, 18) + '9' + order.slice(19),
-  order.slice(0, 25) + '6cccccc', order.slice(0, 26) + 'ffffff!']) assert.equal(command(w, p, bad), 'busy');
+for (const bad of [order + '0', order.slice(0, -1), order.slice(0, -14), order.slice(0, 18) + '9' + order.slice(19),
+  order.slice(0, 25) + '6cccccc', order.slice(0, 26) + 'ffffff!', order.slice(0, 32) + '4ffffff', order.slice(0, 32) + '2ffffff']) assert.equal(command(w, p, bad), 'busy');
 assert.equal(command(w, p, order), 'poor');
 assert.equal(p.cash, 289);
 assert.deepEqual(p.clothes, look);
@@ -102,12 +103,13 @@ for (const [part, catalog] of Object.entries(garments)) {
     assert.equal(strings['garment-' + style].filter(Boolean).length, 3);
     // Some pieces are cut for one body only.
     p.hair = { ...p.hair, me: fits('m', style) ? 'm2000' : 'f2000' };
+    p.clothes = structuredClone(initial);
     for (const [key, color] of Object.entries(accessoryColors)) {
       assert.equal(strings[key].filter(Boolean).length, 3);
-      const choice = { ...initial, [part]: { style, color } };
-      const owned = p.wardrobe[part].some((piece) => piece.style === style && piece.color === color);
+      const choice = { ...initial, [part]: { style, color: uncolored(style) ? '#ffffff' : color } };
+      const owned = p.wardrobe[part].some((piece) => piece.style === style && piece.color === choice[part].color);
       const order = clothingOrder(choice);
-      assert.equal(order.length, 32);
+      assert.equal(order.length, 39);
       p.cash = 1000;
       assert(['clothingDone', 'ok'].includes(command(w, p, order)));
       assert.deepEqual(p.clothes, choice);
@@ -152,4 +154,69 @@ assert.deepEqual(join(saved, 'local', 'Lua').clothes, p.clothes);
 assert.deepEqual(saved.players.local.wardrobe, p.wardrobe);
 assert.deepEqual(saved.players.guest.clothes, { ...initial, top: redJacket });
 assert.deepEqual(saved.players.old.clothes, initial);
+
+// Swimwear and bare feet
+{
+  const swimmer = join(w, 'swimmer', 'Rio');
+  enter(swimmer, clothingStore);
+  swimmer.cash = 1000;
+  swimmer.hair = { ...swimmer.hair, me: 'm2000' };
+  const dressed = structuredClone(swimmer.clothes);
+  const boots = { style: 'boots', color: '#171a21' };
+  assert.equal(command(w, swimmer, clothingOrder({ ...dressed, shoes: boots })), 'clothingDone');
+  // Going barefoot costs nothing, anywhere, with any clothes.
+  const cash = swimmer.cash;
+  enter(swimmer, { x: clothingStore.x, z: 12 });
+  assert.equal(command(w, swimmer, clothingOrder(tryOn(swimmer, swimmer.clothes, 'shoes', { style: 'bare', color: '#a93635' }))), 'dressed');
+  assert.deepEqual(swimmer.clothes.shoes, { style: 'bare', color: '#ffffff' });
+  assert.equal(swimmer.wardrobe.shoes.filter(({ style }) => style === 'bare').length, 1);
+  assert.equal(command(w, swimmer, clothingOrder(tryOn(swimmer, swimmer.clothes, 'shoes', boots))), 'dressed');
+  assert.equal(swimmer.cash, cash);
+  // Trunks have to be bought first, and one body cannot wear what is cut for the other.
+  const trunks = tryOn(swimmer, swimmer.clothes, 'swim', { style: 'trunks', color: '#2264d1' });
+  assert.equal(trunks.shoes.style, 'bare');
+  assert.deepEqual(trunks.top, swimmer.clothes.top);
+  assert.equal(command(w, swimmer, clothingOrder(trunks)), 'busy');
+  enter(swimmer, clothingStore);
+  assert.equal(command(w, swimmer, clothingOrder({ ...trunks, swim: { style: 'bikini', color: '#2264d1' } })), 'busy');
+  assert.equal(command(w, swimmer, clothingOrder(trunks)), 'clothingDone');
+  assert.equal(swimmer.cash, cash - garments.swim.trunks);
+  assert(bathing(swimmer.clothes));
+  // Back in the clothes and the boots, and to the beach again, out in the street
+  enter(swimmer, { x: clothingStore.x, z: 12 });
+  const land = tryOn(swimmer, swimmer.clothes, 'swim', { style: 'none', color: '#ffffff' });
+  assert.deepEqual(land, { ...dressed, shoes: boots });
+  assert.deepEqual(tryOn(swimmer, swimmer.clothes, 'top', swimmer.clothes.top), land);
+  assert.equal(command(w, swimmer, clothingOrder(land)), 'dressed');
+  assert.equal(command(w, swimmer, clothingOrder(trunks)), 'dressed');
+  // Shoes and a backpack go with swimwear.
+  assert(bathing(tryOn(swimmer, swimmer.clothes, 'shoes', boots)));
+  // An order from before swimwear leaves it on.
+  assert.equal(command(w, swimmer, clothingOrder({ ...trunks, shoes: boots }).slice(0, 32)), 'dressed');
+  assert(bathing(swimmer.clothes));
+  // Nobody is left in trunks that do not fit the new body.
+  enter(swimmer, barber);
+  swimmer.cash = 1000;
+  assert.equal(command(w, swimmer, lookOrder({ me: 'f2000' }, false)), 'lookDone');
+  assert(!bathing(swimmer.clothes));
+  enter(swimmer, clothingStore);
+  assert.equal(command(w, swimmer, clothingOrder(trunks)), 'busy');
+  for (const style of ['bikini', 'onepiece'])
+    assert.equal(command(w, swimmer, clothingOrder(tryOn(swimmer, swimmer.clothes, 'swim', { style, color: '#ef622c' }))), 'clothingDone');
+  // A save edited to wear trunks anyway, and one from before any of this
+  swimmer.clothes = { ...swimmer.clothes, swim: { style: 'trunks', color: '#2264d1' } };
+  const edited = structuredClone(w);
+  restoreCrowd(edited);
+  assert(!bathing(edited.players.swimmer.clothes));
+  assert.equal(edited.players.swimmer.wardrobe.swim.length, 4);
+  delete swimmer.clothes.swim;
+  delete swimmer.wardrobe.swim;
+  swimmer.wardrobe.shoes = [boots];
+  const older = structuredClone(w);
+  restoreCrowd(older);
+  assert.deepEqual(older.players.swimmer.clothes.swim, { style: 'none', color: '#ffffff' });
+  assert(older.players.swimmer.wardrobe.shoes.some(({ style }) => style === 'bare'));
+  // A room server from before them gets the orders it knows.
+  assert.equal(clothingOrder(tryOn(swimmer, swimmer.clothes, 'top', redJacket)).length, 32);
+}
 console.log('PASS clothing store, all clothing, backpacks, footwear and colors, transactional pricing, wardrobe and legacy jacket');

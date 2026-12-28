@@ -227,6 +227,7 @@ export function cityMenu(
       );
     info(t('usedAdvice'));
     info(t('usedCycle'));
+    info(t('extraHelp'));
   } else if (page === 'resorts') {
     for (const { arrival } of [...resorts].sort((a, b) => dist(p, a.arrival) - dist(p, b.arrival)))
       button(`☂ ${t(arrival.place)} · ${Math.round(dist(p, arrival))} m`, () => locate(arrival), list);

@@ -59,7 +59,7 @@ try {
   await page.tap('#backpack');
   assert(await page.locator('.equipment').last().isDisabled());
   await snap('backpack');
-  await page.tap('.equipment:first-child');
+  await page.locator('.equipment').first().tap();
   await expect('#backpack', 'Mochila');
   assert(await page.locator('#bag-options').isVisible());
   await page.tap('#backpack');

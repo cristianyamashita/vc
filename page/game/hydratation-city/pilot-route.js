@@ -229,12 +229,14 @@ function dread({ road, s, sign, len }, avoid) {
 // Dijkstra over directed links. Reject hairpins at the ends of ramps. `escape`
 // is how somebody flees: which places to stay away from, whether there is time to
 // turn around, how many metres it takes to slow down for a corner, and a taste for
-// the expressways, where the patrols are slower.
-function itinerary(start, end, heading, quick, escape) {
+// the expressways, where the patrols are slower. Without `avoid` it is only a change
+// of route on the move. `streets` stays off everything raised as long as there is a
+// street: some places can be reached in no other way.
+function itinerary(start, end, heading, quick, escape, streets) {
   const graph = edges(start, end);
   const queue = [{ node: start.node, to: heading, cost: 0, run: 0 }];
   const costs = new Map();
-  const [ring, deck] = escape ? [0.3, 0.5] : [0.53, 0.76];
+  const [ring, deck] = streets ? [20, 20] : escape?.avoid ? [0.3, 0.5] : [0.53, 0.76];
   while (queue.length) {
     const q = pop(queue);
     if (q.link && q.cost > costs.get(q.link)) continue;
@@ -262,7 +264,7 @@ function itinerary(start, end, heading, quick, escape) {
         q.cost +
         link.len * (link.road.p?.loop || link.road.p?.radial ? ring : link.road.p ? deck : 1) +
         (turn < 0.5 ? 21 : 0) +
-        (escape ? dread(link, escape.avoid) : 0);
+        (escape?.avoid ? dread(link, escape.avoid) : 0);
       if (cost >= (costs.get(link) ?? Infinity)) continue;
       costs.set(link, cost);
       push(queue, { node: link.node, to: link.to, link, cost, prev: q, run: q.run + link.len });
@@ -306,12 +308,12 @@ function lane(raw) {
   }
   return line;
 }
-export function pilotRoute(c, d, quick = false, escape) {
+export function pilotRoute(c, d, quick = false, escape, streets = false) {
   const driveway = d.garage || d.yard || d.place === 'tuning' || d.place === 'speedway';
   const start = split(locate(c, true));
   // A place or a home near an elevated route is always on the street.
   const end = split(locate(d.yard ? { ...d, z: d.streetZ } : d, false));
-  const links = itinerary(start, end, c.a, quick, escape);
+  const links = itinerary(start, end, c.a, quick, escape, streets);
   if (!links) return;
   if (!links.length && !d.ramps) {
     if (!driveway || dist(c, d) < 4) return;
@@ -377,7 +379,7 @@ export function pilotRoute(c, d, quick = false, escape) {
   return line;
 }
 
-// Where to lose the police: far along an expressway, where most cars are faster
+// Where to lose the police. Usually far along an expressway, where most cars are faster
 // than a patrol, and away from the ones that are near. A car that is only a little
 // faster needs the long straights of the outer ring. `tried` counts the best places
 // that did not work out.
@@ -387,7 +389,25 @@ const havens = paths
     const n = Math.round(p.len / 1200);
     return Array.from({ length: n }, (_, i) => ({ ...point(p, ((i + 0.5) * p.len) / n), p, s: ((i + 0.5) * p.len) / n, floor: p.id }));
   });
-export function haven(c, threats, slow, tried = 0) {
+// For whoever keeps off the expressways: a crossing far across the city, best straight
+// on, because every corner costs what the patrols are slower.
+const crossings = [...new Set(roads.filter((r) => !r.local && r.b !== paddock).flatMap((r) => [r.a, r.b]))]
+  .filter((q) => Math.max(abs(q.x), abs(q.z)) <= 1600);
+function hideout(c, threats, tried) {
+  // One that is close would be reached before there is room to turn off.
+  const ranked = crossings.filter((h) => dist(c, h) > 700).map((h) => {
+    const gap = dist(c, h), away = angle(c, h);
+    let score = abs(gap - 1500) / 1500 + 0.9 * (1 - cos(away - c.a));
+    for (const o of threats) score += cos(angle(c, o) - away) * Math.max(0, 1 - dist(c, o) / 900) * 0.9;
+    return { h, score };
+  });
+  ranked.sort((a, b) => a.score - b.score);
+  // The next best ones are around the corner from the best, so take bigger steps.
+  const { h } = ranked[(tried * 7) % ranked.length];
+  return { x: h.x, y: height(h.x, h.z), z: h.z, floor: 'G' };
+}
+export function haven(c, threats, slow, tried = 0, streets = false) {
+  if (streets) return hideout(c, threats, tried);
   const deck = nearby(c.x, c.z).find((h) => h.id === c.floor && h.p.loop);
   const ranked = havens.map((h) => {
     const gap = dist(c, h), away = angle(c, h), outer = h.p.id === 'R', far = slow && outer ? 3600 : 1900;
@@ -405,4 +425,52 @@ export function haven(c, threats, slow, tried = 0) {
   ranked.sort((a, b) => a.score - b.score);
   const { h } = ranked[tried % ranked.length];
   return { x: h.x, y: h.y, z: h.z, floor: h.floor };
+}
+
+// Where to pull over with nowhere to go: the nearest free kerb with room to slow down,
+// halfway between two crossings and on the side the car arrives by. It plans one way at
+// a time, because all of them together would hold up a frame.
+function* kerb(c, taken, streets) {
+  const reach = (c.v * c.v) / 18, need = reach + 45 + abs(c.v) / 2;
+  const middle = (r) => ({ x: (r.a.x + r.b.x) / 2, z: (r.a.z + r.b.z) / 2 });
+  // Behind the car it takes a way around.
+  const cost = (q) => dist(c, q) * (1.6 - 0.6 * cos(angle(c, q) - c.a));
+  const near = roads
+    .filter((r) => r.len > 60 && r.b !== paddock)
+    .map((r) => ({ r, q: middle(r) }))
+    .filter(({ q }) => dist(c, q) > need)
+    .sort((a, b) => cost(a.q) - cost(b.q))
+    .slice(0, 12);
+  let best;
+  // Up on an expressway they only tell where the first exit is, whatever the side.
+  const raised = c.floor !== 'G';
+  for (const { r, q } of raised ? near.slice(0, 6) : near) {
+    if (!raised && best?.line[0].left < need + 160) break;
+    for (const side of raised ? [1] : [-1, 1]) {
+      const spot = { x: q.x - (side * 11 * (r.b.z - r.a.z)) / r.len, z: q.z + (side * 11 * (r.b.x - r.a.x)) / r.len, floor: 'G' };
+      const line = pilotRoute(c, spot, false, { turn: abs(c.v) < 13, reach }, streets);
+      yield;
+      const last = line?.at(-1);
+      if (!last || line[0].left < need || line[0].left >= best?.line[0].left) continue;
+      // On its own side of the street, and with nobody parked there.
+      if (!raised && (spot.z - last.z) * cos(last.angle) - (spot.x - last.x) * sin(last.angle) > 0) continue;
+      if (taken.some((o) => o !== c && dist(o, last) < 9)) continue;
+      best = { spot, line };
+    }
+  }
+  // Then look around that exit.
+  const down = raised && best?.line.find((q) => q.floor === 'G');
+  if (!down) return best;
+  const exit = yield* kerb({ ...down, a: down.angle, v: 13 }, taken, streets);
+  const line = exit && pilotRoute(c, exit.spot, false, { turn: false, reach }, streets);
+  return line && line[0].left < best.line[0].left + 300 ? { spot: exit.spot, line } : best;
+}
+export function* layby(c, taken, streets = false) {
+  const still = () => ({ ...c, v: 0 });
+  // Too fast for every corner near a dead end: brake first.
+  const spot = ((yield* kerb({ ...c }, taken, streets)) ?? (yield* kerb(still(), taken, streets)))?.spot;
+  if (!spot) return;
+  // The car has moved on meanwhile.
+  const line = pilotRoute(c, spot, false, { turn: abs(c.v) < 13, reach: (c.v * c.v) / 18 }, streets) ?? pilotRoute(still(), spot, false, undefined, streets);
+  return line && { spot, line };
 }

@@ -72,7 +72,8 @@ export const busyCar = (w, c) =>
 export function abandoned(w, c) {
   if (c.rebuild) return false;
   if (burnt(c)) return !c.driver && !c.passenger && !c.sinking && !c.carrier && !c.cargo;
-  if (!((c.damage || 0) >= wornOut) || c.type === 'bike' || (!isCar(c) && c.type !== 'moto')) return false;
+  if (!c.recover && (c.damage || 0) < wornOut) return false;
+  if (c.type === 'bike' || (!isCar(c) && c.type !== 'moto')) return false;
   if (c.ai || c.driver || c.passenger || c.police || c.type === 'bus') return false;
   if (c.exhibit || c.stored || c.breakdown || c.carrier || c.cargo || c.ramp) return false;
   if (c.wreck || c.sinking || c.moved || c.skid || c.recoil || abs(c.v || 0) > 0.1) return false;
@@ -222,8 +223,8 @@ function survey(w, tools) {
       continue;
     }
     c.failed ??= burnt(c) ? c.wreck.tick : w.tick;
-    if (w.tick < towAt(w, c)) continue;
-    if (mendedThere(c)) {
+    if (!c.recover && w.tick < towAt(w, c)) continue;
+    if (!c.recover && mendedThere(c)) {
       if (!watched(w, c, alone)) burnt(c) ? haul(w, c, tools) : restore(c);
     } else if (!watched(w, c, sight) || (c.wait && !watched(w, c, alone))) haul(w, c, tools);
     else if (!(c.wait > w.tick) && !w.crews.some((u) => u.car === c.id)) jobs.push({ due: c.failed, c });
@@ -400,6 +401,7 @@ function haul(w, c, tools) {
   tools.remove(w, c);
   if (burnt(c)) tools.scrap?.(w, c);
   if (c.loan || burnt(c)) return;
+  if (c.recover && c.stolen && tools.returnCar?.(w, c)) return;
   if (c.owner) {
     (w.towed ??= []).push(c);
     return void returnTowed(w, tools);

@@ -23,13 +23,13 @@ const moving = ['wreck', 'drone', 'sinking'];
 // missions stay out of a file that may be sent to somebody else.
 const seen = `id online x y z a v lot hair clothes packOff fall floor boat rescue activity weapon raised aim
   readyAt reload owned drone arrest hospitalUntil rest lean toastUntil barItem surrenderUntil boardChase homeBoardTaken
-  damage hitAt hitFrom grip window`.split(/\s+/);
+  damage hitAt hitFrom grip window pocket`.split(/\s+/);
 // Bookkeeping of the simulation that never shows.
 const hidden = new Set(`s arc path track lane least waited backed reversing yielding wary backing turnTo next held keyHold
   recoil spring rollRate loadShift slideTime hardBrakeTime moved skid recovery stopRequested bounce yawRate owner stolen
   idleSince sprung habitAt nextBreak skipSpot reportAt healAt panic stride beat late warnAt calm jam behind sidle flank over
   drop tail rush once missed guest left home market daze dazeAt struckAt beaten dials brawledAt calledAt brawl again`.split(/\s+/));
-const lists = { cars: 440, people: 200, players: 440, aircraft: 850, boats: 440, ambulances: 440, rivals: 440, crews: 440 };
+const lists = { cars: 440, people: 200, players: 440, aircraft: 850, boats: 440, ambulances: 440, rivals: 440, crews: 440, mates: 440 };
 const fields = `hour rain fog cloud weather red doors transit houseInteriors barInteriors cityLife characters gestures fights jumps
   liftRides funRides elevators shots skating boards training broken houseDoors roomDoors decor`.split(/\s+/);
 const maps = new Set(['broken', 'houseDoors', 'roomDoors', 'decor']);
@@ -129,7 +129,8 @@ function reel(w, me) {
     get ticks() {
       return ticks;
     },
-    sample(w, near, full) {
+    // `mate` goes along with the player and is not in the world, see duo.js.
+    sample(w, near, full, mate) {
       const t = (ticks = w.tick - at);
       let patch;
       for (const key of fields) {
@@ -158,10 +159,10 @@ function reel(w, me) {
       }
       if (patch) world.push([t, patch]);
       for (const name in lists) {
-        const items = name === 'players' ? Object.values(w.players) : w[name] || [], now = open.get(name);
+        const items = name === 'players' ? Object.values(w.players) : name === 'mates' ? (mate ? [mate] : []) : w[name] || [], now = open.get(name);
         const present = new Set();
         for (const item of items) {
-          const id = item.id ?? items.indexOf(item), mine = item.id === me || item.driver === me || item.passenger === me;
+          const id = item.id ?? items.indexOf(item), mine = item.id === me || item.driver === me || item.passenger === me || item === mate;
           const self = mine && name === 'players';
           if (name === 'players' && !item.online && !self) continue;
           const old = now.get(id);
@@ -169,7 +170,7 @@ function reel(w, me) {
           present.add(id);
           let record = old;
           if (!record) now.set(id, (record = entry(t, item, mine)));
-          record.sample(t, item, name === 'players' ? seen : Object.keys(item), full || !old);
+          record.sample(t, item, name === 'players' ? seen : Object.keys(item), full || !old || item === mate);
         }
         for (const [id, record] of now)
           if (!present.has(id)) {
@@ -228,7 +229,7 @@ export function createRecorder({ minutes = 30, keep = () => {}, drop = () => {} 
   const recorder = {
     minutes, reels, cut, trim,
     // Called after every step of the simulation, or for every state of a room.
-    sample(w, me, car) {
+    sample(w, me, car, mate) {
       const p = w.players[me];
       if (!recorder.minutes || !p) return;
       if (current && w.tick === last && me === player) return;
@@ -243,13 +244,13 @@ export function createRecorder({ minutes = 30, keep = () => {}, drop = () => {} 
       player = me;
       const near = p.drone || p, full = !current || steps++ % 3 === 0;
       current ??= reel(w, me);
-      current.sample(w, near, full);
+      current.sample(w, near, full, mate);
       moments(w, p, car);
       if (current.ticks >= length) {
         cut();
         // The next one starts with this same step, so there is no gap.
         current = reel(w, me);
-        current.sample(w, near, true);
+        current.sample(w, near, true, mate);
       }
     },
     get ticks() {
@@ -414,7 +415,9 @@ export function createTape(reels, { from = 0, to } = {}) {
         if (name === 'players') for (const p of present) w.players[p.id] = p;
         else w[name] = present;
       }
-      return { w, p: w.players[data.me], fraction: inside % 1, reel: i, take: reels[i].take };
+      const [mate] = w.mates;
+      delete w.mates;
+      return { w, p: w.players[data.me], mate, fraction: inside % 1, reel: i, take: reels[i].take };
     },
   };
 }

@@ -78,10 +78,11 @@ try {
     desk = branches.at(-1).desk;
   assert.deepEqual(player.hair, { style: 'crop', color: '#251c1a' });
   player.hair = { style: 'waves', color: '#9755eb' };
-  Object.assign(player, pose(clothingStore.x, clothingStore.z), { cash: 1670 });
+  Object.assign(player, pose(clothingStore.x, clothingStore.z), { cash: 1735 });
   const outfit = {
     top: { style: 'hoodie', color: '#1c9073' }, bottom: { style: 'cargo', color: '#213242' },
     backpack: { style: 'trek', color: '#123456' }, shoes: { style: 'boots', color: '#804030' },
+    swim: { style: 'trunks', color: '#2264d1' },
   };
   assert.equal(command(world, player, clothingOrder(outfit)), 'clothingDone');
   assert.equal(player.cash, 920);

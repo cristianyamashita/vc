@@ -109,7 +109,7 @@ export function shootBack(w, p, chase, units, people, destroy, sees) {
       if (u.gunner && w.tick - u.gunner.at > keepTicks) delete u.gunner;
       continue;
     }
-    // Out of the window on the left, the driver sits on the right.
+    // Out of the window beside the seat of the passenger.
     const from = windowPose(u, 0, 0), a = atan2(c.z - from.z, c.x - from.x);
     // One left from an earlier chase does not count.
     if (!(w.tick - u.gunner?.at <= keepTicks)) u.gunner = { from: w.tick, next: w.tick + 24 + ((u.slot ?? 0) * 11) % 20 };

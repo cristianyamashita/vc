@@ -30,6 +30,8 @@ const elusive = (p) => p.pursuit && (p.pursuit.held = 0);
   const { w, p } = scene();
   assert.equal(fleet(w).length, patrolCars);
   assert.equal(command(w, p, 'use'), 'ok');
+  assert(!p.pursuit);
+  report(w, p, p);
   assert.equal(p.pursuit.limit, 500);
   assert.equal(command(w, p, 'use'), 'ok', 'gets out again');
   ticks(w, radioTicks - 2);
@@ -72,6 +74,22 @@ const elusive = (p) => p.pursuit && (p.pursuit.held = 0);
   assert(!q.pursuit && q.escapedAt === now.tick);
   assert(patrols(now, q).length === 0 && ['home', 'beat'].includes(u.police), 'back to its round');
   console.log('PASS theft, the nearest patrol through the streets in', (n * dt).toFixed(0), 's for', gap.toFixed(0), 'm, restore, 500 m separation');
+}
+{
+  const { w, p } = scene();
+  report(w, p, p, true);
+  const first = callPolice(w, p, { again: true, x: 0, z: p.z });
+  delete first.path;
+  p.pursuit.came = true;
+  callPolice(w, p, { again: true, x: -400 });
+  p.x = -999;
+  updatePursuit(w, p, dt, []);
+  assert(p.pursuit, 'still within 1 km');
+  Object.assign(first, { x: 0, z: p.z });
+  p.x = -1000;
+  updatePursuit(w, p, dt, []);
+  assert(!p.pursuit && p.escapedAt === w.tick, 'escape at 1 km even with backup en route');
+  assert.equal(patrols(w, p).length, 0);
 }
 for (const speed of [8, 24]) {
   const { w, p, c } = scene();
@@ -154,7 +172,7 @@ for (const onFoot of [true, false]) {
   p.cash = onFoot ? 45 : 270;
   command(w, p, 'use');
   if (onFoot) assert.equal(command(w, p, 'use'), 'ok');
-  callPolice(w, p, { again: true });
+  callPolice(w, p);
   for (let i = 0; i < 1200 && p.pursuit.held !== arrestTicks - 1; i++) {
     const before = p.pursuit.held || 0;
     step(w);
@@ -202,7 +220,7 @@ for (const onFoot of [true, false]) {
   const passenger = join(w, 'guest', 'Sol');
   Object.assign(passenger, pose(-900, -3), { cash: 200 });
   assert.equal(command(w, passenger, 'ride'), 'ok');
-  callPolice(w, p, { again: true });
+  callPolice(w, p);
   callPolice(w, p, { again: true, x: -840, a: Math.PI });
   for (let i = 0; i < 900 && !(p.pursuit.held > 20); i++) step(w);
   for (let i = 0; i < 25 && p.pursuit.held; i++) ticks(w, 1, { go: 1 });

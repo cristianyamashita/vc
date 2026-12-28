@@ -1,0 +1,46 @@
+// Who goes along with a player, and what they wear. `tutor.js` moves them, on one
+// screen only. What was bought for them belongs to the player who paid, in `p.noa`
+// and `p.leo`, so it is saved with the solo game. No DOM and no Three.js here.
+import { hairSettings, styleHair } from './barber.js';
+import { buyClothes, dry, restoreClothes } from './clothing.js';
+
+// Two people to choose from. The names appear only here, with their reading in
+// Japanese. The look follows the same format as a player's.
+const outfit = (top, bottom, shoes) => ({
+  top: { style: top, color: '#009c95' },
+  bottom: { style: bottom, color: '#334761' },
+  backpack: { style: 'sling', color: '#ffc043' },
+  shoes: { style: shoes, color: '#ffffff' },
+  swim: dry,
+});
+export const tutors = {
+  noa: { name: 'Noa', ja: 'ノア', hair: { me: 'f3000', style: 'pony', color: '#73402e' }, clothes: outfit('hoodie', 'jeans', 'runner') },
+  leo: { name: 'Leo', ja: 'レオ', hair: { me: 'm5010', style: 'curls', color: '#251c1a' }, clothes: outfit('hoodie', 'cargo', 'runner') },
+};
+
+// Body, skin and face stay their own. The outfit they came in is always in the wardrobe.
+function repaired(who, record) {
+  const { hair, clothes } = tutors[who], look = structuredClone({ clothes, ...record });
+  look.hair = hairSettings({ ...hair, ...look.hair, me: hair.me });
+  restoreClothes(look, clothes);
+  return look;
+}
+const untouched = Object.fromEntries(Object.keys(tutors).map((who) => [who, repaired(who)]));
+
+// What somebody has: `hair`, `clothes` and `wardrobe`, as in a player. Only to be read.
+export const partnerLook = (p, who) => (p?.[who]?.wardrobe ? p[who] : untouched[who]);
+export function restorePartners(p) {
+  for (const who of Object.keys(tutors)) if (p[who]?.wardrobe) p[who] = repaired(who, p[who]);
+}
+
+// An order for them is the one of the player with a name in front: `noa.kit:…`,
+// `noa.hair:…`. The player pays, and the same counters serve it.
+const orders = RegExp(`^(${Object.keys(tutors).join('|')})\\.((?:kit|hair):.+)$`);
+export const partnerOrder = (key) => orders.exec(key)?.slice(1);
+export function servePartner(p, [who, key], place) {
+  const { hair, clothes, wardrobe } = structuredClone(partnerLook(p, who)), look = { hair, clothes, wardrobe };
+  const result = key.startsWith('kit:') ? buyClothes(p, key, place === 'clothingStore', look)
+    : place === 'barber' ? styleHair(p, key, look) : 'busy';
+  if (['clothingDone', 'dressed', 'hairDone'].includes(result)) p[who] = { ...p[who], ...look };
+  return result;
+}

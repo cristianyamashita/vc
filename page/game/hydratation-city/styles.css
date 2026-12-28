@@ -354,6 +354,10 @@ main #passenger {
   font-weight: 700;
   white-space: nowrap;
 }
+/* Out of the window, above the weapon and its rounds. */
+main:has(#combat:not([hidden])) #passenger {
+  bottom: max(12%, 134px);
+}
 main #use {
   bottom: 12%;
   background: #ffcf71;
@@ -798,6 +802,11 @@ dialog:has(.map-layout) {
 #map-tools {
   margin-left: auto;
 }
+@media (min-width: 761px) {
+  #map-tools button {
+    white-space: nowrap;
+  }
+}
 #map-coords {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
@@ -835,7 +844,7 @@ dialog:has(.map-layout) {
   transform: rotate(-45deg);
   background: currentColor;
 }
-#map-layer::after {
+:is(#map-layer, #map-streets)::after {
   content: '';
   display: inline-block;
   width: 10px;
@@ -844,10 +853,10 @@ dialog:has(.map-layout) {
   border: 1px solid currentColor;
   flex-shrink: 0;
 }
-#map-layer[aria-pressed='true']::after {
+:is(#map-layer, #map-streets)[aria-pressed='true']::after {
   background: currentColor;
 }
-#map-layer[aria-pressed='true'],
+:is(#map-layer, #map-streets)[aria-pressed='true'],
 #map-mark:enabled {
   color: white;
   background: #007465;
@@ -922,10 +931,16 @@ dialog:has(.map-layout) {
 .map-options select:disabled {
   opacity: 0.65;
 }
+/* A small window keeps the place that matters most. */
+@media (max-width: 860px), (max-height: 480px) {
+  #map-coords:has(#map-target:not([hidden])) #map-position {
+    display: none;
+  }
+}
 @media (max-width: 760px) {
   .bar:has(#map-tools:not([hidden])) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) repeat(4, auto);
+    grid-template-columns: minmax(0, 1fr) repeat(5, auto);
     padding: 6px 8px;
     gap: 5px;
   }
@@ -1079,7 +1094,7 @@ main #waiting {
   transition: transform 0.3s ease-out;
 }
 /* The radio of the car: its stations hang below the button. */
-#radio.playing {
+:is(#radio, #noa).playing {
   background: #007465;
   color: white;
 }
@@ -1171,7 +1186,7 @@ main #stations[hidden] {
   font-weight: 650;
 }
 /* The colour of a used car */
-.dealer-option strong i {
+.car-name i {
   display: inline-block;
   width: 13px;
   height: 13px;
@@ -1847,6 +1862,16 @@ nav svg {
     display: none;
   }
 }
+/* With Noa in it as well, closer together a little sooner. */
+@media (max-width: 1080px) {
+  header:has(#radio:not([hidden])):has(#noa:not([hidden])),
+  header:has(#radio:not([hidden])):has(#noa:not([hidden])) nav {
+    gap: 5px;
+  }
+  header:has(#radio:not([hidden])):has(#noa:not([hidden])) button {
+    padding-inline: 5px;
+  }
+}
 @media (max-width: 920px) {
   header:has(#radio:not([hidden])) nav svg {
     display: block;
@@ -1879,12 +1904,12 @@ nav svg {
     display: none;
   }
 }
-@media (max-width: 365px) {
+@media (max-width: 620px) {
   .bar:has(#map-tools:not([hidden])) #title {
     display: none;
   }
   .bar:has(#map-tools:not([hidden])) {
-    grid-template-columns: repeat(4, auto);
+    grid-template-columns: repeat(5, auto);
   }
 }
 
@@ -2746,6 +2771,25 @@ body:has(#modal[open] .neon-editor) main > :not(#city) {
   color: white;
   background: #008f7d;
 }
+.service-car {
+  display: grid;
+  gap: 3px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.service-list {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.6;
+}
+.service-list li::marker {
+  content: '✓  ';
+  color: #008f7d;
+}
+.rental-footer > button:only-child {
+  grid-column: 1 / -1;
+}
 .rental-footer {
   position: sticky;
   bottom: 0;
@@ -3324,6 +3368,8 @@ main #create {
   border-color: #38bda7;
 }
 .clothing-tabs span:empty { display: none; }
+/* Bare feet have no color to choose. */
+.barber-options .blank { visibility: hidden; }
 .clothing-tabs span {
   font-size: 11px;
   font-weight: 650;
@@ -3346,7 +3392,7 @@ main #create {
 @media (max-width: 615px) {
   .clothing-editor .barber-portrait canvas { max-width: clamp(96px, 72dvh - 381px, 214px); }
   .clothing-editor .barber-portrait > div { gap: 4px; }
-  .clothing-editor .clothing-tabs button { line-height: 1.1; }
+  .clothing-editor .clothing-tabs button { line-height: 1.1; padding-block: 1px; }
   .clothing-editor .accessories .barber-styles button { min-height: 44px; align-content: center; }
   .clothing-editor .accessories .barber-colors button { min-height: 33px; }
 }
@@ -3355,6 +3401,106 @@ main #create {
   .clothing-editor .barber-portrait canvas { max-width: clamp(90px, 72dvh - 139px, 204px); }
   .clothing-tabs { grid-row: 1; }
   .clothing-tabs button { font-size: 11px; }
+}
+
+/* Who the shop serves, above the portrait. */
+.barber-portrait .wearers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  width: 100%;
+}
+.barber-portrait .wearers button {
+  order: 0;
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 650;
+  border-radius: 8px 0 0 8px;
+}
+.barber-portrait .wearers button:last-child {
+  border-radius: 0 8px 8px 0;
+  border-left: 0;
+}
+.barber-portrait .wearers [aria-pressed=true] {
+  background: #007465;
+  color: white;
+}
+/* The portrait gives the row its height, so the editor still needs no scrolling. */
+@media (min-width: 616px) {
+  .clothing-editor .barber-portrait:has(.wearers) canvas { max-width: min(294px, (96dvh - 216px) * 0.766); }
+}
+@media (max-width: 615px) {
+  .barber-portrait .wearers { grid-column: 1 / -1; }
+  .barber-editor:not(.clothing-editor) .barber-portrait:has(.wearers) canvas { max-width: clamp(80px, 96dvh - 580px, 242px); }
+  .clothing-editor .barber-portrait:has(.wearers) canvas { max-width: clamp(68px, 72dvh - 415px, 214px); }
+  .clothing-editor .barber-portrait .wearers { display: grid; gap: 0; }
+}
+@media (max-height: 545px), (max-width: 385px) {
+  .barber-portrait .wearers button { min-height: 27px; padding-block: 0; }
+}
+@media (max-width: 385px) {
+  .barber-portrait .wearers button { min-height: 24px; }
+}
+@media (min-width: 616px) and (max-height: 545px) {
+  .barber-editor .barber-portrait:has(.wearers) canvas { max-width: clamp(90px, 96dvh - 236px, 244px); }
+  .barber-editor:not(.clothing-editor):has(.clothing-tabs) .barber-portrait:has(.wearers) canvas { max-width: clamp(90px, 96dvh - 240px, 244px); }
+  .clothing-editor .barber-portrait:has(.wearers) canvas { max-width: clamp(80px, (96dvh - 222px) * 0.766, 244px); }
+}
+/* The wardrobe: a button for each piece, with its color. */
+.closet-pieces {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+}
+.closet-pieces button {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: 1px 7px;
+  min-height: 40px;
+  padding: 4px 7px;
+  text-align: left;
+  line-height: 1.15;
+}
+.closet-pieces button:not(:has(kbd)) {
+  grid-template-columns: auto 1fr;
+}
+.closet-pieces :is(kbd, i) {
+  grid-row: span 2;
+}
+.closet-pieces i {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--dye);
+  border: 1px solid #8889;
+}
+/* Nothing on, so there is no color either. */
+.closet-pieces :is([data-style=bare], [data-style=none]) i { visibility: hidden; }
+.closet-pieces strong:has(+ small:empty) { grid-row: span 2; }
+.closet-pieces small:empty { display: none; }
+.clothing-editor .closet-pieces small {
+  grid-column: auto;
+}
+.closet-pieces [aria-pressed=true] {
+  background: #007465;
+  color: white;
+  border-color: #38bda7;
+}
+/* Pointing at a piece must not look like wearing it. */
+#content .closet-pieces button:hover:not([aria-pressed=true]) {
+  background: var(--control);
+  color: var(--fg);
+  border-color: #38bda7;
+}
+.clothing-editor .barber-options:has(.closet-pieces) {
+  align-self: start;
+  align-content: start;
+  max-height: min(440px, calc(96dvh - 190px));
+  overflow: auto;
+}
+.barber-options .closet-pieces + .barber-line {
+  margin-top: 6px;
 }
 
 /* Photo mode leaves the picture and its own controls on the screen. */
@@ -4099,11 +4245,25 @@ body:has(#modal[data-welcome]) :is(#tutor, #create) {
 .duo-actions button {
   text-align: left;
   white-space: normal;
-  min-height: 44px;
+  min-height: 40px;
 }
-.duo-actions button:enabled:is(#duoCover, #duoDrive) {
+.duo-actions #duoAway {
+  grid-column: 1 / -1;
+}
+.duo-actions button:enabled:is(#duoAway, #duoCover, #duoDrive) {
   background: #007562;
   color: white;
+}
+.duo-actions button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+#duo-menu .duo-hurdle {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 4px solid #f2b84b;
+  border-radius: 6px;
+  background: var(--control);
 }
 #duo-menu small { font-size: 0.9em; opacity: 0.85; }
 
@@ -4120,4 +4280,18 @@ body:has(#modal[data-welcome]) :is(#tutor, #create) {
   main.driving:has(#combat:not([hidden])) #speed {
     display: none;
   }
+}
+
+/* The game is open in another window: the only way on is the button. */
+#elsewhere {
+  display: grid;
+  gap: 12px;
+  max-width: 46ch;
+}
+#elsewhere p,
+#elsewhere small {
+  margin: 0;
+}
+dialog:has(#elsewhere) #close {
+  display: none;
 }

@@ -2,6 +2,7 @@ import { lifts, runs, stations } from './yuki.js';
 import { outerLine, trackLine, oval, speedway, tuning } from './speedway.js';
 import { fieldsFor, branches, fieldAt, fieldById } from './airfields.js';
 import { usedLots } from './car-lots.js';
+import { trackedCars } from './car-services.js';
 import { clubPoint, clubs, lodge } from './clubs.js';
 import { head as pierHead, park, pier, pontoon, rides, walkway } from './pier.js';
 import { accessRoads, avenue as shoreRoad, circles, promenade, resorts } from './seafront.js';
@@ -84,6 +85,7 @@ const markers = {
   bars: '#ff7196',
   shops: '#ffe1a4',
   yard: '#ffc054',
+  mine: '#ffe600',
   player: '#ff9b7c',
 };
 
@@ -95,6 +97,8 @@ const headings = {
   player: 'M16 0 L-10 -10 -6 0 -10 10 Z',
 };
 
+// A car from the front, with its windscreen and lamps cut out
+const carFront = 'M-9 0 L-6.6 -6.4 Q-6.2 -7.4 -5 -7.4 H5 Q6.2 -7.4 6.6 -6.4 L9 0 V7.4 H5.8 V5 H-5.8 V7.4 H-9 Z M-6.2 -0.8 H6.2 L4.8 -5.2 H-4.8 Z M-7 1.4 V3.4 H-4 V1.4 Z M7 1.4 V3.4 H4 V1.4 Z';
 const headingPaths = {};
 function headingMarker(ctx, type, x, y, angle, size, color) {
   const path = (headingPaths[type] ??= new Path2D(headings[type]));
@@ -156,7 +160,7 @@ export function chart(
   t,
   large = false,
   guide,
-  { satellite = false, preview = false } = {},
+  { satellite = false, preview = false, byStreets = false, mine = [] } = {},
 ) {
   const ctx = canvas.getContext('2d'),
     W = canvas.width,
@@ -354,7 +358,7 @@ export function chart(
         ? [p, d]
         : guide
           ? [p, ...guide]
-          : (busStops.includes(d) && busGuide(p, d)) || route(p, d);
+          : (busStops.includes(d) && busGuide(p, d)) || route(p, d, true, byStreets);
     if (preview) ctx.setLineDash([1, 17]);
     line(path, '#21302c', large ? 11 : 9);
     line(path, active, large ? 6 : 5);
@@ -758,6 +762,44 @@ export function chart(
     if (field) targets.push({ access: field.office, x, z: y, cx, cz: cy, radius: 20 });
     headingMarker(ctx, craft.type, cx, cy, angle, large ? 1.2 : 0.8, markers.aircraft);
   }
+  // The player's cars with a GPS, on top of everything but the player. Those that
+  // stand together share a mark, and the one at the wheel needs none.
+  const groups = [], wheel = occupiedCar(w, p)?.id;
+  for (const car of mine) {
+    const x = X(car), z = Z(car);
+    if (car.id === wheel || x < 0 || x > W || z < 0 || z > H) continue;
+    const together = groups.find((g) => Math.hypot(g.x - x, g.z - z) < (large ? 34 : 18));
+    if (together) together.cars.push(car);
+    else groups.push({ x, z, cars: [car] });
+  }
+  for (const { x, z, cars } of groups) {
+    const [car] = cars;
+    ctx.save();
+    ctx.translate(x, z);
+    if (!large) ctx.scale(0.62, 0.62);
+    for (const [r, color] of [[19, '#1c1800'], [16, markers.mine]]) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+    ctx.fillStyle = '#1c1800';
+    ctx.fill((headingPaths.car ??= new Path2D(carFront)), 'evenodd');
+    if (large) {
+      const name = cars.slice(0, 2).map((c) => c.name).join(' + ') + (cars.length > 2 ? ' + ' + (cars.length - 2) : '');
+      ctx.font = 'bold 22px sans-serif';
+      ctx.textAlign = x < 190 ? 'left' : x > W - 190 ? 'right' : 'center';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = '#1c1800';
+      const side = x < 190 ? -16 : x > W - 190 ? 16 : 0, below = z > H - 50 ? -34 : 36;
+      ctx.strokeText(name, side, below);
+      ctx.fillStyle = markers.mine;
+      ctx.fillText(name, side, below);
+    }
+    ctx.restore();
+    targets.push({ access: carTarget(car), x, z, cx: x, cz: z, radius: 26 });
+  }
   const focus = flight || q;
   headingMarker(
     ctx,
@@ -894,6 +936,7 @@ function mapKey(pane, help, element, t) {
     ['otherPlayers', markers.player],
     ['police', 'linear-gradient(#ed2647 50%, #156df4 50%)'],
     ['carsOnMap', markers.cars],
+    ['myCars', markers.mine],
     ['freeTesla', markers.tesla],
     ['courierBike', markers.courier],
     ['skate', markers.skate],
@@ -938,6 +981,10 @@ function mapKey(pane, help, element, t) {
 
 const closestUsed = (p) => usedLots.map((l) => l.desk).sort((a, b) => dist(p, a) - dist(p, b))[0];
 
+const modelKey = (type) => (type === 'car' ? 'sedan' : type === 'taxi' ? 'cab' : type);
+// `tracked` keeps the mark on a car that moves on.
+const carTarget = (car) => ({ x: car.x, z: car.z, floor: car.floor, vehicle: modelKey(car.type), tracked: car.id });
+
 function carFinder(side, element, w, p, t, pick) {
   const cars = element('select', '', side);
   cars.className = 'map-cars';
@@ -968,15 +1015,14 @@ function carFinder(side, element, w, p, t, pick) {
       car.sinking ||
       car.driver ||
       car.ai ||
-      (car.owner && car.owner !== p.id)
+      car.owner
     )
       continue;
     const old = available.get(car.type);
     if (!old || dist(p, car) < dist(p, old)) available.set(car.type, car);
   }
-  const model = (type) => (type === 'car' ? 'sedan' : type === 'taxi' ? 'cab' : type);
   const names = new Intl.Collator(document.documentElement.lang, { numeric: true, sensitivity: 'base' });
-  const models = [...available.values()].map((car) => ({ car, name: t(model(car.type)) }));
+  const models = [...available.values()].map((car) => ({ car, name: t(modelKey(car.type)) }));
   for (const { car, name } of models.sort((a, b) => names.compare(a.name, b.name))) {
     const distance = Math.round(dist(p, car)) + ' m';
     const price = p.offer?.car === car.id ? p.offer.price : salePrice(car);
@@ -988,12 +1034,13 @@ function carFinder(side, element, w, p, t, pick) {
   cars.disabled = cars.options.length === 1;
   cars.onchange = () => {
     const car = available.get(cars.value);
-    if (car) pick({ x: car.x, z: car.z, floor: car.floor, vehicle: model(car.type) });
+    if (car) pick({ x: car.x, z: car.z, floor: car.floor, vehicle: modelKey(car.type) });
   };
 }
 
 export function mapPanel({
   layer,
+  lowRoad,
   target,
   mark,
   settings,
@@ -1014,7 +1061,10 @@ export function mapPanel({
   quickButton,
   job,
   locate,
+  driven,
+  marked,
   shown,
+  modelName,
 }) {
   const root = element('div');
   root.className = 'map-layout';
@@ -1037,6 +1087,14 @@ export function mapPanel({
   layer.onclick = () => {
     saveSetting('satellite', !settings.satellite);
     layer.setAttribute('aria-pressed', String(settings.satellite));
+    draw();
+  };
+  // For whoever drives, for the autopilot and for Noa at the wheel.
+  lowRoad.title = t('byStreets');
+  lowRoad.setAttribute('aria-pressed', String(!!settings.byStreets));
+  lowRoad.onclick = () => {
+    saveSetting('byStreets', !settings.byStreets);
+    lowRoad.setAttribute('aria-pressed', String(settings.byStreets));
     draw();
   };
   mark.disabled = true;
@@ -1067,7 +1125,40 @@ export function mapPanel({
     });
     if (job) button(t('autoJob'), () => pick(job), side, 'T');
   }
+  // For Noa at the wheel: the point that is on the map already.
+  if (marked) {
+    const kind = marked.vehicle || marked.place || marked.task;
+    const name = marked.savedName ?? (marked.ramps ? accessName(marked, t) : kind ? t(kind) : coordinates(marked));
+    button(t('markedSpot') + ' · ' + name, () => pick(marked), side, 'P').id = 'map-marked';
+  }
   carFinder(side, element, w, p, t, pick);
+  // The player's cars with a GPS: marked on the map, and one by one in a list.
+  const fitted = () => trackedCars(p).map((car) => ({ ...car, name: modelName(car) }));
+  const owned = fitted();
+  const marking = () => settings.myCars !== false && !!p.gps;
+  const mine = button(t('markMyCars') + (owned.length ? ' · ' + owned.length : ''), () => {
+    if (!p.gps) return void (none.textContent = t('myCarsNone'));
+    saveSetting('myCars', settings.myCars === false);
+    mine.setAttribute('aria-pressed', String(marking()));
+    if (marking()) frame(fitted());
+    draw();
+  }, side, ';');
+  mine.id = 'map-mine';
+  mine.setAttribute('aria-pressed', String(marking()));
+  const none = element('small', '', side);
+  none.setAttribute('role', 'status');
+  if (owned.length) {
+    const cars = element('select', '', side);
+    cars.className = 'map-rentals';
+    cars.id = 'map-my-cars';
+    cars.setAttribute('aria-label', t('myCars'));
+    selectKey(cars, '[');
+    const title = element('option', t('myCars'), cars);
+    title.selected = title.disabled = true;
+    for (const car of owned)
+      element('option', [car.name, car.plate, Math.round(dist(p, car)) + ' m', car.taken && t('gpsTaken')].filter(Boolean).join(' · '), cars).value = car.id;
+    cars.onchange = () => pick(carTarget({ ...owned.find((c) => c.id === cars.value), ...p.gps?.[cars.value] }));
+  }
   const rail = element('div', '', pane);
   rail.className = 'map-zoom';
   const zoom = element('input', '', rail);
@@ -1104,20 +1195,26 @@ export function mapPanel({
     target.textContent = destination ? coordinates(destination) : '';
     target.title = t(preview ? 'previewRoute' : 'markedPoint');
     target.setAttribute('aria-label', target.title + ' ' + target.textContent);
-    const guide = preview ? (auto ? pilotRoute(p, preview, pilot.quick) : null) : pilot?.route;
+    const guide = preview ? (auto ? pilotRoute(p, preview, pilot.quick, undefined, settings.byStreets) : null) : pilot?.route;
     targets = chart(canvas, scale, center, w, p, destination, t, true, guide, {
       satellite: settings.satellite,
       preview: !!preview,
+      byStreets: settings.byStreets,
+      mine: marking() ? fitted() : [],
     });
     size.textContent = distance(span);
     zoom.setAttribute('aria-valuetext', size.textContent);
   }
-  // Opened to locate something: the player and the place fit in one picture.
-  if (shown) {
-    const focus = p.drone || p, span = clamp(Math.max(Math.abs(shown.x - focus.x), Math.abs(shown.z - focus.z)) * 1.45, 900, 10000);
+  // The player and all of these places in one picture
+  function frame(places) {
+    const all = [p.drone || p, ...places], [x, z] = ['x', 'z'].map((k) => all.map((o) => o[k]));
+    const [west, east, north, south] = [Math.min(...x), Math.max(...x), Math.min(...z), Math.max(...z)];
+    const span = clamp(Math.max(east - west, south - north) * 1.45, 900, 10000);
     zoom.value = span > 3500 ? (30 * Math.log(span / 10000)) / Math.log(0.35) : 30 + (70 * Math.log(span / 3500)) / Math.log(1 / 14);
-    pan = { x: (shown.x + focus.x) / 2, z: (shown.z + focus.z) / 2 };
+    pan = { x: (west + east) / 2, z: (north + south) / 2 };
   }
+  // Opened to locate something
+  if (shown) frame([shown]);
   zoom.oninput = () => {
     saveSetting('mapZoom', zoom.valueAsNumber);
     draw();
@@ -1235,7 +1332,7 @@ export function mapPanel({
   for (const s of places) element('option', t(s.place) + ' · ' + distance(dist(p, s)), life).value = s.place;
   life.onchange = () => {
     const club = clubs.find((c) => c.name === life.value)?.door ?? usedLots.find((l) => l.id === life.value)?.desk ?? [...resorts, pier].find((r) => r.name === life.value)?.arrival;
-    if (club) return pilot && auto ? pick(club) : locate(club);
+    if (club) return driven || (pilot && auto) ? pick(club) : locate(club);
     const s = places.find((q) => q.place === life.value),
       dock = docks.find((m) => m.place === s.place);
     pick(p.boat && dock ? { ...dock.berth, place: s.place } : s);
@@ -1325,7 +1422,9 @@ export function mapPanel({
   };
   // A remote pilot can move while the map viewer stays still.
   const aircraftState = () => (w.aircraft || []).map((c) => [c.x, c.z, c.a, c.crew.length]).join('|');
+  const gpsState = () => JSON.stringify(p.gps);
   let last = coordinates(p),
+    lastGps = gpsState(),
     lastAircraft = aircraftState();
   return (world, player) => {
     w = world;
@@ -1333,8 +1432,10 @@ export function mapPanel({
     updateTeleport();
     const value = coordinates(p);
     const aircraft = aircraftState();
-    if (value !== last || aircraft !== lastAircraft) {
+    const gps = gpsState();
+    if (value !== last || aircraft !== lastAircraft || gps !== lastGps) {
       lastAircraft = aircraft;
+      lastGps = gps;
       position.textContent = last = value;
       draw();
     }

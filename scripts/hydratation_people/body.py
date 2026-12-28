@@ -186,6 +186,12 @@ class Body:
         self.head = lambda p: nape + (p - nape) * k['head']
 
     # --- visible skin ------------------------------------------------------
+    def collar(self, p):
+        """Positive where a collar leaves the neck uncovered."""
+        depth = np.where(p[:, 2] > -0.03, 0.15, 0.112)
+        oval = (1 - np.hypot(np.abs(p[:, 0]) / 0.116, (p[:, 2] + 0.03) / depth)) * 0.1
+        return np.maximum(oval, p[:, 1] - self.joint[B['neck_01']][1] - 0.01)
+
     def pieces(self):
         """Only skin that can show outside clothes is exported."""
         J, skin = self.joint, self.parts['skin']
@@ -194,9 +200,7 @@ class Body:
         x, y = np.abs(skin.p[:, 0]), skin.p[:, 1]
         out = {}
         # Under a collar only the neck is needed. A tank top also shows the shoulders.
-        depth = np.where(skin.p[:, 2] > -0.03, 0.15, 0.112)
-        oval = (1 - np.hypot(x / 0.116, (skin.p[:, 2] + 0.03) / depth)) * 0.1
-        collar = np.maximum(oval, y - J[B['neck_01']][1] - 0.01)
+        collar = self.collar(skin.p)
         out['skin.head'] = clip(skin, np.minimum(y - chest, collar))
         flank = chest - 0.095 * step(0.092, 0.112, x)
         out['skin.shoulders'] = clip(skin, np.minimum(np.minimum(y - flank, reach + 0.03 - x), -collar))
@@ -208,6 +212,9 @@ class Body:
         out['skin.hands'] = clip(skin, x - wrist)
         knee = J[B['calf_l']][1]
         out['skin.legs'] = clip(skin, np.minimum(knee + 0.21 - y, y - 0.045))
+        # Bare feet, and the ankle that shows between them and a trouser leg.
+        out['skin.feet'] = clip(skin, 0.055 - y)
+        out['skin.ankles'] = clip(skin, np.minimum(y - 0.045, 0.14 - y))
         for key in ('eyes', 'brows'):
             out['face.' + key] = self.parts[key].copy()
         return out

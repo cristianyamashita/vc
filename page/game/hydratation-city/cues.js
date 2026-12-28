@@ -118,7 +118,8 @@ export function cues() {
       if (began('sinking')) me('sink', you(12), { rank: 4 });
       if (now.drives && began('nitro')) me('fast', you(13, 14), { gap: 45, wait: 0.4 });
       else if (now.drives && now.kmh > 100 && old.kmh <= 100) me('fast', you(13, 14), { gap: 150, chance: 0.4 });
-      if (now.kmh > 130 && old.kmh <= 130) friend('slow', tour(17), { gap: 70, wait: 1 });
+      // Not while the friend is the one who drives.
+      if (!env.steers && now.kmh > 130 && old.kmh <= 130) friend('slow', tour(17), { gap: 70, wait: 1 });
       stuck = now.drives && speed < 1.2 && abs(car.throttle || 0) > 0.3 && sandUnder(car) ? stuck + passed : 0;
       if (stuck > 1.2 * second) me('sand', you(11), { gap: 90 });
       if (now.lap !== undefined && now.lap < (old.lap ?? Infinity) && old.lap !== undefined) me('record', you(46), { rank: 2 });

@@ -147,7 +147,7 @@ try {
   await page.locator('#use').filter({ hasText: 'Roubar veículo' }).waitFor();
   await snap('towed');
   await page.keyboard.press('f');
-  await page.waitForFunction(() => window.game().car?.id === 'fast' && window.game().p.pursuit);
+  await page.waitForFunction(() => window.game().car?.id === 'fast' && !window.game().p.pursuit);
   await page.keyboard.down('w');
   await page.waitForFunction(() => window.game().car.z < 12);
   await page.keyboard.up('w');
