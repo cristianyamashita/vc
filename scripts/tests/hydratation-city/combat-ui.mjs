@@ -175,6 +175,7 @@ async function guard() {
   const page = await open({ lang: 'en', width: 960, height: 640 });
   const before = await page.evaluate(() => { const q = game().solo.players.local; return [q.x, q.z, q.cash]; });
   await page.keyboard.press(';');
+  await page.click('#duoTraining');
   await page.click('#drill-guard');
   await page.waitForFunction(() => game().drill?.kind === 'guard' && game().cam.guard && game().p.pursuit);
   await page.evaluate(() => {

@@ -37,7 +37,7 @@ async function visit({ lang, width, height, touch = false, resort, say }) {
   const { id, name } = resorts[resort];
   // The guide offers to come along; this time she stays at home.
   await press('#tutor-later');
-  await page.locator('#tutor').waitFor({ state: 'hidden' });
+  await page.locator('#tutor .tutor-body').waitFor({ state: 'hidden' });
 
   // City life has a list of both, and shows the chosen one on the map.
   if (touch) await page.evaluate(() => document.querySelector('#modal').open && document.querySelector('#modal').close());

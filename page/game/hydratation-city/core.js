@@ -12,7 +12,7 @@ import { missions, remainingSeconds, missionHours, advanceMission } from './miss
 import {
   fleet, services, workshopParts, parseWrap, rentalExtras, speedway, tuning, inPaddock, timeLap, parseNeon,
 } from './speedway.js';
-import { weapons, fire, windowShot, holster, pocket, victim, rob, returnFire, inSight, mostSpare, reload, reloading, roundsOf, wheelChoices, windowChoices } from './weapons.js';
+import { weapons, fire, shotFrom, windowShot, holster, pocket, victim, rob, returnFire, inSight, mostSpare, reload, reloading, roundsOf, wheelChoices, windowChoices } from './weapons.js';
 import { leanOut } from './drive-by.js';
 import { flee } from './alarm.js';
 import { brawling, updateBrawls } from './brawl.js';
@@ -4174,6 +4174,14 @@ const handsFull = (w, p) =>
 export const canBrawl = (w, p) =>
   !handsFull(w, p) && !equipment(w, p) && !inCustody(p) && !elevatorRide(w, p) && !trainingOf(w, p) && !swimming(p) && !caring(p);
 // Called directly by the solo client, never from network input.
+export function rearShot(w, p, noa, cop) {
+  if (!w.soloControls || w.players.local !== p || cop.duty !== p.id || cop.fall) return false;
+  let fired = false;
+  holdToAccount(w, p, { things: [...w.cars, ...(w.aircraft ?? [])], value: vehicleValue }, () => {
+    fired = shotFrom(w, p, null, noa, 'pistol', walkers(w), destroyTarget, false, cop);
+  });
+  return !!fired;
+}
 export function passengerShot(w, p, car, yaw, pitch, cover) {
   if (!w.soloControls || w.players.local !== p || !p.online || !car || driver(w, p) !== car ||
       car.passenger || car.wreck || car.sinking || car.ramp || car.carrier || !isCar(car) || isHeavy(car) ||

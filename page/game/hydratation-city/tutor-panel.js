@@ -3,7 +3,8 @@
 import { aboard } from './aviation.js';
 import { teleportKey } from './core.js';
 import { signOf } from './menus.js';
-import { companion, nameOf, tutors } from './tutor.js';
+import { partnerOf } from './partner.js';
+import { companion, nameOf } from './tutor.js';
 import { alreadyDone, available, costOf, groups, phaseOf, targetOf, taskById, tasks, watcher, working } from './tutor-tasks.js';
 import { dist } from './world.js';
 
@@ -22,10 +23,18 @@ export function tutorGuide({ $, t, notice, dialog, element, button, close, act, 
   const first = !settings.tour;
   const tour = (settings.tour = { done: [], who: 'noa', hidden: false, small: false, met: false, task: null, ...settings.tour });
   tour.done = tour.done.filter((id) => taskById(id));
-  if (!tutors[tour.who]) tour.who = 'noa';
+  tour.who = partnerOf(game.player());
   if (!taskById(tour.task)) tour.task = null;
   const tutor = companion(tour.who);
   let fresh = first, waiting = false;
+
+  function syncPartner(player) {
+    const who = partnerOf(player);
+    if (who === tutor.who) return;
+    tour.who = who;
+    tutor.choose(who);
+    refresh();
+  }
 
   const list = () => available(shared);
   const left = () => list().filter((task) => !tour.done.includes(task.id));
@@ -78,7 +87,7 @@ export function tutorGuide({ $, t, notice, dialog, element, button, close, act, 
     invite(true);
     choose((w && suggestion('')?.id) ?? 'walk');
   };
-  // Asked for in Actions or with the / key.
+  // Enter the activity list from the companion menu.
   function open() {
     if (absent()) invite(true);
     menu();
@@ -178,21 +187,20 @@ export function tutorGuide({ $, t, notice, dialog, element, button, close, act, 
     }
     drawn = state;
     card.replaceChildren();
-    // Whoever declined help sees nothing more of it. Actions and the / key remain.
-    card.hidden = tour.hidden || settings.welcomed === false;
+    card.hidden = settings.welcomed === false;
     if (card.hidden) return;
     const wide = !tour.small && (greeting || task || party);
     card.classList.toggle('open', !!wide);
     card.classList.toggle('party', !!party);
     const head = element('div', '', card);
     head.className = 'tutor-head';
-    const main = button('', open, head, '/');
+    const main = button('', game.duoMenu, head, ';');
     main.id = 'tutor-menu';
-    main.title = t('tour_open');
+    main.title = t('duoTitle');
     main.insertAdjacentHTML('beforeend', face(tour.who));
     element('b', called(), main);
-    element('span', count(), main);
-    main.setAttribute('aria-label', t('tour_open') + ' · ' + count());
+    main.setAttribute('aria-haspopup', 'dialog');
+    main.setAttribute('aria-label', t('duoTitle') + ' (;)');
     if ((task || party) && !greeting) {
       const fold = element('button', tour.small ? '▴' : '▾', head);
       fold.type = 'button';
@@ -232,7 +240,6 @@ export function tutorGuide({ $, t, notice, dialog, element, button, close, act, 
       small(t('tour_no'), () => invite(false)).id = 'tutor-later';
     } else if (party) {
       if (next) small(t('tour_next') + ' · ' + title(next), () => choose(next.id), true).id = 'tutor-next';
-      small(t('tour_menu'), () => menu());
     } else {
       if (direct()) small(t('tour_direct'), travel, true).id = 'tutor-direct';
       if (poor) small(t('tour_earn'), () => {
@@ -272,19 +279,6 @@ export function tutorGuide({ $, t, notice, dialog, element, button, close, act, 
       go.className = 'main';
       go.id = 'tour-suggest';
     } else element('p', t('tour_all'), tools);
-    const other = tour.who === 'noa' ? 'leo' : 'noa';
-    button(t('tour_swap') + ' ' + nameOf(other), () => {
-      waiting = false;
-      tour.who = other;
-      tutor.choose(other);
-      savePrefs();
-      refresh();
-      menu(page);
-    }, tools, 'X').id = 'tour-swap';
-    button(t(absent() ? 'tour_call' : 'tour_hide'), () => {
-      close();
-      invite(absent());
-    }, tools, 'C').id = 'tour-call';
     if (tour.done.length) button(t('tour_reset'), confirmReset, tools, 'Z').id = 'tour-reset';
     const body = element('div');
     body.className = 'tour-body';
@@ -337,10 +331,10 @@ export function tutorGuide({ $, t, notice, dialog, element, button, close, act, 
   }
 
   return {
-    tutor, menu, open, begin, invite, speak, called, refresh,
-    callNoa() {
-      tour.who = 'noa';
-      tutor.choose('noa');
+    tutor, count, open, begin, invite, speak, called, refresh,
+    syncPartner,
+    callPartner() {
+      syncPartner(game.player());
       tour.small = true;
       invite(true);
     },
@@ -362,6 +356,7 @@ export function tutorGuide({ $, t, notice, dialog, element, button, close, act, 
       else if (!waiting) tutor.step(world, player, step, view);
     },
     update(world, player, room) {
+      syncPartner(player);
       const met = !w;
       [w, p, shared] = [world, player, room];
       if (fresh) {

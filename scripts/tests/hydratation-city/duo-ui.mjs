@@ -26,14 +26,50 @@ try {
   };
   await page.goto((process.env.VC_URL || 'http://127.0.0.1:8914') + '/game/hydratation-city/');
   await page.waitForSelector('#time:not(:empty)');
-  // The button in the bar says which key it is.
-  assert.equal((await page.locator('#noa').innerText()).replace(/\s+/g, ' ').trim(), '; Noa');
-  await page.click('#noa');
+  const female = process.argv.includes('--female'), partner = female ? 'Léo' : 'Noa';
+  if (female) {
+    await page.evaluate(() => { game().p.hair.me = 'f2000'; });
+    await page.waitForFunction(() => game().guide.tutor.who === 'leo' && document.querySelector('#tutor-menu').textContent.includes('Léo'));
+  }
+  // The only button stays above the map, even after dismissing Noa.
+  assert.equal(await page.locator('header #noa').count(), 0);
+  assert.equal((await page.locator('#tutor-menu').innerText()).replace(/\s+/g, ' ').trim(), '; ' + partner);
+  await page.click('#tutor-menu');
   await page.waitForSelector('#duoCover');
   await key('Escape');
   await key(';');
   await page.waitForSelector('#duoCover');
   assert(await page.isDisabled('#duoCover'));
+  assert(await page.isDisabled('#duoConvoy'));
+  assert(await page.isEnabled('#duoRear'));
+  assert.match(await page.innerText('#duoGuide'), /Guia do jogo · \d+\/\d+/);
+  assert.equal(await page.locator('#duo-menu p, #duo-menu small').count(), 0);
+  assert.equal(await page.innerText('#title'), 'Dupla com ' + partner);
+  await page.click('#duoGuide');
+  assert.equal(await page.locator('#tour-swap').count(), 0);
+  assert.match(await page.innerText('.tour-top strong'), new RegExp(partner));
+  await key('Escape');
+  await key(';');
+  if (female) {
+    await page.click('#duoSettings');
+    await page.click('#duoBuild');
+    assert.equal(await page.locator('input[data-part="bust"]').count(), 0);
+    await key('g');
+    await page.click('[data-part=tone] button:nth-child(2)');
+    await key('p');
+    await page.waitForFunction(() => game().p.leo?.hair.me === 'm1010');
+    assert.equal(await page.evaluate(() => game().p.hair.me), 'f2000');
+    await key(';');
+  }
+  await page.click('#duoFight');
+  await page.waitForFunction(() => game().w.drill === 'fight' && game().guide.tutor.fight?.kind);
+  assert.equal(await page.evaluate(() => game().guide.tutor.who), female ? 'leo' : 'noa');
+  await key('q');
+  await page.waitForFunction(() => game().w.fights?.[game().p.lot]?.kind === 'punch');
+  await key(';');
+  await key('x');
+  await page.waitForFunction(() => !game().w.drill);
+  await key(';');
   await key('3');
   await page.waitForFunction(() => game().guide.tutor.way === 'foot');
   await key(';');
@@ -51,6 +87,20 @@ try {
   await page.waitForFunction(() => game().car?.id === 'pair-car');
   await key(';');
   await snap('menu');
+  await key('3');
+  await page.waitForFunction(() => game().guide.tutor.car === 'pair-car');
+  await key(';');
+  await page.click('#duoStay');
+  await key('f');
+  await page.waitForFunction(() => !game().car && game().guide.tutor.car === 'pair-car');
+  await key('f');
+  await page.waitForFunction(() => game().car && game().guide.tutor.car === 'pair-car');
+  await key(';');
+  await page.click('#duoConvoy');
+  await page.waitForFunction(() => !game().car && game().guide.tutor.soloDriver);
+  await key('f');
+  await page.waitForFunction(() => game().car && !game().guide.tutor.soloDriver);
+  await key(';');
   await key('1');
   await page.waitForFunction(() => game().pair.active && game().guide.tutor.car === 'pair-car');
   await page.keyboard.down('w');
@@ -68,6 +118,7 @@ try {
     enlist(w,patrol,p);
   });
   await page.waitForFunction(() => game().cam.cover && game().w.cars[1].damage > 0, null, { timeout: 12000 });
+  assert.equal(await page.evaluate(() => game().guide.tutor.who), female ? 'leo' : 'noa');
   await snap('defend');
   await page.evaluate(async () => {
     const { w,p } = game();
@@ -85,7 +136,7 @@ try {
   await page.waitForFunction(() => game().cam.ride && game().pilot.active);
   await page.waitForFunction(() => game().car.v > 5);
   assert(await page.evaluate(() => !game().cam.gunner && document.querySelector('#combat').hidden));
-  assert(await page.evaluate(() => document.querySelector('#noa').classList.contains('playing')));
+  assert(await page.evaluate(() => document.querySelector('#tutor-menu').classList.contains('playing')));
   assert.equal(await page.locator('#passenger').innerText(), 'G · Sair pela janela');
   await snap('seat');
   // Faster with 2, calmly with 1, and both in the menu. The gears stay hers.
@@ -94,7 +145,7 @@ try {
   await key('2');
   await page.waitForFunction(() => game().pair.brisk && game().pilot.brisk && game().car.fast && game().cam.ride);
   await page.locator('#notice').filter({ hasText: 'Pode deixar, vou acelerar!' }).waitFor();
-  await status('Noa ao volante, com pressa');
+  await status(partner + ' ao volante, com pressa');
   await status('Mais calma 1');
   await page.waitForFunction(() => game().car.v * 3.6 > 55);
   await snap('faster');
@@ -247,14 +298,15 @@ try {
   });
   await page.waitForFunction(() => !game().car);
   await key(';');
+  assert(await page.isDisabled('#duoDrive'));
+  await key('?');
   await page.waitForSelector('.duo-hurdle');
   assert.equal(await page.locator('.duo-hurdle').innerText(), 'Entre em um carro primeiro, ao volante ou de carona (G).');
-  assert(await page.isDisabled('#duoDrive'));
   await snap('hurdle');
   await key('Escape');
   await key('g');
   await page.waitForFunction(() => game().w.cars[0].passenger === game().p.id);
-  await page.waitForSelector('#noa:not([hidden])');
+  await page.waitForSelector('#tutor-menu');
   await key(';');
   await key('2');
   await page.waitForSelector('.map-layout');

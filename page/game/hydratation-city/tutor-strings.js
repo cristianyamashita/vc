@@ -7,8 +7,8 @@ tour_title|Would you like a guide?|Quer ajuda para conhecer a cidade?|ガイド�
 tour_hello|Hi! My name is {name}. Shall I come along and show you what there is to do?|Oi! Meu nome é {name}. Quer que eu vá junto e mostre o que dá para fazer?|こんにちは、{name}です。一緒に行って、できることを案内しましょうか？
 tour_yes|Yes, come along|Sim, vem comigo|はい、ぜひ
 tour_no|No, thanks|Não precisa|いいえ、大丈夫です
-tour_laterNote|You can ask for help any time in {menu} › {=tour_request}.|Dá para pedir ajuda quando quiser em {menu} › {=tour_request}.|あとからでも{menu}›{=tour_request}で頼めます。
-tour_gone|If you need help: Actions › Ask for help|Se precisar de ajuda: Ações › Pedir ajuda|ガイドが必要なときは「行動」›「ガイドを呼ぶ」
+tour_laterNote|Press ; and choose Game guide for help.|Para pedir ajuda, use ; e escolha Guia do jogo.|; を押してゲームガイドを選べます。
+tour_gone|Press ; and choose Game guide to call me back.|Para me chamar de volta, use ; e escolha Guia do jogo.|; を押してゲームガイドを選ぶとまた呼べます。
 tour_request|Ask for help|Pedir ajuda|ガイドを呼ぶ
 tour_next|Next|Próxima|次へ
 tour_direct|Go there now|Ir direto|今すぐ移動
@@ -18,9 +18,6 @@ tour_done|Done!|Feito!|できた！
 tour_all|You have done it all! Any activity can be repeated from the list.|Você fez tudo! Dá para repetir qualquer atividade pela lista.|全部達成！リストからいつでもやり直せます。
 tour_ask|Pick something from the list and I'll go with you.|Escolha algo na lista e eu vou com você.|リストから選んでね。一緒に行くよ。
 tour_suggest|My suggestion|Minha sugestão|おすすめ
-tour_hide|Send home|Dispensar|帰ってもらう
-tour_call|Call|Chamar|呼ぶ
-tour_swap|Go with|Trocar para|交代：
 tour_reset|Clear the checklist|Zerar a lista|リストを消去
 tour_resetAsk|Clear every tick? The game itself does not change.|Apagar todas as marcações? O jogo em si não muda.|チェックをすべて消しますか？ゲームの進行は変わりません。
 tour_small|Shrink|Recolher|小さくする
@@ -227,4 +224,4 @@ how_chat|Open {chat} and write something.|Abra {chat} e escreva alguma coisa.|{c
 do_vault|Rob the central bank|Assaltar o Banco Central|中央銀行を襲う
 how_vault|With another player and a car for each, open {city}, then {=vault}.|Com outro jogador e um carro para cada um, abra {city}, depois {=vault}.|仲間と車を1台ずつ用意し、{city}から{=vault}を開きます。
 how_job|Follow the GPS and press {use} at each stop.|Siga o GPS e aperte {use} em cada parada.|GPSに従い、止まるたびに{use}を押します。
-tutorHelp|A guide can go along with you, on foot, in the car, on the water and on the snow. If you said no, open Actions and choose Ask for help. The / key or the guide's card opens the activities: choose one and it is explained step by step. What you have done gets a tick and can be repeated. In the same list you can change your guide or send them home. In a room, only you see yours.|O guia pode ir junto com você, a pé, de carro, na água e na neve. Se você disse que não precisava, abra Ações e escolha Pedir ajuda. A tecla / ou o cartão do guia abre as atividades: escolha uma e veja a explicação passo a passo. O que você já fez ganha um ✓ e pode ser repetido. Na mesma lista dá para trocar de guia ou dispensar. Em uma sala, só você vê o seu.|ガイドは徒歩でも車でも海でも雪山でも一緒に来ます。断ったあとでも「行動」の「ガイドを呼ぶ」で頼めます。「/」キーかガイドのカードでアクティビティを開き、選ぶと順を追って説明します。達成したものには✓が付き、何度でもできます。同じリストでガイドの交代や解散もできます。ルームでは自分のガイドは自分にだけ見えます。`;
+tutorHelp|Press ; or click the button above the map, then choose Game guide. Male characters team up with Noa and female characters with Leo. Select an activity for instructions.|Use ; ou clique no botão acima do mapa e escolha Guia do jogo. Personagens masculinos fazem dupla com Noa e femininos com Léo. Escolha uma atividade para ver as instruções.|; キーか地図の上のボタンからゲームガイドを開きます。男性キャラクターにはノア、女性キャラクターにはレオが同行します。活動を選ぶと手順が表示されます。`;

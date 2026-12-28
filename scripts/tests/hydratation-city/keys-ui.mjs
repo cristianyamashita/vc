@@ -12,7 +12,6 @@ const opens = {
   ',': modal('vida na cidade'),
   '.': modal('missões'),
   ';': modal('dupla com noa'),
-  '/': (page) => page.waitForSelector('#modal[open] .tour-body'),
   '[': (page) => page.waitForSelector('#photo:not([hidden])'),
   ']': (page) => page.waitForFunction(() => document.querySelector('#replay:not([hidden])') || /replay/i.test(document.querySelector('#modal[open]')?.innerText)),
   '?': modal('ajuda'),
@@ -43,7 +42,9 @@ try {
     await page.keyboard.press('Escape');
     await shut(page);
   }
-  // Somebody who runs. With Shift, the key of the guide is the one of the help.
+  await page.keyboard.press('/');
+  await shut(page);
+  // Somebody who runs.
   for (const key of [',', '.', ';', '[', ']']) {
     await page.keyboard.down('Shift');
     await page.keyboard.down('w');
@@ -62,7 +63,8 @@ try {
   // The same keys are in Actions, each one once, and nothing on the page names another.
   await page.keyboard.press('o');
   const rows = await page.locator('#action-options [data-shortcut]:visible').evaluateAll((all) => all.map((o) => o.dataset.shortcut));
-  for (const key of [';', '/', '[', ']']) assert(rows.includes(key), 'Actions ' + key);
+  assert(!rows.includes('/') && !rows.includes(';'));
+  for (const key of ['[', ']']) assert(rows.includes(key), 'Actions ' + key);
   assert.equal(rows.length, new Set(rows).size, rows.join(' '));
   if (snapTo) await page.screenshot({ path: snapTo + '/keys-actions.png' });
   const named = await page.evaluate(async () => {
@@ -74,7 +76,7 @@ try {
   });
   assert.deepEqual(named, []);
   assert.deepEqual(errors, []);
-  console.log('PASS the seven keys, with Shift too, and no function key');
+  console.log('PASS the menu keys, with Shift too, and no function key');
 } finally {
   await browser.close();
 }

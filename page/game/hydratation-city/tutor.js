@@ -41,7 +41,8 @@ export function wayOf(w, p) {
 }
 
 // The name as it is written in the language of the page.
-export const nameOf = (who) => (globalThis.document?.documentElement.lang === 'ja' && tutors[who].ja) || tutors[who].name;
+export const nameOf = (who, lang = globalThis.document?.documentElement.lang) =>
+  tutors[who][lang?.split('-')[0]] || tutors[who].name;
 
 // Beside the player in the cabin of the lift. The drawing asks again with the
 // smooth position of the cabin, so both move as one.
@@ -176,6 +177,11 @@ export function companion(who = 'noa') {
       }
       if (way !== 'foot') {
         Object.assign(tutor, { x: p.x, y: p.y, z: p.z, a: p.a, v: 0, floor: p.floor });
+        return;
+      }
+      if (w.drill === 'fight') {
+        const x = p.x + 1.22 * cos(p.a), z = p.z + 1.22 * sin(p.a);
+        Object.assign(tutor, { x, z, y: height(x, z), floor: p.floor, a: p.a + PI, v: 0, act: null });
         return;
       }
       const room = visit(p.floor);

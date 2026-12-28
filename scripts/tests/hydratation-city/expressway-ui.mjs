@@ -27,7 +27,7 @@ async function visit({ lang, width, height, touch = false, path, say }) {
   const press = (selector) => (touch ? page.locator(selector).tap() : page.locator(selector).click());
   const use = async () => { await page.waitForTimeout(250); await (touch ? page.locator('#use').tap() : page.keyboard.press('f')); };
   await press('#tutor-later');
-  await page.locator('#tutor').waitFor({ state: 'hidden' });
+  await page.locator('#tutor .tutor-body').waitFor({ state: 'hidden' });
   // Parked in the outer lane, with a lorry on its way behind
   await page.evaluate(async (path) => {
     const { paths, point } = await import('./world.js'), { w, p, cam } = game(), deck = paths.find((q) => q.id === path);

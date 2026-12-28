@@ -5,7 +5,7 @@ import { command, join, pose, restoreCrowd, world } from '../../../page/game/hyd
 import { clothingOrder, garments, redJacket, tryOn } from '../../../page/game/hydratation-city/clothing.js';
 import { hairOrder, hairPrices } from '../../../page/game/hydratation-city/barber.js';
 import { createDrill } from '../../../page/game/hydratation-city/drill.js';
-import { partnerLook, tutors } from '../../../page/game/hydratation-city/partner.js';
+import { partnerLook, partnerOf, tutors } from '../../../page/game/hydratation-city/partner.js';
 import { trust } from '../../../page/game/hydratation-city/duo.js';
 import { barber, clothingStore } from '../../../page/game/hydratation-city/world.js';
 import { strings } from '../../../page/game/hydratation-city/strings.js';
@@ -116,12 +116,17 @@ enter(street);
 assert.equal(command(w, p, 'noa.' + clothingOrder(tutors.noa.clothes)), 'dressed');
 assert.equal(p.noa.trips, 3);
 assert.equal(trust(p), 2);
-// Only physique can change, independently of the player and her haircut.
+// The full editor also changes skin, eyes and face without changing the player or haircut.
 const prior = structuredClone(noa().hair);
 assert.equal(command(w, p, 'noa.me:f2000hvv'), 'busy');
 assert.equal(command(w, p, 'noa.me:f3000hvv'), 'lookDone');
 assert.deepEqual(noa().hair, { ...prior, me: 'f3000hvv' });
 assert.equal(command(w, p, 'noa.me:f3000hvv:4'), 'busy');
+assert.equal(command(w, p, 'noa.me:m2000:1'), 'busy');
+assert.equal(command(w, p, 'noa.me:f2232hvv:2'), 'lookDone');
+const custom = JSON.parse(JSON.stringify(w));
+restoreCrowd(custom);
+assert.deepEqual(partnerLook(custom.players.local, 'noa').hair, { ...prior, me: 'f2232hvv', bust: 2 });
 assert.equal(command(w, p, 'leo.me:m5010:2'), 'busy');
 for (const bust of [0, 1, 2, 3]) {
   assert.equal(command(w, p, 'noa.me:f3000hvv:' + bust), 'lookDone');
@@ -150,6 +155,21 @@ old.players.local.noa = { trips: 1, escapes: 2 };
 restoreCrowd(old);
 assert.deepEqual(old.players.local.noa, { trips: 1, escapes: 2 });
 assert.deepEqual(partnerLook(old.players.local, 'noa').clothes, tutors.noa.clothes);
+
+// Changing the player also changes the guide, without overwriting either wardrobe or trust.
+const female = JSON.parse(JSON.stringify(w));
+const player = female.players.local;
+assert.equal(command(female, player, 'me:f2000'), 'lookDone');
+assert.equal(partnerOf(player), 'leo');
+assert.equal(trust(player), 1);
+assert.equal(command(female, player, 'leo.me:m1221hvv'), 'lookDone');
+restoreCrowd(female);
+assert.equal(partnerLook(player, 'leo').hair.me, 'm1221hvv');
+assert.equal(partnerLook(createDrill('escape', player).p, 'leo').hair.me, 'm1221hvv');
+assert.equal(command(female, player, 'me:m2000'), 'lookDone');
+assert.equal(partnerOf(player), 'noa');
+assert.equal(trust(player), 2);
+assert.deepEqual(player.noa, p.noa);
 
 // With somebody else in the room there is no partner to dress.
 join(w, 'guest', 'Sol');

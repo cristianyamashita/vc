@@ -28,17 +28,25 @@ O jogo não usa as teclas F1 a F12, que no Mac controlam o brilho, o volume e ou
 | --- | --- |
 | **,** (vírgula) | Vida na cidade |
 | **.** (ponto) | Missões |
-| **;** (ponto e vírgula) | Dupla com Noa |
-| **/** (barra) | Atividades do guia |
+| **;** (ponto e vírgula) | Dupla com Noa ou Léo |
+| **; → G** | Guia do jogo e progresso |
 | **[** | Modo foto |
 | **]** | Replay |
 | **?** | Ajuda |
 
-Elas funcionam também enquanto você segura **Shift** para correr ou mirar, menos **/**, que com Shift é o **?** da ajuda.
+Os atalhos também funcionam enquanto você segura **Shift** para correr ou mirar.
 
-### Dupla com Noa no modo solo
+### Dupla no modo solo
 
-Clique no botão **Noa** na barra de cima ou pressione **;**. O botão aparece quando ela pode vir com você: a pé e em um carro com o banco da frente vazio. Ele fica verde enquanto ela dirige ou dá cobertura. O mesmo menu está em **Ações → Dupla com Noa**. A pé, **3** chama Noa e **4** pede que ela espere onde está. As atividades e as dicas continuam em **/**.
+Personagens masculinos fazem dupla com Noa e femininos com Léo. Ao mudar o personagem, a companhia muda automaticamente no guia, nas lojas, nos veículos, nas lutas e nos treinos. Cada parceiro mantém seu visual e sua confiança. As atividades concluídas continuam marcadas. Os exemplos abaixo usam Noa e valem também para Léo.
+
+Clique em **Noa** ou **Léo** acima do mapa ou pressione **;**. A confiança aparece no alto, junto da ajuda **?**. Os botões verdes indicam o que você pode fazer agora. **3** chama Noa e encerra a ordem anterior. A pé, **4** pede que ela espere onde está.
+
+- **F · Me siga com o carro** — pare com Noa a bordo. Você sai e ela segue de carro, mesmo se você entrar em outro.
+- **S · Fique no carro** — ao sair, você deixa Noa esperando no banco do passageiro.
+- **R · Proteja a retaguarda** — na rua, Noa vigia suas costas e atira nos policiais que perseguem você por trás.
+- **A · Vamos roubar carros** — Noa marca um carro caro no GPS. Roube o carro, leve-o ao comprador e conclua a venda. Noa então procura outro alvo.
+- **Q · Configs da Noa** — abra o guarda-roupa ou ajuste rosto, pele, olhos e físico.
 
 Enquanto acompanha você, Noa faz o que você está fazendo. Se você sentar, ela senta no lugar livre mais próximo, no mesmo sofá, banco ou mesa. Se você deitar, ela deita do outro lado da cama ou na espreguiçadeira ao lado. Quando você levanta, ela levanta também. Ela ainda dança, comemora e acena com você. Sem um lugar livre por perto, ela fica em pé ao seu lado. Com **4 · Espere aqui**, ela continua como está, até sentada ou deitada.
 
@@ -76,7 +84,9 @@ Para ela dirigir ou dar cobertura, você precisa estar em um carro, com um dos b
 
 #### Treinos com Noa
 
-A tecla **;** também abre dois treinos, em qualquer lugar e sem precisar de carro. Cada um começa com duas viaturas logo atrás, em uma cidade separada. Seu dinheiro, seus carros e o jogo salvo não mudam.
+Em **; → T**, pratique socos (**Q**), chutes (**E**) e defesa (**X**) com Noa sem sofrer dano. Volte ao jogo com **; → X**.
+
+Em **; → 8**, escolha entre dois treinos de direção e cobertura, em qualquer lugar e sem precisar de carro. Cada um começa com duas viaturas logo atrás, em uma cidade separada. Seu dinheiro, seus carros e o jogo salvo não mudam.
 
 - **8 · Treino 1** — você dirige um Mustang, e Noa dá cobertura.
 - **9 · Treino 2** — Noa foge com um SUV com nitro, e você já começa na janela para atirar.
@@ -85,13 +95,13 @@ O treino acaba quando vocês escapam, são presos, o carro quebra ou passam 4 mi
 
 ### Tutor e lista de atividades
 
-Se você quiser, Noa anda com você e ensina o jogo. Na primeira visita, depois do idioma e do personagem, o jogo pergunta se você quer ajuda. Com **Sim, vem comigo**, o passeio começa. Com **Não precisa**, ninguém acompanha você e o cartão não aparece. Para mudar de ideia, abra **Ações** e escolha **Pedir ajuda**, ou pressione **/**. Quem já tinha um jogo salvo e ainda não respondeu vê a mesma pergunta no cartão acima do radar.
+Se você quiser, o guia anda com você e ensina o jogo. Na primeira visita, depois do idioma e do personagem, o jogo pergunta se você quer ajuda. Com **Sim, vem comigo**, o passeio começa. Com **Não precisa**, ninguém acompanha você. Para mudar de ideia, use **; → Guia do jogo**. Quem já tinha um jogo salvo e ainda não respondeu vê a mesma pergunta no cartão acima do radar.
 
 O cartão mostra a atividade atual, o que fazer e quais teclas ou botões usar. Quando existe um lugar certo, o GPS leva até ele. No modo solo, **Ir direto** faz a viagem na hora. Se faltar dinheiro, **Ganhar dinheiro** troca para a entrega do Maré e depois volta à atividade.
 
-Pressione **/**, toque no nome no cartão ou use **Atividades** em Ações para abrir **O que você quer fazer?**. São 65 atividades no solo e 68 no total com as de sala, em grupos: primeiros passos, na rua, carros, trabalhos, lojas e casa, mar, neve, ar, perigo e com amigos. Cada uma ganha um ✓ quando você a faz, mesmo sem ter escolhido na lista. Você pode repetir quantas vezes quiser e o ✓ continua. A lista também mostra o preço e a distância.
+Escolha **Guia do jogo** no menu da Noa. O botão mostra o número de atividades concluídas e o total disponível no modo atual. Cada uma ganha um ✓ quando você a faz, mesmo sem ter escolhido na lista. Você pode repetir quantas vezes quiser e o ✓ continua. A lista também mostra o preço e a distância.
 
-No mesmo menu, dá para trocar Noa por Leo, dispensar ou chamar de volta quem acompanha e zerar a lista, com confirmação. Um jogo salvo antes desta versão já começa com ✓ no que dá para reconhecer, como a casa comprada ou as ilhas visitadas.
+Para zerar a lista, use **Z** e confirme. Um jogo salvo antes desta versão já começa com ✓ no que dá para reconhecer, como a casa comprada ou as ilhas visitadas.
 
 Quem acompanha você anda, corre, patina e esquia ao seu lado, entra nas casas, nos prédios e no elevador, senta no banco do passageiro, na garupa da moto, na lancha, no jet ski e no avião e sobe no teleférico. Em caminhões, com o drone e quando não há lugar, espera e reaparece depois. Só você vê o seu tutor, inclusive nas salas. Ele sai nas fotos e nos replays e não atrapalha ninguém no caminho. A lista fica neste navegador e entra no backup.
 
@@ -405,7 +415,7 @@ Escolha **Barbearia** no mapa e entre a pé pela porta entre os postes listrados
 
 Arraste a prévia ou use **Q** e **E** para girar. **R** recupera o visual atual. Trocar o penteado custa $50 e pintar o cabelo custa $80. **Pagar** confirma as mudanças e desconta o total indicado. Fechar com **Esc** cancela sem custo.
 
-No jogo solo, os botões **Você** (**V**) e **Noa** (**N**), acima da prévia, escolhem para quem é o corte. Quem paga é sempre você. Se Leo for o seu guia, o segundo botão é o dele.
+No jogo solo, os botões **Você** (**V**) e **Noa** (**N**), acima da prévia, escolhem para quem é o corte. Quem paga é sempre você. Para personagens femininos, o segundo botão é **Léo**.
 
 Para escolher seu personagem, use **Criar personagem** (**Y**) no início do jogo, **Ações → Seu personagem** ou a aba **Personagem** (**G**) da barbearia. Há dois corpos, oito tons de pele, quatro formatos de rosto e quatro cores de olhos, além de barba no corpo masculino e óculos escuros. Essas mudanças são grátis. O primeiro penteado também é. Depois, o cabelo só muda na barbearia. Ao entrar em uma sala nova, você começa com o personagem do jogo solo. Um servidor de salas que já estava ligado antes desta versão precisa ser reiniciado para aceitar a escolha.
 
@@ -424,7 +434,7 @@ A loja também tem os botões **Você** (**V**) e **Noa** (**N**). Cada um tem o
 Para trocar de roupa fora da loja, a pé e de graça:
 
 - **A sua:** abra a **Mochila** (**I**) e escolha **Roupas** (**Q**).
-- **A de Noa:** abra o menu dela (**;**) e escolha **Roupas da Noa** (**Q**).
+- **A de Noa:** abra **Configs da Noa** (**; → Q**) e escolha **Roupas da Noa** (**Q**).
 
 Aparecem só as peças que cada um já tem, nas mesmas quatro abas. Escolha e pressione **Vestir** (**P**). Os botões **Você** e **Noa** também estão ali. As roupas e o cabelo de Noa ficam no jogo salvo e valem também dentro do carro e nos treinos. Nas salas, só dá para trocar a sua roupa, e um servidor que já estava ligado antes desta versão precisa ser reiniciado para mostrar **Roupas** na mochila, a aba **Praia** e a opção **Descalço**.
 
@@ -899,7 +909,7 @@ Nos carros a combustão, segure **Q** para subir o giro do motor com a embreagem
 
 O som dos motores vem de gravações reais e muda com o modelo, o giro e o acelerador. As marchas são trocadas sozinhas, com queda no giro e no ponteiro do painel. O Fusca é discreto, o Mustang tem graves fortes e a Ferrari sobe para um tom agudo. Dentro da cabine o motor fica abafado, menos nos conversíveis e nas motos. Os seis veículos mais próximos também têm som, inclusive os de outros jogadores: aumenta quando chegam perto, vem do lado certo e muda de tom quando passam. As gravações estão em [CREDITS.md](../page/game/hydratation-city/audio/CREDITS.md). Nos **Tesla** (Model 3, Model 3 Performance, Model Y e Cybertruck), o motor é silencioso, **Q** não tem efeito e o botão **RPM** fica oculto. Os sons dos pneus e do ambiente continuam ativos.
 
-As pessoas **falam em inglês**, com legendas no idioma da página. O seu personagem tem uma voz masculina ou feminina, conforme o corpo escolhido, e comenta o que acontece: carro roubado, batida, tiro, perseguição, corrida, compra. Pedestres, policiais, pacientes, hóspedes dos resorts e o guia (Noa ou Leo) também falam, cada um sempre com a mesma voz. Quem está longe soa mais baixo e do lado certo. A central da polícia só é ouvida com uma viatura por perto.
+As pessoas **falam em inglês**, com legendas no idioma da página. O seu personagem tem uma voz masculina ou feminina, conforme o corpo escolhido, e comenta o que acontece: carro roubado, batida, tiro, perseguição, corrida, compra. Pedestres, policiais, pacientes, hóspedes dos resorts e o guia (Noa ou Léo) também falam, cada um sempre com a mesma voz. Quem está longe soa mais baixo e do lado certo. A central da polícia só é ouvida com uma viatura por perto.
 
 O **rádio** tem três estações, cada uma com duas músicas próprias, locutor e propagandas: **89,7 Maré FM** (Nina), **96,4 Laguna** (DJ Rex) e **103,2 Horizonte** (Arthur Vale). A previsão do tempo anuncia o clima que vem a seguir no jogo, mas só fala em sol do amanhecer até o fim da tarde. O locutor também avisa quando há acidente ou assalto ao banco. A música do elevador e a da perseguição tocam sozinhas. A da perseguição fica muda se o rádio estiver ligado.
 

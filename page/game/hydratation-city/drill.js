@@ -1,4 +1,4 @@
-// Two exercises with Noa, in a city of their own: the saved game waits and nothing
+// Exercises with Noa, in a city of their own: the saved game waits and nothing
 // that happens here goes into it. In `guard` the player drives and Noa covers, in
 // `escape` she drives and the player has the window.
 import { join, pose, vehicle, world } from './core.js';
@@ -9,6 +9,7 @@ export const drills = ['guard', 'escape'];
 const { cos, sin } = Math;
 // Long avenues, in the lane of whoever goes east: this city drives on the left.
 const plans = {
+  fight: { x: -1290, z: 197.1, a: 0 },
   guard: { x: -1290, z: 197.1, a: 0, car: 'mustang', gap: 34 },
   escape: { x: -1290, z: -402.9, a: 0, car: 'suv', gap: 26, goal: { x: 1200, z: 900, floor: 'G' } },
 };
@@ -17,9 +18,16 @@ export const drillTicks = 240 * 30;
 // `from` lends its looks, its trust in Noa and nothing else.
 export function createDrill(kind, from) {
   const plan = plans[kind], w = world(), p = join(w, 'local', from?.name || 'Solo');
-  for (const key of ['hair', 'clothes', 'wardrobe', 'noa']) if (from?.[key]) p[key] = structuredClone(from[key]);
+  for (const key of ['hair', 'clothes', 'wardrobe', 'noa', 'leo']) if (from?.[key]) p[key] = structuredClone(from[key]);
   Object.assign(w, { hour: 16.5, weather: 'clear', soloWeather: 'clear', rain: 0, drill: kind });
   Object.assign(p, pose(plan.x, plan.z, plan.a), { cash: 2000, owned: ['pistol', 'revolver', 'machineGun'], ammo: {} });
+  if (kind === 'fight') {
+    // The sparring space has no bystanders, traffic or weapons.
+    w.cars = [];
+    w.people = [];
+    p.owned = [];
+    return { kind, w, p, result: () => null };
+  }
   const car = Object.assign(vehicle('drill-car', plan.car, plan.x, plan.z, plan.a), {
     driver: p.id, v: 8, fast: true, mods: { nitro: true, brakes: true, tires: true },
   });

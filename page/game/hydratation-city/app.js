@@ -57,7 +57,8 @@ import { forceSize } from './precinct.js';
 import { custodyCut, orderTicks } from './officers.js';
 import { alongside, createPair, pairHurdle, trust } from './duo.js';
 import { nameOf, wayOf } from './tutor.js';
-import { partnerLook } from './partner.js';
+import { noaOrders } from './noa-orders.js';
+import { partnerLook, partnerOf } from './partner.js';
 import { createDrill, drills } from './drill.js';
 import { createPilot } from './pilot.js';
 import { aimDefaults, carried as gunsOf, mouseAim, nextWeapon, perPixel, roundsPanel } from './combat.js';
@@ -165,7 +166,13 @@ settings.replay ??= 30;
 settings.bloom ??= !['low', 'balanced'].includes(settings.quality);
 city.parentElement.classList.toggle('show-keys', settings.showKeys);
 let lang = localStorage.getItem('app_lang') || 'en';
-const t = (k) => strings[k]?.[['en', 'pt', 'ja'].indexOf(lang)] || strings[k]?.[0] || k;
+function t(k) {
+  const text = strings[k]?.[['en', 'pt', 'ja'].indexOf(lang)] || strings[k]?.[0] || k;
+  if (typeof text !== 'string' || !text.includes('{mate')) return text;
+  const who = partnerOf(p);
+  const name = nameOf(who, lang);
+  return text.replaceAll('{mate}', name).replaceAll('{mateOf}', (who === 'leo' ? 'do ' : 'da ') + name);
+}
 for (const control of document.querySelectorAll('[data-shortcut]'))
   shortcut(control, control.dataset.shortcut, control.matches('select') ? control.parentElement : control);
 function translate() {
@@ -205,7 +212,6 @@ function translate() {
   replay?.translate();
 }
 let replay;
-translate();
 $('lang-switcher').onchange = (e) => {
   lang = e.target.value;
   localStorage.setItem('app_lang', lang);
@@ -234,10 +240,11 @@ let solo = world(),
   pin = null,
   entries = [],
   muted = new Set();
+translate();
 const lane = laneAssist();
 const pilot = createPilot((key) => {
   if (key === 'arrived') pin = null;
-  notice(key === 'duoParked' ? 'Noa · ' + t(key) : t(key));
+  notice(key === 'duoParked' ? guide.called() + ' · ' + t(key) : t(key));
   if (key === 'arrived') pair.arrived();
 }, act);
 pilot.prefer(settings.byStreets);
@@ -247,17 +254,19 @@ let cam = { yaw: 0, pitch: 0, fps: 0, first: false, cinema: false, parking: null
 const guide = tutorGuide({
   $, t, notice, dialog, element, button, close, act, settings, content,
   savePrefs: () => localStorage.setItem(pref, JSON.stringify(settings)),
-  game: { focus: () => city.focus({ preventScroll: true }), driving: () => !!occupiedCar(w, p) },
+  game: { duoMenu, player: () => p, focus: () => city.focus({ preventScroll: true }), driving: () => !!occupiedCar(w, p) },
 });
 cam.tutor = guide.tutor;
-const pair = createPair(pilot, cam, (key) => notice('Noa · ' + t(key), 4200));
-const withNoa = () => !room && !guide.hidden && !guide.waiting && guide.tutor.who === 'noa';
+const orders = noaOrders(guide.tutor);
+const pair = createPair(pilot, cam, (key) => notice(guide.called() + ' · ' + t(key), 4200));
+const withPartner = () => !room && !guide.hidden && !guide.waiting;
 let windowTrigger = false;
 function shareRide(d, outside) {
   let hurdle = room ? 'duoNotNow' : pairHurdle(w, p);
   if (!hurdle && !driver(w, p) && command(w, p, 'slide') !== 'ok') hurdle = 'duoNoWheel';
   if (hurdle) return notice(t(hurdle));
-  guide.callNoa();
+  orders.stop();
+  guide.callPartner();
   resetKeys();
   pilotCar = driver(w, p).id;
   // Another destination on the way changes nothing about where the player is.
@@ -267,62 +276,91 @@ function shareRide(d, outside) {
   }
   pair.start(w, p, d, outside);
 }
-// Where Noa can come along: on foot, and in a car with a free front seat.
-const noaCan = (vehicle) => !room && !p.drone && !p.fall && (vehicle ? !pairHurdle(w, p) : wayOf(w, p) === 'foot');
-function noaButton(vehicle) {
-  $('noa').hidden = !noaCan(vehicle);
-  $('noa').title = t('duoTitle') + (cam.ride ? ' · ' + t('duoDriving') : cam.guard ? ' · ' + t('duoCovering') : '');
-  $('noa').classList.toggle('playing', pair.active);
+function duoHelp() {
+  dialog('duoTitle');
+  element('strong', guide.called() + ' · ' + t('duoLevel' + trust(p)));
+  element('p', (p[partnerOf(p)]?.trips || 0) + ' ' + t('duoTrips') + ' · ' + (p[partnerOf(p)]?.escapes || 0) + ' ' + t('duoEscapes'));
+  const hurdle = pairHurdle(w, p);
+  if (hurdle) element('p', t(hurdle)).className = 'duo-hurdle';
+  for (const id of ['duoTask', 'duoOrders', 'duoHelp', 'drillGo-fight', 'duoRisk']) element('p', t(id));
+  button(t('rentalBack'), duoMenu, content, '0');
 }
-function duoMenu() {
-  if (room) return;
+function duoMenu(page = '') {
   dialog('duoTitle');
   const box = element('section');
   box.id = 'duo-menu';
-  const head = element('div', '', box);
-  head.className = 'duo-head';
-  element('strong', 'Noa · ' + t('duoLevel' + trust(p)), head);
-  element('span', t('duoTrust') + ' ' + trust(p) + '/5', head);
-  element('p', (p.noa?.trips || 0) + ' ' + t('duoTrips') + '  ·  ' + (p.noa?.escapes || 0) + ' ' + t('duoEscapes'), box);
-  element('small', t('duoTask'), box);
-  const hurdle = pairHurdle(w, p), car = !hurdle;
-  if (hurdle) element('p', t(hurdle), box).className = 'duo-hurdle';
   const actions = element('div', '', box);
   actions.className = 'duo-actions';
-  function command(id, key, fn, enabled = true) {
-    const b = button(t(id), fn, actions, key);
+  function option(id, key, fn, enabled = true, suffix = '') {
+    const b = button(t(id) + suffix, fn, actions, key);
     b.id = id;
     b.disabled = !enabled;
-    return b;
   }
-  if (p.pursuit && !pilot.aimless) command('duoAway', '7', () => { close(); shareRide('away'); }, car);
-  command('duoCover', '1', () => { close(); shareRide(); }, car);
-  command('duoDrive', '2', () => map(null, true), car);
-  command('duoFollow', '3', () => { close(); pair.stop(); guide.callNoa(); notice(t('duoTogether')); });
-  command('duoWait', '4', () => { close(); guide.wait(); }, withNoa() && guide.tutor.way === 'foot');
-  command('duoClothes', 'Q', () => appearanceMenu('outfits', undefined, 'noa'));
-  command('duoBuild', 'B', () => appearanceMenu('duoBuild', undefined, 'noa'));
-  if (pin && car) command('duoPin', '5', () => { close(); shareRide(pin); });
-  if (cam.ride && !pilot.fleeing) command(pair.brisk ? 'duoCalm' : 'duoFaster', 'V', () => { close(); pair.hurry(!pair.brisk); });
-  if (cam.ride) command(cam.gunner ? 'duoSit' : 'duoLean', '6', () => { close(); pair.lean(); });
-  if (pair.active) command(cam.ride ? 'duoBack' : 'duoPeace', '0', () => { close(); pair.stop(); resetKeys(); });
-  // Two exercises that leave the saved game alone.
-  element('b', t('drills'), box);
-  const training = element('div', '', box);
-  training.className = 'duo-actions';
-  for (const [i, kind] of drills.entries()) button(t('drill-' + kind), () => startDrill(kind), training, '89'[i]).id = 'drill-' + kind;
-  if (drill) button(t('drillLeave'), leaveDrill, training, 'X').id = 'drillLeave';
-  if (car) element('p', t('duoHelp'), box);
-  element('small', t('duoRisk'), box);
+  if (page === 'settings' || page === 'training') {
+    if (page === 'settings') {
+      option('duoClothes', 'Q', () => appearanceMenu('outfits', undefined, partnerOf(p)));
+      option('duoBuild', 'B', () => appearanceMenu('duoBuild', undefined, partnerOf(p)));
+    } else {
+      for (const [i, kind] of drills.entries()) option('drill-' + kind, '89'[i], () => startDrill(kind));
+    }
+    option('rentalBack', '0', duoMenu);
+    return;
+  }
+  const activities = () => option('duoGuide', 'G', guide.open, true, ' · ' + guide.count());
+  if (room) return activities();
+  $('duo-trust').hidden = $('duo-help').hidden = false;
+  $('duo-trust').textContent = t('duoTrust') + ' ' + trust(p) + '/5';
+  $('duo-help').title = t('help');
+  $('duo-help').setAttribute('aria-label', t('help'));
+  $('duo-help').onclick = duoHelp;
+  if (drill) option('drillLeave', 'X', leaveDrill);
+  if (drill?.kind === 'fight') return;
+  const car = !pairHurdle(w, p), seat = driver(w, p);
+  const together = car && !!seat && withPartner() && guide.tutor.car === seat.id;
+  const foot = fights() && wayOf(w, p) === 'foot' && !p.drone && !p.rest;
+  const labels = { convoy: 'duoConvoy', stay: 'duoStay', rear: 'duoRear', hunt: 'duoHunt', follow: 'duoTogether' };
+  function request(mode, target) {
+    close();
+    if (mode === 'convoy') {
+      const result = command(w, p, 'exit');
+      if (result !== 'ok') return notice(t(result));
+    }
+    pair.stop();
+    if (mode === 'convoy') pilot.cancel();
+    orders.stop();
+    guide.callPartner();
+    orders.start(mode, seat, target);
+    notice(t(labels[mode]));
+  }
+  option('duoCover', '1', () => { close(); shareRide(); }, car);
+  option('duoDrive', '2', () => map(null, true), car);
+  option('duoFollow', '3', () => request('follow'), foot || car);
+  option('duoWait', '4', () => { close(); orders.stop(); guide.wait(); }, foot && withPartner() && guide.tutor.way === 'foot');
+  option('duoPin', '5', () => { close(); shareRide(pin); }, car && !!pin);
+  option('duoConvoy', 'F', () => request('convoy'), together && Math.abs(seat.v) < 1);
+  option('duoRear', 'R', () => request('rear'), foot && p.floor === 'G');
+  const target = !drill && (foot || car) && orders.find(w, p);
+  option('duoHunt', 'A', () => request('hunt', target), !!target);
+  option('duoStay', 'S', () => request('stay'), together);
+  option('duoSettings', 'Q', () => duoMenu('settings'), !drill && (foot || car));
+  activities();
+  option('duoFight', 'T', () => startDrill('fight'));
+  option('duoTraining', '8', () => duoMenu('training'));
+  if (p.pursuit && !pilot.aimless) option('duoAway', '7', () => { close(); shareRide('away'); }, car);
+  if (cam.ride && !pilot.fleeing) option(pair.brisk ? 'duoCalm' : 'duoFaster', 'V', () => { close(); pair.hurry(!pair.brisk); });
+  if (cam.ride) option(cam.gunner ? 'duoSit' : 'duoLean', '6', () => { close(); pair.lean(); });
+  if (pair.active) option(cam.ride ? 'duoBack' : 'duoPeace', '0', () => { close(); pair.stop(); resetKeys(); });
 }
 let drill = null;
 // Into another city, or back. The saved game is `solo` all along.
 function enter(next, player) {
+  orders.stop();
   pair.stop();
   pilot.cancel();
   recorder.cut();
   w = next;
   p = player;
+  guide.syncPartner(p);
   pending = [];
   pin = null;
   cam.parking = cam.previous = null;
@@ -338,7 +376,8 @@ function startDrill(kind) {
   enter(drill.w, drill.p);
   // The second one is all about shooting, so it starts at the window.
   cam.first = !!drill.goal;
-  shareRide(drill.goal, true);
+  if (kind === 'fight') guide.callPartner();
+  else shareRide(drill.goal, true);
   notice(t('drillGo-' + kind), 6000);
   mouse.capture();
 }
@@ -419,6 +458,7 @@ async function restore() {
     w = solo = old;
     restoreCrowd(w);
     p = join(w, 'local', w.players.local.name);
+    guide.syncPartner(p);
   }
 }
 window.addEventListener('pagehide', () => {
@@ -447,6 +487,7 @@ function clearMap() {
   $('map-help').onclick = null;
 }
 function dialog(title) {
+  $('duo-trust').hidden = $('duo-help').hidden = true;
   delete cam.shopPreview;
   delete cam.appearancePreview;
   clearMap();
@@ -799,7 +840,6 @@ function explore(page) {
         localStorage.setItem(pref, JSON.stringify(settings));
       },
       room,
-      tutor: () => guide.menu(),
     },
     page,
   );
@@ -864,6 +904,7 @@ function act(k) {
     return;
   }
   let result = command(w, p, k);
+  if (result === 'lookDone') guide.syncPartner(p);
   if (k === 'repair' && result === 'ok') guide.event('repaired');
   save();
   after(result);
@@ -1162,6 +1203,7 @@ function appearanceMenu(place, start, who = '', drafts = {}) {
   if (pin?.place === place) pin = null;
   const closet = place === 'outfits', clothes = closet || place === 'clothingStore', creating = place === 'character';
   const partnerBuild = place === 'duoBuild';
+  const hasBust = partnerBuild && who === 'noa';
   const wearer = who ? partnerLook(p, who) : p;
   const current = clothes ? wearer.clothes : who ? { bust: defaultLevel, ...wearer.hair } : { me: firstLook, ...hairSettings(wearer.hair) };
   const draft = structuredClone(start ?? current);
@@ -1172,7 +1214,7 @@ function appearanceMenu(place, start, who = '', drafts = {}) {
   const cuts = {};
   const recut = (look) => look.style !== current.style || look.color !== current.color;
   const order = clothes ? clothingOrder
-    : partnerBuild ? (look) => 'me:' + look.me + ':' + look.bust
+    : partnerBuild ? (look) => 'me:' + look.me + (hasBust ? ':' + look.bust : '')
     : (look) => creating || look.me !== current.me ? lookOrder(look, recut(look)) : hairOrder(look);
   if (creating) {
     $('create').hidden = true;
@@ -1212,7 +1254,7 @@ function appearanceMenu(place, start, who = '', drafts = {}) {
 
   const tabs = [], sections = [];
   const titles = { top: 'clothesTop', bottom: 'clothesBottom', swim: 'swimwear', backpack: 'backpack', shoes: 'footwear', hair: 'hairStyle' };
-  const pages = partnerBuild ? [['physiqueTab', 'B', ['body'], -0.52]] : clothes ? [
+  const pages = partnerBuild ? [['physiqueTab', 'B', ['body'], -0.52], ['characterTab', 'G', ['character'], -0.52]] : clothes ? [
     ['clothesTab', 'T', ['top', 'bottom'], -0.36],
     ['swimTab', 'H', ['swim'], -0.36],
     ['backpacksTab', 'M', ['backpack'], 2.79],
@@ -1223,8 +1265,7 @@ function appearanceMenu(place, start, who = '', drafts = {}) {
   ];
   // The first haircut comes with the character. Later ones belong to the barber.
   if (creating) pages.reverse().splice(first ? 2 : 1);
-  // Those who go along keep their own body and face.
-  if (!clothes && (!w.characters || who)) pages.length = 1;
+  if (!clothes && !partnerBuild && (!w.characters || who)) pages.length = 1;
   if (!clothes && w.characters && !who) pages.push(['physiqueTab', 'B', ['body'], -0.52]);
   // A room server from before swimwear would refuse the order.
   const swims = !!wearer.wardrobe.swim;
@@ -1273,8 +1314,7 @@ function appearanceMenu(place, start, who = '', drafts = {}) {
     row.className = 'wearers';
     row.setAttribute('role', 'group');
     row.setAttribute('aria-label', t('wearer'));
-    // From the menu of Noa it is always her, whoever goes along now.
-    const partner = who || Object.keys(drafts).find(Boolean) || guide.tutor.who;
+    const partner = partnerOf(p);
     for (const [id, name, key] of [['', t('wearerYou'), 'V'], [partner, nameOf(partner), 'N']]) {
       const item = button(name, () => {
         if (id === who) return;
@@ -1329,7 +1369,7 @@ function appearanceMenu(place, start, who = '', drafts = {}) {
     };
   }
   function physiqueControls() {
-    const fields = partnerBuild ? [...physiqueFields, 'bust'] : physiqueFields;
+    const fields = hasBust ? [...physiqueFields, 'bust'] : physiqueFields;
     const controls = fields.map((field) => {
       const row = element('label', '', options);
       row.className = 'character-row physique-row';
@@ -1401,7 +1441,7 @@ function appearanceMenu(place, start, who = '', drafts = {}) {
         });
       }
     };
-    choices('lookBody', 'body', bodies, (value) => t('body-' + value));
+    if (!partnerBuild) choices('lookBody', 'body', bodies, (value) => t('body-' + value));
     choices('lookSkin', 'tone', [...skinTones.keys()], (value) => String(value + 1), (value) => skinTones[value]);
     choices('lookFace', 'face', Object.keys(faceShapes), (value) => t('face-' + value));
     choices('lookEyes', 'eyes', Object.keys(eyeColors), (value) => t('eye-' + value), (value) => eyeColors[value]);
@@ -1500,7 +1540,7 @@ function appearanceMenu(place, start, who = '', drafts = {}) {
     for (const update of tabs) update();
     mirror.setAttribute('aria-label', [t('hairPreview'), ...sections.map((update) => update())].join(' · '));
     // The barber also gives the first full look for free, as in creation.
-    const free = creating || (!clothes && draft.me !== current.me && firstVisit(p));
+    const free = partnerBuild || creating || (!clothes && draft.me !== current.me && firstVisit(p));
     const cost = clothes ? clothingCost(wearer, draft) : free ? 0 : lookCost(current, draft);
     reset.disabled = clothes || partnerBuild ? order(current) === order(draft) : draft.me === current.me && !recut(draft);
     balance.textContent = partnerBuild ? t('noCharge') : closet ? t('outfitsMore')
@@ -2255,7 +2295,6 @@ function updateRadio(vehicle = occupiedCar(w, p)) {
   level.onchange = () => city.focus({ preventScroll: true });
 }
 $('radio').onclick = () => openRadio();
-$('noa').onclick = duoMenu;
 // The click that closes the stations is not a punch.
 let radioShut = false;
 city.addEventListener('pointerdown', () => {
@@ -2502,8 +2541,6 @@ function updatePanels(
   }
   const row = (code, key, label = t(key), run = () => act(key)) => button(label, run, actions, code);
   const photoRow = () => {
-    if (!room) row(';', 'duoTitle', undefined, duoMenu);
-    row('/', guide.hidden ? 'tour_request' : 'tour_menu', undefined, guide.open);
     row('[', 'photo', undefined, () => takePhoto());
     row(']', 'replay', undefined, watchRecent);
   };
@@ -2587,6 +2624,7 @@ function updatePanels(
 const gestureKeys = { 5: 'wave', 6: 'dance', 7: 'cheer' };
 const radar = $('radar').firstElementChild;
 function goal() {
+  if (!room && orders.goal && !pilot.active && !p.offer?.accepted) return orders.goal;
   const activity = objective(w, p);
   if (activity) return [activity, activity.place];
   const craft = aboard(w, p) || pendingFlight(w, p);
@@ -2775,6 +2813,7 @@ addEventListener('keydown', (e) => {
   if (key === '?') {
     e.preventDefault();
     if (e.repeat) return;
+    if (modal.open && !$('duo-help').hidden) return duoHelp();
     if (modal.open && refreshMap) return $('map-help').click();
     modal.open ? close() : help();
     return;
@@ -2795,14 +2834,9 @@ addEventListener('keydown', (e) => {
     if (!e.repeat) watchRecent();
     return;
   }
-  if (key === ';' && !room) {
+  if (key === ';') {
     e.preventDefault();
     if (!e.repeat) duoMenu();
-    return;
-  }
-  if (key === '/') {
-    e.preventDefault();
-    if (!e.repeat) guide.open();
     return;
   }
   if (key === '[') {
@@ -3389,6 +3423,7 @@ function hud(vehicle) {
   if (pilot.active && !pilot.companion) guide.event('pilot');
   if (replay.on) guide.event('replayed');
   guide.update(w, p, !!room);
+  $('tutor-menu')?.classList.toggle('playing', pair.active || orders.active);
   if (modal.open && $('mission-board')) {
     const board = $('mission-board');
     if (board.dataset.job !== (p.job?.id || '')) missionMenu();
@@ -3628,7 +3663,6 @@ function hud(vehicle) {
   $('lane').hidden = !c || !isCar(c) || !!c.wreck;
   laneButton();
   updateRadio(vehicle ?? null);
-  noaButton(vehicle ?? null);
   $('goal').classList.toggle('air-hold', !!craft?.autopilot);
   if (assisted) status.push(t(c.type === 'taxi' ? 'cab' : c.type) + (pilot.quick ? ' · Hacked Bad Boy' : ''));
   if (!assisted && namedModel(vehicle?.type)) status.push(t(vehicle.type));
@@ -3925,6 +3959,7 @@ async function resumeRoom(saved, ready) {
 }
 function attachRoom(r) {
   pair.stop();
+  orders.stop();
   drill = null;
   guide.resume();
   save();
@@ -4243,12 +4278,13 @@ async function launch() {
       acc += delta;
       while (acc >= dt) {
         cam.previous = poseSample(p.drone || aboard(w, p) || occupiedCar(w, p) || p);
-        if (pair.active) pair.check(w, p, withNoa());
+        if (pair.active) pair.check(w, p, withPartner());
         let a = input();
         if (!room) {
           const before = p.floor;
+          if (drill?.kind === 'fight') a = { hit: a.hit, guard: a.guard };
           step(w, { local: a });
-          if (pair.active) pair.tick(w, p, withNoa(), windowTrigger);
+          if (pair.active) pair.tick(w, p, withPartner(), windowTrigger);
           windowTrigger = false;
           if (drill && !drill.over && drill.result()) {
             finishDrill();
@@ -4275,7 +4311,11 @@ async function launch() {
         }
         // Closer on an upright phone, which shows little to the sides.
         guide.tutor.narrow = city.clientWidth < city.clientHeight;
-        if (!photo.on) guide.tick(w, p, dt, p.a + cam.yaw + Math.PI * (cam.out?.front || 0));
+        if (!photo.on) {
+          if (orders.active && !withPartner()) orders.stop();
+          if (!orders.driving) guide.tick(w, p, dt, p.a + cam.yaw + Math.PI * (cam.out?.front || 0));
+          if (!room) orders.tick(w, p);
+        }
         // Last, with whoever goes along already on this same step.
         if (!room) record();
         acc -= dt;
@@ -4399,6 +4439,7 @@ async function launch() {
       }
     }
     // In a room they wear what they have in the solo game, which is where they are dressed.
+    guide.syncPartner(p);
     const { hair, clothes } = partnerLook(room ? solo.players.local : p, guide.tutor.who);
     Object.assign(guide.tutor, { hair, clothes });
     let scene;

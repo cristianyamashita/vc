@@ -60,10 +60,11 @@ export function roundsPanel(box, t) {
     const mag = magazine(w, p, gunner), change = p.reload, item = mag?.item ?? (gunner === 'wheel' ? wheelGun(p) : p.weapon);
     const share = change ? Math.min(1, Math.max(0, (w.tick - change.from) / (change.until - change.from))) : 0;
     const percent = Math.round(share * 20) * 5;
-    const key = [item, mag?.shared, mag?.clip, mag?.spare, change ? percent : '', waits, document.documentElement.lang].join();
+    const partner = mag?.shared ? t('partnerName') : '';
+    const key = [item, partner, mag?.clip, mag?.spare, change ? percent : '', waits, document.documentElement.lang].join();
     if (key === last || !item) return;
     last = key;
-    name.textContent = change ? t('reloadingGun') : t(item) + (mag?.shared ? ' · Noa' : '');
+    name.textContent = change ? t('reloadingGun') : t(item) + (partner ? ' · ' + partner : '');
     now.textContent = !mag ? '∞' : change ? percent + '%' : mag.clip;
     rest.textContent = !mag || change ? '' : ' / ' + (mag.spare === Infinity ? '∞' : mag.spare);
     box.lastElementChild.hidden = !waits;

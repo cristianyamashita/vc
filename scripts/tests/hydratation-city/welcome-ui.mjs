@@ -61,21 +61,22 @@ async function mouse(lang, body, help, options) {
   assert.equal(await page.getAttribute(`[data-body=${body}]`, 'aria-pressed'), 'true');
   await page.click('#welcome-next');
   await page.waitForSelector('#welcome-yes');
+  assert.equal(await page.evaluate(() => game().cam.tutor.who), body === 'f' ? 'leo' : 'noa');
   assert.ok(await fits(), 'guide fits');
   // It says where to ask later, and nobody comes along before the answer.
-  const later = { pt: 'Pedir ajuda', en: 'Ask for help', ja: 'ガイドを呼ぶ' }[lang];
+  const later = { pt: 'Guia do jogo', en: 'Game guide', ja: 'ゲームガイド' }[lang];
   assert.ok((await page.locator('.welcome-guide .welcome-note').innerText()).includes(later));
   assert.ok(await page.locator('.welcome-guide .welcome-note').isVisible());
   assert.equal(await page.evaluate(() => game().cam.tutor.way), 'away');
   await page.click(help ? '#welcome-yes' : '#welcome-no');
   await page.waitForFunction((b) => game().p.hair.me?.[0] === b && !document.querySelector('#modal').open, body);
-  await page.waitForFunction((help) => (game().cam.tutor.way === 'foot') === help && document.querySelector('#tutor').hidden === !help, help);
+  await page.waitForFunction((help) => (game().cam.tutor.way === 'foot') === help && !document.querySelector('#tutor').hidden, help);
   const now = await look();
-  assert.deepEqual([now.lang, now.welcomed, now.tutor, now.task], [lang, true, help, help ? 'walk' : null]);
+  assert.deepEqual([now.lang, now.welcomed, now.tutor, now.task], [lang, true, true, help ? 'walk' : null]);
   if (!help) {
     await page.locator('#notice').filter({ hasText: later }).waitFor();
-    await page.click('#menu');
-    await page.locator('#action-options button').filter({ hasText: later }).click();
+    await page.click('#tutor-menu');
+    await page.click('#duoGuide');
     await page.waitForSelector('.tour-list');
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => game().cam.tutor.way === 'foot' && !document.querySelector('#tutor').hidden);

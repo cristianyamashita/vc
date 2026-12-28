@@ -81,7 +81,7 @@ export function cityMenu(
   w,
   p,
   cam,
-  { dialog, element, button, option, close, t, setPin, locate, settings, savePrefs, room, tutor },
+  { dialog, element, button, option, close, t, setPin, locate, settings, savePrefs, room },
   page = 'explore',
 ) {
   const b = boatOf(w, p),
@@ -92,7 +92,7 @@ export function cityMenu(
   const h = team(w),
     me = member(w, p);
   const open = (k) =>
-    cityMenu(w, p, cam, { dialog, element, button, option, close, t, setPin, locate, settings, savePrefs, room, tutor }, k);
+    cityMenu(w, p, cam, { dialog, element, button, option, close, t, setPin, locate, settings, savePrefs, room }, k);
   dialog(page);
   const list = element('div');
   list.className = 'city-list';
@@ -277,7 +277,6 @@ export function cityMenu(
       info(t('medic') + ' · ' + t('medicCalls') + ' ' + done + ' · $' + earned);
       action('abortEvent', t('endShift'));
     } else if (p.activity) action('abortEvent');
-    if (tutor) button(t('tour_menu') + ' · ' + t('tutor'), tutor, list);
     if (car) link('radio');
     link('portMenu');
     link('onlineStore');

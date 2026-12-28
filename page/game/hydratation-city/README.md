@@ -8,7 +8,7 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 
 | Dia | Principais novidades | Principais mudanças de regra |
 | --- | --- | --- |
-| [28/12](#28-de-dezembro) | Brigas com soco, chute, defesa e coronhada. Um ou dois policiais tentam agarrar você, e dá para se soltar. Tiro pela janela enquanto você dirige. Botão da Noa na barra de cima e opção de ignorar vias expressas. Lojas de usados legalizam carro roubado e instalam GPS | A pé e de mãos vazias, até dois policiais não sacam a arma. Ao volante, a arma para fora faz a polícia atirar de volta |
+| [28/12](#28-de-dezembro) | Brigas com soco, chute, defesa e coronhada. Um ou dois policiais tentam agarrar você, e dá para se soltar. Tiro pela janela enquanto você dirige. Menu da Noa acima do mapa e opção de ignorar vias expressas. Lojas de usados legalizam carro roubado e instalam GPS | A pé e de mãos vazias, até dois policiais não sacam a arma. Ao volante, a arma para fora faz a polícia atirar de volta |
 | [27/12](#27-de-dezembro) | Casas de luxo de Sora e Laguna abertas e mobiliadas, com varandas, portas e janelas que funcionam, e piscinas com borda, água e espreguiçadeiras de verdade. Trailers sobre rodas, com interior novo. Personagens que falam, rádio com músicas e locutores, efeitos sonoros gravados. Correr, pular e andar de skate com uma arma na mão. Dupla com Noa (Rafael), com fuga da polícia, tiro pela janela e dois treinos. Munição, recarga e mira livre com o mouse. Garagens com carro nas casas de luxo e duas lojas de carros usados | Nas casas de luxo se entra andando, e carros não passam mais por dentro da piscina. Os carros roubados, vendidos ou queimados voltam para a cidade |
 | [26/12](#26-de-dezembro) | Píer com parque de diversões, avenida da praia, dois resorts, hospedagem e hóspedes nos resorts, banho de mar, casas de praia, placas de rua, trânsito na estrada C, sentar e deitar em qualquer móvel, portas que abrem e fecham, marcas de tiro, gráficos avançados (Rafael) | Um tiro mata o motorista, areia segura carros e trava skate, polícia mais agressiva, conta detalhada do hospital e da delegacia, sair do carro na via expressa, jogo só para computador |
 | [25/12](#25-de-dezembro) | Telhados, 30 policiais na cidade, geladeira, novas peças, pintura e faixas na oficina (Rafael), direção Arcade (Rafael) | Quem morre não levanta, a polícia vem dirigindo e entra nos prédios, Arcade vira a direção padrão (Rafael) |
@@ -24,7 +24,10 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 - **Faixa da briga**, embaixo da tela, com as teclas, a força dos dois lados, a defesa e quanto falta para se soltar.
 - **Tiro ao volante.** Segure o botão direito ou **Shift** para pôr a arma para fora da janela, mire com o mouse ou as setas e atire com um clique ou **Espaço**. **WASD** continua dirigindo. Vale para a pistola, o revólver e a metralhadora, nos dois lados do carro, por fora e em primeira pessoa.
 - **Policiais atiram das viaturas.** O do banco do passageiro sai pela janela e responde.
-- **Botão da Noa na barra de cima**, ao lado do rádio, com a tecla **;**. Aparece quando ela pode vir com você e fica verde enquanto ela dirige ou dá cobertura.
+- **Menu da dupla acima do mapa**. Clique ou use **;**. Personagens masculinos fazem dupla com Noa e femininos com Léo. A escolha é automática no guia, nos veículos, em combate e nos treinos. Os botões verdes indicam o que dá para fazer agora. **?** mostra as instruções e **G** abre o guia com o progresso.
+- Com o carro parado, **Me siga com o carro** deixa Noa ao volante. Você pode entrar em outro carro. **Fique no carro** faz Noa esperar quando você sai. A pé, peça proteção na retaguarda. **Me acompanhe** encerra a ordem.
+- **Vamos roubar carros** marca um carro de alto valor no GPS. Depois do roubo, siga até o comprador. Ao vender, procure o próximo alvo no GPS.
+- Em **Configs da Noa** ou **Configs do Léo**, escolha roupas, rosto e físico. Treine luta sem dano ou alterne entre dirigir e dar cobertura nos dois exercícios de carro.
 - **Noa senta e deita com você.** Quem acompanha você usa o lugar livre ao lado: no sofá, no banco, na mesa, do outro lado da cama ou na espreguiçadeira vizinha. Também comemora e acena de volta.
 - **Fuja da polícia**, no menu da Noa (**; → 7**) durante uma perseguição. Ela assume o volante e foge para qualquer lugar. Quando despista todos, encosta e devolve o volante.
 - **Vá mais rápido**, com a tecla **2** enquanto Noa dirige, ou no menu dela (**; → V**). Ela anda a até 72 km/h na cidade e 170 km/h nas vias expressas, ultrapassa quem está devagar e continua parando no sinal vermelho. **1** pede para ela voltar a dirigir com calma.
@@ -41,7 +44,7 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 
 | Assunto | Antes | Agora |
 | --- | --- | --- |
-| Teclas F1 a F9 | Abriam a ajuda, as missões, a Vida na cidade e outros menus. São ruins de usar no Mac | Não são mais usadas. **?** ajuda, **,** Vida na cidade, **.** Missões, **;** Noa, **/** atividades do guia, **[** foto e **]** replay |
+| Teclas F1 a F9 | Abriam a ajuda, as missões, a Vida na cidade e outros menus. São ruins de usar no Mac | Não são mais usadas. **?** ajuda, **,** Vida na cidade, **.** Missões, **;** Noa, **; → G** atividades do guia, **[** foto e **]** replay |
 | Noa ao volante | Você já começava para fora da janela, e sempre do lado esquerdo | Você viaja sentado no banco do passageiro e sai pela janela só com **G**. O lado é sempre o do passageiro, também nos carros com volante à esquerda |
 | Teclas **1** e **2** com Noa dirigindo | Trocavam a marcha do carro | Dizem a ela para ir com calma ou mais rápido |
 | Outro destino no mapa com Noa dirigindo | Ela largava o volante | Ela segue para o novo destino |

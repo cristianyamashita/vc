@@ -137,6 +137,7 @@ try {
 
   // Her menu opens on her.
   await key(';');
+  await page.click('#duoSettings');
   await page.waitForSelector('#duoClothes');
   await snap('menu-noa');
   await key('q');
@@ -208,6 +209,7 @@ try {
   await stand('barber', -13, 470);
   await key(';');
   await key('q');
+  await key('q');
   await ready();
   await key('h');
   assert.equal(await page.locator('.closet-pieces[data-part="swim"] button').count(), 3);
@@ -219,6 +221,7 @@ try {
   await page.waitForFunction(() => game().guide.tutor.clothes.swim.style === 'bikini');
   const original = await looks();
   await key(';');
+  await page.click('#duoSettings');
   await page.click('#duoBuild');
   await ready();
   const bust = page.locator('input[data-part="bust"]');

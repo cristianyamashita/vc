@@ -44,7 +44,7 @@ const desktop = async () => {
   const key = (k) => page.keyboard.press(k), card = page.locator('#tutor');
   const says = (text) => card.filter({ hasText: text }).waitFor({ timeout: 20000 });
   await says('Meu nome é Noa');
-  await says('Pedir ajuda');
+  await says('Guia do jogo');
   await clear(page, 'greeting');
   await page.click('#tutor-begin');
   await says('Andar pela rua');
@@ -61,7 +61,8 @@ const desktop = async () => {
   await page.keyboard.press('Space', { delay: 250 });
   await says('Feito! Pular');
   // The list by keyboard
-  await key('/');
+  await key(';');
+  await key('g');
   const modal = page.locator('#modal[open]');
   await modal.waitFor();
   await fits(page, 'menu');
@@ -86,45 +87,44 @@ const desktop = async () => {
     return cam.tutor.way === 'foot' && Math.hypot(p.x - cam.tutor.x, p.z - cam.tutor.z) < 6;
   });
   // Something that costs more than the player has offers a job first and comes back to it.
-  await key('/');
+  await key(';');
+  await key('g');
   await key('E');
   await page.locator('[data-task="dealer"]').click();
   await says('Ganhar dinheiro');
   await page.click('#tutor-earn');
   assert.equal((await tour(page)).task, 'delivery');
   // A done one can be done again and stays ticked.
-  await key('/');
+  await key(';');
+  await key('g');
   await key('Q');
   await page.locator('[data-task="jump"]').click();
   await says('Aperte');
   await page.keyboard.press('Space', { delay: 250 });
   await says('Feito! Pular');
   assert.deepEqual((await tour(page)).done, ['walk', 'jump']);
-  // Leo takes over, goes away and comes back; everything survives a reload.
-  await key('/');
-  await page.click('#tour-swap');
-  await key('Escape');
-  await says('Leo');
-  assert.equal(await page.evaluate(() => game().cam.tutor.who), 'leo');
-  await key('/');
-  await page.click('#tour-call');
-  await page.waitForFunction(() => game().cam.tutor.way === 'away' && document.querySelector('#tutor').hidden);
-  await page.locator('#notice').filter({ hasText: 'Pedir ajuda' }).waitFor();
+  // The partner is automatic. The guide stays active and progress survives a reload.
+  await key(';');
+  await key('g');
+  assert.equal(await page.locator('#tour-swap').count(), 0);
+  assert.equal(await page.evaluate(() => game().cam.tutor.who), 'noa');
+  assert.equal(await page.locator('#tour-call, .tour-tools [data-shortcut="C"]').count(), 0);
+  await key('c');
+  assert(await modal.isVisible());
+  assert.equal(await page.evaluate(() => game().guide.hidden), false);
   await page.reload();
   await page.waitForFunction(() => window.game && document.querySelector('#time').textContent);
   await page.waitForTimeout(400);
-  assert.equal(await card.isVisible(), false);
-  assert.deepEqual(Object.entries(await tour(page)).filter(([k]) => ['done', 'who', 'hidden'].includes(k)).sort(), [['done', ['walk', 'jump']], ['hidden', true], ['who', 'leo']]);
-  // Asking for help in Actions brings the guide back and opens the list.
-  await key('o');
-  await page.locator('#action-options button').filter({ hasText: 'Pedir ajuda' }).click();
+  assert.equal(await card.isVisible(), true);
+  assert.deepEqual(Object.entries(await tour(page)).filter(([k]) => ['done', 'who', 'hidden'].includes(k)).sort(), [['done', ['walk', 'jump']], ['hidden', false], ['who', 'noa']]);
+  await page.click('#tutor-menu');
+  await page.click('#duoGuide');
   await modal.waitFor();
   await key('Escape');
   await page.waitForFunction(() => game().cam.tutor.way === 'foot' && !document.querySelector('#tutor').hidden);
-  await page.locator('#action-options button').filter({ hasText: 'Atividades' }).waitFor();
-  await key('o');
   // Starting over asks first.
-  await key('/');
+  await key(';');
+  await key('g');
   await page.click('#tour-reset');
   assert.equal((await tour(page)).done.length, 2);
   await page.click('#tour-reset-yes');
@@ -136,7 +136,7 @@ const desktop = async () => {
   assert.equal(await card.evaluate((e) => getComputedStyle(e).display === 'none' || getComputedStyle(e).visibility === 'hidden' || !e.getClientRects().length), true);
   await key('[');
   await page.context().close();
-  console.log('PASS checklist, GPS, trips, money, swap, reset, reload');
+  console.log('PASS checklist, GPS, trips, money, automatic partner, reset, reload');
 };
 // In the cabin the guide is drawn at a fixed place beside the player.
 const cabin = async () => {
@@ -196,6 +196,7 @@ const phone = (width, height) => async () => {
     if (begin) assert.match(await page.locator('#tutor-begin').innerText(), new RegExp(begin));
     await clear(page, lang + ' greeting ' + width);
     await page.locator('#tutor-menu').tap();
+    await page.locator('#duoGuide').tap();
     if (title) assert.match(await page.locator('#modal').innerText(), new RegExp(title));
     for (const i of [0, 2, 4]) {
       await page.locator('.tour-groups button').nth(i).tap();

@@ -39,7 +39,7 @@ async function visit({ lang, width, height, touch = false, kind, stall, say }) {
     cam.yaw = cam.pitch = 0;
   }, [x, z, a]);
   await press('#tutor-later');
-  await page.locator('#tutor').waitFor({ state: 'hidden' });
+  await page.locator('#tutor .tutor-body').waitFor({ state: 'hidden' });
 
   // City life lists the pier, its moorings and the price of every ride.
   if (touch) await page.evaluate(() => document.querySelector('#modal').open && document.querySelector('#modal').close());

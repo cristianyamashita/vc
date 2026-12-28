@@ -84,12 +84,6 @@
             <path d="M12 10.5h3m-3 3h3" /></svg
           ><span data-t="radio"></span>
         </button>
-        <button id="noa" data-shortcut=";" aria-haspopup="dialog" aria-controls="modal" hidden>
-          <svg viewBox="0 0 20 20" aria-hidden="true">
-            <circle cx="7" cy="6.5" r="3" />
-            <path d="M1.5 17a5.5 5.5 0 0 1 11 0M9.8 5q3.4-.6 3.4 3.4M15.5 11v5m-2.5-2.5h5" /></svg
-          ><span data-t="noaName"></span>
-        </button>
       </nav>
       <button id="help" aria-keyshortcuts="?">?</button>
       <label class="lang-selector" id="lang-selector">
@@ -290,6 +284,8 @@
     <dialog id="modal">
       <div class="bar">
         <b id="title"></b>
+        <span id="duo-trust" hidden></span>
+        <button id="duo-help" aria-keyshortcuts="?" hidden>?</button>
         <div id="map-tools" hidden>
           <button id="map-layer" data-shortcut="S" aria-pressed="false">
             <span data-t="satellite"></span>

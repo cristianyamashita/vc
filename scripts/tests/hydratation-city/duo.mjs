@@ -19,8 +19,9 @@ function setup() {
   return { w, c, p, pair, pilot, cam, messages };
 }
 
-{
+for (const [me, partner] of [['m2000', 'noa'], ['f2000', 'leo']]) {
   const { w, c, p, pair, pilot, cam, messages } = setup();
+  p.hair.me = me;
   const destination = { x: -48, z: 3, floor: 'G' };
   assert.equal(pilot.start(c, destination), false);
   assert(pair.start(w, p, destination));
@@ -30,10 +31,11 @@ function setup() {
     pair.tick(w, p, true, false);
   }
   assert(messages.includes('arrived'), JSON.stringify([messages, c.x, c.z]));
-  assert.equal(p.noa.trips, 1);
+  assert.equal(p[partner].trips, 1);
+  assert.equal(p[partner === 'noa' ? 'leo' : 'noa'], undefined);
   assert(!cam.gunner && !cam.ride && !pair.active && !c.mods?.autopilot);
   assert(!pilot.start(c, destination));
-  console.log('PASS travel with Noa, arrival, trust, no permanent autopilot');
+  console.log('PASS arrival, trust, no permanent autopilot', partner);
 }
 {
   const { w, c, p, pair } = setup();

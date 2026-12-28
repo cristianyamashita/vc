@@ -29,7 +29,7 @@ soloOnly|Only available when playing alone|Disponível só quando você joga soz
 soloControlsGuide|When playing alone, select a point on the map and use TelePort (Z) to travel with your vehicle to a nearby clear spot. Click the clock to set the time, pause it or change the weather. When someone joins, the clock runs and room weather resumes.|Quando estiver sozinho, escolha um ponto no mapa e use TelePort (Z) para ir com seu veículo até um local livre próximo. Clique no relógio para ajustar a hora, pausá-la ou mudar o clima. Quando alguém entrar, o relógio volta a andar e o clima segue a configuração da sala.|一人のときは地図で地点を選び、テレポート（Z）で乗り物ごと近くの空き場所に移動できます。時計を押すと時刻の変更や停止、天気の設定ができます。他の人が参加すると時計が動き、ルームの天気に戻ります。
 markedPoint|Destination|Destino|目的地
 previewRoute|Route preview|Prévia da rota|ルートのプレビュー
-mapGuide|Click the map to preview a dotted route. Mark confirms the destination. Closing discards the preview. Satellite changes both the map and GPS. No expressways keeps the GPS, the autopilot and Noa on the streets, except for places that only an expressway reaches.|Clique no mapa para ver a rota pontilhada. Marcar confirma o destino. Fechar descarta a prévia. Satélite muda a visualização do mapa e do GPS. Sem expressas mantém o GPS, o piloto automático e a Noa nas ruas, menos para lugares aonde só uma expressa chega.|地図を押すと点線でルートを表示します。「決定」で目的地を設定し、閉じると選択を取り消します。「衛星写真」で地図とGPSの表示が切り替わります。「高速なし」にすると、GPS、自動運転、ノアは一般道を走ります。高速道路でしか行けない場所は例外です。
+mapGuide|Click the map to preview a dotted route. Mark confirms the destination. Closing discards the preview. Satellite changes both the map and GPS. No expressways keeps the GPS, the autopilot and {mate} on the streets, except for places that only an expressway reaches.|Clique no mapa para ver a rota pontilhada. Marcar confirma o destino. Fechar descarta a prévia. Satélite muda a visualização do mapa e do GPS. Sem expressas mantém o GPS, o piloto automático e {mate} nas ruas, menos para lugares aonde só uma expressa chega.|地図を押すと点線でルートを表示します。「決定」で目的地を設定し、閉じると選択を取り消します。「衛星写真」で地図とGPSの表示が切り替わります。「高速なし」にすると、GPS、自動運転、{mate}は一般道を走ります。高速道路でしか行けない場所は例外です。
 coordinates|Position|Posição|現在地
 axes|Origin 0 / 0 at the world centre. East / south in metres, rounded to 3 m.|O centro do mundo é 0 / 0. Leste / sul em metros, arredondados de 3 em 3 m.|世界の中心は 0 / 0。東 / 南の順で、3 m 刻みで表示します。
 you|Your position and heading|Posição e direção|現在地と向き
@@ -324,7 +324,7 @@ garment-bikini|Bikini|Biquíni|ビキニ
 garment-onepiece|One-piece|Maiô|ワンピース水着
 linen|Linen|Linho|リネン
 denim|Denim blue|Azul jeans|デニムブルー
-clothingHelp|Mark Clothing store on the map. Walk in next to the barbershop and press F. Choose clothes, swimwear, a backpack and shoes in separate tabs. Each item has its own color. Swimwear takes the place of the other clothes, and choosing a top or a bottom puts them back on. In Shoes, Barefoot is free. Confirm the whole outfit together. Drag the preview to turn. Pay once per style and color. Pick items from My clothes to wear them again for free. You and Noa at the top choose who the clothes are for, and each one has a wardrobe. Anywhere on foot, Clothes in the Backpack (I) changes what you wear, and Noa's clothes in her menu (;) what she wears.|Marque a Loja de roupas no mapa. Entre a pé ao lado da barbearia e pressione F. Escolha roupas, roupa de banho, mochila e calçados nas abas. Defina a cor de cada peça e confirme o conjunto de uma vez. A roupa de banho fica no lugar das outras, e escolher uma parte de cima ou de baixo traz a roupa de volta. Em Calçados, ficar descalço é de graça. Arraste a prévia para girar. Você paga uma vez por modelo e cor. Em Minhas peças, vista de novo o que já comprou sem pagar. Em cima, escolha se é para você ou para Noa: cada um tem as próprias roupas. A pé, em qualquer lugar, troque a sua roupa em Mochila (I) > Roupas, e a de Noa em Roupas da Noa, no menu dela (;).|地図で洋服店を選び、理髪店の隣の店に歩いて入ってFを押します。服、水着、リュック、靴のタブで種類と色を選択し、まとめて確定します。水着はほかの服の代わりに着るもので、トップスかボトムスを選ぶと元の服に戻ります。靴のタブの「はだし」は無料です。プレビューをドラッグして回転します。料金は種類と色の組み合わせごとに一度だけです。「持っている服」から無料で着替えられます。上のボタンで自分用かノア用かを選べます。服は別々に管理されます。歩いているときは、どこでもリュック（I）の「服」で自分が、ノアのメニュー（;）の「ノアの服」でノアが着替えられます。
+clothingHelp|Mark Clothing store on the map. Walk in next to the barbershop and press F. Choose clothes, swimwear, a backpack and shoes in separate tabs. Each item has its own color. Swimwear takes the place of the other clothes, and choosing a top or a bottom puts them back on. In Shoes, Barefoot is free. Confirm the whole outfit together. Drag the preview to turn. Pay once per style and color. Pick items from My clothes to wear them again for free. You and {mate} at the top choose who the clothes are for, and each one has a wardrobe. Anywhere on foot, Clothes in the Backpack (I) changes what you wear, and the partner settings (;) let you dress {mate}.|Marque a Loja de roupas no mapa. Entre a pé ao lado da barbearia e pressione F. Escolha roupas, roupa de banho, mochila e calçados nas abas. Defina a cor de cada peça e confirme o conjunto de uma vez. A roupa de banho fica no lugar das outras, e escolher uma parte de cima ou de baixo traz a roupa de volta. Em Calçados, ficar descalço é de graça. Arraste a prévia para girar. Você paga uma vez por modelo e cor. Em Minhas peças, vista de novo o que já comprou sem pagar. Em cima, escolha se é para você ou para {mate}: cada um tem as próprias roupas. A pé, em qualquer lugar, troque a sua roupa em Mochila (I) > Roupas, e a de {mate} em Configs {mateOf} (;).|地図で洋服店を選び、理髪店の隣の店に歩いて入ってFを押します。服、水着、リュック、靴のタブで種類と色を選択し、まとめて確定します。水着はほかの服の代わりに着るもので、トップスかボトムスを選ぶと元の服に戻ります。靴のタブの「はだし」は無料です。プレビューをドラッグして回転します。料金は種類と色の組み合わせごとに一度だけです。「持っている服」から無料で着替えられます。上のボタンで自分用か{mate}用かを選べます。服は別々に管理されます。歩いているときは、どこでもリュック（I）の「服」で自分が、相棒は（;）から{mate}の設定を開いて着替えられます。
 character|Your character|Seu personagem|キャラクター
 welcome|Welcome|Boas-vindas|ようこそ
 welcomeCharacter|Who do you want to play as?|Com qual personagem você quer jogar?|どちらのキャラクターで遊びますか？
@@ -412,7 +412,7 @@ pink|Pink|Rosa|ピンク
 violet|Violet|Violeta|バイオレット
 teal|Teal|Verde-petróleo|青緑
 mint|Mint|Verde-menta|ミント
-barberHelp|Select Barbershop on the map, walk inside and press F. Each character has its own list of cuts. Try them with different colors. Drag the preview to turn. You only pay for changes when you confirm. You and Noa at the top choose whose hair it is.|Marque a Barbearia no mapa, entre a pé e pressione F. Cada personagem tem a sua lista de cortes. Experimente e escolha a cor. Arraste a prévia para girar. Você só paga pelas mudanças que confirmar. Em cima, escolha se o corte é para você ou para Noa.|地図で理髪店を選び、歩いて中に入ってFを押します。髪型はキャラクターごとに異なり、髪色と一緒に自由に試せます。プレビューをドラッグすると回転します。確定した変更にだけ料金がかかります。上のボタンで自分かノアかを選べます。
+barberHelp|Select Barbershop on the map, walk inside and press F. Each character has its own list of cuts. Try them with different colors. Drag the preview to turn. You only pay for changes when you confirm. You and {mate} at the top choose whose hair it is.|Marque a Barbearia no mapa, entre a pé e pressione F. Cada personagem tem a sua lista de cortes. Experimente e escolha a cor. Arraste a prévia para girar. Você só paga pelas mudanças que confirmar. Em cima, escolha se o corte é para você ou para {mate}.|地図で理髪店を選び、歩いて中に入ってFを押します。髪型はキャラクターごとに異なり、髪色と一緒に自由に試せます。プレビューをドラッグすると回転します。確定した変更にだけ料金がかかります。上のボタンで自分か{mate}かを選べます。
 blackMarket|Delta black market|Loja clandestina · Delta|Delta 闇市場
 lightArms|Light weapons|Armas leves|小型武器
 illegalArms|Unauthorized weapons|Armas não autorizadas|非合法武器
@@ -793,8 +793,8 @@ surfaceDetail|Surface relief|Relevo das superfícies|表面の凹凸
 effectOff|Off|Desligado|オフ
 effectOn|On|Ligado|オン
 restoreGraphics|Reset advanced settings|Restaurar ajustes avançados|詳細設定をリセット
-noaName|Noa|Noa|ノア
-duoTitle|Ride with Noa|Dupla com Noa|ノアとコンビ
+partnerName|{mate}|{mate}|{mate}
+duoTitle|Ride with {mate}|Dupla com {mate}|{mate}とコンビ
 duoAway|Lose the police|Fuja da polícia|警察から逃げて
 duoLosing|losing the police|fugindo da polícia|警察から逃走中
 duoParking|pulling over in|vai encostar em|停車まで
@@ -802,24 +802,34 @@ duoParked|All clear. The wheel is yours.|Tudo calmo. O volante é seu.|もう大
 duoCover|Cover me|Me dê cobertura|援護して
 duoDrive|Drive to…|Dirija até…|運転をお願い
 duoPin|Drive to my pin|Vá até minha marcação|ピンまで運転
-duoDestination|Noa drives to…|Noa dirige até…|ノアの行き先
+duoDestination|{mate} drives to…|{mate} dirige até…|{mate}の行き先
 duoFollow|Follow me|Me acompanhe|ついてきて
 duoWait|Wait here|Espere aqui|ここで待って
-duoBuild|Noa’s build|Físico da Noa|ノアの体格
-duoClothes|Noa's clothes|Roupas da Noa|ノアの服
+duoBuild|Face and build|Rosto e físico|顔と体格
+duoConvoy|Follow me by car|Me siga com o carro|車でついてきて
+duoStay|Stay in the car|Fique no carro|車で待って
+duoRear|Watch my back|Proteja a retaguarda|背後を守って
+duoHunt|Let’s steal cars|Vamos roubar carros|車を盗もう
+duoSettings|{mate}’s settings|Configs {mateOf}|{mate}の設定
+duoGuide|Game guide|Guia do jogo|ゲームガイド
+duoFight|Practice fighting|Treinar luta|格闘練習
+duoTraining|Driving and cover|Treinar direção e cobertura|運転と援護の練習
+drillGo-fight|Q punches, E kicks, X guards. No damage. Press ; then X to leave.|Q dá soco, E chuta e X defende. Sem dano. Para sair, use ; e depois X.|Qでパンチ、Eでキック、Xでガード。ダメージなし。終了は ; の後にX。
+duoOrders|Green buttons are available now. Stop with {mate} aboard and choose Follow me by car to get out. {mate} follows even if you switch cars. You can also ask {mate} to wait in the car or guard your back on foot. For thefts, follow the GPS to the car, the buyer and the next target. Choose Follow me to end an order.|Os botões verdes estão disponíveis. Pare com {mate} a bordo e escolha Me siga com o carro para sair. {mate} segue você mesmo se entrar em outro veículo. Você também pode pedir que {mate} espere no carro ou proteja sua retaguarda a pé. Nos roubos, o GPS indica o carro, o comprador e o próximo alvo. Use Me acompanhe para encerrar a ordem.|緑のボタンは今使えます。{mate}と停車中に降りると、別の車に乗っても車で追ってきます。車で待たせることもできます。徒歩では背後から追う警官を警戒します。車を盗むときは高級車、売却先、次の車の順に案内します。「ついてきて」で指示を解除します。
+duoClothes|{mate}'s clothes|Roupas {mateOf}|{mate}の服
 duoWaiting|I'll wait here. Call me with the ; key.|Espero aqui. Me chama com a tecla ;|ここで待つね。「;」キーで呼んで。
-duoTogether|Noa is with you.|Noa está com você.|ノアが同行中。
+duoTogether|{mate} is with you.|{mate} está com você.|{mate}が同行中。
 duoBack|Take the wheel|Retomar o volante|自分で運転
 duoPeace|Hold fire|Pare de atirar|射撃をやめて
-duoRisk|Our shared pistol stays in the car. Shots attract police and may lead to fines.|A pistola da dupla fica no carro. Disparos atraem a polícia e podem gerar multas.|共用のピストルは車内専用。発砲すると警察に追われ、罰金の対象になります。
+duoRisk|{mate} carries a pistol on foot. Shots attract police and may lead to fines.|A pé, {mate} usa a própria pistola. Disparos atraem a polícia e podem gerar multas.|徒歩では{mate}が自分のピストルを使います。発砲すると警察に追われ、罰金の対象になります。
 duoNoCar|Get in a car first, at the wheel or as a passenger (G).|Entre em um carro primeiro, ao volante ou de carona (G).|先に車に乗ろう。運転席でも助手席（G）でも大丈夫。
-duoNoModel|Noa only drives cars, not buses, trucks, motorcycles or patrol cars.|Noa só dirige carros. Ônibus, caminhões, motos e viaturas ficam de fora.|ノアが運転できるのは乗用車だけ。バス、トラック、バイク、パトカーは対象外です。
+duoNoModel|{mate} only drives cars, not buses, trucks, motorcycles or patrol cars.|{mate} só dirige carros. Ônibus, caminhões, motos e viaturas ficam de fora.|{mate}が運転できるのは乗用車だけ。バス、トラック、バイク、パトカーは対象外です。
 duoNoSeat|The front seat has to be free.|O banco da frente precisa estar livre.|助手席が空いている必要があります。
 duoNoWheel|This car has a driver or is not yours. Use a car of yours, or get in at the wheel.|Este carro tem motorista ou não é seu. Use um carro seu ou entre pelo volante.|この車には運転手がいるか、自分の車ではありません。自分の車を使うか、運転席に乗ろう。
 duoNoRace|Not during a street race.|Indisponível durante os rachas.|ストリートレース中は利用できません。
 duoNoRoad|This car cannot drive now.|Este carro não pode rodar agora.|この車は今走れません。
 duoNotNow|Not right now. Try again in a moment.|Agora não dá. Tente de novo daqui a pouco.|今はできません。少し待ってからもう一度。
-duoHelp|You drive and Noa covers you in a chase. Or she drives to a destination with you on the passenger seat, and G takes you out of the window with a weapon and back. 2 asks her to go faster and 1 to drive calmly again. In a chase she can also just lose the police, no matter where, and pulls over afterwards. At the window: mouse or arrows aim, click or Space shoots, the right button aims closer and R reloads. C changes the view. H or WASD takes the wheel. The exercises leave your saved game alone.|Você dirige e Noa dá cobertura nas perseguições. Ou ela dirige até o destino, com você no banco do passageiro, e G leva você para fora da janela com uma arma e traz de volta. 2 pede para ela ir mais rápido, e 1 para voltar a dirigir com calma. Em uma perseguição, ela também pode só fugir da polícia, para qualquer lugar, e encosta depois. Na janela: mouse ou setas miram, clique ou Espaço atira, o botão direito aproxima e R recarrega. C troca a visão. H ou WASD retoma o volante. Os treinos não mexem no seu jogo salvo.|自分が運転すれば追跡中にノアが援護。ノアに運転を任せれば自分は助手席に座り、Gで武器を持って窓から乗り出し、もう一度Gで戻ります。2で急いでもらい、1でゆっくりした運転に戻します。追跡中は、行き先を決めずに警察から逃げてもらうこともでき、振り切ると停車します。窓ではマウスか矢印で照準、クリックかスペースで発砲、右ボタンで拡大、Rでリロード。Cで視点を切り替え、HかWASDで運転を交代。訓練はセーブデータに影響しません。
+duoHelp|You drive and {mate} covers you in a chase. Or {mate} drives to a destination with you on the passenger seat, and G takes you out of the window with a weapon and back. Press 2 to speed up or 1 to slow down. In a chase, {mate} can lose the police and pull over afterwards. At the window: mouse or arrows aim, click or Space shoots, the right button aims closer and R reloads. C changes the view. H or WASD takes the wheel. The exercises leave your saved game alone.|Você dirige e {mate} dá cobertura nas perseguições. Ou {mate} dirige até o destino, com você no banco do passageiro, e G leva você para fora da janela com uma arma e traz de volta. Use 2 para pedir mais velocidade e 1 para voltar ao ritmo normal. Em uma perseguição, {mate} também pode despistar a polícia e encostar depois. Na janela: mouse ou setas miram, clique ou Espaço atira, o botão direito aproxima e R recarrega. C troca a visão. H ou WASD retoma o volante. Os treinos não mexem no seu jogo salvo.|自分が運転すれば追跡中に{mate}が援護。{mate}に運転を任せれば自分は助手席に座り、Gで武器を持って窓から乗り出し、もう一度Gで戻ります。2で急いでもらい、1でゆっくりした運転に戻します。追跡中は、行き先を決めずに警察から逃げてもらうこともでき、振り切ると停車します。窓ではマウスか矢印で照準、クリックかスペースで発砲、右ボタンで拡大、Rでリロード。Cで視点を切り替え、HかWASDで運転を交代。訓練はセーブデータに影響しません。
 duoRide|I'll drive. G if you want to go out of the window.|Eu dirijo. Se quiser sair pela janela, é G.|運転は任せて。窓から乗り出すならGキー。
 duoHurry|Hold on, I'll step on it! I still stop at red lights.|Pode deixar, vou acelerar! Mas paro no sinal vermelho.|了解、飛ばすよ！赤信号ではちゃんと止まるからね。
 duoEasy|Alright, nice and easy.|Tá bom, vou com calma.|わかった、のんびり行くね。
@@ -838,20 +848,20 @@ duoEscaped|We lost them!|Despistamos eles!|振り切ったよ！
 duoFlee|Hold on tight! I'll lose them.|Segura firme! Vou despistar eles.|つかまってて！振り切るから。
 duoReload|Reloading! Keep us moving.|Recarregando! Não para o carro.|リロード中！止まらないで。
 duoBump|Easy! I liked that paint job.|Calma! Eu gostava dessa pintura.|気をつけて！この塗装好きだったのに。
-duoCovering|Noa on cover|Noa na cobertura|ノアが援護
-duoDriving|Noa driving|Noa ao volante|ノアが運転中
-duoRushing|Noa driving fast|Noa ao volante, com pressa|ノアが急いで運転中
+duoCovering|{mate} on cover|{mate} na cobertura|{mate}が援護
+duoDriving|{mate} driving|{mate} ao volante|{mate}が運転中
+duoRushing|{mate} driving fast|{mate} ao volante, com pressa|{mate}が急いで運転中
 duoShooting|Fire · click or Space · Seat G · Drive H|Atirar · clique ou Espaço · Banco G · Dirigir H|発砲 クリック／Space · 座席 G · 運転 H
 duoWheel|Drive|Dirigir|運転
 duoTrust|Trust|Confiança|信頼
 duoTrips|rides|viagens|回のドライブ
 duoEscapes|escapes|fugas|回の逃走
-duoTask|Complete routes of 100 m or more with Noa driving or escape a pursuit together. Trust improves her support.|Complete rotas de pelo menos 100 m com Noa ao volante ou escape de perseguições em dupla. A confiança melhora a cobertura dela.|ノアの運転で100m以上の旅を完了するか、一緒に追跡を振り切ろう。信頼が高まると援護が上達します。
-drills|Training with Noa|Treinos com Noa|ノアと訓練
-drill-guard|Training 1 · You drive, Noa covers|Treino 1 · Você dirige, Noa cobre|訓練1 · 自分が運転、ノアが援護
-drill-escape|Training 2 · Noa drives, you shoot|Treino 2 · Noa dirige, você atira|訓練2 · ノアが運転、自分が射撃
-drillGo-guard|Two patrol cars behind you. Drive! Noa covers you. Your saved game is untouched.|Duas viaturas atrás de você. Dirija! Noa te cobre. Seu jogo salvo não muda.|後ろにパトカー2台。運転して！ノアが援護。セーブデータは変わりません。
-drillGo-escape|Two patrol cars behind you. Noa drives: aim and shoot. Your saved game is untouched.|Duas viaturas atrás de vocês. Noa dirige: mire e atire. Seu jogo salvo não muda.|後ろにパトカー2台。運転はノア。狙って撃とう。セーブデータは変わりません。
+duoTask|Complete routes of 100 m or more with {mate} driving or escape a pursuit together. Trust improves cover.|Complete rotas de pelo menos 100 m com {mate} ao volante ou escape de perseguições em dupla. A confiança melhora a cobertura.|{mate}の運転で100m以上の旅を完了するか、一緒に追跡を振り切ろう。信頼が高まると援護が上達します。
+drills|Training with {mate}|Treinos com {mate}|{mate}と訓練
+drill-guard|Training 1 · You drive, {mate} covers|Treino 1 · Você dirige, {mate} cobre|訓練1 · 自分が運転、{mate}が援護
+drill-escape|Training 2 · {mate} drives, you shoot|Treino 2 · {mate} dirige, você atira|訓練2 · {mate}が運転、自分が射撃
+drillGo-guard|Two patrol cars behind you. Drive! {mate} covers you. Your saved game is untouched.|Duas viaturas atrás de você. Dirija! {mate} te cobre. Seu jogo salvo não muda.|後ろにパトカー2台。運転して！{mate}が援護。セーブデータは変わりません。
+drillGo-escape|Two patrol cars behind you. {mate} drives: aim and shoot. Your saved game is untouched.|Duas viaturas atrás de vocês. {mate} dirige: mire e atire. Seu jogo salvo não muda.|後ろにパトカー2台。運転は{mate}。狙って撃とう。セーブデータは変わりません。
 drillEscaped|You got away!|Vocês escaparam!|逃げ切った！
 drillCaught|The police got you.|A polícia pegou vocês.|警察に捕まった。
 drillWreck|The car did not make it.|O carro não aguentou.|車が大破した。

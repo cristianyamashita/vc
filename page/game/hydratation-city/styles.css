@@ -1094,7 +1094,7 @@ main #waiting {
   transition: transform 0.3s ease-out;
 }
 /* The radio of the car: its stations hang below the button. */
-:is(#radio, #noa).playing {
+#radio.playing {
   background: #007465;
   color: white;
 }
@@ -1860,16 +1860,6 @@ nav svg {
 @media (max-width: 1130px) {
   header:has(#radio:not([hidden])) b {
     display: none;
-  }
-}
-/* With Noa in it as well, closer together a little sooner. */
-@media (max-width: 1080px) {
-  header:has(#radio:not([hidden])):has(#noa:not([hidden])),
-  header:has(#radio:not([hidden])):has(#noa:not([hidden])) nav {
-    gap: 5px;
-  }
-  header:has(#radio:not([hidden])):has(#noa:not([hidden])) button {
-    padding-inline: 5px;
   }
 }
 @media (max-width: 920px) {
@@ -3750,16 +3740,11 @@ main #tutor.party {
   background: transparent;
   color: white;
 }
-#tutor-menu span {
-  margin-left: auto;
-  padding-left: 4px;
-  color: #a9f3de;
-  font-variant-numeric: tabular-nums;
-}
 #tutor-menu svg,
 .tour-top svg {
   flex: none;
 }
+#tutor-menu.playing,
 #tutor-menu:is(:hover, :focus-visible),
 .tutor-fold:is(:hover, :focus-visible) {
   background: #008f7d;
@@ -3835,9 +3820,6 @@ main:has(#panels section:not([hidden])):has(#feed:not(:empty)) #tutor {
   #tutor-menu {
     min-height: 36px;
   }
-  #tutor-menu kbd {
-    display: none;
-  }
   .tutor-row button {
     min-height: 34px;
   }
@@ -3854,6 +3836,16 @@ main:has(#panels section:not([hidden])):has(#feed:not(:empty)) #tutor {
   main:has(#panels section:not([hidden])) #tutor.open {
     display: none;
   }
+}
+
+@media (pointer: coarse), (max-width: 700px) {
+  main #tutor:not(.open) { top: auto; bottom: 216px; left: 12px; max-width: none; }
+}
+@media (pointer: coarse) and (min-width: 700px) and (min-height: 560px) {
+  main.centre-display #tutor:not(.open) { left: 136px; bottom: 98px; }
+}
+@media (max-width: 540px) and (orientation: portrait) {
+  main.parking #tutor:not(.open) { top: calc(33% - 46px); bottom: auto; }
 }
 
 /* The list of activities: subjects on one side, what each one has on the other. */
@@ -4238,15 +4230,21 @@ body:has(#modal[data-welcome]) :is(#tutor, #create) {
   gap: 12px;
   line-height: 1.5;
 }
-.duo-head {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 12px;
-  border-radius: 10px;
-  background: var(--control);
-  border-left: 4px solid #10ac92;
+#duo-trust {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+}
+#duo-help { min-width: 30px; }
+#duo-menu .duo-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#duo-menu button { padding: 6px 8px; line-height: 1.3; }
+#duo-menu button:enabled { background: #007562; color: white; }
+#duo-menu button:enabled:is(:hover, :focus-visible) { background: #008572; outline: 2px solid #64e3c7; }
+#duo-menu :is(#duoPin, #duoAway, #drillLeave, #rentalBack), #duo-menu button:only-child { grid-column: 1 / -1; }
+@media (max-width: 420px) {
+  #modal:has(#duo-menu) .bar { gap: 5px; }
+  #duo-trust { font-size: 12px; }
+  #duo-menu .duo-actions { gap: 6px; font-size: 12px; }
 }
 .duo-actions {
   display: grid;
@@ -4258,25 +4256,10 @@ body:has(#modal[data-welcome]) :is(#tutor, #create) {
   white-space: normal;
   min-height: 40px;
 }
-.duo-actions #duoAway {
-  grid-column: 1 / -1;
-}
-.duo-actions button:enabled:is(#duoAway, #duoCover, #duoDrive) {
-  background: #007562;
-  color: white;
-}
 .duo-actions button:disabled {
   opacity: 0.45;
   cursor: default;
 }
-#duo-menu .duo-hurdle {
-  margin: 0;
-  padding: 8px 10px;
-  border-left: 4px solid #f2b84b;
-  border-radius: 6px;
-  background: var(--control);
-}
-#duo-menu small { font-size: 0.9em; opacity: 0.85; }
 
 @media (pointer: fine) and (min-width: 701px) {
   main:not(.skating):has(#combat:not([hidden])):has(#speed:not(:empty)) #combat {

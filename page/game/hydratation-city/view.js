@@ -1889,6 +1889,7 @@ export function createView(canvasEl, chosen) {
       const nickname = cam.motion && !cam.replay && !distant && !two && car.driver ? w.players[car.driver]?.name : '';
       const shirt =
         two && (car.driver || car.ai) ? (car.ai ? 0xf47627 : shirtColor(w.players[car.driver])) : null;
+      const alone = tutor?.soloDriver && tutor.car === car.id;
       const swapped = riding && car === c;
       const passengerView = seated && (swapped || car.passenger === p.id);
       const beside = tutor?.car === car.id && !distant ? tutor : null;
@@ -1923,7 +1924,7 @@ export function createView(canvasEl, chosen) {
           (car.paint || '') +
           (car.plate || '') +
           ':' +
-          (swapped && !seated ? 'noa-driving' + outfitKey(p.clothes) + hairKey(p.hair) : passengerView ? 'passenger' + (car.fm || 0) : seated ? 'interior' + (car.fm || 0) : distant) +
+          (alone ? 'noa-alone' : swapped && !seated ? 'noa-driving' + outfitKey(p.clothes) + hairKey(p.hair) : passengerView ? 'passenger' + (car.fm || 0) : seated ? 'interior' + (car.fm || 0) : distant) +
           badge +
           (shirt || '') +
           ':' +
@@ -1951,7 +1952,7 @@ export function createView(canvasEl, chosen) {
           if (car.prisoner && passengerShirt)
             frontOccupant(body, bodyType(car), passengerShirt, false, occupant?.hair, occupant?.clothes).position.x -= backSeat;
           else if (car.service !== 0 && !isHeavy(car) && (passengerShirt || driverShirt)) {
-            const rider = frontOccupant(body, bodyType(car), passengerShirt || driverShirt, swapped || passengerView, occupant?.hair, occupant?.clothes);
+            const rider = frontOccupant(body, bodyType(car), passengerShirt || driverShirt, alone || swapped || passengerView, occupant?.hair, occupant?.clothes);
             if (beside && !swapped) body.userData.companion = rider;
             // The player on the other seat, until they lean out.
             if (swapped && !seated) body.userData.companion = frontOccupant(body, bodyType(car), shirtColor(p), false, p.hair, p.clothes);
@@ -2185,7 +2186,7 @@ export function createView(canvasEl, chosen) {
         if (other === p) playerActor = g;
       }
     if (tutor && ['foot', 'lift'].includes(tutor.way)) {
-      const { gear, act, sits } = tutor, waving = act?.kind === 'wave' ? 'wave' : '', name = nameOf(tutor.who);
+      const { gear, act, sits } = tutor, waving = tutor.weapon || (act?.kind === 'wave' ? 'wave' : ''), name = nameOf(tutor.who);
       // Beside the player on a sofa, a bed or a lounger.
       const pose = sits ? sits.pose ?? (sits.lean ? 'recline' : 'bench') : '';
       const age = act ? (w.tick - act.at + (cam.fraction ?? 0)) / 30 : 0;
@@ -2201,10 +2202,6 @@ export function createView(canvasEl, chosen) {
         g.userData.gaze += (look - g.userData.gaze) * (1 - Math.exp(-delta * 4));
         g.userData.seat = sits?.seat;
         g.userData.lean = sits?.lean;
-        if (!g.userData.tag) g.add((g.userData.tag = nameTag(name, true)));
-        g.userData.tag.position.y = !sits ? 2.05 : pose === 'sleep' ? (sits.seat ?? 0.75) + 0.62 : (sits.seat ?? 0.5) + 1.08;
-        // The roof of the cabin would cut the name in half.
-        g.userData.tag.visible = !photo && !cam.replay && tutor.way !== 'lift';
       }
     }
     for (let [k, o] of actors)

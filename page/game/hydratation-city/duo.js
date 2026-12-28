@@ -5,6 +5,7 @@
 import { canSlide, driver, occupiedCar, passengerShot, recovering } from './core.js';
 import { isCar, isHeavy } from './drivetrain.js';
 import { sightHeight, weapons, windowPose } from './weapons.js';
+import { partnerOf } from './partner.js';
 import { windowSeat } from './window-seat.js';
 import { dist } from './world.js';
 
@@ -24,7 +25,7 @@ export function pairHurdle(w, p) {
 export const pairCar = (w, p) => (pairHurdle(w, p) ? undefined : driver(w, p));
 
 export function trust(p) {
-  const { trips = 0, escapes = 0 } = p.noa ?? {};
+  const { trips = 0, escapes = 0 } = p[partnerOf(p)] ?? {};
   return Math.min(5, 1 + Math.floor((trips + 2 * escapes) / 3));
 }
 
@@ -104,8 +105,9 @@ export function createPair(pilot, cam, say) {
   let clip = weapons.pistol.clip, change;
   function finish(kind) {
     // The clothes bought for her are in the same record.
-    who.noa = { trips: 0, escapes: 0, ...who.noa };
-    who.noa[kind]++;
+    const key = partnerOf(who);
+    who[key] = { trips: 0, escapes: 0, ...who[key] };
+    who[key][kind]++;
     say(kind === 'trips' ? 'duoArrived' : 'duoEscaped');
   }
   function stop() {

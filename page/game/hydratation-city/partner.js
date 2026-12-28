@@ -1,7 +1,7 @@
 // Who goes along with a player, and what they wear. `tutor.js` moves them, on one
 // screen only. What was bought for them belongs to the player who paid, in `p.noa`
 // and `p.leo`, so it is saved with the solo game. No DOM and no Three.js here.
-import { validCharacter } from './character.js';
+import { bodyOf, validCharacter } from './character.js';
 import { hairSettings, styleHair } from './barber.js';
 import { buyClothes, dry, restoreClothes } from './clothing.js';
 
@@ -16,14 +16,17 @@ const outfit = (top, bottom, shoes) => ({
 });
 export const tutors = {
   noa: { name: 'Noa', ja: 'ノア', hair: { me: 'f3000', style: 'pony', color: '#73402e' }, clothes: outfit('hoodie', 'jeans', 'runner') },
-  leo: { name: 'Leo', ja: 'レオ', hair: { me: 'm5010', style: 'curls', color: '#251c1a' }, clothes: outfit('hoodie', 'cargo', 'runner') },
+  leo: { name: 'Leo', pt: 'Léo', ja: 'レオ', hair: { me: 'm5010', style: 'curls', color: '#251c1a' }, clothes: outfit('hoodie', 'cargo', 'runner') },
 };
 
-// Body, skin and face stay their own. The outfit they came in is always in the wardrobe.
+// Old saves without a character code use the default male player.
+export const partnerOf = (player) => bodyOf(player?.hair) === 'f' ? 'leo' : 'noa';
+
+// The outfit they came in is always in the wardrobe.
 function repaired(who, record) {
   const { hair, clothes } = tutors[who], look = structuredClone({ clothes, ...record });
   const me = look.hair?.me;
-  look.hair = hairSettings({ ...hair, ...look.hair, me: validCharacter(me) && me.startsWith(hair.me) ? me : hair.me });
+  look.hair = hairSettings({ ...hair, ...look.hair, me: validCharacter(me) && me[0] === hair.me[0] ? me : hair.me });
   if (who === 'noa' && [0, 1, 2, 3].includes(record?.hair?.bust)) look.hair.bust = record.hair.bust;
   restoreClothes(look, clothes);
   return look;
@@ -46,7 +49,9 @@ export function servePartner(p, [who, key], place) {
     const match = /^me:([^:]+)(?::([0-3]))?$/.exec(key);
     if (!match || (match[2] !== undefined && who !== 'noa')) return 'busy';
     const [, me, bust] = match;
-    if (!validCharacter(me) || !me.startsWith(tutors[who].hair.me)) return 'busy';
+    if (!validCharacter(me) || me[0] !== tutors[who].hair.me[0]) return 'busy';
+    // Older physique-only orders for Noa cannot change her face.
+    if (who === 'noa' && bust === undefined && me.slice(0, 5) !== hair.me.slice(0, 5)) return 'busy';
     hair.me = me;
     if (bust !== undefined) hair.bust = +bust;
     p[who] = { ...p[who], ...look };
