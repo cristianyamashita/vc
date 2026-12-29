@@ -20,7 +20,7 @@ import {
   roadsideHits,
   impactDamage,
 } from '../../../page/game/hydratation-city/contacts.js';
-import { bodyType } from '../../../page/game/hydratation-city/drivetrain.js';
+import { bodyType, neighborhoodModels, premiumModels } from '../../../page/game/hydratation-city/drivetrain.js';
 import {
   dealer,
   armory,
@@ -64,8 +64,8 @@ for (const key of [
   assert.equal(strings[key].filter(Boolean).length, 3, key);
 }
 assert.deepEqual(
-  showroom.map((s) => s.type),
-  Object.keys(catalog),
+  new Set(Object.keys(catalog)),
+  new Set([...showroom.map(s => s.type), ...Object.keys(neighborhoodModels), ...Object.keys(premiumModels), 'boxTruck', 'flatbed']),
 );
 for (const [type, price] of Object.entries(catalog)) {
   const w = world(),
@@ -79,6 +79,7 @@ for (const [type, price] of Object.entries(catalog)) {
   assert.equal(p.cash, 0);
   const bought = w.cars.find((c) => c.id === p.purchase);
   assert.equal(bodyType(bought), type);
+  assert.equal(!!bought.mods?.turbo, Object.hasOwn(neighborhoodModels, type));
   assert(salePrice(bought) > 0 && salePrice(bought) < price, type);
   if (['lancer', 'supra', 'gtr', 'rx7'].includes(type)) assert.equal(salePrice(bought), price / 2);
   assert.equal(bought.owner, p.id);

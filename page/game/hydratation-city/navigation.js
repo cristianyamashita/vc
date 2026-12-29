@@ -3,7 +3,7 @@ import { lifts, runs, stations } from './yuki.js';
 import { outerLine, trackLine, oval, speedway, tuning } from './speedway.js';
 import { fieldsFor, branches, fieldAt, fieldById } from './airfields.js';
 import { usedLots } from './car-lots.js';
-import { trackedCars } from './car-services.js';
+import { ownedModels, trackedCars } from './car-services.js';
 import { clubPoint, clubs, lodge } from './clubs.js';
 import { head as pierHead, park, pier, pontoon, rides, walkway } from './pier.js';
 import { accessRoads, avenue as shoreRoad, circles, promenade, resorts } from './seafront.js';
@@ -970,6 +970,8 @@ function carFinder(side, element, w, p, t, pick) {
   const prompt = element('option', t('findCar'), cars);
   prompt.value = '';
   prompt.disabled = prompt.selected = true;
+  const owned = ownedModels(w, p);
+  for (const type of p.ownedModels ?? []) owned.add(type);
   const available = new Map();
   for (const car of w.cars) {
     if (
@@ -994,7 +996,9 @@ function carFinder(side, element, w, p, t, pick) {
     if (!old || dist(p, car) < dist(p, old)) available.set(car.type, car);
   }
   const names = new Intl.Collator(document.documentElement.lang, { numeric: true, sensitivity: 'base' });
-  const models = [...available.values()].map((car) => ({ car, name: t(modelKey(car.type)) }));
+  const models = [...available.values()].map((car) => ({
+    car, name: t(modelKey(car.type)) + (owned.has(car.type) ? ' *' : ''),
+  }));
   for (const { car, name } of models.sort((a, b) => names.compare(a.name, b.name))) {
     const distance = Math.round(dist(p, car)) + ' m';
     const price = p.offer?.car === car.id ? p.offer.price : salePrice(car);

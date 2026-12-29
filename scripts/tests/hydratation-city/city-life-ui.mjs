@@ -17,6 +17,7 @@ try {
       const w = world(),
         p = join(w, 'local', 'Sol');
       Object.assign(p, pose(dealer.x, dealer.z, -Math.PI / 2), { cash: 14000 });
+      if (scene === 'maverick') p.cash = 36250;
       if (scene === 'modely') p.cash = 15800;
       if (scene === 'sports') p.cash = 31500;
       if (scene === 'porch' || scene === 'steps') {
@@ -133,11 +134,17 @@ try {
   await page.locator('#notice').filter({ hasText: 'Pintura alterada' }).waitFor();
   await page.setViewportSize({ width: 960, height: 640 });
   console.log('PASS free Hilux repaint by keyboard and touch, current colour after reload');
+  await load('maverick');
+  await page.locator('#use').filter({ hasText: 'Concessionária' }).click();
+  await page.getByRole('searchbox').fill('maverick');
+  await page.locator('.dealer-option').click();
+  await page.getByRole('button', { name: 'Azul-neblina', exact: true }).click();
+  await page.locator('#notice').filter({ hasText: 'estacionado' }).waitFor();
   await load('sports');
   await page.setViewportSize({ width: 390, height: 780 });
   await page.tap('#use');
   await page.locator('.car-tools select').selectOption('priceDesc');
-  assert.match(await page.locator('.dealer-option strong').first().textContent(), /Nissan GT-R/);
+  assert.match(await page.locator('.dealer-option strong').first().textContent(), /Bugatti 57SC Atlantic/);
   await page.getByRole('searchbox').fill('rx7');
   assert.equal(await page.locator('.dealer-option').count(), 1);
   assert.equal(await page.locator('.dealer-option span').textContent(), '$23.000');
@@ -150,6 +157,10 @@ try {
   for (const type of ['lancer', 'supra', 'gtr', 'rx7'])
     assert.equal(await page.locator('.map-cars option[value=' + type + ']').count(), 1);
   await page.setViewportSize({ width: 960, height: 640 });
+  assert.match(await page.locator('.map-cars option[value=rx7]').textContent(), /RX-7 FD \* ·/);
+  assert.doesNotMatch(await page.locator('.map-cars option[value=gtr]').textContent(), /\*/);
+  await page.keyboard.press('c');
+  await page.locator('#choices strong').filter({ hasText: 'Mazda RX-7 FD *' }).waitFor();
   console.log('PASS mobile RX-7 purchase and four sports cars on the map');
   await load('modely');
   await page.locator('#use').filter({ hasText: 'Concessionária' }).click();
@@ -173,9 +184,9 @@ try {
   await load();
   await page.locator('#use').filter({ hasText: 'Concessionária' }).click();
   const slots = page.locator('.dealer-option');
-  assert.equal(await slots.count(), 13);
+  assert.equal(await slots.count(), 36);
   assert.equal(await slots.filter({ hasText: 'Tesla Model Y' }).isDisabled(), true);
-  assert.equal(await slots.last().isDisabled(), true);
+  assert(await slots.filter({ hasText: 'Bugatti 57SC Atlantic' }).isDisabled());
   if (process.env.HC_SHOTS) await page.screenshot({ path: process.env.HC_SHOTS + '/dealer-ui.png' });
   await slots.filter({ hasText: 'Tesla Model 3' }).filter({ hasNotText: 'Performance' }).click();
   assert.deepEqual(await page.locator('.paint-option kbd').allTextContents(), ['1', '2', '3']);
@@ -184,8 +195,12 @@ try {
   await page.keyboard.press('2');
   await page.locator('#notice').filter({ hasText: 'estacionado' }).waitFor();
   await page.click('#map');
-  for (const text of ['Concessionária', 'Rua dos bares', 'Loja de armas', 'Moto de entrega', 'Ferro-velho'])
+  for (const text of ['Concessionária', 'Rua dos bares', 'Loja de armas', 'Ferro-velho'])
     await page.getByRole('button', { name: text, exact: true }).waitFor();
+  await page.click('#map-addresses');
+  await page.locator('#choices input').fill('Moto de entrega');
+  await page.locator('.address-list button').filter({ hasText: 'Moto de entrega' }).waitFor();
+  await page.click('#choices .bar button');
   await page.getByRole('slider').fill('77');
   if (process.env.HC_SHOTS) await page.screenshot({ path: process.env.HC_SHOTS + '/places-map.png' });
   await page.getByRole('button', { name: 'Rua dos bares', exact: true }).click();

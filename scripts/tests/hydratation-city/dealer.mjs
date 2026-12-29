@@ -14,7 +14,8 @@ import {
 } from '../../../page/game/hydratation-city/core.js';
 import { dealer, showroom, PI } from '../../../page/game/hydratation-city/world.js';
 import { tuning } from '../../../page/game/hydratation-city/speedway.js';
-import { modelYColors, vezelColors, sportsPaints } from '../../../page/game/hydratation-city/drivetrain.js';
+import { maverickPaints } from '../../../page/game/hydratation-city/classics.js';
+import { hiluxColors, modelYColors, vezelColors, sportsPaints } from '../../../page/game/hydratation-city/drivetrain.js';
 import { radioTicks } from '../../../page/game/hydratation-city/police.js';
 const exhibits = (w) => w.cars.filter((c) => c.exhibit);
 const w = world(),
@@ -137,7 +138,7 @@ for (const type of Object.keys(sportsPaints)) {
 restoreCrowd(nine);
 assert(!nine.cars.some(c => !c.exhibit && sportsPaints[c.type]));
 
-for (const [type, paints] of Object.entries({ modely: modelYColors, vezel: vezelColors, ...sportsPaints })) {
+for (const [type, paints] of Object.entries({ modely: modelYColors, vezel: vezelColors, ...sportsPaints, hilux: hiluxColors, maverick: maverickPaints })) {
   for (const paint of Object.keys(paints)) {
     const w = world(),
       p = join(w, 'local', 'Sol');
@@ -149,7 +150,8 @@ for (const [type, paints] of Object.entries({ modely: modelYColors, vezel: vezel
       assert.equal(command(w, p, 'buy-' + bad), 'busy');
       assert.equal(p.cash, catalog[type]);
     }
-    const buy = 'buy-' + type + '-' + paint;
+    const prefix = 'buy-' + type + '-';
+    const buy = prefix + (prefix.length + paint.length > 18 ? Object.keys(paints).indexOf(paint) : paint);
     assert(buy.length <= 18);
     assert.equal(command(w, p, buy), 'purchased');
     assert.equal(p.cash, 0);

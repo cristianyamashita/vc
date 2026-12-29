@@ -8,7 +8,7 @@
 // kept with the player, `p.gps`, because a room only sends the cars that are close.
 // No Three.js here, the room server runs it too.
 import { numberPlate, plateOf, sellable, usedAction, usedShopAt } from './car-market.js';
-import { canWrap } from './drivetrain.js';
+import { bodyType, canWrap } from './drivetrain.js';
 import { applyWrap } from './speedway.js';
 import { busyCar } from './upkeep.js';
 import { dealerOpen, dist } from './world.js';
@@ -118,10 +118,24 @@ const signal = (p, c) => ({
   ...(c.bodyColor != null && { bodyColor: c.bodyColor }),
   ...(c.driver && c.driver !== p.id && { taken: true }),
 });
+export function ownedModels(w, p) {
+  const models = new Set();
+  for (const car of w.cars) if (car.owner === p.id) models.add(bodyType(car));
+  for (const car of p.storage ?? []) models.add(bodyType(car));
+  for (const car of w.towed ?? []) if (car.owner === p.id) models.add(bodyType(car));
+  for (const entry of w.dealerReturns ?? []) {
+    const car = entry.car ?? entry;
+    if (car.owner === p.id) models.add(bodyType(car));
+  }
+  return models;
+}
+
 // Twice a second. A car that was sold, or rebuilt after a fire, leaves its GPS behind.
 export function updateGps(w) {
   if (w.tick % 15 !== 4) return;
   for (const p of Object.values(w.players)) {
+    // Rooms omit distant vehicles. Send only their model names to the owner.
+    if (p.online && p.id !== 'local') p.ownedModels = [...ownedModels(w, p)];
     if (!p.gps) continue;
     for (const id of Object.keys(p.gps)) {
       const same = (c) => c.id === id;

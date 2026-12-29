@@ -128,7 +128,7 @@ import {
   barPrices,
   fridgeMenu,
   withBeer,
-  catalog,
+  catalog, dealerModel,
   canDeliver,
   canSell,
   salePrice,
@@ -1595,8 +1595,9 @@ function choosePaint(type, prefix, price, current) {
   element('p', t('choosePaint') + ' · ' + price);
   const grid = current !== undefined ? element('div') : content;
   if (grid !== content) grid.className = 'paint-grid';
-  for (const [paint, color] of Object.entries(paintOptions(type))) {
-    const choice = option(prefix + paint, t(paint), grid);
+  for (const [index, [paint, color]] of Object.entries(paintOptions(type)).entries()) {
+    const order = prefix + paint;
+    const choice = option(order.length > 18 ? prefix + index : order, t(paint), grid);
     choice.className = 'paint-option';
     choice.style.setProperty('--paint', '#' + color.toString(16).padStart(6, '0'));
     const stripe = type === 'maverick' && maverickStripe(color);
@@ -1948,7 +1949,7 @@ function after(key) {
       entry.className = 'dealer-option';
       entry.dataset.price = price;
       element('strong', t(type === 'car' ? 'sedan' : type === 'taxi' ? 'cab' : type), entry);
-      element('small', gearLimits({ type }).fast + ' km/h', entry);
+      element('small', Math.round(gearLimits(dealerModel(type)).fast) + ' km/h', entry);
       element('span', money(price), entry);
       entry.disabled = p.cash < price;
     }

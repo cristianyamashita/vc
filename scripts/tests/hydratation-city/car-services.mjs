@@ -7,7 +7,7 @@ const { action, command, garage, join, restoreCrowd, salePrice, step, vehicle, w
 const { dist, height } = await import(page + 'world.js');
 const { usedLots } = await import(page + 'car-lots.js');
 const { numberPlate, plateOf } = await import(page + 'car-market.js');
-const { fullOffer, gpsOffer, gpsPrice, legalOffer, paintOffer, trackedCars } = await import(page + 'car-services.js');
+const { ownedModels, updateGps, fullOffer, gpsOffer, gpsPrice, legalOffer, paintOffer, trackedCars } = await import(page + 'car-services.js');
 const { wrapOrder } = await import(page + 'speedway.js');
 const at = (p, x, z) => Object.assign(p, { x, z, y: height(x, z), floor: 'G', v: 0 });
 const run = (w, n = 20) => { for (let i = 0; i < n; i++) step(w, {}); };
@@ -240,4 +240,19 @@ const looks = (c, { bodyColor, pattern, ink }) => {
   at(p, c.x + 2.1, c.z + 0.5);
   assert.equal(action(w, p), 'enter');
   console.log('PASS the counter and a car parked in front of it');
+}
+
+{
+  const p = { id: 'driver', online: true, storage: [{ type: 'rx7' }] };
+  const w = { tick: 4, players: { driver: p }, cars: [
+    { type: 'suv', owner: p.id }, { type: 'suv', owner: p.id },
+    { type: 'gtr', owner: 'other' }, { type: 'mustang', loan: p.id },
+  ], towed: [{ type: 'hilux', owner: p.id }] };
+  updateGps(w);
+  assert.deepEqual(new Set(p.ownedModels), new Set(['suv', 'rx7', 'hilux']));
+  w.cars.splice(0, 2);
+  updateGps(w);
+  assert.deepEqual(ownedModels(w, p), new Set(['rx7', 'hilux']));
+  assert(!p.ownedModels.includes('suv'));
+  console.log('PASS owned models in storage, on tow and outside room view, excluding loans and other owners');
 }

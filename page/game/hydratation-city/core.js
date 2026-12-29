@@ -257,6 +257,13 @@ const resaleValues = {
   atlantic: 85000,
 };
 for (const [type, price] of Object.entries(catalog)) resaleValues[type] ??= price * 0.4;
+// The display floor is smaller than the order book. Keep existing resale values intact.
+for (const [type, resale] of Object.entries(resaleValues)) catalog[type] ??= Math.round(resale / 0.4);
+
+export function dealerModel(type) {
+  return Object.hasOwn(neighborhoodModels, type) ? { type, mods: { turbo: true } } : { type };
+}
+
 // What it costs to replace somebody else's vehicle: what Motors would pay for it.
 const replacements = { bus: 12000, moto: 1500, bike: 200, plane: 6000, trike: 4000 };
 export const vehicleValue = ({ type }) => replacements[type] ?? resaleValues[type] ?? standardResale;
@@ -2667,8 +2674,10 @@ export function command(w, p, key) {
   }
   if (key.startsWith('buy-') && !c && atDealer(p)) {
     if (!dealerOpen(w.hour)) return 'dealerClosed';
-    const [type, paint, ...extra] = key.slice(4).split('-');
+    const [type, code, ...extra] = key.slice(4).split('-');
     const colors = paintOptions(type);
+    // The picker sends a palette index for orders above the room's 18-character limit.
+    const paint = colors && /^\d$/.test(code) ? Object.keys(colors)[code] ?? '' : code;
     if (extra.length || (paint !== undefined && (!colors || !Object.hasOwn(colors, paint)))) return 'busy';
     if (!Object.hasOwn(catalog, type)) return 'busy';
     if (p.cash < catalog[type]) return 'poor';
@@ -2683,6 +2692,7 @@ export function command(w, p, key) {
         continue;
       w.serial++;
       car.owner = p.id;
+      Object.assign(car, dealerModel(type));
       if (type === 'car') car.sedan = true;
       if (colors) car.paint = paint ?? Object.keys(colors)[0];
       w.cars.push(car);
