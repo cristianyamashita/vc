@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { repeatOptions } from '../../../page/game/hydratation-city/workshop.js';
 import { world, join, vehicle, move, command, restoreCrowd } from '../../../page/game/hydratation-city/core.js';
 import { gearLimits, paintOf } from '../../../page/game/hydratation-city/drivetrain.js';
 import { drivingSpecs } from '../../../page/game/hydratation-city/handling.js';
@@ -61,6 +62,48 @@ for (const type of ['taxi', 'cybertruck']) {
   assert.equal(run(order), 'busy');
 }
 console.log('PASS workshop access, prices, prerequisites, legacy turbo, vinyl limits, removal and persistence');
+
+// Only successful work counts. A failed repeat must preserve the source and the target.
+const source = car(tuning.x, tuning.z);
+source.id = 'source';
+p.cash = 5000;
+assert.equal(run('fit-turbo'), 'installed');
+assert.equal(run('fit-turbo2'), 'installed');
+assert.equal(run('fit-led:0:1:112233'), 'installed');
+assert.equal(run('led:0:0:abcdef'), 'neonSaved');
+assert.equal(run(order), 'repainted');
+assert.deepEqual(repeatOptions(p, source), []);
+const target = car(tuning.x, tuning.z);
+target.id = 'target';
+const rows = repeatOptions(p, target);
+const all = rows.reduce((bits, row) => bits | row.bit, 0);
+const copy = mask => run('fit-copy-' + mask);
+assert.equal(copy(all), 'poor');
+assert.equal(copy(all | 4096), 'busy');
+assert.equal(copy(all ^ rows.find(row => row.part === 'turbo').bit), 'busy');
+assert.equal(copy(0), 'busy');
+assert.equal(target.mods, undefined);
+assert.equal(target.bodyColor, undefined);
+assert.equal(p.lastTuning.id, source.id);
+assert.equal(p.cash, 1650);
+p.cash = 3350;
+assert.equal(copy(all), 'tuningApplied');
+assert.equal(p.cash, 0);
+assert.deepEqual(target.mods, source.mods);
+assert.equal(target.bodyColor, 0);
+assert.equal(copy(all), 'busy');
+const third = car(tuning.x, tuning.z, 0, { turbo: true, neon: true });
+third.id = 'third';
+const choices = repeatOptions(p, third);
+assert.equal(choices.find(row => row.part === 'turbo').blocked, 'installed');
+const free = choices.filter(row => ['neon', 'vinyl'].includes(row.part));
+assert.equal(copy(free[0].bit | free[1].bit), 'tuningApplied');
+assert.deepEqual(third.mods.neon, source.mods.neon);
+assert.deepEqual(third.mods.vinyl, source.mods.vinyl);
+assert.equal(third.bodyColor, undefined);
+assert.equal(p.cash, 0);
+assert.deepEqual(Object.keys(p.lastTuning.work), ['neon', 'vinyl']);
+console.log('PASS last workshop order, atomic checkout, prerequisites, neon and independent vinyl');
 
 function drive(speed, mods, frames, turn, go = 1) {
   const test = car(-3200, 0, speed / 3.6, mods);

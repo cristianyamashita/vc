@@ -658,6 +658,7 @@
       // It also preserves the game clock (hour, hourPaused) and soloWeather.
       // The solo world includes properties, stored vehicles, discoveries, boats,
       // pending rescues and cars awaiting a dealership bay (world.dealerReturns).
+      // Each world includes the player's last Laguna workshop order for reuse after restore.
       { name: 'HydratationCityDB', version: 1, stores: ['saves'] },
       // Saved replays: names and lengths in one store, the recordings in the other.
       { name: 'HydratationCityReplaysDB', version: 1, stores: ['saved', 'tapes'] },

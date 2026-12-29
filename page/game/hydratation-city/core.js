@@ -1,3 +1,4 @@
+import { fit, rememberNeon } from './workshop.js';
 import { boatOf, boatAction, boatCommand, steerBoat, detachBoat, discover } from './harbor.js';
 import { rescue, updateRescues } from './rescue.js';
 import { travelHeading } from './motion.js';
@@ -10,7 +11,7 @@ import { blocked as furnished, doorOf, floorY, visitPose, entranceAt, visit, vis
 import { elevatorRide, rideElevator, rideKey, takeElevator } from './elevators.js';
 import { missions, remainingSeconds, missionHours, advanceMission } from './missions.js';
 import {
-  fleet, services, workshopParts, applyWrap, parseWrap, rentalExtras, speedway, tuning, inPaddock, timeLap, parseNeon,
+  fleet, parseWrap, rentalExtras, speedway, tuning, inPaddock, timeLap, parseNeon,
 } from './speedway.js';
 import { weapons, fire, shotFrom, windowShot, holster, pocket, victim, rob, returnFire, inSight, mostSpare, reload, reloading, roundsOf, wheelChoices, windowChoices } from './weapons.js';
 import { leanOut } from './drive-by.js';
@@ -107,8 +108,8 @@ import {
 } from './handling.js';
 import {
   neighborhoodModels,
-  hasPilot, gearLimits, isCar, isHeavy, isTruck, premiumModels,
-  sportsPaints, sedanColors, vezelColors, paintOptions, canRepaint, canWrap,
+  gearLimits, isCar, isHeavy, isTruck, premiumModels,
+  sportsPaints, sedanColors, vezelColors, paintOptions,
 } from './drivetrain.js';
 import {
   roadsideHits,
@@ -2440,34 +2441,14 @@ export function command(w, p, key) {
     if (!kit || !c?.mods?.neon || c.driver !== p.id || c.wreck) return 'busy';
     if (Math.abs(c.v) > 1) return 'stop';
     c.mods.neon = kit;
+    if (action(w, p) === 'tuning') rememberNeon(p, c, kit);
     return 'neonSaved';
   }
   if (key === 'tuning' || key.startsWith('fit-')) {
     if (action(w, p) !== 'tuning') return 'busy';
     if (key === 'tuning') return key;
     if (!c) return 'busy';
-    const kit = parseNeon(key);
-    const part = kit ? 'neon' : key.slice(4);
-    if (part.startsWith('paint-') && canRepaint(c.type)) {
-      const paint = part.slice(6);
-      if (!Object.hasOwn(paintOptions(c.type), paint)) return 'busy';
-      c.paint = paint;
-      delete c.bodyColor;
-      return 'repainted';
-    }
-    const wrap = parseWrap(key);
-    if (wrap && canWrap(c)) {
-      applyWrap(c, wrap);
-      return 'repainted';
-    }
-    const prices = Object.hasOwn(workshopParts, part) ? workshopParts : services;
-    if (part === 'turbo2' && !c.mods?.turbo) return 'busy';
-    if (!Object.hasOwn(prices, part) || c.mods?.[part] || (part === 'autopilot' && hasPilot(c)))
-      return 'busy';
-    if (p.cash < prices[part]) return 'poor';
-    (c.mods ??= {})[part] = kit ?? true;
-    p.cash -= prices[part];
-    return 'installed';
+    return fit(p, c, key);
   }
   if (
     key.startsWith('track-') ||

@@ -2641,6 +2641,44 @@ main:has(#combat:not([hidden])):has(#spar:not([hidden])) #use {
   padding: 10px 6px;
   text-align: center;
 }
+.garage-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#content .repeat-list label {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+#content .repeat-list label:has(:checked) {
+  background: color-mix(in srgb, var(--control) 82%, #008f7d);
+  border-color: #008f7d;
+}
+.repeat-list label:has(:disabled) { opacity: .7; }
+#content .repeat-list input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: #008f7d;
+  flex: none;
+}
+.repeat-list span { margin-left: auto; font-size: 13px; }
+.repeat-list small { display: block; font-weight: 500; }
+.repeat-list small::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--tone);
+  border: 1px solid var(--line);
+  margin-right: 4px;
+}
 .garage-stats small { color: #b2e4db; }
 .garage-stats strong { display: block; font-size: 16px; }
 #content .garage-parts .service {

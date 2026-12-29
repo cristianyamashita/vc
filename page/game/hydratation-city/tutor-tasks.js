@@ -137,7 +137,7 @@ const table = {
     moto: { at: (w, p) => driver(w, p)?.type !== 'moto' && empty(w, p, (c) => c.type === 'moto', 'moto'), near: 6, done: (now) => now.type === 'moto' && now.drives },
     rental: { cost: carRent, at: (w, p) => place(closest(p, branches, (b) => b.desk), 'carRental'), near: 6, done: (now, was, seen) => seen.has('carRented') },
     repair: { cost: 100, phase: (w, p) => +drives(w, p), done: (now, was, seen) => (now.drives && now.car === was.car && was.damage > 0 && !now.damage && now.cash < was.cash) || seen.has('repaired') },
-    tuning: { at: () => place(tuning, 'tuning'), near: 12, phase: (w, p) => +drives(w, p), done: (now, was, seen) => ['installed', 'neonSaved', 'repainted'].some((k) => seen.has(k)) },
+    tuning: { at: () => place(tuning, 'tuning'), near: 12, phase: (w, p) => +drives(w, p), done: (now, was, seen) => ['installed', 'neonSaved', 'repainted', 'tuningApplied'].some((k) => seen.has(k)) },
     garage: { at: (w, p) => place(garage(p), 'garage'), near: 9, phase: (w, p) => +drives(w, p), done: (now, was, seen) => seen.has('park') },
     dealer: { cost: Math.min(...Object.values(catalog)), at: () => place(dealer, 'dealer'), near: 12, closed: (w) => !dealerOpen(w.hour), phase: (w) => +!dealerOpen(w.hour), done: (now, was, seen) => seen.has('purchased') || (!!now.bought && now.bought !== was.bought) },
     used: { cost: 2600, at: (w, p) => place(closest(p, usedLots, (l) => l.desk), 'usedCars'), near: 26, closed: (w) => !dealerOpen(w.hour), phase: (w) => +!dealerOpen(w.hour), done: (now, was, seen) => seen.has('usedBought') },

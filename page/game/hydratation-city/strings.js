@@ -59,6 +59,11 @@ rentalExtras|Rental extras|Extras do aluguel|レンタルオプション
 extrasHelp|Optional upgrades cost 80% less than at Laguna Tuning and last until you return the car.|Os extras custam 80% menos que na Oficina Laguna e valem até a devolução. Escolha quantos quiser ou alugue sem extras.|オプションはラグーナ改造工房の80%引きで、返却まで有効です。追加なしでも借りられます。
 rentalBack|Back|Voltar|戻る
 speedway|West Speedway|Autódromo Oeste|西サーキット
+repeatTuning|Same as last car|Igual ao último carro|前の車と同じ設定
+noTuning|Customize another car first|Personalize outro carro primeiro|先に別の車をカスタマイズしてください
+notCompatible|Unavailable for this model|Indisponível neste modelo|この車種では利用不可
+confirmTuning|Confirm|Confirmar|確定
+tuningApplied|Changes applied|Ajustes aplicados|変更を適用しました
 tuning|Laguna Tuning|Oficina Laguna|ラグーナ改造工房
 ownCar|Use my car · Free|Usar meu carro · Grátis|マイカーで走行 · 無料
 trackOffer|Rent a car or take your own straight onto the track for free.|Alugue um carro ou entre de graça na pista com o seu.|レンタル車を選ぶか、マイカーで無料走行できます。
@@ -67,7 +72,7 @@ trackRented|Rental ready · Return with F at the office|Carro alugado · Devolva
 lap|Lap|Volta|ラップ
 lastLap|Last|Última|前回
 bestLap|Best|Melhor|ベスト
-tuningHelp|Map → Laguna Tuning. Stop there and press F for permanent parts, paint and stripes. Turbo II requires Turbo. Choose rental extras at the rental desk. Press H for nitro, then wait 15 s.|No mapa, escolha Oficina Laguna. Pare em frente e aperte F para instalar peças permanentes ou testar pinturas e faixas. O Turbo II exige o Turbo básico. Escolha extras de aluguel no balcão. Use H para o nitro e aguarde 15 s.|マップでラグーナ改造工房を選択。店の前に停車しFでパーツの装着や塗装とストライプの試着ができます。ターボIIにはターボが必要です。レンタカーのオプションは窓口で選択。Hでニトロ発動、再充填は15秒です。
+tuningHelp|Map → Laguna Tuning. Stop there and press F for permanent parts, paint and stripes. Press R in another car to review and repeat the last job. Turbo II requires Turbo. Choose rental extras at the rental desk. Press H for nitro, then wait 15 s.|No mapa, escolha Oficina Laguna. Pare em frente e aperte F para instalar peças permanentes ou testar pinturas e faixas. Em outro carro, use R para revisar e repetir os ajustes do último carro. O Turbo II exige o Turbo básico. Escolha extras de aluguel no balcão. Use H para o nitro e aguarde 15 s.|マップでラグーナ改造工房を選択。店の前に停車しFでパーツの装着や塗装とストライプの試着ができます。別の車でRを押すと、前の車の作業内容を確認して適用できます。ターボIIにはターボが必要です。レンタカーのオプションは窓口で選択。Hでニトロ発動、再充填は15秒です。
 turbo2|Turbo II|Turbo II|ターボII
 turbo2Effect|+45% drive force, +32% D2 speed vs. stock|+45% de força e +32% de máxima em D2 sobre o original|標準比で駆動力 +45%、D2最高速 +32%
 turboElectric|Electric drive · +20% force and speed|Motor elétrico · +20% de força e velocidade|モーターの駆動力と最高速 +20%

@@ -838,6 +838,8 @@ O oval tem cerca de 7,05 km, com duas retas de 2,74 km e 36 m de largura. Nos 40
 
 No mapa, selecione **Oficina Laguna** (I). Pare em frente aos portões e use **F**. Cada instalação é cobrada uma vez por carro. A oficina não instala peças em carros alugados ou emprestados. No autódromo e nas locadoras, escolha os extras no balcão antes de pagar. Os extras disponíveis para aluguel custam 20% do preço da oficina e duram até a devolução ou troca do carro.
 
+Em outro carro, use **Igual ao último carro (R)** para rever os serviços da última personalização. Desmarque o que quiser, confira o total e pressione **Confirmar (Enter)**. Pintura, faixas e mudanças de cor do neon já instalado são grátis. Peças instaladas não são cobradas novamente. Desmarcar o Turbo também desmarca o Turbo II se o carro ainda não tiver o básico.
+
 | Peça | Oficina | Aluguel | Efeito |
 | --- | ---: | ---: | --- |
 | Turbo | $1.200 | $240 | +20% de força e velocidade máxima em cada marcha |

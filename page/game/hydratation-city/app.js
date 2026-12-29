@@ -1,3 +1,4 @@
+import { repeatOptions } from './workshop.js';
 import { cityMenu, activityText, objective } from './city-menu.js';
 import { radio } from './radio.js';
 import { sceneOf, waiting } from './waiting.js';
@@ -1608,6 +1609,70 @@ function choosePaint(type, prefix, price, current) {
   }
 }
 
+function repeatTuning(car) {
+  dialog('repeatTuning');
+  modal.scrollTop = 0;
+  const model = type => t(type === 'taxi' ? 'cab' : type);
+  element('b', model(p.lastTuning.type) + ' → ' + model(car.type));
+  const list = element('div');
+  list.className = 'garage-parts repeat-list';
+  const rows = repeatOptions(p, car);
+  for (const item of rows) {
+    const { part, value, blocked, price } = item;
+    const row = element('label', '', list);
+    const box = element('input', '', row);
+    box.type = 'checkbox';
+    box.checked = !blocked;
+    box.disabled = !!blocked;
+    box.value = part;
+    box.onchange = update;
+    item.box = box;
+    const name = element('strong', t(part), row);
+    let color;
+    if (part === 'bodyTone') color = '#' + value.toString(16).padStart(6, '0');
+    if (part === 'vinyl') {
+      name.textContent = t(vinyls[value?.pattern ?? 0]);
+      color = value?.ink;
+    }
+    if (part === 'neon') {
+      name.textContent += ' · ' + t(value.on ? 'neonOn' : 'neonOff');
+      color = value.color;
+    }
+    if (color) element('small', color.toUpperCase(), name).style.setProperty('--tone', color);
+    item.cost = element('span', blocked ? t(blocked) : price ? '$' + price : t('noCharge'), row);
+  }
+  const footer = element('div');
+  footer.className = 'rental-footer';
+  const summary = element('div', '', footer);
+  summary.setAttribute('aria-live', 'polite');
+  const total = element('strong', '', summary);
+  element('span', t('balance') + ' · $' + p.cash, summary);
+  button(t('rentalBack'), () => after('tuning'), footer, 'B');
+  const confirm = button('', () => {
+    const mask = rows.reduce((bits, row) => row.box.checked ? bits | row.bit : bits, 0);
+    close();
+    if (driver(w, p)?.id !== car.id) return notice(t('busy'));
+    act('fit-copy-' + mask);
+  }, footer, 'Enter');
+  const caption = element('strong', '', confirm);
+  function update() {
+    const turbo2 = rows.find(row => row.part === 'turbo2');
+    if (turbo2 && !turbo2.blocked && !car.mods?.turbo) {
+      const locked = !rows.find(row => row.part === 'turbo')?.box.checked;
+      if (locked) turbo2.box.checked = false;
+      turbo2.box.disabled = locked;
+      turbo2.cost.textContent = locked ? t('needsTurbo') : '$' + turbo2.price;
+    }
+    const chosen = rows.filter(row => row.box.checked);
+    const price = chosen.reduce((sum, row) => sum + row.price, 0);
+    total.textContent = t('billTotal') + ' · $' + price;
+    caption.textContent = t(price > p.cash ? 'poor' : 'confirmTuning');
+    confirm.disabled = !chosen.length || price > p.cash;
+  }
+  update();
+  if (!confirm.disabled) confirm.focus({ preventScroll: true });
+}
+
 function rentalOptions(model) {
   const { base, track } = rentalQuote(model);
   dialog('rentalExtras');
@@ -1716,10 +1781,17 @@ function after(key) {
     const preview = shop && !c;
     dialog(key);
     if (pin?.place === key) pin = null;
+    const heading = shop && c ? element('div') : content;
     element(
       'b',
-      (shop && c ? t(c.type === 'taxi' ? 'cab' : c.type) + ' · ' : '') + t('balance') + ' · $' + p.cash,
+      (shop && c ? t(c.type === 'taxi' ? 'cab' : c.type) + ' · ' : '') + t('balance') + ' · $' + p.cash, heading,
     );
+    if (shop && c) {
+      heading.className = 'garage-heading';
+      const copy = button(t('repeatTuning'), () => repeatTuning(c), heading, 'R');
+      copy.disabled = !repeatOptions(p, c).length;
+      if (copy.disabled) copy.title = t('noTuning');
+    }
     if (shop) modal.scrollTop = 0;
     if (shop && c) garageStats(c);
     if (preview) element('p', t('tuningHelp'));

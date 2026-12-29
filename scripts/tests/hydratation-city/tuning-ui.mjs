@@ -120,6 +120,41 @@ try {
   await key('1');
   await key('s');
   assert.equal((await saved())[2].vinyl, undefined);
+  await page.selectOption('#lang-switcher', 'pt');
+  await page.evaluate(async () => {
+    const { vehicle } = await import('./core.js');
+    const { p, w, c } = game();
+    w.cars = [{ ...vehicle('second', 'sport', c.x, c.z), driver: p.id, owner: p.id }];
+  });
+  await open();
+  await key('r');
+  const box = part => page.locator('.repeat-list input[value="' + part + '"]');
+  const confirm = page.locator('.rental-footer button:last-child');
+  await wait('.rental-footer', 'Saldo insuficiente');
+  assert.equal(await page.locator('.repeat-list :checked').count(), 6);
+  assert(await confirm.isDisabled());
+  assert(await fits());
+  await box('turbo').uncheck();
+  assert(await box('turbo2').isDisabled());
+  assert(!(await box('turbo2').isChecked()));
+  await wait('.rental-footer', 'Total · $1500');
+  await box('brakes').uncheck();
+  await wait('.rental-footer', 'Total · $850');
+  await snap('repeat-tuning');
+  await confirm.tap();
+  assert.deepEqual(await saved(), [650, 0xff640e, { tires: true }]);
+  await page.evaluate(() => {
+    const { p, c } = game();
+    p.cash = 1000;
+    c.id = 'third';
+    delete c.mods;
+    delete c.bodyColor;
+  });
+  await open();
+  await key('r');
+  await wait('.rental-footer', 'Total · $850');
+  await key('Enter');
+  assert.deepEqual(await saved(), [150, 0xff640e, { tires: true }]);
   assert.deepEqual(errors, []);
   console.log('PASS workshop purchases, paint and vinyl preview, cancellation, reload, removal, touch and languages');
 } finally {
