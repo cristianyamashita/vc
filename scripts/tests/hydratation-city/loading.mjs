@@ -26,8 +26,12 @@ assert(Math.abs(Object.values(share).reduce((a, b) => a + b) - 1) < 1e-9);
 
 // It runs before the game, and nothing behind it can be reached until it leaves.
 const page = read('index.html');
-// A phone or a tablet must not download the game, so only loading.js starts it.
-assert.deepEqual([...page.matchAll(/<script[^>]* src="([^"]+)"/g)].map((m) => m[1]), ['loading.js']);
+// A phone or a tablet must not download the game, so only loading.js starts it. The
+// analytics tag of the whole collection is no part of the game, and nothing waits for it.
+const scripts = [...page.matchAll(/<script([^>]*) src="([^"]+)"/g)].map(([, how, src]) => ({ how, src }));
+const analytics = scripts.filter((s) => s.src.startsWith('https://www.googletagmanager.com/gtag/js?'));
+assert.deepEqual(scripts.filter((s) => !analytics.includes(s)).map((s) => s.src), ['loading.js']);
+assert(analytics.every((s) => /\basync\b/.test(s.how)), 'the opening screen must not wait for the analytics');
 assert(source.indexOf("import('./device.js')") < source.indexOf("game.src = 'app.js'"));
 for (const lang in words) assert(words[lang].refused.includes('{device}'), lang);
 assert(page.indexOf('id="loading"') < page.indexOf('<header inert>'));
