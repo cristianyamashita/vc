@@ -36,8 +36,9 @@ try {
   await page.goto((process.env.VC_URL || 'http://127.0.0.1:8914') + '/game/hydratation-city/');
   await page.waitForSelector('#time:not(:empty)');
   await key('m');
-  await wait('.map-places', 'Autódromo Oeste');
-  await page.locator('.map-places button').filter({ hasText: 'Autódromo Oeste' }).click();
+  await page.click('#map-addresses');
+  await page.fill('#choices input', 'autodromo oeste');
+  await page.locator('.address-list button').filter({ hasText: 'Autódromo Oeste' }).click();
   await wait('#goal', 'Autódromo Oeste');
   await page.evaluate(async () => {
     const { command, pose } = await import('./core.js');
@@ -266,7 +267,10 @@ try {
   await page.selectOption('#lang-switcher', 'ja');
   await page.click('#theme-switcher');
   await key('m');
-  await wait('.map-places', '西サーキット');
+  await page.click('#map-addresses');
+  await page.fill('#choices input', '西サーキット');
+  await wait('.address-list', '西サーキット');
+  await page.click('#choices .bar button');
   await key('Escape');
   await page.selectOption('#lang-switcher', 'en');
   await key('m');

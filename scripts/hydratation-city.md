@@ -107,7 +107,7 @@ Quem acompanha você anda, corre, patina e esquia ao seu lado, entra nas casas, 
 
 ### Vida na cidade
 
-Use a tecla **,** (vírgula) ou o botão **Vida na cidade**. No mapa (**M**), o seletor de mesmo nome reúne as novas atividades e os lugares que você já descobriu. Para começar sem dinheiro, faça um plantão ou uma entrega no Maré.
+Use a tecla **,** (vírgula) ou o botão **Vida na cidade**. No mapa (**M**), **Buscar todos os endereços** (**R**) reúne as novas atividades e os lugares que você já descobriu. Para começar sem dinheiro, faça um plantão ou uma entrega no Maré.
 
 **Rio e litoral.** Ao sul dos 100 km² originais há uma faixa marítima de 10 × 5 km, com praia e seis ilhas. As marinas de Sora, Central e Laguna ficam na margem oeste do rio. A quarta fica na Praia do Sul, a quinta no Rio Sereno Resort e a sexta no [Píer Maré Alta](#píer-maré-alta). Aproxime-se a pé e pressione **F** para alugar um jet ski por $150 ou uma lancha de quatro lugares por $350. Outros jogadores podem embarcar na lancha parada.
 
@@ -164,9 +164,9 @@ Arraste para virar e inclinar a câmera. **C** alterna entre a visão externa e 
 
 ### Aeródromos e locadoras
 
-O mapa **M** mostra cinco pistas. Use **V** para Mira, **H** para Kiri no noroeste, **J** para Yuki no nordeste, **N** para Vale no sudoeste e **Y** para Duna no sudeste. As quatro pistas fora da cidade têm ruas de acesso pelo circuito regional. Na serra, ganhe altitude antes de se aproximar das montanhas.
+No mapa, use **M → R** e busque por **Aeródromo** para localizar Mira, Kiri no noroeste, Yuki no nordeste, Vale no sudoeste e Duna no sudeste. As quatro pistas fora da cidade têm ruas de acesso pelo circuito regional. Na serra, ganhe altitude antes de se aproximar das montanhas.
 
-**M → B** lista as sete locadoras por distância. Há um balcão azul em cada aeródromo e outros dois em Central, a noroeste e a sudeste. Vá a pé ao balcão e use **F → 1** para escolher o sedã de **$500**. Selecione os extras desejados e confirme o total com **R**. Caminhe até o carro azul e use **F** para entrar. Para devolver, escolha qualquer locadora, pare numa vaga azul, aguarde os passageiros saírem e pressione **F**. Use **0** para apenas desembarcar.
+Em **M → R**, busque **Locadora** para ver as sete unidades por distância. Há um balcão azul em cada aeródromo e outros dois em Central, a noroeste e a sudeste. Vá a pé ao balcão e use **F → 1** para escolher o sedã de **$500**. Selecione os extras desejados e confirme o total com **R**. Caminhe até o carro azul e use **F** para entrar. Para devolver, escolha qualquer locadora, pare numa vaga azul, aguarde os passageiros saírem e pressione **F**. Use **0** para apenas desembarcar.
 
 Ao alugar outro carro em qualquer locadora ou no Autódromo Oeste, o jogo devolve automaticamente o aluguel anterior, mesmo que tenha ficado longe. O carro deve estar vazio. Se faltar saldo ou vaga, você mantém o aluguel anterior e não paga pela tentativa. Seu carro próprio permanece onde foi estacionado.
 
@@ -759,9 +759,11 @@ Para trabalhar com entregas, selecione **Maré** no mapa. Abra a porta listrada 
 
 O minimapa gira com o personagem, o veículo ou o drone. A seta aponta sempre para cima. Pressione **M** ou clique no minimapa para abrir o mapa completo com o norte no topo. Arraste para explorar e ajuste o zoom pela barra vertical, pelos botões **+** e **−** ou pela roda do mouse. A área visível varia de 10 km a 250 m de largura. Ao dirigir um carro com piloto automático, o painel mostra os controles de navegação.
 
+Ao dirigir com uma rota ativa, veja as próximas instruções acima do botão de Noa ou Léo. A primeira distância diminui conforme você avança. A segunda é contada a partir da primeira manobra. Na reta final, aparece apenas a distância até o destino.
+
 No mapa, pressione **C** ou toque em **Localizar carro**. A lista começa em ordem alfabética e mostra o carro estacionado disponível mais próximo de cada modelo. Digite parte do nome em **Buscar carros** e ordene por nome ou valor de revenda, em ordem crescente ou decrescente. A revenda usa a oferta da Motors e leva em conta os danos. Toque no modelo para marcá-lo no GPS ou pressione **Enter** no campo de busca para marcar o primeiro resultado.
 
-**Marcar meus carros** (**;**) mostra em amarelo, no mapa e no radar, os seus carros com GPS, instalado nos **Serviços extras** das lojas de carros usados. Ao ligar, o mapa se ajusta para caber todos. A lista **Meus carros** (**[**) traz modelo, placa e distância, avisa quando outra pessoa está dirigindo e traça a rota até o carro escolhido. Se ele sair do lugar, a marca vai junto. O GPS também funciona com o carro na garagem, e nas salas, a qualquer distância. Quando o carro é vendido, o GPS vai embora com ele.
+O mapa e o radar só indicam o carro que você selecionar em **Meus carros**. Instale o GPS nos **Serviços extras** das lojas de carros usados. A lista **Meus carros** (**[**) traz modelo, placa e distância, avisa quando outra pessoa está dirigindo e traça a rota até o carro escolhido. Se ele sair do lugar, a marca vai junto. O GPS também funciona com o carro na garagem, e nas salas, a qualquer distância. Quando o carro é vendido, o GPS vai embora com ele.
 
 Ative **Satélite** para ver o relevo, o rio, as ruas, as árvores e os telhados no mapa e no GPS. A camada é gerada com os dados do cenário. O navegador guarda a escolha da camada e o último nível de zoom do mapa completo.
 
@@ -775,9 +777,9 @@ Clique no relógio ou abra **Configurações → Hora e clima**. Ajuste a hora, 
 
 No topo, a posição do jogador aparece em metros, com o centro do mundo em **0 / 0**. A primeira coordenada cresce para leste e a segunda para sul. O visor arredonda a cada 3 m. Use **?** para consultar a legenda. Em **Registrar local atual**, dê um nome à posição e salve. **Locais salvos** marca a posição original no GPS, com a altura da pista. Os locais ficam neste navegador, disponíveis no modo solo e nas salas, e entram no backup.
 
-Reduza o zoom para ver as quatro expressas regionais em lilás. **NW** (noroeste), **NE** (nordeste), **SW** (sudoeste) e **SE** (sudeste) ligam a Via Expressa II ao circuito regional. Há bifurcações nos dois extremos e placas de aproximação. Selecionar o símbolo lilás ou o nome no seletor de acessos marca o meio da ligação como destino.
+Reduza o zoom para ver as quatro expressas regionais em lilás. **NW** (noroeste), **NE** (nordeste), **SW** (sudoeste) e **SE** (sudeste) ligam a Via Expressa II ao circuito regional. Há bifurcações nos dois extremos e placas de aproximação. Selecionar o símbolo lilás ou o nome em **Buscar todos os endereços** marca o meio da ligação como destino.
 
-Escolha uma entrada ou saída pelo símbolo no mapa ou pela lista, ordenada pela distância em linha reta. Os códigos seguem o sentido horário, começando a leste.
+Em **Buscar todos os endereços** (**R**), digite parte do nome, bairro ou código, com ou sem acentos. **Enter** seleciona o primeiro resultado. A busca inclui locais salvos, entradas de edifícios e destinos como **Minha casa**. Para achar entradas e saídas, digite **expressa** ou clique no símbolo no mapa. Os códigos seguem o sentido horário, começando a leste.
 
 | Anel | Acessos |
 | --- | --- |
@@ -828,7 +830,7 @@ A partir de **120 km/h**, a direção dos carros fica progressivamente mais prec
 
 ### Autódromo Oeste
 
-No mapa, selecione **Autódromo Oeste** (G). Siga a avenida para oeste e atravesse o circuito regional. A entrada é livre com seu carro. Para alugar, aproxime-se a pé do escritório e pressione **F**. Você pode buscar por nome e ordenar por nome ou preço do aluguel. Escolha Mustang ($600), Ford GT ($850), Ferrari F40 ($1.350) ou Lamborghini ($1.200). Na tela seguinte, marque ou desmarque os extras com **1 a 6**. Pressione **B** para trocar de modelo ou **R** para confirmar o aluguel, mesmo sem extras. **Esc** cancela sem cobrar. Pare no pátio e use **F** para devolver.
+No mapa, abra **Buscar todos os endereços** (**R**) e procure **Autódromo Oeste**. Siga a avenida para oeste e atravesse o circuito regional. A entrada é livre com seu carro. Para alugar, aproxime-se a pé do escritório e pressione **F**. Você pode buscar por nome e ordenar por nome ou preço do aluguel. Escolha Mustang ($600), Ford GT ($850), Ferrari F40 ($1.350) ou Lamborghini ($1.200). Na tela seguinte, marque ou desmarque os extras com **1 a 6**. Pressione **B** para trocar de modelo ou **R** para confirmar o aluguel, mesmo sem extras. **Esc** cancela sem cobrar. Pare no pátio e use **F** para devolver.
 
 O oval tem cerca de 7,05 km, com duas retas de 2,74 km e 36 m de largura. Nos 400 m antes de cada curva, a pista se alarga até 68 m. A faixa externa, além da linha amarela tracejada, aumenta a inclinação de 25° até 50° para apoiar o carro em alta velocidade. Ela também vale para a volta cronometrada. Ao sair da curva, volte para a faixa principal antes de a pista estreitar. Cruze a faixa quadriculada em qualquer sentido para iniciar a cronometragem. Passe pela reta oposta e volte à faixa sem sair do asfalto. A última volta e a melhor marca ficam registradas no carro.
 

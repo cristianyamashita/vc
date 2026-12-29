@@ -186,7 +186,7 @@ export function tutorGuide({ $, t, notice, dialog, element, button, close, act, 
       return;
     }
     drawn = state;
-    card.replaceChildren();
+    card.replaceChildren($('directions'));
     card.hidden = settings.welcomed === false;
     if (card.hidden) return;
     const wide = !tour.small && (greeting || task || party);

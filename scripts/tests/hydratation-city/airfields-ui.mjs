@@ -38,8 +38,14 @@ try {
   await page.goto((process.env.VC_URL || 'http://127.0.0.1:8914') + '/game/hydratation-city/');
   await expect('#backpack', 'Mochila');
   await key('m');
-  await expect('.map-places', 'Aeródromo DUNA');
-  assert.equal(await page.locator('.map-places button').filter({ hasText: 'BRUMA' }).count(), 0);
+  const search = async query => {
+    await key('r');
+    await page.fill('#choices input', query);
+  };
+  await search('aerodromo');
+  await expect('.address-list', 'Aeródromo DUNA');
+  assert.equal(await page.locator('.address-list button').filter({ hasText: 'BRUMA' }).count(), 0);
+  await page.click('#choices .bar button');
   await page.getByRole('slider').fill('0');
   await key('s');
   await page.waitForTimeout(500);
@@ -75,11 +81,11 @@ try {
     const { aircraft } = window.game().w;
     aircraft[aircraft.findIndex((c) => c.type === 'plane')] = original;
   }, parked);
-  await key('b');
+  await search('locadora');
   await expect('#choices', 'Central');
   assert.equal(await page.locator('.choice-list button').count(), 7);
   await snap('air-locations');
-  await key('1');
+  await key('Enter');
   await expect('#goal', 'Locadora');
   const place = async (id, off) =>
     page.evaluate(
@@ -122,7 +128,8 @@ try {
   await page.reload();
   await expect('#use', 'Devolver carro');
   await key('m');
-  await page.selectOption('.map-rentals', 'central-nw');
+  await search('locadora noroeste');
+  await key('Enter');
   await expect('#goal', 'Noroeste');
   await page.waitForTimeout(500);
   await snap('air-drive');
@@ -190,9 +197,10 @@ try {
   });
   await page.waitForFunction(() => window.game().p.found?.includes('bruma'));
   await key('m');
-  await expect('.map-places', 'Aeródromo BRUMA');
+  await page.waitForSelector('.map-places');
   await page.getByRole('slider').fill('55');
-  const bruma = page.locator('.map-places button').filter({ hasText: 'BRUMA' });
+  await search('aerodromo bruma');
+  const bruma = page.locator('.address-list button').filter({ hasText: 'Aeródromo BRUMA' });
   await bruma.scrollIntoViewIfNeeded();
   await snap('bruma-map');
   await bruma.tap();

@@ -114,9 +114,7 @@ export function carList(list, t, map = false) {
   render();
 }
 
-// The native select remains accessible. Show the same numbered options
-// whether the player uses a pointer or a menu shortcut.
-export function showChoices(select, t) {
+function choiceDialog(label, t) {
   // The close event is queued. Reuse the element if another menu opens
   // before that event, so two dialogs can never own the same keys.
   const picker = document.getElementById('choices') || document.createElement('dialog');
@@ -126,7 +124,7 @@ export function showChoices(select, t) {
   bar.className = 'bar';
   const title = document.createElement('b');
   title.id = 'choice-title';
-  title.textContent = select.getAttribute('aria-label');
+  title.textContent = label;
   picker.setAttribute('aria-labelledby', title.id);
   const close = document.createElement('button');
   close.textContent = 'Esc  ×';
@@ -136,6 +134,88 @@ export function showChoices(select, t) {
   const list = document.createElement('div');
   list.className = 'choice-list';
   picker.replaceChildren(bar, list);
+  picker.onclose = () => {
+    if (!picker.open) picker.remove();
+  };
+  if (!picker.isConnected) document.body.append(picker);
+  return { picker, list };
+}
+
+export function showAddresses(entries, t) {
+  const { picker, list } = choiceDialog(t('allAddresses'), t);
+  list.classList.add('address-list');
+  const tools = document.createElement('div');
+  tools.className = 'car-tools';
+  const search = document.createElement('input');
+  search.type = 'search';
+  search.placeholder = t('searchAddress');
+  search.setAttribute('aria-label', search.placeholder);
+  search.autocomplete = 'off';
+  search.autofocus = true;
+  const count = document.createElement('output');
+  tools.append(search, count);
+  list.before(tools);
+  const rows = entries.map(entry => ({ ...entry, match: searchText(entry.label + ' ' + entry.alias) }));
+  let matches, next;
+  // Build long neighbourhood lists a screenful at a time.
+  function more() {
+    const end = Math.min(next + 60, matches.length);
+    while (next < end) {
+      const entry = matches[next++];
+      const row = document.createElement('button');
+      row.textContent = entry.label;
+      const distance = document.createElement('span');
+      distance.textContent = entry.distance;
+      row.append(distance);
+      if (entry.selected) row.setAttribute('aria-pressed', 'true');
+      row.onclick = () => {
+        picker.close();
+        entry.choose();
+      };
+      list.append(row);
+    }
+  }
+  function render() {
+    const terms = search.value.split(/\s+/).map(searchText).filter(Boolean);
+    matches = rows.filter(({ match }) => terms.every(term => match.includes(term)));
+    // Put an exact route code (I-3, NE...) before partial matches.
+    const query = searchText(search.value);
+    const exact = query && matches.findIndex(row => searchText(row.label.split(' · ', 1)[0]) === query);
+    if (exact > 0) matches.unshift(...matches.splice(exact, 1));
+    count.value = matches.length;
+    next = 0;
+    list.replaceChildren();
+    list.scrollTop = 0;
+    if (!matches.length) list.textContent = t('noAddresses');
+    more();
+  }
+  list.onscroll = () => {
+    if (list.scrollHeight - list.scrollTop - list.clientHeight < 200) more();
+  };
+  search.oninput = render;
+  search.onkeydown = event => {
+    if (event.isComposing) return;
+    if (event.key === 'Enter') list.firstElementChild?.click();
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      list.firstElementChild?.focus();
+    }
+  };
+  list.onkeydown = event => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (event.key === 'ArrowDown') event.target.nextElementSibling?.focus();
+      else (event.target.previousElementSibling || search).focus();
+    }
+  };
+  render();
+  picker.showModal();
+}
+
+// The native select remains accessible. Show the same numbered options
+// whether the player uses a pointer or a menu shortcut.
+export function showChoices(select, t) {
+  const { picker, list } = choiceDialog(select.getAttribute('aria-label'), t);
   const cars = select.classList.contains('map-cars');
   let index = 0;
   for (const option of select.options) {
@@ -162,10 +242,6 @@ export function showChoices(select, t) {
     list.append(row);
   }
   if (cars) carList(list, t, true);
-  picker.onclose = () => {
-    if (!picker.open) picker.remove();
-  };
-  if (!picker.isConnected) document.body.append(picker);
   picker.showModal();
 }
 

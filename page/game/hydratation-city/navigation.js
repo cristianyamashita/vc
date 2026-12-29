@@ -9,7 +9,9 @@ import { head as pierHead, park, pier, pontoon, rides, walkway } from './pier.js
 import { accessRoads, avenue as shoreRoad, circles, promenade, resorts } from './seafront.js';
 import { aboard, pendingFlight } from './aviation.js';
 import { avenue, districtAt, districts } from './districts.js';
-import { selectKey, showChoices } from './menus.js';
+import { addresses } from './addresses.js';
+import { floorName } from './elevator-panel.js';
+import { selectKey, showAddresses, showChoices } from './menus.js';
 import { occupiedCar, salePrice } from './core.js';
 import { escapeMeters, hasBoard, nearestBoard } from './skating.js';
 import { busGuide, busStops, lines } from './transit.js';
@@ -25,6 +27,7 @@ import { isCar, isTesla } from './drivetrain.js';
 import {
   channel,
   snowLine,
+  height,
   accesses,
   streets,
   paths,
@@ -86,7 +89,6 @@ const markers = {
   bars: '#ff7196',
   shops: '#ffe1a4',
   yard: '#ffc054',
-  mine: '#ffe600',
   player: '#ff9b7c',
 };
 
@@ -98,8 +100,6 @@ const headings = {
   player: 'M16 0 L-10 -10 -6 0 -10 10 Z',
 };
 
-// A car from the front, with its windscreen and lamps cut out
-const carFront = 'M-9 0 L-6.6 -6.4 Q-6.2 -7.4 -5 -7.4 H5 Q6.2 -7.4 6.6 -6.4 L9 0 V7.4 H5.8 V5 H-5.8 V7.4 H-9 Z M-6.2 -0.8 H6.2 L4.8 -5.2 H-4.8 Z M-7 1.4 V3.4 H-4 V1.4 Z M7 1.4 V3.4 H4 V1.4 Z';
 const headingPaths = {};
 function headingMarker(ctx, type, x, y, angle, size, color) {
   const path = (headingPaths[type] ??= new Path2D(headings[type]));
@@ -161,7 +161,7 @@ export function chart(
   t,
   large = false,
   guide,
-  { satellite = false, preview = false, byStreets = false, mine = [] } = {},
+  { satellite = false, preview = false, byStreets = false, onRoute } = {},
 ) {
   const ctx = canvas.getContext('2d'),
     W = canvas.width,
@@ -349,26 +349,32 @@ export function chart(
     ctx.setLineDash([]);
     ctx.lineCap = 'round';
   }
+  let roadPath;
   if (d) {
-    const path =
+    const direct =
       p.boat ||
       d.z > 5000 ||
       flight ||
       pendingFlight(w, p) ||
       d.rental ||
       d.visit ||
-      (d.place === 'skiStation' && p.z < -3700 && p.x > 900 && p.x < 2400)
-        ? [p, d]
-        : guide
-          ? [p, ...guide]
-          : (busStops.includes(d) && busGuide(p, d)) || route(p, d, true, byStreets);
+      (d.place === 'skiStation' && p.z < -3700 && p.x > 900 && p.x < 2400);
+    const path = direct
+      ? [p, d]
+      : guide
+        ? [p, ...guide]
+        : (busStops.includes(d) && busGuide(p, d)) || route(p, d, true, byStreets);
+    if (!direct) roadPath = path;
     if (preview) ctx.setLineDash([1, 17]);
     line(path, '#21302c', large ? 11 : 9);
     line(path, active, large ? 6 : 5);
     if (preview) ctx.setLineDash([]);
   }
+  onRoute?.(roadPath);
+  // Owned vehicles appear only as an explicitly selected GPS destination.
+  const mine = car => (p.id != null && car.owner === p.id) || p.gps?.[car.id];
   for (const car of w.cars)
-    if (!car.police && !car.exhibit && !car.sale && !car.rebuild && !car.carrier) circle(car, large ? 2.6 : 2, markers.cars);
+    if (!mine(car) && !car.police && !car.exhibit && !car.sale && !car.rebuild && !car.carrier) circle(car, large ? 2.6 : 2, markers.cars);
   if (w.transit) {
     for (const { sign, number } of busStops) {
       const x = X(sign),
@@ -395,11 +401,11 @@ export function chart(
       }
   }
   for (const c of w.cars)
-    if (!c.exhibit && !c.sale && !c.rebuild && !c.driver && !c.carrier && isTesla(c)) {
+    if (!mine(c) && !c.exhibit && !c.sale && !c.rebuild && !c.driver && !c.carrier && isTesla(c)) {
       circle(c, large ? 10 : 4, '#102932');
       circle(c, large ? 7 : 3, markers.tesla);
     }
-  for (const c of w.cars) if (c.courier && !c.driver) circle(c, large ? 5 : 3, markers.courier);
+  for (const c of w.cars) if (c.courier && !c.driver && !mine(c)) circle(c, large ? 5 : 3, markers.courier);
   if (p.boardChase) {
     ctx.beginPath();
     ctx.arc(X(p.boardChase), Z(p.boardChase), escapeMeters * scale, 0, Math.PI * 2);
@@ -766,44 +772,6 @@ export function chart(
     if (field) targets.push({ access: field.office, x, z: y, cx, cz: cy, radius: 20 });
     headingMarker(ctx, craft.type, cx, cy, angle, large ? 1.2 : 0.8, markers.aircraft);
   }
-  // The player's cars with a GPS, on top of everything but the player. Those that
-  // stand together share a mark, and the one at the wheel needs none.
-  const groups = [], wheel = occupiedCar(w, p)?.id;
-  for (const car of mine) {
-    const x = X(car), z = Z(car);
-    if (car.id === wheel || x < 0 || x > W || z < 0 || z > H) continue;
-    const together = groups.find((g) => Math.hypot(g.x - x, g.z - z) < (large ? 34 : 18));
-    if (together) together.cars.push(car);
-    else groups.push({ x, z, cars: [car] });
-  }
-  for (const { x, z, cars } of groups) {
-    const [car] = cars;
-    ctx.save();
-    ctx.translate(x, z);
-    if (!large) ctx.scale(0.62, 0.62);
-    for (const [r, color] of [[19, '#1c1800'], [16, markers.mine]]) {
-      ctx.beginPath();
-      ctx.arc(0, 0, r, 0, Math.PI * 2);
-      ctx.fillStyle = color;
-      ctx.fill();
-    }
-    ctx.fillStyle = '#1c1800';
-    ctx.fill((headingPaths.car ??= new Path2D(carFront)), 'evenodd');
-    if (large) {
-      const name = cars.slice(0, 2).map((c) => c.name).join(' + ') + (cars.length > 2 ? ' + ' + (cars.length - 2) : '');
-      ctx.font = 'bold 22px sans-serif';
-      ctx.textAlign = x < 190 ? 'left' : x > W - 190 ? 'right' : 'center';
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = 7;
-      ctx.strokeStyle = '#1c1800';
-      const side = x < 190 ? -16 : x > W - 190 ? 16 : 0, below = z > H - 50 ? -34 : 36;
-      ctx.strokeText(name, side, below);
-      ctx.fillStyle = markers.mine;
-      ctx.fillText(name, side, below);
-    }
-    ctx.restore();
-    targets.push({ access: carTarget(car), x, z, cx: x, cz: z, radius: 26 });
-  }
   const focus = flight || q;
   headingMarker(
     ctx,
@@ -920,6 +888,7 @@ function savedPlaces(side, element, button, t, current, pick) {
     status.textContent = t('placeSaved') + ' · ' + savedName;
     toggle.focus();
   };
+  return () => places;
 }
 
 function mapKey(pane, help, element, t) {
@@ -940,7 +909,6 @@ function mapKey(pane, help, element, t) {
     ['otherPlayers', markers.player],
     ['police', 'linear-gradient(#ed2647 50%, #156df4 50%)'],
     ['carsOnMap', markers.cars],
-    ['myCars', markers.mine],
     ['freeTesla', markers.tesla],
     ['courierBike', markers.courier],
     ['skate', markers.skate],
@@ -1136,32 +1104,22 @@ export function mapPanel({
     button(t('markedSpot') + ' · ' + name, () => pick(marked), side, 'P').id = 'map-marked';
   }
   carFinder(side, element, w, p, t, pick);
-  // The player's cars with a GPS: marked on the map, and one by one in a list.
-  const fitted = () => trackedCars(p).map((car) => ({ ...car, name: modelName(car) }));
-  const owned = fitted();
-  const marking = () => settings.myCars !== false && !!p.gps;
-  const mine = button(t('markMyCars') + (owned.length ? ' · ' + owned.length : ''), () => {
-    if (!p.gps) return void (none.textContent = t('myCarsNone'));
-    saveSetting('myCars', settings.myCars === false);
-    mine.setAttribute('aria-pressed', String(marking()));
-    if (marking()) frame(fitted());
-    draw();
-  }, side, ';');
-  mine.id = 'map-mine';
-  mine.setAttribute('aria-pressed', String(marking()));
-  const none = element('small', '', side);
-  none.setAttribute('role', 'status');
+  const owned = trackedCars(p);
   if (owned.length) {
     const cars = element('select', '', side);
-    cars.className = 'map-rentals';
     cars.id = 'map-my-cars';
     cars.setAttribute('aria-label', t('myCars'));
     selectKey(cars, '[');
     const title = element('option', t('myCars'), cars);
     title.selected = title.disabled = true;
     for (const car of owned)
-      element('option', [car.name, car.plate, Math.round(dist(p, car)) + ' m', car.taken && t('gpsTaken')].filter(Boolean).join(' · '), cars).value = car.id;
+      element('option', [modelName(car), car.plate, Math.round(dist(p, car)) + ' m', car.taken && t('gpsTaken')].filter(Boolean).join(' · '), cars).value = car.id;
     cars.onchange = () => pick(carTarget({ ...owned.find((c) => c.id === cars.value), ...p.gps?.[cars.value] }));
+  } else {
+    const empty = button(t('myCars'), () => { hint.hidden = !hint.hidden; }, side, '[');
+    empty.id = 'map-my-cars';
+    const hint = element('small', t('myCarsNone'), side);
+    hint.hidden = true;
   }
   const rail = element('div', '', pane);
   rail.className = 'map-zoom';
@@ -1204,7 +1162,6 @@ export function mapPanel({
       satellite: settings.satellite,
       preview: !!preview,
       byStreets: settings.byStreets,
-      mine: marking() ? fitted() : [],
     });
     size.textContent = distance(span);
     zoom.setAttribute('aria-valuetext', size.textContent);
@@ -1254,94 +1211,12 @@ export function mapPanel({
   canvas.onpointercancel = canvas.onlostpointercapture = (e) => {
     if (drag?.id === e.pointerId) drag = null;
   };
-  const list = element('select', '', side);
-  list.className = 'map-ramps';
-  list.setAttribute('aria-label', t('ramps'));
-  selectKey(list, 'R');
-  const prompt = element('option', t('ramps'), list);
-  prompt.disabled = prompt.selected = true;
-  prompt.value = '';
-  const sorted = [...accesses].sort((a, b) => dist(p, a) - dist(p, b));
-  for (const a of sorted) {
-    const option = element('option', a.code + ' · ' + accessLabel(a, t) + ' · ' + distance(dist(p, a)), list);
-    option.value = a.code;
-    option.selected = pin === a;
-  }
-  const group = element('optgroup', '', list);
-  group.label = t('regionalLinks');
-  for (const link of midpoints) {
-    const option = element(
-      'option',
-      link.code + ' · ' + t(link.place) + ' · ' + distance(dist(p, link)),
-      group,
-    );
-    option.value = link.code;
-    option.selected = pin === link;
-  }
-  list.onchange = () => pick([...sorted, ...midpoints].find((a) => a.code === list.value));
-  const rentals = element('select', '', side);
-  rentals.className = 'map-rentals';
-  rentals.setAttribute('aria-label', t('carRental'));
-  selectKey(rentals, 'B');
-  const title = element('option', t('carRental'), rentals);
-  title.selected = title.disabled = true;
-  for (const b of [...branches].sort((a, b) => dist(p, a.desk) - dist(p, b.desk))) {
-    const name = b.city
-      ? 'Central · ' + t(b.id.slice(-2).toUpperCase())
-      : t('airfield') + ' ' + b.id.toUpperCase();
-    element('option', name + ' · ' + distance(dist(p, b.desk)), rentals).value = b.id;
-  }
-  rentals.onchange = () =>
-    pick(
-      rentalTarget(
-        branches.find((b) => b.id === rentals.value),
-        w,
-        p,
-      ),
-    );
-  savedPlaces(side, element, button, t, () => p, pick);
+  button(t('allAddresses'), openAddresses, side, 'R').id = 'map-addresses';
+  const saved = savedPlaces(side, element, button, t, () => p, pick);
   mapKey(pane, help, element, t);
   position.title = t('axes');
   position.setAttribute('aria-label', t('coordinates'));
   position.textContent = coordinates(p);
-  const life = element('select', '', side);
-  life.className = 'map-rentals';
-  life.setAttribute('aria-label', t('explore'));
-  selectKey(life, ',');
-  const hint = element('option', t('explore'), life);
-  hint.selected = hint.disabled = true;
-  const places = [
-    prison.arrival,
-    ...marinas,
-    meet,
-    ...bases,
-    bankFront,
-    ...secrets.filter((i) => p.found?.includes(i.place)),
-  ];
-  // First, since the list grows with every island that is found.
-  const ranges = element('optgroup', '', life);
-  ranges.label = t('shootingClubs');
-  for (const { door } of [...clubs].sort((a, b) => dist(p, a.door) - dist(p, b.door)))
-    element('option', t(door.place) + ' · ' + distance(dist(p, door)), ranges).value = door.place;
-  const used = element('optgroup', '', life);
-  used.label = t('usedCars');
-  for (const { desk } of [...usedLots].sort((a, b) => dist(p, a.desk) - dist(p, b.desk)))
-    element('option', t(desk.place) + ' · ' + distance(dist(p, desk)), used).value = desk.place;
-  const hotels = element('optgroup', '', life);
-  hotels.label = t('resorts');
-  for (const { arrival } of [...resorts].sort((a, b) => dist(p, a.arrival) - dist(p, b.arrival)))
-    element('option', t(arrival.place) + ' · ' + distance(dist(p, arrival)), hotels).value = arrival.place;
-  const shoreFun = element('optgroup', '', life);
-  shoreFun.label = t('pierPark');
-  element('option', t(pier.name) + ' · ' + distance(dist(p, pier.arrival)), shoreFun).value = pier.name;
-  for (const s of places) element('option', t(s.place) + ' · ' + distance(dist(p, s)), life).value = s.place;
-  life.onchange = () => {
-    const club = clubs.find((c) => c.name === life.value)?.door ?? usedLots.find((l) => l.id === life.value)?.desk ?? [...resorts, pier].find((r) => r.name === life.value)?.arrival;
-    if (club) return driven || (pilot && auto) ? pick(club) : locate(club);
-    const s = places.find((q) => q.place === life.value),
-      dock = docks.find((m) => m.place === s.place);
-    pick(p.boat && dock ? { ...dock.berth, place: s.place } : s);
-  };
   const residence = home(p.lot);
   const homeTarget =
     p.primary && p.primary !== 'home'
@@ -1351,56 +1226,85 @@ export function mapPanel({
         : { x: residence.x + doorX, z: residence.z + 8.8, floor: 'G', place: 'home' };
   const poi = element('div', '', side);
   poi.className = 'map-places';
-  for (const [key, d, letter] of [
+  const board = !hasBoard(p) && !p.boardChase && nearestBoard(w, p);
+  const stops = w.transit ? busStops.map(s => ({ ...s.sign, name: s.name, number: s.number, floor: 'G', place: 'busStop' })) : [];
+  const shortcuts = [
     [t('home'), homeTarget],
+    [t('usedCars'), closestUsed(p), '.'],
+    [t('tuning'), tuning, 'I'],
     ['Maré', { x: -128, z: -17 }],
     ['Alto', drop],
     [t('yard'), closestYard(p)],
     [t('dealer'), dealer],
-    [t('usedCars'), closestUsed(p), '.'],
     [t('bars'), bars],
     [t('armory'), armory],
-  ])
-    button(key, () => pick(d), poi, letter).setAttribute('aria-pressed', String(pin === d));
-  const courier = w.cars
-    .filter((c) => c.courier && !c.driver && (!c.owner || c.owner === p.id))
-    .sort((a, b) => Number(a.ai || false) - Number(b.ai || false) || dist(a, p) - dist(b, p))[0];
-  if (courier)
-    button(
-      t('courierBike'),
-      () => pick({ x: courier.x, z: courier.z, floor: courier.floor, vehicle: 'courierBike' }),
-      poi,
-    );
-  const board = !hasBoard(p) && !p.boardChase && nearestBoard(w, p);
-  if (board) button(t('skate'), () => pick({ ...board, floor: 'G', place: 'skate' }), poi);
-  if (w.transit) {
-    const stop = busStops.reduce((best, s) => (dist(p, s.sign) < dist(p, best.sign) ? s : best));
-    button(t('busStop'), () => pick({ ...stop.sign, floor: 'G', place: 'busStop' }), poi, '0');
+    ...(board ? [[t('skate'), { ...board, floor: 'G', place: 'skate' }]] : []),
+    ...(stops.length ? [[t('busStop'), stops.reduce((a, b) => dist(p, a) < dist(p, b) ? a : b), '0']] : []),
+    [t('blackMarket'), blackMarket, 'D'],
+    [t('barber'), barber, 'O'],
+    [t('clothingStore'), clothingStore, 'Q'],
+    [t('truckCompany'), truckCompany, 'E'],
+    [t('workshop'), workshop, 'W'],
+    [t('skiStation'), { ...lifts[0].base, z: lifts[0].base.z + 8, floor: 'G', place: 'skiStation' }, 'K'],
+  ];
+  for (const [label, d, key] of shortcuts)
+    button(label, () => pick(d), poi, key).setAttribute('aria-pressed', String(pin === d));
+
+  function openAddresses() {
+    const entries = [];
+    function add(label, target, alias = '', choose = pick) {
+      const metres = dist(p, target);
+      entries.push({ label, alias, metres, distance: distance(metres), selected: target === pin, choose: () => choose(target) });
+    }
+    // List every branch of a service whose shortcut picks the nearest one.
+    for (const [label, d] of shortcuts)
+      if (!yards.includes(d) && !stops.includes(d) && !usedLots.some(l => l.desk === d)) add(label, d);
+    add(t('speedway'), speedway);
+    for (const yard of yards) add(t('yard') + ' · ' + yard.name, yard);
+    for (const stop of stops) add([t('busStop'), stop.number, t(stop.name)].join(' · '), stop);
+    for (const [i, station] of stations.entries())
+      add(t('skiStation') + ' · ' + (i + 1), { ...station, place: 'skiStation', floor: 'G' });
+    for (const a of accesses) add(a.code + ' · ' + accessName(a, t), a, t('ramps'));
+    for (const link of midpoints)
+      add(link.code + ' · ' + t('regionalLinks') + ' · ' + t(link.place), link, t('express'));
+    for (const field of fieldsFor(p)) add(t('airfield') + ' ' + field.id.toUpperCase(), field.office);
+    for (const branch of branches) {
+      const name = branch.city ? 'Central · ' + t(branch.id.slice(-2).toUpperCase()) : t('airfield') + ' ' + branch.id.toUpperCase();
+      add(t('carRental') + ' · ' + name, rentalTarget(branch, w, p));
+    }
+    const courier = w.cars
+      .filter(c => c.courier && !c.driver && (!c.owner || c.owner === p.id))
+      .sort((a, b) => Number(a.ai || false) - Number(b.ai || false) || dist(a, p) - dist(b, p))[0];
+    if (courier) add(t('courierBike'), { x: courier.x, z: courier.z, floor: courier.floor, vehicle: 'courierBike' });
+    for (const [category, places] of [
+      ['shootingClubs', clubs.map(c => c.door)],
+      ['usedCars', usedLots.map(l => l.desk)],
+      ['resorts', resorts.map(r => r.arrival)],
+      ['pierPark', [pier.arrival]],
+    ]) {
+      for (const d of places)
+        add(t(d.place), d, t(category) + ' ' + t('explore'), driven || (pilot && auto) ? pick : locate);
+    }
+    for (const d of [prison.arrival, ...marinas, meet, ...bases, bankFront, ...secrets.filter(i => p.found?.includes(i.place))]) {
+      const dock = p.boat && docks.find(m => m.place === d.place);
+      add(t(d.place), dock ? { ...dock.berth, place: d.place } : d, t('explore'));
+    }
+    for (const d of saved()) add(d.savedName, d, t('savedPlaces'));
+    entries.sort((a, b) => a.metres - b.metres);
+
+    // Keep named destinations ahead of the thousands of building entrances.
+    const doors = [];
+    for (const a of addresses) {
+      if (a.type === 'rental') continue; // The branch above also handles returns.
+      const name = [a.b.resort && t(a.b.resort.name), floorName(a, 0, t), districtAt(a.x, a.z)?.name, '#' + (a.id + 1)]
+        .filter(Boolean).join(' · ');
+      const x = a.x + a.nx, z = a.z + a.nz;
+      doors.push({ x, z, y: height(x, z), floor: 'G', savedName: name });
+    }
+    doors.sort((a, b) => dist(p, a) - dist(p, b));
+    for (const d of doors) add(d.savedName, d);
+    showAddresses(entries, t);
   }
-  button(t('blackMarket'), () => pick(blackMarket), poi, 'D').setAttribute(
-    'aria-pressed',
-    String(pin === blackMarket),
-  );
-  button(t('barber'), () => pick(barber), poi, 'O').setAttribute('aria-pressed', String(pin === barber));
-  button(t('clothingStore'), () => pick(clothingStore), poi, 'Q').setAttribute('aria-pressed', String(pin === clothingStore));
-  button(t('truckCompany'), () => pick(truckCompany), poi, 'E');
-  button(t('speedway'), () => pick(speedway), poi, 'G');
-  button(t('tuning'), () => pick(tuning), poi, 'I');
-  button(t('workshop'), () => pick(workshop), poi, 'W');
-  fieldsFor(p).forEach((field, index) =>
-    button(
-      t('airfield') + ' ' + field.id.toUpperCase(),
-      () => pick(field.office),
-      poi,
-      ['V', 'H', 'J', 'N', 'Y', 'U'][index],
-    ),
-  );
-  button(
-    t('skiStation'),
-    () => pick({ ...lifts[0].base, z: lifts[0].base.z + 8, floor: 'G', place: 'skiStation' }),
-    poi,
-    'K',
-  );
   if (pin) button(t('clearPin'), () => select(null), side, 'X');
   draw();
   canvas.onpointerup = (e) => {
@@ -1427,7 +1331,7 @@ export function mapPanel({
   };
   // A remote pilot can move while the map viewer stays still.
   const aircraftState = () => (w.aircraft || []).map((c) => [c.x, c.z, c.a, c.crew.length]).join('|');
-  const gpsState = () => JSON.stringify(p.gps);
+  const gpsState = () => pin?.tracked && JSON.stringify(p.gps?.[pin.tracked]);
   let last = coordinates(p),
     lastGps = gpsState(),
     lastAircraft = aircraftState();

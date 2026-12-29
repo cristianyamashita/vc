@@ -75,11 +75,9 @@ for (const { lang, width, height, theme, say } of cases) {
 
   // The map has nothing to mark yet and says where to get it.
   await page.keyboard.press('m');
-  const mark = page.locator('#map-mine');
-  await mark.click();
+  assert.equal(await page.locator('#map-mine').count(), 0);
+  await page.click('#map-my-cars');
   await content.getByText(say.none).waitFor();
-  assert.equal(await mark.getAttribute('aria-pressed'), 'false');
-  assert.equal(await page.locator('#map-my-cars').count(), 0);
   await page.keyboard.press('Escape');
 
   // Into the yard with somebody's car
@@ -214,7 +212,7 @@ for (const { lang, width, height, theme, say } of cases) {
   await shot('street');
   await page.evaluate(() => { const { w, p } = game(); w.cars.splice(w.cars.findIndex((c) => c.id === 'again'), 1); delete p.gps.again; p.drove = 'theirs'; });
 
-  // Two cars far apart, on the map and in the list
+  // Two cars far apart, listed without drawing automatic markers
   await page.evaluate(async () => {
     const { w, p } = game(), { height } = await import('./world.js'), c = w.cars.find((o) => o.id === 'theirs');
     Object.assign(c, { x: 900, z: -760, y: height(900, -760) });
@@ -223,26 +221,19 @@ for (const { lang, width, height, theme, say } of cases) {
   });
   await page.waitForFunction(() => game().p.gps.theirs.x === 900);
   await page.keyboard.press('m');
-  assert.equal(await mark.getAttribute('aria-pressed'), 'true', 'on after the GPS was installed');
-  assert(/· 2$/.test((await mark.textContent()).trim()), await mark.textContent());
   const yellow = () => page.evaluate(() => {
     const canvas = document.querySelector('.map-pane canvas'), { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
     let n = 0;
     for (let i = 0; i < data.length; i += 4) if (data[i] === 255 && data[i + 1] === 230 && data[i + 2] === 0) n++;
     return n;
   });
-  await page.keyboard.press(';');
-  assert.equal(await mark.getAttribute('aria-pressed'), 'false');
-  assert.equal(await yellow(), 0);
-  await page.keyboard.press(';');
-  assert.equal(await mark.getAttribute('aria-pressed'), 'true');
-  assert((await yellow()) > 700, 'both cars are in the picture: ' + (await yellow()));
+  assert.equal(await yellow(), 0, 'no automatic GPS markers');
   await fits('the map');
   await shot('map');
   const keys = await page.locator('#modal [data-shortcut]:visible').evaluateAll((rows) => rows.map((row) => row.dataset.shortcut));
   assert.equal(keys.length, new Set(keys).size, 'one key each');
   await page.locator('#map-help').click();
-  assert((await page.locator('#map-legend').textContent()).includes(say.mine));
+  assert(!(await page.locator('#map-legend').textContent()).includes(say.mine));
   await page.locator('#map-help').click();
   const list = page.locator('#map-my-cars');
   const rows = await list.locator('option').allTextContents();

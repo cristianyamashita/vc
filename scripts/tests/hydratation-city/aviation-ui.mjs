@@ -38,9 +38,10 @@ try {
   await page.goto((process.env.VC_URL || 'http://127.0.0.1:8914') + '/game/hydratation-city/');
   await expect('#backpack', 'Mochila');
   await key('m');
-  await expect('.map-places', 'Aeródromo');
+  await page.click('#map-addresses');
+  await page.fill('#choices input', 'aerodromo mira');
   await snap('air-map');
-  await key('v');
+  await page.locator('.address-list button').filter({ hasText: /^Aeródromo MIRA/ }).click();
   await expect('#goal', 'Aeródromo');
   await page.evaluate(async () => {
     const { p } = window.game();

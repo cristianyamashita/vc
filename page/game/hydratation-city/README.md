@@ -40,7 +40,8 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
   - **Adicionar GPS no carro**, por $300. O mapa mostra onde o carro está, mesmo longe ou levado por outra pessoa.
   - **Pintar o carro com faixas**, de graça, com as mesmas cores e faixas da Oficina Laguna. A câmera mostra o carro no pátio enquanto você escolhe.
   - **Fazer tudo** (**4**): legaliza, instala o GPS e pinta de uma vez. Você só escolhe as cores, e o que o carro já tem não é cobrado.
-- **Marcar meus carros** (**;**) no mapa. Mostra em amarelo os carros com GPS, também no radar. A lista **Meus carros** (**[**) traça a rota até um deles.
+- **Buscar todos os endereços** (**M → R**) reúne destinos, acessos das expressas, locais salvos e entradas de edifícios. Digite parte do nome, bairro ou código.
+- Em **Meus carros** (**[**), selecione um carro com GPS para traçar a rota até ele.
 - **Sons de briga**: golpe no ar, soco, chute, defesa e agarrão.
 
 ### Mudou de regra

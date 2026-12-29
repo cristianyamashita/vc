@@ -40,7 +40,7 @@ import { rangeCard, rangeDesk, rangeMenu } from './club-ui.js';
 import { hotelDesk, nightsLeft, ownRoom } from './hotel-ui.js';
 import { resortOf, statusOf, suiteOf } from './hotel.js';
 import { forSale, numberPlate, usedCarAt, usedShopAt } from './car-market.js';
-import { fullOffer, gpsOffer, gpsPrice, legalOffer, paintOffer, trackedCars } from './car-services.js';
+import { fullOffer, gpsOffer, gpsPrice, legalOffer, paintOffer } from './car-services.js';
 import { clubById, clubs, laneAt } from './clubs.js';
 import { resortNear, resorts } from './seafront.js';
 import { kickOf, trainingOf } from './training.js';
@@ -86,6 +86,7 @@ import {
   gearText,
   selectedGear,
 } from './drivetrain.js';
+import { navigationCards } from './directions.js';
 import { mapPanel, chart, accessName } from './navigation.js';
 import { poseSample } from './motion.js';
 import { tutorGuide } from './tutor-panel.js';
@@ -1907,7 +1908,6 @@ function after(key) {
   } else if (['legalized', 'gpsInstalled', 'fullReady'].includes(key)) {
     const car = key === 'legalized' && w.cars.find((c) => c.id === p.drove);
     notice(t(key) + (car ? ' · ' + numberPlate(car) : ''));
-    if (key !== 'legalized') saveSetting('myCars', true);
   } else if (key === 'purchased') {
     const car = w.cars.find((c) => c.id === p.purchase);
     if (car) pin = { x: car.x, z: car.z, floor: 'G' };
@@ -2654,6 +2654,7 @@ function updatePanels(
 // These also work with the menu closed.
 const gestureKeys = { 5: 'wave', 6: 'dance', 7: 'cheer' };
 const radar = $('radar').firstElementChild;
+const showDirections = navigationCards($('directions'), t);
 function goal() {
   if (!room && orders.goal && !pilot.active && !p.offer?.accepted) return orders.goal;
   const activity = objective(w, p);
@@ -4383,7 +4384,7 @@ async function launch() {
       chart(radar, 0.78, focus, w, p, goal()[0], t, false, cam.pilotRoute, {
         satellite: settings.satellite,
         byStreets: settings.byStreets,
-        mine: settings.myCars === false ? [] : trackedCars(p),
+        onRoute: path => showDirections(vehicle?.driver === p.id && !p.drone ? path : null, vehicle?.a),
       });
       lastRadar = now;
       lastHeading = focus.a;

@@ -1646,7 +1646,7 @@ main.show-keys.flying #use {
   text-align: center;
   padding: 12px;
 }
-#choices[open]:has(.car-list) {
+#choices[open]:has(.car-list, .address-list) {
   width: min(510px, 96vw);
   height: min(610px, 92dvh);
   display: grid;
@@ -1657,10 +1657,27 @@ main.show-keys.flying #use {
 #choices .car-tools {
   padding: 10px 12px 6px;
 }
-#choices .car-list {
+#choices :is(.car-list, .address-list) {
   overflow: auto;
   padding-top: 0;
   scroll-padding-block: 4px;
+}
+.address-list {
+  align-content: start;
+  gap: 5px;
+}
+.address-list button {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.address-list button span {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+#map-addresses {
+  border-color: #008f7d;
 }
 .car-columns,
 #choices .car-list button {
@@ -1730,6 +1747,23 @@ main.show-keys.flying #use {
   font-size: 13px;
   padding-inline: 6px;
   overflow-wrap: anywhere;
+}
+/* Match the 17px key and 8px gap of the map's select labels. */
+.map-options button:has(> kbd) {
+  position: relative;
+  margin-inline-start: 25px;
+}
+.map-options .map-editor button {
+  margin-inline-start: 55px;
+}
+.map-options button > kbd {
+  position: absolute;
+  inset-inline-end: calc(100% + 9px);
+  color: var(--fg);
+  pointer-events: auto;
+}
+.map-options > button {
+  padding-inline: 12px;
 }
 .map-places button {
   min-width: 0;
@@ -4288,4 +4322,57 @@ body:has(#modal[data-welcome]) :is(#tutor, #create) {
 }
 dialog:has(#elsewhere) #close {
   display: none;
+}
+
+/* Turn instructions follow the companion card across HUD layouts. */
+#directions {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: -1px;
+  display: grid;
+  gap: 5px;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+#directions > div:not([hidden]) {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  align-items: center;
+  column-gap: 7px;
+  width: 174px;
+  padding: 5px 9px;
+  border: 1px solid #8bf4d980;
+  border-radius: 10px;
+  background: #0b1b24ed;
+  line-height: 1.25;
+}
+#directions svg {
+  grid-row: span 2;
+  width: 26px;
+  padding: 3px;
+  border-radius: 50%;
+  background: #008f7d;
+  fill: none;
+  stroke: white;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#directions span { color: #a4f2e1; font-size: 12px; }
+#directions b { font-size: 13px; }
+#directions > div + div { background: #0b1b24d9; border-color: #ffffff40; }
+#directions > div + div svg { background: #35525c; }
+#directions > div + div span { color: #c4d5dc; }
+@media (max-height: 480px) {
+  #tutor:not(.open) #directions {
+    bottom: 0;
+    left: calc(100% + 8px);
+  }
+  #directions > div:not([hidden]) { padding-block: 2px; }
+}
+@media (max-height: 480px) and (pointer: coarse), (max-height: 480px) and (max-width: 700px) {
+  #tutor:not(.open) #directions { bottom: -88px; left: 111px; }
+}
+@media (pointer: coarse), (max-width: 700px) {
+  #tutor.open #directions { bottom: auto; top: calc(100% + 6px); }
 }

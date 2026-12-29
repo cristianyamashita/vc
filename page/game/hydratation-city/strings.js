@@ -206,20 +206,29 @@ fullPapers|Plate, chassis and documents|Placa, chassi e documentos|ナンバー�
 fullGps|GPS|GPS|GPS
 fullShort|Done|Feito|完了
 fullDone|This car is already legal and has a GPS. For other colors, use option 3.|Este carro já está legalizado e com GPS. Para trocar as cores, use a opção 3.|この車はすでに合法で、GPSも付いています。色を変えるには3を選んでください。
-fullReady|All done. The car is yours, and the map marks it under My cars.|Tudo pronto. O carro é seu, e o mapa o marca em Meus carros.|すべて完了しました。車はあなたのもので、地図の「マイカー」に表示されます。
+fullReady|All done. The car is yours. Find it under My cars on the map.|Tudo pronto. O carro é seu. Procure em Meus carros no mapa.|すべて完了しました。車はあなたのもので、地図の「マイカー」に表示されます。
 serviceNoCar|Drive the car into this yard first, then come to the counter.|Primeiro entre neste pátio dirigindo o carro, depois venha ao balcão.|先に車でこの敷地に入り、それからカウンターへ来てください。
 serviceOwned|This car is already yours. There is nothing to make legal.|Este carro já é seu. Não há nada para legalizar.|この車はすでにあなたのものです。合法化は必要ありません。
 serviceRefused|Not this one. They refuse lorries, rented or borrowed cars and those of the police or of somebody else.|Este não. Eles recusam caminhões, carros alugados ou emprestados e os da polícia ou de outra pessoa.|この車は扱えません。トラック、レンタカーや借りた車、警察や他人の車は断られます。
 serviceJob|This car is part of a job or a sale. Finish that first.|Este carro faz parte de um trabalho ou de uma venda. Termine isso primeiro.|この車は仕事か売却の途中です。先にそちらを済ませてください。
 serviceHint|Extra services at the counter|Serviços extras no balcão|追加サービスはカウンターで
 legalized|The car is legal and yours. New plate|Carro legalizado: agora ele é seu. Placa nova|車は合法になり、あなたのものです。新しいナンバー
-gpsInstalled|GPS installed. The map marks the car under My cars.|GPS instalado. O mapa marca o carro em Meus carros.|GPSを取り付けました。地図の「マイカー」に表示されます。
+gpsInstalled|GPS installed. Select the car under My cars to get directions.|GPS instalado. Escolha o veículo em Meus carros para traçar a rota.|GPSを取り付けました。地図の「マイカー」に表示されます。
 gpsFitted|This car already has a GPS.|Este carro já tem GPS.|この車にはもうGPSが付いています。
+navGo|Continue for #|Siga por #|あと#
+navAfter|Then in #|Depois de #|その先#
+navNow|Now|Agora|まもなく
+navRight|Turn right|Vire à direita|右折
+navLeft|Turn left|Vire à esquerda|左折
+navBack|Make a U-turn|Faça o retorno|Uターン
+navEnd|Destination|Destino|目的地
 gpsTaken|somebody is driving it|alguém está dirigindo|誰かが運転中
 myCars|My cars|Meus carros|マイカー
-markMyCars|Mark my cars|Marcar meus carros|マイカーを表示
+allAddresses|Search all addresses|Buscar todos os endereços|すべての住所を検索
+searchAddress|Name, district or code|Nome, bairro ou código|名前・地区・コード
+noAddresses|No addresses found.|Nenhum endereço encontrado.|住所が見つかりません。
 myCarsNone|No car with a GPS yet. The shops for used cars install one, under Extra services.|Nenhum carro com GPS ainda. As lojas de carros usados instalam, em Serviços extras.|GPS付きの車はまだありません。中古車店の「追加サービス」で取り付けられます。
-extraHelp|The shops for used cars have extra services. Drive the car into the yard and talk to the seller at the counter. For 10% of its resale value a stolen car gets a new plate, chassis number and documents, and is yours. A GPS costs $300: Mark my cars on the map then shows where the car is. Paint and stripes are free, as at Laguna Tuning. Do everything (4) takes care of all three at once.|As lojas de carros usados têm serviços extras. Entre no pátio com o carro e fale com o vendedor no balcão. Por 10% do valor de revenda, um carro roubado ganha placa nova, numeração do chassi e documentos, e passa a ser seu. O GPS custa $300: Marcar meus carros, no mapa, mostra onde o carro está. A pintura com faixas é grátis, como na Oficina Laguna. Fazer tudo (4) resolve os três de uma vez.|中古車店には追加サービスがあります。車で敷地に入り、カウンターの店員に話しかけてください。盗難車は売却額の10%で、新しいナンバー、車台番号、書類がそろい、あなたのものになります。GPSは$300で、地図の「マイカーを表示」で車の場所がわかります。塗装とストライプはラグーナ改造工房と同じく無料です。「全部まとめて」(4)なら3つを一度に済ませられます。
+extraHelp|The shops for used cars have extra services. Drive the car into the yard and talk to the seller at the counter. For 10% of its resale value a stolen car gets a new plate, chassis number and documents, and is yours. A GPS costs $300. Select the car under My cars on the map to get directions. Paint and stripes are free, as at Laguna Tuning. Do everything (4) takes care of all three at once.|As lojas de carros usados têm serviços extras. Entre no pátio com o carro e fale com o vendedor no balcão. Por 10% do valor de revenda, um carro roubado ganha placa nova, numeração do chassi e documentos, e passa a ser seu. O GPS custa $300. No mapa, escolha o veículo em Meus carros para traçar a rota. A pintura com faixas é grátis, como na Oficina Laguna. Fazer tudo (4) resolve os três de uma vez.|中古車店には追加サービスがあります。車で敷地に入り、カウンターの店員に話しかけてください。盗難車は売却額の10%で、新しいナンバー、車台番号、書類がそろい、あなたのものになります。GPSは$300で、地図の「マイカー」で車を選ぶと経路が表示されます。塗装とストライプはラグーナ改造工房と同じく無料です。「全部まとめて」(4)なら3つを一度に済ませられます。
 seafront|Seafront Avenue|Avenida Beira-Mar|海岸通り
 resorts|Resorts|Resorts|リゾートホテル
 costaDourada|Costa Dourada Resort|Costa Dourada Resort|コスタ・ドウラーダ
@@ -691,7 +700,7 @@ rentalOccupied|Wait for everyone to leave the previous rental.|Aguarde todos sa�
 alreadyRented|You already have a rental car|Você já tem um carro alugado|すでに車を借りています
 stopover|Stopover|Fazer escala|途中降機
 visited|Aircraft parked in V1|Aeronave estacionada em V1|V1に駐機しました
-rentalHelp|Use M → B to find a rental desk at any airfield or either Central branch. Pay at the desk and walk to the blue car. Press F to get in. To return it, stop in a blue bay at any branch and press F after passengers exit.|Use M → B para achar um balcão em qualquer aeródromo ou nas duas locadoras de Central. Pague no balcão, vá até o carro azul e entre com F. Para devolver, pare em uma vaga azul de qualquer unidade, espere os passageiros saírem e use F.|M → Bで各飛行場またはセントラルの2店舗を検索できます。窓口で支払い、青い車まで歩いてFで乗ります。返却はどの店舗でも可能です。青い枠に停車し、同乗者が降りてからFを押します。
+rentalHelp|Use M → R to find a rental desk at any airfield or either Central branch. Pay at the desk and walk to the blue car. Press F to get in. To return it, stop in a blue bay at any branch and press F after passengers exit.|Use M → R para achar um balcão em qualquer aeródromo ou nas duas locadoras de Central. Pague no balcão, vá até o carro azul e entre com F. Para devolver, pare em uma vaga azul de qualquer unidade, espere os passageiros saírem e use F.|M → Rで各飛行場またはセントラルの2店舗を検索できます。窓口で支払い、青い車まで歩いてFで乗ります。返却はどの店舗でも可能です。青い枠に停車し、同乗者が降りてからFを押します。
 airfield|Airfield|Aeródromo|飛行場
 airRent|Rent and fly|Alugar para pilotar|機体を借りて操縦
 airPassenger|Passenger flight|Voo com piloto|パイロット付きフライト
@@ -704,7 +713,7 @@ airArrived|Arrived at the terminal|Chegada ao terminal|ターミナルに到着�
 plane|Plane · 2 passengers|Avião · 2 passageiros|小型機・同乗者2名
 trike|Tandem trike|Trike duplo|二人乗りトライク
 airOffer|At another airfield, stop in V1 and press F for a stopover. Press F again by the aircraft to resume. Walk to the marked aircraft and press F to board. Stop in the same yellow bay and press F to return it.|Em outro aeródromo, pare em V1 e use F para fazer escala. Volte à aeronave e use F para continuar. Vá até a aeronave marcada e use F para embarcar. Para devolver, pare na mesma vaga amarela e use F.|別の飛行場ではV1に停止し、Fで途中降機できます。機体に戻りFで再搭乗します。印のある機体まで歩き、Fで搭乗します。元の黄色い駐機枠に停止し、Fで返却します。
-airHelp|Map → Airfield. Pay at the office with F. Other players can board with G while the pilot is parked. W/S control power, A/D steer or bank. Hold W and E to take off. Release E to level off. Use Q to descend. Approach towards the apron at the indicated speed, wings level. Ease off Q before touchdown. Brake with Space or S. Crashes send everyone aboard to hospital.|Mapa → Aeródromo. Pague com F no escritório. Outros jogadores embarcam com G com o piloto parado na vaga. W/S ajustam a potência e A/D viram ou inclinam as asas. Segure W e E para decolar. Solte E para nivelar. Desça com Q. Aproxime-se em direção ao pátio na velocidade indicada, com as asas niveladas. Solte Q pouco antes de tocar a pista. Freie com Espaço ou S. Em caso de acidente, todos a bordo vão para o hospital.|地図→飛行場。事務所でFを押して支払います。操縦者が駐機中は他のプレイヤーもGで搭乗できます。W/Sで出力、A/Dで旋回。WとEを押し続けて離陸し、Eを離すと水平飛行になります。Qで降下します。駐機場に向かって表示速度で翼を水平にして進入し、接地直前にQを離します。スペースかSでブレーキ。事故が起きると全員が病院に運ばれます。
+airHelp|Map → Search all addresses → Airfield. Pay at the office with F. Other players can board with G while the pilot is parked. W/S control power, A/D steer or bank. Hold W and E to take off. Release E to level off. Use Q to descend. Approach towards the apron at the indicated speed, wings level. Ease off Q before touchdown. Brake with Space or S. Crashes send everyone aboard to hospital.|Mapa → Buscar todos os endereços → Aeródromo. Pague com F no escritório. Outros jogadores embarcam com G com o piloto parado na vaga. W/S ajustam a potência e A/D viram ou inclinam as asas. Segure W e E para decolar. Solte E para nivelar. Desça com Q. Aproxime-se em direção ao pátio na velocidade indicada, com as asas niveladas. Solte Q pouco antes de tocar a pista. Freie com Espaço ou S. Em caso de acidente, todos a bordo vão para o hospital.|地図→すべての住所を検索→飛行場。事務所でFを押して支払います。操縦者が駐機中は他のプレイヤーもGで搭乗できます。W/Sで出力、A/Dで旋回。WとEを押し続けて離陸し、Eを離すと水平飛行になります。Qで降下します。駐機場に向かって表示速度で翼を水平にして進入し、接地直前にQを離します。スペースかSでブレーキ。事故が起きると全員が病院に運ばれます。
 boardAircraft|Board aircraft|Embarcar|搭乗する
 flightSeat|Fly as passenger|Voar de carona|同乗する
 returnAircraft|Return aircraft|Devolver aeronave|機体を返却

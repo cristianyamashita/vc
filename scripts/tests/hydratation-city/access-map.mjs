@@ -50,14 +50,35 @@ try {
     if (north) assert.deepEqual(north, [255, 98, 88]);
   }
   await page.keyboard.press('m');
-  const ramps = page.locator('select.map-ramps');
-  await ramps.waitFor();
-  const options = ramps.locator(':scope > option:not(:disabled)');
-  assert.equal(await options.count(), 10);
-  assert.equal(await ramps.locator('optgroup option').count(), 4);
-  const labels = await options.allTextContents();
-  assert.equal(new Set(labels.map((label) => label.split(' · ')[0])).size, 10);
-  assert.match(labels[0], /^I-2 · Mirante/);
+  const searchAddress = async (query, tab = page) => {
+    await tab.click('#map-addresses');
+    await tab.fill('.car-tools input[type=search]', query);
+    return tab.locator('.address-list button');
+  };
+  const chooseAddress = async (code, tab = page) => {
+    const matches = await searchAddress(code, tab);
+    await matches.filter({ hasText: new RegExp('^' + code + ' ·') }).click();
+  };
+  const checkPin = async code => {
+    await searchAddress(code);
+    assert((await page.locator('.address-list [aria-pressed=true]').textContent()).startsWith(code + ' ·'));
+    await page.click('#choices .bar button');
+  };
+  await page.waitForSelector('#map-addresses');
+  const grid = await page.locator('.map-places button').allTextContents();
+  assert.deepEqual(grid.slice(0, 3), ['1Minha casa', '.Carros usados', 'IOficina Laguna']);
+  assert(!grid.some(label => /Aeródromo|Moto de entrega|Autódromo Oeste/.test(label)));
+  const results = await searchAddress('expressa');
+  assert.equal(await results.count(), 14);
+  assert.match(await results.first().textContent(), /^I-2 · Via Expressa I · Mirante/);
+  const addressInput = page.locator('#choices input');
+  for (const [query, expected] of [['utodro', 'Autódromo Oeste'], ['inha cas', 'Minha casa'], ['odromo dun', 'Aeródromo DUNA'], ['moto entrega', 'Moto de entrega'], ['lagun ofi', 'Oficina Laguna']]) {
+    await addressInput.fill(query);
+    assert((await results.allTextContents()).some(label => label.startsWith(expected)));
+  }
+  await addressInput.fill('zzzzzz');
+  assert.equal(await results.count(), 0);
+  await page.click('#choices .bar button');
   const position = await page.locator('#map-position').textContent();
   assert.match(position, /^-?\d+ \/ -?\d+ m$/);
   assert(position.match(/-?\d+/g).every((n) => Number(n) % 3 === 0));
@@ -79,6 +100,8 @@ try {
   await page.fill('.map-editor input', 'Casa <1>');
   await page.locator('.map-editor input').press('Enter');
   await until('.map-options small', 'Local salvo');
+  assert.equal(await (await searchAddress('casa <1>')).filter({ hasText: 'Casa <1>' }).count(), 1);
+  await page.click('#choices .bar button');
   const [place] = await page.evaluate(() => JSON.parse(localStorage.getItem('vc.hydratationCity.places.v1')));
   const [x, z] = position.match(/-?\d+/g).map(Number);
   assert(Math.abs(place.x - x) <= 1.5 && Math.abs(place.z - z) <= 1.5);
@@ -114,8 +137,6 @@ try {
     ...Object.keys(premiumModels), ...Object.keys(neighborhoodModels),
   ];
   assert.equal(await page.locator('.map-cars option').count(), 1 + models.length);
-  for (const name of ['Autódromo Oeste', 'Oficina Laguna'])
-    assert.equal(await page.locator('.map-places button').filter({ hasText: name }).count(), 1);
   for (const type of models)
     assert.equal(await page.locator('.map-cars option[value="' + type + '"]').count(), 1);
 
@@ -154,7 +175,7 @@ try {
   await page.click('#map');
   console.log('PASS map car search, alphabetical and resale ordering, filtered shortcut and GPS');
   await snap('map');
-  await ramps.selectOption('I-3');
+  await chooseAddress('I-3');
   await until('#goal', 'Via Expressa I · Oeste');
   await snap('guidance');
   await page.click('#radar');
@@ -163,7 +184,7 @@ try {
   await snap('full');
   const canvas = page.locator('.map-layout canvas');
   const rect = await canvas.boundingBox();
-  await ramps.selectOption('NE');
+  await chooseAddress('NE');
   await until('#goal', 'Nordeste');
   await page.click('#map');
   assert.equal(await slider.inputValue(), '0');
@@ -174,7 +195,7 @@ try {
   const east = accesses.find((a) => a.ring === 'II' && a.side === 'east');
   await canvas.click({ position: { x: rect.width * (0.5 + east.x / 10000), y: rect.height * 0.436 } });
   assert(await mark.isEnabled());
-  assert.equal(await ramps.inputValue(), 'NE');
+  await checkPin('NE');
   await mark.click();
   await until('#goal', 'Via Expressa II · Leste');
   await page.click('#map');
@@ -218,7 +239,7 @@ try {
     await mark.click();
     await until('#goal', 'Via Expressa ' + a.ring + ' ·');
     await page.click('#map');
-    assert.equal(await ramps.inputValue(), a.code);
+    await checkPin(a.code);
     await page.click('#close');
   }
   for (const [lang, width, height] of [
@@ -230,7 +251,7 @@ try {
     await page.click('#radar');
     await snap('mobile-' + lang);
     assert(await page.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
-    await ramps.selectOption('II-6');
+    await chooseAddress('II-6');
     await until('#goal', lang === 'en' ? 'Expressway II' : '高速道路 II');
   }
   // Seed a separate disposable browser profile at a ramp, with a delivery in progress.
@@ -269,7 +290,7 @@ try {
   const goal = (txt) => trip.locator('#goal').filter({ hasText: txt }).waitFor({ timeout: 45000 });
   await goal('Entrega de comida');
   await trip.click('#map');
-  await trip.selectOption('.map-ramps', 'I-3');
+  await chooseAddress('I-3', trip);
   await goal('Via Expressa I');
   await trip.keyboard.down('w');
   await goal('Entrega de comida');
