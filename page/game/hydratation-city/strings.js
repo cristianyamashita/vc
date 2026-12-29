@@ -197,6 +197,16 @@ legalDone|Legal|Legalizado|合法
 addGps|Add a GPS to the car|Adicionar GPS no carro|車にGPSを取り付ける
 addGpsEffect|The map shows where the car is, even if you left it far away or somebody took it.|O mapa mostra onde o carro está, mesmo que você o deixe longe ou que alguém o leve.|遠くに置いてきても、誰かに乗って行かれても、車の場所が地図に出ます。
 installGps|Install the GPS|Instalar o GPS|GPSを取り付ける
+paintCar|Paint the car with stripes|Pintar o carro com faixas|車の塗装とストライプ
+paintCarEffect|Choose the body color, the stripes and their color, as at Laguna Tuning.|Escolha a cor do carro, as faixas e a cor delas, como na Oficina Laguna.|ボディカラー、ストライプの柄と色を選べます。ラグーナ改造工房と同じです。
+paintRefused|They do not paint this model.|Eles não pintam este modelo.|この車種は塗装できません。
+fullService|Do everything|Fazer tudo|全部まとめて
+fullEffect|Legal papers, GPS and paint in one go: you only choose the colors. What the car already has is not charged.|Legaliza, instala o GPS e pinta de uma vez: você só escolhe as cores. O que o carro já tem não é cobrado.|合法化、GPS、塗装を一度に済ませます。選ぶのは色だけです。済んでいるものに料金はかかりません。
+fullPapers|Plate, chassis and documents|Placa, chassi e documentos|ナンバー・車台番号・書類
+fullGps|GPS|GPS|GPS
+fullShort|Done|Feito|完了
+fullDone|This car is already legal and has a GPS. For other colors, use option 3.|Este carro já está legalizado e com GPS. Para trocar as cores, use a opção 3.|この車はすでに合法で、GPSも付いています。色を変えるには3を選んでください。
+fullReady|All done. The car is yours, and the map marks it under My cars.|Tudo pronto. O carro é seu, e o mapa o marca em Meus carros.|すべて完了しました。車はあなたのもので、地図の「マイカー」に表示されます。
 serviceNoCar|Drive the car into this yard first, then come to the counter.|Primeiro entre neste pátio dirigindo o carro, depois venha ao balcão.|先に車でこの敷地に入り、それからカウンターへ来てください。
 serviceOwned|This car is already yours. There is nothing to make legal.|Este carro já é seu. Não há nada para legalizar.|この車はすでにあなたのものです。合法化は必要ありません。
 serviceRefused|Not this one. They refuse lorries, rented or borrowed cars and those of the police or of somebody else.|Este não. Eles recusam caminhões, carros alugados ou emprestados e os da polícia ou de outra pessoa.|この車は扱えません。トラック、レンタカーや借りた車、警察や他人の車は断られます。
@@ -209,7 +219,7 @@ gpsTaken|somebody is driving it|alguém está dirigindo|誰かが運転中
 myCars|My cars|Meus carros|マイカー
 markMyCars|Mark my cars|Marcar meus carros|マイカーを表示
 myCarsNone|No car with a GPS yet. The shops for used cars install one, under Extra services.|Nenhum carro com GPS ainda. As lojas de carros usados instalam, em Serviços extras.|GPS付きの車はまだありません。中古車店の「追加サービス」で取り付けられます。
-extraHelp|The shops for used cars have extra services. Drive the car into the yard and talk to the seller at the counter. For 10% of its resale value a stolen car gets a new plate, chassis number and documents, and is yours. A GPS costs $300: Mark my cars on the map then shows where the car is.|As lojas de carros usados têm serviços extras. Entre no pátio com o carro e fale com o vendedor no balcão. Por 10% do valor de revenda, um carro roubado ganha placa nova, numeração do chassi e documentos, e passa a ser seu. O GPS custa $300: Marcar meus carros, no mapa, mostra onde o carro está.|中古車店には追加サービスがあります。車で敷地に入り、カウンターの店員に話しかけてください。盗難車は売却額の10%で、新しいナンバー、車台番号、書類がそろい、あなたのものになります。GPSは$300で、地図の「マイカーを表示」で車の場所がわかります。
+extraHelp|The shops for used cars have extra services. Drive the car into the yard and talk to the seller at the counter. For 10% of its resale value a stolen car gets a new plate, chassis number and documents, and is yours. A GPS costs $300: Mark my cars on the map then shows where the car is. Paint and stripes are free, as at Laguna Tuning. Do everything (4) takes care of all three at once.|As lojas de carros usados têm serviços extras. Entre no pátio com o carro e fale com o vendedor no balcão. Por 10% do valor de revenda, um carro roubado ganha placa nova, numeração do chassi e documentos, e passa a ser seu. O GPS custa $300: Marcar meus carros, no mapa, mostra onde o carro está. A pintura com faixas é grátis, como na Oficina Laguna. Fazer tudo (4) resolve os três de uma vez.|中古車店には追加サービスがあります。車で敷地に入り、カウンターの店員に話しかけてください。盗難車は売却額の10%で、新しいナンバー、車台番号、書類がそろい、あなたのものになります。GPSは$300で、地図の「マイカーを表示」で車の場所がわかります。塗装とストライプはラグーナ改造工房と同じく無料です。「全部まとめて」(4)なら3つを一度に済ませられます。
 seafront|Seafront Avenue|Avenida Beira-Mar|海岸通り
 resorts|Resorts|Resorts|リゾートホテル
 costaDourada|Costa Dourada Resort|Costa Dourada Resort|コスタ・ドウラーダ
@@ -513,6 +523,7 @@ takeWheel|Take over|Assumir direção|手動に戻す
 pilotTarget|Destination|Destino|目的地
 autoJob|Drive to objective|Ir ao objetivo|目的地まで自動運転
 arrived|Arrived at the nearest road|Chegada na via mais próxima|目的地付近に到着
+inGarden|Home. Another car is in the way, so this one is in the garden.|Em casa. Outro carro ocupa a vaga, este ficou no jardim.|到着しました。車庫に別の車があるため、庭に駐車しました。
 takeOver|Route blocked. Take over.|Caminho bloqueado. Assuma a direção.|通行できません。手動運転に切り替えてください。
 noRoute|No route from here|Sem rota a partir daqui|ここからの経路がありません
 wrongWay|Wrong way|Contramão|逆走中

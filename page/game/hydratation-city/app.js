@@ -40,7 +40,7 @@ import { rangeCard, rangeDesk, rangeMenu } from './club-ui.js';
 import { hotelDesk, nightsLeft, ownRoom } from './hotel-ui.js';
 import { resortOf, statusOf, suiteOf } from './hotel.js';
 import { forSale, numberPlate, usedCarAt, usedShopAt } from './car-market.js';
-import { gpsOffer, gpsPrice, legalOffer, trackedCars } from './car-services.js';
+import { fullOffer, gpsOffer, gpsPrice, legalOffer, paintOffer, trackedCars } from './car-services.js';
 import { clubById, clubs, laneAt } from './clubs.js';
 import { resortNear, resorts } from './seafront.js';
 import { kickOf, trainingOf } from './training.js';
@@ -244,9 +244,10 @@ let solo = world(),
 translate();
 const lane = laneAssist();
 const pilot = createPilot((key) => {
-  if (key === 'arrived') pin = null;
+  const there = key === 'arrived' || key === 'inGarden';
+  if (there) pin = null;
   notice(key === 'duoParked' ? guide.called() + ' · ' + t(key) : t(key));
-  if (key === 'arrived') pair.arrived();
+  if (there) pair.arrived();
 }, act);
 pilot.prefer(settings.byStreets);
 let pilotCar;
@@ -335,8 +336,8 @@ function duoMenu(page = '') {
   }
   option('duoCover', '1', () => { close(); shareRide(); }, car);
   option('duoDrive', '2', () => map(null, true), car);
-  option('duoFollow', '3', () => request('follow'), foot || car);
-  option('duoWait', '4', () => { close(); orders.stop(); guide.wait(); }, foot && withPartner() && guide.tutor.way === 'foot');
+  option('duoFollow', '3', () => request('follow'), foot || car || !!p.climb);
+  option('duoWait', '4', () => { close(); orders.stop(); guide.wait(); }, (foot || p.climb) && withPartner() && guide.tutor.way === 'foot');
   option('duoPin', '5', () => { close(); shareRide(pin); }, car && !!pin);
   option('duoConvoy', 'F', () => request('convoy'), together && Math.abs(seat.v) < 1);
   option('duoRear', 'R', () => request('rear'), foot && p.floor === 'G');
@@ -1000,28 +1001,37 @@ function carName(c, parent) {
   name.append(modelName(c));
 }
 // What the shops for used cars do on the side, for the car the player came in.
+const extras = {
+  legalizeCar: () => legalOffer(w, p, salePrice),
+  addGps: () => gpsOffer(w, p),
+  paintCar: () => paintOffer(w, p),
+  fullService: () => fullOffer(w, p, salePrice),
+};
 function extraServices() {
   dialog('extraServices');
   element('p', t('extraOffer'));
   element('b', t('balance') + ' · ' + money(p.cash));
   // What is done already, or not possible with this car, says so and cannot be chosen.
-  const service = (kind, { car, why }, effect, cost, done) => {
+  const service = (kind, effect, cost, already, done) => {
+    const { car, why, price } = extras[kind]();
     const row = button('', () => extraService(kind));
     // A car that was bought here comes after the one the player came in.
     const which = car && !why && car.id !== p.drove ? modelName(car) + ' · ' + numberPlate(car) + '. ' : '';
-    serviceRow(row, kind, why ? t(why) : which + t(effect), done ? '✓ ' + t(done) : cost);
+    serviceRow(row, kind, why ? t(why) : which + t(effect), why && why === already ? '✓ ' + t(done) : cost(price));
     row.disabled = !!why;
   };
-  const legal = legalOffer(w, p, salePrice), gps = gpsOffer(w, p);
-  service('legalizeCar', legal, 'legalizeEffect', t('legalCost'), legal.why === 'serviceOwned' && 'legalDone');
-  service('addGps', gps, 'addGpsEffect', money(gpsPrice), gps.why === 'gpsFitted' && 'installed');
+  service('legalizeCar', 'legalizeEffect', () => t('legalCost'), 'serviceOwned', 'legalDone');
+  service('addGps', 'addGpsEffect', () => money(gpsPrice), 'gpsFitted', 'installed');
+  service('paintCar', 'paintCarEffect', () => t('noCharge'));
+  service('fullService', 'fullEffect', (price) => (price ? money(price) : t('legalCost') + ' + ' + money(gpsPrice)), 'fullDone', 'fullShort');
   button(t('rentalBack'), () => after('usedCars'), content, 'B');
 }
 function extraService(kind) {
-  const legal = kind === 'legalizeCar';
-  const { car, value, price, why } = legal ? legalOffer(w, p, salePrice) : gpsOffer(w, p);
+  const legal = kind === 'legalizeCar', full = kind === 'fullService', offer = extras[kind]();
+  const { car, value, price, why } = offer;
   // In a room the car may be gone since the menu was opened.
   if (why) return extraServices();
+  if (kind === 'paintCar' || offer.paint) return wrapEditor(car, full ? offer : { price });
   dialog(kind);
   element('b', t('balance') + ' · ' + money(p.cash));
   const card = element('div');
@@ -1032,21 +1042,34 @@ function extraService(kind) {
     const list = element('ul');
     list.className = 'service-list';
     for (const part of ['legalPlate', 'legalChassis', 'legalPapers']) element('li', t(part), list);
-  } else element('p', t('addGpsEffect'));
+  } else if (full) fullList(offer);
+  else element('p', t('addGpsEffect'));
   if (p.cash < price) element('p', t('poor'));
   const footer = element('div');
   footer.className = 'rental-footer';
   button(t('rentalBack'), extraServices, footer, 'B');
-  option(legal ? 'legalize' : 'installGps', t(legal ? 'doLegalize' : 'installGps') + ' · ' + money(price), footer).disabled = p.cash < price;
+  const [order, label] = full ? ['fullService', 'fullService'] : legal ? ['legalize', 'doLegalize'] : ['installGps', 'installGps'];
+  option(order, t(label) + ' · ' + money(price), footer).disabled = p.cash < price;
+}
+// What the full service still has to do for this car, and what each part costs
+function fullList({ legal, gps, paint }, parent) {
+  const list = element('ul', '', parent);
+  list.className = 'service-list';
+  for (const [part, cost] of [['fullPapers', legal && money(legal)], ['fullGps', gps && money(gps)], ['wrap', paint && t('noCharge')]])
+    if (cost) element('li', t(part) + ' · ' + cost, list);
 }
 
-function wrapEditor(car) {
-  dialog('wrap');
+// At Laguna Tuning for the car the player sits in. At the counter of a shop for used
+// cars `counter` is the offer, with a `price` when the rest is done along with it.
+function wrapEditor(car, counter) {
+  const full = !!counter?.price;
+  dialog(full ? 'fullService' : 'wrap');
   modal.scrollTop = 0;
   const draft = { bodyColor: paintOf(car), pattern: 0, ink: '#ffffff', ...car.mods?.vinyl };
-  cam.shopPreview = { id: car.id, wrap: draft };
+  cam.shopPreview = { id: car.id, wrap: draft, counter: !!counter };
   const editor = element('div');
   editor.className = 'neon-editor wrap-editor';
+  if (full) fullList(counter, editor);
   const palette = {
     white: '#f6f7fa', silver: '#a8b4bd', black: '#101218', red: '#e01528', orange: '#ff640e',
     yellow: '#ffcf08', neonLime: '#a3ec32', neonCyan: '#08e3ce', blue: '#1747ee',
@@ -1100,12 +1123,17 @@ function wrapEditor(car) {
   pattern(draft.pattern);
   const footer = element('div', '', editor);
   footer.className = 'neon-line';
-  button(t('rentalBack'), () => after('tuning'), footer, 'B');
-  button(t('applyWrap') + ' · ' + t('noCharge'), () => {
+  button(t('rentalBack'), () => (counter ? extraServices() : after('tuning')), footer, 'B');
+  const apply = button(t(full ? 'fullService' : 'applyWrap') + ' · ' + (full ? money(counter.price) : t('noCharge')), () => {
     close();
-    if (driver(w, p)?.id !== car.id) return notice(t('busy'));
-    act(wrapOrder(draft));
-  }, footer, 'S').className = 'neon-apply';
+    if (!counter && driver(w, p)?.id !== car.id) return notice(t('busy'));
+    act(wrapOrder(draft, counter ? (full ? 'all' : 'dye') : undefined));
+  }, footer, 'S');
+  apply.className = 'neon-apply';
+  if (full && p.cash < counter.price) {
+    apply.disabled = true;
+    element('p', t('poor'), editor);
+  }
 }
 
 // Derived from the same limits as the simulation, including factory turbos.
@@ -1876,10 +1904,10 @@ function after(key) {
     const footer = element('div');
     footer.className = 'rental-footer';
     button(t('extraServices'), extraServices, footer, ';').id = 'extra-services';
-  } else if (key === 'legalized' || key === 'gpsInstalled') {
-    const car = w.cars.find((c) => c.id === p.drove);
-    notice(t(key) + (key === 'legalized' && car ? ' · ' + numberPlate(car) : ''));
-    if (key === 'gpsInstalled') saveSetting('myCars', true);
+  } else if (['legalized', 'gpsInstalled', 'fullReady'].includes(key)) {
+    const car = key === 'legalized' && w.cars.find((c) => c.id === p.drove);
+    notice(t(key) + (car ? ' · ' + numberPlate(car) : ''));
+    if (key !== 'legalized') saveSetting('myCars', true);
   } else if (key === 'purchased') {
     const car = w.cars.find((c) => c.id === p.purchase);
     if (car) pin = { x: car.x, z: car.z, floor: 'G' };
@@ -4434,7 +4462,10 @@ async function launch() {
     } else cam.zoom = false;
     cam.auto = pilot.active;
     if (cam.shopPreview) {
-      if (!modal.open || vehicle?.id !== cam.shopPreview.id || vehicle.driver !== p.id) {
+      const there = cam.shopPreview.counter
+        ? !vehicle && action(w, p) === 'usedCars' && w.cars.some((c) => c.id === cam.shopPreview.id && !c.driver)
+        : vehicle?.id === cam.shopPreview.id && vehicle.driver === p.id;
+      if (!modal.open || !there) {
         delete cam.shopPreview;
         if (modal.open) close();
       } else {

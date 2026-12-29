@@ -10,7 +10,7 @@ import { blocked as furnished, doorOf, floorY, visitPose, entranceAt, visit, vis
 import { elevatorRide, rideElevator, rideKey, takeElevator } from './elevators.js';
 import { missions, remainingSeconds, missionHours, advanceMission } from './missions.js';
 import {
-  fleet, services, workshopParts, parseWrap, rentalExtras, speedway, tuning, inPaddock, timeLap, parseNeon,
+  fleet, services, workshopParts, applyWrap, parseWrap, rentalExtras, speedway, tuning, inPaddock, timeLap, parseNeon,
 } from './speedway.js';
 import { weapons, fire, shotFrom, windowShot, holster, pocket, victim, rob, returnFire, inSight, mostSpare, reload, reloading, roundsOf, wheelChoices, windowChoices } from './weapons.js';
 import { leanOut } from './drive-by.js';
@@ -63,7 +63,7 @@ import { bodies, vehicles } from './dispatch.js';
 import { backsUp, berth, negotiate, rejoin, shifted, shiftSpeed, stationary } from './right-of-way.js';
 import { burnt, busyCar, restoreUpkeep, updateUpkeep } from './upkeep.js';
 import { buyUsed, intake, openMarket, returnCar, scrap, updateMarket, usedAction, usedCarAt } from './car-market.js';
-import { fitGps, legalize, updateGps } from './car-services.js';
+import { fitGps, fullService, legalize, paintHere, updateGps } from './car-services.js';
 import { bodyMass, lift, loose, loosen, overturn, returned, severeSpeed, tumble } from './tumble.js';
 import { shuttle, inService, busMove, busPose, busSpeed, following, lines, nearbyBus, nextStop, stopPay } from './transit.js';
 import {
@@ -2457,10 +2457,7 @@ export function command(w, p, key) {
     }
     const wrap = parseWrap(key);
     if (wrap && canWrap(c)) {
-      c.bodyColor = wrap.bodyColor;
-      delete c.paint;
-      if (wrap.pattern) (c.mods ??= {}).vinyl = { pattern: wrap.pattern, ink: wrap.ink };
-      else if (c.mods) delete c.mods.vinyl;
+      applyWrap(c, wrap);
       return 'repainted';
     }
     const prices = Object.hasOwn(workshopParts, part) ? workshopParts : services;
@@ -2658,6 +2655,11 @@ export function command(w, p, key) {
   if (key.startsWith('own-') && !c) return w.market ? buyUsed(w, p, key.slice(4)) : 'busy';
   if (key === 'legalize' && !c) return w.market ? legalize(w, p, salePrice) : 'busy';
   if (key === 'installGps' && !c) return w.market ? fitGps(w, p) : 'busy';
+  if ((key === 'fullService' || /^(dye|all)-v/.test(key)) && !c) {
+    const wrap = parseWrap(key);
+    if (!w.market || (!wrap && key !== 'fullService')) return 'busy';
+    return key.startsWith('dye') ? paintHere(w, p, wrap) : fullService(w, p, salePrice, wrap);
+  }
   if (['order', 'dealer', 'usedCars', 'armory', 'barber', 'clothingStore', 'blackMarket', 'barMenu', 'rangeMenu', 'rangeDesk', 'hotelDesk'].includes(key) && action(w, p) === key)
     return key;
   if (key.startsWith('stay:')) return action(w, p) === 'hotelDesk' ? hotelCommand(w, p, key) : 'busy';

@@ -37,6 +37,7 @@ import { airborne, support } from './footing.js';
 import { holds } from './arsenal.js';
 import { passengerSide, sightHeight, sightline, wheelGun, windowPose, windowWeapon } from './weapons.js';
 import { ownSide, sideFor, sillOf, wheelPose } from './drive-by.js';
+import { carWindows } from './car-windows.js';
 import { trainingOf } from './training.js';
 import { chasing } from './dispatch.js';
 import { body as armLength, onRungs, roofStops } from './roofs.js';
@@ -1400,7 +1401,7 @@ export function createView(canvasEl, chosen) {
     centre = { x: Infinity, z: Infinity };
   const drawRings = waterRings(scene);
   const arsenal = weaponView(scene, reflections.bind);
-  const gunners = new Map();
+  const gunners = new Map(), glass = carWindows();
   const hang = windowMotion(), hangTurn = new T.Quaternion(), upright = new T.Vector3(0, 1, 0);
   const tremors = { pistol: 0.6, revolver: 1.05, machineGun: 0.5, sniper: 1.4, launcher: 1.6 };
   let rattle = 0, rattled = -1;
@@ -1473,8 +1474,10 @@ export function createView(canvasEl, chosen) {
     const ratio = photo?.pixels
       ? Math.max(sharpness, Math.min(photo.pixels, gpu.capabilities.maxTextureSize) / Math.max(W, H))
       : sharpness;
-    const preview = c && cam.shopPreview?.id === c.id && cam.shopPreview;
-    const parking = c && (preview || cam.parking === c.id) && parkingFrame(c, W, H);
+    // At the counter of a shop for used cars the player is on foot, and the car is outside.
+    const shown = cam.shopPreview && (c ?? w.cars.find((o) => o.id === cam.shopPreview.id));
+    const preview = shown?.id === cam.shopPreview?.id && cam.shopPreview;
+    const parking = (preview || (c && cam.parking === c.id)) && parkingFrame(preview ? shown : c, W, H);
     if (preview) {
       // Fit the car and the light directly below its sills beside or above the controls.
       const span = preview.wrap
@@ -1486,7 +1489,7 @@ export function createView(canvasEl, chosen) {
     let near = 0.08;
     if (parking) {
       // Cut away tree canopies, roofs and elevated roads above the vehicle.
-      near = parking.altitude - (isHeavy(c) ? 4.5 : 2.9);
+      near = parking.altitude - (c && isHeavy(c) ? 4.5 : 2.9);
     } else if (flight && !cam.first) near = 0.55;
     else if (p.drone) {
       // Preserve depth precision between the road and underlying bridge slab at altitude.
@@ -1521,7 +1524,7 @@ export function createView(canvasEl, chosen) {
     if (armOut < 0.004) armOut = 0;
     else if (armOut > 0.996) armOut = 1;
     const wheelItem = atWheel && (armOut || reaches) ? wheelGun(p) ?? 'pistol' : undefined;
-    const gun = wheelAim ? wheelItem : passengerAim ? windowWeapon(p).item : !p.drone && !flight && !c && !p.fall && !p.hospitalUntil && !exiting && p.weapon;
+    const gun = wheelAim ? wheelItem : passengerAim ? windowWeapon(p).item : !p.drone && !flight && !c && !preview && !p.fall && !p.hospitalUntil && !exiting && p.weapon;
     const scoped = gun === 'sniper' && cam.zoom;
     aimed += (+!!(gun && cam.zoom) - aimed) * (1 - Math.exp(-delta * 13));
     const followed = p.drone || flight || c || p;
@@ -1888,7 +1891,7 @@ export function createView(canvasEl, chosen) {
       // Eight additional display and street cars share the same city block.
       const detailRange = sportsPaints[car.type] ? (ultra ? 84 : 62) : (ultra ? 156 : 104);
       const hulk = !!car.wreck?.shot;
-      const distant = car.type !== 'bike' && (!car.wreck || hulk) && car !== c && dist(car, q) > detailRange * res;
+      const distant = car.type !== 'bike' && (!car.wreck || hulk) && car !== c && !(preview && car === shown) && dist(car, q) > detailRange * res;
       const badge = car.service != null ? serviceName(car.service) : car.police ? serviceName(2) : '';
       const nickname = cam.motion && !cam.replay && !distant && !two && car.driver ? w.players[car.driver]?.name : '';
       const shirt =
@@ -1909,7 +1912,7 @@ export function createView(canvasEl, chosen) {
       const occupant = (passengerShirt || driverShirt) && (swapped ? beside : w.players[passengerView ? car.driver : car.passenger] ?? beside);
       const clothes = (shirt && !car.ai ? w.players[car.driver] : occupant)?.clothes;
       // Preview changes appearance only. Keep the real car as the movement key.
-      const wrap = car === c && preview?.wrap;
+      const wrap = preview && car === shown && preview.wrap;
       const look = wrap ? { ...car, bodyColor: wrap.bodyColor, mods: { ...car.mods, vinyl: wrap } } : car;
       const vinyl = look.mods?.vinyl;
       let g = actor(
@@ -1985,6 +1988,13 @@ export function createView(canvasEl, chosen) {
         stretcher(g, { ...car, site: j?.patient, patient: j?.patient, call: j?.call }, j?.load ? boarding(j, w.tick) : null, t, delta);
       }
       g?.userData.deform?.(car.dents);
+      // The window goes down for whoever leans out of it or has an arm outside.
+      if (g && !distant && !car.wreck) {
+        const out = { [-1]: gunners.get(car.id)?.out ?? 0, 1: 0 };
+        if (car === c && (covering || riding)) out[farSide] = hang.out;
+        if (wheelItem && car === c) out[wheelSide] = Math.max(out[wheelSide], armOut / 3);
+        glass.update(g, car, bodyType(car), out, delta);
+      }
       g?.userData.spoiler?.(car.v, delta);
       if (g?.userData.contactShadow) g.userData.contactShadow.visible = !car.sinking && (!car.wreck || hulk);
       if (g?.userData.bulbs) {
@@ -2360,8 +2370,9 @@ export function createView(canvasEl, chosen) {
     }
     if (parking) {
       // Use the same interpolated pose as the body, with its nose pointing up the screen.
-      camera.position.set(q.x, q.y + parking.altitude, q.z);
-      camera.rotation.set(-PI / 2, -q.a - PI / 2, 0, 'YXZ');
+      const over = preview && !c ? shown : q;
+      camera.position.set(over.x, over.y + parking.altitude, over.z);
+      camera.rotation.set(-PI / 2, -over.a - PI / 2, 0, 'YXZ');
     } else if (p.drone && cam.flight) {
       aircraft ??= quadcopter(scene);
       aircraft.update(q, t, cam.flight, camera);

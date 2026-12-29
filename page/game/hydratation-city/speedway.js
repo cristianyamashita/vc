@@ -36,14 +36,21 @@ export const services = { turbo: 1200, nitro: 900, armor: 1500, wing: 700, autop
 // Permanent upgrades only. Keep the rental bit mask and its prices unchanged.
 export const workshopParts = { turbo2: 1800, tires: 850, brakes: 650 };
 export const vinyls = ['noVinyl', 'twinStripes', 'offsetStripe', 'raceBand'];
-// Body colour, pattern index and vinyl colour fit the 18-character room limit.
-export function wrapOrder({ bodyColor, pattern, ink }) {
-  return 'fit-v' + bodyColor.toString(16).padStart(6, '0') + pattern + ink.slice(1);
+// Body colour, pattern index and vinyl colour fit the 18-character room limit. The
+// shops for used cars take the same order as `dye-v`, or `all-v` with everything else.
+export function wrapOrder({ bodyColor, pattern, ink }, at = 'fit') {
+  return at + '-v' + bodyColor.toString(16).padStart(6, '0') + pattern + ink.slice(1);
 }
 export function parseWrap(key) {
-  const match = /^fit-v([0-9a-f]{6})([0-9])([0-9a-f]{6})$/i.exec(key);
+  const match = /^(?:fit|dye|all)-v([0-9a-f]{6})([0-9])([0-9a-f]{6})$/i.exec(key);
   if (!match || !vinyls[+match[2]]) return null;
   return { bodyColor: parseInt(match[1], 16), pattern: +match[2], ink: '#' + match[3].toLowerCase() };
+}
+export function applyWrap(c, { bodyColor, pattern, ink }) {
+  c.bodyColor = bodyColor;
+  delete c.paint;
+  if (pattern) (c.mods ??= {}).vinyl = { pattern, ink };
+  else if (c.mods) delete c.mods.vinyl;
 }
 // Slot 0 is steady underbody light. Accept the retired projection slots
 // from older clients and saves without changing colour, power or ownership.

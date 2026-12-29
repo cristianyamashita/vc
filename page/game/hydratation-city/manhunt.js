@@ -235,7 +235,7 @@ function onto(w, o, ladder, down, people, speed) {
   startClimb(o, { ladder, down });
 }
 // Hand over hand, until the top or the bottom. Never over somebody's head.
-export function climbOn(w, o, people, up = true) {
+export function climbOn(w, o, people, up = true, hurry = false) {
   const l = ladderBy(o.climb.on);
   let goal = l && (up ? l.land : l);
   // The suspect may stand right at the top. Then the way is beside them.
@@ -253,7 +253,7 @@ export function climbOn(w, o, people, up = true) {
     o.v = 0;
     return;
   }
-  const end = climbStep(o, up ? 1 : -1, {}, tick);
+  const end = climbStep(o, up ? 1 : -1, { hurry }, tick);
   if (!end) return;
   delete o.climb;
   o.v = 0;

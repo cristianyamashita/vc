@@ -1,12 +1,15 @@
 // The extra services of the shops for used cars, which are on no sign. A stolen car
 // gets another plate, another chassis number and papers in the name of the player.
-// And a GPS under the dash shows on the map where a car is, wherever it was left and
-// whoever took it.
+// A GPS under the dash shows on the map where a car is, wherever it was left and
+// whoever took it. They paint it with stripes like Laguna Tuning, for free too. And
+// the full service is all three at once.
 //
-// Both are for the car the player drove into the yard, `p.drove`. What a GPS says is
+// They are for the car the player drove into the yard, `p.drove`. What a GPS says is
 // kept with the player, `p.gps`, because a room only sends the cars that are close.
 // No Three.js here, the room server runs it too.
 import { numberPlate, plateOf, sellable, usedAction, usedShopAt } from './car-market.js';
+import { canWrap } from './drivetrain.js';
+import { applyWrap } from './speedway.js';
 import { busyCar } from './upkeep.js';
 import { dealerOpen, dist } from './world.js';
 
@@ -23,6 +26,8 @@ const accepted = (p, c) =>
   sellable(c) && !c.sale && !c.exhibit && !c.rebuild && !c.wreck && !c.sinking && !c.carrier && !c.cargo && !c.loan &&
   (!c.driver || c.driver === p.id) && (!c.owner || c.owner === p.id);
 
+const share = (value) => max(1, round(value * legalShare));
+
 // The car in question with its price, or `why` there is none
 export function legalOffer(w, p, worth) {
   const car = inYard(w, p).find((c) => c.id === p.drove);
@@ -31,18 +36,38 @@ export function legalOffer(w, p, worth) {
   if (!accepted(p, car)) return { car, why: 'serviceRefused' };
   if (busyCar(w, car)) return { car, why: 'serviceJob' };
   const value = worth(car);
-  return { car, value, price: max(1, round(value * legalShare)) };
+  return { car, value, price: share(value) };
 }
-// First the car the player came with, then one that they just bought here.
-export function gpsOffer(w, p) {
+// First the car the player came with, then one that they just bought here. `why` is
+// the reason when there is none.
+function served(w, p) {
   const yard = inYard(w, p), brought = yard.find((c) => c.id === p.drove);
   const cars = yard
     .filter((c) => (c === brought || c.owner === p.id) && accepted(p, c) && !busyCar(w, c))
     .sort((a, b) => (b === brought) - (a === brought) || dist(a, p) - dist(b, p));
-  const car = cars.find((c) => !p.gps?.[c.id]);
-  if (car) return { car, price: gpsPrice };
-  if (cars.length) return { car: cars[0], why: 'gpsFitted' };
-  return brought ? { car: brought, why: accepted(p, brought) ? 'serviceJob' : 'serviceRefused' } : { why: 'serviceNoCar' };
+  if (cars.length) return { cars };
+  return { cars, car: brought, why: !brought ? 'serviceNoCar' : accepted(p, brought) ? 'serviceJob' : 'serviceRefused' };
+}
+const tracked = (p, c) => !!p.gps?.[c.id];
+export function gpsOffer(w, p) {
+  const { cars, car, why } = served(w, p), next = cars.find((c) => !tracked(p, c));
+  if (why) return { car, why };
+  return next ? { car: next, price: gpsPrice } : { car: cars[0], why: 'gpsFitted' };
+}
+export function paintOffer(w, p) {
+  const { cars, car, why } = served(w, p), next = cars.find(canWrap);
+  if (why) return { car, why };
+  return next ? { car: next, price: 0 } : { car: cars[0], why: 'paintRefused' };
+}
+// Everything at once for one car. What it already has is not charged again: `legal`
+// and `gps` are what is left to pay for each. `paint` is false for a car that keeps
+// the colour of its body, like a taxi.
+export function fullOffer(w, p, worth) {
+  const { cars, car, why } = served(w, p), next = cars.find((c) => c.owner !== p.id || !tracked(p, c));
+  if (why) return { car, why };
+  if (!next) return { car: cars[0], why: 'fullDone' };
+  const value = worth(next), legal = next.owner === p.id ? 0 : share(value), gps = tracked(p, next) ? 0 : gpsPrice;
+  return { car: next, value, legal, gps, paint: canWrap(next), price: legal + gps };
 }
 
 const atCounter = (w, p) => (dealerOpen(w.hour) ? !usedAction(w, p) && 'busy' : 'usedClosed');
@@ -51,12 +76,15 @@ export function legalize(w, p, worth) {
   if (why) return why;
   if (p.cash < price) return 'poor';
   p.cash -= price;
+  register(w, p, car);
+  return 'legalized';
+}
+function register(w, p, car) {
   const taken = new Set(w.cars.map(numberPlate));
   do car.plate = plateOf('legal' + ++w.market.n);
   while (taken.has(car.plate));
   car.owner = p.id;
   for (const key of ['stolen', 'theft', 'recover', 'left', 'home']) delete car[key];
-  return 'legalized';
 }
 export function fitGps(w, p) {
   const { car, price, why = atCounter(w, p) } = gpsOffer(w, p);
@@ -65,6 +93,24 @@ export function fitGps(w, p) {
   p.cash -= price;
   (p.gps ??= {})[car.id] = signal(p, car);
   return 'gpsInstalled';
+}
+// `wrap` is what `parseWrap()` read from the order.
+export function paintHere(w, p, wrap) {
+  const { car, why = atCounter(w, p) } = paintOffer(w, p);
+  if (why) return why;
+  applyWrap(car, wrap);
+  return 'repainted';
+}
+export function fullService(w, p, worth, wrap) {
+  const { car, price, legal, gps, paint, why = atCounter(w, p) } = fullOffer(w, p, worth);
+  if (why) return why;
+  if (paint && !wrap) return 'busy';
+  if (p.cash < price) return 'poor';
+  p.cash -= price;
+  if (paint) applyWrap(car, wrap);
+  if (legal) register(w, p, car);
+  if (gps) (p.gps ??= {})[car.id] = signal(p, car);
+  return 'fullReady';
 }
 
 const signal = (p, c) => ({

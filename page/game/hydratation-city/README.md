@@ -24,6 +24,7 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 - **Faixa da briga**, embaixo da tela, com as teclas, a força dos dois lados, a defesa e quanto falta para se soltar.
 - **Tiro ao volante.** Segure o botão direito ou **Shift** para pôr a arma para fora da janela, mire com o mouse ou as setas e atire com um clique ou **Espaço**. **WASD** continua dirigindo. Vale para a pistola, o revólver e a metralhadora, nos dois lados do carro, por fora e em primeira pessoa.
 - **Policiais atiram das viaturas.** O do banco do passageiro sai pela janela e responde.
+- **O vidro da janela desce** quando alguém sai por ela ou põe a arma para fora, e sobe de novo depois. Vale para você, Noa, Léo e os policiais.
 - **Menu da dupla acima do mapa**. Clique ou use **;**. Personagens masculinos fazem dupla com Noa e femininos com Léo. A escolha é automática no guia, nos veículos, em combate e nos treinos. Os botões verdes indicam o que dá para fazer agora. **?** mostra as instruções e **G** abre o guia com o progresso.
 - Com o carro parado, **Me siga com o carro** deixa Noa ao volante. Você pode entrar em outro carro. **Fique no carro** faz Noa esperar quando você sai. A pé, peça proteção na retaguarda. **Me acompanhe** encerra a ordem.
 - **Vamos roubar carros** marca um carro de alto valor no GPS. Depois do roubo, siga até o comprador. Ao vender, procure o próximo alvo no GPS.
@@ -37,6 +38,8 @@ O manual completo, com todas as teclas, preços e lugares, está em [scripts/hyd
 - **Serviços extras nas lojas de carros usados**, no fim da lista de carros do balcão. Valem para o carro com que você chegou.
   - **Legalizar carro roubado:** placa nova, numeração do chassi e documentos por 10% do valor de revenda. O carro passa a ser seu.
   - **Adicionar GPS no carro**, por $300. O mapa mostra onde o carro está, mesmo longe ou levado por outra pessoa.
+  - **Pintar o carro com faixas**, de graça, com as mesmas cores e faixas da Oficina Laguna. A câmera mostra o carro no pátio enquanto você escolhe.
+  - **Fazer tudo** (**4**): legaliza, instala o GPS e pinta de uma vez. Você só escolhe as cores, e o que o carro já tem não é cobrado.
 - **Marcar meus carros** (**;**) no mapa. Mostra em amarelo os carros com GPS, também no radar. A lista **Meus carros** (**[**) traça a rota até um deles.
 - **Sons de briga**: golpe no ar, soco, chute, defesa e agarrão.
 

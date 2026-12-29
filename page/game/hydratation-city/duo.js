@@ -38,6 +38,7 @@ export function alongside(step) {
     const { id, who, way, gear, act, sits, hair, clothes, x, y, z, a, v, floor } = tutor;
     if (way === 'away') return void seat.stop();
     const mate = { id, who, way, gear, act, sits, hair, clothes, x, y, z, a, v, floor, car: tutor.car };
+    if (tutor.climb) mate.climb = { ...tutor.climb };
     if (!car || tutor.car !== car.id || !(cam.ride || cam.guard)) {
       seat.stop();
       return mate;

@@ -313,7 +313,7 @@ export function pilotRoute(c, d, quick = false, escape, streets = false) {
   const driveway = d.place === 'prison' || d.garage || d.yard || d.place === 'tuning' || d.place === 'speedway';
   const start = split(locate(c, true));
   // A place or a home near an elevated route is always on the street.
-  const end = split(locate(d.yard ? { ...d, z: d.streetZ } : d, false));
+  const end = split(locate(d.streetZ === undefined ? d : { ...d, z: d.streetZ }, false));
   const links = itinerary(start, end, c.a, quick, escape, streets);
   if (!links) return;
   if (!links.length && !d.ramps) {

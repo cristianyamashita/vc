@@ -353,7 +353,7 @@ export function tutorGuide({ $, t, notice, dialog, element, button, close, act, 
     aim: () => target && (gap > 3 || target.first ? target : null),
     tick(world, player, step, view) {
       if (absent()) tutor.way = 'away';
-      else if (!waiting) tutor.step(world, player, step, view);
+      else tutor.step(world, player, step, view, waiting);
     },
     update(world, player, room) {
       syncPartner(player);

@@ -10,6 +10,8 @@ import { elevatorRide } from './elevators.js';
 import { gestureOf, onBench } from './gestures.js';
 import { boatOf } from './harbor.js';
 import { restPose } from './house-plan.js';
+import { climbOn } from './manhunt.js';
+import { ladderBy, startClimb, upHigh } from './roofs.js';
 import { poseSample } from './motion.js';
 import { tutors } from './partner.js';
 import { placeBeside } from './places.js';
@@ -61,6 +63,74 @@ export function companion(who = 'noa') {
   };
   let trail = [], stuck = 0, sideAt = 0, idle = 0, came = 0, plan = null, from = null;
 
+  // Unlike the short walking trail, these turns must survive a wait and
+  // cannot be skipped just because two landings share the same x and z.
+  const route = [];
+  let flight;
+  function forgetRoute() {
+    route.length = 0;
+    flight = undefined;
+    delete tutor.climb;
+  }
+  function remember(p, waiting) {
+    if (flight && flight.on !== p.climb?.on) {
+      const { ladder } = flight;
+      flight.up = p.y >= ladder.top - 0.4;
+      if (flight.up === flight.down && !(route[0] === flight && tutor.climb)) route.pop();
+      flight = undefined;
+    }
+    if (p.climb) {
+      if (!flight) {
+        const { on, down = false } = p.climb, ladder = ladderBy(on);
+        if (!ladder) return;
+        flight = { on, ladder, down, up: !down };
+        route.push(flight);
+      }
+    } else if (waiting || route.length) {
+      const last = route.at(-1);
+      if (!last || last.ladder || dist(last, p) > trailStep) route.push({ x: p.x, z: p.z });
+    }
+  }
+
+  function retrace(w, p, people, step) {
+    while (route.length) {
+      const leg = route[0], { ladder, down } = leg;
+      const goal = ladder ? (down ? ladder.land : ladder) : leg;
+      const gap = dist(tutor, goal);
+      if (tutor.climb || (ladder && gap < 1 && abs(tutor.y - (down ? ladder.top : ladder.foot)) < 1.2)) {
+        tutor.act = null;
+        tutor.v = 0;
+        const up = leg.up;
+        const lead = leg === flight ? (p.y - tutor.y) * (up ? 1 : -1) : Infinity;
+        if (lead < 2.1) return true;
+        if (!tutor.climb) startClimb(tutor, leg);
+        // The player can stand still at the foot after sliding back down.
+        const others = !up && !p.climb && dist(p, ladder) < 0.66 ? people.filter(q => q !== p) : people;
+        climbOn(w, tutor, others, up, lead > 3);
+        if (!tutor.climb) {
+          route.shift();
+          trail = [];
+        }
+        return true;
+      }
+      if (!ladder && (gap < 0.35 || (route.length === 1 && gap < 2))) {
+        route.shift();
+        continue;
+      }
+      const a = atan2(goal.z - tutor.z, goal.x - tutor.x), stride = min(gap, 5.4 * step);
+      const before = { x: tutor.x, z: tutor.z };
+      go(w, cos(a) * stride, sin(a) * stride, people);
+      tutor.v = dist(tutor, before) / step;
+      tutor.a += wrap(a - tutor.a) * 0.4;
+      stuck = gap - dist(tutor, goal) < stride * 0.2 ? stuck + 1 : 0;
+      if (stuck > 15 && !ladder) route.shift();
+      // A changed obstacle can cut off the trail. Resume normal recovery.
+      if (stuck > 45 && ladder) forgetRoute();
+      return true;
+    }
+    return false;
+  }
+
   const put = (x, z, f) => Object.assign(tutor, { x, z, y: f.y, floor: f.id });
   // One step around walls, vehicles and people. The player counts as one of them.
   function go(w, dx, dz, people) {
@@ -77,7 +147,7 @@ export function companion(who = 'noa') {
     trail = [];
     stuck = 0;
     came = w.tick;
-    const from = { ...p, y: p.floor === 'G' ? height(p.x, p.z) : p.y };
+    const from = { ...p, y: p.floor === 'G' && !upHigh(p) ? height(p.x, p.z) : p.y };
     const base = p.a + tutor.side * (tutor.narrow ? 0.72 : PI / 2);
     for (const r of [1.25, 1.7, 0.9, 2.3, 3.1, 4.2, 5.6, 7.5])
       for (const turn of [0, 0.5, -0.5, 1.1, -1.1, 1.8, -1.8, 2.5, -2.5, PI]) {
@@ -154,9 +224,12 @@ export function companion(who = 'noa') {
     },
     near: (p) => tutor.way !== 'away' && (tutor.way !== 'foot' || dist(p, tutor) < 9),
     // After each tick of the world. `view` is where the camera looks.
-    step(w, p, step, view = p.a) {
+    step(w, p, step, view = p.a, waiting = false) {
       const way = wayOf(w, p);
       const changed = way !== tutor.way;
+      if (changed || way !== 'foot' || p.floor !== 'G' || tutor.floor !== 'G' || w.drill === 'fight') forgetRoute();
+      else remember(p, waiting);
+      if (waiting) return;
       // Where the last step ended, to draw the way in between.
       tutor.before = poseSample(tutor);
       tutor.way = way;
@@ -168,6 +241,7 @@ export function companion(who = 'noa') {
       if (tutor.act && w.tick - tutor.act.at > (tutor.act.kind === 'wave' ? 66 : 74)) tutor.act = null;
       if (w.tick < (tutor.act?.at ?? 0)) tutor.act = null;
       const people = walkers(w), rest = way === 'foot' && restOf(w, p);
+      if (route.length && retrace(w, p, people, step)) return;
       if (!rest && way !== 'foot') tutor.sits = plan = null;
       else if (rest ? settle(w, p, rest, people, step) : tutor.sits && rise(w, p, people)) return;
       if (!rest) plan = null;
@@ -198,7 +272,11 @@ export function companion(who = 'noa') {
       if (changed || apart > sight || (apart > 7 && tutor.floor !== p.floor) || abs(tutor.y - p.y) > 9 || stuck > 45) {
         if (stuck > 45 && apart < 4 && tutor.floor === p.floor) stuck = 0;
         else if (w.tick - came > 20 || changed) {
-          if (!appear(w, p, people)) tutor.way = 'away';
+          // Called for the first time while the player is already on the rungs.
+          const l = p.climb && ladderBy(p.climb.on);
+          const origin = l ? { ...p, x: l.x, z: l.z, y: l.foot } : p;
+          if (!appear(w, origin, people)) tutor.way = 'away';
+          else if (l) remember(p, false);
           return;
         }
       }
@@ -218,7 +296,7 @@ export function companion(who = 'noa') {
         idle = 0;
         const back = wheels ? 0.9 : 0.15;
         let spot = beside(tutor.side, back);
-        const free = (q) => clearStep(w, { ...tutor, x: p.x, z: p.z, y: p.floor === 'G' ? height(p.x, p.z) : p.y, floor: p.floor }, q.x, q.z, people);
+        const free = (q) => clearStep(w, { ...tutor, x: p.x, z: p.z, y: p.floor === 'G' && !upHigh(p) ? height(p.x, p.z) : p.y, floor: p.floor }, q.x, q.z, people);
         if (!free(spot)) {
           const other = beside(-tutor.side, back);
           if (!p.weapon && w.tick - sideAt > 30 && free(other)) {

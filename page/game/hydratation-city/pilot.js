@@ -14,6 +14,7 @@ import { gearLimits, hasPilot } from './drivetrain.js';
 import { driveLimit, drivingSpecs, pavement, steeringSpeed, steeringGain } from './handling.js';
 import { vehicles } from './dispatch.js';
 import { haven, layby, pilotRoute } from './pilot-route.js';
+import { bayTaken, gardenWay, homeYard, spacing } from './garden-parking.js';
 const { sin, cos, atan2, abs, min, max, sqrt } = Math;
 const expressways = new Set(paths.filter((p) => p.loop || p.id === p.radial).map((p) => p.id));
 const wrap = (a) => atan2(sin(a), cos(a));
@@ -226,14 +227,24 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
     brisk = false,
     anew = false,
     home,
+    // The garden of the home it drives to, and how the car gets into it when somebody
+    // stands in its place: `seek` looks for a way from `gate`, `way` is the one found.
+    yard,
+    seek,
+    gate,
+    way,
+    full = false,
+    waited = 0,
+    tries = 0,
     planned = -Infinity,
     dodges = 0,
     jams = [];
   function cancel(message) {
     companion = fleeing = aimless = brisk = false;
     quick = hacked;
-    home = search = null;
+    home = search = yard = null;
     path = destination = id = null;
+    leaveGarden();
     if (message) notify(message);
   }
   // A companion physically drives the car. This does not install or unlock
@@ -241,6 +252,8 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
   let companion = false;
   function start(c, target, withCompanion = false) {
     if (!c || (!withCompanion && !hasPilot(c)) || c.sinking || c.wreck || !target) return false;
+    const garden = homeYard(target);
+    if (garden) target = { ...target, ...garden.bay, floor: 'G', garage: true };
     const line = pilotRoute(c, target, quick, undefined, streets);
     if (!line) {
       cancel('noRoute');
@@ -251,6 +264,9 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
     fleeing = aimless = false;
     quick = hacked;
     home = target;
+    yard = garden;
+    full = false;
+    tries = 0;
     jams = [];
     dodges = 0;
     follow(c, line, target);
@@ -278,6 +294,7 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
   function follow(c, line, target) {
     wrongWay = false;
     search = null;
+    leaveGarden();
     path = line;
     index = 1;
     id = c.id;
@@ -288,6 +305,132 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
     remaining = line[0].left;
     const a = path[0].angle;
     turnAround = quick && cos(c.a - a) < -0.5 ? Math.sign(forward(c, path[0], c.a + PI / 2)) || 1 : 0;
+  }
+  function leaveGarden() {
+    seek = gate = way = null;
+    waited = 0;
+  }
+  // From here into the garden, once the car stands still.
+  function lookAround(w, c) {
+    gate = null;
+    way = null;
+    seek = gardenWay(w, c, yard, { x: c.x, z: c.z, a: c.a }, tries ? walkers(w) : undefined);
+  }
+  // Close to home. The bay may still be taken or left while the car is on its way, so it
+  // is looked at until the last corner. The way into the garden starts on the lane, a
+  // little before that corner, and is ready by the time the car gets there.
+  function comeHome(w, c, dt, v) {
+    if (way) return park(w, c, dt);
+    if (!seek) {
+      if (full || remaining > 90 + v * 7 || w.tick % 6 || !bayTaken(w, c, yard)) return;
+      const end = path.length - 1, corner = path[end - 1], before = path[end - 2];
+      const room = before && index < end ? min(16, dist(before, corner) - 1) : 0;
+      gate = room > 2 && { ...offset(corner, before.angle, -room, 0), a: before.angle, left: corner.left + room };
+      if (gate && remaining - gate.left > (v * v) / 8 + 2) seek = gardenWay(w, c, yard, gate);
+      else {
+        gate = null;
+        if (v < 0.1) lookAround(w, c);
+        return { ...brake };
+      }
+    }
+    const found = seek.next();
+    if (found.done) {
+      if (!found.value) return noRoom(c);
+      seek = null;
+      way = { ...found.value, leg: 0, i: 0, open: !gate };
+    }
+    if (!gate) return { ...brake };
+    // On to the start of the way, as on any other road
+  }
+  // Every place in the garden is taken: at the kerb in front of the house then.
+  function noRoom(c) {
+    seek = gate = null;
+    full = true;
+    const kerb = { x: yard.x, z: yard.b.z, streetZ: yard.street, floor: 'G' };
+    const line = pilotRoute({ ...c, v: 0 }, kerb, quick, undefined, streets);
+    if (line) follow(c, line, kerb);
+    else cancel('takeOver');
+    return { ...brake };
+  }
+  // Drive the way with the rear axle on it, slowly. One leg after the other, with a stop
+  // wherever it changes direction.
+  function park(w, c, dt) {
+    const { wheelbase } = drivingSpecs(c), rear = offset(c, c.a, -wheelbase / 2, 0), speed = abs(c.v);
+    const leg = way.legs[way.leg];
+    if (!leg) {
+      if (speed < 0.05) cancel('inGarden');
+      return { ...brake };
+    }
+    const { points, dir } = leg, last = points.length - 1;
+    while (way.i < last && dist(rear, points[way.i + 1]) <= dist(rear, points[way.i])) way.i++;
+    const here = points[way.i];
+    // Pushed off the way by somebody
+    if (abs(forward(here, rear, here.a + PI / 2)) > 0.6 || abs(wrap(c.a - here.a)) > 0.45) {
+      if (speed > 0.05) return { ...brake };
+      if (++tries > 4) cancel('takeOver');
+      else lookAround(w, c);
+      return { ...brake };
+    }
+    const past = dir * forward(here, rear, here.a);
+    const left = max(0, here.left - points[last].left - past);
+    remaining = max(0, here.left - past);
+    if (left < 0.08 || (way.i === last && past > -0.08)) {
+      if (speed < 0.05) [way.leg, way.i] = [way.leg + 1, 0];
+      return { ...brake };
+    }
+    // Aim at a point a little further on, beyond the end in a straight line.
+    const reach = 1.7 + 0.35 * speed, ahead = way.i + Math.round((reach + past) / spacing);
+    const aim = ahead <= last ? points[ahead] : offset(points[last], points[last].a, dir * (ahead - last) * spacing, 0);
+    const along = forward(rear, aim, c.a), side = forward(rear, aim, c.a + PI / 2);
+    const steer = Math.atan((wheelbase * 2 * side) / max(1, along * along + side * side));
+    const pace = min(dir > 0 ? 3 : 1.8, sqrt(2.2 * left));
+    // Something in the way, or somebody coming along the street
+    if (obstructed(w, c, rear, speed)) {
+      waited += dt;
+      if (waited > 5 && speed < 0.05) {
+        if (++tries > 4) cancel('takeOver');
+        else lookAround(w, c);
+        waited = 0;
+      }
+      return { ...brake };
+    }
+    waited = speed < 0.05 ? waited + dt / 2 : 0;
+    if (waited > 5) {
+      waited = 0;
+      if (++tries > 4) cancel('takeOver');
+      else lookAround(w, c);
+      return { ...brake };
+    }
+    if (speed > pace + 0.4 || c.v * dir < -0.05) return { ...brake };
+    return { turn: clamp(steer / 0.7, -1, 1), go: dir * clamp((pace - speed) * 1.4, 0, 0.8), brake: 0 };
+  }
+  // The next metres of the way are looked at all the time. Before it leaves its lane the
+  // car also waits for whoever drives past the house.
+  function obstructed(w, c, rear, speed) {
+    const { points, dir } = way.legs[way.leg], axle = drivingSpecs(c).wheelbase / 2;
+    const pose = (q) => ({ ...c, ...offset(q, q.a, axle, 0), a: q.a });
+    const others = vehicles(w).filter((o) => o.id !== c.id && abs(o.x - c.x) < 90 && abs(o.z - c.z) < 90), people = walkers(w);
+    const range = Math.ceil((1.6 + (speed * speed) / 6 + speed * 0.3) / spacing);
+    for (let i = way.i + 1; i <= min(points.length - 1, way.i + range); i += 2) {
+      const q = pose(points[i]);
+      if (others.some((o) => vehiclesTouch(q, o)) || contact(q, people)) return true;
+    }
+    if (way.open || dir < 0) return false;
+    const from = points[0].a, off = (q) => abs(forward(points[0], q, from + PI / 2));
+    // Still straight on
+    if (off(points[min(points.length - 1, way.i + 4)]) < 0.15) return false;
+    const moving = others.filter((o) => abs(o.v) > 0.5), width = halfWidth(c) + 0.4;
+    for (let i = way.i; i < points.length && (yard.street - points[i].z) * yard.facing < 11; i += 3) {
+      const q = pose(points[i]), t = ((i - way.i) * spacing) / 2.4;
+      for (const o of moving)
+        for (const late of [-0.7, 0, 0.9]) {
+          const d = o.v * max(0, t + late), there = offset(o, o.a, d, 0);
+          if (abs(there.x - q.x) < 7 && abs(there.z - q.z) < 7 && abs(forward(q, there, o.a + PI / 2)) < width + halfWidth(o) + halfLength(c) * abs(sin(q.a - o.a)) && abs(forward(q, there, o.a)) < halfLength(o) + halfLength(c) + 1)
+            return true;
+        }
+    }
+    way.open = true;
+    return false;
   }
   // Another way from here: around whatever is in the way, and in a chase also
   // away from the patrols. She takes the trip up again when nobody follows.
@@ -397,6 +540,22 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
       // Everything above was measured on the old way, which may have been longer.
       if (path !== before) return controls(w, c, input, dt);
     }
+    if (yard && !fleeing && destination === home) {
+      // On the lane up to the start of the way, then along it.
+      if (way && gate) {
+        if (remaining - gate.left < 0.15) {
+          gate = null;
+          const off = way.legs[0].points[0];
+          if (abs(forward(off, rear, off.a + PI / 2)) > 0.7 || abs(wrap(c.a - off.a)) > 0.2) way = null;
+          if (!way) lookAround(w, c);
+        }
+      } else {
+        const command = comeHome(w, c, dt, v);
+        if (command || !path || !yard) return command ?? { ...brake };
+      }
+      if (way && !gate) return park(w, c, dt);
+      if (seek && !gate) return { ...brake };
+    }
     if (index === end && left < 1.2) {
       // A hiding place is not where the trip ends.
       if (fleeing && destination !== home) {
@@ -494,6 +653,8 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
       speed = min(speed, sqrt(apexSpeedSquared + 2 * decel * max(0, bend - (sharp ? 11 : 8))));
     }
     speed = min(speed, sqrt(2 * decel * max(0, min(remaining - 1, signal))));
+    // Slowly to where it turns in, and no further before the way is known
+    if (gate) speed = min(speed, sqrt((way ? 9 : 0) + 2 * min(decel, 4) * max(0, remaining - gate.left)));
     const items = traffic(w, c, people, a, quick ? max(100, reach, 2.1 * v + 60) : reach, quick || brisk);
     const lateral = forward(c, q, a + PI / 2);
     const ahead = items
@@ -538,6 +699,7 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
         }
       }
     }
+    if (gate) shift = 0;
     let lane = lateral + shift * clamp((bend - 7) / 12, 0, 1);
     // Giving up on a pass, she keeps to the side until the other one is ahead of her.
     const beside = brisk && !quick && !shift && abs(lane) > 1.2 && items.find(
@@ -693,7 +855,10 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
       return aimless && !fleeing && !!home;
     },
     get route() {
-      return path ? [...path.slice(index)] : null;
+      if (!path || !way) return path ? [...path.slice(index)] : null;
+      const lane = gate ? path.slice(index).filter((q) => q.left > gate.left) : [];
+      const turnIn = way.legs.slice(way.leg).flatMap(({ points }, n) => points.slice(n ? 0 : way.i));
+      return [...lane, ...turnIn.filter((q, i) => i % 3 === 0 || i === turnIn.length - 1).map((q) => ({ ...q, floor: 'G' }))];
     },
     get remaining() {
       return remaining;

@@ -1,12 +1,14 @@
 // The extra services of the shops for used cars: a stolen car becomes legal for a
-// tenth of its resale value, and a GPS tells the player where a car is.
+// tenth of its resale value, a GPS tells the player where a car is, the stripes of
+// Laguna Tuning are free, and one order does all of it.
 import assert from 'node:assert/strict';
 const page = '../../../page/game/hydratation-city/';
 const { action, command, garage, join, restoreCrowd, salePrice, step, vehicle, world } = await import(page + 'core.js');
 const { dist, height } = await import(page + 'world.js');
 const { usedLots } = await import(page + 'car-lots.js');
 const { numberPlate, plateOf } = await import(page + 'car-market.js');
-const { gpsOffer, gpsPrice, legalOffer, trackedCars } = await import(page + 'car-services.js');
+const { fullOffer, gpsOffer, gpsPrice, legalOffer, paintOffer, trackedCars } = await import(page + 'car-services.js');
+const { wrapOrder } = await import(page + 'speedway.js');
 const at = (p, x, z) => Object.assign(p, { x, z, y: height(x, z), floor: 'G', v: 0 });
 const run = (w, n = 20) => { for (let i = 0; i < n; i++) step(w, {}); };
 const quiet = (p) => { p.wanted = 0; delete p.pursuit; };
@@ -142,6 +144,92 @@ const counter = (p, lot = shop) => at(p, lot.desk.x, lot.desk.z);
   run(w);
   assert.equal(p.gps, undefined);
   console.log('PASS a GPS follows a car that was left, taken, stored and sold');
+}
+const red = { bodyColor: 0xe01528, pattern: 1, ink: '#ffffff' }, blue = { bodyColor: 0x0000ff, pattern: 3, ink: '#ffcf08' };
+const looks = (c, { bodyColor, pattern, ink }) => {
+  assert.equal(c.bodyColor, bodyColor);
+  assert.deepEqual(c.mods?.vinyl, pattern ? { pattern, ink } : undefined);
+};
+{
+  // Paint and stripes, for free, on a stolen car too
+  const { w, p } = city(), dye = wrapOrder(red, 'dye');
+  assert(dye.length <= 18 && wrapOrder(red, 'all').length <= 18, 'fits in a room');
+  counter(p);
+  assert.equal(command(w, p, dye), 'serviceNoCar');
+  const c = bring(w, p, 'dull', 'sport', { paint: 'red' });
+  w.cars = w.cars.filter((o) => !o.sale);
+  assert.equal(command(w, p, dye), 'busy', 'only at the counter');
+  counter(p);
+  w.hour = 22;
+  assert.equal(command(w, p, dye), 'usedClosed');
+  w.hour = 12;
+  for (const wrong of ['dye-v', 'dye-vzzzzzz1ffffff', 'dye-ve015289ffffff', 'all-v', wrapOrder(red)]) assert.equal(command(w, p, wrong), 'busy', wrong);
+  assert.equal(c.bodyColor, undefined);
+  assert.equal(command(w, p, dye), 'repainted');
+  looks(c, red);
+  assert(!c.paint && !c.owner && c.stolen === p.id && p.cash === 5000);
+  assert.equal(command(w, p, wrapOrder({ ...blue, pattern: 0 }, 'dye')), 'repainted');
+  looks(c, { ...blue, pattern: 0 });
+  // A taxi keeps its colours.
+  c.x += 300;
+  const cab = bring(w, p, 'cab', 'taxi');
+  counter(p);
+  assert.equal(paintOffer(w, p).car, cab);
+  assert.equal(command(w, p, dye), 'paintRefused');
+  console.log('PASS paint and stripes at the counter');
+}
+{
+  // Everything at once
+  const { w, p } = city(), c = bring(w, p, 'whole', 'sport'), before = numberPlate(c), all = wrapOrder(red, 'all');
+  counter(p);
+  const legal = Math.round(salePrice(c) * 0.1), offer = fullOffer(w, p, salePrice);
+  assert.deepEqual([offer.car, offer.legal, offer.gps, offer.paint, offer.price], [c, legal, gpsPrice, true, legal + gpsPrice]);
+  p.cash = offer.price - 1;
+  assert.equal(command(w, p, all), 'poor');
+  assert(!c.owner && !p.gps && c.bodyColor === undefined && p.cash === offer.price - 1, 'all or nothing');
+  p.cash = offer.price + 5;
+  assert.equal(command(w, p, 'fullService'), 'busy', 'it needs the colours');
+  assert.equal(command(w, p, all), 'fullReady');
+  assert(p.cash === 5 && c.owner === p.id && !c.stolen && numberPlate(c) !== before);
+  assert(p.gps[c.id].plate === c.plate && p.gps[c.id].bodyColor === red.bodyColor);
+  looks(c, red);
+  assert.equal(command(w, p, all), 'fullDone');
+  assert.equal(p.cash, 5);
+  // What was done before is not charged again.
+  c.x += 300;
+  const half = bring(w, p, 'half', 'gtr');
+  counter(p);
+  p.cash = 9000;
+  assert.equal(command(w, p, 'installGps'), 'gpsInstalled');
+  p.cash = Math.round(salePrice(half) * 0.1);
+  assert.equal(fullOffer(w, p, salePrice).gps, 0);
+  assert.equal(command(w, p, wrapOrder(blue, 'all')), 'fullReady');
+  assert(p.cash === 0 && half.owner === p.id);
+  looks(half, blue);
+  half.x += 300;
+  const mine = bring(w, p, 'mine', 'mustang', { owner: p.id });
+  counter(p);
+  p.cash = gpsPrice;
+  const plate = numberPlate(mine);
+  assert.equal(fullOffer(w, p, salePrice).legal, 0);
+  assert.equal(command(w, p, wrapOrder(blue, 'all')), 'fullReady');
+  assert(p.cash === 0 && numberPlate(mine) === plate && p.gps.mine);
+  // Papers and a GPS for a taxi, without the paint
+  mine.x += 300;
+  const cab = bring(w, p, 'cab', 'taxi');
+  counter(p);
+  p.cash = 9000;
+  assert.equal(fullOffer(w, p, salePrice).paint, false);
+  assert.equal(command(w, p, 'fullService'), 'fullReady');
+  assert(cab.owner === p.id && p.gps.cab && cab.bodyColor === undefined);
+  // The same refusals
+  cab.x += 300;
+  const lorry = bring(w, p, 'lorry', 'boxTruck');
+  counter(p);
+  assert.equal(command(w, p, all), 'serviceRefused', lorry.type);
+  delete w.market;
+  assert.equal(command(w, p, all), 'busy', 'rooms without a market');
+  console.log('PASS everything at once for', '$' + offer.price + ', and only what is missing');
 }
 {
   // Right by the counter the seller comes first, beside the car the car does.

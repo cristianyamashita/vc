@@ -249,10 +249,12 @@ function meets(scene, from, to) {
     dummy.matrixWorld.copy(matrix);
     found.length = 0;
     if (isLarge(geometry)) {
-      const { start: first, count } = geometry.drawRange, list = boxes(geometry);
+      const { start: first, count } = geometry.drawRange, list = boxes(geometry), drawn = first + count;
       for (let k = 0; k < list.length; k += 6) {
         if (!crosses(list[k], list[k + 1], list[k + 2], list[k + 3], list[k + 4], list[k + 5])) continue;
-        geometry.setDrawRange((k / 6) * portion, portion);
+        const n = (k / 6) * portion;
+        if (n >= drawn) break;
+        geometry.setDrawRange(n, min(portion, drawn - n));
         dummy.raycast(ray, found);
       }
       geometry.setDrawRange(first, count);
@@ -443,7 +445,7 @@ export function bulletMarks(scene) {
       }
       if (!seenFrom(m.floor)) continue;
       if (m.on) {
-        if (!m.on.visible) continue;
+        if (!m.on.visible || (m.kind === 'glass' && m.on.userData.windows?.some((o) => o.missing(m.matrix)))) continue;
         place.multiplyMatrices(m.on.matrixWorld, m.matrix);
       } else if (m.piece?.moves) {
         m.piece.object.getMatrixAt(m.piece.instance, one);

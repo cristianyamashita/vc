@@ -63,7 +63,7 @@ Para ela dirigir ou dar cobertura, você precisa estar em um carro, com um dos b
 - **7 · Fuja da polícia** — só aparece durante uma perseguição. Noa assume o volante e foge, sem destino. Depois de despistar todos, ela dirige com calma, encosta no lugar livre mais próximo e devolve o volante. O alto da tela mostra quantos metros faltam para encostar. Em uma via expressa regional, a próxima saída pode ficar a mais de 10 km. Se não quiser esperar, use **H** para assumir. Se a polícia voltar antes disso, ela foge de novo.
 - **Em fuga**, Noa muda de jeito assim que a polícia aparece: usa toda a potência, ignora limites e semáforos, ultrapassa, freia antes das curvas, usa o nitro se o carro tiver e muda de rota quando algo fecha o caminho. Ela procura uma via longa em que o carro seja mais rápido que as viaturas. Com **Sem expressas** ligado no mapa, ela foge só pelas ruas. Quando despista todos, volta a dirigir com calma até o destino. O carro obedece à mesma física de quando você dirige, então um carro lento ou danificado pode ser alcançado.
 - **No banco do passageiro**, você viaja dentro do carro. Use as setas ou arraste o mouse para olhar em volta. **C** troca entre a visão de fora e a de dentro.
-- **Sair pela janela** é a tecla **G**, ou o botão verde na tela. Você põe o corpo para fora, com a arma, pela janela do lado do passageiro, e mira em volta do carro inteiro. A mira fica no alvo enquanto o carro faz a curva. **G** de novo volta para o banco.
+- **Sair pela janela** é a tecla **G**, ou o botão verde na tela. Você põe o corpo para fora, com a arma, pela janela do lado do passageiro, e mira em volta do carro inteiro. A mira fica no alvo enquanto o carro faz a curva. O vidro dessa janela desce antes e sobe quando você volta. **G** de novo volta para o banco.
 
   O lado depende do carro. A maioria tem o volante à direita, como no Japão, e o passageiro fica à esquerda. Nos modelos com volante à esquerda, como o Cayenne, o Bentayga, o Cybertruck e o Opala, ele fica à direita.
 
@@ -454,6 +454,8 @@ O preço de um usado é 40% maior que o de revenda da tabela abaixo e diminui co
 | --- | --- | --- |
 | **Legalizar carro roubado** | 10% do valor de revenda, já com o desconto do dano | Placa nova, numeração do chassi e documentos no seu nome. O carro passa a ser seu: ninguém mais pode pegá-lo, e ele não some da rua |
 | **Adicionar GPS no carro** | $300 | O mapa mostra onde o carro está. Também vale para um carro roubado que você não legalizou e para um usado que acabou de comprar na loja |
+| **Pintar o carro com faixas** | Grátis | Cor do carro, desenho das faixas e cor delas, como na Oficina Laguna. A câmera mostra o carro no pátio enquanto você escolhe. Também vale para um carro roubado. Táxi e Cybertruck mantêm a cor |
+| **Fazer tudo** | A soma do que falta | Legaliza, instala o GPS e pinta de uma vez. Pressione **4**, escolha as cores e confirme com **S**. O que o carro já tem não é cobrado |
 
 Um serviço que já foi feito, ou que não vale para o carro, aparece desativado no menu, com o motivo. A loja recusa caminhões, carros alugados ou emprestados, viaturas, carros de outra pessoa e os que fazem parte de um trabalho ou de uma venda em andamento. Legalizar não apaga o roubo da conta da delegacia nem encerra uma perseguição.
 
@@ -597,7 +599,7 @@ Diante de alguém armado, os policiais descem da viatura, apontam a arma e manda
 
 ### Tiro ao volante
 
-Dá para atirar pela janela enquanto você dirige um carro, com a pistola, o revólver ou a metralhadora. Um braço sai com a arma e a outra mão fica no volante.
+Dá para atirar pela janela enquanto você dirige um carro, com a pistola, o revólver ou a metralhadora. O vidro desce, um braço sai com a arma e a outra mão fica no volante.
 
 | Para | Tecla |
 | --- | --- |
