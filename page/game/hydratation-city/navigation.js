@@ -1016,6 +1016,22 @@ function carFinder(side, element, w, p, t, pick) {
   };
 }
 
+// The home of a listing: a house on a pin, and its name
+function listed(canvas, home, x, y, t) {
+  const c = canvas.getContext('2d'), name = homeName(home.estate, t);
+  c.save();
+  c.translate(x, y);
+  c.fillStyle = '#008f7d', c.strokeStyle = '#ffffff', c.lineWidth = 5;
+  c.beginPath(), c.moveTo(0, 0), c.lineTo(-20, -30), c.arc(0, -50, 30, Math.PI * 0.77, Math.PI * 0.23), c.closePath(), c.stroke(), c.fill();
+  c.fillStyle = '#ffffff';
+  c.beginPath(), c.moveTo(0, -69), c.lineTo(20, -52), c.lineTo(14, -52), c.lineTo(14, -35), c.lineTo(-14, -35), c.lineTo(-14, -52), c.lineTo(-20, -52), c.fill();
+  c.font = '700 26px system-ui', c.textAlign = 'center', c.textBaseline = 'middle';
+  const wide = c.measureText(name).width + 28, at = clamp(0, wide / 2 + 8 - x, canvas.width - wide / 2 - 8 - x);
+  c.fillStyle = '#006056';
+  c.beginPath(), c.roundRect(at - wide / 2, 12, wide, 40, 10), c.fill();
+  c.fillStyle = '#ffffff', c.fillText(name, at, 33);
+  c.restore();
+}
 export function mapPanel({
   layer,
   lowRoad,
@@ -1055,6 +1071,7 @@ export function mapPanel({
   side.className = 'map-options';
   let auto = !!pilot;
   let preview;
+  if (shown?.back) button(t('estateBackListing'), shown.back, side, 'V').id = 'map-back';
   const jump = button(t('teleport'), () => teleport(preview ?? goal()[0]), side, 'Z');
   jump.id = 'map-teleport';
   function updateTeleport() {
@@ -1169,6 +1186,7 @@ export function mapPanel({
       preview: !!preview,
       byStreets: settings.byStreets,
     });
+    if (preview?.chosen) listed(canvas, preview, (preview.x - center.x) * scale + canvas.width / 2, (preview.z - center.z) * scale + canvas.height / 2, t);
     size.textContent = distance(span);
     zoom.setAttribute('aria-valuetext', size.textContent);
   }
@@ -1181,7 +1199,13 @@ export function mapPanel({
     pan = { x: (west + east) / 2, z: (north + south) / 2 };
   }
   // Opened to locate something
-  if (shown) frame([shown]);
+  if (shown?.chosen) {
+    // From a listing: the home is chosen already, with the streets around it.
+    preview = shown;
+    pan = { x: shown.x, z: shown.z };
+    zoom.value = 62;
+    mark.disabled = false;
+  } else if (shown) frame([shown]);
   zoom.oninput = () => {
     saveSetting('mapZoom', zoom.valueAsNumber);
     draw();

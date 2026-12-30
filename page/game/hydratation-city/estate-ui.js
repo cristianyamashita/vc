@@ -30,7 +30,7 @@ const minutes = (ticks) => Math.max(1, Math.ceil((ticks * 60) / dayTicks)) + ' m
 export const estateNotice = ({ key, sum, id, who }, t) =>
   [t(key).replace('#', who === undefined ? '' : tenantName(who)), id && t(kinds[property(id).kind].label), key === 'tenantLeft' && t('tenantPaid'), sum && (key === 'tenantCame' ? perDay(sum, t) : money(sum))].filter(Boolean).join(' · ');
 
-let filter = '';
+let filter = '', side = 'out';
 // `page` is nothing for the list, 'mine' for the player's homes, or the id of a home.
 export function estateMenu(ui, page) {
   const { w, p, t, dialog, title, element, button, option, content, mark } = ui;
@@ -119,7 +119,22 @@ export function estateMenu(ui, page) {
     title.textContent = kindName(o, t) + ' · ' + (o.district ?? t('beach'));
     const deed = deedOf(p, o.id), leased = p.lease?.id === o.id, sheet = element('div', '');
     sheet.className = 'estate-sheet';
-    picture(o, sheet, 400, 256);
+    const frame = element('div', '', sheet);
+    frame.className = 'estate-photo';
+    picture(o, frame, 640, 410);
+    const shot = frame.firstElementChild, sides = element('div', '', frame);
+    sides.className = 'estate-tabs';
+    const label = () => shot.setAttribute('aria-label', homeName(o.id, t) + ' · ' + t(side === 'in' ? 'estateInside' : 'estateOutside'));
+    const show = (to) => {
+      side = to;
+      for (const b of sides.children) b.setAttribute('aria-pressed', String(b.dataset.side === to));
+      label();
+      frame.classList.add('waiting');
+      if (ui.photo(o.id, to, shot, () => frame.classList.remove('waiting'), holds(p, o.id)) === false) frame.classList.remove('waiting');
+    };
+    shot.setAttribute('role', 'img');
+    for (const [to, name, key] of [['out', 'estateOutside', '['], ['in', 'estateInside', ']']]) button(t(name), () => show(to), sides, key).dataset.side = to;
+    show(side);
     const facts = element('dl', '', sheet);
     const fact = (label, value) => (element('dt', t(label), facts), element('dd', value, facts));
     fact('estateAddress', place(o, t));
@@ -159,6 +174,7 @@ export function estateMenu(ui, page) {
     if (here && deed && !deed.let) option('re:let:' + o.id, `${t('estateLet')} · +${perDay(income(deed), t)}`, orders);
     if (here && tenanted(deed)) button(t('estateEnd'), () => sure('re:free:' + o.id, t('estateEndInfo'), t('estateEnd')), orders);
     else if (here && deed?.let) option('re:free:' + o.id, t('estateFreeUp'), orders);
+    button(t('estateMap'), () => ui.look(o.id), orders);
     button(t('estateGps'), () => mark(doorOf(o.id)), orders);
     if (counter && deed) button(`${t('estateSell')} · ${money(saleOffer(w, deed))}`, () => sure('re:sell:' + o.id, [t('estateSellInfo').replace('#', Math.round(sellingFee * 100)), tenanted(deed) && t('estateSellLet')].filter(Boolean).join(' '), `${t('estateSell')} · ${money(saleOffer(w, deed))}`), orders);
     if (counter && leased) button(t('estateQuit'), () => sure('re:quit', t('estateQuitInfo'), t('estateQuit')), orders);

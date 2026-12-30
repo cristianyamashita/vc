@@ -1507,6 +1507,7 @@
     "game/hydratation-city/emergency.js",
     "game/hydratation-city/engine-loops.js",
     "game/hydratation-city/engine-sound.js",
+    "game/hydratation-city/estate-photo.js",
     "game/hydratation-city/estate-signs.js",
     "game/hydratation-city/estate-ui.js",
     "game/hydratation-city/estate-view.js",
@@ -2638,6 +2639,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "0d5878cd575c"
+  "version": "d7b6d873531a"
 };
 })(typeof self !== "undefined" ? self : window);

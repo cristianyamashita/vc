@@ -14,7 +14,7 @@ try {
   page.on('console', (m) => m.type() === 'error' && !/Failed to load|net::/.test(m.text()) && errors.push(m.text()));
   await page.route('**/app.js', async (route) => {
     const r = await route.fetch();
-    await route.fulfill({ response: r, body: (await r.text()) + '\nwindow.game=()=>({p,w,cam,pin,act});' });
+    await route.fulfill({ response: r, body: (await r.text()) + '\nwindow.game=()=>({p,w,cam,pin,act,listing});' });
   });
   await page.addInitScript(() => {
     localStorage.setItem('app_lang', 'pt');
@@ -109,7 +109,36 @@ try {
     await page.locator('.estate-card').first().click();
     await page.waitForSelector('.estate-sheet');
     assert.match(await page.locator('#content').innerText(), words);
-    await shot('sheet-' + kind.slice(0, 3));
+    // A photo of the place from outside and inside, and the world as it was
+    const was = await page.evaluate(() => { const { p, w } = window.game(); return [p.x, p.z, p.floor, w.hour, Object.keys(w.players).length]; });
+    const photos = [];
+    for (const key of ['[', ']']) {
+      await page.keyboard.press(key);
+      await page.waitForFunction(() => !window.game().listing.busy, null, { timeout: 30000 });
+      const seen = await page.evaluate(() => {
+        const c = document.querySelector('.estate-photo canvas'), { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height), tones = new Set();
+        for (let i = 0; i < data.length; i += 404) tones.add((data[i] >> 4) * 256 + (data[i + 1] >> 4) * 16 + (data[i + 2] >> 4));
+        return { tones: tones.size, look: c.toDataURL('image/jpeg', 0.2) };
+      });
+      assert(seen.tones > 60, `${kind} ${key} ${seen.tones}`);
+      photos.push(seen.look);
+      await shot('sheet-' + kind.slice(0, 3) + (key === '[' ? 'out' : 'in'));
+    }
+    assert.notEqual(photos[0], photos[1]);
+    assert.deepEqual(await page.evaluate(() => { const { p, w } = window.game(); return [p.x, p.z, p.floor, w.hour, Object.keys(w.players).length]; }), was);
+    assert(await page.evaluate(() => document.querySelector('#modal').scrollHeight <= innerHeight));
+    // The map with the home chosen, zoom, and back to the listing
+    const about = await page.locator('#title').innerText();
+    await page.locator('.estate-orders button').filter({ hasText: 'Ver no mapa' }).click();
+    await page.waitForSelector('#map-back');
+    assert(!(await page.locator('#map-mark').isDisabled()));
+    const zoom = page.locator('.map-zoom input'), level = +(await zoom.inputValue());
+    await page.keyboard.press('+');
+    assert(+(await zoom.inputValue()) > level);
+    await shot('map-' + kind.slice(0, 3));
+    await page.locator('#map-back').click();
+    await page.waitForSelector('.estate-sheet');
+    assert.equal(await page.locator('#title').innerText(), about);
     await page.keyboard.press('Escape');
     if (await page.locator('.estate-sheet').count()) await page.waitForTimeout(200);
     if (!(await page.locator('#modal[open]').count())) await page.keyboard.press('f');

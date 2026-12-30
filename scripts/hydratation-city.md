@@ -293,7 +293,12 @@ A **Imobiliária** fica na avenida de Central, a oeste da barbearia, e abre das 
 
 **Placas na rua.** Cada imóvel da vitrine tem uma placa verde de **Vende-se** ao lado da porta. Perto dela ou dentro do imóvel, o canto da tela mostra o tipo e o preço. A placa some quando o imóvel é vendido ou sai da vitrine.
 
-**Vitrine.** São até 24 imóveis por dia, separados por tipo. Escolha um para ver o endereço, o preço, o aluguel e o que ele inclui. **Marcar no GPS** leva até a porta, e você pode entrar para conhecer antes de fechar negócio.
+**Vitrine.** São até 24 imóveis por dia, separados por tipo. Escolha um para ver o endereço, o preço, o aluguel e o que ele inclui.
+
+- **Fotos:** a ficha mostra o lugar de verdade, fotografado na hora e de dia. **Por fora** (**[**) e **Por dentro** (**]**) trocam a foto.
+- **Ver no mapa:** abre o mapa com o imóvel já selecionado e identificado pelo nome. Use o zoom, arraste o mapa ou ligue o **Satélite**. **Marcar** (**F**) traça a rota, e **Voltar ao anúncio** (**V**) volta à ficha.
+
+**Marcar no GPS** leva até a porta, e você pode entrar para conhecer antes de fechar negócio.
 
 | Imóvel | Preço médio | Aluguel por dia |
 | --- | ---: | ---: |

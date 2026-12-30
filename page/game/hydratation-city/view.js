@@ -2696,7 +2696,7 @@ export function createView(canvasEl, chosen) {
         );
     }
     if (photo) {
-      if (playerActor) playerActor.visible = true;
+      if (playerActor) playerActor.visible = !photo.empty;
       if (!photo.eye.ready) centre = { x: Infinity, z: Infinity };
       surround(q);
       const enclosed = room || indoors;

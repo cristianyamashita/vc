@@ -47,6 +47,7 @@ import { resortNear, resorts } from './seafront.js';
 import { kickOf, trainingOf } from './training.js';
 import { soleWindow } from './one-window.js';
 import { photoMode } from './photo.js';
+import { photographer } from './estate-photo.js';
 import { watchCopy } from './saved-copy.js';
 import { clock, replayMode } from './replay.js';
 import { recentReels, replays } from './replay-store.js';
@@ -95,7 +96,7 @@ import { createBill } from './bill-panel.js';
 import { createWelcome } from './welcome.js';
 import { createRoomMotion } from './room-motion.js';
 import { adopt, advanced, autoLevel, restoreGraphics, preset, levels, switches } from './quality.js';
-import { atCounter, deedOf, homeAt, offerAt, propertyAt, tenanted } from './estate.js';
+import { atCounter, deedOf, doorOf, homeAt, offerAt, propertyAt, tenanted } from './estate.js';
 import { estateMenu, estateNotice, homeName, letTo } from './estate-ui.js';
 import { VERSION, dist, height, snowCover, clamp, dealerOpen, barAt, inAgency, inYard, houseAt } from './world.js';
 import {
@@ -998,6 +999,7 @@ function serviceRow(row, item, description, cost) {
 }
 
 const money = (n) => '$' + n.toLocaleString(document.documentElement.lang);
+const listing = photographer(city);
 function estate(page) {
   estateMenu({
     w, p, t, dialog, title: $('title'), element, button, option, content,
@@ -1005,6 +1007,9 @@ function estate(page) {
       close();
       locate(door);
     },
+    photo: listing.take,
+    // The map with the home chosen on it, and the way back to the listing
+    look: (id) => map({ ...doorOf(id), chosen: true, back: () => estate(id) }),
   }, page);
 }
 // The model of a car behind a dot in its colour
@@ -4600,6 +4605,7 @@ async function launch() {
       const flight = cam.first && aboard(w, p),
         place = sceneOf(!p.drone && visit(p.floor), flight || (seated(vehicle) && vehicle), w.houseInteriors && draw.house(p.drone || p));
       if (opening) loader.start(place);
+      if (!opening) listing.shoot(draw, w, p, cam, now / 1000, now);
       loader.frame(place, now, (arriving) => {
         cam.arriving = arriving;
         const part = draw(w, p, cam, now / 1000, delta, goal()[0]);
