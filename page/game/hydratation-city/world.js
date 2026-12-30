@@ -83,6 +83,8 @@ export const cafe = { x: -128, z: -26 },
   armory = { x: -235, z: 26, place: 'armory', floor: 'G' },
   clothingStore = { x: -471, z: 25, place: 'clothingStore', floor: 'G' },
   barber = { x: -490, z: 25, place: 'barber', floor: 'G' },
+  // The real estate office, west of the barber
+  agency = { x: -566, z: 25, place: 'agency', floor: 'G' },
   takeaway = { x: -127, z: -5.5, floor: 'G' },
   office = { x: 268, z: -12 },
   hospital = { x: 126, z: -14, floor: 'G' },
@@ -1080,6 +1082,13 @@ const insideShop = (p, shop) =>
   p.floor === 'G' && !(p.y > 4.7) && Math.abs(p.x - shop.x) < shop.w / 2 && Math.abs(p.z - shop.z) < shop.d / 2;
 export const inBarberShop = (p) => insideShop(p, barberShop);
 export const inClothingStore = (p) => insideShop(p, clothingShop);
+export const agencyShop = { ...barberShop, x: agency.x };
+export const inAgency = (p) => insideShop(p, agencyShop);
+export const agencyCounter = { x: agency.x, z: 29, w: 4.8, d: 1.2, cover: 1.12 };
+export const agencyClerk = { x: agency.x, z: 30.2, w: 0.55, d: 0.48, cover: 1.82 };
+// Two tables with a model of a neighbourhood, and an armchair in each front corner
+export const agencyTables = [-1, 1].map((s) => ({ x: agency.x + s * 4.9, z: 26.6, w: 2.6, d: 1.5, cover: 1.15 }));
+export const agencyChairs = [-1, 1].map((s) => ({ x: agency.x + s * 6.8, z: 22.6, w: 0.9, d: 0.9, cover: 0.9 }));
 export const clothingCounter = { x: clothingShop.x, z: 29, w: 4, d: 1.2, cover: 1.12 };
 export const clothingClerk = { x: clothingShop.x, z: 30.2, w: 0.55, d: 0.48, cover: 1.82 };
 export const clothingDisplays = [-1, 1].map((s) => ({ x: clothingShop.x + s * 4.6, z: 22.3, w: 3.5, d: 1.5, cover: 2.25 }));
@@ -1094,6 +1103,7 @@ export const interiors = [
   { x: armory.x, z: 31, w: 24, d: 20, entrance: 4 },
   barberShop,
   clothingShop,
+  agencyShop,
 ];
 export const shopWalls = interiors.flatMap(({ x, z, w, d, entrance }) => [
   { x, z: z + d / 2, w, d: 0.4 },
@@ -1129,6 +1139,10 @@ walls.push(
   ...clothingDisplays,
   ...clothingRacks,
   ...[-1, 1].map((s) => ({ x: clothingShop.x + s * 4.8, z: 32.35, w: 4, d: 0.8, cover: 2.7 })),
+  agencyCounter,
+  agencyClerk,
+  ...agencyTables,
+  ...agencyChairs,
   barberCounter,
   barberClerk,
   ...barberChairs,
@@ -1401,7 +1415,7 @@ function node(x, z) {
 const mouths = localStreets.flatMap((line) => [line[0], line.at(-1)]);
 const driveways = [
   ...[...cityBranches.map((b) => b.desk), ...clubs.filter((c) => c.city)].map(({ x, z }) => node(x, Math.round(z / 200) * 200)),
-  ...[workshop, tuning, barber, clothingStore, ...truckingStops].map(({ x, z }) => node(x, Math.round(z / 200) * 200)),
+  ...[workshop, tuning, barber, clothingStore, ...truckingStops, agency].map(({ x, z }) => node(x, Math.round(z / 200) * 200)),
   ...yards.map((y) => node(y.x, y.streetZ)),
   ...usedLots.map((l) => node(l.x, l.street)),
   ...lots.flatMap((h) => [4, 13].map((dx) => node(h.x + dx, Math.round(h.z / 200) * 200))),
@@ -1560,7 +1574,7 @@ export function route(q, d, motor = true, streets = false) {
     if (inYard(q, d)) return [q, d];
     return [...route(q, { x: d.x, z: d.streetZ, floor: 'G' }, motor, streets), { x: d.x, z: d.streetZ + 18 }, d];
   }
-  if (['dealer', 'bars', 'armory', 'barber', 'clothingStore'].includes(d.place) && Math.abs(q.z) < 18) {
+  if (['dealer', 'bars', 'armory', 'barber', 'clothingStore', 'agency'].includes(d.place) && Math.abs(q.z) < 18) {
     return [...route(q, { x: d.x, z: 0 }, motor, streets), d];
   }
   let nearest = (p) => {

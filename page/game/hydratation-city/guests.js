@@ -13,6 +13,7 @@ import { newHotel, occupied, outFor, suiteOf } from './hotel.js';
 import { goTo } from './manhunt.js';
 import { seatsIn } from './places.js';
 import { report } from './police.js';
+import { tenantStep } from './tenants.js';
 import { dist } from './world.js';
 
 const { abs, atan2, ceil, cos, floor, hypot, sin } = Math;
@@ -22,7 +23,7 @@ const forget = 8 * second, // an empty floor
   patience = 6 * second, calling = 4 * second;
 export const speaking = 4.2 * second;
 // How many lines each kind of person has, see strings.js
-const lines = { guest: 10, desk: 2, bar: 2, spa: 2, dining: 2, hey: 3, flee: 2 };
+const lines = { tenant: 4, guest: 10, desk: 2, bar: 2, spa: 2, dining: 2, hey: 3, flee: 2 };
 // The recordings have a voice, so a line belongs to somebody with that body.
 const hers = { guest: [2, 5, 8], hey: [2], flee: [2] };
 const staff = { desk: 'f', spa: 'f', bar: 'm', dining: 'm' };
@@ -264,7 +265,7 @@ export function updateGuests(w, people) {
     const gone = new Set();
     for (const f in floors) if (w.tick - floors[f] > forget) gone.add(f), delete floors[f];
     w.people = w.people.filter((n) => {
-      if (!n.guest) return true;
+      if (!n.guest || n.guest.role === 'tenant') return true;
       if (n.fall?.fatal) w.hotel.away[n.guest.suite ?? n.id] = w.tick + outFor;
       if (n.guest.gone || gone.has(n.floor) || !floors[n.floor]) return false;
       // Behind a closed door and far away
@@ -308,6 +309,7 @@ export function guestStep(w, n, people) {
     return;
   }
   const g = n.guest;
+  if (g.role === 'tenant') return tenantStep(w, n);
   if (g.gone) return;
   if (n.panic) return afraid(w, n, people);
   if (g.leaving) return depart(w, n, people, 4.4);
@@ -364,7 +366,8 @@ export function personNear(w, p) {
     if (d > (mine ? 2.7 : g.role === 'staff' ? 2.6 : 1.75) || (!mine && front < 0.3)) continue;
     // Nobody talks through a wall, in their sleep or to somebody on the run.
     if (!mine && (p.pursuit || g.suite || n.sits?.pose === 'sleep')) continue;
-    const score = d - 0.3 * front - (g.role === 'staff' ? 0.8 : 0) - (mine ? 1 : 0);
+    // Looking straight at a tenant is a wish to talk, not to sit down beside them.
+    const score = d - 0.3 * front - (g.role === 'staff' ? 0.8 : g.role === 'tenant' && front > 0.85 ? 0.6 : 0) - (mine ? 1 : 0);
     if (!best || score < best.score) best = { person: n, key: mine ? 'throwOut' : 'greet', score };
   }
   return best;

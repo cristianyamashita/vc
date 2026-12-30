@@ -95,8 +95,9 @@ import { createBill } from './bill-panel.js';
 import { createWelcome } from './welcome.js';
 import { createRoomMotion } from './room-motion.js';
 import { adopt, advanced, autoLevel, restoreGraphics, preset, levels, switches } from './quality.js';
-import { propertyAt } from './properties.js';
-import { VERSION, dist, height, snowCover, clamp, dealerOpen, barAt, inYard, houseAt } from './world.js';
+import { atCounter, deedOf, homeAt, offerAt, propertyAt, tenanted } from './estate.js';
+import { estateMenu, estateNotice, homeName, letTo } from './estate-ui.js';
+import { VERSION, dist, height, snowCover, clamp, dealerOpen, barAt, inAgency, inYard, houseAt } from './world.js';
 import {
   world,
   missionBlock,
@@ -538,6 +539,7 @@ function help() {
     'hotelHelp',
     'seaHelp',
     'manorHelp',
+    'agencyHelp',
     'trailerHelp',
     'pierHelp',
     'deckHelp',
@@ -834,6 +836,7 @@ function explore(page) {
       option,
       close,
       t,
+      estate,
       setPin(d) {
         pin = d;
         notice(t(d.place));
@@ -868,7 +871,7 @@ function act(k) {
       ['airfield', 'boardAircraft', 'returnAircraft', 'stopover', 'carRental', 'returnCar'].includes(primary)
     )
       k = primary;
-    if (['speedway', 'tuning', 'barber', 'clothingStore'].includes(primary)) k = primary;
+    if (['speedway', 'tuning', 'barber', 'clothingStore', 'agency'].includes(primary)) k = primary;
     if (
       [
         'salvage',
@@ -995,6 +998,15 @@ function serviceRow(row, item, description, cost) {
 }
 
 const money = (n) => '$' + n.toLocaleString(document.documentElement.lang);
+function estate(page) {
+  estateMenu({
+    w, p, t, dialog, title: $('title'), element, button, option, content,
+    mark(door) {
+      close();
+      locate(door);
+    },
+  }, page);
+}
 // The model of a car behind a dot in its colour
 function carName(c, parent) {
   const name = element('strong', '', parent);
@@ -1954,6 +1966,20 @@ function after(key) {
       entry.disabled = p.cash < price;
     }
     carList(models, t);
+  } else if (key === 'agency') {
+    if (pin?.place === 'agency') pin = null;
+    estate();
+  } else if (['estateBought', 'estateRented', 'estateSold'].includes(key)) {
+    notice(t(key) + ' · ' + money(p.estateDeal.sum), 5000);
+    // What to do with a new home comes next.
+    if (key !== 'estateSold') estate(p.estateDeal.id);
+  } else if (['estateLet', 'estateFree'].includes(key)) {
+    notice(t(key === 'estateLet' ? 'estateSeeking' : key) + ' · ' + homeName(p.estateDeal.id, t), 5000);
+    if (atCounter(w, p)) estate(p.estateDeal.id);
+  } else if (key === 'estateMain') {
+    if (pin?.place === 'home') pin = null;
+    const cars = p.storage?.length || w.cars.some((o) => o.stored && o.owner === p.id);
+    notice(t(key) + ' · ' + homeName(p.primary || 'home', t) + (cars ? '. ' + t('estateCars') : ''), 5000);
   } else if (key === 'usedCars') {
     const shop = usedShopAt(p);
     if (!shop) return;
@@ -3598,7 +3624,7 @@ function hud(vehicle) {
   const followed = pin?.tracked && p.gps?.[pin.tracked];
   if (followed) for (const key of ['x', 'z', 'floor']) pin[key] = followed[key];
   const atBar = a === 'bar' || a === 'barMenu';
-  const closed = !craft && !p.drone && !p.fall && !dealerOpen(w.hour) && (atDealer(p) ? 'dealer' : w.market && usedShopAt(p) && 'used');
+  const closed = !craft && !p.drone && !p.fall && !dealerOpen(w.hour) && (atDealer(p) ? 'dealer' : inAgency(p) ? 'agency' : w.market && usedShopAt(p) && 'used');
   const target = (a === 'steal' || a === 'enter') && nearest(w, p);
   const model =
     target && (target.exhibit || namedModel(target.type) || (p.job?.mission && target.id === p.job.car))
@@ -3624,7 +3650,8 @@ function hud(vehicle) {
           ? barAt(p)?.name
           : model;
   const label = (a === 'climbUp' || a === 'climbDown') && dist(p, prison) < 65 ? (a === 'climbUp' ? 'towerUp' : 'towerDown')
-    : (a === 'openDoor' || a === 'closeDoor') && cellAt(p) >= 0 ? a === 'openDoor' ? 'cellOpen' : 'cellClose' : a;
+    : (a === 'openDoor' || a === 'closeDoor') && cellAt(p) >= 0 ? a === 'openDoor' ? 'cellOpen' : 'cellClose'
+      : a === 'park' && garage(p).stall !== 'garage' ? 'parkHome' : a;
   $('use').textContent = a ? 'F · ' + t(label) + (detail ? ' · ' + detail : '') : '';
   const secondary = secondaryAction(vehicle);
   $('passenger').textContent = secondary ? 'G · ' + t(secondary) : '';
@@ -3709,8 +3736,13 @@ function hud(vehicle) {
   const house = !visitedRoom && isIndoors(p) && houseAt(p.x, p.z, 0, 2);
   if (house && house.lot === p.lot && pin?.place === 'home') pin = null;
   if (house) status.push(t(house.manor ? (propertyAt(p) ? 'mansion' : 'villaHouse') : house.villa ? 'beachHouse' : house.lot === p.lot ? 'home' : 'residence') + ' · ' + t(roomName(p, house)));
+  const owned = !craft && homeAt(p);
+  if (owned && pin?.estate === owned) pin = null;
+  const rental = owned && deedOf(p, owned), offer = !craft && !vehicle && !owned && offerAt(w, p);
+  if (offer) status.push(t('estateForSale') + ' · ' + homeName(offer.id, t) + ' · ' + money(offer.price));
+  if (owned && owned !== 'home') status.push(tenanted(rental) ? letTo(rental.let.who, t) : t(owned === p.primary ? 'home' : p.lease?.id === owned ? 'estateLeased' : 'estateOwned'));
   if (closed && !vehicle && !a)
-    status.push(t(closed === 'used' ? 'usedClosed' : w.cars.some((o) => o.exhibit) ? 'nightDealer' : 'dealerClosed'));
+    status.push(t(closed === 'used' ? 'usedClosed' : closed === 'agency' ? 'agencyClosed' : w.cars.some((o) => o.exhibit) ? 'nightDealer' : 'dealerClosed'));
   if (vehicle && atDealer(p) && !p.drone) status.push(t('dealerExit'));
   if (c && w.market && dealerOpen(w.hour) && !p.drone && usedShopAt(c)) status.push(t('serviceHint'));
   if (vehicle?.sinking) status.push(t('rescue'));
@@ -3760,6 +3792,7 @@ function hud(vehicle) {
     a === 'barMenu' ||
     a === 'barber' ||
     a === 'clothingStore' ||
+    a === 'agency' ||
     !!house ||
     !!p.boardChase;
   $('pilot').hidden = !assisted && !canSetFlight(craft);
@@ -3855,6 +3888,7 @@ function hud(vehicle) {
   else if (w.tick - p.brawledAt < 1500 && !p.pursuit && w.people?.some((n) => n.phoning !== undefined && dist(n, p) < 60)) status.unshift(t('callingPolice'));
   if (p.fall?.out) status.unshift(t('fainted') + ' · ' + Math.max(0, Math.ceil((p.fall.tick + p.fall.out - w.tick) * dt)) + ' s');
   if (w.tick - p.stayOver?.at < 240) status.unshift(t(p.stayOver.key));
+  if (w.tick - p.estateNote?.at < 300) status.unshift(estateNotice(p.estateNote, t));
   if (w.tick - p.towed?.at < 270) status.unshift(t(p.towed.type) + ' · ' + t('carAtWorkshop'));
   if (p.fall?.fatal)
     status.push(

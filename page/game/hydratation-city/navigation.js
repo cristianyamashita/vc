@@ -18,7 +18,8 @@ import { busGuide, busStops, lines } from './transit.js';
 import { marinas, secrets, docks } from './harbor.js';
 import { meet, bases, bankFront } from './events.js';
 import { chasing } from './dispatch.js';
-import { residence as mainResidence } from './properties.js';
+import { residence as mainResidence } from './estate.js';
+import { homeName, ownHomes } from './estate-ui.js';
 import { outside, shore } from './shore.js';
 import { drawTerrain, riverOutline } from './map-terrain.js';
 import { pilotRoute } from './pilot-route.js';
@@ -42,6 +43,7 @@ import {
   localStreets,
   dealer,
   bars,
+  agency,
   armory,
   barber,
   clothingStore,
@@ -74,7 +76,7 @@ const midpoints = paths
     ring: 'link',
   }));
 const active = '#ffd06a';
-const businesses = [dealer, bars, armory, barber, clothingStore, blackMarket, truckCompany, workshop, tuning, speedway, ...yards];
+const businesses = [dealer, bars, armory, barber, clothingStore, agency, blackMarket, truckCompany, workshop, tuning, speedway, ...yards];
 const markers = {
   cars: '#c1d1d2',
   tesla: '#55ffe2',
@@ -1222,11 +1224,12 @@ export function mapPanel({
   position.setAttribute('aria-label', t('coordinates'));
   position.textContent = coordinates(p);
   const residence = home(p.lot);
+  // By car to the garage, and on foot to the door
   const homeTarget =
-    p.primary && p.primary !== 'home'
-      ? mainResidence(p)
-      : w.cars.some((c) => c.driver === p.id || c.passenger === p.id)
-        ? { ...garage(p), garage: true, floor: 'G' }
+    w.cars.some((c) => c.driver === p.id || c.passenger === p.id)
+      ? { ...garage(p), floor: 'G', ...(p.primary && { place: 'garage' }) }
+      : p.primary && p.primary !== 'home'
+        ? mainResidence(p)
         : { x: residence.x + doorX, z: residence.z + 8.8, floor: 'G', place: 'home' };
   const poi = element('div', '', side);
   poi.className = 'map-places';
@@ -1247,6 +1250,7 @@ export function mapPanel({
     [t('blackMarket'), blackMarket, 'D'],
     [t('barber'), barber, 'O'],
     [t('clothingStore'), clothingStore, 'Q'],
+    [t('agency'), agency, 'H'],
     [t('truckCompany'), truckCompany, 'E'],
     [t('workshop'), workshop, 'W'],
     [t('skiStation'), { ...lifts[0].base, z: lifts[0].base.z + 8, floor: 'G', place: 'skiStation' }, 'K'],
@@ -1264,6 +1268,7 @@ export function mapPanel({
     for (const [label, d] of shortcuts)
       if (!yards.includes(d) && !stops.includes(d) && !usedLots.some(l => l.desk === d)) add(label, d);
     add(t('speedway'), speedway);
+    for (const door of ownHomes(p)) add(homeName(door.estate, t), door, t('estateMine'));
     for (const yard of yards) add(t('yard') + ' · ' + yard.name, yard);
     for (const stop of stops) add([t('busStop'), stop.number, t(stop.name)].join(' · '), stop);
     for (const [i, station] of stations.entries())

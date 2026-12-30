@@ -4,7 +4,8 @@ import { rescue, updateRescues } from './rescue.js';
 import { travelHeading } from './motion.js';
 import { abandon, eventAction, eventCommand, updateEvents } from './events.js';
 import { caring, kneeling } from './medic.js';
-import { housing, address, propertyAt } from './properties.js';
+import { housing, propertyAt } from './properties.js';
+import { atCounter, estateCommand, garage, mainHome, newEstate, restoreEstate, updateEstate, vacate } from './estate.js';
 import { outside } from './shore.js';
 import { lifts, liftRide, cabinAt, stationAt, snowGear, runs } from './yuki.js';
 import { blocked as furnished, doorOf, floorY, visitPose, entranceAt, visit, visitAction, visitKeys } from './addresses.js';
@@ -30,6 +31,7 @@ import { inLeaf, leafNear, toggleLeaf } from './places.js';
 import { atDesk, checkout, hotelCommand, newHotel, noon } from './hotel.js';
 import { cellAt, toggleCell } from './prison.js';
 import { updatePrison } from './prison-life.js';
+import { updateTenants } from './tenants.js';
 import { guestCommand, guestStep, personNear, restoreGuests, updateGuests } from './guests.js';
 import { airborne, canLeap, leap, settle, updateJumps, vaultRail } from './footing.js';
 import { garments, restoreClothes, buyRedJacket, buyClothes } from './clothing.js';
@@ -166,6 +168,7 @@ import {
   dealerReturnOffsets,
   showroom,
   armory,
+  inAgency,
   inBarberShop,
   inClothingStore,
   blackMarket,
@@ -198,7 +201,7 @@ export const dt = 1 / 30,
   respawnTicks = 150,
   stationExitTicks = 72,
   types = ['car', 'moto', 'bike'],
-  prices = { car: 8000, tesla: 14500, modely: 15800, cybertruck: 18000, estate: 12500, outfit: garments.top.jacket, shop: 5000 },
+  prices = { car: 8000, tesla: 14500, modely: 15800, cybertruck: 18000, outfit: garments.top.jacket, shop: 5000 },
   counter = { x: -128, z: -27 };
 export const barPrices = { beer: 8, fries: 6, friedChicken: 12 };
 // From the fridge at home, for free. A beer to walk around with lasts 4 min.
@@ -329,6 +332,7 @@ export function world() {
     houseDoors: {},
     roomDoors: {},
     hotel: newHotel(),
+    estate: newEstate(),
     elevators: {},
     tick: 0,
     hour: 16,
@@ -991,6 +995,7 @@ export function restoreCrowd(w) {
   w.houseDoors ??= {};
   w.roomDoors ??= {};
   restoreGuests(w);
+  restoreEstate(w);
   w.elevators = {};
   w.broken ??= {};
   restoreUpkeep(w);
@@ -1047,7 +1052,7 @@ export function restoreCrowd(w) {
       if (!owner || !c.stored) continue;
       const g = garage(owner);
       if (free(w, c, g.x, g.z) && !contact({ ...c, ...g }, walkers(w)))
-        Object.assign(c, pose(g.x, g.z, PI / 2));
+        Object.assign(c, pose(g.x, g.z, g.a));
     }
   }
   // A car saved on the old centre line may now be inside a pier. Move
@@ -1174,6 +1179,7 @@ export function join(w, id, name) {
     if (w.funRides) delete w.funRides[i];
     if (w.jumps) delete w.jumps[i];
     if (w.elevators) delete w.elevators[i];
+    vacate(w, i);
     let h = home(i);
     p = w.players[id] = {
       ...pose(h.x + 7, h.z + 15.5, 0),
@@ -1480,10 +1486,13 @@ export function action(w, p) {
     if (inDeliveryBay(c) && canSell(p, c)) return 'sell';
     if (p.job?.car === c.id && (p.job.kind === 'heist' ? inDeliveryBay(c) : close(c, p.job.goal, 10)))
       return p.job.courier && !p.job.loaded ? 'loadFood' : 'finish';
-    if (!isTruck(c) && close(c, garage(p), 9) && !c.loan && !c.passenger) return 'park';
+    if (!isTruck(c) && close(c, garage(p), garage(p).reach) && !c.loan && !c.passenger) return 'park';
     return 'exit';
   }
   const house = houseAt(p.x, p.z, 2.8);
+  // The tenant of a mansion or of a beach house
+  const resident = p.floor !== 'G' && personNear(w, p);
+  if (resident && !(nearbyDoor(house, p)?.score < resident.score)) return resident.key;
   if (house?.villa) {
     const way = villaAction(w, house, p);
     if (way) return way;
@@ -1519,6 +1528,7 @@ export function action(w, p) {
   if (p.floor === 'G' && close(p, armory, 5)) return 'armory';
   if (inBarberShop(p)) return 'barber';
   if (inClothingStore(p)) return 'clothingStore';
+  if (atCounter(w, p)) return 'agency';
   const practice = clubAction(w, p);
   if (practice) return practice;
   if (p.floor === 'G' && close(p, blackMarket, 4) && p.z < blackMarket.z + 2) return 'blackMarket';
@@ -1607,9 +1617,16 @@ function leaveBench(w, p) {
 export function atDealer(p) {
   return p.floor === 'G' && Math.abs(p.x - dealer.x) < 31 && p.z > 24 && p.z < 46;
 }
-export function garage(p) {
-  let h = home(p.lot);
-  return { x: h.x + 13, z: h.z };
+export { garage };
+// The car that is stored moves along when the player does, once there is room for it.
+function moveStored(w) {
+  if (w.tick % 30 !== 11) return;
+  for (const c of w.cars) {
+    const p = c.stored && c.floor === 'G' && !c.driver && !c.passenger && w.players[c.owner], g = p && garage(p);
+    if (!g || dist(c, g) < 12) continue;
+    const there = { ...c, ...pose(g.x, g.z, g.a) };
+    if (clearParking(w, there)) Object.assign(c, pose(g.x, g.z, g.a));
+  }
 }
 const free = (w, c, x, z) => !vehicles(w).some((o) => o.id !== c.id && vehiclesTouch(c, o, x, z));
 function dismount(w, p, c) {
@@ -1662,7 +1679,7 @@ function spawn(w, p, type, loan) {
   for (let i = 0; i < 12; i++) {
     // Queue pickups back from the first one, clear of oncoming traffic.
     let pos = loan ? { x: -113 - i * 6, z: -5.6 } : garage(p);
-    let c = vehicle('v' + ++w.serial, type, pos.x, pos.z, loan ? 0 : PI / 2);
+    let c = vehicle('v' + ++w.serial, type, pos.x, pos.z, loan ? 0 : pos.a);
     if (!free(w, c, c.x, c.z) || contact(c, walkers(w))) continue;
     if (loan) c.loan = p.id;
     else c.owner = p.id;
@@ -2198,7 +2215,7 @@ export function command(w, p, key) {
     c.fm = +key[2];
     return 'ok';
   }
-  if (!p.drone && !aboard(w, p) && /^(style\.|buy\.|main\.|expand\.|lift$)/.test(key))
+  if (!p.drone && !aboard(w, p) && /^(style\.|buy\.|expand\.|lift$)/.test(key))
     return housing(w, p, key, placeWalker);
   if (!p.drone && !p.rest && !aboard(w, p)) {
     if (['portMenu', 'jet', 'speedboat', 'boardBoat', 'salvage'].includes(key)) {
@@ -2225,7 +2242,7 @@ export function command(w, p, key) {
     if (key === 'coralGT') {
       if (c || !close(p, garage(p), 8) || !(p.loot?.length >= 4) || p.owned.includes(key)) return 'busy';
       const g = garage(p);
-      const reward = vehicle('coral' + ++w.serial, 'fordGT', g.x, g.z, PI / 2);
+      const reward = vehicle('coral' + ++w.serial, 'fordGT', g.x, g.z, g.a);
       if (!clearParking(w, reward)) return 'busy';
       Object.assign(reward, {
         owner: p.id,
@@ -2239,7 +2256,8 @@ export function command(w, p, key) {
     }
     if (/^retrieve[0-3]$/.test(key) && !c && close(p, garage(p), 8)) {
       const index = +key.at(-1),
-        stored = p.storage?.[index];
+        g = garage(p),
+        stored = p.storage?.[index] && { ...p.storage[index], ...pose(g.x, g.z, g.a) };
       if (!stored || !clearParking(w, stored)) return 'busy';
       w.cars.push(stored);
       p.storage.splice(index, 1);
@@ -2403,7 +2421,7 @@ export function command(w, p, key) {
     return target ? rob(w, p, target) : 'busy';
   }
   if (key === 'reset') {
-    const dest = address(p, p.primary);
+    const dest = mainHome(p);
     if (dest) {
       relocatePlayer(w, p, dest);
       return 'ok';
@@ -2622,6 +2640,7 @@ export function command(w, p, key) {
     !inside(p) &&
     !inBarberShop(p) &&
     !inClothingStore(p) &&
+    !inAgency(p) &&
     !(barAt(p) && p.z >= barFront) &&
     !hills(p.x, p.z)
   ) {
@@ -2648,8 +2667,9 @@ export function command(w, p, key) {
     if (!w.market || (!wrap && key !== 'fullService')) return 'busy';
     return key.startsWith('dye') ? paintHere(w, p, wrap) : fullService(w, p, salePrice, wrap);
   }
-  if (['order', 'dealer', 'usedCars', 'armory', 'barber', 'clothingStore', 'blackMarket', 'barMenu', 'rangeMenu', 'rangeDesk', 'hotelDesk'].includes(key) && action(w, p) === key)
+  if (['order', 'dealer', 'usedCars', 'armory', 'barber', 'clothingStore', 'blackMarket', 'barMenu', 'rangeMenu', 'rangeDesk', 'hotelDesk', 'agency'].includes(key) && action(w, p) === key)
     return key;
+  if (key.startsWith('re:')) return c || aboard(w, p) ? 'busy' : estateCommand(w, p, key);
   if (key.startsWith('stay:')) return action(w, p) === 'hotelDesk' ? hotelCommand(w, p, key) : 'busy';
   if (key === 'greet' || key === 'throwOut') return action(w, p) === key ? guestCommand(w, p, key, walkers(w)) : 'busy';
   if (key === 'bar' || key === 'leaveBar') {
@@ -2757,7 +2777,6 @@ export function command(w, p, key) {
   }
   if (key === 'shop' && !c && close(p, garage(p), 5)) return 'shop';
   if (prices[key] && typeof prices[key] === 'number' && !c && close(p, garage(p), 5)) {
-    if (key === 'estate' && p.homes?.includes('mansion')) return 'busy';
     if (p.cash < prices[key]) return 'poor';
     if (['car', 'tesla', 'modely', 'cybertruck'].includes(key)) {
       if (!spawn(w, p, key, false)) return 'busy';
@@ -2768,7 +2787,6 @@ export function command(w, p, key) {
         return 'ok';
       }
       p.owned.push(key);
-      if (key === 'estate') (p.homes ??= []).push('mansion');
     }
     p.cash -= prices[key];
     return 'ok';
@@ -2783,19 +2801,19 @@ export function command(w, p, key) {
     return 'paid';
   }
   if (!c || Math.abs(c.v) > 1) return 'stop';
-  if (key === 'park' && !isHeavy(c) && close(c, garage(p), 9) && !c.loan && !c.passenger) {
+  if (key === 'park' && !isHeavy(c) && close(c, garage(p), garage(p).reach) && !c.loan && !c.passenger) {
     let g = garage(p);
-    const parked = { ...c, ...pose(g.x, g.z, PI / 2) };
+    const parked = { ...c, ...pose(g.x, g.z, g.a) };
     const existing = w.cars.find((o) => o !== c && o.stored && o.owner === p.id && dist(o, g) < 2);
     if (existing && (p.storage?.length || 0) < (p.slots || 1) - 1 && !p.offer) {
       if (dismount(w, p, c) !== 'ok') return 'unsafe';
       w.cars.splice(w.cars.indexOf(c), 1);
-      (p.storage ??= []).push({ ...c, ...pose(g.x, g.z, PI / 2), stored: true, owner: p.id });
+      (p.storage ??= []).push({ ...c, ...pose(g.x, g.z, g.a), stored: true, owner: p.id });
       return 'park';
     }
     if (!free(w, parked, g.x, g.z) || contact(parked, walkers(w))) return 'busy';
     if (dismount(w, p, c) !== 'ok') return 'unsafe';
-    Object.assign(c, pose(g.x, g.z, PI / 2), { stored: true, owner: p.id });
+    Object.assign(c, pose(g.x, g.z, g.a), { stored: true, owner: p.id });
     return 'park';
   }
   if (key === 'repair') {
@@ -4239,6 +4257,8 @@ export function step(w, inputs = {}) {
   recoverWrecks(w);
   updateUpkeep(w, { remove, clear: clearParking, scrap, returnCar });
   updateMarket(w, marketTools);
+  updateEstate(w);
+  moveStored(w);
   updateGps(w);
   updatePrison(w);
   const people = recoverWalkers(w, walkers(w));
@@ -4317,6 +4337,7 @@ export function step(w, inputs = {}) {
     }
   }
   updateGuests(w, people);
+  updateTenants(w);
   for (const p of w.people) stroll(w, p, people);
   const orders = junctionOrders(w), afoot = walking(w, people), nearby = [];
   for (let c of w.cars) {

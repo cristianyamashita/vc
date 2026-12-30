@@ -317,7 +317,7 @@ console.log('PASS car, motorcycle, boat, lift and skis');
 // A saved game that already has a house and a board starts with their ticks.
 {
   const { p } = fresh();
-  Object.assign(p, { homes: ['flat'], owned: ['skate', 'pistol'], loot: ['farol'], found: ['farol'] });
+  Object.assign(p, { deeds: [{ id: 'a9.2' }], owned: ['skate', 'pistol'], loot: ['farol'], found: ['farol'] });
   assert.deepEqual(alreadyDone(p).sort(), ['gun', 'island', 'property', 'skate', 'treasure']);
 }
 console.log('PASS checklist');

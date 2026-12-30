@@ -53,7 +53,7 @@ import { equipment, hasBoard, homeBoard } from './skating.js';
 import { storefronts } from './venues.js';
 import {
   deltaShop, barWalls, bars, dealer, dealerOpen, shopWalls, barberShop, barberClerk,
-  clothingShop, clothingClerk, clothingDisplays,
+  agencyShop, clothingShop, clothingClerk, clothingDisplays,
   regional,
 } from './world.js';
 import { bathing, fabrics } from './clothing.js';
@@ -100,6 +100,8 @@ import { clubNear, clubs, clubWalls, laneAt } from './clubs.js';
 import { accessRoads, resortNear, resorts } from './seafront.js';
 import { clubView } from './club-view.js';
 import { carLotsView } from './car-lots-view.js';
+import { agencyView } from './estate-view.js';
+import { estateSigns } from './estate-signs.js';
 import { usedLots, usedWalls } from './car-lots.js';
 import { numberPlate } from './car-market.js';
 import { garageBy } from './garage-plan.js';
@@ -1074,6 +1076,8 @@ export function createView(canvasEl, chosen) {
   shopSigns.push(...ranges.signs, ...facility.signs);
   const carLots = carLotsView({ scene, add, flush, label, canvas, white, asphalt, cylinder, entries, names: strings });
   shopSigns.push(...carLots.signs);
+  const homeSigns = estateSigns(scene);
+  const estateOffice = agencyView({ scene, add, flush, canvas, cylinder, sphere, white, entries });
   retail.finish(scene);
   towers.finish(scene);
   const poolGeo = new T.PlaneGeometry();
@@ -1228,6 +1232,10 @@ export function createView(canvasEl, chosen) {
   shopSigns.push(strings.clothingStore.map((name) =>
     label(scene, name.toUpperCase(), clothingShop.x, 5.4, clothingShop.z - clothingShop.d / 2 - 2.54,
       11, 1.35, '#153d40', '#ffe5af', PI),
+  ));
+  shopSigns.push(strings.agency.map((name) =>
+    label(scene, name.toUpperCase(), agencyShop.x, 5.4, agencyShop.z - agencyShop.d / 2 - 2.54,
+      8.4, 1.35, '#008f7d', '#ffffff', PI),
   ));
   const tailor = { ...clothingClerk, y: 0.02, v: 0, a: -PI / 2 };
   const mannequins = clothingDisplays.map(({ x, z }, i) => ({
@@ -1875,6 +1883,10 @@ export function createView(canvasEl, chosen) {
       actor(barber, 'barber', () => person(scene, 4, 0x8f3030, null, false, false, 'unpacked', { style: 'quiff' }));
     ranges.update(w, q, cam.fraction ?? 0, delta, (gun === 'sniper' ? 900 : 620) * res);
     carLots.update(w, q, delta, worldFar);
+    estateOffice.update(w, q, worldFar);
+    if (w.tick % 10 === 0 || !homeSigns.list.length) homeSigns.update(w, p);
+    const broker = estateOffice.clerk(w, q);
+    if (broker) actor(broker, 'broker', () => person(scene, 6, 0x006056, null, false, false, 'unpacked', { style: 'part' }));
     for (const l of usedLots)
       if (dealerOpen(w.hour) && dist(l.clerk, q) < 90)
         actor({ ...l.clerk, y: l.y + 0.045, v: 0 }, 'seller-' + l.id, () => person(scene, l === usedLots[0] ? 7 : 3, l.color, null, false, false, 'unpacked'));
@@ -2135,7 +2147,8 @@ export function createView(canvasEl, chosen) {
     for (let npc of w.people) {
       if (dist(npc, q) >= (gun === 'sniper' ? 410 : (ultra ? 188 : 130) * res)) continue;
       // Those in a resort are on the same floor, or not seen at all.
-      if (npc.inn && !(room && together(room, visit(npc.floor)))) continue;
+      // The mansions and the beach houses are on the map, and one sees through their windows.
+      if (npc.inn && !npc.floor.startsWith('H') && !(room && together(room, visit(npc.floor)))) continue;
       const gear = npc.board && !npc.fall && !(npc.surrenderUntil > w.tick) ? 'skate' : '';
       // Officers draw their weapon in front of an armed suspect.
       const weapon = (!npc.fall && npc.weapon) || '', sits = !npc.fall && npc.sits;

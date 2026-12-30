@@ -4414,3 +4414,123 @@ dialog:has(#elsewhere) #close {
 @media (pointer: coarse), (max-width: 700px) {
   #tutor.open #directions { bottom: auto; top: calc(100% + 6px); }
 }
+/* The real estate office */
+#modal:has(.estate-grid, .estate-sheet) {
+  width: min(760px, 96vw);
+}
+.estate-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+#content .estate-tabs button {
+  width: auto;
+  margin: 0;
+  padding: 5px 10px;
+}
+#content .estate-kinds button {
+  font-size: 12.5px;
+  padding: 4px 8px;
+}
+#content .estate-tabs button[aria-pressed='true'] {
+  background: #008f7d;
+  color: #ffffff;
+}
+.estate-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+#content .estate-card {
+  display: grid;
+  grid-template-columns: auto 70px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  padding: 6px 9px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.estate-card canvas {
+  display: block;
+  width: 70px;
+  height: 45px;
+  border-radius: 5px;
+}
+.estate-card strong,
+.estate-card b,
+.estate-card small {
+  display: block;
+}
+.estate-card div:last-child {
+  text-align: right;
+}
+.estate-card small {
+  margin-top: 1px;
+  font-size: 12px;
+  opacity: 0.8;
+}
+.estate-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  margin: 10px 0;
+}
+.estate-sheet canvas {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+}
+.estate-sheet dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.estate-sheet dt {
+  opacity: 0.8;
+}
+.estate-sheet dd {
+  margin: 0;
+  font-weight: 650;
+  text-align: right;
+}
+.estate-orders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+#content .estate-orders button {
+  margin: 0;
+}
+.estate-sums {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0;
+  font-variant-numeric: tabular-nums;
+}
+.estate-sums div {
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 7px;
+}
+.estate-sums dt {
+  font-size: 12px;
+  opacity: 0.8;
+}
+.estate-sums dd {
+  margin: 1px 0 0;
+  font-weight: 700;
+}
+.estate-card .estate-in {
+  color: #4fd1a5;
+  font-weight: 650;
+  opacity: 1;
+}
+.light .estate-card .estate-in {
+  color: #00705f;
+}

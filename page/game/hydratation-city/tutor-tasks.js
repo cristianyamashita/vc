@@ -16,7 +16,7 @@ import { airborne } from './footing.js';
 import { benches, gestureOf } from './gestures.js';
 import { beach, boatOf, docks, marinas } from './harbor.js';
 import { isIndoors } from './house-plan.js';
-import { address, propertyPrices } from './properties.js';
+import { allHomes, homeAt, kinds, mainHome, property } from './estate.js';
 import { islands, isleAt } from './shore.js';
 import { equipment, hasBoard, nearestBoard } from './skating.js';
 import { fleet, speedway, tuning } from './speedway.js';
@@ -24,7 +24,7 @@ import { trainingOf } from './training.js';
 import { busStops } from './transit.js';
 import { weapons } from './weapons.js';
 import {
-  armory, barber, bars, cafe, closestYard, clothingStore, dealer, dealerOpen, dist, home, houseAt, truckCompany, venues,
+  agency, armory, barber, bars, cafe, closestYard, clothingStore, dealer, dealerOpen, dist, home, houseAt, truckCompany, venues,
 } from './world.js';
 import { funRide } from './pier.js';
 import { liftRide, lifts, snowGear, stationAt } from './yuki.js';
@@ -53,8 +53,11 @@ function empty(w, p, test, label) {
 }
 const drives = (w, p) => !!driver(w, p);
 const myHome = (w, p) => {
-  const main = address(p, p.primary);
-  if (main) return place(main, 'home');
+  const main = mainHome(p);
+  return main ? place(main, 'home') : novaHome(w, p);
+};
+// The stairs, the bed and the kitchen that the guide describes are those of Nova.
+const novaHome = (w, p) => {
   const h = home(p.lot);
   return place({ x: h.x + 2, z: h.z + 9 }, 'home');
 };
@@ -86,10 +89,10 @@ export function snapshot(w, p) {
     cash: p.cash, job: p.job && { id: p.job.id, kind: p.job.kind, reward: p.job.reward || 0 },
     role: p.activity?.role, vault: p.activity?.kind === 'vault', race: p.activity?.kind === 'nightRace', offer: p.offer?.accepted ? p.offer.price : 0,
     result: p.missionResult?.at, medic: p.missionResult?.medic, reward: p.missionResult?.reward || 0,
-    me: p.hair?.me, homes: p.homes?.length || 0, styles: p.styles?.length || 0, guns: guns(p).length,
+    me: p.hair?.me, homes: (p.deeds?.length || 0) + (p.lease ? 1 : 0), styles: p.styles?.length || 0, guns: guns(p).length,
     boat: boat && Math.abs(boat.v) > 2 ? (boat.jet ? 'jet' : 'speedboat') : '',
     isles: islands.filter((i) => p.found?.includes(i.place)).length, loot: p.loot?.length || 0, cup: p.cupResult?.at,
-    lift, elevator, building: !!room, atHome: !!house && house.lot === p.lot, station: !!stationAt(p),
+    lift, elevator, building: !!room, atHome: !!homeAt(p), station: !!stationAt(p),
     drone: !!p.drone, ticket: !!craft?.ticket, flies: craft?.renter === p.id && craft.airborne,
     landed: craft?.renter === p.id && !craft.airborne ? landingField(craft)?.id : '', field: craft?.field,
     escaped: p.escapedAt, bought: p.purchase, series: trainingOf(w, p)?.over,
@@ -170,10 +173,11 @@ const table = {
     barber: { cost: (p) => (p.hair?.me ? hairPrices.style : 0), at: () => place(barber, 'barber'), near: 9, done: (now, was, seen) => seen.has('hairDone') || seen.has('cutDone') },
     clothes: { cost: Math.min(...Object.values(garments.bottom)), at: () => place(clothingStore, 'clothingStore'), near: 9, done: (now, was, seen) => seen.has('clothingDone') },
     home: { at: myHome, near: 5, done: (now, was) => now.atHome && !was.atHome },
-    sleep: { at: (w, p) => !isIndoors(p) && myHome(w, p), near: 5, phase: (w, p) => +isIndoors(p), done: (now, was) => now.rest === 'sleep' && was.rest !== 'sleep' },
-    eat: { at: (w, p) => !isIndoors(p) && myHome(w, p), near: 5, phase: (w, p) => +isIndoors(p), done: (now, was, seen) => seen.has('ate') || seen.has('ateSandwich') || now.apple > was.apple },
-    decorate: { cost: 250, at: (w, p) => !isIndoors(p) && myHome(w, p), near: 5, phase: (w, p) => +isIndoors(p), had: (p) => !!p.styles?.length, done: (now, was) => now.styles > was.styles },
-    property: { cost: propertyPrices.flat, at: (w, p) => !isIndoors(p) && myHome(w, p), near: 5, phase: (w, p) => +isIndoors(p), had: (p) => !!p.homes?.length, done: (now, was) => now.homes > was.homes },
+    sleep: { at: (w, p) => !isIndoors(p) && novaHome(w, p), near: 5, phase: (w, p) => +isIndoors(p), done: (now, was) => now.rest === 'sleep' && was.rest !== 'sleep' },
+    eat: { at: (w, p) => !isIndoors(p) && novaHome(w, p), near: 5, phase: (w, p) => +isIndoors(p), done: (now, was, seen) => seen.has('ate') || seen.has('ateSandwich') || now.apple > was.apple },
+    decorate: { cost: 250, at: (w, p) => !isIndoors(p) && (kinds[property(p.primary)?.kind]?.decor ? myHome : novaHome)(w, p), near: 5, phase: (w, p) => +isIndoors(p), had: (p) => !!p.styles?.length, done: (now, was) => now.styles > was.styles },
+    // The rent of any trailer, which is the cheapest home
+    property: { cost: Math.max(...allHomes().filter((o) => o.kind === 'trailer').map((o) => o.rent)), at: () => place(agency, 'agency'), near: 9, closed: (w) => !dealerOpen(w.hour), phase: (w) => +!dealerOpen(w.hour), had: (p) => !!(p.deeds?.length || p.lease), done: (now, was) => now.homes > was.homes },
   },
   sea: {
     beach: { at: () => place(beach, 'beach'), near: 0, done: (now) => now.foot && dist(now, beach) < 45 },

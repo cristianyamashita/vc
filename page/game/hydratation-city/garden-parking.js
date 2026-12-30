@@ -51,7 +51,8 @@ function villa(b) {
 // the front door or the house. A flat has none.
 export function homeYard(d) {
   if (!d?.garage && !['home', 'mansion'].includes(d?.place)) return;
-  const b = buildings.find((o) => o.lot != null ? abs(d.x - o.x - 6.5) < 7.5 && abs(d.z - o.z) < 12 : o.manor && abs(d.x - o.x) < 16 && abs(d.z - o.z) < 16);
+  const b = (d.garage && buildings.find((o) => o.garage && dist(d, o.garage.spot) < 3)) ||
+    buildings.find((o) => o.lot != null ? abs(d.x - o.x - 6.5) < 7.5 && abs(d.z - o.z) < 12 : o.manor && abs(d.x - o.x) < 16 && abs(d.z - o.z) < 16);
   return b && (b.manor ? villa(b) : lot({ ...b, streetZ: round(b.z / 200) * 200 }));
 }
 

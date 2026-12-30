@@ -10,7 +10,7 @@
 import { isUsedType, rebuildBays, usedLot, usedLots } from './car-lots.js';
 import { bodyType, isCar, isHeavy, neighborhoodModels, paintOf, paintOptions, premiumModels, vehicleHash } from './drivetrain.js';
 import { spots } from './home-parking.js';
-import { mansionOf } from './properties.js';
+import { heldBuildings } from './estate.js';
 import { dealerOpen, dist, height, yards } from './world.js';
 
 const { abs, ceil, floor, hypot, round } = Math;
@@ -119,9 +119,9 @@ function around(list, r) {
 const lost = (c) => !!(c.driver || c.passenger || c.owner || c.stolen || c.loan || c.carrier || c.sinking || burntOut(c) || c.damage >= unhurt);
 function residents(w, tools, list) {
   const { market } = w, here = new Set();
-  // The garage of a house that a player bought is for the player's own cars.
-  const sold = new Set(Object.values(w.players).map(mansionOf));
-  const free = (spot) => spot.garage && sold.has(spot.garage.b);
+  // The garage or the paved place of a player's home is for the player's own cars.
+  const sold = heldBuildings(w);
+  const free = (spot) => sold.has(spot.garage?.b ?? spot.b);
   for (const c of [...w.cars]) {
     if (c.home === undefined) continue;
     const spot = spots[c.home];

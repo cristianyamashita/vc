@@ -6,9 +6,10 @@ import { garages } from './garage-plan.js';
 import { usedLots } from './car-lots.js';
 import { busStops } from './transit.js';
 import { roadWidth } from './districts.js';
-import { buildings, height, home, localStreets, nearby, onAccess, onLocalStreet, PI, walls, yards } from './world.js';
+import { avenue } from './seafront.js';
+import { bridge, buildings, height, home, localStreets, nearby, onAccess, onLocalStreet, PI, river, solid, streets, walls, yards } from './world.js';
 
-const { abs, atan2, hypot, max, round, sign } = Math;
+const { abs, atan2, ceil, cos, hypot, max, round, sign, sin } = Math;
 
 // Of a place in front of a house, and of its drive
 export const pad = { w: 3, d: 6 }, lane = 2.7;
@@ -93,8 +94,48 @@ function mainStreet(b) {
 }
 function kerb(b) {
   const at = local(b) ?? mainStreet(b);
-  if (at) taken.push(at);
-  return at;
+  if (!at) return;
+  taken.push(at);
+  return { ...at, b };
+}
+
+// For the home of a player without a place of its own: along the streets around the door
+// `q`, on the side of the door and in the direction of the traffic, the nearest first and
+// one car apart. Empty where there is none within `reach`.
+const reach = 125, side = 1.35; // from the edge of the street to the middle of the car
+export function kerbsBy(q) {
+  const list = [], shifts = Array.from({ length: 27 }, (_, i) => ceil(i / 2) * 5 * (i % 2 ? 1 : -1));
+  const add = (x, z, a) => {
+    const d = hypot(x - q.x, z - q.z);
+    if (d < reach && !river(x, z) && !bridge(x, z) && roomy(x, z) && ![-1.9, 0, 1.9].some((u) => solid(x + u * cos(a), z + u * sin(a), 1, true))) list.push({ x, z, a, d });
+  };
+  for (const [p, o] of streets) {
+    const east = p.z === o.z, axis = east ? p.z : p.x, [lo, hi] = east ? [p.x, o.x] : [p.z, o.z], [u, v] = east ? [q.x, q.z] : [q.z, q.x];
+    // The avenue through the middle of the city has shops, bays and a median.
+    if ((east && !axis) || abs(v - axis) > reach || u < lo - reach || u > hi + reach) continue;
+    const way = sign(v - axis) || 1;
+    for (const shift of shifts) {
+      const at = u + shift;
+      if (at < lo + 30 || at > hi - 30) continue;
+      const off = axis + way * (roadWidth(east, axis, at) - side);
+      add(east ? at : off, east ? off : at, east ? (way < 0 ? 0 : PI) : way * (PI / 2));
+    }
+  }
+  for (const line of localStreets) {
+    if (abs(line[0].x - q.x) > 260 || abs(line[0].z - q.z) > 260) continue;
+    for (let i = 1; i < line.length; i++) {
+      const p = line[i - 1], o = line[i], long = hypot(o.x - p.x, o.z - p.z), ux = (o.x - p.x) / long, uz = (o.z - p.z) / long;
+      const near = (q.x - p.x) * ux + (q.z - p.z) * uz, way = sign((q.z - p.z) * ux - (q.x - p.x) * uz) || 1;
+      for (const shift of shifts) {
+        const s = near + shift, off = way * (half - side);
+        if (s > 7 && s < long - 7) add(p.x + ux * s - uz * off, p.z + uz * s + ux * off, atan2(uz, ux) + (way < 0 ? 0 : PI));
+      }
+    }
+  }
+  if (abs(q.z - avenue.z) < 45) for (const shift of shifts) if (abs(q.x + shift) > -avenue.east + 40 && q.x + shift > avenue.west + 40) add(q.x + shift, avenue.z + sign(q.z - avenue.z) * (avenue.half - side), q.z > avenue.z ? PI : 0);
+  const free = [];
+  for (const o of list.sort((a, b) => a.d - b.d)) if (free.length < 4 && !free.some((p) => hypot(p.x - o.x, p.z - o.z) < 9)) free.push(o);
+  return free;
 }
 
 // ------------------------------------------------------------------------ All
@@ -110,11 +151,11 @@ for (const group of groups(['town'], 3)) {
   const at = first(group, frontYard);
   if (!at) continue;
   pads.push(at);
-  add('town', at);
+  add('town', at, { b: at.b });
 }
 for (const group of groups(['compact', 'trailer'], 5)) {
   const at = first(group, kerb);
-  if (at) add('poor', at);
+  if (at) add('poor', at, { b: at.b });
 }
 
 // For whoever plants trees and puts up lamps

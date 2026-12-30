@@ -360,6 +360,9 @@ export function blocked(room, X, Z, r, camera = false, y = floorY(room.level), d
     )
   );
 }
+// The colours chosen for a room are kept by address, and by floor where each floor is
+// a home of its own.
+export const decorKey = (a, level) => 'a' + a.id + (a.penthouse || (a.type === 'flats' && level) ? '-' + level : '');
 // Residential towers, see towers.js. The penthouse and the ground floor keep their own rooms.
 export const homes = (a, level) => a.type === 'office' && !!a.b.homes && level > 0 && !(a.penthouse && level === a.levels - 1);
 function layout(a, level) {

@@ -1139,8 +1139,88 @@ homeGuide|At home, use I to take off your backpack or press F by the entry table
 houseGuide|Press F near a door to open or close it. Walk through the opening. Both upstairs bedrooms have sliding glass doors to the shared balcony. You can shoot from there, and jump down to the garden with F at the rail or with Space.|Use F perto da porta para abrir ou fechar e atravesse a pé. Os dois quartos no andar de cima dão acesso à mesma varanda pelas portas de vidro. De lá você pode atirar e também pular para o jardim, com F junto ao guarda-corpo ou com Espaço.|ドアの近くでFを押すと開閉できます。開けたら歩いて通りましょう。2階の両方の寝室からガラスの引き戸を通って共用バルコニーに出られます。そこから射撃でき、手すりのそばでFかスペースを押すと庭へ飛び降ります。
 houseUpdate|Restart the server to enter houses in this room.|Reinicie o servidor para entrar nas casas desta sala.|このルームで家に入るにはサーバーを再起動してください。
 park|Store in garage|Guardar na garagem|車庫に保管
+parkHome|Park at home|Guardar na vaga de casa|自宅の駐車場に保管
 shop|Purchases|Compras|購入
-estate|Hillside property|Imóvel na colina|丘の不動産
+agency|Real estate office|Imobiliária|不動産屋
+agencyClosed|Real estate office · 08:00–20:00|A imobiliária abre das 8h às 20h|不動産屋の営業時間 8:00～20:00
+smallHouse|Small house|Casa simples|小さな家
+estateToday|Homes on offer today|Vitrine de hoje|本日の物件
+estateMine|My homes|Meus imóveis|自分の物件
+estateAll|All|Todos|すべて
+estateNova|House in Nova|Casa em Nova|ノヴァの家
+estatePerDay|/day|/dia|/日
+estateBuy|Buy|Comprar|購入
+estateRent|Rent|Alugar|借りる
+estateSell|Sell|Vender|売却
+estateQuit|End the rental|Encerrar o aluguel|賃貸契約を終了
+estateLive|Make this my home|Esta é a minha casa|ここを自宅にする
+estateGps|Mark it on the GPS|Marcar no GPS|GPSで案内
+estateOwned|Your property|Imóvel seu|所有物件
+estateLeased|Rented by you|Alugado por você|賃貸中
+estateAddress|Address|Endereço|所在地
+estateHeight|Floor|Andar|階
+estateFloors|Floors|Andares|階数
+estateExtras|Includes|Inclui|設備
+estatePad|Parking space|Vaga na frente|駐車スペース
+estateKerb|Parking on the street|Vaga na rua|路上の駐車スペース
+estateForSale|For sale|Vende-se|売物件
+estateCars|Your stored cars go there|Seus carros guardados vão para lá|保管中の車もそこへ移ります
+estatePool|Pool|Piscina|プール
+estatePrice|Price|Preço|価格
+estateRentPrice|Rent|Aluguel|家賃
+estateDue|Next rent in|Próximo aluguel em|次の家賃まで
+estateOwed|Rent overdue|Aluguel atrasado|家賃の滞納額
+estatePaid|You paid|Você pagou|購入額
+estateSince|Days owned|Dias com você|所有日数
+estateWorth|Worth today|Vale hoje|現在の価値
+estateGain|Profit if you sell|Lucro se vender|売却益
+estateLoss|Loss if you sell|Prejuízo se vender|売却損
+estateRules|The homes change every day, and a day is 60 minutes of play. A home you buy gains 1% of its price per day, up to 50%. To see one first, mark it on the GPS and go in.|A vitrine muda todo dia, e um dia são 60 minutos jogados. O imóvel comprado valoriza 1% do preço por dia, até 50%. Para visitar antes, marque no GPS e entre.|物件は毎日入れ替わります。1日はプレイ時間60分です。購入した物件は1日ごとに価格の1%ずつ、最大50%まで値上がりします。先に見たいときは、GPSで案内して中に入れます。
+estateRentInfo|If you rent, the first day is paid now and it becomes your home. The next days are charged while you play. After 2 days without paying, the contract ends.|No aluguel, você paga o primeiro dia agora e o imóvel vira a sua casa. Os outros dias são cobrados enquanto você joga. Com 2 dias sem pagar, o contrato acaba.|賃貸では最初の1日分を今払い、そこが自宅になります。以降はプレイ中に1日ごとに引き落とされます。2日分滞納すると契約は終了します。
+estateMoveInfo|You can rent one home at a time. Renting this one ends your current contract.|Você pode alugar um imóvel por vez. Ao alugar este, o contrato atual acaba.|借りられる物件は一度に1件です。ここを借りると今の契約は終了します。
+estateSellInfo|The office has already taken its #% from this price.|A comissão de #% da imobiliária já foi descontada deste valor.|この金額は不動産屋の手数料#%を差し引いたものです。
+estateQuitInfo|You leave this home today and what you paid for the day is not returned.|Você sai deste imóvel hoje, e o que já pagou pelo dia não volta.|本日で退去となり、支払い済みの家賃は戻りません。
+estateNone|You have not bought or rented a home yet. The house in Nova is always yours.|Você ainda não comprou nem alugou imóveis. A casa em Nova é sempre sua.|まだ物件を購入・賃貸していません。ノヴァの家はずっとあなたのものです。
+estateBackHome|Go back to living in Nova|Voltar a morar em Nova|ノヴァの家に戻る
+estateOfficeOnly|You buy, rent and sell at the real estate office. To live in a home of yours or rent it out, go there or inside the home.|Compra, aluguel e venda são feitos na imobiliária. Para morar em um imóvel seu ou alugar para alguém, vá até lá ou entre no imóvel.|購入・賃貸・売却は不動産屋で行います。自分の物件に住む、または人に貸すには、不動産屋か物件の中で選びます。
+estateBought|Home bought|Imóvel comprado|物件を購入しました
+estateRented|Home rented. This is where you live now|Imóvel alugado. Agora você mora aqui|物件を借りました。ここが自宅になりました
+estateSold|Home sold|Imóvel vendido|物件を売却しました
+estateMain|Your home|Sua casa|自宅
+estateGone|This home is no longer available|Este imóvel não está mais disponível|この物件はもうありません
+leaseEnded|Rental ended|Aluguel encerrado|賃貸契約を終了しました
+leaseLost|Rental ended: 2 days without paying. Your home is in Nova again|Aluguel encerrado: 2 dias sem pagar. Sua casa voltou a ser a de Nova|2日分の家賃滞納で契約が終了し、自宅はノヴァに戻りました
+rentLate|Not enough money for the rent|Faltou dinheiro para o aluguel|家賃の残高が不足しています
+rentPaid|Rent paid|Aluguel pago|家賃を支払いました
+estateLet|Rent it out|Alugar para alguém|人に貸す
+estateFreeUp|Leave it empty|Deixar vazio|空き家にする
+estateEnd|End the contract|Encerrar o contrato|契約を終了する
+estateTotal|Total value|Valor total|総額
+estateIncome|Rent coming in|Renda de aluguel|家賃収入
+estateEarned|Rent received|Aluguéis recebidos|受け取った家賃
+estateUse|Use|Situação|状態
+estateEmpty|Empty|Vazio|空き家
+estateSeeking|Looking for a tenant|Procurando inquilino|入居者を募集中
+estateLetTo|Rented to #|Alugado para #|#さんに賃貸中
+estateTenant|Tenant|Inquilino|入居者
+estateDaysLeft|# days left|mais # dias|残り#日
+estateLastDay|last day|último dia|最終日
+estateNextPay|Next payment in|Próximo pagamento em|次の入金まで
+estateArrives|Tenant arrives in|Inquilino chega em|入居まで
+estateLetInfo|A tenant arrives within 60 minutes of play, stays 5 to 10 days and pays at the end of each day. After that, the office looks for another one.|O inquilino chega em até 60 minutos jogados, fica de 5 a 10 dias e paga no fim de cada dia. Depois, a imobiliária procura outro.|入居者はプレイ時間60分以内に見つかり、5～10日住んで、毎日の終わりに家賃を払います。退去後は不動産屋が次の人を探します。
+estateLetHome|If you rent it out, your home is in Nova again.|Se você alugar para alguém, sua casa volta a ser a de Nova.|貸すと、自宅はノヴァの家に戻ります。
+estateEndInfo|The tenant leaves now, and the day that has begun is not paid.|O inquilino sai agora, e o dia que já começou não é pago.|入居者は今すぐ退去し、始まっている日の家賃は支払われません。
+estateSellLet|The tenant stays with the new owner, and the day that has begun is not paid.|O inquilino fica com o novo dono, e o dia que já começou não é pago.|入居者は新しい持ち主に引き継がれ、始まっている日の家賃は支払われません。
+estateFree|Home empty|Imóvel vazio|空き家にしました
+tenant1|Hi! Everything is fine here.|Oi! Está tudo certo por aqui.|こんにちは！こちらは問題ありませんよ。
+tenant2|I love living here.|Adoro morar aqui.|ここの暮らし、とても気に入っています。
+tenant3|The rent? I pay it every day.|O aluguel? Pago todo dia, sem falta.|家賃ですか？毎日きちんと払っていますよ。
+tenant4|Come in, make yourself at home!|Pode entrar, fique à vontade!|どうぞ、くつろいでいってください！
+tenantBye|I am off, then. Goodbye!|Então já vou indo. Tchau!|では、失礼します。さようなら！
+tenantCame|# moved in|# chegou ao seu imóvel|#さんが入居しました
+tenantPaid|Rent received|Aluguel recebido|家賃を受け取りました
+tenantLeft|# moved out|# saiu do imóvel|#さんが退去しました
+agencyHelp|The real estate office is on the central avenue, near the barber and the clothing store, and opens from 8:00 to 20:00. It sells and rents trailers, houses, apartments, townhouses, beach houses, mansions and penthouses. Inside a home of yours, open City life (,) and choose “Make this my home”: the map and the way home then lead there, and the cars you store wait in its garage or in the parking place marked with a house. The green signs in the streets show the homes for sale today. A home you buy gains 1% per day, up to 50%, and the office keeps 5% of a sale. You can also rent it out: a tenant pays 3% of what you paid for it per day. City life (,) → My homes shows the tenants and the rent, and you can visit them at home. A day is 60 minutes of play, and nothing is charged or paid while the game is closed.|A imobiliária fica na avenida central, perto da barbearia e da loja de roupas, e abre das 8h às 20h. Ela vende e aluga trailers, casas, apartamentos, sobrados, casas de praia, mansões e coberturas. Dentro de um imóvel seu, abra Vida na cidade (,) e escolha “Esta é a minha casa”: o mapa e o caminho de casa passam a levar para lá, e os carros guardados ficam na garagem dela ou na vaga marcada com uma casinha. As placas verdes na rua mostram os imóveis à venda no dia. O imóvel comprado valoriza 1% por dia, até 50%, e a imobiliária fica com 5% da venda. Você também pode alugar para alguém: o inquilino paga por dia 3% do que o imóvel custou. Vida na cidade (,) → Meus imóveis mostra os inquilinos e os aluguéis, e você pode visitar cada um em casa. Um dia são 60 minutos jogados, e nada é cobrado nem pago com o jogo fechado.|不動産屋は中央大通りの理髪店と洋服店の近くにあり、8:00～20:00に営業しています。トレーラーハウス、小さな家、アパート、一戸建て、ビーチハウス、豪邸、最上階の部屋を購入・賃貸できます。自分の物件の中で「街の暮らし」（,）を開いて「ここを自宅にする」を選ぶと、地図の自宅がそこに変わり、保管中の車もその車庫か、家のマークの駐車スペースに移ります。通りにある緑の看板は、その日に売り出し中の物件です。購入した物件は1日1%、最大50%まで値上がりし、売却時の手数料は5%です。人に貸すこともでき、入居者は1日ごとに購入額の3%を払います。入居者と家賃は「街の暮らし」（,）→「自分の物件」で確認でき、入居者の家を訪ねることもできます。1日はプレイ時間60分で、ゲームを閉じている間は請求も入金もありません。
 outfit|Red jacket|Jaqueta vermelha|赤いジャケット
 poor|Insufficient funds|Saldo insuficiente|残高不足
 repair|Repair · $100|Consertar · $100|修理 · $100

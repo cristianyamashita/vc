@@ -1,7 +1,7 @@
 import { agency } from './events.js';
 import { wallUnit } from './properties.js';
 import * as T from 'three';
-import { homes, local, visit, floorY, storey, stairwell } from './addresses.js';
+import { decorKey, homes, local, visit, floorY, storey, stairwell } from './addresses.js';
 import { openings, shops, upperUse } from './shops.js';
 import { faceAt } from './towers.js';
 import { backWall, cabinDoors, cabinParts } from './elevator-view.js';
@@ -63,7 +63,7 @@ export function visitView(scene, label, gpu, dome) {
     // one after the other.
     let budget = hotel ? 1 : 3;
     for (const [i, plan] of wanted.entries()) {
-      const colors = decor?.['a' + plan.a.id + (plan.a.penthouse ? '-' + plan.level : '')] || {};
+      const colors = decor?.[decorKey(plan.a, plan.level)] || {};
       const finishKey = JSON.stringify(colors), slot = placed[i] ?? slots.find((o) => !placed.includes(o));
       placed[i] = slot;
       if (!holds(slot, plan) || slot.finishKey !== finishKey) {

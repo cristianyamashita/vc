@@ -8,7 +8,7 @@ const { garages, inner } = await import(page + 'garage-plan.js');
 const { pads, spots } = await import(page + 'home-parking.js');
 const { rebuildBays, usedLots, usedWalls } = await import(page + 'car-lots.js');
 const { display, forSale, plateOf, repainted, usedPrice, waits } = await import(page + 'car-market.js');
-const { catalogues } = await import(page + 'properties.js');
+const { catalogues, firstId } = await import(page + 'estate.js');
 const { bodyType, paintOf } = await import(page + 'drivetrain.js');
 const { blockedGround, roadsideHits, vehiclesTouch } = await import(page + 'contacts.js');
 const minute = 1800;
@@ -97,13 +97,13 @@ const w = world(), p = join(w, 'local', 'Bia');
   at(p, g.x, g.front + g.facing * 8);
   run(w, 32);
   assert(w.cars.some((c) => c.home === s.i));
-  (p.homes ??= []).push('mansion');
+  w.estate.held[firstId('mansion', p.lot)] = p.lot;
   run(w, 32);
   assert(w.cars.some((c) => c.home === s.i), 'not while they look');
   at(p, g.x + 70, g.z);
   run(w, 32);
   assert(!w.cars.some((c) => c.home === s.i));
-  p.homes = p.homes.filter((key) => key !== 'mansion');
+  delete w.estate.held[firstId('mansion', p.lot)];
 }
 // Whoever watches the empty place sees nobody arrive.
 {

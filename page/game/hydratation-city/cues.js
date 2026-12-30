@@ -44,7 +44,7 @@ const moment = (w, p, car, craft) => {
     hit: p.hitAt, harm: p.damage || 0, fall: p.fall?.tick, grip: p.grip?.at, out: p.dischargedAt, chase: !!chase, active: chase?.active || 0, order: chase?.order,
     attack: chase?.attackAt, escaped: p.escapedAt, stage: p.arrest?.stage, exit: p.arrest?.stage ? undefined : p.arrest?.exitUntil,
     alarm: w.alarm, cash: p.cash, job: p.job?.id, reward: p.job?.reward || 0, result: p.missionResult?.at, race: p.activity?.kind === 'nightRace',
-    cup: p.cupResult?.at, homes: p.homes?.length || 0, bought: p.purchase, toast: p.toastUntil, act: act?.kind, actAt: act?.at,
+    cup: p.cupResult?.at, homes: (p.homes?.length || 0) + (p.deeds?.length || 0), bought: p.purchase, toast: p.toastUntil, act: act?.kind, actAt: act?.at,
     boat: !!p.boat, flies: craft?.renter === p.id && !!craft.airborne, craft: craft?.id, ride: ride && !rideClock(ride, w.tick).waiting ? ride : undefined,
     jump: !!jump, leapt: jump && jump.vy > 0 ? jump.at : undefined, climb: !!p.climb, y: p.y, wet: swimming(p) || depthOf(p) > 0.55, rain: w.rain, hour: w.hour, over: training?.over,
     known: p.activity?.patient?.known, wrong: p.activity?.wrong, given: p.activity?.patient?.given.length || 0, jolt: p.activity?.bump, call: p.activity?.call,
@@ -255,7 +255,8 @@ export function cues() {
       person(closest(others, 20), 'umbrella', ped(18), { gap: 100, wait: 4 });
     }
     for (const n of near)
-      if (n.guest && n.says && n.says.at !== before.people.get(n.id)?.says && before.people.has(n.id) && n.floor === p.floor)
+      // Nobody has recorded the tenants, their words are only written.
+      if (n.guest && n.guest.role !== 'tenant' && n.says && n.says.at !== before.people.get(n.id)?.says && before.people.has(n.id) && n.floor === p.floor)
         cue('guest' + n.id, [n.says.line], { who: 'guest', pack: 'resort', at: n, far: 20, gap: 0, rank: 2, sex: sexOf(n.cast ?? n.id) });
 
     // ------------------------------------------------- Work, races, money

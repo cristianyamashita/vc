@@ -65,8 +65,9 @@ try {
   assert(await page.evaluate(() => window.game().p.styles?.includes('40')));
   await key(',');
   await click('Compras em casa');
-  await click(/Apartamento · \$/);
-  assert(await page.evaluate(() => window.game().p.homes?.includes('flat')));
+  // Homes are sold at the real estate office, which is on the list of places.
+  await click('Imobiliária');
+  await page.keyboard.press('Escape');
   await set('rescue');
   await key(',');
   await click('Iniciar plantão');

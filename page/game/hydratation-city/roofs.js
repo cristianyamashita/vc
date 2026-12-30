@@ -15,7 +15,7 @@ import { fireStation, strip as islandField, villas } from './shore.js';
 import { shops } from './speedway.js';
 import { storeyAt, towerOf } from './towers.js';
 import {
-  bars, buildings, cafe, deltaShop, height, interiors, onLocalStreet, river, solid, truckingSites,
+  agencyShop, bars, buildings, cafe, deltaShop, height, interiors, onLocalStreet, river, solid, truckingSites,
 } from './world.js';
 
 const { abs, floor, hypot, max, min, round, sign } = Math;
@@ -167,9 +167,10 @@ function lotShapes(b) {
 // `more` holds anything else there: boxes of x, z, w, d, from and to.
 const shed = (roof, body, front, y, from, to, more) => ({ ...roof, body, front, y, from: y + from, to: y + to, shed: true, ...more });
 const inset = (x, z, w, d) => ({ x, z, w, d });
+const shopRoof = ({ x, z, w, d }) =>
+  shed(inset(x, z - 1, w + 1, d + 3), inset(x, z, w + 0.4, d + 0.4), [0, -1], 0, 4.79, 5.31, { open: true, more: [[x, z - d / 2 - 2.35, w + 1, 0.32, 4.7, 6.1, true]] });
 export const sheds = [
-  ...interiors.map(({ x, z, w, d }) =>
-    shed(inset(x, z - 1, w + 1, d + 3), inset(x, z, w + 0.4, d + 0.4), [0, -1], 0, 4.79, 5.31, { open: true, more: [[x, z - d / 2 - 2.35, w + 1, 0.32, 4.7, 6.1, true]] })),
+  ...interiors.filter((b) => b !== agencyShop).map(shopRoof),
   shed(inset(cafe.x, cafe.z, 21, 17), inset(cafe.x, cafe.z, 20.4, 16.4), [0, 1], 0, 4.68, 5.08, { open: true }),
   shed(inset(bars.x, 36.8, 89.8, 21.4), inset(bars.x, 36.8, 89.8, 21.4), [0, -1], 0, 4.5, 9.2, { open: true, steel: true }),
   shed(inset(deltaShop.x, deltaShop.z, deltaShop.w + 0.6, deltaShop.d + 0.6), deltaShop, [0, -1], deltaShop.y, 4.47, 4.72, { steel: true }),
@@ -237,7 +238,9 @@ const decks = watchtowers.map(t => {
   ];
   return shed(inset(x,z,6,6),t,[nx,0],y,h-0.45,h,{steel:true,watch:true,more});
 });
-const roofed = [...buildings, ...sheds, ...decks];
+// Later buildings go at the end of the list, or somebody on a ladder in a saved game
+// would be on another one.
+const roofed = [...buildings, ...sheds, ...decks, shopRoof(agencyShop)];
 function shedShapes(b) {
   const { body } = b, list = [box(b.x, b.z, b.w / 2, b.d / 2, b.from, b.to)];
   if (!b.open) list.push(box(body.x, body.z, body.w / 2, body.d / 2, b.y - 3, b.to));

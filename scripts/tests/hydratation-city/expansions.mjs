@@ -15,7 +15,8 @@ import {
 import { docks, cup, marinas, secrets, discover } from '../../../page/game/hydratation-city/harbor.js';
 import { south, sea, shore } from '../../../page/game/hydratation-city/shore.js';
 import { agency, bases, bankFront, eventTarget, meet } from '../../../page/game/hydratation-city/events.js';
-import { address, propertyAt, interiorKey } from '../../../page/game/hydratation-city/properties.js';
+import { propertyAt, interiorKey } from '../../../page/game/hydratation-city/properties.js';
+import { firstId, property, restoreEstate } from '../../../page/game/hydratation-city/estate.js';
 import { addresses, visitPose } from '../../../page/game/hydratation-city/addresses.js';
 import { endPursuit } from '../../../page/game/hydratation-city/police.js';
 import { home, bank, height, waterLevel } from '../../../page/game/hydratation-city/world.js';
@@ -98,18 +99,19 @@ for (let z = -1600; z <= 1600; z += 200) assert(height((bank(z, -1) + bank(z, 1)
 {
   const { w, p } = setup(),
     h = home(p.lot);
-  assert.equal(command(w, p, 'buy.flat'), 'busy');
   Object.assign(p, pose(h.x, h.z), { floor: 'H0' });
   assert.equal(propertyAt(p), 'home');
+  // Homes are not for sale here any more. A save from when they were keeps them.
+  for (const k of ['flat', 'mansion', 'penthouse']) assert.equal(command(w, p, 'buy.' + k), 'busy');
+  Object.assign(p, { homes: ['flat', 'penthouse'], primary: 'penthouse' });
   p.owned.push('estate');
-  assert.equal(command(w, p, 'buy.mansion'), 'delivered');
-  assert.equal(p.cash, 90000);
-  for (const k of ['flat', 'penthouse']) assert.equal(command(w, p, 'buy.' + k), 'delivered');
-  assert.equal(command(w, p, 'main.penthouse'), 'ok');
+  restoreEstate(w);
+  assert.equal(p.deeds.length, 3);
+  assert.equal(p.primary, firstId('penthouse', p.lot));
   assert.equal(command(w, p, 'expand.1'), 'delivered');
   assert.equal(command(w, p, 'expand.2'), 'delivered');
   assert.equal(p.slots, 4);
-  const a = addresses[address(p, 'penthouse').address];
+  const { a } = property(p.primary);
   Object.assign(p, visitPose(a, 0));
   assert.equal(command(w, p, 'lift'), 'ok');
   assert.equal(propertyAt(p), 'penthouse');
@@ -131,7 +133,7 @@ for (let z = -1600; z <= 1600; z += 200) assert(height((bank(z, -1) + bank(z, 1)
   at(p, { x: g.x + 5, z: g.z });
   assert.equal(command(w, p, 'retrieve0'), 'ok');
   assert(w.cars.at(-1).mods.nitro);
-  console.log('PASS online purchases, legacy estate, lift, decoration, expanded garage and retrieval');
+  console.log('PASS homes of older saves, lift, decoration, expanded garage and retrieval');
 }
 for (let i = 0; i < 3; i++) {
   const { w, p } = setup();

@@ -98,7 +98,7 @@ do_tuning|Customize a car|Personalizar um carro|車をカスタムする
 how_tuning|Bring a car here. Paint is free. Turbo, nitro and neon are paid.|Traga um carro até aqui. A pintura é grátis. Turbo, nitro e neon são pagos.|車で来てね。塗装は無料、ターボやニトロ、ネオンは有料です。
 how_tuning1|Stop in the workshop, press {use} and choose the paint or a part.|Pare na oficina, aperte {use} e escolha a pintura ou uma peça.|工房で止まって{use}を押し、塗装か部品を選びます。
 do_garage|Store a car in your garage|Guardar um carro na garagem|車をガレージに入れる
-how_garage|Bring a car to the garage beside your house.|Traga um carro até a garagem ao lado da sua casa.|家の横のガレージまで車で来てね。
+how_garage|Bring a car to the garage or parking place of your home.|Traga um carro até a garagem ou a vaga da sua casa.|自宅のガレージか駐車スペースまで車で来てね。
 how_garage1|Stop inside and press {use}. The car waits for you there.|Pare dentro e aperte {use}. O carro fica esperando ali.|中で止まって{use}を押す。車はそこで待っています。
 do_dealer|Buy a car|Comprar um carro|車を買う
 how_dealer|On foot, press {use} and choose the model and the color.|A pé, aperte {use} e escolha o modelo e a cor.|徒歩で{use}を押し、車種と色を選びます。
@@ -173,9 +173,9 @@ how_eat1|Go to the kitchen and press {use}. It also heals you.|Vá até a cozinh
 do_decorate|Redecorate your home|Redecorar a casa|家を模様替えする
 how_decorate|Press {use} to open the door and walk in.|Aperte {use} para abrir a porta e entre.|{use}でドアを開けて入ります。
 how_decorate1|Open {city}, then {=onlineStore}, and choose a piece of furniture.|Abra {city}, depois {=onlineStore}, e escolha um móvel.|{city}から{=onlineStore}を開き、家具を選びます。
-do_property|Buy a property|Comprar um imóvel|物件を買う
-how_property|Press {use} to open the door and walk in.|Aperte {use} para abrir a porta e entre.|{use}でドアを開けて入ります。
-how_property1|Open {city}, then {=onlineStore}. The apartment is the cheapest.|Abra {city}, depois {=onlineStore}. O apartamento é o mais barato.|{city}から{=onlineStore}へ。アパートが一番安いです。
+do_property|Buy or rent a home|Comprar ou alugar um imóvel|物件を買うか借りる
+how_property|Go in, press {use} and choose a home. The trailer is the cheapest.|Entre, aperte {use} e escolha um imóvel. O trailer é o mais barato.|中で{use}を押し、物件を選びます。一番安いのはトレーラーハウスです。
+how_property1|The office is open from 8:00 to 20:00. Come back later.|A imobiliária abre das 8h às 20h. Volte mais tarde.|営業時間は8時から20時まで。また来よう。
 do_beach|Go to the beach|Ir à praia|ビーチへ行く
 how_beach|Walk on the sand.|Pise na areia.|砂浜を歩こう。
 do_jet|Ride a jet ski|Andar de jet ski|水上バイクに乗る

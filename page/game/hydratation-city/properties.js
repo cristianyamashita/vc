@@ -1,11 +1,9 @@
-import { addresses, visit, visitPose } from './addresses.js';
-import { home, houseAt, dist } from './world.js';
-export const catalogues = {
-  flat: addresses.filter((a) => a.type === 'flats'),
-  mansion: addresses.filter((a) => a.type === 'villa'),
-  penthouse: addresses.filter((a) => a.penthouse),
-};
-export const propertyPrices = { flat: 6800, mansion: 12500, penthouse: 20500, sol: 32000 };
+import { decorKey, visit, visitPose } from './addresses.js';
+import { catalogues, homeAt, kinds, property } from './estate.js';
+import { houseAt, dist } from './world.js';
+// The homes in the city are in estate.js.
+export { propertyAt } from './estate.js';
+export const islandPrice = 32000;
 export const palettes = [0x147976, 0xc26843, 0x264d82, 0xe2b555];
 export const furnishings = ['couch', 'duvet', 'oak', 'artwork', 'wallUnit'];
 export const wallUnits = ['bookcase', 'musicCenter', 'plantRack', 'glassCabinet'];
@@ -105,35 +103,6 @@ export function wallUnit(color, block) {
     }
   }
 }
-export function address(p, key) {
-  const a = catalogues[key]?.[p.lot];
-  if (!a) return;
-  return { ...visitPose(a, -1), place: key, level: key === 'penthouse' ? a.levels - 1 : 0, address: a.id };
-}
-export function residence(p) {
-  return address(p, p.primary) ?? { ...home(p.lot), floor: 'G', place: 'home' };
-}
-// The rich house somebody bought
-export const mansionOf = (p) => (p.homes?.includes('mansion') ? catalogues.mansion[p.lot]?.b : undefined);
-export function propertyAt(p) {
-  const room = visit(p.floor);
-  if (room) {
-    for (const key of ['flat', 'mansion', 'penthouse']) {
-      const spot = address(p, key);
-      if (
-        spot?.address === room.a.id &&
-        p.homes?.includes(key) &&
-        (key !== 'penthouse' || room.level === spot.level)
-      )
-        return key;
-    }
-  }
-  if (!p.floor?.startsWith('H')) return;
-  const b = houseAt(p.x, p.z, 1, 2);
-  if (b?.lot === p.lot) return 'home';
-  // The villa is a real house on the map.
-  if (b?.manor && mansionOf(p) === b) return 'mansion';
-}
 // The decoration of a villa belongs to its address, whoever walks through it.
 const villaKeys = new Map();
 export function villaKey(b) {
@@ -142,37 +111,33 @@ export function villaKey(b) {
 }
 export function interiorKey(p) {
   const r = visit(p.floor);
-  if (r) return 'a' + r.a.id + (r.a.penthouse ? '-' + r.level : '');
+  if (r) return decorKey(r.a, r.level);
   const b = p.floor?.startsWith('H') && houseAt(p.x, p.z, 1, 2);
   return b?.manor ? villaKey(b) : 'h' + p.lot;
 }
-export const hasHome = (p, key) => key === 'home' || p.homes?.includes(key);
+// The home around the player whose furniture can change its colours
+export function decorated(p) {
+  const id = homeAt(p);
+  return id === 'home' || !!kinds[property(id)?.kind]?.decor;
+}
 export function housing(w, p, key, placeWalker) {
-  const own = propertyAt(p);
   if (key === 'lift') {
     const r = visit(p.floor);
     if (!r?.a.penthouse) return 'busy';
     return placeWalker(w, p, visitPose(r.a, r.level ? 0 : r.a.levels - 1)) ? 'ok' : 'unsafe';
   }
-  if (!own) return 'busy';
+  if (!homeAt(p)) return 'busy';
   const [op, type] = key.split('.');
-  if (op === 'main' && hasHome(p, type) && type !== 'sol') {
-    p.primary = type;
-    return 'ok';
-  }
-  if (op === 'buy' && Object.hasOwn(propertyPrices, type) && !hasHome(p, type)) {
-    const price = type === 'mansion' && p.owned.includes('estate') ? 0 : propertyPrices[type];
-    if (p.cash < price) return 'poor';
-    if (type === 'sol') {
-      if (!p.found?.includes('sol') || w.islandOwner != null) return 'busy';
-      w.islandOwner = p.lot;
-    }
-    (p.homes ??= []).push(type);
-    p.cash -= price;
-    if (type === 'mansion' && !p.owned.includes('estate')) p.owned.push('estate');
+  // Everything else is for sale at the real estate office.
+  if (key === 'buy.sol' && !p.homes?.includes('sol')) {
+    if (p.cash < islandPrice) return 'poor';
+    if (!p.found?.includes('sol') || w.islandOwner != null) return 'busy';
+    w.islandOwner = p.lot;
+    (p.homes ??= []).push('sol');
+    p.cash -= islandPrice;
     return 'delivered';
   }
-  if (op === 'style' && /^[0-4][0-3]$/.test(type)) {
+  if (op === 'style' && /^[0-4][0-3]$/.test(type) && decorated(p)) {
     const slot = furnishings[type[0]],
       id = interiorKey(p);
     const price = p.styles?.includes(type) ? 0 : 250;

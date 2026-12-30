@@ -5,13 +5,14 @@ import { createPilot } from '../../../page/game/hydratation-city/pilot.js';
 import { bayTaken, homeYard } from '../../../page/game/hydratation-city/garden-parking.js';
 import { blockedGround, bumperTouches, halfLength, halfWidth, roadsideHits, vehiclesTouch } from '../../../page/game/hydratation-city/contacts.js';
 import { garage, join, move, pose, restoreCrowd, step, vehicle, world } from '../../../page/game/hydratation-city/core.js';
-import { residence } from '../../../page/game/hydratation-city/properties.js';
+import { firstId, residence } from '../../../page/game/hydratation-city/estate.js';
 import { dist, home, PI } from '../../../page/game/hydratation-city/world.js';
 
 const { abs, cos, sin } = Math;
 function scene(lot = 0, primary) {
   const w = world(), p = join(w, 'local', 'Sol');
-  Object.assign(p, { lot, primary });
+  Object.assign(p, { lot });
+  if (primary) Object.assign(p, { primary: firstId(primary, lot), deeds: [{ id: firstId(primary, lot) }] });
   w.cars = [];
   w.people = [];
   const target = primary ? residence(p) : { ...garage(p), garage: true, floor: 'G' };
@@ -74,7 +75,7 @@ function parked({ w, yard }, c, label) {
     }
   }
   // A flat has none.
-  for (const key of ['flat', 'penthouse']) assert.equal(homeYard({ ...residence({ lot: 0, primary: key }) }), undefined);
+  for (const key of ['flat', 'penthouse']) assert.equal(homeYard({ ...residence({ lot: 0, primary: firstId(key, 0), deeds: [{ id: firstId(key, 0) }] }) }), undefined);
   // The front door and the house itself lead to the same garden as the bay.
   const h = home(4), yard = homeYard({ x: h.x + 13, z: h.z, garage: true });
   for (const [x, z] of [[4, 8.8], [2, 9], [0, 0]]) assert.equal(homeYard({ x: h.x + x, z: h.z + z, place: 'home' }).b.lot, yard.b.lot);

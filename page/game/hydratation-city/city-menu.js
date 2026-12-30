@@ -1,7 +1,7 @@
 import { boatOf, marinaAt, docks, marinas, pierDock, secrets, cup } from './harbor.js';
 import { pier, rideKinds, rides } from './pier.js';
 import { islands } from './shore.js';
-import { dist } from './world.js';
+import { agency, dist } from './world.js';
 import { visit } from './addresses.js';
 import { forSale } from './car-market.js';
 import { usedLots } from './car-lots.js';
@@ -9,15 +9,15 @@ import { clubs } from './clubs.js';
 import { resorts } from './seafront.js';
 import { team, member, bases, bankFront, meet, night, eventTarget } from './events.js';
 import {
-  propertyAt,
-  propertyPrices,
-  address,
-  hasHome,
+  decorated,
+  islandPrice,
   interiorKey,
   furnishings,
   palettes,
   wallUnits,
 } from './properties.js';
+import { deedOf, homeAt, tenanted } from './estate.js';
+import { homeName, ownHomes } from './estate-ui.js';
 import { garage, occupiedCar } from './core.js';
 import { complaints, stretcherReady, treated, treatments, unitOf } from './medic.js';
 export function objective(w, p) {
@@ -81,27 +81,29 @@ export function cityMenu(
   w,
   p,
   cam,
-  { dialog, element, button, option, close, t, setPin, locate, settings, savePrefs, room },
+  { dialog, element, button, option, close, t, estate, setPin, locate, settings, savePrefs, room },
   page = 'explore',
 ) {
   const b = boatOf(w, p),
     m = marinaAt(p),
     car = occupiedCar(w, p),
-    own = propertyAt(p),
+    own = homeAt(p),
+    // Somebody else lives in a home with a tenant.
+    movable = own && own !== (p.primary || 'home') && !tenanted(deedOf(p, own)),
     r = visit(p.floor);
   const h = team(w),
     me = member(w, p);
   const open = (k) =>
-    cityMenu(w, p, cam, { dialog, element, button, option, close, t, setPin, locate, settings, savePrefs, room }, k);
+    cityMenu(w, p, cam, { dialog, element, button, option, close, t, estate, setPin, locate, settings, savePrefs, room }, k);
   dialog(page);
   const list = element('div');
   list.className = 'city-list';
   const info = (s) => element('p', s, list);
   const link = (k, to = k) => button(t(k), () => open(to), list);
   const action = (key, txt = t(key)) => option(key, txt, list);
-  const gps = (d) =>
+  const gps = (d, name = t(d.place)) =>
     button(
-      '◎ ' + t(d.place) + ' · ' + Math.round(dist(p, d)) + ' m',
+      '◎ ' + name + ' · ' + Math.round(dist(p, d)) + ' m',
       () => {
         close();
         setPin(d);
@@ -130,33 +132,22 @@ export function cityMenu(
     for (const i of secrets.slice(islands.length)) if (p.found?.includes(i.place)) gps(i);
     for (const [k, n] of Object.entries(p.records ?? {})) info(t(k) + ' · ' + (n / 30).toFixed(2) + ' s');
   } else if (page === 'onlineStore') {
-    gps({ ...garage(p), place: 'garage', garage: true, floor: 'G' });
+    gps({ ...garage(p), place: 'garage', floor: 'G' });
     if (p.loot?.length && !p.owned.includes('coralGT')) {
       if (!car && dist(p, garage(p)) < 8 && p.loot.length >= 4) action('coralGT');
       else info(t('coralGT') + ' · ' + Math.min(4, p.loot.length) + '/4');
     }
     if (r?.a.penthouse) action('lift');
     if (own) {
-      info(t(own) + ' · $' + p.cash);
-      for (const key of furnishings) link(key);
+      info(homeName(own, t) + ' · $' + p.cash);
+      if (movable) action('re:live:' + own, t('estateLive'));
+      if (decorated(p)) for (const key of furnishings) link(key);
       const slots = p.slots || 1;
       if (slots < 4) action('expand.' + slots, cost(t('expand') + ' × ' + slots * 2, 1500));
-      for (const key of ['home', ...Object.keys(propertyPrices)]) {
-        if (key === 'sol' && !p.found?.includes('sol')) continue;
-        if (hasHome(p, key)) {
-          if (key !== 'sol' && (p.primary || 'home') !== key)
-            action('main.' + key, t('mainHome') + ' · ' + t(key));
-        } else
-          action(
-            'buy.' + key,
-            cost(
-              t(key) + (key === 'sol' ? ' (+$160/min)' : ''),
-              key === 'mansion' && p.owned.includes('estate') ? 0 : propertyPrices[key],
-            ),
-          );
-      }
+      if (p.found?.includes('sol') && !p.homes?.includes('sol')) action('buy.sol', cost(t('sol') + ' (+$160/min)', islandPrice));
     } else info(t('jobsHelp'));
-    for (const k of ['flat', 'mansion', 'penthouse']) gps(address(p, k));
+    for (const door of ownHomes(p)) gps(door, homeName(door.estate, t));
+    gps(agency);
     if (dist(p, garage(p)) < 8)
       for (const [i, item] of (p.storage ?? []).entries())
         action('retrieve' + i, t('retrieve') + ' · ' + t(item.type));
@@ -278,6 +269,8 @@ export function cityMenu(
       action('abortEvent', t('endShift'));
     } else if (p.activity) action('abortEvent');
     if (car) link('radio');
+    // From inside a home that is not the main one yet
+    if (movable) action('re:live:' + own, t('estateLive'));
     link('portMenu');
     link('onlineStore');
     link('shift');
@@ -289,6 +282,8 @@ export function cityMenu(
     link('pierPark');
     if (r?.a.penthouse) action('lift');
     if (b && dist(b, marinas[1].berth) < 35 && !b.trial) action('cup');
+    // Last, so that the others keep their numbers
+    if (p.deeds?.length || p.lease) button(t('estateMine'), () => estate('mine'), list);
   }
   if (page !== 'explore') link('explore');
 }

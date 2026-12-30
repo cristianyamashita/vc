@@ -116,7 +116,7 @@ Use a tecla **,** (vírgula) ou o botão **Vida na cidade**. No mapa (**M**), **
 - Continue pelo rio até o mar. A seta de terra à vista aponta em relação à proa. Pare perto da ponta do cais e pressione **F** para desembarcar. O retorno a partir de uma ilha é gratuito. A pista de Bruma tem uma vaga amarela para escala. Ao desembarcar na ilha pela primeira vez, você revela a pista no mapa e libera as passagens para Bruma.
 - As ilhas e três esconderijos no continente só aparecem no mapa depois da sua visita. Abra baús com **F** para ganhar $750 por baú. Com quatro baús, vá a pé à sua garagem, deixe a vaga livre e abra **Vida na cidade → Compras em casa** para retirar o Coral GT.
 
-**Compras em casa.** Dentro de um imóvel seu, abra **Vida na cidade → Compras em casa**. É possível comprar apartamento, mansão e cobertura, marcar a entrada no GPS e escolher a residência principal. Na torre da cobertura, use o elevador de **Vida na cidade**. Escolha uma peça ou acabamento, confira a prévia e confirme a entrega instantânea. Uma opção que já comprou pode ser reaplicada de graça. A garagem original pode passar de uma para duas e depois quatro vagas. Estacione com **F**. Para retirar um veículo guardado, libere a vaga de saída e acesse a loja a pé junto à garagem.
+**Compras em casa.** Dentro de um imóvel seu, abra **Vida na cidade → Compras em casa**. Ali você decora o imóvel, marca seus endereços no GPS e escolhe onde mora. Os imóveis são comprados e alugados na [Imobiliária](#imobiliária). Só a ilha Sol continua à venda nesse menu, depois que você a descobre. O trailer e a casa de praia não têm troca de móveis. Na torre da cobertura, use o elevador de **Vida na cidade**. Escolha uma peça ou acabamento, confira a prévia e confirme a entrega instantânea. Uma opção que já comprou pode ser reaplicada de graça. A garagem original pode passar de uma para duas e depois quatro vagas. Estacione com **F**. Para retirar um veículo guardado, libere a vaga de saída e acesse a loja a pé junto à garagem.
 
 **Plantões e socorro.** Escolha paramédico, bombeiro ou policial em **Vida na cidade → Iniciar plantão**. Vá à base indicada e inicie a pé. Como bombeiro ou policial, pare o veículo de serviço perto da ocorrência e use **F**. Volte à base e use **F** novamente para receber.
 
@@ -275,7 +275,7 @@ As velocidades foram medidas na simulação em reta seca, sem danos e sem nitro.
 
 ### Casas
 
-Em **Mapa → Minha casa**, o destino a pé é a entrada da casa. De veículo, o destino continua sendo a garagem. As portas começam fechadas. Aproxime-se e pressione **F** para abrir ou fechar. Na tela de toque, use a ação indicada. Atravesse a pé e deixe a passagem livre para fechar a porta.
+Você começa com uma casa em Nova, que é sempre sua. Em **Mapa → Minha casa**, o destino a pé é a entrada da casa. De veículo, o destino é a garagem. Se você passar a morar em outro endereço, **Minha casa** leva para lá: veja [Imobiliária](#imobiliária). Os carros guardados vão junto. As portas começam fechadas. Aproxime-se e pressione **F** para abrir ou fechar. Na tela de toque, use a ação indicada. Atravesse a pé e deixe a passagem livre para fechar a porta.
 
 Na sua casa, abra a mochila com **I** e escolha **Tirar mochila**, ou use **F** junto ao aparador à direita da entrada. Para colocá-la de volta, use o mesmo comando ou saia da casa. Use **F** perto do sofá para sentar, na cozinha para comer uma maçã e recuperar a vida, ou perto de uma das camas para deitar. Pressione **F** de novo para levantar.
 
@@ -287,6 +287,56 @@ Para descer da varanda direto para o jardim, encoste no guarda-corpo de frente p
 
 Ao entrar, vire à esquerda para a sala e a cozinha. O banheiro fica nos fundos, à direita. A escada fica junto à parede dos fundos. Passe por trás da ilha da cozinha e vire à direita para subir ao corredor dos dois quartos. Cada quarto tem uma porta de vidro de correr para a varanda da frente. Você pode atravessar a varanda e entrar no outro quarto. A câmera em primeira pessoa pode ser ativada com **C**. Visitar uma casa não transfere a propriedade nem dá acesso aos carros guardados por outro jogador.
 
+### Imobiliária
+
+A **Imobiliária** fica na avenida de Central, a oeste da barbearia, e abre das 8h às 20h. No mapa (**M**), use o botão **Imobiliária** (**H**). Entre a pé e pressione **F**. Os cartazes da fachada mostram os imóveis e os preços do dia.
+
+**Placas na rua.** Cada imóvel da vitrine tem uma placa verde de **Vende-se** ao lado da porta. Perto dela ou dentro do imóvel, o canto da tela mostra o tipo e o preço. A placa some quando o imóvel é vendido ou sai da vitrine.
+
+**Vitrine.** São até 24 imóveis por dia, separados por tipo. Escolha um para ver o endereço, o preço, o aluguel e o que ele inclui. **Marcar no GPS** leva até a porta, e você pode entrar para conhecer antes de fechar negócio.
+
+| Imóvel | Preço médio | Aluguel por dia |
+| --- | ---: | ---: |
+| Trailer | $12.000 | $360 |
+| Casa simples | $30.000 | $900 |
+| Apartamento | $45.000 | $1.350 |
+| Sobrado | $90.000 | $2.700 |
+| Casa de praia | $220.000 | $6.600 |
+| Mansão | $400.000 | $12.000 |
+| Cobertura | $600.000 | $18.000 |
+
+O preço de cada endereço varia até 20% conforme o bairro, o tamanho, o andar, a vaga e a piscina. O aluguel é 3% do preço.
+
+**O dia.** Para a imobiliária, um dia são 60 minutos jogados. O relógio da cidade não conta, então mudar a hora ou pausar o relógio não adianta nem atrasa nada. Com o jogo fechado, nada é cobrado, nenhum inquilino paga e nada valoriza.
+
+**Comprar e vender.** O imóvel comprado valoriza 1% do preço por dia, até 50%. Na venda, a imobiliária fica com 5%, então o lucro começa no sexto dia. **Meus imóveis** mostra quanto cada um vale e quanto você ganha se vender.
+
+**Alugar para alguém.** Cada imóvel comprado tem um uso por vez: morar nele, alugar para alguém ou deixar vazio. Escolha na imobiliária, em **Meus imóveis**, ou dentro do próprio imóvel, em **Vida na cidade → Meus imóveis**.
+
+- O inquilino chega entre 10 e 60 minutos jogados depois do anúncio e fica de 5 a 10 dias.
+- Ele paga no fim de cada dia, direto no seu saldo, 3% do que o imóvel custou para você. A valorização não aumenta o aluguel.
+- Quando o contrato termina, a imobiliária procura outro inquilino sozinha. **Deixar vazio** cancela o anúncio.
+- **Encerrar o contrato** tira o inquilino na hora. O dia que já começou não é pago. O mesmo vale ao vender um imóvel alugado.
+- Se você alugar a casa em que mora, a sua casa volta a ser a de Nova. Para morar em um imóvel com inquilino, encerre o contrato antes.
+
+**Meus imóveis.** Em qualquer lugar da cidade, **Vida na cidade → Meus imóveis** mostra o valor total, a renda por dia e os aluguéis já recebidos. Cada imóvel mostra quem mora nele e quanto rende. Abra um deles para ver os dias que faltam e o tempo até o próximo pagamento.
+
+**Visitar o inquilino.** Entre no imóvel alugado para encontrar o inquilino em casa: sentado durante o dia e na cama das 22h às 7h. Chegue perto e use **F** para conversar. A resposta aparece em um balão, sem voz. Se o contrato acabar com você lá dentro, ele se despede e sai. Se ele morrer, o contrato acaba e a imobiliária procura outra pessoa.
+
+**Alugar para morar.** Você paga o primeiro dia na hora, e o imóvel vira a sua casa. Os outros dias são descontados do saldo enquanto você joga. Se faltar dinheiro, a dívida acumula e é paga assim que você tiver o valor. Com 2 dias sem pagar, o contrato acaba e a sua casa volta a ser a de Nova. Só dá para alugar um imóvel por vez. Você pode comprar o imóvel em que mora de aluguel.
+
+**Minha casa.** Dentro de qualquer imóvel seu, abra **Vida na cidade** (**,**) e escolha **Esta é a minha casa**. Também dá para escolher na imobiliária, em **Meus imóveis**. A partir daí, **Minha casa** no mapa leva ao novo endereço. Para voltar, use a mesma opção dentro da casa de Nova ou **Voltar a morar em Nova** na imobiliária.
+
+**Garagem da casa nova.** A garagem acompanha a sua casa. Ali você guarda e retira carros, conserta e abre as compras da garagem. O imóvel mostra na imobiliária o que ele tem:
+
+- **Garagem:** as mansões. O carro fica dentro, atrás do portão.
+- **Vaga na frente:** os sobrados com piso de garagem na entrada.
+- **Vaga na rua:** os outros imóveis. Uma vaga com uma casinha pintada aparece no asfalto, junto ao meio-fio mais próximo, em geral a uns 30 m da porta.
+
+Ao trocar de casa, os carros guardados vão para a vaga nova sozinhos. Se houver algo parado nela, eles esperam a vaga ficar livre. Quando você vende a casa ou perde o aluguel, eles voltam para Nova.
+
+**Jogos salvos antes da imobiliária.** Apartamento, mansão e cobertura comprados no menu antigo continuam seus. O valor de venda e o aluguel partem do preço que você pagou na época.
+
 ### Garagens e carros dos moradores
 
 Quase todo carro parado perto de uma casa é de quem mora ali. A quantidade e o tipo dependem do bairro.
@@ -297,7 +347,7 @@ Quase todo carro parado perto de uma casa é de quem mora ali. A quantidade e o 
 | Classe média | Em uma vaga calçada na frente da casa | 1 para cada 3 casas | Comuns | Outro em 60 minutos, usado |
 | Casas populares e trailers | Na rua, junto ao meio-fio | 1 para cada 5 casas | Baratos ou velhos | Outro em 120 minutos, usado |
 
-O portão da garagem abre sozinho quando alguém chega perto e fecha quando a pessoa se afasta. A pé, entre e use **F** ao lado do carro. A garagem também barra carros, tiros e a câmera, e tem uma calha para subir ao telhado. Se você compra uma mansão em **Vida na cidade → Compras em casa**, a garagem dela fica vazia, para os seus carros.
+O portão da garagem abre sozinho quando alguém chega perto e fecha quando a pessoa se afasta. A pé, entre e use **F** ao lado do carro. A garagem também barra carros, tiros e a câmera, e tem uma calha para subir ao telhado. Quando você compra ou aluga uma mansão ou um sobrado com vaga, o carro do antigo morador sai de lá, e o lugar fica livre para os seus.
 
 Os minutos contam só com o jogo aberto. O carro novo aparece quando não há ninguém olhando para a vaga, então pode demorar um pouco mais se você ficar esperando ali. Um carro roubado que continua na vaga, ou volta para ela, é do dono outra vez.
 
@@ -939,7 +989,7 @@ Ative as caixas de sombras, reflexos e brilho para liberar os respectivos ajuste
 
 Nos prédios urbanos, a altura da primeira fileira de janelas leva em conta o ponto mais alto do lote. Os arbustos são decorativos. Os vasos, as floreiras de concreto e as colunas ao lado das portas param quem anda, e dá para subir nos dois primeiros com **Espaço**. O gramado combina texturas de grama e terra em todos os perfis. Na qualidade Equilibrada, as folhas em 3D aparecem até 19 m da câmera. Em Alta e Ultra, o alcance é de 27 m. A qualidade Baixa usa apenas as texturas do solo.
 
-Os 42 lotes residenciais deixam espaço livre para as calçadas e as saídas das garagens. O acesso às compras e ao estacionamento continua na garagem. Ao carregar uma partida anterior, os veículos guardados acompanham a mudança de lote se a nova vaga estiver livre.
+Os 42 lotes residenciais deixam espaço livre para as calçadas e as saídas das garagens. O acesso às compras e ao estacionamento fica na garagem ou na vaga da sua casa. Ao carregar uma partida anterior, os veículos guardados acompanham a mudança de lote se a nova vaga estiver livre.
 
 Os carros circulam em dois sentidos na avenida central, com um circuito ao norte e outro ao sul. Reduzem a velocidade nas curvas. Os pedidos do restaurante usam uma fila na mesma faixa para deixar espaço para o trânsito no sentido oposto. Há pedestres na orla e no comércio da outra margem. A renderização interpola o movimento do jogador, do veículo e do drone entre passos da simulação.
 
@@ -1069,6 +1119,8 @@ node scripts/tests/hydratation-city/yard-pools.mjs
 node scripts/tests/hydratation-city/yard-pools-ui.mjs
 node scripts/tests/hydratation-city/manors.mjs
 node scripts/tests/hydratation-city/manors-ui.mjs
+node scripts/tests/hydratation-city/estate.mjs
+node scripts/tests/hydratation-city/estate-ui.mjs
 node scripts/tests/hydratation-city/car-market.mjs
 node scripts/tests/hydratation-city/car-market-ui.mjs
 node scripts/tests/hydratation-city/car-services.mjs
