@@ -296,7 +296,9 @@ A **Imobiliária** fica na avenida de Central, a oeste da barbearia, e abre das 
 **Vitrine.** São até 24 imóveis por dia, separados por tipo. Escolha um para ver o endereço, o preço, o aluguel e o que ele inclui.
 
 - **Fotos:** a ficha mostra o lugar de verdade, fotografado na hora e de dia. **Por fora** (**[**) e **Por dentro** (**]**) trocam a foto.
-- **Ver no mapa:** abre o mapa com o imóvel já selecionado e identificado pelo nome. Use o zoom, arraste o mapa ou ligue o **Satélite**. **Marcar** (**F**) traça a rota, e **Voltar ao anúncio** (**V**) volta à ficha.
+- **Ver no mapa:** abre o mapa com o imóvel já selecionado e identificado pelo nome. Use o zoom, arraste o mapa ou ligue o **Satélite**. **Marcar** (**F**) traça a rota.
+- **Voltar** (**Esc**), no alto do menu, volta para a tela anterior: do mapa para a ficha e da ficha para a lista, no ponto em que você estava. O **×** fecha tudo.
+- **Comprar** e **Alugar** ficam apagados quando falta dinheiro e mostram quanto falta.
 
 **Marcar no GPS** leva até a porta, e você pode entrar para conhecer antes de fechar negócio.
 

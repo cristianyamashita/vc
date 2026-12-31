@@ -31,16 +31,21 @@ export const estateNotice = ({ key, sum, id, who }, t) =>
   [t(key).replace('#', who === undefined ? '' : tenantName(who)), id && t(kinds[property(id).kind].label), key === 'tenantLeft' && t('tenantPaid'), sum && (key === 'tenantCame' ? perDay(sum, t) : money(sum))].filter(Boolean).join(' · ');
 
 let filter = '', side = 'out';
+// Where the list was when a home was opened from it
+let scrolled = 0;
 // `page` is nothing for the list, 'mine' for the player's homes, or the id of a home.
 export function estateMenu(ui, page) {
-  const { w, p, t, dialog, title, element, button, option, content, mark } = ui;
-  const counter = atCounter(w, p), open = (to) => estateMenu(ui, to);
+  const { w, p, t, dialog, title, element, button, option, modal, mark } = ui;
+  const counter = atCounter(w, p);
+  const open = (to) => (estateMenu(ui, to), (modal.scrollTop = 0));
+  const list = (to) => (estateMenu(ui, to), (modal.scrollTop = scrolled));
   const own = [...(p.deeds ?? []), ...(p.lease ? [p.lease] : [])].map((d) => property(d.id));
   dialog('agency');
   const caption = element('div', t('balance') + ' · ' + money(p.cash));
   caption.className = 'stock';
   if (property(page)) return detail(property(page));
   if (!counter) page = 'mine';
+  ui.backTo(ui.from);
   title.textContent = t(page === 'mine' ? 'estateMine' : 'agency');
   if (counter) {
     const tabs = element('div', '', caption);
@@ -51,17 +56,17 @@ export function estateMenu(ui, page) {
     }
   }
   if (page === 'mine') return mine();
-  const list = showcase(w), bar = element('div', '');
+  const offers = showcase(w), bar = element('div', '');
   bar.className = 'estate-tabs estate-kinds';
-  if (!list.some((o) => o.kind === filter)) filter = '';
+  if (!offers.some((o) => o.kind === filter)) filter = '';
   for (const kind of ['', ...Object.keys(kinds)]) {
-    if (kind && !list.some((o) => o.kind === kind)) continue;
+    if (kind && !offers.some((o) => o.kind === kind)) continue;
     const chip = button(t(kind ? kinds[kind].label : 'estateAll'), () => ((filter = kind), open()), bar);
     chip.setAttribute('aria-pressed', String(filter === kind));
   }
   const grid = element('div', '');
   grid.className = 'estate-grid';
-  for (const o of list) if (!filter || o.kind === filter) card(o, grid, money(o.price), perDay(o.rent, t));
+  for (const o of offers) if (!filter || o.kind === filter) card(o, grid, money(o.price), perDay(o.rent, t));
   element('p', t('estateRules'));
 
   // What a home of the player is used for
@@ -98,7 +103,7 @@ export function estateMenu(ui, page) {
     if (!counter) element('p', t('estateOfficeOnly'));
   }
   function card(o, parent, price, note) {
-    const row = button('', () => open(o.id), parent);
+    const row = button('', () => ((scrolled = modal.scrollTop), open(o.id)), parent);
     row.className = 'estate-card';
     row.dataset.home = o.id;
     picture(o, row, 156, 100);
@@ -116,6 +121,7 @@ export function estateMenu(ui, page) {
     paintHome(c.getContext('2d'), o.kind, 0, 0, width, height);
   }
   function detail(o) {
+    ui.backTo(() => list(holds(p, o.id) ? 'mine' : undefined));
     title.textContent = kindName(o, t) + ' · ' + (o.district ?? t('beach'));
     const deed = deedOf(p, o.id), leased = p.lease?.id === o.id, sheet = element('div', '');
     sheet.className = 'estate-sheet';
@@ -178,22 +184,21 @@ export function estateMenu(ui, page) {
     button(t('estateGps'), () => mark(doorOf(o.id)), orders);
     if (counter && deed) button(`${t('estateSell')} · ${money(saleOffer(w, deed))}`, () => sure('re:sell:' + o.id, [t('estateSellInfo').replace('#', Math.round(sellingFee * 100)), tenanted(deed) && t('estateSellLet')].filter(Boolean).join(' '), `${t('estateSell')} · ${money(saleOffer(w, deed))}`), orders);
     if (counter && leased) button(t('estateQuit'), () => sure('re:quit', t('estateQuitInfo'), t('estateQuit')), orders);
-    button(t('rentalBack'), () => open(holds(p, o.id) ? 'mine' : undefined), orders);
     if (!holds(p, o.id)) element('p', t(p.lease ? 'estateMoveInfo' : 'estateRentInfo'));
     else if (!here) element('p', t('estateOfficeOnly'));
     else if (deed && !tenanted(deed)) element('p', t('estateLetInfo') + (p.primary === o.id ? ' ' + t('estateLetHome') : ''));
 
     function sure(key, about, label) {
       dialog('agency');
+      ui.backTo(() => open(o.id));
       title.textContent = homeName(o.id, t);
       element('p', about);
       option(key, label);
-      button(t('rentalBack'), () => open(o.id));
     }
   }
   function priced(row, cost) {
     row.disabled = p.cash < cost;
-    if (row.disabled) row.title = t('poor');
+    if (row.disabled) element('small', t('estateShort').replace('#', money(cost - p.cash)), row);
   }
 }
 // For the city menu: the player's homes, the nearest one first

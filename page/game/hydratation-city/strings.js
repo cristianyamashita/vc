@@ -1158,7 +1158,7 @@ estateGps|Mark it on the GPS|Marcar no GPS|GPSで案内
 estateMap|See it on the map|Ver no mapa|地図で見る
 estateOutside|Outside|Por fora|外観
 estateInside|Inside|Por dentro|室内
-estateBackListing|Back to the listing|Voltar ao anúncio|物件情報に戻る
+estateShort|# short|Faltam #|#不足
 estateOwned|Your property|Imóvel seu|所有物件
 estateLeased|Rented by you|Alugado por você|賃貸中
 estateAddress|Address|Endereço|所在地

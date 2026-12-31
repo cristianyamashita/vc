@@ -492,6 +492,12 @@ function clearMap() {
   $('map-mark').onclick = $('map-layer').onclick = $('map-streets').onclick = null;
   $('map-help').onclick = null;
 }
+// The way to the screen before this one, on the bar of the menu. Esc then goes back
+// instead of closing the menu.
+function backTo(fn) {
+  $('back').hidden = !fn;
+  $('back').onclick = fn ?? null;
+}
 function dialog(title) {
   $('duo-trust').hidden = $('duo-help').hidden = true;
   delete cam.shopPreview;
@@ -500,6 +506,7 @@ function dialog(title) {
   resetKeys();
   choiceIndex = 0;
   delete modal.dataset.prefix;
+  backTo();
   $('title').textContent = t(title);
   content.replaceChildren();
   if (!modal.open) modal.showModal();
@@ -1000,16 +1007,20 @@ function serviceRow(row, item, description, cost) {
 
 const money = (n) => '$' + n.toLocaleString(document.documentElement.lang);
 const listing = photographer(city);
-function estate(page) {
+// `from` opens the menu that led here, if there was one.
+function estate(page, from) {
   estateMenu({
-    w, p, t, dialog, title: $('title'), element, button, option, content,
+    w, p, t, dialog, title: $('title'), element, button, option, modal, backTo, from,
     mark(door) {
       close();
       locate(door);
     },
     photo: listing.take,
     // The map with the home chosen on it, and the way back to the listing
-    look: (id) => map({ ...doorOf(id), chosen: true, back: () => estate(id) }),
+    look(id) {
+      map({ ...doorOf(id), chosen: true });
+      backTo(() => estate(id, from));
+    },
   }, page);
 }
 // The model of a car behind a dot in its colour
@@ -1976,8 +1987,8 @@ function after(key) {
     estate();
   } else if (['estateBought', 'estateRented', 'estateSold'].includes(key)) {
     notice(t(key) + ' · ' + money(p.estateDeal.sum), 5000);
-    // What to do with a new home comes next.
-    if (key !== 'estateSold') estate(p.estateDeal.id);
+    // What to do with a new home comes next, and after a sale the homes that are left.
+    estate(key === 'estateSold' ? 'mine' : p.estateDeal.id);
   } else if (['estateLet', 'estateFree'].includes(key)) {
     notice(t(key === 'estateLet' ? 'estateSeeking' : key) + ' · ' + homeName(p.estateDeal.id, t), 5000);
     if (atCounter(w, p)) estate(p.estateDeal.id);
@@ -1985,6 +1996,10 @@ function after(key) {
     if (pin?.place === 'home') pin = null;
     const cars = p.storage?.length || w.cars.some((o) => o.stored && o.owner === p.id);
     notice(t(key) + ' · ' + homeName(p.primary || 'home', t) + (cars ? '. ' + t('estateCars') : ''), 5000);
+    if (atCounter(w, p)) estate(p.primary ?? 'mine');
+  } else if (key === 'leaseEnded') {
+    notice(t(key), 5000);
+    estate('mine');
   } else if (key === 'usedCars') {
     const shop = usedShopAt(p);
     if (!shop) return;
@@ -2939,6 +2954,11 @@ document.addEventListener('mousedown', (e) => {
 });
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  if (e.key === 'Escape' && !e.defaultPrevented && modal.open && !$('back').hidden && !$('choices')?.open) {
+    e.preventDefault();
+    if (!e.repeat) $('back').click();
+    return;
+  }
   if (e.target.matches('input:not([type=checkbox],[type=range]),select,textarea,[contenteditable]')) return;
   const key = keyName(e);
   const picker = $('choices');

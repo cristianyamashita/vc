@@ -1071,7 +1071,6 @@ export function mapPanel({
   side.className = 'map-options';
   let auto = !!pilot;
   let preview;
-  if (shown?.back) button(t('estateBackListing'), shown.back, side, 'V').id = 'map-back';
   const jump = button(t('teleport'), () => teleport(preview ?? goal()[0]), side, 'Z');
   jump.id = 'map-teleport';
   function updateTeleport() {

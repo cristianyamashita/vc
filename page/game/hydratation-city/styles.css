@@ -1503,6 +1503,7 @@ kbd.sign {
 }
 button[data-shortcut]:where(:not(.dealer-option)),
 #close,
+#back:not([hidden]),
 .lang-selector {
   display: inline-flex;
   gap: 6px;
@@ -4414,6 +4415,26 @@ dialog:has(#elsewhere) #close {
 @media (pointer: coarse), (max-width: 700px) {
   #tutor.open #directions { bottom: auto; top: calc(100% + 6px); }
 }
+/* Esc goes back while there is a screen to go back to */
+#back {
+  flex: none;
+}
+#back:not([hidden]) ~ #title {
+  margin-right: auto;
+}
+#back:not([hidden]) ~ #close kbd {
+  display: none;
+}
+@media (max-width: 760px) {
+  .bar:has(#back:not([hidden])):has(#map-tools:not([hidden])) {
+    grid-template-columns: auto minmax(0, 1fr) repeat(5, auto);
+  }
+}
+@media (max-width: 620px) {
+  .bar:has(#back:not([hidden])):has(#map-tools:not([hidden])) {
+    grid-template-columns: repeat(6, auto);
+  }
+}
 /* The real estate office */
 #modal:has(.estate-grid, .estate-sheet) {
   width: min(760px, 96vw);
@@ -4512,6 +4533,16 @@ dialog:has(#elsewhere) #close {
 }
 #content .estate-orders button {
   margin: 0;
+}
+#content .estate-orders button:disabled {
+  background: none;
+  border-style: dashed;
+  color: color-mix(in srgb, var(--fg) 62%, transparent);
+  cursor: not-allowed;
+}
+.estate-orders small {
+  margin-left: auto;
+  font-size: 12px;
 }
 .estate-sums {
   display: grid;

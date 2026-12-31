@@ -62,6 +62,42 @@ try {
   assert.match(await text(), /Preço[\s\S]*Aluguel[\s\S]*\/dia/);
   await shot('detail');
   const before = await state();
+  // Back to the list where it was, also with Esc twice in a row; then the menu closes.
+  const top = () => page.evaluate(() => document.getElementById('modal').scrollTop);
+  await page.locator('#back').click();
+  assert.equal(await page.locator('.estate-kinds button[aria-pressed=true]').innerText().then((s) => /Sobrado/.test(s)), true);
+  await page.locator('.estate-kinds button').filter({ hasText: 'Todos' }).click();
+  await page.evaluate(() => (document.getElementById('modal').scrollTop = 150));
+  const from = await top();
+  assert(from > 0);
+  await page.locator('.estate-card').nth(12).evaluate((b) => b.click());
+  await page.locator('.estate-orders button').filter({ hasText: 'Ver no mapa' }).click();
+  await page.waitForSelector('.map-layout');
+  await shot('map-back');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.estate-sheet');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.estate-grid');
+  assert.equal(await top(), from);
+  assert(!(await page.locator('#back').isVisible()));
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.getElementById('modal').open);
+  // Without the money, the orders are off and say how much is missing.
+  await page.evaluate(() => (window.game().p.cash = 100));
+  await page.keyboard.press('f');
+  await page.locator('.estate-kinds button').filter({ hasText: 'Sobrado' }).click();
+  await page.locator('.estate-card').first().click();
+  for (const order of [/Comprar/, /Alugar/]) {
+    const b = page.locator('.estate-orders button').filter({ hasText: order });
+    assert(await b.isDisabled());
+    assert.match(await b.innerText(), /Faltam \$/);
+  }
+  await shot('poor');
+  await page.keyboard.press('1');
+  assert.equal((await state()).deeds.length, 0);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => (window.game().p.cash = 1000000));
+  await page.locator('.estate-card').first().click();
   await click(/^.?Comprar/);
   await page.waitForFunction(() => window.game().p.deeds?.length === 1);
   await page.waitForSelector('.estate-sheet');
@@ -74,6 +110,8 @@ try {
   await shot('bought');
   await click('Esta é a minha casa');
   await page.waitForFunction((id) => window.game().p.primary === id, house.id);
+  await page.waitForSelector('.estate-sheet');
+  await page.locator('#close').click();
   // The map leads to the new home.
   const door = await page.evaluate(async (id) => (await import('./estate.js')).doorOf(id), house.id);
   await page.keyboard.press('m');
@@ -101,9 +139,8 @@ try {
   await click('Encerrar o aluguel');
   await click('Encerrar o aluguel');
   await page.waitForFunction(() => !window.game().p.lease);
-  // Sell the house, after a question.
-  await page.keyboard.press('f');
-  await page.locator('.estate-tabs button').filter({ hasText: 'Meus imóveis' }).click();
+  // The menu stays open. Sell the house, after a question.
+  await page.waitForSelector('.estate-sums');
   await page.waitForTimeout(200);
   await shot('mine');
   await page.locator('.estate-card').first().click();
@@ -113,6 +150,8 @@ try {
   await click(/Vender/);
   await page.waitForFunction(() => !window.game().p.deeds?.length);
   assert.equal((await state()).cash, cash + Math.round(house.paid * 0.95));
+  await page.waitForSelector('.estate-tabs');
+  await page.locator('#close').click();
   // Inside an apartment of one's own, the city menu makes it the home.
   await page.evaluate(async () => {
     const { p, w } = window.game();
@@ -160,7 +199,7 @@ try {
   assert.match(await text(), /Procurando inquilino[\s\S]*Inquilino chega em[\s\S]*Deixar vazio/);
   assert.match(await page.locator('body').innerText(), /Procurando inquilino · Sobrado/);
   await shot('seeking');
-  await page.keyboard.press('Escape');
+  await page.locator('#close').click();
   // The wait goes by at once, then a day.
   const skip = (kind) => page.evaluate((kind) => {
     const { p, w } = window.game();
@@ -194,7 +233,13 @@ try {
   assert.match(await text(), /Inquilino[\s\S]*Próximo pagamento em[\s\S]*Aluguéis recebidos/);
   assert(!/Encerrar|Vender ·|Esta é a minha casa/.test(await text()));
   await shot('away');
+  // Back to the panel, to the city menu that led there, and out
   await page.keyboard.press('Escape');
+  await page.waitForSelector('.estate-sums');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.city-list');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.getElementById('modal').open);
   // Ending the contract asks first.
   await go(-566, 26.8);
   await mine();
@@ -206,7 +251,7 @@ try {
   await click('Encerrar o contrato');
   await page.waitForFunction(() => !window.game().p.deeds.find((d) => d.kind === 'town').let);
   await page.waitForSelector('.estate-sheet');
-  await page.keyboard.press('Escape');
+  await page.locator('#close').click();
   // The last day of a contract
   await skip('beach');
   await page.waitForFunction(() => /saiu do imóvel · Casa de praia · Aluguel recebido · \$6/.test(document.getElementById('goal').textContent));
@@ -222,7 +267,7 @@ try {
     await shot('panel-' + lang);
     await page.locator('.estate-card').nth(2).click();
     await shot('tenant-' + lang);
-    await page.keyboard.press('Escape');
+    await page.locator('#close').click();
   }
   for (const [lang, word] of [['en', 'Real estate office'], ['ja', '不動産屋']])
     assert.equal(await page.evaluate(async (l) => (await import('./strings.js')).strings.agency[l === 'en' ? 0 : 2], lang), word);

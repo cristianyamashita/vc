@@ -130,18 +130,18 @@ try {
     // The map with the home chosen, zoom, and back to the listing
     const about = await page.locator('#title').innerText();
     await page.locator('.estate-orders button').filter({ hasText: 'Ver no mapa' }).click();
-    await page.waitForSelector('#map-back');
+    await page.waitForSelector('.map-layout');
     assert(!(await page.locator('#map-mark').isDisabled()));
     const zoom = page.locator('.map-zoom input'), level = +(await zoom.inputValue());
     await page.keyboard.press('+');
     assert(+(await zoom.inputValue()) > level);
     await shot('map-' + kind.slice(0, 3));
-    await page.locator('#map-back').click();
+    // By the button and by the key
+    if (kind === 'Trailer') await page.locator('#back').click();
+    else await page.keyboard.press('Escape');
     await page.waitForSelector('.estate-sheet');
     assert.equal(await page.locator('#title').innerText(), about);
     await page.keyboard.press('Escape');
-    if (await page.locator('.estate-sheet').count()) await page.waitForTimeout(200);
-    if (!(await page.locator('#modal[open]').count())) await page.keyboard.press('f');
     await page.waitForSelector('.estate-kinds');
   }
   await page.keyboard.press('Escape');

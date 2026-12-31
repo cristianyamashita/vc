@@ -283,7 +283,7 @@ export function cityMenu(
     if (r?.a.penthouse) action('lift');
     if (b && dist(b, marinas[1].berth) < 35 && !b.trial) action('cup');
     // Last, so that the others keep their numbers
-    if (p.deeds?.length || p.lease) button(t('estateMine'), () => estate('mine'), list);
+    if (p.deeds?.length || p.lease) button(t('estateMine'), () => estate('mine', () => open(page)), list);
   }
   if (page !== 'explore') link('explore');
 }
