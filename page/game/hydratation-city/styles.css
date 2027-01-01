@@ -4717,11 +4717,15 @@ dialog:has(#elsewhere) #close {
 #newspaper {
   position: relative;
 }
+/* It has no text, so the icon stays where narrow windows hide the others. */
+#newspaper svg {
+  display: block;
+}
 #newspaper.unread::after {
   content: '';
   position: absolute;
-  top: -4px;
-  right: -4px;
+  top: 1px;
+  right: 1px;
   width: 11px;
   height: 11px;
   border-radius: 50%;

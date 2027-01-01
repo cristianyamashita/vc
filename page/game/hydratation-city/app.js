@@ -2761,11 +2761,8 @@ function updatePanels(
   const pack = !unavailable && isIndoors(p) && packAction(houseAt(p.x, p.z, 0, 2), p);
   if (panelChanged(bag, [gear, owned, outside, unavailable, !!p.boardChase, guns, p.weapon, p.floor, pack, !!p.rest, !!w.closet])) {
     // A room on an older server only changes clothes at the shop.
-    if (w.closet) {
-      const row = button(t('outfits'), () => appearanceMenu('outfits'), bag, 'Q');
-      row.id = 'outfits';
-      row.disabled = unavailable;
-    }
+    // In a vehicle P is the autopilot, and nobody changes clothes there.
+    if (w.closet && !unavailable) button(t('outfits'), () => appearanceMenu('outfits'), bag, 'P').id = 'outfits';
     if (snowGear(gear)) button(t('putAway') + ' · ' + t(gear), () => act(gear), bag, '0');
     if (pack) button(t(pack), () => act(pack), bag, '5');
     if (p.boardChase) {

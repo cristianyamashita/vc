@@ -525,7 +525,7 @@ A loja também tem os botões **Você** (**V**) e **Noa** (**N**). Cada um tem o
 
 Para trocar de roupa fora da loja, a pé e de graça:
 
-- **A sua:** abra a **Mochila** (**I**) e escolha **Roupas** (**Q**).
+- **A sua:** abra a **Mochila** (**I**) e escolha **Roupas** (**P**).
 - **A de Noa:** abra **Configs da Noa** (**; → Q**) e escolha **Roupas da Noa** (**Q**).
 
 Aparecem só as peças que cada um já tem, nas mesmas quatro abas. Escolha e pressione **Vestir** (**P**). Os botões **Você** e **Noa** também estão ali. As roupas e o cabelo de Noa ficam no jogo salvo e valem também dentro do carro e nos treinos. Nas salas, só dá para trocar a sua roupa, e um servidor que já estava ligado antes desta versão precisa ser reiniciado para mostrar **Roupas** na mochila, a aba **Praia** e a opção **Descalço**.

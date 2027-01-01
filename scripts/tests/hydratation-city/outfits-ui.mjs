@@ -125,7 +125,7 @@ try {
   await page.waitForSelector('#outfits');
   await page.waitForTimeout(300);
   await snap('bag');
-  await key('q');
+  await key('p');
   await ready();
   await wait('#title', 'Roupas');
   assert.equal(await page.locator('.closet-pieces[data-part="top"] button').count(), 2);
@@ -250,7 +250,7 @@ try {
   assert.deepEqual((await looks()).hair, original.hair);
   assert.equal((await looks()).cash, original.cash);
   await key('i');
-  await key('q');
+  await key('p');
   await ready();
   await key('h');
   await page.click('.closet-pieces [data-style="none"]');
@@ -265,7 +265,7 @@ try {
 
   // Barefoot with everyday clothes.
   await key('i');
-  await key('q');
+  await key('p');
   await ready();
   await key('s');
   await page.click('.closet-pieces [data-style="bare"]');
@@ -281,7 +281,7 @@ try {
   // What shows on the back, for the player and for her.
   await page.evaluate(() => { const { p } = game(); if (!p.owned.includes('skate')) p.owned.push('skate'); });
   await key('i');
-  await key('q');
+  await key('p');
   await ready();
   await key('m');
   const shown = () => page.locator('.back-items button').evaluateAll((all) => all.map((b) => b.getAttribute('aria-checked')));
