@@ -9,6 +9,7 @@ import { vezelPanel } from './vezel-cabin.js';
 import { teslaPanel } from './tesla-cabin.js';
 import { truckInterior, truckMirrors, truckPanel } from './cybertruck-cabin.js';
 import { instruments, gearText } from './drivetrain.js';
+import { glide, wheelTurn } from './glide.js';
 
 const pi = Math.PI,
   sweep = 1.46 * pi;
@@ -23,6 +24,7 @@ const lit = 1,
 // have local +Z pointing back towards the driver and local +X to the right.
 // Show driver input in the cabin even when road-wheel lock is tiny at speed.
 function wheelAngle(car) {
+  if (car.wheelAngle !== undefined) return car.wheelAngle;
   const speed = Math.abs(car.v);
   const ratio = 2.35 + 0.015 * speed * speed;
   return T.MathUtils.clamp(-(car.steer || 0) * ratio, -1.65, 1.65);
@@ -994,7 +996,7 @@ function panel(parent, cabin, station, side) {
       const reading = instruments(car);
       time += dt;
       monitor?.update(reading, time * 60);
-      wheel.rotation.z = car.wheelAngle ?? wheelAngle(car);
+      wheel.rotation.z = wheelAngle(car);
       rpm = T.MathUtils.damp(rpm ?? reading.rpm, reading.rpm, 16, dt);
       speed(reading.speed);
       revs(rpm / 1000);
@@ -1186,6 +1188,7 @@ export function cockpit(vehicle, passenger = false, station = 0) {
   cluster.camera?.(rearView.glass);
   const eye = new T.Vector3();
   const head = new T.Euler();
+  const turned = {};
   const eyeHeight = cabin.classic ? Math.min(0.28, cabin.roof - cabin.belt - 0.166)
     : cabin.fordGT ? 0.189
     : cabin.gaugeStyle && cabin.coupe ? 0.237
@@ -1202,7 +1205,7 @@ export function cockpit(vehicle, passenger = false, station = 0) {
     },
     reflect: rearView.render,
     update(camera, car, yaw, pitch, dt, day = 1, w = null) {
-      cluster.update(car, dt, day, w);
+      cluster.update({ ...car, wheelAngle: glide(turned, wheelAngle(car), dt, wheelTurn) }, dt, day, w);
       // The neck pivots in seat space. Lean towards the middle for a
       // shoulder check, never orbit the car or rotate the instrument panel.
       const shoulder = T.MathUtils.smoothstep(-Math.cos(yaw), -0.1, 1);

@@ -3,6 +3,7 @@ import { Batch, canvasMap } from './models.js';
 import { busStops, lines } from './transit.js';
 import { display, readout, seatedPerson, trim } from './transport-detail.js';
 import { rearMonitor } from './cockpit.js';
+import { glide, wheelTurn } from './glide.js';
 import { gearText, instruments } from './drivetrain.js';
 import { height, PI } from './world.js';
 
@@ -674,7 +675,7 @@ export function cityBus(scene, car, distant, seated, passenger) {
   for (const side of sides) for (const x of wheels) body.userData.wheels.push(heavyWheel(body, x, side));
   body.userData.brake = brakes.build(body);
   const openDoors = doors(body, route, seated);
-  const steering = driverWheel(body);
+  const steering = driverWheel(body), turned = {};
   if ((car.ai || car.driver || car.slain !== undefined) && (!seated || passenger)) {
     const pilot = (body.userData.pilot = seatedPerson(body, 2.705, 1.344, 0.572, 0x386084));
     pilot.userData.hip = pilot.position.clone();
@@ -683,7 +684,7 @@ export function cityBus(scene, car, distant, seated, passenger) {
   let gauges, guide;
   body.userData.updateBus = (item, tick, delta) => {
     openDoors(item, tick, delta);
-    steering.rotation.x = -(item.steer || 0) * 3;
+    steering.rotation.x = glide(turned, -(item.steer || 0) * 3, delta, wheelTurn);
     gauges?.update(item, tick);
     guide?.update(item, tick);
   };

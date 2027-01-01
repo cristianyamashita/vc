@@ -7,6 +7,7 @@ import { steeringWheel } from './bus-model.js';
 import { strings } from './strings.js';
 import { height } from './world.js';
 import { waterNoise } from './landscape.js';
+import { glide, wheelTurn } from './glide.js';
 
 const sides = [-1, 1],
   pi = Math.PI,
@@ -502,13 +503,13 @@ export function ambulance(scene, unit, seated = false, passenger = false) {
   state.brake = brake.build(body);
   const banks = installLights(body);
   for (const [i, s] of sides.entries()) strobe(banks[1 - i], -2.769, 2.373, s * 0.757, 0.762);
-  const steering = steeringWheel(body, 1.316, 1.309, 0.487);
+  const steering = steeringWheel(body, 1.316, 1.309, 0.487), turned = {};
   steering.scale.setScalar(0.81);
   if (seated) {
     const head = new T.Euler();
     state.cockpit = {
-      update(camera, item, yaw, pitch) {
-        steering.rotation.x = -(item.steer || 0) * 3;
+      update(camera, item, yaw, pitch, delta) {
+        steering.rotation.x = glide(turned, -(item.steer || 0) * 3, delta, wheelTurn);
         body.localToWorld(camera.position.set(0.875, 1.778, passenger ? -0.494 : 0.494));
         head.set(pitch - 0.157, -pi / 2 - yaw, 0, 'YXZ');
         camera.quaternion.setFromEuler(head).premultiply(body.quaternion);

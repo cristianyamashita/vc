@@ -740,7 +740,7 @@ export function vezelPanel(root, { driverSide }, station, mount, side = 1) {
       const power = car.braking ? 0.06 : speed < 1 ? 0.2 : 0.24 + 0.7 * min(1, speed / top);
       needles[0].rotation.z = -PI * (low + turnBy * power);
       needles[1].rotation.z = -PI * (low + turnBy * min(1, speed / top));
-      wheel.rotation.z = -(car.steer || 0) * 2.35;
+      wheel.rotation.z = car.wheelAngle;
       const now = Math.floor((w?.hour ?? 10) * 60 + 0.01);
       serial += 2; // The shared display draws once per pair of simulation ticks.
       if (minute !== now) {

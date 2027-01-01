@@ -5,6 +5,7 @@ import { resident } from './residents.js';
 import { fireBody } from './emergency.js';
 import { heavyWheel, steeringWheel } from './bus-model.js';
 import { deckHeight, loadPose, rampLength, tail } from './trucks.js';
+import { glide, wheelTurn } from './glide.js';
 
 const black = 0x17212c,
   steel = 0x899ba6,
@@ -155,12 +156,12 @@ export function truckModel(scene, car, distant, seated, passenger) {
   for (const s of [-1, 1]) for (const x of [-2.55, 2.55]) body.userData.wheels.push(heavyWheel(body, x, s));
   body.userData.brake = stops.build(body);
   if (!closed) body.userData.ramp = ramps(body);
-  const steering = steeringWheel(body, 3.176, 1.835, 0.56);
+  const steering = steeringWheel(body, 3.176, 1.835, 0.56), turned = {};
   if (seated) {
     const head = new T.Euler();
     body.userData.cockpit = {
-      update(camera, item, yaw, pitch) {
-        steering.rotation.x = -(item.steer || 0) * 3;
+      update(camera, item, yaw, pitch, delta) {
+        steering.rotation.x = glide(turned, -(item.steer || 0) * 3, delta, wheelTurn);
         body.localToWorld(camera.position.set(2.718, 2.19, passenger ? -0.56 : 0.56));
         head.set(pitch - 0.16, -Math.PI / 2 - yaw, 0, 'YXZ');
         camera.quaternion.setFromEuler(head).premultiply(body.quaternion);

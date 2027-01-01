@@ -85,6 +85,7 @@ import { atmosphere, lightCycle, lightRoom, lightsOf, localLights, vehicleHeadli
 import { roadDeck, accessSigns } from './expressway.js';
 import { renderPose } from './motion.js';
 import { cockpit } from './cockpit.js';
+import { bikeLean, glide } from './glide.js';
 import { fallLasts, halfLength, halfWidth } from './contacts.js';
 import { hurt } from './alarm.js';
 import { blows, guarding as covered, stanceOf } from './blows.js';
@@ -1913,8 +1914,11 @@ export function createView(canvasEl, chosen) {
           if (kit || g.userData.underglow) updateUnderglow(g, item, dark ? null : kit);
         } else {
           g.rotation.z += Math.atan2(tyres[1] - tyres[0], item.type === 'moto' ? 1.42 : 1.194);
-          g.userData.balance((item.lean || 0) * (item.type === 'moto' ? 0.88 : 0.28), item.wheelLift || 0);
-          if (item.type === 'moto') g.userData.wheels[1].rotation.y = -(item.steer || 0);
+          const moto = item.type === 'moto';
+          if (item.wreck) g.userData.roll = null;
+          const roll = (item.lean || 0) * (moto ? 0.88 : 0.28);
+          g.userData.balance(moto && !item.wreck ? glide((g.userData.roll ??= {}), roll, delta, bikeLean) : roll, item.wheelLift || 0);
+          if (moto) g.userData.wheels[1].rotation.y = -(item.steer || 0);
           for (let wheel of g.userData.wheels) wheel.rotation.z -= (item.v * delta) / 0.34;
         }
         if (item.wreck?.q)

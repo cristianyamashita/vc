@@ -221,7 +221,7 @@ export function teslaPanel(parent, cabin, station, mount) {
     elapsed = 0;
   return {
     update(car, dt, day) {
-      wheel.rotation.z = -(car.steer || 0) * 2.35;
+      wheel.rotation.z = car.wheelAngle;
       elapsed += dt;
       // The wheel follows every frame. Refresh the map at most ten
       // times a second and avoid canvas uploads while parked.
