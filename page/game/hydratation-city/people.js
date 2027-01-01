@@ -5,6 +5,7 @@
 import * as T from 'three';
 import { closeUp, openPack } from './glb.js';
 import { defaultLevel } from './character.js';
+import { litIndoors } from './lighting.js';
 import { mould, movable, shaded, teeth, visage } from './face.js';
 import { grips } from './grips.js';
 
@@ -141,7 +142,7 @@ function surface(map, normalMap, weaving = 1) {
       .replace('#include <emissivemap_fragment>', 'if (finish > 10.5) totalEmissiveRadiance += diffuseColor.rgb;');
   };
   m.customProgramCacheKey = () => 'people' + weaving;
-  return m;
+  return litIndoors(m);
 }
 
 // --- building one person ---------------------------------------------------

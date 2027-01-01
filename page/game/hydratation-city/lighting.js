@@ -56,6 +56,45 @@ export function atmosphere() {
   });
 }
 
+// The lamps of a room, for whoever is in it. The walls and the furniture have a soft
+// light of their own (see softLight in resort-view.js), and people and what they
+// hold get the same one between two corners of the world, whatever the hour outside.
+const roomLamp = { value: 0 }, roomFrom = { value: new T.Vector3() }, roomTo = { value: new T.Vector3() };
+export function litIndoors(material) {
+  const compile = material.onBeforeCompile, key = material.customProgramCacheKey();
+  material.onBeforeCompile = function (shader, renderer) {
+    compile.call(this, shader, renderer);
+    Object.assign(shader.uniforms, { roomLamp, roomFrom, roomTo });
+    shader.vertexShader = 'varying vec3 vRoom;\n' + shader.vertexShader.replace(
+      '#include <project_vertex>',
+      `#include <project_vertex>
+      vec4 stands = vec4(transformed, 1.);
+      #ifdef USE_INSTANCING
+        stands = instanceMatrix * stands;
+      #endif
+      vRoom = (modelMatrix * stands).xyz;`,
+    );
+    shader.fragmentShader = 'varying vec3 vRoom; uniform float roomLamp; uniform vec3 roomFrom, roomTo;\n' + shader.fragmentShader.replace(
+      '#include <lights_physical_fragment>',
+      `if (roomLamp > 0.) {
+        // It fades in the doorway.
+        vec3 deep = smoothstep(-.3, .3, min(vRoom - roomFrom, roomTo - vRoom));
+        totalEmissiveRadiance += diffuseColor.rgb * roomLamp * deep.x * deep.y * deep.z * vec3(1., .93, .83) * (.82 + .18 * inverseTransformDirection(normal, viewMatrix).y);
+      }
+      #include <lights_physical_fragment>`,
+    );
+  };
+  material.customProgramCacheKey = () => key + '::room';
+  return material;
+}
+// `box` is [x0, y0, z0, x1, y1, z1].
+export function lightRoom(box, level) {
+  roomLamp.value = box ? level : 0;
+  if (!box) return;
+  roomFrom.value.fromArray(box);
+  roomTo.value.fromArray(box, 3);
+}
+
 const tint = new T.Color(),
   sunsetHaze = new T.Color(0xffb484);
 export function lightCycle(scene, sky, sun, ambient, q, w, t, settings, res) {

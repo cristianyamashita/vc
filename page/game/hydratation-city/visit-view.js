@@ -4,6 +4,7 @@ import * as T from 'three';
 import { decorKey, homeKind, local, workKind, visit, floorY, storey, stairwell } from './addresses.js';
 import { openings, shops, upperUse } from './shops.js';
 import { cabinDoors, cabinParts } from './elevator-view.js';
+import { litIndoors } from './lighting.js';
 import { leafView } from './leaf-view.js';
 import { doorLights, resortView } from './resort-view.js';
 import { trailerView } from './trailer-view.js';
@@ -19,14 +20,15 @@ export function visitView(scene, label, gpu, dome) {
   const box = new T.BoxGeometry(),
     round = new T.CylinderGeometry(0.5, 0.5, 1, 20),
     ball = new T.SphereGeometry(0.5, 14, 10);
-  const finish = new T.MeshStandardMaterial({ roughness: 0.74 }),
+  // The same lamps as on the people in the room, so that a shop at night is not dark.
+  const finish = litIndoors(new T.MeshStandardMaterial({ roughness: 0.74 })),
     lit = new T.MeshBasicMaterial(),
     pieces = assembly([finish, lit]);
   // Soft shade under the furniture.
   const shade = new T.PlaneGeometry().rotateX(-Math.PI / 2),
     shadeMat = new T.MeshBasicMaterial({ color: 0, map: smudge(), transparent: true, depthWrite: false, opacity: 0.5 });
-  const leaf = new T.MeshStandardMaterial({ color: 0xaab3b6, roughness: 0.42, metalness: 0.35 });
-  const steel = new T.MeshStandardMaterial({ roughness: 0.32, metalness: 0.7 });
+  const leaf = litIndoors(new T.MeshStandardMaterial({ color: 0xaab3b6, roughness: 0.42, metalness: 0.35 }));
+  const steel = litIndoors(new T.MeshStandardMaterial({ roughness: 0.32, metalness: 0.7 }));
   const hotels = resortView(scene, gpu, dome), vans = trailerView(), residences = homeView(hotels);
   // Three floors of one building, and the same floor of its neighbours in a
   // resort. The lamps belong to the first three, so there are always as many.

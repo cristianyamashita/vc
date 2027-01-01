@@ -81,7 +81,7 @@ import { passages, strip as islandField } from './shore.js';
 import { waterRings } from './wade-view.js';
 import { wearAsphalt } from './street-wear.js';
 import { groundPhoto, lend, updateRelief } from './relief.js';
-import { atmosphere, lightCycle, localLights, vehicleHeadlights } from './lighting.js';
+import { atmosphere, lightCycle, lightRoom, localLights, vehicleHeadlights } from './lighting.js';
 import { roadDeck, accessSigns } from './expressway.js';
 import { renderPose } from './motion.js';
 import { cockpit } from './cockpit.js';
@@ -705,6 +705,17 @@ function appearanceMirror(gpu) {
   };
 }
 
+// The corners of the home or the room around the player, and how strong its lamps are
+// on people. By day the sky does most of it, as it does on the walls.
+const everywhere = [-1e5, floorY(0) - 9, -1e5, 1e5, floorY(0) + 200, 1e5];
+function lampsAround(room, b, day) {
+  const night = 1 - day;
+  // A shop has a single lamp. In the others one follows the player already.
+  if (room) return [everywhere, (room.home || room.work || ['resort', 'trailer'].includes(room.a.type) ? 0.3 : 0.45) * night];
+  if (!b) return [];
+  const [x, z] = b.villa ? (b.z > 4800 ? [7.5, 4.5] : [14, 10]) : [8.5, 7];
+  return [[b.x - x, b.y - 0.3, b.z - z, b.x + x, b.y + 7.4, b.z + z], (b.villa ? 0.4 : 0.33) * night];
+}
 export function createView(canvasEl, chosen) {
   const settings = drawnSettings(chosen);
   const gpu = new T.WebGLRenderer({ canvas: canvasEl, antialias: true, powerPreference: 'high-performance' });
@@ -1696,6 +1707,7 @@ export function createView(canvasEl, chosen) {
     const indoors = !c && !p.drone && isIndoors(p);
     // The lamps of a garage below ground burn all day.
     streetLamps.update(q, below(q.x, q.y + 1, q.z) ? 0 : day, res, settings, w.broken, house, indoors);
+    lightRoom(...lampsAround(room, villa ?? manor ?? house, day));
     let used = new Set();
     // Somebody in or on a car moves with its body, which leans and dives.
     function aboardOf(g, body, course = 0) {

@@ -6,6 +6,7 @@
 // origin inside the grip.
 import * as T from 'three';
 import { closeUp, openPack } from './glb.js';
+import { litIndoors } from './lighting.js';
 import { Batch } from './models.js';
 
 // `sight` is the height of the sights. `aim` is the grip seen from the eye once
@@ -132,6 +133,7 @@ async function dress(source, i, low, bind) {
       metalness: detail ? 0.6 : 0.2, roughness: detail ? 1 : 0.6,
     });
     material.normalScale.set(1, -1);
+    litIndoors(material);
     if (own) closeUp(material);
     bind?.(material, 'weapon');
     return material;
