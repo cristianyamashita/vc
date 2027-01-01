@@ -3,6 +3,7 @@
 // Nothing of it exists before somebody goes into one of them. What one sees through the
 // windows is the real city: `homeSite` tells resort-view.js where that view is from.
 import * as T from 'three';
+import { workLook, workplace } from './work-view.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { stairwell, storey } from './addresses.js';
 import { unitAt } from './home-rooms.js';
@@ -230,6 +231,21 @@ export function homeView(shared) {
     }
     for (let i = 0; i < 2600; i++) c.fillStyle = rng() < 0.5 ? '#ffffff10' : '#00000014', c.fillRect(rng() * 256, rng() * 256, 2, 2);
   }) }));
+  // Squares of carpet, and the floor of a garage
+  const squares = (color) => once('squares' + color, () => indoors({ roughness: 0.97, map: picture(256, 256, 2, (c, rng) => {
+    for (const x of [0, 1]) for (const y of [0, 1]) {
+      c.fillStyle = '#' + new T.Color(color).multiplyScalar((x + y) % 2 ? 1 : 0.9).getHexString();
+      c.fillRect(x * 128, y * 128, 128, 128);
+    }
+    for (let i = 0; i < 5200; i++) c.fillStyle = rng() < 0.5 ? '#ffffff12' : '#00000018', c.fillRect(rng() * 256, rng() * 256, 2, 3);
+  }) }));
+  const concrete = () => once('concrete', () => indoors({ roughness: 0.6, map: picture(256, 256, 4, (c, rng) => {
+    c.fillStyle = '#9a9d9b';
+    c.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 60; i++) c.fillStyle = rng() < 0.5 ? '#ffffff08' : '#00000008', c.beginPath(), c.ellipse(rng() * 256, rng() * 256, 10 + rng() * 40, 6 + rng() * 20, rng() * 3, 0, 7), c.fill();
+    c.fillStyle = '#6d706f';
+    c.fillRect(0, 0, 256, 2), c.fillRect(0, 0, 2, 256);
+  }) }));
   // The digits of the apartment numbers, side by side
   const digits = () => once('digits', () => {
     const material = new T.MeshBasicMaterial({ map: picture(640, 96, 1, (c) => {
@@ -249,7 +265,7 @@ export function homeView(shared) {
   });
   const shade = new T.PlaneGeometry().rotateX(-PI / 2), soft = () => once('soft', () => new T.MeshBasicMaterial({ color: 0, map: smudge(), transparent: true, depthWrite: false, opacity: 0.42 }));
 
-  const hallOf = (room) => halls[room.a.id % halls.length];
+  const hallOf = (room) => (room.work ? workLook(room) : halls[room.a.id % halls.length]);
   // The colours of an apartment. What the player bought for it is in `colors`.
   function lookOf(unit, colors) {
     const base = styles[unit.style % 6], n = floor(unit.style / 6), look = { ...base, sofa: sofas[n % 5], ...(n > 4 && { accent: base.second, second: base.accent }) };
@@ -258,7 +274,7 @@ export function homeView(shared) {
   }
 
   function build(parent, room, colors) {
-    const { a, level, width: W, depth: D, stair, lift, home, units, balcony } = room, L = W / 2, hall = hallOf(room);
+    const { a, level, width: W, depth: D, stair, lift, home, work, units, balcony } = room, L = W / 2, hall = hallOf(room);
     const root = new T.Group(), hallway = new T.Group(), fine = new T.Group();
     // resort-view.js clears it like its own rooms.
     root.userData.hotel = true;
@@ -311,9 +327,9 @@ export function homeView(shared) {
       if (z1 > well) draw(x0, x1, max(z0, well), z1);
       if (z0 < well) for (const [u0, u1] of [[x0, min(x1, -hole)], [max(x0, hole), x1]]) if (u1 > u0) draw(u0, u1, z0, min(z1, well));
     };
-    const ground = { wood: (o) => planks(units[o.unit]?.style % 6 || 0), bath: () => bath, stone: () => stone, carpet: () => carpet(a.id % halls.length) };
+    const ground = { wood: (o) => planks(units[o.unit]?.style % 6 || 0), bath: () => bath, stone: () => stone, carpet: () => (work ? squares(hall.carpet) : carpet(a.id % halls.length)), concrete };
     for (const o of room.floors) {
-      const material = ground[o.what](o), y = o.what === 'bath' ? 0.01 : home === 'penthouse' && o.what === 'stone' ? 0.004 : 0;
+      const material = ground[o.what](o), y = o.over ? 0.008 : o.what === 'bath' ? 0.01 : home === 'penthouse' && o.what === 'stone' ? 0.004 : 0;
       upper ? around((...r) => lay(material, ...r, y), o.x0, o.x1, o.z0, o.z1) : lay(material, o.x0, o.x1, o.z0, o.z1, y);
     }
     if (balcony) lay(tile, -L, L, -balcony, 0, 0.006);
@@ -331,12 +347,12 @@ export function homeView(shared) {
       right: { from: -D, to: 0, at: (t, off) => [L + off, t], look: (t) => lookAt(L - 0.3, t) },
     };
     const strip = (o, color, t, y, off, long, tall, thick, mat = 'matte', shape = 'box') => { const [x, z] = o.at(t, off); k(color, x, y, z, o.long ? long : thick, tall, o.long ? thick : long, shape, mat); };
-    const entry = !level && { compact: 0.55, town: 0.55, flats: 0.55 }[home];
+    const door = room.entry, entry = door?.half ?? (!level && { compact: 0.55, town: 0.55, flats: 0.55 }[home]), at0 = door?.at ?? 0;
     for (const [name, o] of Object.entries(sides)) {
       if (name === 'front' && (balcony || home === 'lobby')) continue;
       const holes = room.windows.filter((w) => w.side === name).map((w) => [w.at - w.w / 2, w.at + w.w / 2, w.low, w.high]);
       if (name === 'back' && lift) holes.push([lift.x - lift.door / 2, lift.x + lift.door / 2, 0, 2.16, true]);
-      if (name === 'front' && entry) holes.push([-entry, entry, 0, 2.3, true]);
+      if (name === 'front' && entry) holes.push([at0 - entry, at0 + entry, 0, 2.3, true]);
       const cuts = new Set([o.from, o.to, ...holes.flatMap(([x0, x1]) => [x0, x1]), ...units.flatMap((u) => (o.long ? [u.x0, u.x1] : [u.z0, u.z1])).filter((t) => t > o.from && t < o.to)]);
       const list = [...cuts].sort((p, n) => p - n);
       for (let i = 1; i < list.length; i++) {
@@ -352,27 +368,41 @@ export function homeView(shared) {
       }
       for (const [x0, x1, y0, y1, open] of holes) {
         if (open) continue;
-        const mid = (x0 + x1) / 2, long = x1 - x0, y = (y0 + y1) / 2, n = max(1, round(long / 1.15)), look = o.look(mid), small = y0 > 1.2;
+        const mid = (x0 + x1) / 2, long = x1 - x0, y = (y0 + y1) / 2, n = max(1, round(long / (work ? 1.5 : 1.15))), look = o.look(mid), small = y0 > 1.2, bar = work ? ink : white;
         strip(o, 0xffffff, mid, y, 0.1, long, y1 - y0, 0.015, 'glass');
-        for (let i = 0; i <= n; i++) strip(o, white, x0 + (long * i) / n, y, 0.1, 0.06, y1 - y0, 0.08);
-        for (const v of [y0 + 0.03, y1 - 0.03]) strip(o, white, mid, v, 0.1, long, 0.06, 0.08);
+        for (let i = 0; i <= n; i++) strip(o, bar, x0 + (long * i) / n, y, 0.1, 0.06, y1 - y0, 0.08);
+        for (const v of [y0 + 0.03, y1 - 0.03]) strip(o, bar, mid, v, 0.1, long, 0.06, 0.08);
         strip(o, white, mid, y0 - 0.02, 0.02, long + 0.16, 0.04, 0.26);
         if (small) continue;
+        if (work) {
+          // A blind that is pulled up
+          for (let i = 0; i < 4; i++) strip(o, 0xe9e7df, mid, y1 - 0.03 - i * 0.045, -0.03, long - 0.04, 0.02, 0.05);
+          continue;
+        }
         // A rail with curtains that are drawn aside
         strip(o, look.dark, mid, 2.72, -0.1, long + 0.7, 0.03, 0.03, 'metal');
         for (const s of [-1, 1]) for (let i = 0; i < 4; i++) strip(o, i % 2 ? look.sheet : tone.set(look.sheet).multiplyScalar(0.93).getHex(), (s > 0 ? x1 : x0) + s * (0.24 - i * 0.1), 1.39, -0.1, 0.12, 2.64, i % 2 ? 0.1 : 0.06, 'matte', 'cylinder');
       }
     }
-    if (entry) {
+    if (door?.glass) {
+      // Two leaves of glass in a dark frame
+      for (const s of [-1, 1]) {
+        k(0xffffff, at0 + (s * entry) / 2, 1.14, 0.08, entry - 0.03, 2.26, 0.02, 'box', 'glass');
+        for (const x of [0.03, entry - 0.03]) k(ink, at0 + s * x, 1.14, 0.08, 0.05, 2.28, 0.06);
+        for (const y of [0.05, 2.26]) k(ink, at0 + (s * entry) / 2, y, 0.08, entry, 0.09, 0.06);
+        k(steel, at0 + s * 0.14, 1.1, 0.02, 0.035, 0.7, 0.035, 'cylinder', 'metal');
+      }
+      k(0x3c4246, at0, 0.014, -0.8, 2 * entry, 0.02, 1.2);
+    } else if (entry) {
       // The front door, seen from the inside
       const look = o0(), wide = 2 * entry;
       function o0() { return lookAt(0, -0.3); }
-      k(tone.set(look.accent).multiplyScalar(0.8).getHex(), 0, 1.13, 0.08, wide - 0.1, 2.24, 0.06);
-      for (const [y, h] of [[0.6, 0.7], [1.62, 0.9]]) k(look.accent, 0, y, 0.045, wide - 0.4, h, 0.02);
-      for (const s of [-1, 1]) k(white, s * (entry + 0.03), 1.15, 0.03, 0.1, 2.3, 0.16);
-      k(white, 0, 2.33, 0.03, wide + 0.16, 0.1, 0.16), k(brass, entry - 0.16, 1.05, 0.02, 0.14, 0.03, 0.05, 'box', 'metal'), k(brass, 0, 1.6, 0.03, 0.05, 0.05, 0.03, 'sphere', 'metal');
-      k(0x6b5138, 0, 0.014, -0.55, 1, 0.02, 0.6);
-      for (let i = 0; i < 4; i++) k(0x85694a, 0, 0.026, -0.37 - i * 0.12, 0.84, 0.004, 0.04);
+      k(tone.set(look.accent).multiplyScalar(0.8).getHex(), at0, 1.13, 0.08, wide - 0.1, 2.24, 0.06);
+      for (const [y, h] of [[0.6, 0.7], [1.62, 0.9]]) k(look.accent, at0, y, 0.045, wide - 0.4, h, 0.02);
+      for (const s of [-1, 1]) k(white, at0 + s * (entry + 0.03), 1.15, 0.03, 0.1, 2.3, 0.16);
+      k(white, at0, 2.33, 0.03, wide + 0.16, 0.1, 0.16), k(brass, at0 + entry - 0.16, 1.05, 0.02, 0.14, 0.03, 0.05, 'box', 'metal'), k(brass, at0, 1.6, 0.03, 0.05, 0.05, 0.03, 'sphere', 'metal');
+      k(0x6b5138, at0, 0.014, -0.55, 1, 0.02, 0.6);
+      for (let i = 0; i < 4; i++) k(0x85694a, at0, 0.026, -0.37 - i * 0.12, 0.84, 0.004, 0.04);
     }
     if (home === 'lobby') {
       // Glass from one side to the other, with a door in the middle
@@ -428,7 +458,15 @@ export function homeView(shared) {
     // --------------------------------------------------------------- Lamps
     const spot = (x, z, r = 0.17) => k(0xfff1d2, x, top - 0.01, z, r, 0.025, r, 'cylinder', 'lit');
     const walls = room.items.filter((o) => ['wall', 'header', 'glass'].includes(o.kind)), clear = (x, z) => !walls.some((o) => abs(o.x - x) < o.w / 2 + 0.45 && abs(o.z - z) < o.d / 2 + 0.45);
-    if (home !== 'lobby') {
+    if (work) {
+      // Flat panels of light in rows
+      const nx = max(1, round(W / 3.4)), nz = max(1, round(D / 3.2));
+      for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+        const x = ((i + 0.5) / nx - 0.5) * W, z = -((j + 0.5) / nz) * D;
+        if (walls.some((o) => abs(o.x - x) < o.w / 2 + 0.66 && abs(o.z - z) < o.d / 2 + 0.2) || (stair && z < well + 0.3 && abs(x) < hole + 0.8)) continue;
+        k(0xfff6e4, x, top - 0.012, z, 1.2, 0.025, 0.3, 'box', 'lit'), k(0xc9cdcc, x, top - 0.006, z, 1.28, 0.02, 0.38);
+      }
+    } else if (home !== 'lobby') {
       const nx = round(W / 2.3), from = -balcony, nz = round((D - balcony) / 2.3);
       for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
         const x = ((i + 0.5) / nx - 0.5) * W, z = from - ((j + 0.5) / nz) * (D - balcony);
@@ -442,14 +480,14 @@ export function homeView(shared) {
     const kindsOf = (index) => {
       if (sets.has(index)) return sets.get(index);
       const c = looks[index] ?? hall, tools = { k, brass, white, green, ink, level: 1 }, art = { ...c, accent: c.art ?? c.accent };
-      const set = { ...furniture({ ...tools, c }), ...household({ k, c }), painting: household({ k, c: art }).painting, hanging: household({ k, c: art }).hanging };
+      const set = { ...furniture({ ...tools, c }), ...household({ k, c }), ...(work && workplace({ k, c })), painting: household({ k, c: art }).painting, hanging: household({ k, c: art }).hanging };
       if (c.duvet !== undefined) for (const kind of ['kingbed', 'singlebed']) set[kind] = { ...furniture({ ...tools, c: { ...c, accent: c.duvet } }), ...household({ k, c: { ...c, accent: c.duvet } }) }[kind];
       sets.set(index, set);
       return set;
     };
-    const flat = new Set(['wall', 'glass', 'rug', 'mat', 'column', 'painting', 'header', 'hanging', 'plate']);
+    const flat = new Set(['wall', 'glass', 'rug', 'mat', 'column', 'painting', 'header', 'hanging', 'plate', 'bars', 'whiteboard', 'screen', 'shutter', 'flights', 'keys', 'emblem', 'sign', 'vault', 'backdrop']);
     const shown = room.items.find((o) => o.kind === 'painting' && !o.other && o.unit !== undefined);
-    const stage = (o) => (['wall', 'header', 'glass'].includes(o.kind) ? root : o.unit === undefined ? hallway : fine), order = [root, hallway, fine];
+    const stage = (o) => (work || ['wall', 'header', 'glass'].includes(o.kind) ? root : o.unit === undefined ? hallway : fine), order = [root, hallway, fine];
     for (const o of [...room.items].sort((p, n) => order.indexOf(stage(p)) - order.indexOf(stage(n)))) {
       const draw = kindsOf(o.unit)[o.kind];
       if (!draw) continue;
@@ -485,7 +523,7 @@ export function homeView(shared) {
   // The doors, each in the colours of its apartment
   const leaf = (room, colors) => (o) => {
     // The door of the apartment that one can buy has its own colour.
-    const unit = room.units[o.unit], look = unit ? lookOf(unit, colors) : hallOf(room), front = unit?.door && abs(unit.door.z - o.z) < 0.02 && abs(unit.door.x - o.x) < 0.02, panel = front ? (unit.own ? hallOf(room).accent : hallOf(room).wood) : look.wood === look.dark ? look.wood : 0xf3efe6;
+    const unit = room.units[o.unit], look = unit ? lookOf(unit, colors) : hallOf(room), front = unit?.door && abs(unit.door.z - o.z) < 0.02 && abs(unit.door.x - o.x) < 0.02, panel = front ? (unit.own ? hallOf(room).accent : hallOf(room).wood) : room.work === 'clinic' ? 0xd5e6e1 : room.work || look.wood === look.dark ? look.wood : 0xf3efe6;
     return { panel, inset: new T.Color(panel).multiplyScalar(0.88).getHex(), handle: brass, frame: ink, trim: front ? hallOf(room).dark : white, wall: look.wall, deep: 0.14 };
   };
   return { build, leaf };

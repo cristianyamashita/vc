@@ -84,6 +84,11 @@ const kinds = {
   bed: () => [-1, 1].map((s) => seat(s * 0.5, -0.16, 0.785, 0, lying)),
   sofa: (w) => [-1, 1].map((s) => seat(s * w * 0.2, 0.15, 0.555, 0, { lean: 0.2 })),
   dining: () => [-1, 1].flatMap((s) => [-1, 1].map((f) => seat(s * 0.79, f * 1.24, 0.53, f > 0 ? PI : 0))),
+  // Desks for four, long tables and rows of chairs, see work-rooms.js
+  pod: () => [-1, 1].flatMap((s) => [-1, 1].map((f) => seat(s * 0.8, f * 1.02, 0.515, f > 0 ? PI : 0))),
+  meeting: (w) => [-1, 1].flatMap((f) => row(max(1, Math.floor((w - 0.5) / 0.78)), 0.78, f * 0.98, 0.515, f > 0 ? PI : 0)),
+  waitrow: (w) => row(max(1, Math.round(w / 0.6)), 0.6, 0.06, 0.47),
+  wardbed: (w, d) => [seat(0, 1.2 - d / 2, 0.72, 0, lying)],
   // Shops and the floors above them
   'sofa-two-seat': () => [-1, 1].map((s) => seat(s * 0.39, 0.1, 0.5, 0, { lean: 0.2 })),
   'sofa-three-seat': () => [-1, 0, 1].map((s) => seat(s * 0.72, 0.1, 0.5, 0, { lean: 0.2 })),

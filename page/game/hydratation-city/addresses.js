@@ -7,6 +7,7 @@ import { blocks, doorsOf } from './seafront.js';
 import { passage, plan as resortPlan, resortFloor } from './resort-rooms.js';
 import { trailerRoom } from './trailers.js';
 import { homeFloor } from './home-rooms.js';
+import { workFloor } from './work-rooms.js';
 import { allot, doorAt, furnish, groundRoom, pavement, seats, shops, upstairs } from './shops.js';
 
 // Shared by the exterior signs and the walkable rooms behind each bay.
@@ -109,7 +110,7 @@ for (const b of buildings) {
 for (const f of airfields) add(f.terminal, 'terminal', f.dx, f.dz);
 for (const b of branches) add(b.kiosk, 'rental', Math.round(Math.sin(b.yaw)), Math.round(Math.cos(b.yaw)));
 for (const b of garages) add(b, b.front === 1 ? 'racing' : 'mechanic', 0, b.front);
-for (const [i, b] of truckingSites.entries()) add(b, i ? 'mechanic' : 'cargo', 0, -1, i ? 4 : -4);
+for (const [i, b] of truckingSites.entries()) add(b, i ? 'mechanic' : 'cargo', 0, -1, 0, undefined, undefined, 1, i ? -4 : 4);
 add(deltaShop, 'contraband', 0, -1);
 // New addresses only go at the end: the numbers of these are in saved games.
 for (const b of blocks) {
@@ -137,6 +138,8 @@ for (const a of addresses
   .sort((a, b) => b.levels - a.levels)
   .slice(0, 42))
   a.penthouse = true;
+// The bank of the big heist, see events.js
+export const agency = addresses.find((a) => a.type === 'office' && Math.abs(a.x) < 400 && Math.abs(a.z) < 290 && !a.penthouse);
 export function entranceAt(p) {
   if (p.floor !== 'G') return;
   let nearest,
@@ -210,8 +213,8 @@ export function doorOf(room, p) {
 export function visitPose(a, level) {
   // Upstairs in a resort, in the hall in front of the elevator
   if (a.type === 'resort' && level > 0) return liftPose(a, level, -2.4, 4.4);
-  // Upstairs in a residential building, on the landing
-  if (level > 0 && homeKind(a, level)) {
+  // Upstairs in a residential or an office building, on the landing
+  if (level > 0 && (homeKind(a, level) || workKind(a, level))) {
     const { stair } = visit(`I:${a.id}:${level}`), z = stair.front + 0.9;
     // Along the landing, so that the camera is not in the stairs
     return { x: a.cx + a.nx * z, z: a.cz + a.nz * z, a: Math.atan2(-a.nx, a.nz), floor: `I:${a.id}:${level}`, y: floorY(level) };
@@ -376,6 +379,10 @@ export function homeKind(a, level) {
   if (a.type === 'office') return a.penthouse && level === a.levels - 1 ? 'penthouse' : a.b.homes ? (level ? 'tower' : 'lobby') : undefined;
   return ['flats', 'town', 'compact'].includes(a.type) ? a.type : undefined;
 }
+// The floors that work-rooms.js plans: offices, the hospital, the police station, the
+// airport counters and the garages
+const jobs = ['office', 'clinic', 'precinct', 'terminal', 'rental', 'mechanic', 'racing', 'cargo', 'contraband'];
+export const workKind = (a, level) => (jobs.includes(a.type) && !homeKind(a, level) ? a.type : undefined);
 function layout(a, level) {
   const { type, brand, b } = a;
   if (type === 'resort') {
@@ -384,71 +391,24 @@ function layout(a, level) {
   }
   const kind = homeKind(a, level);
   if (kind) {
-    const { width, depth, items, ...plan } = homeFloor(kind, { width: a.width, depth: a.depth, level, levels: a.levels, seed: a.id });
+    const { width, depth, items, ...plan } = homeFloor(kind, { width: a.width, depth: a.depth, level, levels: a.levels, seed: a.id, office: kind === 'penthouse' && !b.homes });
     if (a.levels === 1) return { a, level, width, depth, items, ...plan };
     return { ...withStairs(a, level, width, depth - stairwell.aisle - stairwell.width, items), ...plan };
   }
-  const width = Math.min(a.width, 22),
-    street = brand != null || type === 'lobby' || type === 'depot',
-    depth = Math.min(a.depth, street ? 11 : 18);
-  const L = width / 2,
-    D = depth,
-    items = [];
-  const put = (kind, x, z, w, d, h) => items.push({ kind, x, z, w, d, h });
-  const bed = (x, z) => put('bed', x, z, 2.1, 2.65, 1);
-  const sofa = (x, z) => put('sofa', x, z, 2.7, 1, 1);
-  const desk = (x, z) => put('desk', x, z, 2, 0.95, 1.4);
-  const shelf = (x, z, w = 2.4) => put('shelf', x, z, w, 0.58, 2.2);
-  const wall = (x, z, w, d) => put('partition', x, z, w, d, 3.1);
-  if (street) {
-    items.push(...(level ? upstairs(a.id, level, width) : brand != null ? furnish(type, width, D, shops[brand].flip) : groundRoom(type, width)));
-  } else if (b.kind) {
-    // The villas are real houses on the map: nothing leads into this room.
-    if (type === 'trailer') {
-      const { items, windows } = trailerRoom(width);
-      return { a, level, width, depth, items, windows };
-    }
-  } else if (['mechanic', 'racing', 'cargo', 'contraband'].includes(type)) {
-    for (const s of [-1, 1]) {
-      put(
-        type === 'cargo' || type === 'contraband' ? 'crates' : 'lift',
-        s * L * 0.55,
-        -D * 0.42,
-        3,
-        4.2,
-        2.6,
-      );
-      shelf(s * L * 0.55, -D + 0.5, 4);
-    }
-    desk(0, -D + 1.3);
-  } else {
-    const seats = type === 'terminal' || type === 'clinic';
-    for (const s of [-1, 1]) {
-      const x = s * L * 0.55;
-      if (D >= 10) put(seats ? 'sofa' : 'desk', x, -D * 0.28, 2.55, 1, 1.4);
-      if (D > 12) {
-        wall(s * L * 0.65, -D * 0.55, L * 0.7, 0.16);
-        if (type === 'clinic') {
-          bed(x, -D * 0.8);
-          bed(s * (L - 1.65), -D * 0.8);
-        } else {
-          desk(x, -D * 0.8);
-          shelf(x, -D + 0.5, 4);
-        }
-        if (type === 'precinct') put('bars', s * (L - 1.5), -D * 0.69, 3, 0.14, 2.8);
-        if (type === 'office') {
-          if (level % 2) {
-            desk(s * 4, -D * 0.43);
-            desk(s * 8, -D * 0.43);
-          } else put('dining', s * (L - 2.6), -D * 0.44, 3.5, 2.4, 1);
-        }
-      } else shelf(x, -D + 0.4, 3);
-    }
-    if (level === 0) put('reception', 0, -D * 0.48, Math.min(5, L), 1, 1.4);
-    else for (const s of [-1, 1]) sofa(s * 4, -2);
+  if (workKind(a, level)) {
+    const { width, depth, items, ...plan } = workFloor(type, { width: a.width, depth: a.depth, level, levels: a.levels, seed: a.id, shift: a.shift, bank: a === agency, plate: b.plates?.[level] });
+    if (a.levels === 1) return { a, level, width, depth, items, ...plan };
+    return { ...withStairs(a, level, width, depth - stairwell.aisle - stairwell.width, items), ...plan };
   }
-  if (a.levels === 1) return { a, level, width, depth, items };
-  return withStairs(a, level, width, D, items);
+  // The shops, lobbies and stockrooms of the avenue, and the trailers
+  const width = Math.min(a.width, 22), depth = Math.min(a.depth, 11);
+  if (type === 'trailer') {
+    const { items, windows } = trailerRoom(width);
+    return { a, level, width, depth: Math.min(a.depth, 18), items, windows };
+  }
+  // The villas are real houses on the map: nothing leads into this room.
+  const items = b.kind ? [] : level ? upstairs(a.id, level, width) : brand != null ? furnish(type, width, depth, shops[brand].flip) : groundRoom(type, width);
+  return a.levels === 1 ? { a, level, width, depth, items } : withStairs(a, level, width, depth, items);
 }
 function withStairs(a, level, width, D, items) {
   const put = (kind, x, z, w, d, h) => items.push({ kind, x, z, w, d, h });

@@ -258,7 +258,7 @@ export function shopfronts({ canvas, cladding, concrete }) {
       u1 - u0 > 0.01 && v1 - v0 > 0.01 && piece(surface, color, (u0 + u1) / 2, (v0 + v1) / 2, (f0 + f1) / 2, u1 - u0, v1 - v0, f1 - f0);
     const lit = (color, ...rest) => piece('lamps', color, ...rest);
     const pane = (u0, u1, v0, v1, f, clear = 1) =>
-      glass.push({ matrix: at((u0 + u1) / 2, (v0 + v1) / 2, f, u1 - u0, v1 - v0, 1), room: [u0 + L, v0, W, typeof shop === 'object' ? shop.id : shop === 'lobby' ? 32 : 33], clear });
+      glass.push({ matrix: at((u0 + u1) / 2, (v0 + v1) / 2, f, u1 - u0, v1 - v0, 1), room: [u0 + L, v0, W, panes.add(bay, W)], clear });
     const text = (u, v, f, h, power, color) => {
       const { id } = shop;
       names.push({ matrix: at(u, v, f, h * 8, h, 1), cell: [(id % 2) / 2, 1 - (Math.floor(id / 2) + 1) / 24, 0.5, 1 / 24], power, color });
@@ -609,7 +609,7 @@ export function shopfronts({ canvas, cladding, concrete }) {
       const { center, radius } = mesh.boundingSphere;
       mesh.visible = !busy && Math.hypot(center.x - q.x, center.z - q.z) < reach + radius;
     }
-    panes.bake(gpu);
+    panes.bake(gpu, q);
   }
   return { building, finish, update, glass: panes, things: parts.stalls, surfaces };
 }

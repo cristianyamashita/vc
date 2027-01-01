@@ -1471,7 +1471,7 @@ export function createView(canvasEl, chosen) {
     const { scale: res, ratio: sharpness, ultra, shadowSize, far: worldFar } = quality(settings, cam.fps, delta);
     const { photo } = cam;
     const room = !p.drone && visit(p.floor);
-    const far = room ? (room.home || room.a.type === 'resort' ? 75 : 36) : worldFar;
+    const far = room ? (room.home || room.work || room.a.type === 'resort' ? 75 : 36) : worldFar;
     const flight = aboard(w, p);
     const c = occupiedCar(w, p);
     const W = canvasEl.clientWidth,
@@ -2412,7 +2412,7 @@ export function createView(canvasEl, chosen) {
         z = item?.z ?? -depth * 0.36;
       // In a home from the front of the piece, as far away as the walls allow
       let angle = Math.atan2(-depth / 2 - z, -x), far = 3.32;
-      const y = floorY(room.level), up = room.home && !item?.h ? 1.75 : 2.17;
+      const y = floorY(room.level), up = (room.home || room.work) && !item?.h ? 1.75 : 2.17;
       if (room.home && item) {
         const front = Math.atan2(item.fz, item.fx);
         far = 0;

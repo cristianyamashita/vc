@@ -443,6 +443,17 @@ for (const t of towers) {
   });
 }
 
+// How wide each floor of an office building, the hospital and the police station is, and
+// whether its walls are mostly glass, for work-rooms.js.
+const wideGlass = new Set(['curtain', 'glass', 'ribbon', 'doors']);
+for (const t of towers) {
+  if (t.homes) continue;
+  t.b.plates = Array.from({ length: t.F + 1 }, (_, level) => {
+    const n = t.avenue ? max(0, level - 1) : level, u = t.volumes.filter((v) => !v.extra && v.from < n + 1 && v.to > n).flatMap((v) => v.poly.map((p) => p[0]));
+    return { width: 2 * min(t.w, max(t.w * 0.72, 10.2, u.length ? min(max(...u), -min(...u)) : 0)), glass: wideGlass.has(faceAt(t.b, n)) || (t.avenue && !level) };
+  });
+}
+
 // Pots and pillars beside the door. footing.js makes them solid.
 export function porch(b) {
   const t = towerOf.get(b);

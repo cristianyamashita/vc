@@ -8,7 +8,7 @@ import { housing, propertyAt } from './properties.js';
 import { atCounter, estateCommand, garage, mainHome, newEstate, restoreEstate, updateEstate, vacate } from './estate.js';
 import { outside } from './shore.js';
 import { lifts, liftRide, cabinAt, stationAt, snowGear, runs } from './yuki.js';
-import { blocked as furnished, doorOf, floorY, visitPose, entranceAt, visit, visitAction, visitKeys } from './addresses.js';
+import { blocked as furnished, doorOf, floorY, onFlight, visitPose, entranceAt, visit, visitAction, visitKeys } from './addresses.js';
 import { elevatorRide, rideElevator, rideKey, takeElevator } from './elevators.js';
 import { missions, remainingSeconds, missionHours, advanceMission } from './missions.js';
 import {
@@ -1019,10 +1019,12 @@ export function restoreCrowd(w) {
     // or wedged beside a new wall.
     if (room && furnished(room, p.x, p.z, room.a.type === 'trailer' ? 0.33 : 0.2, false, p.y, w.roomDoors)) Object.assign(p, visitPose(room.a, room.level));
     // The homes got new plans: whoever was on a seat that is gone stands on the landing.
-    if (room?.home && w.gestures?.[p.lot]?.kind === 'bench' && !seatsIn(room).some((q) => dist(q, p) < 0.3)) {
+    if ((room?.home || room?.work) && w.gestures?.[p.lot]?.kind === 'bench' && !seatsIn(room).some((q) => dist(q, p) < 0.3)) {
       delete w.gestures[p.lot];
       Object.assign(p, visitPose(room.a, room.level));
     }
+    // The stairs moved to the back of the deeper rooms. Nobody hangs where they used to be.
+    if (room && Math.abs(p.y - floorY(room.level)) > 0.05 && !onFlight(room, p) && w.gestures?.[p.lot]?.kind !== 'bench') p.y = floorY(room.level);
     // The villas have become houses on the map. Whoever was in one of their old
     // rooms wakes up at its front door.
     if (room?.a.type === 'villa') {

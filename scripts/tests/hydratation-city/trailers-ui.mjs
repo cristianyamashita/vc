@@ -29,7 +29,7 @@ async function open(lang, width, height, touch) {
   });
   await patch('app.js', (s) => s.replace('const paused = opening || ', 'const paused = opening || window.hold || ') +
     '\nwindow.game=()=>({w,p,cam});window.turn=(n,input={})=>{for(let i=0;i<n;i++)step(w,{local:input});};');
-  await patch('resort-view.js', (s) => s.replace('  function leave() {', '  window.outside = { panorama, sides, corners };\n  function leave() {'));
+  await patch('resort-view.js', (s) => s.replace('  function leave() {', '  window.outside = { panorama, sides: sides.slice(0, 2), corners };\n  function leave() {'));
   await patch('visit-view.js', (s) => s.replace('const looks = vans.build(group, room);', 'const looks = vans.build(group, room);\n      window.inside = group;'));
   await page.goto(base);
   await page.waitForSelector('#time:not(:empty)', { timeout: 40000 });

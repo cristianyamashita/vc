@@ -1,55 +1,46 @@
 import * as T from 'three';
 import { halfLength, halfWidth } from './contacts.js';
-import { half, manors, place, veranda } from './manor-plan.js';
-import {
-  buildings,
-  interiors,
-  bars,
-  barFront,
-  height,
-  random,
-  tunnel,
-  paths,
-  point,
-  regional,
-  snowCover,
-  nearby,
-} from './world.js';
+import { height, nearby, point, random, snowCover } from './world.js';
 
-// Bake the highest deck above each 3.5 m cell once, including overpasses
-// and ramps. Rain then needs only one texture lookup per vertex.
-function rainCover() {
-  const size = 1024,
-    cell = 3.5;
-  const data = new Uint8Array(size * size);
-  for (const path of paths) {
-    if (path === regional) continue;
-    const radius = path.width / (2 * cell);
-    for (let s = 0; s < path.len; s += 2) {
-      const p = point(path, s);
-      const u = p.x / cell + size / 2 - 0.5,
-        v = p.z / cell + size / 2 - 0.5;
-      for (let i = Math.ceil(u - radius); i <= u + radius; i++)
-        for (let j = Math.ceil(v - radius); j <= v + radius; j++) {
-          if ((u - i) ** 2 + (v - j) ** 2 > radius ** 2) continue;
-          const k = i + j * size;
-          data[k] = Math.max(data[k], Math.round(4 * (p.y + 8)));
-        }
+// What is above the drops around the camera: the scene itself, seen from high up
+// along the way the rain falls. A drop behind something in that depth picture is
+// dry, whether it is a roof, a bridge, an awning or a tree.
+const fall = new T.Vector3(2, -16, 0.73).normalize();
+function shelter(scene, gpu) {
+  const reach = 32, above = 400, size = 512, lens = new T.OrthographicCamera(-reach, reach, reach, -reach, 1, above + 60);
+  const target = new T.WebGLRenderTarget(size, size, { depthTexture: new T.DepthTexture(size, size, T.UnsignedIntType) });
+  const centre = new T.Vector3(), cover = { value: target.depthTexture }, coverView = { value: new T.Matrix4() };
+  let last = -Infinity;
+  // Cars and doors move, so it is taken again now and then, and sooner on the way.
+  function update({ position }, t) {
+    const gone = position.distanceTo(centre), age = t - last;
+    if (age >= 0 && age < 1 && gone < 9) return;
+    last = t;
+    centre.copy(position);
+    lens.position.copy(centre).addScaledVector(fall, -above);
+    lens.up.set(0, 0, 1);
+    lens.lookAt(centre);
+    lens.updateMatrixWorld();
+    coverView.value.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse);
+    const previous = gpu.getRenderTarget(), auto = gpu.shadowMap.autoUpdate;
+    try {
+      gpu.shadowMap.autoUpdate = false;
+      gpu.setRenderTarget(target);
+      gpu.render(scene, lens);
+    } finally {
+      gpu.setRenderTarget(previous);
+      gpu.shadowMap.autoUpdate = auto;
     }
   }
-  // Under the balcony of a villa it is dry as well.
-  const verandas = manors.map((b) => ({ ...b, ...place(b, 0, (veranda.to - half.z) / 2), d: veranda.to + half.z, h: b.h - 0.4 }));
-  for (const b of [...buildings.filter((b) => b.style === 'house'), ...interiors, ...verandas]) {
-    const roof = (b.y ?? height(b.x, b.z)) + (b.h ?? 5.3);
-    for (let i = Math.floor((b.x - b.w / 2) / cell); i <= Math.floor((b.x + b.w / 2) / cell); i++)
-      for (let j = Math.floor((b.z - b.d / 2) / cell); j <= Math.floor((b.z + b.d / 2) / cell); j++) {
-        const k = i + size / 2 + (j + size / 2) * size;
-        data[k] = Math.max(data[k], Math.round(4 * (roof + 8)));
-      }
-  }
-  const map = new T.DataTexture(data, size, size, T.RedFormat);
-  map.needsUpdate = true;
-  return map;
+  const glsl = `
+      uniform highp sampler2D cover;
+      uniform mat4 coverView;
+      float open(vec3 p){
+        vec3 q=(coverView*vec4(p,1.)).xyz*.5+.5;
+        if(min(q.x,q.y)<0. || max(q.x,q.y)>1.)return 1.;
+        return step(q.z,texture2D(cover,q.xy).r+.0002);
+      }`;
+  return { update, glsl, uniforms: { cover, coverView } };
 }
 
 // Reflect about the local road tangent. Beyond a crest, fade back to
@@ -190,6 +181,7 @@ export function weather(scene, gpu, asphalt) {
       z = rng() * 36;
     positions.push(x, y, z, x, y, z);
   }
+  const dry = shelter(scene, gpu);
   const geometry = new T.BufferGeometry();
   geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
   const mist = { value: 1 },
@@ -199,11 +191,10 @@ export function weather(scene, gpu, asphalt) {
     new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      uniforms: { clock, mist, near, deckCover: { value: rainCover() } },
-      vertexShader: `
+      uniforms: { clock, mist, near, ...dry.uniforms },
+      vertexShader: `${dry.glsl}
       uniform float clock,mist,near;
       varying float strength;
-      uniform sampler2D deckCover;
       void main(){
         vec3 size=vec3(36.,22.,36.);
         vec3 p=position+clock*vec3(2.,-16.,.73);
@@ -212,11 +203,7 @@ export function weather(scene, gpu, asphalt) {
         float tip=float(gl_VertexID%2);
         vec3 world=cameraPosition+offset;
         strength=mist*(.035+.32*tip)*smoothstep(near,near+1.5,d)*(1.-smoothstep(9.,18.,d));
-        if(world.x>${tunnel.start}. && world.x<${tunnel.end}. && abs(world.z)<${tunnel.outside}. && world.y<26.)strength=0.;
-        float deck=texture2D(deckCover,world.xz/3584.+.5).r;
-        if(deck>0. && world.y<deck*63.75-8.)strength=0.;
-        if(abs(world.x+128.)<10. && abs(world.z+26.)<8. && world.y<5.)strength=0.;
-        if(abs(world.x-${bars.x}.0)<45. && world.z>${barFront} && world.z<47.5 && world.y<${height(bars.x, bars.z) + 4.5})strength=0.;
+        strength*=open(world);
         world+=tip*vec3(.035,-.28,.012);
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
       }`,
@@ -240,8 +227,8 @@ export function weather(scene, gpu, asphalt) {
     new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      uniforms: { clock, mist, near },
-      vertexShader: `
+      uniforms: { clock, mist, near, ...dry.uniforms },
+      vertexShader: `${dry.glsl}
       uniform float clock,mist,near;
       varying float strength;
       void main(){
@@ -250,7 +237,7 @@ export function weather(scene, gpu, asphalt) {
         p.xz+=.35*sin(position.zx+clock*1.4);
         vec3 offset=mod(p-cameraPosition+size*.5,size)-size*.5;
         float d=length(offset);
-        strength=mist*smoothstep(near,near+1.5,d)*(1.-smoothstep(8.,13.,d));
+        strength=mist*smoothstep(near,near+1.5,d)*(1.-smoothstep(8.,13.,d))*open(cameraPosition+offset);
         gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+offset,1.);
         gl_PointSize=clamp((20.+position.x*.8)/d,2.,8.);
       }`,
@@ -289,7 +276,10 @@ export function weather(scene, gpu, asphalt) {
     if (strength > 0 && (!live.value || t <= last || t - last >= (ultra ? 0.024 : 0.047)))
       reflect(camera, res, ultra, t);
     live.value = strength;
-    if (w.rain > 0.04) {
+    // The rooms of `addresses.js` are far below the ground, and the picture behind
+    // their windows is of the real street.
+    if (w.rain > 0.04 && y > -100) {
+      dry.update(camera, t);
       const count = (res < 0.8 ? 1320 : 3400) * w.rain;
       drops.visible = cover < 1;
       snow.visible = cover > 0;

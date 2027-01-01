@@ -62,8 +62,8 @@ const world = (...names) => {
       assert(!onBench(w, p) && dist(p, found) < 0.8 && !blocked(room, p.x, p.z, radius, false, p.y));
     }
   }
-  for (const kind of ['bed', 'kingbed', 'double-bed', 'massage']) assert.equal(used[kind], 'sleep', kind);
-  for (const kind of ['sofa', 'sofa3', 'armchair', 'dining', 'stool', 'bar-stool', 'banquette', 'dining-chair', 'office-chair', 'deckchair', 'bench']) assert.equal(used[kind], 'sit', kind);
+  for (const kind of ['wardbed', 'kingbed', 'double-bed', 'massage']) assert.equal(used[kind], 'sleep', kind);
+  for (const kind of ['sofa3', 'armchair', 'pod', 'meeting', 'waitrow', 'stool', 'bar-stool', 'banquette', 'dining-chair', 'office-chair', 'deckchair', 'bench']) assert.equal(used[kind], 'sit', kind);
   console.log('PASS', places, 'places on', Object.keys(used).length, 'kinds of furniture in', seen.size, 'plans');
 }
 

@@ -22,21 +22,26 @@ await hook('view.js', (body) => {
 });
 await page.goto((process.env.VC_URL || 'http://127.0.0.1:8914') + '/game/hydratation-city/');
 await page.waitForSelector('#time:not(:empty)');
+await page.evaluate(async () => {
+  const { height } = await import('./world.js');
+  Object.assign(game().p, { x: -262, z: -14, y: height(-262, -14), floor: 'G' });
+});
 await page.waitForFunction(() => city.retail.glass.ready);
 
-// Every shop, the lobby and the stockroom has something in each of its pictures.
-const filled = await page.evaluate(() => {
-  const { target } = city.retail.glass, wide = target.width / 4, tall = target.height / 9, share = [];
-  const px = new Uint8Array(wide * tall * 4);
-  for (let i = 0; i < 34; i++) {
+// Only the shops that one can see from here were photographed, each with its own room.
+const near = await page.evaluate(() => {
+  const { target, bays, slots } = city.retail.glass, wide = target.width / 4, tall = target.height / 8, { p } = game();
+  const px = new Uint8Array(wide * tall * 4), list = [];
+  for (const [i, o] of slots.entries()) if (o) {
     city.gpu.readRenderTargetPixels(target, (i % 4) * wide, Math.floor(i / 4) * tall, wide, tall, px);
     const parts = [0, 0];
     for (let j = 3; j < px.length; j += 4) parts[+(j / 4 >= px.length / 8)] += px[j] > 128;
-    share.push(parts.map((n) => n / (px.length / 8)));
+    list.push({ cell: o.cell, far: Math.hypot(o.bay.x - p.x, o.bay.z - p.z), parts: parts.map((n) => n / (px.length / 8)) });
   }
-  return share;
+  return { list, all: bays.length };
 });
-for (const [i, [back, near]] of filled.entries()) assert.ok(back > 0.05 && near > 0.02, `cell ${i}: ${back.toFixed(3)} ${near.toFixed(3)}`);
+assert.ok(near.list.length > 4 && near.list.length <= 32 && near.all > 200, [near.list.length, near.all].join());
+for (const { cell, far, parts: [low, high] } of near.list) assert.ok(low > 0.05 && high > 0.02 && far < 135, `cell ${cell} at ${far}: ${low.toFixed(3)} ${high.toFixed(3)}`);
 
 // Walk in through the door of one shop of each kind and out again.
 const visits = await page.evaluate(async () => {
@@ -86,6 +91,17 @@ const drawn = (quality, x) =>
   }, [quality, x]);
 const many = await drawn('ultra', -262), few = await drawn('low', -262), none = await drawn('ultra', 1500);
 assert.ok(many > few && few > 0 && !none, [many, few, none].join());
+
+// Through the window of a shop one sees the street, from one picture of it, and the
+// other sides are not photographed.
+const pictures = await page.evaluate(async () => {
+  const { bays, visitPose } = await import('./addresses.js');
+  Object.assign(game().p, visitPose(bays.find((b) => b.address.type === 'laundry').address, 0));
+  await new Promise((r) => setTimeout(r, 700));
+  const sky = city.scene.children.find((o) => o.material?.uniforms?.ahead);
+  return { shown: sky.visible, ...Object.fromEntries(['ahead', 'behind', 'lhs', 'rhs'].map((k) => [k, !!sky.material.uniforms[k].value])) };
+});
+assert.deepEqual(pictures, { shown: true, ahead: true, behind: false, lhs: false, rhs: false });
 assert.deepEqual(errors, []);
 await browser.close();
 console.log('shops-ui ok');

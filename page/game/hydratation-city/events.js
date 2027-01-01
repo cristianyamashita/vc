@@ -2,13 +2,11 @@ import { dist, height, hospital, policeStation } from './world.js';
 import { report } from './police.js';
 import { walkers } from './contacts.js';
 import { drive } from './right-of-way.js';
-import { addresses, visit, visitPose } from './addresses.js';
+import { agency, visit, visitPose } from './addresses.js';
 import { medicAction, medicCommand, nextCall, updateMedic } from './medic.js';
 const spot = (x, z, place) => ({ x, z, y: height(x, z), place, floor: 'G' });
 export const meet = spot(-300, 800, 'nightRace');
-export const agency = addresses.find(
-  (a) => a.type === 'office' && Math.abs(a.x) < 400 && Math.abs(a.z) < 290 && !a.penthouse,
-);
+export { agency };
 export const bankFront = { ...visitPose(agency, -1), place: 'vault' };
 export const bases = [
   { ...hospital, place: 'medic' },

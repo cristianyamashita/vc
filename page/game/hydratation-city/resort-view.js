@@ -356,29 +356,48 @@ export function resortView(scene, gpu, dome) {
   // The rooms are far below the city. What one sees through their glass is the
   // city itself, photographed in every direction from in front of the same
   // floor, and again when the player moves on or time passes.
-  const sides = [0, 1].map(() => ({ shot: { value: null }, from: { value: new T.Vector3() }, targets: [], ready: -1, face: 6, hour: 0, cloud: 0, at: { u: 0, level: -1, block: null } }));
+  const sides = [0, 1, 2, 3].map(() => ({ shot: { value: null }, from: { value: new T.Vector3() }, targets: [], ready: -1, face: 6, hour: 0, cloud: 0, at: { u: 0, level: -1, block: null } }));
   const eye = { value: new T.Vector3() }, normal = { value: new T.Vector2(0, 1) };
   // The walls of a trailer: x and z of both ends. A hotel has glass only at the
   // front and at the back.
   const shell = { value: new T.Vector4() }, corners = { value: 0 };
+  // A building with windows on four sides: its middle of the front wall on the map, and
+  // whether the pictures of the left and the right side are ready
+  const origin = { value: new T.Vector2() }, ready = { value: new T.Vector2() };
+  // Metres to what stands in front of the windows of a ground floor, and whether there is a picture of the front only
+  const upright = { value: 0 }, alone = { value: 0 };
   // Its corners are nearer than the end of the view in any room.
   const panorama = new T.Mesh(new T.BoxGeometry(20, 20, 20), new T.ShaderMaterial({
     side: T.BackSide, depthWrite: false, depthTest: false, fog: false,
-    uniforms: { ahead: sides[0].shot, behind: sides[1].shot, near: sides[0].from, far: sides[1].from, eye, normalOut: normal, shell, corners },
+    uniforms: { ahead: sides[0].shot, behind: sides[1].shot, lhs: sides[2].shot, rhs: sides[3].shot, near: sides[0].from, far: sides[1].from, lhsFrom: sides[2].from, rhsFrom: sides[3].from, eye, normalOut: normal, shell, corners, origin, ready, upright, alone },
     vertexShader: `varying vec3 way; void main() { way = position; gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition + position, 1.); }`,
-    fragmentShader: `uniform samplerCube ahead, behind; uniform vec3 near, far, eye; uniform vec2 normalOut; uniform vec4 shell; uniform float corners; varying vec3 way;
+    fragmentShader: `uniform samplerCube ahead, behind, lhs, rhs; uniform vec3 near, far, lhsFrom, rhsFrom, eye; uniform vec2 origin, ready; uniform float upright, alone; uniform vec2 normalOut; uniform vec4 shell; uniform float corners; varying vec3 way;
       void main() {
         vec3 d = normalize(way);
-        bool out_ = dot(d.xz, normalOut) >= 0.;
-        if (corners > .5) {
+        bool out_ = alone > .5 || dot(d.xz, normalOut) >= 0.;
+        float side = 0.;
+        if (corners > 1.5) {
+          // Four walls: the one through which this ray leaves the building
+          vec2 along = vec2(normalOut.y, -normalOut.x), from = eye.xz - origin;
+          vec2 p = vec2(dot(from, along), dot(from, normalOut)), v = vec2(dot(d.xz, along), dot(d.xz, normalOut));
+          vec2 t = (mix(shell.xy, shell.zw, step(0., v)) - p) * sign(v) / (abs(v) + 1e-5);
+          if (t.x < t.y) side = v.x < 0. ? -ready.x : ready.y;
+        } else if (corners > .5) {
           // The wall one looks at. The first picture has the front and one end.
           vec2 s = abs(d.xz) + 1e-5, t = (mix(shell.xy, shell.zw, step(0., d.xz)) - eye.xz) * sign(d.xz) / s;
           if (t.x < t.y) out_ = d.x * normalOut.y >= 0.;
         }
         // What lies on the ground stays where it is when one walks along the glass.
         float t = d.y < -.001 ? min(eye.y / -d.y, 70.) : 70.;
-        vec3 v = eye + d * t - (out_ ? near : far);
-        gl_FragColor = vec4(out_ ? textureCube(ahead, v).rgb : textureCube(behind, v).rgb, 1.);
+        // On the ground floor what stands that many metres from the glass must not lean.
+        if (upright > 0.) {
+          vec2 along = vec2(normalOut.y, -normalOut.x), from = eye.xz - origin;
+          vec2 p = vec2(dot(from, along), dot(from, normalOut)), v = vec2(dot(d.xz, along), dot(d.xz, normalOut));
+          vec2 far_ = (mix(shell.xy, shell.zw, step(0., v)) + upright * sign(v) - p) * sign(v) / (abs(v) + 1e-5);
+          t = min(t, alone > .5 ? far_.y : min(far_.x, far_.y));
+        }
+        vec3 v = eye + d * t - (side < 0. ? lhsFrom : side > 0. ? rhsFrom : out_ ? near : far);
+        gl_FragColor = vec4(side < 0. ? textureCube(lhs, v).rgb : side > 0. ? textureCube(rhs, v).rgb : out_ ? textureCube(ahead, v).rgb : textureCube(behind, v).rgb, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -398,24 +417,31 @@ export function resortView(scene, gpu, dome) {
     return { nx: 0, nz: facing, floor, ground: top - 0.1, reach: 0, walls: [x - w / 2, z - d / 2, x + w / 2, z + d / 2], spot: (u, i) => ({ x: x + (i ? -1 : 1) * facing * (w / 2 + 0.6), z: z + (i ? -1 : 1) * facing * (d / 2 + 0.6) }) };
   }
   let place;
-  // `elsewhere` gives the site of a building that is no resort, see home-view.js.
+  // `elsewhere` gives the site of a building that is no resort, see home-view.js and
+  // work-view.js. `used` are the sides with glass: a shop needs only one picture.
   function outlook(room, p, camera, w, quality, floorAt, elsewhere) {
     const { b } = room.a, { level } = room;
     if (place?.room !== room) place = { room, ...(elsewhere ?? site)(room) };
-    const { nx, nz, floor, ground, reach, walls, spot } = place, above = floor - ground;
+    const { nx, nz, floor, ground, reach, long = 0, walls, box, middle = b, sides: used = [0, 1], spot } = place, above = floor - ground;
+    // With a picture of the front only, every direction belongs to it.
     normal.value.set(nx, nz);
-    corners.value = walls ? 1 : 0;
-    if (walls) shell.value.fromArray(walls);
+    alone.value = used.length > 1 ? 0 : 1;
+    upright.value = place.upright ?? 0;
+    corners.value = walls ? 1 : used.length > 1 && box ? 2 : 0;
+    if (walls ?? box) shell.value.fromArray(walls ?? box);
+    origin.value.set(middle.x, middle.z);
     eye.value.set(camera.position.x, max(0.4, camera.position.y - floorAt + above), camera.position.z);
     const size = quality === 'low' ? 384 : quality === 'balanced' ? 768 : 1024;
-    const u = (p.x - b.x) * nz - (p.z - b.z) * nx;
+    const u = (p.x - middle.x) * nz - (p.z - middle.z) * nx, f = box ? (p.x - middle.x) * nx + (p.z - middle.z) * nz - box[1] / 2 : 0;
     for (const [i, o] of sides.entries()) {
-      const want = max(-reach, min(reach, i ? round(u / 11) * 11 : round(u / 4) * 4));
-      const stale = o.at.block !== b || o.at.level !== level || abs(o.at.u - want) > (i ? 8 : 3) || abs(o.hour - w.hour) > 0.12 || abs(o.cloud - w.cloud) > 0.25 || o.targets[0]?.width !== size;
+      if (!used.includes(i)) { drop(o); continue; }
+      const want = i > 1 ? max(-long, min(long, round(f / 8) * 8)) : max(-reach, min(reach, i ? round(u / 11) * 11 : round(u / 4) * 4));
+      const stale = o.at.block !== b || o.at.level !== level || abs(o.at.u - want) > (i ? 8 : 3) || abs(o.hour - w.hour) > 0.12 || abs(o.cloud - w.cloud) > 0.25 || o.targets[0]?.width !== (i > 1 ? size / 2 : size);
       if (o.face >= 6 && stale) {
-        if (o.targets[0]?.width !== size) {
+        const wide = i > 1 ? size / 2 : size;
+        if (o.targets[0]?.width !== wide) {
           o.targets.forEach((t) => t.dispose());
-          o.targets = [0, 1].map(() => new T.WebGLCubeRenderTarget(size, { type: T.HalfFloatType, generateMipmaps: false, minFilter: T.LinearFilter }));
+          o.targets = [0, 1].map(() => new T.WebGLCubeRenderTarget(wide, { type: T.HalfFloatType, generateMipmaps: false, minFilter: T.LinearFilter }));
           o.ready = -1;
         }
         // `seem` is where the picture was taken from for those in the room.
@@ -427,6 +453,8 @@ export function resortView(scene, gpu, dome) {
         // In the passage between two buildings there is no window yet.
         const next = o.at.block !== b && b.resort && o.at.block?.resort === b.resort;
         o.fresh = (o.at.block !== b && !next) || o.at.level !== level || o.ready < 0;
+        // The left and the right side can wait: until then the other two are seen there.
+        if (i > 1 && o.fresh) (o.ready = -1), (o.fresh = false);
         Object.assign(o.at, { block: b, level, u: want }), Object.assign(o, { hour: w.hour, cloud: w.cloud, face: 0 });
       }
     }
@@ -439,6 +467,7 @@ export function resortView(scene, gpu, dome) {
       do shoot(next); while (next.fresh && next.face < 6);
       next.fresh = false;
     }
+    ready.value.set(+(sides[2].ready >= 0), +(sides[3].ready >= 0));
     panorama.visible = gpu.asking || sides[0].ready >= 0;
     panorama.position.copy(camera.position);
   }
@@ -472,12 +501,14 @@ export function resortView(scene, gpu, dome) {
   function leave() {
     if (!panorama.visible && !sides[0].targets.length) return;
     panorama.visible = false;
-    for (const o of sides) {
-      o.targets.forEach((t) => t.dispose());
-      Object.assign(o, { targets: [], ready: -1, face: 6 });
-      o.at.block = null;
-      o.shot.value = null;
-    }
+    sides.forEach(drop);
+  }
+  function drop(o) {
+    if (!o.targets.length) return;
+    o.targets.forEach((t) => t.dispose());
+    Object.assign(o, { targets: [], ready: -1, face: 6 });
+    o.at.block = null;
+    o.shot.value = null;
   }
   const daylight = (day) => (lamp.value = 0.62 - 0.2 * day);
   // The doors of the suites, see leaf-view.js

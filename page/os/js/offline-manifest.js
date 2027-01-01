@@ -1682,6 +1682,8 @@
     "game/hydratation-city/weather.js",
     "game/hydratation-city/welcome.js",
     "game/hydratation-city/window-seat.js",
+    "game/hydratation-city/work-rooms.js",
+    "game/hydratation-city/work-view.js",
     "game/hydratation-city/workshop.js",
     "game/hydratation-city/world.js",
     "game/hydratation-city/yard-pools.js",
@@ -2641,6 +2643,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "70b14e3c9767"
+  "version": "68610bba2685"
 };
 })(typeof self !== "undefined" ? self : window);

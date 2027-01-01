@@ -4,7 +4,7 @@
 // runs into the building, and each piece faces (fx, fz). Pieces with `air` are in
 // nobody's way. A floor is only worked out when somebody asks for it, see visit().
 // No Three.js here, the room server runs it too.
-const { abs, floor, max, min, sin } = Math;
+const { abs, floor, max, min, round, sin } = Math;
 
 export const tall = 3.1;
 // The stairs take the last 2.2 m. In front of them lies the landing.
@@ -13,7 +13,7 @@ const landing = 4.6, across = 4.5, beside = 6.55;
 export const tower = { depth: 22.4, balcony: 1.7, front: 11.9, hall: 13.8, most: 34 };
 const thick = 0.14, doorway = 1.15;
 
-const dice = (...list) => {
+export const dice = (...list) => {
   let n = 7.3;
   for (const k of list) n = (n * 31.7 + k * 12.9898 + 0.37) % 9973;
   const x = sin(n + 1.7) * 43758.5453;
@@ -24,12 +24,13 @@ const dice = (...list) => {
 // Walls and pieces in the coordinates of the building. A room is { x0, x1, z0, z1 }.
 // Its sides are `f`, towards the street, `b`, `l` (-x) and `r`.
 const ways = { f: [0, -1], b: [0, 1], l: [1, 0], r: [-1, 0] };
-const shrink = (r, by = thick / 2 + 0.01) => ({ ...r, x0: r.x0 + by, x1: r.x1 - by, z0: r.z0 + by, z1: r.z1 - by });
+export const shrink = (r, by = thick / 2 + 0.01) => ({ ...r, x0: r.x0 + by, x1: r.x1 - by, z0: r.z0 + by, z1: r.z1 - by });
 const around = (x, z, w, d) => ({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 });
 const meets = (p, q, e = 0.005) => p.x0 < q.x1 - e && p.x1 > q.x0 + e && p.z0 < q.z1 - e && p.z1 > q.z0 + e;
 const within = (p, r, e = 0.005) => p.x0 > r.x0 - e && p.x1 < r.x1 + e && p.z0 > r.z0 - e && p.z1 < r.z1 + e;
 
-function sheet() {
+// work-rooms.js furnishes the shops' neighbours, offices and stations with it.
+export function sheet() {
   const items = [], floors = [], windows = [], units = [];
   // What is solid, what must stay free, and where nothing may hide the glass
   const solid = [], keep = [], glazed = [];
@@ -44,10 +45,11 @@ function sheet() {
   const ground = (what, r) => floors.push({ what, x0: r.x0, x1: r.x1, z0: r.z0, z1: r.z1, ...(owner && { unit: owner.index }) });
 
   // A wall along x or z at `line`, from `a` to `b`, with openings { at, w, leaf }. The
-  // leaf swings to the side `leaf` (-1 or 1); without one it is a wide passage.
-  function wall(along, line, a, b, openings = [], deep = thick) {
+  // leaf swings to the side `leaf` (-1 or 1); without one it is a wide passage. `kind` may
+  // be 'glass' or 'bars' instead.
+  function wall(along, line, a, b, openings = [], deep = thick, kind = 'wall') {
     if (a > b) [a, b] = [b, a];
-    const piece = (from, to) => to - from > 0.02 && (along ? put('wall', (from + to) / 2, line, to - from, deep, tall) : put('wall', line, (from + to) / 2, deep, to - from, tall));
+    const piece = (from, to) => to - from > 0.02 && (along ? put(kind, (from + to) / 2, line, to - from, deep, kind === 'glass' ? 2.9 : tall) : put(kind, line, (from + to) / 2, deep, to - from, kind === 'glass' ? 2.9 : tall, kind === 'wall' ? [0, 1] : [1, 0]));
     let u = a;
     for (const o of [...openings].sort((p, q) => p.at - q.at)) {
       const w = o.w ?? doorway, from = o.at - w / 2, to = o.at + w / 2;
@@ -56,7 +58,7 @@ function sheet() {
       const [x, z, iw, id] = along ? [o.at, line, w, deep] : [line, o.at, deep, w];
       if (o.leaf) {
         const hinge = o.hinge ?? 1;
-        push({ kind: 'leaf', x, z, w: along ? w : 0.12, d: along ? 0.12 : w, h: 2.16, air: true, frame: true, hinge: along ? [hinge, 0] : [0, hinge], swing: along ? [0, o.leaf] : [o.leaf, 0] });
+        push({ kind: 'leaf', x, z, w: along ? w : 0.12, d: along ? 0.12 : w, h: 2.16, air: true, frame: true, ...(kind === 'glass' && { glass: true }), hinge: along ? [hinge, 0] : [0, hinge], swing: along ? [0, o.leaf] : [o.leaf, 0] });
         if (o.number) push({ kind: 'plate', x: along ? x - hinge * 0.95 : line + o.out * (deep / 2), z: along ? line + o.out * (deep / 2) : z - hinge * 0.95, w: 0.4, d: 0.05, h: 0, fx: along ? 0 : o.out, fz: along ? o.out : 0, air: true, number: o.number });
       } else push({ kind: 'header', x, z, w: iw, d: id, h: tall, low: 2.4, fx: along ? 0 : 1, fz: along ? 1 : 0, air: true });
       const room = o.leaf ? 1.1 : 0.8;
@@ -92,6 +94,11 @@ function sheet() {
     if (reach && (!within(front, r) || solid.some((o) => meets(front, o)))) return;
     if (reach) keep.push(front);
     return put(kind, x, z, long ? w : d, long ? d : w, h, [nx, nz], more);
+  }
+  // In the open, if nothing else stands or passes there
+  function stand(r, kind, x, z, w, d, h, face = [0, 1], more) {
+    const box = around(x, z, w, d);
+    if (within(box, r) && ![...solid, ...keep].some((o) => meets(box, o)) && !(h > 1.3 && glazed.some((o) => meets(box, o)))) return put(kind, x, z, w, d, h, face, more);
   }
   const span = (r, side) => (side === 'f' || side === 'b' ? [r.x0, r.x1] : [r.z0, r.z1]);
   const stops = (r, side, w, where = 'corner') => {
@@ -324,7 +331,8 @@ function sheet() {
   // the way goes: first the plants, in the end the piece itself.
   const loose = ['potplant', 'nightstand', 'armchair', 'console', 'shelf', 'wardrobe', 'washer', 'bistro', 'desk', 'minibar', 'hallsofa', 'island', 'stool', 'shower', 'vanity', 'dining6', 'table4', 'coffee'];
   const body = 0.34, cell = 0.1;
-  function tidy(W, D, x, z) {
+  function tidy(W, D, x, z, more = []) {
+    const moved = [...loose, ...more];
     const nx = Math.ceil(W / cell), nz = Math.ceil(D / cell);
     const targets = (o) => {
       const [fx, fz] = [o.fx ?? 0, o.fz ?? 0], deep = (fx ? o.w : o.d) / 2, wide = (fx ? o.d : o.w) / 2, front = (v, u = 0) => [o.x + fx * (deep + v) + fz * u, o.z + fz * (deep + v) + fx * u];
@@ -332,7 +340,9 @@ function sheet() {
       if (o.kind === 'kingbed') return [front(0.4, -wide * 0.5), front(0.4, wide * 0.5)];
       if (['dining6', 'table4'].includes(o.kind)) return (o.kind === 'table4' ? [[1, 0], [-1, 0], [0, 1], [0, -1]] : [[1, 0], [-1, 0], [1, 0.45], [-1, 0.45], [1, -0.45], [-1, -0.45]]).map(([u, v]) => [o.x + u * (o.w / 2 + 0.38), o.z + (o.kind === 'table4' ? v * (o.d / 2 + 0.38) : v * o.d)]);
       if (o.kind === 'desk') return [front(0.8)];
-      return ['sofa3', 'armchair', 'singlebed', 'counter', 'fridge', 'wardrobe', 'bistro', 'washer', 'tv', 'hallsofa', 'frontdesk'].includes(o.kind) ? [front(0.4)] : [];
+      if (o.kind === 'bistro' && more.length) return [-1, 1].map((s) => front(0.4, s * (wide - 0.25)));
+      if (o.kind === 'sofa3' && more.length) return [-1, 0, 1].map((s) => front(0.45, s * (wide - 0.45)));
+      return ['sofa3', 'armchair', 'singlebed', 'counter', 'fridge', 'wardrobe', 'bistro', 'washer', 'tv', 'hallsofa', 'frontdesk', 'waitrow', 'wardbed', 'stall'].includes(o.kind) ? [front(0.4)] : ['pod', 'meeting'].includes(o.kind) ? [-1, 1].flatMap((s) => [front(0.4, s * (wide - 0.55)), front(-2 * deep - 0.4, s * (wide - 0.55))]) : [];
     };
     const lost = new Set();
     for (let turns = 0; turns < 40; turns++) {
@@ -356,7 +366,7 @@ function sheet() {
       if (!wrong) return;
       let best, least = Infinity;
       for (const o of items) {
-        const rank = loose.indexOf(o.kind), far = Math.hypot(max(0, abs(o.x - at[0]) - o.w / 2), max(0, abs(o.z - at[1]) - o.d / 2));
+        const rank = moved.indexOf(o.kind), far = Math.hypot(max(0, abs(o.x - at[0]) - o.w / 2), max(0, abs(o.z - at[1]) - o.d / 2));
         if (o.air || o === wrong || rank < 0 || far > 0.95 || o.unit !== wrong.unit || (rank > (wrong.kind === 'leaf' ? 99 : ['dining6', 'kingbed'].includes(wrong.kind) ? 12 : 8))) continue;
         // What is behind the door is not what blocks it.
         if (wrong.kind === 'leaf' && (wrong.swing[0] ? (o.x - wrong.x) * (at[0] - wrong.x) : (o.z - wrong.z) * (at[1] - wrong.z)) < 0) continue;
@@ -371,7 +381,7 @@ function sheet() {
     }
   }
   return {
-    tidy, stairs: (D) => items.push({ kind: 'stairs', x: 0, z: -D + 1.1, w: 5.3, d: 2.3, h: 1 }), items, floors, windows, units, put, clear, entrance, ground, wall, pane, light, place, fit, centre, picture, lounge, kitchen, dining, bedroom, bath, study, laundry, closet, gym, plants, gallery,
+    tidy, stairs: (D) => items.push({ kind: 'stairs', x: 0, z: -D + 1.1, w: 5.3, d: 2.3, h: 1 }), items, floors, windows, units, put, stand, clear, entrance, ground, wall, pane, light, place, fit, centre, picture, lounge, kitchen, dining, bedroom, bath, study, laundry, closet, gym, plants, gallery,
     // Everything that `work` adds belongs to this apartment.
     within(unit, work) {
       owner = { index: units.length, ...unit };
@@ -586,13 +596,24 @@ function penthouse(c, W, D, seed) {
     for (const [x0, x1] of [[-L, -across], [beside, L]]) c.ground('wood', { x0, x1, z0: -D, z1: -hall });
     c.ground('stone', { x0: -across, x1: beside, z0: -D, z1: -hall });
     c.wall(true, -hall, -L, L, [{ at: -across - 1, leaf: -1 }, { at: 0, leaf: 1 }, { at: beside + 1, leaf: -1 }]);
-    c.wall(false, -across, -D, -hall), c.wall(false, beside, -D, -hall);
+    const rooms = D - tower.depth > 2.6 ? max(1, round((D - tower.depth) / 7)) : 0, entries = (leaf) => Array.from({ length: rooms }, (_, i) => ({ at: -hall - ((D - tower.depth) * (i + 1)) / rooms - 1, leaf }));
+    c.wall(false, -across, -D, -hall, entries(-1)), c.wall(false, beside, -D, -hall, entries(1));
     // The bedrooms of guests beside the landing, each with its bathroom
-    const wet = [-L + 2.7, L - 2.5];
-    c.wall(false, wet[0], -D, -hall, [{ at: -hall - 3, leaf: -1 }]), c.wall(false, wet[1], -D, -hall, [{ at: -hall - 3, leaf: 1 }]);
-    const guest = rect(wet[0], -across, -D, -hall), other = rect(beside, wet[1], -D, -hall);
+    const wet = [-L + 2.7, L - 2.5], more = D - tower.depth, line = -hall - more;
+    c.wall(false, wet[0], -D, line, [{ at: line - 3, leaf: -1 }]), c.wall(false, wet[1], -D, line, [{ at: line - 3, leaf: 1 }]);
+    const guest = rect(wet[0], -across, -D, line), other = rect(beside, wet[1], -D, line);
     c.light(guest, ['b']), c.light(other, ['b']);
-    for (const r of [rect(-L, wet[0], -D, -hall), rect(wet[1], L, -D, -hall)]) c.light(r, ['b'], true), c.bath(r, true);
+    for (const r of [rect(-L, wet[0], -D, line), rect(wet[1], L, -D, line)]) c.light(r, ['b'], true), c.bath(r, true);
+    // On top of an office building there is more of it, with windows in the sides
+    const extra = more > 2.6 ? max(1, round(more / 7)) : 0;
+    for (const s of [-1, 1]) for (let i = 0; i < extra; i++) {
+      const z1 = -hall - (more * i) / extra, z0 = -hall - (more * (i + 1)) / extra, r = rect(s < 0 ? -L : beside, s < 0 ? -across : L, z0, z1), side = s < 0 ? 'l' : 'r';
+      c.wall(true, z0, s * L, s < 0 ? -across : beside), c.light(r, [side]);
+      if ((i + (s > 0)) % 2) c.study(r), c.lounge(r, ['f', 'b', s < 0 ? 'r' : 'l']);
+      else if (i) c.lounge(r, ['f', 'b'], { wide: 3 }), c.fit(r, 'minibar', ['b', 'f', s < 0 ? 'r' : 'l'], 2.6, 0.6, 1.1, { reach: 0.9 });
+      else c.gym(r);
+      c.picture(r, ['b', 'f'], 1.6), c.plants(r, 2);
+    }
     c.bedroom(guest, ['r', 'l', 'b'], { best: true, desk: true }), c.bedroom(other, ['l', 'r', 'b'], { kid: dice(seed, 4) < 0.4, desk: true });
     // The owners: bedroom at the glass, bathroom and dressing room behind it
     const between = left - 3.1;
@@ -761,10 +782,11 @@ function houseFloor(c, W, D, seed) {
 // The plan of one floor: { width, depth, items, floors, windows, units, balcony }.
 // `units` are the apartments; one that is `whole` is the entire floor. `kind` is
 // 'lobby', 'tower', 'penthouse', 'flats', 'town' or 'compact'.
-export function homeFloor(kind, { width, depth, level, levels, seed }) {
+// `office` is a penthouse on top of an office building, as deep as the floors below it.
+export function homeFloor(kind, { width, depth, level, levels, seed, office }) {
   const c = sheet();
   const W = ['tower', 'penthouse'].includes(kind) ? min(width, tower.most) : kind === 'lobby' ? min(width, 24) : width;
-  const D = ['tower', 'penthouse', 'lobby'].includes(kind) ? tower.depth : kind === 'flats' ? depth + 4.4 : depth;
+  const D = office ? depth : ['tower', 'penthouse', 'lobby'].includes(kind) ? tower.depth : kind === 'flats' ? depth + 4.4 : depth;
   if (kind === 'lobby') lobby(c, W, D);
   else if (kind === 'tower') towerFloor(c, W, D, level, seed);
   else if (kind === 'penthouse') penthouse(c, W, D, seed);
