@@ -26,7 +26,7 @@ const quiet = (p) => { p.wanted = 0; delete p.pursuit; };
   assert(villas.every((b) => b.garage) && of('villa').length === villas.length);
   assert(Math.abs(of('town').length - town.length / 3) < 1 && of('town').length === pads.length, 'one for three houses');
   assert(Math.abs(of('poor').length - poor.length / 5) < 1, 'one for five');
-  assert.deepEqual(waits, { villa: 30, town: 60, poor: 120 });
+  assert.deepEqual(waits, { villa: 30, town: 60, poor: 120, block: 60 });
   for (const s of spots) {
     const c = { ...vehicle('t', 'suv', s.x, s.z), a: s.a, y: height(s.x, s.z) };
     assert(!blockedGround(c) && !roadsideHits({}, c).length, 'free ' + s.kind + ' ' + s.i);
@@ -65,7 +65,9 @@ const w = world(), p = join(w, 'local', 'Bia');
     assert(w.market.gone[s.i] === undefined);
     const next = w.market.kept[s.i];
     assert(next.id !== car.id && plateOf(next.id) !== plateOf(car.id));
-    at(p, s.x + 70, s.z);
+    // A car in the garage of a building exists only for who is close to it.
+    if (kind === 'block') beside(p, s, 6);
+    else at(p, s.x + 70, s.z);
     run(w, 32);
     const back = w.cars.filter((c) => c.home === s.i);
     assert(back.length === 1 && back[0].id === next.id && dist(back[0], s) < 0.1);

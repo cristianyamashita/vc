@@ -27,6 +27,7 @@ import { park } from './trailers.js';
 import { digPool, poolOver, stoneBy, yardHeight } from './yard-pools.js';
 import { floorLevel, found, manorAt, roof, half as manorHalf, settle } from './manor-plan.js';
 import { planGarage } from './garage-plan.js';
+import { below, dug, headroom, pitAt } from './garage-pits.js';
 import { usedLots, usedWalls } from './car-lots.js';
 export const VERSION = 'hc-1',
   PI = Math.PI,
@@ -85,6 +86,8 @@ export const cafe = { x: -128, z: -26 },
   barber = { x: -490, z: 25, place: 'barber', floor: 'G' },
   // The real estate office, west of the barber
   agency = { x: -566, z: 25, place: 'agency', floor: 'G' },
+  // The bank, across the avenue from it
+  bankOffice = { x: -566, z: -25, place: 'bankOffice', floor: 'G' },
   takeaway = { x: -127, z: -5.5, floor: 'G' },
   office = { x: 268, z: -12 },
   hospital = { x: 126, z: -14, floor: 'G' },
@@ -309,7 +312,8 @@ export function bridgeRise(x, z) {
 }
 // What people walk on. Below a pier the beach goes on: see `terrain`.
 // The stone of a villa and its pool covers the land as well: see yard-pools.js.
-export const height = (x, z = 0) => (z >= 4849 ? pierHeight(x, z) : yardHeight(x, z)) ?? terrain(x, z);
+// The garages below the buildings are the floor there: see garage-pits.js.
+export const height = (x, z = 0) => (z >= 4849 ? pierHeight(x, z) : yardHeight(x, z)) ?? dug(x, z, terrain(x, z));
 export function terrain(x, z = 0) {
   if (z >= shore) {
     const i = isleAt(x, z);
@@ -1008,6 +1012,30 @@ for (let side of [-1, 1])
     if (x === -455) block(-441, side * 39, 28, 38, height, style);
     else block(x, side * 39, width, 38, height, style);
   }
+// The shop entrance and the driveway must stay accessible even with trees
+// enabled. Use the same setback as the paving leading up to the lobby.
+export function approach({ x, z, w, d }) {
+  const alongX = street(x) - w / 2 < street(z) - d / 2;
+  const centre = alongX ? x : z,
+    offset = Math.round(centre / 200) * 200 - centre;
+  const sign = offset > 0 ? 1 : -1,
+    half = (alongX ? w : d) / 2;
+  const gap = Math.abs(offset) - half - 15;
+  const length = gap > 0 && gap < 25 ? gap : Math.min(3.2, Math.max(0.5, gap));
+  const X = x + (alongX ? sign * half : 0),
+    Z = z + (alongX ? 0 : sign * half);
+  return {
+    frontX: X,
+    frontZ: Z,
+    alongX,
+    sign,
+    length,
+    x: X + (alongX ? (sign * length) / 2 : 0),
+    z: Z + (alongX ? 0 : (sign * length) / 2),
+    w: alongX ? length : 4.95,
+    d: alongX ? 4.95 : length,
+  };
+}
 // Every rich house has a garage, see garage-plan.js. It keeps out of the way of
 // everything above, and its drive as well.
 for (const b of buildings) {
@@ -1091,6 +1119,13 @@ export const agencyClerk = { x: agency.x, z: 30.2, w: 0.55, d: 0.48, cover: 1.82
 // Two tables with a model of a neighbourhood, and an armchair in each front corner
 export const agencyTables = [-1, 1].map((s) => ({ x: agency.x + s * 4.9, z: 26.6, w: 2.6, d: 1.5, cover: 1.15 }));
 export const agencyChairs = [-1, 1].map((s) => ({ x: agency.x + s * 6.8, z: 22.6, w: 0.9, d: 0.9, cover: 0.9 }));
+// The bank is the only shop on the north side, so its front faces south.
+export const bankShop = { x: bankOffice.x, z: -27, w: 18, d: 12, entrance: 4, south: true };
+export const bankCounter = { x: bankOffice.x, z: -29, w: 6, d: 1.2, cover: 1.12 };
+export const bankClerk = { x: bankOffice.x, z: -30.2, w: 0.55, d: 0.48, cover: 1.82 };
+// A cash machine at each side wall, and an armchair in each front corner
+export const bankMachines = [-1, 1].map((s) => ({ x: bankOffice.x + s * 8.3, z: -28, w: 0.8, d: 1.1, cover: 1.7 }));
+export const bankChairs = [-1, 1].map((s) => ({ x: bankOffice.x + s * 7.6, z: -23, w: 0.9, d: 0.9, cover: 0.9 }));
 export const clothingCounter = { x: clothingShop.x, z: 29, w: 4, d: 1.2, cover: 1.12 };
 export const clothingClerk = { x: clothingShop.x, z: 30.2, w: 0.55, d: 0.48, cover: 1.82 };
 export const clothingDisplays = [-1, 1].map((s) => ({ x: clothingShop.x + s * 4.6, z: 22.3, w: 3.5, d: 1.5, cover: 2.25 }));
@@ -1106,12 +1141,15 @@ export const interiors = [
   barberShop,
   clothingShop,
   agencyShop,
+  bankShop,
 ];
-export const shopWalls = interiors.flatMap(({ x, z, w, d, entrance }) => [
-  { x, z: z + d / 2, w, d: 0.4 },
+// Which way the front of a shop looks along z
+export const facing = (shop) => (shop.south ? 1 : -1);
+export const shopWalls = interiors.flatMap(({ x, z, w, d, entrance, south }) => [
+  { x, z: z - (facing({ south }) * d) / 2, w, d: 0.4 },
   ...[-1, 1].flatMap((s) => [
     { x: x + (s * w) / 2, z, w: 0.4, d },
-    { x: x + (s * (w + entrance)) / 4, z: z - d / 2, w: (w - entrance) / 2, d: 0.25, glass: true },
+    { x: x + (s * (w + entrance)) / 4, z: z + (facing({ south }) * d) / 2, w: (w - entrance) / 2, d: 0.25, glass: true },
   ]),
 ]);
 export const barTables = venues.flatMap(({ x }) =>
@@ -1145,6 +1183,10 @@ walls.push(
   agencyClerk,
   ...agencyTables,
   ...agencyChairs,
+  bankCounter,
+  bankClerk,
+  ...bankMachines,
+  ...bankChairs,
   barberCounter,
   barberClerk,
   ...barberChairs,
@@ -1192,13 +1234,20 @@ walls.push(...displayCars, grandstand);
 for (const b of shops) walls.push({ ...b, y: height(b.x, b.z) });
 walls.push(...seafrontWalls(), ...pierWalls());
 const wallCells = new Map();
-for (const b of walls) {
-  for (let i = Math.floor((b.x - b.w / 2) / 50); i <= Math.floor((b.x + b.w / 2) / 50); i++)
-    for (let j = Math.floor((b.z - b.d / 2) / 50); j <= Math.floor((b.z + b.d / 2) / 50); j++) {
-      const cell = i * 1000 + j;
-      if (!wallCells.has(cell)) wallCells.set(cell, []);
-      wallCells.get(cell).push(b);
-    }
+function index(list) {
+  for (const b of list)
+    for (let i = Math.floor((b.x - b.w / 2) / 50); i <= Math.floor((b.x + b.w / 2) / 50); i++)
+      for (let j = Math.floor((b.z - b.d / 2) / 50); j <= Math.floor((b.z + b.d / 2) / 50); j++) {
+        const cell = i * 1000 + j;
+        if (!wallCells.has(cell)) wallCells.set(cell, []);
+        wallCells.get(cell).push(b);
+      }
+}
+index(walls);
+// What is planned after the city: the garages of the buildings
+export function solidify(list) {
+  walls.push(...list);
+  index(list);
 }
 // Use the same footprint index for the airframe and its chase camera.
 // Whether a point inside the outline of a building is also inside its walls.
@@ -1209,6 +1258,9 @@ export const within = (b, x, y, z, r = 0, over = 0, ground = 0) =>
     : y < (b.y ?? ground) + (b.h ?? b.cover ?? 4.8) + over;
 export function flightBlocked(x, y, z, r, rides) {
   if (prisonRoof(x, y, z, r) || hitsCable(x, y, z, r, rides)) return true;
+  // Below ground the building above is only a ceiling.
+  const cellar = below(x, y, z);
+  if (cellar && y + r > cellar.floor + headroom) return true;
   if (outside(x, z, 10 + r) || y < height(x, z) + 0.3 || coastalWall(x, z, r, y - height(x, z)) || pierAloft(x, z, r, y - pierTop)) return true;
   if (z < -1800 && Math.abs(x) < 220) {
     if (river(x, z) && y < waterLevel(x, z - r) + 0.3) return true;
@@ -1227,6 +1279,7 @@ export function flightBlocked(x, y, z, r, rides) {
         list?.some(
           (b) =>
             b.h &&
+            b !== cellar?.b &&
             Math.abs(b.x - x) < b.w / 2 + r &&
             Math.abs(b.z - z) < b.d / 2 + r &&
             within(b, x, y, z, r, b.kind === 'compact' || b.kind === 'town' ? 2 : 0.35),
@@ -1242,6 +1295,8 @@ export function shotBlocked(w, { x, y, z }, blast) {
   const ground = height(x, z);
   if (y <= ground || nearby(x, z).some((deck) => y < deck.y + 0.1 && y > deck.y - 1)) return true;
   if ((x > 4160 && y < ground + 2.55 && prisonDoorBlocks(w,x,z,0,false)) || prisonRoof(x, y, z) || coastalShot(x, z, y - ground)) return true;
+  const cellar = below(x, y, z);
+  if (cellar && y > cellar.floor + headroom) return true;
   // The houses of the players are hollow.
   const house = w.houseInteriors && houseAt(x, z, 0.4, 1.9);
   if (house && houseStops(house, x, y, z, w.houseDoors?.[house.lot], blast)) return true;
@@ -1250,6 +1305,7 @@ export function shotBlocked(w, { x, y, z }, blast) {
     cell?.some(
       (b) =>
         b !== house &&
+        b !== cellar?.b &&
         !(y > ground + (b.low ?? Infinity)) &&
         Math.abs(b.x - x) <= b.w / 2 &&
         Math.abs(b.z - z) <= b.d / 2 &&
@@ -1265,10 +1321,12 @@ export function shotBlocked(w, { x, y, z }, blast) {
 const low = (b) => (b.low ?? b.h ?? b.cover ?? 9) < 1.5;
 export const lowWalls = () => walls.filter(low);
 export function wall(x, z, r = 0, climbing = false) {
+  // The garage of a building has walls of its own.
+  const cellar = pitAt(x, z)?.b;
   for (let i = Math.floor((x - r) / 50); i <= Math.floor((x + r) / 50); i++)
     for (let j = Math.floor((z - r) / 50); j <= Math.floor((z + r) / 50); j++) {
       const list = wallCells.get(i * 1000 + j);
-      if (list?.some((b) => Math.abs(b.x - x) < b.w / 2 + r && Math.abs(b.z - z) < b.d / 2 + r && !(climbing && low(b)))) return true;
+      if (list?.some((b) => b !== cellar && Math.abs(b.x - x) < b.w / 2 + r && Math.abs(b.z - z) < b.d / 2 + r && !(climbing && low(b)))) return true;
     }
   return fixtures.some(([X, Z, w, d, h]) => Math.abs(x - X) < w / 2 + r && Math.abs(z - Z) < d / 2 + r && !(climbing && h < 1.5));
 }
@@ -1567,6 +1625,12 @@ export function route(q, d, motor = true, streets = false) {
     if (q.x >= driveway.x - 7 && q.z >= driveway.z + 18 && dist(q, d) < 95) return [q, { x: q.x, z: d.z }, d];
     return [...route(q, driveway, motor, streets), { x: driveway.x, z: d.z }, d];
   }
+  // A garage of a building: down its drive and its ramp
+  if (d.way) {
+    const [mouth, ...inside] = d.way, here = pitAt(q.x, q.z);
+    if (q.floor === 'G' && here && here === pitAt(d.x, d.z)) return [q, d];
+    return [...route(q, mouth, motor, streets), ...inside, d];
+  }
   if (d.garage || d.place === 'home') {
     const z = Math.round(d.z / 200) * 200;
     if (q.floor === 'G' && Math.abs(q.x - d.x) < 3 && Math.abs(q.z - d.z) < 35) return [q, d];
@@ -1576,7 +1640,7 @@ export function route(q, d, motor = true, streets = false) {
     if (inYard(q, d)) return [q, d];
     return [...route(q, { x: d.x, z: d.streetZ, floor: 'G' }, motor, streets), { x: d.x, z: d.streetZ + 18 }, d];
   }
-  if (['dealer', 'bars', 'armory', 'barber', 'clothingStore', 'agency'].includes(d.place) && Math.abs(q.z) < 18) {
+  if (['dealer', 'bars', 'armory', 'barber', 'clothingStore', 'agency', 'bankOffice'].includes(d.place) && Math.abs(q.z) < 18) {
     return [...route(q, { x: d.x, z: 0 }, motor, streets), d];
   }
   let nearest = (p) => {

@@ -44,6 +44,7 @@ import {
   dealer,
   bars,
   agency,
+  bankOffice,
   armory,
   barber,
   clothingStore,
@@ -76,7 +77,7 @@ const midpoints = paths
     ring: 'link',
   }));
 const active = '#ffd06a';
-const businesses = [dealer, bars, armory, barber, clothingStore, agency, blackMarket, truckCompany, workshop, tuning, speedway, ...yards];
+const businesses = [dealer, bars, armory, barber, clothingStore, agency, bankOffice, blackMarket, truckCompany, workshop, tuning, speedway, ...yards];
 const markers = {
   cars: '#c1d1d2',
   tesla: '#55ffe2',
@@ -1274,6 +1275,7 @@ export function mapPanel({
     [t('barber'), barber, 'O'],
     [t('clothingStore'), clothingStore, 'Q'],
     [t('agency'), agency, 'H'],
+    [t('bankOffice'), bankOffice, 'N'],
     [t('truckCompany'), truckCompany, 'E'],
     [t('workshop'), workshop, 'W'],
     [t('skiStation'), { ...lifts[0].base, z: lifts[0].base.z + 8, floor: 'G', place: 'skiStation' }, 'K'],

@@ -35,19 +35,20 @@ let filter = '', side = 'out';
 let scrolled = 0;
 // `page` is nothing for the list, 'mine' for the player's homes, or the id of a home.
 export function estateMenu(ui, page) {
-  const { w, p, t, dialog, title, element, button, option, modal, mark } = ui;
-  const counter = atCounter(w, p);
+  const { w, p, t, title, element, button, option, modal, mark } = ui;
+  // On the tablet one sees all of it, and the orders are for the office.
+  const counter = atCounter(w, p), browse = counter || !!ui.framed;
   const open = (to) => (estateMenu(ui, to), (modal.scrollTop = 0));
   const list = (to) => (estateMenu(ui, to), (modal.scrollTop = scrolled));
   const own = [...(p.deeds ?? []), ...(p.lease ? [p.lease] : [])].map((d) => property(d.id));
-  dialog('agency');
+  ui.dialog('agency');
   const caption = element('div', t('balance') + ' · ' + money(p.cash));
   caption.className = 'stock';
   if (property(page)) return detail(property(page));
-  if (!counter) page = 'mine';
+  if (!browse) page = 'mine';
   ui.backTo(ui.from);
   title.textContent = t(page === 'mine' ? 'estateMine' : 'agency');
-  if (counter) {
+  if (browse) {
     const tabs = element('div', '', caption);
     tabs.className = 'estate-tabs';
     for (const [to, label] of [[undefined, 'estateToday'], ['mine', 'estateMine']]) {
@@ -184,12 +185,12 @@ export function estateMenu(ui, page) {
     button(t('estateGps'), () => mark(doorOf(o.id)), orders);
     if (counter && deed) button(`${t('estateSell')} · ${money(saleOffer(w, deed))}`, () => sure('re:sell:' + o.id, [t('estateSellInfo').replace('#', Math.round(sellingFee * 100)), tenanted(deed) && t('estateSellLet')].filter(Boolean).join(' '), `${t('estateSell')} · ${money(saleOffer(w, deed))}`), orders);
     if (counter && leased) button(t('estateQuit'), () => sure('re:quit', t('estateQuitInfo'), t('estateQuit')), orders);
-    if (!holds(p, o.id)) element('p', t(p.lease ? 'estateMoveInfo' : 'estateRentInfo'));
+    if (!holds(p, o.id)) element('p', t(!counter ? 'estateOfficeOnly' : p.lease ? 'estateMoveInfo' : 'estateRentInfo'));
     else if (!here) element('p', t('estateOfficeOnly'));
     else if (deed && !tenanted(deed)) element('p', t('estateLetInfo') + (p.primary === o.id ? ' ' + t('estateLetHome') : ''));
 
     function sure(key, about, label) {
-      dialog('agency');
+      ui.dialog('agency');
       ui.backTo(() => open(o.id));
       title.textContent = homeName(o.id, t);
       element('p', about);

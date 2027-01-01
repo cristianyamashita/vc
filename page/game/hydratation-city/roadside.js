@@ -6,6 +6,7 @@ import { clubs } from './clubs.js';
 import { stoneBy } from './yard-pools.js';
 import { homeDrivesIn, onHomeDrive } from './home-parking.js';
 import { onUsedDrive } from './car-lots.js';
+import { onGarageDrive } from './building-parking.js';
 import { accessRoads, gardens, lamps as shoreLamps, palms } from './seafront.js';
 import { fireStation } from './shore.js';
 import { districtAt, roadWidth } from './districts.js';
@@ -13,7 +14,9 @@ import { plazas, plazaLamps, plazaTrees } from './plazas.js';
 // Shared by the renderer and the headless simulation. Coordinates in metres,
 // independent of draw distance, quality and the order blocks are visited.
 import {
+  approach,
   bank,
+  bankShop,
   bridgeEdge,
   inner,
   outer,
@@ -39,6 +42,7 @@ import {
   street,
 } from './world.js';
 
+export { approach };
 function prop(kind, x, z, r, extra) {
   return {
     kind,
@@ -179,30 +183,6 @@ landmarks.push(
   ...shoreLamps.map(({ x, z }) => prop('quay', x, z, 0.08, { seafront: true, shore: true })),
 );
 
-// The shop entrance and the driveway must stay accessible even with trees
-// enabled. Use the same setback as the paving leading up to the lobby.
-export function approach({ x, z, w, d }) {
-  const alongX = street(x) - w / 2 < street(z) - d / 2;
-  const centre = alongX ? x : z,
-    offset = Math.round(centre / 200) * 200 - centre;
-  const sign = offset > 0 ? 1 : -1,
-    half = (alongX ? w : d) / 2;
-  const gap = Math.abs(offset) - half - 15;
-  const length = gap > 0 && gap < 25 ? gap : Math.min(3.2, Math.max(0.5, gap));
-  const X = x + (alongX ? sign * half : 0),
-    Z = z + (alongX ? 0 : sign * half);
-  return {
-    frontX: X,
-    frontZ: Z,
-    alongX,
-    sign,
-    length,
-    x: X + (alongX ? (sign * length) / 2 : 0),
-    z: Z + (alongX ? 0 : (sign * length) / 2),
-    w: alongX ? length : 4.95,
-    d: alongX ? 4.95 : length,
-  };
-}
 const lots = [...plazas, ...buildings.map((b) => b.plot ?? b), ...yards.map((y) => ({ x: y.x, z: y.z, w: 48, d: 46 }))];
 for (const b of buildings) if (b.pool) lots.push(b.pool);
 for (const b of buildings) {
@@ -241,7 +221,7 @@ function plant(list, i, j) {
     // Keep the seeded planting sequence outside the new paving unchanged.
     const flower = r() < 0.13,
       scale = k % 3 === 1 ? 0 : 0.79 + r() * 0.61;
-    if (novaParking.surfaces.some(overlaps) || drives.some((b) => Math.abs(x - b.x) < b.w / 2 + 2.7 && Math.abs(z - b.z) < b.d / 2 + 2.7)) continue;
+    if (novaParking.surfaces.some(overlaps) || overlaps(bankShop) || drives.some((b) => Math.abs(x - b.x) < b.w / 2 + 2.7 && Math.abs(z - b.z) < b.d / 2 + 2.7) || onGarageDrive(x, z, 2.7)) continue;
     if (scale && !stoneBy(x, z, 1.4)) list.push(trunk(x, z, scale, flower, { garden: true }));
     // Leaves spread up to 2.6 m around the middle of a bush.
     if (k % 3 !== 0 && !stoneBy(x, z, 2.6)) list.push({ kind: 'bush', x, z, flower });
@@ -331,6 +311,7 @@ export function blockProps(i, j) {
       yards.some((y) => Math.abs(x - y.x) < 7 && z > y.streetZ && z < y.z + 22) ||
       onUsedDrive(x, z) ||
       onHomeDrive(x, z, 0.5) ||
+      onGarageDrive(x, z, 0.5) ||
       (x > 600 &&
         z > 600 &&
         buildings.some((b) => b.style === 'house' && Math.abs(x - b.x - 13) < 4 && z > b.z && z < b.z + 34))

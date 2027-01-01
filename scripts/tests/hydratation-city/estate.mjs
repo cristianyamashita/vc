@@ -326,7 +326,7 @@ const run = (w, n) => { while (n--) step(w, {}); };
 { // The garage goes where the player lives, and the cars in it go along.
   const { w, p } = setup(), nova = garage(p);
   assert.deepEqual([nova.x, nova.z, nova.stall], [home(p.lot).x + 13, home(p.lot).z, 'garage']);
-  const stalls = { trailer: 'kerb', compact: 'kerb', flat: 'kerb', mansion: 'garage', beach: 'kerb', penthouse: 'kerb' };
+  const stalls = { trailer: 'kerb', compact: 'kerb', flat: 'garage', mansion: 'garage', beach: 'kerb', penthouse: 'garage' };
   for (const [kind, stall] of Object.entries(stalls)) assert.equal(E.bayOf(E.allHomes().find((o) => o.kind === kind).id).stall, stall, kind);
   assert.deepEqual([...new Set(E.allHomes().filter((o) => o.kind === 'town').map((o) => E.bayOf(o.id).stall))].sort(), ['kerb', 'pad']);
   for (const o of E.allHomes()) {

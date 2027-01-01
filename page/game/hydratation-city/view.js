@@ -33,6 +33,7 @@ import { buildSpeedway, addTuning } from './speedway-view.js';
 import { onTuningPad, padHeight, updateUnderglow } from './underglow.js';
 import { weaponView } from './weapon-view.js';
 import { eyesAt, windowSeat as windowMotion } from './window-seat.js';
+import { company } from './expressions.js';
 import { gestureOf, gestures } from './gestures.js';
 import { airborne, support } from './footing.js';
 import { holds } from './arsenal.js';
@@ -54,7 +55,7 @@ import { equipment, hasBoard, homeBoard } from './skating.js';
 import { storefronts } from './venues.js';
 import {
   deltaShop, barWalls, bars, dealer, dealerOpen, shopWalls, barberShop, barberClerk,
-  agencyShop, clothingShop, clothingClerk, clothingDisplays,
+  agencyShop, bankShop, clothingShop, clothingClerk, clothingDisplays,
   regional,
 } from './world.js';
 import { bathing, fabrics, hides as leftOff } from './clothing.js';
@@ -101,8 +102,11 @@ import { clubNear, clubs, clubWalls, laneAt } from './clubs.js';
 import { accessRoads, resortNear, resorts } from './seafront.js';
 import { clubView } from './club-view.js';
 import { carLotsView } from './car-lots-view.js';
+import { buildingParkingView, openGround } from './building-parking-view.js';
+import { below, headroom, pitAt, pits } from './garage-pits.js';
 import { agencyView } from './estate-view.js';
 import { estateSigns } from './estate-signs.js';
+import { bankView } from './bank-view.js';
 import { closingSignsView } from './closing-signs.js';
 import { usedLots, usedWalls } from './car-lots.js';
 import { numberPlate } from './car-market.js';
@@ -866,6 +870,7 @@ export function createView(canvasEl, chosen) {
   earth.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
   earth.setAttribute('snow', new T.BufferAttribute(snow, 1));
   earth.computeVertexNormals();
+  openGround(earth, pits.map((p) => p.open));
   const terrain = mesh(scene, earth, ground.material, 0, 0, 0);
   terrain.castShadow = false;
   terrain.layers.enable(1);
@@ -1121,8 +1126,10 @@ export function createView(canvasEl, chosen) {
   shopSigns.push(...ranges.signs, ...facility.signs);
   const carLots = carLotsView({ scene, add, flush, label, canvas, white, asphalt, cylinder, entries, names: strings });
   shopSigns.push(...carLots.signs);
+  const buildingParking = buildingParkingView({ scene, add, flush, canvas, white, entries, lamps: streetLamps });
   const homeSigns = estateSigns(scene), closedSigns = closingSignsView(scene);
   const estateOffice = agencyView({ scene, add, flush, canvas, cylinder, sphere, white, entries });
+  const investments = bankView({ scene, add, flush, cylinder, sphere, entries });
   retail.finish(scene);
   towers.finish(scene);
   const poolGeo = new T.PlaneGeometry();
@@ -1281,6 +1288,10 @@ export function createView(canvasEl, chosen) {
   shopSigns.push(strings.agency.map((name) =>
     label(scene, name.toUpperCase(), agencyShop.x, 5.4, agencyShop.z - agencyShop.d / 2 - 2.54,
       8.4, 1.35, '#008f7d', '#ffffff', PI),
+  ));
+  shopSigns.push(strings.bankOffice.map((name) =>
+    label(scene, name.toUpperCase(), bankShop.x, 5.4, bankShop.z + bankShop.d / 2 + 2.54,
+      11, 1.35, '#17324a', '#ffd88a'),
   ));
   const tailor = { ...clothingClerk, y: 0.02, v: 0, a: -PI / 2 };
   const mannequins = clothingDisplays.map(({ x, z }, i) => ({
@@ -1462,8 +1473,8 @@ export function createView(canvasEl, chosen) {
   const bulk = (c) => ({ l: halfLength(c), w: 1.5 * halfWidth(c), h: isHeavy(c) ? 2.6 : ['bike', 'moto'].includes(c.type) ? 0.9 : 1.42 });
   const reticle = new T.Vector3(), sightAt = new T.Vector3(), shoulderAt = new T.Vector3();
   let clock = 0;
-  let armOut = 0, armOf = '', aimed = 0, closing = 0, cramped = false, facing = 0, raised = 0, beside = 0, chase = null, guard = null, angle = { of: '', turn: PI - 0.62 };
-  const mirrors = [];
+  let armOut = 0, armOf = '', aimed = 0, closing = 0, cramped = false, facing = 0, raised = 0, stoop = 0, beside = 0, chase = null, guard = null, angle = { of: '', turn: PI - 0.62 };
+  const mirrors = [], express = company();
   // Many parked cars enter the detail radius within a single second at the
   // dealership. Stage their actual bodies once, behind the loading screen.
   // Each one goes to exactly one actor, so damage, plates and tuning stay local.
@@ -1683,7 +1694,8 @@ export function createView(canvasEl, chosen) {
     }
     if (house) furniture.position.set(house.x, house.y, house.z);
     const indoors = !c && !p.drone && isIndoors(p);
-    streetLamps.update(q, day, res, settings, w.broken, house, indoors);
+    // The lamps of a garage below ground burn all day.
+    streetLamps.update(q, below(q.x, q.y + 1, q.z) ? 0 : day, res, settings, w.broken, house, indoors);
     let used = new Set();
     // Somebody in or on a car moves with its body, which leans and dives.
     function aboardOf(g, body, course = 0) {
@@ -1728,6 +1740,7 @@ export function createView(canvasEl, chosen) {
       return { ready: !!(spec || f?.guard || who.brawl), guard: covered(w, who), kind: on ? f.kind : '', age, at: spec?.at, lasts: spec?.lasts, side: f?.side ?? 1 };
     }
     let playerActor, seat, driven, motorcycle;
+    const faces = { own: [], mate: [] };
     // Residents glance at whoever walks by, and keep an eye on a weapon.
     function notice(w, npc, g, delta) {
       const now = w.tick / 30, s = (g.userData.glance ??= { until: 0, again: 0 });
@@ -1915,6 +1928,7 @@ export function createView(canvasEl, chosen) {
       if (!g) continue;
       const index = local ? b.crew.indexOf(p.id) : -1;
       updateCraft(g, b, t, delta, day, cam.first ? index : -1);
+      if (local) b.crew.concat(tutor?.id).forEach((id, i) => faces[id === p.id ? 'own' : id === tutor?.id ? 'mate' : '']?.push(g.userData.riders[i]?.userData.face));
       if (index >= 0) vessel = { jet: b.jet, rider: g.userData.riders[index] };
     }
     if (dealerOpen(w.hour) && dist(clerk, q) < 90)
@@ -1928,9 +1942,13 @@ export function createView(canvasEl, chosen) {
       actor(barber, 'barber', () => person(scene, 4, 0x8f3030, null, false, false, 'unpacked', { style: 'quiff' }));
     ranges.update(w, q, cam.fraction ?? 0, delta, (gun === 'sniper' ? 900 : 620) * res);
     carLots.update(w, q, delta, worldFar);
+    buildingParking.update(q, 1 - day);
     estateOffice.update(w, q, worldFar);
+    investments.update(w, q, worldFar);
     closedSigns.update(w, q, worldFar);
     if (w.tick % 10 === 0 || !homeSigns.list.length) homeSigns.update(w, p);
+    const teller = investments.clerk(w, q);
+    if (teller) actor(teller, 'teller', () => person(scene, 3, 0x17324a, null, false, false, 'unpacked', { style: 'part' }));
     const broker = estateOffice.clerk(w, q);
     if (broker) actor(broker, 'broker', () => person(scene, 6, 0x006056, null, false, false, 'unpacked', { style: 'part' }));
     for (const l of usedLots)
@@ -2018,6 +2036,7 @@ export function createView(canvasEl, chosen) {
             frontOccupant(body, bodyType(car), passengerShirt, false, occupant?.hair, occupant?.clothes).position.x -= backSeat;
           else if (car.service !== 0 && !isHeavy(car) && (passengerShirt || driverShirt)) {
             const rider = frontOccupant(body, bodyType(car), passengerShirt || driverShirt, alone || swapped || passengerView, occupant?.hair, occupant?.clothes);
+            if (beside) body.userData.mateFace = rider.userData.face;
             if (beside && !swapped) body.userData.companion = rider;
             // The player on the other seat, until they lean out.
             if (swapped && !seated) body.userData.companion = frontOccupant(body, bodyType(car), shirtColor(p), false, p.hair, p.clothes);
@@ -2033,6 +2052,7 @@ export function createView(canvasEl, chosen) {
               pillion.position.x -= 0.44;
               pillion.position.y += 0.07;
               body.userData.pillion = pillion;
+              body.userData.mateFace = pillion.userData.face;
             }
           }
           return body;
@@ -2075,6 +2095,8 @@ export function createView(canvasEl, chosen) {
       if (victim) slump(victim, car.slain === undefined ? 0 : smooth((w.tick - car.slain + (cam.fraction ?? 0)) / 11));
       if (g?.userData.companion) g.userData.companion.visible = !(car === c && (covering || riding) && hang.out > 0);
       if (car === c && !p.drone) driven = g;
+      if (g && tutor?.car === car.id) faces.mate.push(g.userData.mateFace);
+      if (g && car === c) faces.own.push((riding ? g.userData.companion : g.userData.rider ?? g.userData.driver)?.userData.face);
       if (g && car.gunner) g.userData.carId = car.id;
       if (seated) seat = g?.userData.cockpit;
       if (g?.userData.rider) g.userData.rider.visible = car !== c || !cam.first;
@@ -2114,6 +2136,7 @@ export function createView(canvasEl, chosen) {
         return o;
       });
       if (g) {
+        (riding ? faces.own : faces.mate).push(g.userData.face);
         aboardOf(g, driven, hang.course);
         g.scale.z = -farSide;
         g.visible &&= hang.out > 0 && !seat;
@@ -2259,6 +2282,7 @@ export function createView(canvasEl, chosen) {
         }
         if (g?.userData.tag) g.userData.tag.visible = !photo && !cam.replay;
         if (other === p) playerActor = g;
+        if (other === p) faces.own.push(g?.userData.face);
       }
     if (tutor && ['foot', 'lift'].includes(tutor.way)) {
       const { gear, act, sits } = tutor, waving = tutor.weapon || (act?.kind === 'wave' ? 'wave' : ''), name = nameOf(tutor.who);
@@ -2278,8 +2302,10 @@ export function createView(canvasEl, chosen) {
         g.userData.gaze += (look - g.userData.gaze) * (1 - Math.exp(-delta * 4));
         g.userData.seat = sits?.seat;
         g.userData.lean = sits?.lean;
+        faces.mate.push(g.userData.face);
       }
     }
+    express({ w, p, tutor, mouth: cam.replay ? null : cam.mouth, delta, photo: !!photo, drives: riding || !!tutor?.soloDriver, shoots: !!(cam.gunner || poised), covers: !!cam.cover?.out }, faces);
     for (let [k, o] of actors)
       if (!used.has(k) || (recast && (o.userData.truck || o.getObjectByName('pedestrian')))) {
         if (o.userData.tag) {
@@ -2353,6 +2379,7 @@ export function createView(canvasEl, chosen) {
           clubNear(q, 60) ? clubWalls(clubNear(q, 60)).filter((b) => b.h > 2) : [],
           resortNear(q, 60)?.blocks ?? [],
           garageBy(q.x, q.z, 11)?.walls ?? [],
+          pits.filter((p) => dist(p.site, q) < 70).flatMap((p) => [...p.walls, ...p.rails]),
           usedLots.filter((l) => dist(l, q) < 60).flatMap((l) => usedWalls(l).filter((b) => b.h)),
         )
         .filter((b) => Math.abs(b.x - q.x) < b.w / 2 + span && Math.abs(b.z - q.z) < b.d / 2 + span);
@@ -2400,6 +2427,8 @@ export function createView(canvasEl, chosen) {
     // Whether a wall would come between the camera and the player.
     function hides(x, y, z) {
       if (room) return visitCameraBlocked(room, x, y, z, w.roomDoors);
+      const cellar = pitAt(x, z) && below(x, y, z);
+      if (cellar && (y > cellar.floor + headroom - 0.15 || y < cellar.floor + 0.2)) return true;
       return (
         (Math.abs(x - bars.x) < 46 &&
           z > 22 &&
@@ -2407,8 +2436,7 @@ export function createView(canvasEl, chosen) {
           y < height(x, z) + 4.6 &&
           barWalls.some((b) => Math.abs(x - b.x) < b.w / 2 + 0.17 && Math.abs(z - b.z) < b.d / 2 + 0.17)) ||
         (y < 4.9 &&
-          z > 20 &&
-          z < 47 &&
+          ((z > 20 && z < 47) || (z > -34 && z < -20)) &&
           shopWalls.some(
             (wall) => Math.abs(x - wall.x) < wall.w / 2 + 0.17 && Math.abs(z - wall.z) < wall.d / 2 + 0.17,
           )) ||
@@ -2416,6 +2444,7 @@ export function createView(canvasEl, chosen) {
         prisonRoof(x, y, z, 0.15) ||
         blockers.some(
           (b) =>
+            b !== cellar?.b &&
             Math.abs(b.x - x) < b.w / 2 + 0.15 &&
             Math.abs(b.z - z) < b.d / 2 + (b.style === 'house' ? 1.95 : 0.15) &&
             !b.manor &&
@@ -2661,6 +2690,10 @@ export function createView(canvasEl, chosen) {
         pitch = Math.atan2(q.y + 0.55 - y, back);
       }
       if (!first) surround(q);
+      // Under the roof of a garage below ground, and on the last metres before it
+      const pit = pitAt(q.x, q.z), low = pit && q.y < pit.floor + 1.1 && !first;
+      stoop += ((low ? 1 : 0) - stoop) * (1 - Math.exp(-delta * 6));
+      if (pit && stoop > 0.01 && !first) y = mix(y, Math.min(y, q.y + 2.3), stoop);
       if (
         !first &&
         c &&

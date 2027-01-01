@@ -8,6 +8,7 @@ import {
   height,
   hitsBase,
   interiors,
+  facing,
   nearby,
   tunnel,
 } from './world.js';
@@ -181,7 +182,7 @@ export const availableFlight = (w, p) =>
 // Walkable shops use separate wall segments. For aircraft the roofs also
 // occupy the space between those segments.
 const roofs = [
-  ...interiors.map(({ x, z, w, d }) => ({ x, z: z - 1, w: w + 1, d: d + 3, h: 5.4 })),
+  ...interiors.map((shop) => ({ x: shop.x, z: shop.z + facing(shop), w: shop.w + 1, d: shop.d + 3, h: 5.4 })),
   { ...cafe, w: 20, d: 16, h: 5 },
   { x: bars.x, z: 36.8, w: 90, d: 22, h: 4.8 },
 ];

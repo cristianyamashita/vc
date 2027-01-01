@@ -10,13 +10,14 @@
 import { isUsedType, rebuildBays, usedLot, usedLots } from './car-lots.js';
 import { bodyType, isCar, isHeavy, neighborhoodModels, paintOf, paintOptions, premiumModels, vehicleHash } from './drivetrain.js';
 import { spots } from './home-parking.js';
-import { heldBuildings } from './estate.js';
+import './building-parking.js';
+import { heldBuildings, heldStalls } from './estate.js';
 import { dealerOpen, dist, height, yards } from './world.js';
 
 const { abs, ceil, floor, hypot, round } = Math;
 const second = 30, minute = 60 * second;
 // Until a resident has another car, in minutes
-export const waits = { villa: 30, town: 60, poor: 120 };
+export const waits = { villa: 30, town: 60, poor: 120, block: 60 };
 const near = 340, far = 420; // metres: residents' cars come and go here
 const paintShop = 3, workshopTime = 10; // minutes
 const kerbTime = 10, trafficTime = 4;
@@ -81,7 +82,7 @@ const family = ['car', 'car', 'car', 'suv', 'vezel', 'suv', 'model3', 'hilux', '
 const cheap = ['car', 'car', 'beetleGreen', 'car', 'moto', 'car', 'beetleGreen', 'car'];
 // Somebody's car, the same one every time for the same `id`
 function owned(kind, id) {
-  const seed = taste(id + kind), type = among(kind === 'villa' ? dealership : kind === 'town' ? family : cheap, seed), car = { id, type };
+  const seed = taste(id + kind), type = among(kind === 'villa' ? dealership : kind === 'town' || kind === 'block' ? family : cheap, seed), car = { id, type };
   const paints = paintOptions(type);
   if (kind === 'poor') {
     if (isCar(car)) car.bodyColor = among(faded, seed >>> 4);
@@ -121,7 +122,7 @@ function residents(w, tools, list) {
   const { market } = w, here = new Set();
   // The garage or the paved place of a player's home is for the player's own cars.
   const sold = heldBuildings(w);
-  const free = (spot) => sold.has(spot.garage?.b ?? spot.b);
+  const kept = heldStalls(w), free = (spot) => (spot.stall ? kept.has(spot.stall) : sold.has(spot.garage?.b ?? spot.b));
   for (const c of [...w.cars]) {
     if (c.home === undefined) continue;
     const spot = spots[c.home];
@@ -131,17 +132,17 @@ function residents(w, tools, list) {
         delete market.kept[spot.i];
       }
       delete c.home;
-    } else if (list.length && !seenBy(list, c, free(spot) ? 45 : far) && !tools.busy(w, c)) tools.remove(w, c);
+    } else if (list.length && !seenBy(list, c, free(spot) ? 45 : spot.near ? spot.near + 20 : far) && !tools.busy(w, c)) tools.remove(w, c);
     else here.add(c.home);
   }
   for (const spot of around(list, near)) {
-    if (here.has(spot.i) || market.gone[spot.i] !== undefined || free(spot)) continue;
+    if ((spot.near && !seenBy(list, spot, spot.near)) || here.has(spot.i) || market.gone[spot.i] !== undefined || free(spot)) continue;
     const c = { ...stand('', '', spot), ...(market.kept[spot.i] ?? original(spot)), home: spot.i };
     if (!w.cars.some((o) => o.id === c.id) && tools.clear(w, c)) w.cars.push(c);
   }
 }
 // What a resident can pay, and would drive
-const suits = { town: (c) => c.sale.price <= 15000, poor: (c) => c.sale.price <= 4200 };
+const suits = { town: (c) => c.sale.price <= 15000, block: (c) => c.sale.price <= 15000, poor: (c) => c.sale.price <= 4200 };
 function replacements(w, tools, list) {
   const { gone, kept } = w.market;
   for (const key in gone) {

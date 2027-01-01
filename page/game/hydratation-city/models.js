@@ -314,6 +314,7 @@ export function frontOccupant(body, type, shirt, driving, look, clothes, driver)
       eyes, hands, lean,
       close: !driver || !!clothes,
     }));
+    g.userData.face = g.children[0].userData.face;
     g.position.set(base.x, base.y, 0);
     g.userData.hip = new T.Vector3(g.position.x - 0.04, g.position.y + h - 0.7, z);
     body.add(g);
@@ -478,6 +479,7 @@ export function staffed(car, id, eyes, [x, y, wide], shins) {
     const g = new T.Group();
     const cast = resident(clothes ? { shirtColor: clothes.top.color, look, clothes } : driver);
     g.add(occupant(cast, { eyes, hands: [-1, 1].map((s) => [x, y, eyes[2] + s * wide]), close: !!clothes, shins }));
+    g.userData.face = g.children[0].userData.face;
     g.userData.hip = new T.Vector3(eyes[0] - 0.04, eyes[1] - 0.7, eyes[2]);
     car.add(g);
     return g;
@@ -1357,6 +1359,7 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     joints: { torso, face, limbs },
     close: !!look || !!clothes || ['unpacked', 'fitting', 'patient'].includes(fixedPose),
   });
+  root.userData.face = body?.face;
   if (parasol && cast) root.add(parasol);
   if (fixedPose === 'fitting') {
     root.userData.disposeGeometry = true;

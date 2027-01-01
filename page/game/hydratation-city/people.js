@@ -5,6 +5,7 @@
 import * as T from 'three';
 import { closeUp, openPack } from './glb.js';
 import { defaultLevel } from './character.js';
+import { mould, movable, shaded, teeth, visage } from './face.js';
 import { grips } from './grips.js';
 
 const { PI, abs, acos, exp, floor, hypot, max, min, sin, sqrt } = Math;
@@ -56,7 +57,7 @@ export async function loadPeople(low = false) {
   });
   const rest = {};
   for (const sex of ['m', 'f']) rest[sex] = [...joints[sex].map((p) => new V(...p)), new V()];
-  pack = { pieces, parents, eyes, clips, rest, lid: {}, draped: {}, material: surface(map, normalMap), still: surface(map, normalMap), own: closeUp(surface(map, normalMap, 0.1)) };
+  pack = { pieces, parents, eyes, clips, rest, lid: {}, draped: {}, moulds: {}, teeth: {}, material: surface(map, normalMap), still: surface(map, normalMap), own: closeUp(surface(map, normalMap, 0.1)) };
   for (const sex of ['m', 'f']) pack.lid[sex] = eyelid(sex);
 }
 
@@ -301,7 +302,8 @@ function fitShorts(p, start, end, swim) {
   }
 }
 
-function merge(sex, list, extra, shape, far) {
+// `alive` adds what a moving face needs, and tells where its pieces are.
+function merge(sex, list, extra, shape, far, alive) {
   const parts = [], level = far ? '.far' : '';
   const skirt = list.find(({ name }) => name === 'bottom.skirt' || name === 'bottom.pleats');
   const folded = skirt && drape(sex + '.' + list.find(({ name }) => name.startsWith('top.')).name + level, sex + '.' + skirt.name + level);
@@ -310,6 +312,12 @@ function merge(sex, list, extra, shape, far) {
     const piece = part === skirt ? folded.skirt : folded && part.name.startsWith('top.') ? folded.cloth : pack.pieces[sex + '.' + part.name + level];
     if (!piece) continue;
     parts.push({ ...part, piece, base: count, first: faces });
+    count += piece.position.length / 4;
+    faces += piece.index.length;
+  }
+  if (alive) {
+    const piece = pack.teeth[sex] ??= teeth(sex, [0.5, 0.465, 0.41].map(byteOf), finishes.plain);
+    parts.push({ name: 'teeth', dye: [1, 1, 1], piece, base: count, first: faces });
     count += piece.position.length / 4;
     faces += piece.index.length;
   }
@@ -336,6 +344,11 @@ function merge(sex, list, extra, shape, far) {
         out.color[i + 1] = min(255, out.color[i + 1] * g);
         out.color[i + 2] = min(255, out.color[i + 2] * b);
       }
+    if (alive && name === 'skin.head')
+      for (let i = 0; i < n; i++) {
+        const left = shaded(sex, ...piece.position.subarray(i * 4, i * 4 + 3));
+        if (left < 1) [1, sqrt(0.5), sqrt(0.45)].forEach((k, c) => (out.color[(base + i) * 4 + c] *= sqrt(left) * (1 - (1 - k) * (1 - left))));
+      }
     if (shift) for (let i = base * 2; i < (base + n) * 2; i += 2) out.uv[i] += shift;
     if (lid)
       for (let i = base; i < base + n; i++) {
@@ -356,6 +369,9 @@ function merge(sex, list, extra, shape, far) {
   for (const [key, array] of Object.entries(out))
     g.setAttribute(key, new T.BufferAttribute(array, key === 'uv' ? 2 : 4, key !== 'skinIndex'));
   g.setIndex(new T.BufferAttribute(index, 1));
+  if (alive) g.userData.face = parts.filter(({ name }) => movable.includes(name)).map(({ name, piece, base }) => ({
+    mould: pack.moulds[sex + name] ??= mould(sex, name, piece), base,
+  }));
   return g;
 }
 
@@ -593,7 +609,7 @@ class Rig extends T.Skeleton {
 
 // `parts` lists the pieces to wear. `joints` holds the driver groups with any
 // primitive fittings still attached. Returns the function that poses it all.
-export function embody(host, { sex, parts, joints, fittings = [], build = {}, close = false, shoes, bare }) {
+export function embody(host, { sex, parts, joints, fittings = [], build = {}, close = false, shoes, bare, alive }) {
   const { torso, face, limbs } = joints;
   const rest = pack.rest[sex];
   const extra = [...fittings];
@@ -631,7 +647,7 @@ export function embody(host, { sex, parts, joints, fittings = [], build = {}, cl
     strip(ankle, shift(rest[foot].x + 0.024, 0.092, rest[foot].z), fixed(foot));
   }
   const varied = figure(sex, build);
-  const make = (far) => merge(sex, parts, extra, varied, far);
+  const make = (far) => merge(sex, parts, extra, varied, far, alive && close);
   const levels = [null, make(!close)];
   const mesh = new T.SkinnedMesh(levels[1], pack.material);
   if (close) levels[0] = levels[1];
@@ -654,6 +670,7 @@ export function embody(host, { sex, parts, joints, fittings = [], build = {}, cl
   let waiting = 0, skipped = Infinity;
   return {
     mesh,
+    face: levels[1].userData.face && visage(levels[1], levels[1].userData.face),
     pose(state, dt = 0) {
       // Nearby people get the detailed mesh the first time they come close.
       if (!close) {
@@ -691,9 +708,9 @@ export function ownArms({ sex, parts, build = {} }) {
 }
 // People inside a vehicle never change pose, so theirs is baked into a plain
 // mesh. The dashboard of a car hides everything from the knees down.
-export function occupant({ sex, parts, build }, { eyes, hands, lean = 0.2, close = false, shins = false }) {
+export function occupant({ sex, parts, build, alive }, { eyes, hands, lean = 0.2, close = false, shins = false }) {
   const worn = parts.filter(({ name }) => name !== 'skin.legs');
-  const raw = merge(sex, worn, [], figure(sex, build), !close);
+  const raw = merge(sex, worn, [], figure(sex, build), !close, alive && close);
   const rig = { boneMatrices: new Float32Array((root + 1) * 16) };
   solver(sex, rig, { limbs: [{ s: -1 }, { s: 1 }] })({ mode: 'aboard', eyes, hands, lean }, 0);
   const { position: p, normal: n, uv, color, skinIndex, skinWeight } = raw.attributes, index = raw.index.array;
@@ -715,13 +732,14 @@ export function occupant({ sex, parts, build }, { eyes, hands, lean = 0.2, close
     position: new Int16Array(kept.length * 4), normal: new Int8Array(kept.length * 4),
     uv: new Uint16Array(kept.length * 2), color: new Uint8Array(kept.length * 4),
   };
-  const e = new Float32Array(16);
+  const e = new Float32Array(16), turned = raw.userData.face && [];
   kept.forEach((i, o) => {
     e.fill(0);
     for (let j = i * 4; j < i * 4 + 4; j++) {
       const w = skinWeight.array[j] / 255, b = skinIndex.array[j] * 16;
       if (w) for (let c = 0; c < 16; c++) e[c] += rig.boneMatrices[b + c] * w;
     }
+    if (turned) turned[o] = [0, 1, 2, 4, 5, 6, 8, 9, 10].map((c) => e[c] / span);
     const at = (a, c, move) => (e[c] * a.array[i * 4] + e[c + 4] * a.array[i * 4 + 1] + e[c + 8] * a.array[i * 4 + 2] + move) / span;
     for (let c = 0; c < 3; c++) {
       out.position[o * 4 + c] = at(p, c, (e[c + 12] - eyes[c]) * 32767);
@@ -738,6 +756,7 @@ export function occupant({ sex, parts, build }, { eyes, hands, lean = 0.2, close
   mesh.scale.setScalar(span);
   mesh.receiveShadow = true;
   mesh.name = 'occupant';
+  if (turned) mesh.userData.face = visage(g, raw.userData.face, order, turned);
   return mesh;
 }
 const eyeLevel = (sex) => (sex === 'm' ? { x: 0.088, y: 1.705 } : { x: 0.081, y: 1.6635 });

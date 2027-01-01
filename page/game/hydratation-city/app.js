@@ -6,7 +6,7 @@ import { liftRide, lifts, snowGear, stationAt } from './yuki.js';
 import { carried, funTurn, pier, pierNear, rideAt, rides, rideWait, snackPrice, stallAt } from './pier.js';
 import { atLift, brands, entranceAt, local, onFlight, visit, visitKeys } from './addresses.js';
 import { unitAt } from './home-rooms.js';
-import { elevatorRide, rideState } from './elevators.js';
+import { elevatorRide, garageKey, rideState } from './elevators.js';
 import { elevatorPanel, floorName } from './elevator-panel.js';
 import { missions, missionHours, remainingSeconds } from './missions.js';
 import {
@@ -95,11 +95,16 @@ import { mapPanel, chart, accessName } from './navigation.js';
 import { poseSample } from './motion.js';
 import { tutorGuide } from './tutor-panel.js';
 import { createBill } from './bill-panel.js';
+import { newsArchive, reporter } from './news.js';
+import { createNewspaper } from './news-panel.js';
 import { createCarInfo, hasInfo } from './car-info.js';
 import { createWelcome } from './welcome.js';
 import { createRoomMotion } from './room-motion.js';
 import { adopt, advanced, autoLevel, restoreGraphics, preset, levels, switches } from './quality.js';
 import { atCounter, deedOf, doorOf, holds, homeAt, offerAt, propertyAt, tenanted } from './estate.js';
+import { dealText, investNotice, tabletMenu } from './tablet.js';
+import { inBank, quoteTicks } from './invest.js';
+import { inCustody } from './officers.js';
 import { estateMenu, estateNotice, homeName, letTo } from './estate-ui.js';
 import { VERSION, dist, height, snowCover, clamp, dealerOpen, barAt, inAgency, inYard, houseAt } from './world.js';
 import {
@@ -221,8 +226,9 @@ function translate() {
   $('photo-zoom').setAttribute('aria-label', t('photoZoom'));
   $('photo-orbit').setAttribute('aria-label', t('photoOrbit'));
   replay?.translate();
+  newspaper?.label();
 }
-let replay;
+let replay, newspaper;
 $('lang-switcher').onchange = (e) => {
   lang = e.target.value;
   localStorage.setItem('app_lang', lang);
@@ -492,6 +498,8 @@ function button(text, fn, parent, key = choiceKey(choiceIndex++)) {
   return b;
 }
 let refreshMap;
+// The page of the tablet or of the counter of the bank that is open
+let tabletPage = null;
 function clearMap() {
   refreshMap = null;
   $('map-tools').hidden = $('map-help').hidden = true;
@@ -512,6 +520,8 @@ function dialog(title) {
   resetKeys();
   choiceIndex = 0;
   delete modal.dataset.prefix;
+  modal.classList.remove('tablet');
+  tabletPage = null;
   backTo();
   $('title').textContent = t(title);
   content.replaceChildren();
@@ -554,6 +564,8 @@ function help() {
     'seaHelp',
     'manorHelp',
     'agencyHelp',
+    'bankOfficeHelp',
+    'tabletHelp',
     'trailerHelp',
     'pierHelp',
     'deckHelp',
@@ -611,6 +623,7 @@ function help() {
     'clothingHelp',
     'soloGuide',
     'tutorHelp',
+    'newsHelp',
   ])
     element('p', t(key));
 }
@@ -886,7 +899,7 @@ function act(k) {
       ['airfield', 'boardAircraft', 'returnAircraft', 'stopover', 'carRental', 'returnCar'].includes(primary)
     )
       k = primary;
-    if (['speedway', 'tuning', 'barber', 'clothingStore', 'agency'].includes(primary)) k = primary;
+    if (['speedway', 'tuning', 'barber', 'clothingStore', 'agency', 'bankOffice'].includes(primary)) k = primary;
     if (
       [
         'salvage',
@@ -944,7 +957,7 @@ function chooseFloor() {
     dialog, element, t, title: $('title'),
     go(level) {
       close();
-      act('elevator:' + level);
+      act(level === 'garage' ? garageKey : 'elevator:' + level);
     },
   }, p);
 }
@@ -1015,9 +1028,9 @@ function serviceRow(row, item, description, cost) {
 const money = (n) => '$' + n.toLocaleString(document.documentElement.lang);
 const listing = photographer(city);
 // `from` opens the menu that led here, if there was one.
-function estate(page, from) {
+function estate(page, from, framed = false) {
   estateMenu({
-    w, p, t, dialog, title: $('title'), element, button, option, modal, backTo, from,
+    w, p, t, framed, dialog: framed ? tabletDialog : dialog, title: $('title'), element, button, option, modal, backTo, from,
     mark(door) {
       close();
       locate(door);
@@ -1026,9 +1039,45 @@ function estate(page, from) {
     // The map with the home chosen on it, and the way back to the listing
     look(id) {
       map({ ...doorOf(id), chosen: true });
-      backTo(() => estate(id, from));
+      backTo(() => estate(id, from, framed));
     },
   }, page);
+}
+function tabletDialog(title) {
+  dialog(title);
+  modal.classList.add('tablet');
+}
+const tabletAtHand = () => !inCustody(p) && !p.fall && !p.rescue && !p.hospitalUntil && !p.drone;
+// Without the frame this is the counter of the bank.
+function tablet(page = 'home', framed = true) {
+  if (framed && !tabletAtHand()) return notice(t('busy'));
+  // The screen that an app of the tablet opens leads back to it.
+  const app = (run) => () => {
+    run();
+    backTo(() => tablet());
+  };
+  tabletMenu({
+    w, p, t, framed, dialog: framed ? tabletDialog : dialog, title: $('title'), element, button, option, modal, backTo, close, act,
+    time: clockText(w.hour),
+    open: (to) => tablet(to, framed),
+    shown: (to) => (tabletPage = { page: to, framed, tick: w.tick }),
+    mark(place) {
+      close();
+      locate(place);
+    },
+    homes: () => estate(p.deeds?.length || p.lease ? 'mine' : undefined, () => tablet(), true),
+    map: app(() => map()), missions: app(missionMenu), explore: app(() => explore()), help: app(help),
+  }, page);
+}
+$('tablet').onclick = () => tablet();
+// In a room the market goes on while the tablet is open.
+function refreshTablet() {
+  if (!room || !tabletPage || !modal.open) return;
+  if (tabletPage.framed ? !tabletAtHand() : !inBank(p)) return close();
+  if (w.tick - tabletPage.tick < quoteTicks || document.activeElement?.id === 'invest-units') return;
+  const top = modal.scrollTop;
+  tablet(tabletPage.page, tabletPage.framed);
+  modal.scrollTop = top;
 }
 // The model of a car behind a dot in its colour
 function carName(c, parent) {
@@ -2088,6 +2137,15 @@ function after(key) {
   } else if (key === 'agency') {
     if (pin?.place === 'agency') pin = null;
     estate();
+  } else if (key === 'bankOffice') {
+    if (pin?.place === 'bankOffice') pin = null;
+    tablet(Object.keys(p.invest?.own ?? {}).length ? 'wallet' : 'market', false);
+  } else if (key === 'investOpened') {
+    notice(t(key), 7000);
+    tablet('market', false);
+  } else if (['investBought', 'investSold'].includes(key)) {
+    notice(dealText(key, p.investDeal, t), 5000);
+    tablet(p.investDeal.id, !inBank(p));
   } else if (['estateBought', 'estateRented', 'estateSold'].includes(key)) {
     notice(t(key) + ' · ' + money(p.estateDeal.sum), 5000);
     // What to do with a new home comes next, and after a sale the homes that are left.
@@ -3084,6 +3142,12 @@ addEventListener('keydown', (e) => {
       if (!e.repeat) close();
       return;
     }
+    // So does the key of the newspaper.
+    if (key === '-' && content.querySelector('.news-paper')) {
+      e.preventDefault();
+      if (!e.repeat) close();
+      return;
+    }
     if (key === 'Enter' && e.target.matches('button')) return;
     if (content.querySelector('.lift-panel')?.digit(key)) return e.preventDefault();
     if (!e.repeat && activate(modal, key, t)) e.preventDefault();
@@ -3695,6 +3759,7 @@ function hud(vehicle) {
     else refreshMissions(board);
   }
   $('missions').classList.toggle('equipped', !!p.job?.mission);
+  refreshTablet();
   if (p.missionResult && w.tick - p.missionResult.at < 90 && lastMissionResult !== p.missionResult.at) {
     lastMissionResult = p.missionResult.at;
     const { reward } = p.missionResult;
@@ -3758,7 +3823,7 @@ function hud(vehicle) {
   const followed = pin?.tracked && p.gps?.[pin.tracked];
   if (followed) for (const key of ['x', 'z', 'floor']) pin[key] = followed[key];
   const atBar = a === 'bar' || a === 'barMenu';
-  const closed = !craft && !p.drone && !p.fall && !dealerOpen(w.hour) && (atDealer(p) ? 'dealer' : inAgency(p) ? 'agency' : w.market && usedShopAt(p) && 'used');
+  const closed = !craft && !p.drone && !p.fall && !dealerOpen(w.hour) && (atDealer(p) ? 'dealer' : inAgency(p) ? 'agency' : inBank(p) ? 'bankOffice' : w.market && usedShopAt(p) && 'used');
   const target = (a === 'steal' || a === 'enter') && nearest(w, p);
   const model =
     target && (target.exhibit || namedModel(target.type) || (p.job?.mission && target.id === p.job.car))
@@ -3879,7 +3944,7 @@ function hud(vehicle) {
   if (mine && !owned && holds(p, `a${visitedRoom.a.id}.${visitedRoom.level}`)) status.push(t(p.lease?.id === `a${visitedRoom.a.id}.${visitedRoom.level}` ? 'estateLeased' : 'estateOwned') + numbered);
   if (owned && owned !== 'home') status.push(tenanted(rental) ? letTo(rental.let.who, t) : t(owned === p.primary ? 'home' : p.lease?.id === owned ? 'estateLeased' : 'estateOwned'));
   if (closed && !vehicle && !a)
-    status.push(t(closed === 'used' ? 'usedClosed' : closed === 'agency' ? 'agencyClosed' : w.cars.some((o) => o.exhibit) ? 'nightDealer' : 'dealerClosed'));
+    status.push(t(closed === 'used' ? 'usedClosed' : closed === 'agency' ? 'agencyClosed' : closed === 'bankOffice' ? 'bankClosed' : w.cars.some((o) => o.exhibit) ? 'nightDealer' : 'dealerClosed'));
   if (vehicle && atDealer(p) && !p.drone) status.push(t('dealerExit'));
   if (c && w.market && dealerOpen(w.hour) && !p.drone && usedShopAt(c)) status.push(t('serviceHint'));
   if (vehicle?.sinking) status.push(t('rescue'));
@@ -3930,6 +3995,7 @@ function hud(vehicle) {
     a === 'barber' ||
     a === 'clothingStore' ||
     a === 'agency' ||
+    a === 'bankOffice' ||
     !!house ||
     !!p.boardChase;
   $('pilot').hidden = !assisted && !canSetFlight(craft);
@@ -4036,6 +4102,7 @@ function hud(vehicle) {
   if (p.fall?.out) status.unshift(t('fainted') + ' · ' + Math.max(0, Math.ceil((p.fall.tick + p.fall.out - w.tick) * dt)) + ' s');
   if (w.tick - p.stayOver?.at < 240) status.unshift(t(p.stayOver.key));
   if (w.tick - p.estateNote?.at < 300) status.unshift(estateNotice(p.estateNote, t));
+  if (w.tick - p.investNote?.at < 240) status.unshift(investNotice(p.investNote, t));
   if (w.tick - p.towed?.at < 270) status.unshift(t(p.towed.type) + ' · ' + t('carAtWorkshop'));
   if (p.fall?.fatal)
     status.push(
@@ -4501,6 +4568,13 @@ $('car-name').onclick = () => {
   if (hasInfo(c)) showCarInfo(w, p, c);
 };
 const presentBill = createBill({ dialog, element, button, modal, t, pay: () => act('payBill') });
+const archive = newsArchive();
+newspaper = createNewspaper({ $, dialog, element, modal, content, t, modelName, archive, getLang: () => lang });
+newspaper.label();
+const report = reporter((...facts) => {
+  archive.note(...facts);
+  newspaper.refresh();
+});
 const patience = 8000; // ms for the residents once the city itself is ready
 async function launch() {
   prefetch('people.glb', loading.people);
@@ -4632,6 +4706,8 @@ async function launch() {
     if (cam.parking && (cam.parking !== vehicle?.id || !canUseParking(vehicle))) cam.parking = null;
     if (!opening && (now - lastHud > 110 || cam.parking !== lastParking)) {
       hud(vehicle);
+      // What happens in an exercise stays there.
+      if (!drill) report(w, p, vehicle, !!room);
       if (!modal.open && !lensOn() && !$('choices')?.open && !recovering(w, p)) presentBill(w, p);
       lastParking = cam.parking;
       lastHud = now;
@@ -4739,6 +4815,7 @@ async function launch() {
     guide.syncPartner(p);
     const { hair, clothes } = partnerLook(room ? solo.players.local : p, guide.tutor.who);
     Object.assign(guide.tutor, { hair, clothes });
+    cam.mouth = speak.mouth;
     let scene;
     if (photo.on) photo.draw(draw, delta);
     else if (replay.on) {

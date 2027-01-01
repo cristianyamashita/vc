@@ -132,6 +132,8 @@ export function resident({ index, shirtColor, officer, pose, look, clothes, weap
   else if (uniform && rescue.includes(pose)) parts.push({ name: 'layer.rescue', dye: dyed(pose === 'worker' ? 0xff6a1c : 0xf0c52a) });
   const vary = (n, amount) => (dice(id, n) - 0.5) * 2 * amount;
   return {
+    // Players and those who go along with them have a face that moves.
+    alive: player && pose !== 'fitting',
     sex, parts, shoes, bare, skin, cloth, formal: !swim && top.style === 'blazer',
     glasses: pose === 'jet' || (!helmet && pose !== 'sleep' && (self ? self.glasses : !player && dice(id, 17) < 0.2)),
     pack: !shirtColor && dice(id, 18) < 0.24

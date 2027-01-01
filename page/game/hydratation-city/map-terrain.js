@@ -1,6 +1,8 @@
 import { usedLots } from './car-lots.js';
 import { garages } from './garage-plan.js';
 import { pads } from './home-parking.js';
+import { carports, drives } from './building-parking.js';
+import { pits } from './garage-pits.js';
 import { avenue } from './districts.js';
 // A north-up relief raster shared by the map and the rotating GPS. Sample
 // the actual road cuts and mountain grades only on first use.
@@ -112,8 +114,8 @@ function atlas() {
       ),
     ),
     decks: Array.from(roads, ([width, lines]) => [width, trace(lines)]),
-    drives: [...garages.map((g) => g.drive), ...pads.flatMap((p) => [p, p.drive])],
-    roofs: [...buildings, ...garages.map(({ x, z, w, d }) => ({ x, z, w: w + 0.6, d: d + 1, h: 4, style: 6, kind: 'garage' })), ...usedLots.map(({ office: { x, z, w, d } }) => ({ x, z, w: w + 1.6, d: d + 2, h: 4, style: 5, kind: 'office' })), ...interiors, ...venues.map(({ x }) => ({ x, z: 37, w: 30, d: 21 }))],
+    drives: [...garages.map((g) => g.drive), ...pads.flatMap((p) => [p, p.drive]), ...drives, ...pits.map((p) => p.open)],
+    roofs: [...buildings, ...carports.map(({ x, z, w, d }) => ({ x, z, w, d, h: 2.7, style: 6, kind: 'garage' })), ...garages.map(({ x, z, w, d }) => ({ x, z, w: w + 0.6, d: d + 1, h: 4, style: 6, kind: 'garage' })), ...usedLots.map(({ office: { x, z, w, d } }) => ({ x, z, w: w + 1.6, d: d + 2, h: 4, style: 5, kind: 'office' })), ...interiors, ...venues.map(({ x }) => ({ x, z: 37, w: 30, d: 21 }))],
     trees: landmarks.filter((o) => o.kind === 'tree'),
   };
 }

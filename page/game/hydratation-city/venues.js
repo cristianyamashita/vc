@@ -23,6 +23,7 @@ import {
   deliveryBay,
   shopWalls,
   interiors,
+  facing,
   yardWalls,
   showroom,
   height,
@@ -109,15 +110,16 @@ export function storefronts({
       for (const y of [0.22, 3.9]) add(steel, x, y, z, w, 0.12, 0.32);
     }
   }
-  for (const { x, z, w, d } of interiors) {
-    const front = z - d / 2;
-    slab(x, (z + d / 2 + 15) / 2, w, z + d / 2 - 15, pavement);
-    add(steel, x, 5.05, z - 1, w + 1, 0.52, d + 3);
-    add(steel, x, 5.4, front - 2.35, w + 1, 1.4, 0.32);
-    strip(x, 4.7, front - 2.5, w + 1, 0.18, x === dealer.x ? ice : amber);
+  for (const shop of interiors) {
+    const { x, z, w, d } = shop, to = facing(shop);
+    const front = z + (to * d) / 2, back = z - (to * d) / 2;
+    slab(x, (back - to * 15) / 2, w, Math.abs(back + to * 15), pavement);
+    add(steel, x, 5.05, z + to, w + 1, 0.52, d + 3);
+    add(steel, x, 5.4, front + to * 2.35, w + 1, 1.4, 0.32);
+    strip(x, 4.7, front + to * 2.5, w + 1, 0.18, x === dealer.x ? ice : amber);
     for (let j = -w / 2 + 3; j < w / 2; j += 4) {
-      for (const k of [-5, 3]) strip(x + j, 4.77, z + k, 0.14, 6, white);
-      if (Math.abs(j) > w / 2 - 5) add(steel, x + j, 2.4, front - 2, 0.27, 4.8, 0.27);
+      for (const k of [-5, 3]) strip(x + j, 4.77, z - to * k, 0.14, 6, white);
+      if (Math.abs(j) > w / 2 - 5) add(steel, x + j, 2.4, front + to * 2, 0.27, 4.8, 0.27);
     }
     if (x === dealer.x || x === armory.x)
       add(oak, x, 0.53, x === dealer.x ? 42 : 31, x === dealer.x ? 10 : 14, 1.06, 1.2);

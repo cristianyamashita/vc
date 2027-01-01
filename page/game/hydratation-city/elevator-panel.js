@@ -38,6 +38,15 @@ export function elevatorPanel({ dialog, title, element, t, go }, p) {
         b.setAttribute('aria-current', 'true');
       } else b.onclick = () => go(i);
     }
+  if (a.cellar) {
+    const b = element('button');
+    b.type = 'button';
+    b.className = 'lift-garage';
+    b.dataset.floor = 'garage';
+    element('b', 'P', b);
+    element('small', t('buildingGarage'), b);
+    b.onclick = () => go('garage');
+  }
   let typed = '', last = 0;
   // Two digits in a row make one number. Enter presses the button.
   list.digit = (key) => {

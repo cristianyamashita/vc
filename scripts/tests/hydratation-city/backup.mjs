@@ -36,6 +36,10 @@ try {
   const key = 'vc.hydratationCity.places.v1';
   const saved = JSON.stringify([{ savedName: 'Park', x: 3, z: 6, y: 0, floor: 'G' }]);
   await p.evaluate(([key, saved]) => localStorage.setItem(key, saved), [key, saved]);
+  // What the newspaper wrote about the player.
+  const newsKey = 'vc.hydratationCity.news.v1';
+  const news = JSON.stringify({ days: { '2027-01-01': { people: { n: 3, district: 'Nova', street: 'V5' } } }, read: '' });
+  await p.evaluate(([key, saved]) => localStorage.setItem(key, saved), [newsKey, news]);
   // A replay with a name belongs in the backup; the recording of the last minutes does not.
   const replayId = await p.evaluate(async () => {
     const { recentReels, replays } = await import('./replay-store.js');
@@ -54,6 +58,7 @@ try {
     [1, 'Volta 日本', '{"ticks":30}'],
   );
   assert.equal(data.localStorage[key], saved);
+  assert.equal(data.localStorage[newsKey], news);
   assert.equal(JSON.parse(data.localStorage[prefs]).mapZoom, 64);
   assert.equal(JSON.parse(data.localStorage[prefs]).satellite, true);
   assert.equal(JSON.parse(data.localStorage[prefs]).showKeys, true);
@@ -131,7 +136,7 @@ try {
     p.evaluate(async () => (await (await import('../game/hydratation-city/replay-store.js')).recentReels.all()).length);
   const recentBefore = await recentCount();
   for (let mode of ['merge', 'replace']) {
-    await p.evaluate((keys) => keys.forEach((key) => localStorage.removeItem(key)), [key, prefs]);
+    await p.evaluate((keys) => keys.forEach((key) => localStorage.removeItem(key)), [key, prefs, newsKey]);
     await p.evaluate(async (id) => (await import('../game/hydratation-city/replay-store.js')).replays.remove(id), replayId);
     const doors = { 0: mode === 'merge' ? 1 : 33, 41: 4 };
     orig.stores.saves[0].value.world.houseDoors = doors;
@@ -206,6 +211,7 @@ try {
     assert.equal(tape.reels[0].text, '{"ticks":30}');
     assert.equal(await p.evaluate((key) => localStorage.getItem(key), prefs), data.localStorage[prefs]);
     assert.equal(await p.evaluate((key) => localStorage.getItem(key), key), saved);
+    assert.equal(await p.evaluate((key) => localStorage.getItem(key), newsKey), news);
   }
   console.log(
     'PASS export, merge and replace preserved doors, skates, boards, buses, trucks, saved replays and private identity',

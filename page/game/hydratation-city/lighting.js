@@ -168,8 +168,8 @@ export function localLights(scene) {
     scene.add(light);
     return light;
   });
-  function register(x, y, z, id) {
-    sources.set(x + ',' + z + ',' + y, { x, y: y - 0.21, z, id, d: 0 });
+  function register(x, y, z, id, intensity) {
+    sources.set(x + ',' + z + ',' + y, { x, y: y - 0.21, z, id, d: 0, intensity });
   }
   // Reuse the street light slots inside, including in daylight under a roof.
   const homeLights = [

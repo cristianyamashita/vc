@@ -28,7 +28,7 @@ function crash({ x, z, a, v, type = 'sport', other, input = {}, ticks = 45, each
   const pushed = other ? hypot(other.x - o.x, other.z - o.z) : 0;
   return { w, p, c, along, spin, after: fastest, pushed, turned: other ? abs(atan2(sin(other.a - o.a), cos(other.a - o.a))) : 0 };
 }
-const wall = buildings.find((b) => abs(b.x + 500) < 1 && abs(b.z - 441) < 1), face = wall.x + wall.w / 2;
+const wall = buildings.find((b) => abs(b.x + 441) < 1 && abs(b.z - 359) < 1), face = wall.x + wall.w / 2;
 const against = (degrees, v, more) => {
   const d = (degrees * PI) / 180;
   return crash({ x: face + 1.5 + 12 * sin(d), z: wall.z - 4 - 12 * cos(d), a: PI / 2 + d, v, ...more });

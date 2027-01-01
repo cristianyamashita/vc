@@ -1,6 +1,6 @@
 // The ride in the elevator of a building. Pure and shared with the room server:
 // addresses.js says where the cabin is, visit-view.js draws it.
-import { atLift, floorY, liftPose, visit, visitAction } from './addresses.js';
+import { atLift, floorY, liftPose, visit, visitAction, visitPose } from './addresses.js';
 
 // Rides are kept in the world by lot, so that everybody in a room sees the doors.
 export const elevatorRide = (w, p) => w.elevators?.[p.lot];
@@ -15,6 +15,15 @@ export const rideTime = (from, to) => shut + travel(Math.abs(to - from)) + open;
 const spots = [[0, 0], [0.42, 0], [-0.42, 0], [0.71, 0], [-0.71, 0], [0.47, -0.52], [-0.47, -0.52], [0.47, 0.5], [-0.47, 0.5]];
 function board(w, p, a, level, placeWalker) {
   return spots.some(([u, v]) => placeWalker(w, p, liftPose(a, level, u, v), 0));
+}
+
+// Down to the garage below the house: out through its door
+export const garageKey = 'elevatorGarage';
+export function rideToGarage(w, p, placeWalker) {
+  const room = visit(p.floor);
+  if (!room?.a.cellar || visitAction(room, p, true) !== 'elevator') return 'busy';
+  p.v = 0;
+  return placeWalker(w, p, visitPose(room.a.cellar, -1), 3) ? 'ok' : 'doorBlocked';
 }
 
 export function takeElevator(w, p, key, placeWalker) {

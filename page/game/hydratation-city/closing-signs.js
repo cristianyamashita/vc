@@ -3,7 +3,7 @@
 // drawings: nobody walks into them.
 import * as T from 'three';
 import { pavilion, usedLots, yardSize } from './car-lots.js';
-import { agencyCounter, agencyShop, dealer, dealerOpen, openingHours } from './world.js';
+import { agencyCounter, agencyShop, bankCounter, bankShop, dealer, dealerOpen, openingHours } from './world.js';
 
 const { PI, abs, max } = Math;
 const [from, to] = openingHours;
@@ -22,6 +22,8 @@ export const closingSigns = [
   // Above the heads of those who walk in
   { place: 'agency', x: agencyShop.x, y: 2.95, z: agencyShop.z - agencyShop.d / 2 - 0.02, w: 1.9, turn: PI, hang: 4.79 },
   { place: 'agency', x: agencyCounter.x - 0.93, y: 1.43, z: agencyCounter.z - 0.3, w: 0.9, turn: PI },
+  { place: 'bankOffice', x: bankShop.x, y: 2.95, z: bankShop.z + bankShop.d / 2 + 0.02, w: 1.9, turn: 0, hang: 4.79 },
+  { place: 'bankOffice', x: bankCounter.x + 0.93, y: 1.43, z: bankCounter.z + 0.3, w: 0.9, turn: 0 },
   { place: 'dealer', x: dealer.x, y: 3.05, z: 23.98, w: 2.3, turn: PI, hang: 4.79 },
   { place: 'dealer', x: dealer.x - 1.2, y: 1.53, z: 41.7, w: 1.1, turn: PI },
   ...usedLots.flatMap((l) => {

@@ -16,6 +16,7 @@
 import { addresses, local, visit, visitPose } from './addresses.js';
 import { districtAt } from './districts.js';
 import { kerbsBy, pads, spots } from './home-parking.js';
+import { stallOf, wayTo } from './building-parking.js';
 import { unitAt } from './home-rooms.js';
 import { doorstepOf } from './house-plan.js';
 import { villas } from './shore.js';
@@ -81,7 +82,7 @@ for (const [kind, { price }] of Object.entries(kinds)) {
   const size = between(list, kind === 'penthouse' ? (o) => o.level : (o) => o.b.w * o.b.d);
   const extra = list.map((o) => {
     o.district = districtAt(o.b.x, o.b.z)?.name;
-    o.parking = kind === 'mansion' ? 'garage' : paved.has(o.b) ? 'pad' : undefined;
+    o.parking = kind === 'mansion' || stallOf(o.b, o.level) ? 'garage' : paved.has(o.b) ? 'pad' : undefined;
     o.pool = !!o.b.pool;
     return (districtShare[o.district] ?? 0) + 0.08 * size(o) + (kind === 'flat' ? 0.02 * o.level : 0) + (o.parking === 'pad' ? 0.08 : 0) + (o.pool ? 0.08 : 0);
   });
@@ -104,6 +105,9 @@ export const deedOf = (p, id) => p.deeds?.find((d) => d.id === id);
 export const holds = (p, id) => !!deedOf(p, id) || p.lease?.id === id;
 // The buildings in which a player has a home: nobody else parks there.
 export const heldBuildings = (w) => new Set(Object.keys(w.estate?.held ?? {}).map((id) => homes.get(id)?.b));
+
+// Their places in the garage of a building
+export const heldStalls = (w) => new Set(Object.keys(w.estate?.held ?? {}).map((id) => homes.get(id)).map((o) => o && stallOf(o.b, o.level)?.stall).filter(Boolean));
 
 export const invested = (deed) => deed.paid + (deed.works ?? []).reduce((sum, o) => sum + (o.cost || 0), 0);
 export const daysOwned = (w, deed) => max(0, floor((w.tick - deed.since) / dayTicks));
@@ -157,7 +161,13 @@ export const residence = (p) => mainHome(p) ?? { ...home(p.lot), floor: 'G', pla
 const bays = new Map();
 export function bayOf(id) {
   if (!bays.has(id)) {
-    const o = homes.get(id), own = spots.find((s) => (s.garage?.b ?? s.b) === o.b), kerbs = own ? [] : kerbsBy(doorOf(id));
+    const o = homes.get(id), stall = stallOf(o.b, o.level);
+    if (stall) {
+      const { x, z, a } = stall;
+      bays.set(id, { x, z, a, stall: 'garage', garage: false, reach: 9, way: wayTo(stall) });
+      return bays.get(id);
+    }
+    const own = spots.find((s) => (s.garage?.b ?? s.b) === o.b), kerbs = own ? [] : kerbsBy(doorOf(id));
     const at = own ?? kerbs[(o.level ?? 0) % kerbs.length];
     bays.set(id, at && { x: at.x, z: at.z, a: at.a, stall: own?.garage ? 'garage' : o.parking === 'pad' ? 'pad' : 'kerb', garage: !!o.parking, reach: o.parking ? 9 : o.kind === 'beach' ? 17 : 14 });
   }

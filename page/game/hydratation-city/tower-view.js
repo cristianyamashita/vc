@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { bays } from './addresses.js';
 import { approach } from './roadside.js';
+import { onGarageDrive } from './building-parking.js';
 import { relief } from './relief.js';
 import { screenHeight } from './roofs.js';
 import { buildingNames, glazes, porch, storeyAt, toMap, towerOf } from './towers.js';
@@ -663,7 +664,7 @@ export function towerView({ add, canvas, cladding, concrete, pavement, facades, 
         for (let s = -e.L / 2 + 2; s < e.L / 2 - 1.5; s += 2.7) {
           if (rng() < 0.4 || (e.side === 'front' && abs(s) < 6.4)) continue;
           const u = e.u + s * e.nf + e.nu * 0.95, f = e.f - s * e.nu + e.nf * 0.95, at = toWorld(u, f);
-          if (street(at.x) < 15.4 || street(at.z) < 15.4) continue;
+          if (street(at.x) < 15.4 || street(at.z) < 15.4 || onGarageDrive(at.x, at.z, 1.5)) continue;
           leafy(u, height(at.x, at.z), f, 2.5, 1.3, rng() < 0.12 ? 2 : rng() < 0.5 ? 0 : 1, 2);
         }
       }

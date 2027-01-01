@@ -1,5 +1,7 @@
-import { buildings, deltaShop, truckingSites, hospital, policeStation, dist, height } from './world.js';
+import { buildings, deltaShop, truckingSites, hospital, policeStation, dist, height, terrain } from './world.js';
 import { approach } from './roadside.js';
+import { pits } from './garage-pits.js';
+import './building-parking.js';
 import { airfields, branches } from './airfields.js';
 import { plazaAt, retailSite, shopSite } from './plazas.js';
 import { shops as garages } from './speedway.js';
@@ -14,14 +16,15 @@ import { allot, doorAt, furnish, groundRoom, pavement, seats, shops, upstairs } 
 export const brands = shops.map((shop) => shop.name);
 // Check both gradients. Keep the entire first glazing bay above
 // the uphill corner and carry only the masonry down into the ground.
+// The lawn counts, not the garage below the building.
 export function footing({ x, z, w, d, h }) {
   const levels = [];
   for (const X of [x - w / 2, x, x + w / 2])
-    for (const Z of [z - d / 2, z, z + d / 2]) levels.push(height(X, Z));
+    for (const Z of [z - d / 2, z, z + d / 2]) levels.push(terrain(X, Z));
   const low = Math.min(...levels) - 0.5;
   const retail = retailSite({ x, z });
   const sill = Math.max(...levels) + (retail ? 4.28 : 0.89);
-  const roof = height(x, z) + h;
+  const roof = terrain(x, z) + h;
   return { low, sill, roof, retail, floors: Math.max(1, Math.round((roof - sill) / 3.6)) };
 }
 
@@ -121,6 +124,14 @@ for (const b of blocks) {
   entrance(a.rear);
 }
 
+// From the garage below a building, the same address through a door down there
+for (const { b, door } of pits) {
+  const a = addresses.find((o) => o.b === b);
+  if (!a) continue;
+  a.cellar = Object.assign(Object.create(a), { ...door, cx: door.x, cz: door.z, under: a });
+  entrance(a.cellar);
+}
+
 // The corridors of a resort meet: at the end of the one in the main building
 // (`end`, -1 or 1) and at the front of a wing. `at` is the middle of the opening.
 for (const main of addresses.filter((a) => a.type === 'resort' && a.b.use === 'lobby'))
@@ -148,7 +159,7 @@ export function entranceAt(p) {
     for (let j = Math.floor((p.z - 3) / 20); j <= Math.floor((p.z + 3) / 20); j++) {
       for (const a of cells.get(i * 1000 + j) || []) {
         // One walks into a villa through its real door: see manor-plan.js.
-        if (a.type === 'villa') continue;
+        if (a.type === 'villa' || (a.under && p.y > height(a.x + a.nx, a.z + a.nz) + 1)) continue;
         const u = p.x - a.x,
           v = p.z - a.z,
           front = u * a.nx + v * a.nz;
@@ -211,6 +222,8 @@ export function doorOf(room, p) {
   return a.rear && room.level === 0 && dist(p, a.rear) < dist(p, a) ? a.rear : a;
 }
 export function visitPose(a, level) {
+  // Up from the garage one arrives like everybody else.
+  if (a.under && level >= 0) a = a.under;
   // Upstairs in a resort, in the hall in front of the elevator
   if (a.type === 'resort' && level > 0) return liftPose(a, level, -2.4, 4.4);
   // Upstairs in a residential or an office building, on the landing

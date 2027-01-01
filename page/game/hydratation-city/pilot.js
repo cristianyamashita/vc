@@ -252,6 +252,8 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
   let companion = false;
   function start(c, target, withCompanion = false) {
     if (!c || (!withCompanion && !hasPilot(c)) || c.sinking || c.wreck || !target) return false;
+    // Down a ramp somebody has to drive: it stops at the kerb in front of the drive.
+    if (target.way) target = { ...target, ...target.way[0], way: undefined };
     const garden = homeYard(target);
     if (garden) target = { ...target, ...garden.bay, floor: 'G', garage: true };
     const line = pilotRoute(c, target, quick, undefined, streets);

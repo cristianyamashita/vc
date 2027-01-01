@@ -58,6 +58,11 @@ Pages also open inside the desktop shell (`page/os/`), where a window is 960×64
 - Do not use `<header>` for dialog headers: the desktop hides `<header>` elements that contain no visible controls.
 - Reference pages: `utils/time_tools.html` (top bar with tabs, help dialog, tokens), `utils/kanban.html` (single top bar), `utils/collage.html` (grouped toolbar).
 
+## Hydratation City
+
+- Read `page/game/hydratation-city/AGENT.md` before changing the game.
+- Every change a player can notice must also be a story in the game's newspaper: add it to `page/game/hydratation-city/news-updates.js`, under the day it ships, in EN, PT and JA. The rules are in AGENT.md, under "Write the news with every update".
+
 ## Keyboard Shortcuts
 
 - Avoid the function keys `F1` to `F12` as shortcuts. They are bad keys on a Mac: by default they control the brightness, the volume and other system features, and only reach the page together with `fn`.

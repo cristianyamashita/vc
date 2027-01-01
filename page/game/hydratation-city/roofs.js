@@ -5,6 +5,8 @@ import { prison, watchtowers } from './prison.js';
 // same plans that homes.js and tower-view.js draw. No Three.js here, the room
 // server runs it too.
 import { airfields, branches } from './airfields.js';
+import { onGarageDrive } from './building-parking.js';
+import { pitAt } from './garage-pits.js';
 import { pavilion, usedLots } from './car-lots.js';
 import { clubPoint, clubs, lodge } from './clubs.js';
 import { garages, slab } from './garage-plan.js';
@@ -15,7 +17,7 @@ import { fireStation, strip as islandField, villas } from './shore.js';
 import { shops } from './speedway.js';
 import { storeyAt, towerOf } from './towers.js';
 import {
-  agencyShop, bars, buildings, cafe, deltaShop, height, interiors, onLocalStreet, river, solid, truckingSites,
+  agencyShop, bankShop, facing, bars, buildings, cafe, deltaShop, height, interiors, onLocalStreet, river, solid, truckingSites,
 } from './world.js';
 
 const { abs, floor, hypot, max, min, round, sign } = Math;
@@ -167,10 +169,10 @@ function lotShapes(b) {
 // `more` holds anything else there: boxes of x, z, w, d, from and to.
 const shed = (roof, body, front, y, from, to, more) => ({ ...roof, body, front, y, from: y + from, to: y + to, shed: true, ...more });
 const inset = (x, z, w, d) => ({ x, z, w, d });
-const shopRoof = ({ x, z, w, d }) =>
-  shed(inset(x, z - 1, w + 1, d + 3), inset(x, z, w + 0.4, d + 0.4), [0, -1], 0, 4.79, 5.31, { open: true, more: [[x, z - d / 2 - 2.35, w + 1, 0.32, 4.7, 6.1, true]] });
+const shopRoof = ({ x, z, w, d, south }, to = facing({ south })) =>
+  shed(inset(x, z + to, w + 1, d + 3), inset(x, z, w + 0.4, d + 0.4), [0, to], 0, 4.79, 5.31, { open: true, more: [[x, z + to * (d / 2 + 2.35), w + 1, 0.32, 4.7, 6.1, true]] });
 export const sheds = [
-  ...interiors.filter((b) => b !== agencyShop).map(shopRoof),
+  ...interiors.filter((b) => b !== agencyShop && b !== bankShop).map((b) => shopRoof(b)),
   shed(inset(cafe.x, cafe.z, 21, 17), inset(cafe.x, cafe.z, 20.4, 16.4), [0, 1], 0, 4.68, 5.08, { open: true }),
   shed(inset(bars.x, 36.8, 89.8, 21.4), inset(bars.x, 36.8, 89.8, 21.4), [0, -1], 0, 4.5, 9.2, { open: true, steel: true }),
   shed(inset(deltaShop.x, deltaShop.z, deltaShop.w + 0.6, deltaShop.d + 0.6), deltaShop, [0, -1], deltaShop.y, 4.47, 4.72, { steel: true }),
@@ -240,7 +242,7 @@ const decks = watchtowers.map(t => {
 });
 // Later buildings go at the end of the list, or somebody on a ladder in a saved game
 // would be on another one.
-const roofed = [...buildings, ...sheds, ...decks, shopRoof(agencyShop)];
+const roofed = [...buildings, ...sheds, ...decks, shopRoof(agencyShop), shopRoof(bankShop)];
 function shedShapes(b) {
   const { body } = b, list = [box(b.x, b.z, b.w / 2, b.d / 2, b.from, b.to)];
   if (!b.open) list.push(box(body.x, body.z, body.w / 2, body.d / 2, b.y - 3, b.to));
@@ -265,7 +267,7 @@ function storeys(b) {
 // the width along the wall, in local metres.
 const facesOf = (w, d) => ({ left: [-1, 0, d], right: [1, 0, d], back: [0, -1, w], front: [0, 1, w] });
 const fitsFoot = (x, z) =>
-  !solid(x, z, 0.36) && !river(x, z) && !onLocalStreet(x, z, 3.4);
+  !solid(x, z, 0.36) && !river(x, z) && !onLocalStreet(x, z, 3.4) && !pitAt(x, z) && !onGarageDrive(x, z, 0.5);
 
 function towerLadders(t, shapes) {
   const ground = t.low, walls = shapes.filter((s) => s.volume), others = shapes.filter((s) => !s.volume && !s.inner);

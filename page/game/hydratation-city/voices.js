@@ -6,6 +6,7 @@ import { cues, ownVoice, voiceOf } from './cues.js';
 import { resortNear } from './seafront.js';
 import { broken, lasts, need, sound } from './sound-bank.js';
 import { nameOf } from './tutor.js';
+import { loudness as voiceAt, syllables } from './expressions.js';
 import { dist } from './world.js';
 import { lines } from './voice-lines.js';
 
@@ -68,7 +69,7 @@ export function voices({ settings, t, language, write }) {
     return level;
   }
   function start(ctx, cue, ears) {
-    const t = ctx.currentTime, buffer = sound(ctx, cue.pack, cue.id, true), entry = { cue, ends: t + lasts(cue.pack, cue.id) + 0.15 };
+    const t = ctx.currentTime, buffer = sound(ctx, cue.pack, cue.id, true), entry = { cue, from: t, ends: t + lasts(cue.pack, cue.id) + 0.15 };
     if (buffer) {
       entry.source = ctx.createBufferSource();
       entry.gain = ctx.createGain();
@@ -79,6 +80,7 @@ export function voices({ settings, t, language, write }) {
       entry.source.connect(entry.gain).connect(entry.side).connect(output);
       entry.source.start();
     } else entry.ends += 0.6; // only written
+    entry.clock = ctx;
     current = entry;
     show('talk', cue.id, label(cue), cue.name);
   }
@@ -87,6 +89,13 @@ export function voices({ settings, t, language, write }) {
     event: (name) => void (spoken.includes(name) && events.push(name)),
     get speaking() {
       return !!current;
+    },
+    // For the face of whoever speaks: the line and how its sound is at this moment.
+    get mouth() {
+      if (!current) return null;
+      const { cue, from, ends, source, clock } = current, at = clock.currentTime - from;
+      const over = at > ends - from - 0.15, { buffer } = source ?? {};
+      return { who: cue.who, id: cue.id, ...(over ? { level: 0, bright: 0.5 } : buffer ? voiceAt(buffer.getChannelData(0), buffer.sampleRate, at) : syllables(at)) };
     },
     // The host of the radio, written like everybody else.
     host(line) {

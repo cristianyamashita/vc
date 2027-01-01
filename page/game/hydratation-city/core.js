@@ -1,3 +1,4 @@
+import { pitAt } from './garage-pits.js';
 import { fit, rememberNeon } from './workshop.js';
 import { takeSignature } from './signature.js';
 import { boatOf, boatAction, boatCommand, steerBoat, detachBoat, discover } from './harbor.js';
@@ -6,11 +7,12 @@ import { travelHeading } from './motion.js';
 import { abandon, eventAction, eventCommand, updateEvents } from './events.js';
 import { caring, kneeling } from './medic.js';
 import { housing, propertyAt } from './properties.js';
+import { atTeller, inBank, investCommand, updateInvest } from './invest.js';
 import { atCounter, estateCommand, garage, mainHome, newEstate, restoreEstate, updateEstate, vacate } from './estate.js';
 import { outside } from './shore.js';
 import { lifts, liftRide, cabinAt, stationAt, snowGear, runs } from './yuki.js';
 import { blocked as furnished, doorOf, floorY, onFlight, visitPose, entranceAt, visit, visitAction, visitKeys } from './addresses.js';
-import { elevatorRide, rideElevator, rideKey, takeElevator } from './elevators.js';
+import { elevatorRide, garageKey, rideElevator, rideKey, rideToGarage, takeElevator } from './elevators.js';
 import { missions, remainingSeconds, missionHours, advanceMission } from './missions.js';
 import {
   fleet, parseWrap, rentalExtras, speedway, tuning, inPaddock, timeLap, parseNeon,
@@ -1537,6 +1539,7 @@ export function action(w, p) {
   if (inBarberShop(p)) return 'barber';
   if (inClothingStore(p)) return 'clothingStore';
   if (atCounter(w, p)) return 'agency';
+  if (atTeller(w, p)) return 'bankOffice';
   const practice = clubAction(w, p);
   if (practice) return practice;
   if (p.floor === 'G' && close(p, blackMarket, 4) && p.z < blackMarket.z + 2) return 'blackMarket';
@@ -1643,8 +1646,9 @@ function dismount(w, p, c) {
   const distances = riding || c.type === 'bus' ? [-2.4, 2.4] : [2.4, -2.4];
   const exits = distances.map((side) => ({ x: c.x - Math.sin(c.a) * side, z: c.z + Math.cos(c.a) * side }));
   if (platform) exits.unshift(platform.sign);
-  // Against the rail of an expressway, or between two cars that stopped there.
-  if (elevated(c.floor))
+  // Against the rail of an expressway, or between two cars that stopped there, or in
+  // the garage of a building with cars on both sides.
+  if (elevated(c.floor) || (c.floor === 'G' && pitAt(c.x, c.z)))
     for (const along of [-1, 1].map((d) => d * (halfLength(c) + 0.9))) exits.push({ x: c.x + Math.cos(c.a) * along, z: c.z + Math.sin(c.a) * along });
   for (const { x, z } of exits) {
     const f = clearStep(w, c, x, z, walkers(w));
@@ -2313,6 +2317,11 @@ export function command(w, p, key) {
   }
   if (snowGear(key) || key === 'takeLift' || key === 'skiStation' || /^run[123]$/.test(key))
     return skiCommand(w, p, key);
+  if (key === garageKey) {
+    const res = rideToGarage(w, p, placeWalker);
+    if (res === 'ok') stow(w, p);
+    return res;
+  }
   if (rideKey.test(key)) {
     return action(w, p) === 'elevator' ? takeElevator(w, p, key, placeWalker) : 'busy';
   }
@@ -2650,6 +2659,7 @@ export function command(w, p, key) {
     !inBarberShop(p) &&
     !inClothingStore(p) &&
     !inAgency(p) &&
+    !inBank(p) &&
     !(barAt(p) && p.z >= barFront) &&
     !hills(p.x, p.z)
   ) {
@@ -2678,8 +2688,10 @@ export function command(w, p, key) {
     if (['repainted', 'fullReady'].includes(result)) delete p.sign;
     return result;
   }
-  if (['order', 'dealer', 'usedCars', 'armory', 'barber', 'clothingStore', 'blackMarket', 'barMenu', 'rangeMenu', 'rangeDesk', 'hotelDesk', 'agency'].includes(key) && action(w, p) === key)
+  if (['order', 'dealer', 'usedCars', 'armory', 'barber', 'clothingStore', 'blackMarket', 'barMenu', 'rangeMenu', 'rangeDesk', 'hotelDesk', 'agency', 'bankOffice'].includes(key) && action(w, p) === key)
     return key;
+  // The tablet works anywhere, also in a car. Whoever is under arrest or hurt has no hand free.
+  if (key.startsWith('iv:')) return inCustody(p) || p.fall || p.rescue || p.hospitalUntil ? 'busy' : investCommand(w, p, key);
   if (key.startsWith('re:')) return c || aboard(w, p) ? 'busy' : estateCommand(w, p, key);
   if (key.startsWith('stay:')) return action(w, p) === 'hotelDesk' ? hotelCommand(w, p, key) : 'busy';
   if (key === 'greet' || key === 'throwOut') return action(w, p) === key ? guestCommand(w, p, key, walkers(w)) : 'busy';
@@ -4269,6 +4281,7 @@ export function step(w, inputs = {}) {
   updateUpkeep(w, { remove, clear: clearParking, scrap, returnCar });
   updateMarket(w, marketTools);
   updateEstate(w);
+  updateInvest(w);
   moveStored(w);
   updateGps(w);
   updatePrison(w);

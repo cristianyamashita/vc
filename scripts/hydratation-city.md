@@ -40,6 +40,8 @@ Os atalhos também funcionam enquanto você segura **Shift** para correr ou mira
 
 Personagens masculinos fazem dupla com Noa e femininos com Léo. Ao mudar o personagem, a companhia muda automaticamente no guia, nas lojas, nos veículos, nas lutas e nos treinos. Cada parceiro mantém seu visual e sua confiança. As atividades concluídas continuam marcadas. Os exemplos abaixo usam Noa e valem também para Léo.
 
+O rosto dos dois acompanha o momento: a boca segue a fala, e eles sorriem, comemoram, piscam, ficam ofegantes depois de correr, com sono de madrugada e com medo numa batida ou fuga. O rosto do seu personagem também muda.
+
 Clique em **Noa** ou **Léo** acima do mapa ou pressione **;**. A confiança aparece no alto, junto da ajuda **?**. Os botões verdes indicam o que você pode fazer agora. **3** chama Noa e encerra a ordem anterior. A pé, **4** pede que ela espere onde está.
 
 - **F · Me siga com o carro** — pare com Noa a bordo. Você sai e ela segue de carro, mesmo se você entrar em outro.
@@ -143,6 +145,16 @@ Abra **Missões** com a tecla **.** (ponto) ou pelo botão ao lado de **Ações*
 | Correio aéreo | Embarque em Mira na vaga A1. Pouse em Duna para carregar e em Vale para descarregar, usando a vaga V1 nas duas escalas. Devolva o avião em Mira na vaga A1. | $6.500 |
 
 O pagamento entra ao concluir a última etapa. Cada missão volta a ficar disponível depois de **2 horas reais**, mesmo com o jogo fechado. Você pode aceitar outra missão durante esse intervalo. Cancelar ou falhar permite tentar de novo imediatamente, sem pagamento.
+
+### Jornal
+
+O botão do jornal, à esquerda da **Mochila**, ou a tecla **−** abre a Gazeta de Hydratation. Um ponto amarelo avisa que há notícia não lida.
+
+- Cada edição é de um dia real e mistura o que **entrou no jogo** com o que **você fez**: mortes, roubos, assaltos, brigas, fugas, prisões, batidas, veículos e viaturas destruídos, postes derrubados, quedas de avião, imóveis comprados e corridas vencidas.
+- **Engarrafamentos** também viram notícia, quando cinco carros ou mais ficam parados por mais tempo do que dura um sinal vermelho.
+- Quanto mais coisas do mesmo tipo no dia, maior a notícia. A mais grave vira a manchete.
+- **←** e **→**, ou a lista de datas, mostram as outras edições. Ficam guardadas as últimas 20. Dia sem notícia não tem edição.
+- Os treinos com Noa não saem no jornal.
 
 ### Patins e skate
 
@@ -289,6 +301,24 @@ Para descer da varanda direto para o jardim, encoste no guarda-corpo de frente p
 
 Ao entrar, vire à esquerda para a sala e a cozinha. O banheiro fica nos fundos, à direita. A escada fica junto à parede dos fundos. Passe por trás da ilha da cozinha e vire à direita para subir ao corredor dos dois quartos. Cada quarto tem uma porta de vidro de correr para a varanda da frente. Você pode atravessar a varanda e entrar no outro quarto. A câmera em primeira pessoa pode ser ativada com **C**. Visitar uma casa não transfere a propriedade nem dá acesso aos carros guardados por outro jogador.
 
+### Banco de investimentos e tablet
+
+O **Banco de investimentos** fica na avenida de Central, em frente à imobiliária, do outro lado da rua, e abre das 8h às 20h. No mapa (**M**), use o botão **Banco de investimentos** (**N**). Entre a pé, pressione **F** e escolha **Abrir conta grátis**. Depois disso, você compra e vende pelo tablet, de qualquer lugar e a qualquer hora.
+
+O **tablet** abre com a tecla **+** (a mesma do =), a pé ou em um veículo. Ele tem **Investimentos**, **Imóveis** (suas casas, os inquilinos e a vitrine do dia), **Notícias**, **Meu dinheiro** e atalhos para o mapa, as missões, **Vida na cidade** e a ajuda. A compra e a venda de imóveis continuam na imobiliária. No solo, a cidade espera enquanto ele está aberto. Ele não abre se você estiver preso, caído, no hospital ou usando o drone.
+
+| Investimento | Como se comporta | Dividendos por dia |
+| --- | --- | --- |
+| Ações: Aura Auto, Hydratation Group, Nova Cargo, Sol Energy, Nori Tech | Mudam mais e seguem as notícias. A Nori Tech é a que mais cresce e a mais arriscada | 0,8% a 2%, menos a Nori Tech, que não paga |
+| Fundos imobiliários: Central Towers, Laguna Homes | Mudam pouco | 2,2% e 2,6% |
+| Ouro e prata | Sobem devagar | Não pagam |
+| Título da cidade | O preço nunca muda | 1,2% |
+
+- Um dia são 60 minutos jogados, como na imobiliária. Os preços mudam a cada 10 segundos, e os dividendos caem no saldo a cada 15 minutos.
+- O banco fica com 1% de cada venda. Os preços também caem, então dá para perder dinheiro.
+- O que está investido não faz parte do saldo. Nenhuma conta, fiança ou hospital leva. Se o saldo não cobrir a conta, ele fica negativo e os investimentos continuam inteiros.
+- Com o jogo fechado, nada é pago e nenhum preço muda.
+
 ### Imobiliária
 
 A **Imobiliária** fica na avenida de Central, a oeste da barbearia, e abre das 8h às 20h. Fora desse horário, uma placa de **Fechado** na entrada e outra no balcão mostram o horário, como na concessionária e nas lojas de carros usados. No mapa (**M**), use o botão **Imobiliária** (**H**). Entre a pé e pressione **F**. Os cartazes da fachada mostram os imóveis e os preços do dia.
@@ -338,7 +368,7 @@ O preço de cada endereço varia até 20% conforme o bairro, o tamanho, o andar,
 
 **Garagem da casa nova.** A garagem acompanha a sua casa. Ali você guarda e retira carros, conserta e abre as compras da garagem. O imóvel mostra na imobiliária o que ele tem:
 
-- **Garagem:** as mansões. O carro fica dentro, atrás do portão.
+- **Garagem:** as mansões, com o carro atrás do portão, e os apartamentos e coberturas em prédios com garagem, em uma vaga no subsolo ou coberta na frente.
 - **Vaga na frente:** os sobrados com piso de garagem na entrada.
 - **Vaga na rua:** os outros imóveis. Uma vaga com uma casinha pintada aparece no asfalto, junto ao meio-fio mais próximo, em geral a uns 30 m da porta.
 
@@ -355,8 +385,11 @@ Quase todo carro parado perto de uma casa é de quem mora ali. A quantidade e o 
 | Casas de luxo de Sora e Laguna | Em uma garagem ao lado da casa | 1 em cada uma das 169 casas | Qualquer modelo | Outro em 30 minutos, da concessionária |
 | Classe média | Em uma vaga calçada na frente da casa | 1 para cada 3 casas | Comuns | Outro em 60 minutos, usado |
 | Casas populares e trailers | Na rua, junto ao meio-fio | 1 para cada 5 casas | Baratos ou velhos | Outro em 120 minutos, usado |
+| Prédios | No subsolo ou em vagas cobertas na frente | Parte das vagas | Comuns | Outro em 60 minutos, usado |
 
 O portão da garagem abre sozinho quando alguém chega perto e fecha quando a pessoa se afasta. A pé, entre e use **F** ao lado do carro. A garagem também barra carros, tiros e a câmera, e tem uma calha para subir ao telhado. Quando você compra ou aluga uma mansão ou um sobrado com vaga, o carro do antigo morador sai de lá, e o lugar fica livre para os seus.
+
+**Garagem dos prédios.** Quase todo prédio grande, comercial ou residencial, tem uma garagem no subsolo. Desça de carro pela rampa que sai da rua e pare em uma vaga livre. A porta no fundo leva ao saguão (**F**), e o painel do elevador tem o botão **P Garagem**. Os prédios pequenos têm vagas cobertas na frente. Ficam sem garagem os poucos prédios em terreno muito inclinado ou sem passagem até a rua. O piloto automático para na rua, antes da rampa.
 
 Os minutos contam só com o jogo aberto. O carro novo aparece quando não há ninguém olhando para a vaga, então pode demorar um pouco mais se você ficar esperando ali. Um carro roubado que continua na vaga, ou volta para ela, é do dono outra vez.
 
@@ -1135,6 +1168,8 @@ node scripts/tests/hydratation-city/yard-pools-ui.mjs
 node scripts/tests/hydratation-city/manors.mjs
 node scripts/tests/hydratation-city/manors-ui.mjs
 node scripts/tests/hydratation-city/estate.mjs
+node scripts/tests/hydratation-city/invest.mjs
+node scripts/tests/hydratation-city/invest-ui.mjs
 node scripts/tests/hydratation-city/estate-ui.mjs
 node scripts/tests/hydratation-city/car-market.mjs
 node scripts/tests/hydratation-city/car-market-ui.mjs

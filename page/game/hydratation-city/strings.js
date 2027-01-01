@@ -1,8 +1,10 @@
 import { translations } from './expansion-strings.js';
 import { lessons } from './tutor-strings.js';
+import { market } from './invest-strings.js';
 const messages =
   lessons +
   '\n' +
+  market +
   translations +
   '\n' +
   `legend|Map key|Legenda do mapa|地図の凡例
@@ -249,7 +251,7 @@ usedEmpty|No cars at the moment. New ones arrive every few minutes.|Nenhum carro
 usedBought|The car is yours. It is waiting right here.|O carro é seu. Ele está esperando aqui mesmo.|車はあなたのものです。この場に止まっています。
 usedClosed|Closed · Used cars from 08:00 to 20:00. At night nobody watches them.|Fechado · Carros usados das 8h às 20h. À noite ninguém vigia.|閉店中 · 中古車の営業は8:00～20:00。夜は無人です。
 usedAdvice|Two shops sell used cars, from 08:00 to 20:00. The price is beside each car, and you drive it straight out.|Duas lojas vendem carros usados, das 8h às 20h. O preço fica ao lado de cada carro, e você já sai dirigindo.|中古車店は2軒あり、営業は8:00～20:00です。価格は車の横にあり、買ったらそのまま運転できます。
-usedHelp|Every rich house has a garage with a car in it, and its door opens when you come close. One in three middle-class houses has a car in front, and so does one in five poor houses or trailers, at the kerb. The cars that disappear from the streets are replaced too, while you are not looking.|Toda casa de rico tem uma garagem com um carro dentro, e o portão abre quando você chega perto. Uma em cada três casas de classe média tem um carro na frente, e uma em cada cinco casas pobres ou trailers tem um na rua. Os carros que somem das ruas também são repostos, quando você não está olhando.|高級住宅にはどれも車の入ったガレージがあり、近づくと扉が開きます。中流の家は3軒に1軒、貧しい家やトレーラーは5軒に1軒の割合で、家の前に車が止まっています。通りから消えた車も、見ていない間に補充されます。
+usedHelp|Every rich house has a garage with a car in it, and its door opens when you come close. One in three middle-class houses has a car in front, and so does one in five poor houses or trailers, at the kerb. Most large buildings have a garage below, with a ramp from the street, and the elevator goes down to it. The small apartment blocks have covered places in front. The cars that disappear from the streets are replaced too, while you are not looking.|Toda casa de rico tem uma garagem com um carro dentro, e o portão abre quando você chega perto. Uma em cada três casas de classe média tem um carro na frente, e uma em cada cinco casas pobres ou trailers tem um na rua. A maioria dos prédios grandes tem garagem no subsolo, com uma rampa que desce da rua, e o elevador também leva até lá. Os prédios pequenos têm vagas cobertas na frente. Os carros que somem das ruas também são repostos, quando você não está olhando.|高級住宅にはどれも車の入ったガレージがあり、近づくと扉が開きます。中流の家は3軒に1軒、貧しい家やトレーラーは5軒に1軒の割合で、家の前に車が止まっています。大きな建物の多くには、通りからスロープで下りる地下駐車場があり、エレベーターでも行けます。小さなアパートには、前に屋根付きの駐車スペースがあります。通りから消えた車も、見ていない間に補充されます。
 usedCycle|A car sold at a scrapyard comes here in another color and with another plate. One that burnt out is towed to a scrapyard, rebuilt and sold here. Residents buy another car when theirs is stolen: after 30 minutes in the rich districts, 60 in the middle-class ones and 120 in the poor ones.|O carro vendido no ferro-velho vem para cá com outra cor e outra placa. O que pegou fogo vai de guincho para o ferro-velho, é reconstruído e vendido aqui. Os moradores compram outro carro quando o deles é roubado: em 30 minutos nos bairros ricos, 60 nos de classe média e 120 nos pobres.|解体場で売られた車は、色とナンバーを変えてここに並びます。燃えた車は解体場へ運ばれ、修復されてここで売られます。住民は車を盗まれると買い替えます。高級住宅街では30分、中流の地区では60分、貧しい地区では120分後です。
 extraServices|Extra services|Serviços extras|追加サービス
 extraOffer|Under the counter: no invoice and no questions. For the car you came in.|Por baixo do pano: sem nota e sem perguntas. Vale para o carro com que você chegou.|店の裏サービスです。領収書も質問もなし。対象は乗ってきた車です。
@@ -433,6 +435,16 @@ welcomeNext|Continue|Continuar|次へ
 welcomeCustom|Hair, skin and face|Cabelo, pele e rosto|髪・肌・顔を選ぶ
 welcomeBack|Language|Idioma|言語
 welcomeLater|You can change everything later in Actions › Your character.|Dá para mudar tudo depois em Ações › Seu personagem.|あとで「行動」›「キャラクター」から変更できます。
+newspaper|Newspaper|Jornal|新聞
+newsName|The Hydratation Gazette|Gazeta de Hydratation|ハイドラテーション新報
+newsMotto|All the news of the city, including yours|Todas as notícias da cidade, inclusive as suas|街の出来事をすべて。あなたの出来事も
+newsNumber|No. {n}|Nº {n}|第{n}号
+newsPrice|Free copy|Exemplar grátis|無料
+newsEdition|Edition|Edição|発行日
+newsOlder|Older|Anterior|前の号
+newsNewer|Newer|Seguinte|次の号
+newsFirst|This is the oldest edition on file.|Esta é a edição mais antiga guardada.|保存されている最も古い号です。
+newsHelp|The newspaper button, or the − key, opens the Hydratation Gazette. It tells what is new in the game and the crimes, crashes, traffic jams and other feats of the day. A dot on the button means unread news. ← and → turn to the other editions, and the last 20 are kept. A day without news has no edition.|O botão do jornal, ou a tecla −, abre a Gazeta de Hydratation. Ela conta o que entrou no jogo e os crimes, batidas, engarrafamentos e outras façanhas do dia. Um ponto no botão avisa que há notícia não lida. ← e → passam para as outras edições, e as últimas 20 ficam guardadas. Dia sem notícia não tem edição.|新聞ボタンまたは − キーで「ハイドラテーション新報」を開きます。ゲームの新要素と、その日の犯罪、事故、渋滞などの出来事を伝えます。ボタンの点は未読のニュースがあることを示します。← と → で別の号に移り、直近20号まで保存されます。ニュースのない日は発行されません。
 createCharacter|Create character|Criar personagem|キャラクター作成
 characterTab|Character|Personagem|キャラクター
 hairTab|Hair|Cabelo|髪
@@ -1057,6 +1069,7 @@ elevator|Elevator|Elevador|エレベーター
 elevatorFloor|You are on floor|Você está no andar|現在の階
 groundFloor|Ground|Térreo|1階
 elevatorTo|Go to floor|Ir para o andar|行き先の階
+buildingGarage|Garage|Garagem|駐車場
 elevatorFull|The elevator is full. Wait a moment.|O elevador está cheio. Espere um pouco.|エレベーターは満員です。少しお待ちください。
 place_compact|House|Casa|住宅
 place_town|Townhouse|Sobrado|一戸建て
