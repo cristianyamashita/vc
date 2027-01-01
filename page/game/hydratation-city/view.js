@@ -55,7 +55,7 @@ import { equipment, hasBoard, homeBoard } from './skating.js';
 import { storefronts } from './venues.js';
 import {
   deltaShop, barWalls, bars, dealer, dealerOpen, shopWalls, barberShop, barberClerk,
-  agencyShop, bankShop, clothingShop, clothingClerk, clothingDisplays,
+  agencyShop, bankShop, lawShop, clothingShop, clothingClerk, clothingDisplays,
   regional,
 } from './world.js';
 import { bathing, fabrics, hides as leftOff } from './clothing.js';
@@ -108,6 +108,7 @@ import { below, headroom, pitAt, pits } from './garage-pits.js';
 import { agencyView } from './estate-view.js';
 import { estateSigns } from './estate-signs.js';
 import { bankView } from './bank-view.js';
+import { lawyerView } from './lawyer-view.js';
 import { closingSignsView } from './closing-signs.js';
 import { usedLots, usedWalls } from './car-lots.js';
 import { numberPlate } from './car-market.js';
@@ -1142,6 +1143,7 @@ export function createView(canvasEl, chosen) {
   const homeSigns = estateSigns(scene), closedSigns = closingSignsView(scene);
   const estateOffice = agencyView({ scene, add, flush, canvas, cylinder, sphere, white, entries });
   const investments = bankView({ scene, add, flush, cylinder, sphere, entries });
+  const lawOffice = lawyerView({ scene, add, flush, canvas, cylinder, sphere, entries });
   retail.finish(scene);
   towers.finish(scene);
   const poolGeo = new T.PlaneGeometry();
@@ -1304,6 +1306,10 @@ export function createView(canvasEl, chosen) {
   shopSigns.push(strings.bankOffice.map((name) =>
     label(scene, name.toUpperCase(), bankShop.x, 5.4, bankShop.z + bankShop.d / 2 + 2.54,
       11, 1.35, '#17324a', '#ffd88a'),
+  ));
+  shopSigns.push(strings.lawyer.map((name) =>
+    label(scene, name.toUpperCase(), lawShop.x, 5.4, lawShop.z + lawShop.d / 2 + 2.54,
+      11, 1.35, '#4a1f2b', '#f3dfae'),
   ));
   const tailor = { ...clothingClerk, y: 0.02, v: 0, a: -PI / 2 };
   const mannequins = clothingDisplays.map(({ x, z }, i) => ({
@@ -1962,10 +1968,13 @@ export function createView(canvasEl, chosen) {
     buildingParking.update(q, 1 - day);
     estateOffice.update(w, q, worldFar);
     investments.update(w, q, worldFar);
+    lawOffice.update(q, worldFar);
     closedSigns.update(w, q, worldFar);
     if (w.tick % 10 === 0 || !homeSigns.list.length) homeSigns.update(w, p);
     const teller = investments.clerk(w, q);
     if (teller) actor(teller, 'teller', () => person(scene, 3, 0x17324a, null, false, false, 'unpacked', { style: 'part' }));
+    const counsel = lawOffice.clerk(q);
+    if (counsel) actor(counsel, 'counsel', () => person(scene, 5, 0x2b2f3a, null, false, false, 'unpacked', { style: 'part' }));
     const broker = estateOffice.clerk(w, q);
     if (broker) actor(broker, 'broker', () => person(scene, 6, 0x006056, null, false, false, 'unpacked', { style: 'part' }));
     for (const l of usedLots)
@@ -2022,6 +2031,7 @@ export function createView(canvasEl, chosen) {
           (hulk ? '-burnt' : '') +
           (isHeavy(car) && !car.driver && !car.ai && car.slain === undefined ? '-empty' : '') +
           (car.courier ? '-courier' : '') +
+          (car.armored ? '-armored' + (car.armored.broken !== undefined ? 'open' : '') + (car.armored.taken ? 'bare' : '') : '') +
           (car.mods?.wing ? '-wing' : '') +
           (car.service === 0 && car.driver ? 'staffed' : '') +
           (vinyl?.pattern ? '-v' + vinyl.pattern + vinyl.ink + (wrap ? '-live' : vinyl.marks ?? '') : '') +

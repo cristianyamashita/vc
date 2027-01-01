@@ -135,7 +135,7 @@ Em acidentes graves, a ambulância recolhe os feridos na maca. Do embarque até 
 
 ### Missões
 
-Abra **Missões** com a tecla **.** (ponto) ou pelo botão ao lado de **Ações**. Escolha uma missão de **1** a **5**, confira as etapas e pressione **Enter** para aceitar. Siga o GPS e use **F** com o veículo parado para carregar ou entregar. Abra **Missões** novamente para consultar a etapa atual, retomar o GPS com **M** ou cancelar com **8**.
+Abra **Missões** com a tecla **.** (ponto) ou pelo botão ao lado de **Ações**. Escolha uma missão de **1** a **6**, confira as etapas e pressione **Enter** para aceitar. Siga o GPS e use **F** com o veículo parado para carregar ou entregar. Abra **Missões** novamente para consultar a etapa atual, retomar o GPS com **M** ou cancelar com **8**.
 
 | Missão | Etapas | Pagamento |
 | --- | --- | ---: |
@@ -144,8 +144,21 @@ Abra **Missões** com a tecla **.** (ponto) ou pelo botão ao lado de **Ações*
 | Roubo de Tesla Model 3 | Roube o carro marcado em Sora e entregue em Delta. A polícia será avisada. | $2.100 |
 | Entrega autorizada de SUV | Retire o SUV do cliente em Nova e entregue na oficina em Mira. | $950 |
 | Correio aéreo | Embarque em Mira na vaga A1. Pouse em Duna para carregar e em Vale para descarregar, usando a vaga V1 nas duas escalas. Devolva o avião em Mira na vaga A1. | $6.500 |
+| Assalto ao carro-forte | Com uma arma de fogo na mochila, siga o GPS até o carro-forte mais valioso, atire até ele parar, pegue o dinheiro e leve ao esconderijo em Delta sem a polícia atrás. | $550.000 a $2.200.000 |
 
 O pagamento entra ao concluir a última etapa. Cada missão volta a ficar disponível depois de **2 horas reais**, mesmo com o jogo fechado. Você pode aceitar outra missão durante esse intervalo. Cancelar ou falhar permite tentar de novo imediatamente, sem pagamento.
+
+### Carros-fortes
+
+Das 8h às 20h, quatro carros-fortes rodam entre as lojas do Central e o banco. No mapa são os pontos verdes. Cada um leva $500.000, $1.000.000 ou $2.000.000, sorteados por carro.
+
+- Dá para assaltar qualquer um a qualquer momento, com ou sem a missão.
+- O primeiro tiro, ou uma batida forte, chama a polícia na hora, e o carro acelera para fugir.
+- Com bastante dano ele para, e dois vigilantes descem atirando.
+- Vá até as portas de trás e aperte **F** para pegar o dinheiro. Ele só entra no seu saldo quando você despista a polícia. Se você for preso ou parar no hospital, perde tudo.
+- Balas não destroem o carro, mas explosivos sim, e o dinheiro queima junto.
+- Com o dinheiro na mão não há teletransporte. Um carro assaltado é substituído cerca de 10 minutos depois de sair da rua.
+- Na missão, o dinheiro vai para o esconderijo em Delta e rende 10% a mais.
 
 ### Jornal
 
@@ -323,6 +336,15 @@ O **tablet** abre com a tecla **+** (a mesma do =), a pé ou em um veículo. Ele
 - O banco fica com 1% de cada venda. Os preços também caem, então dá para perder dinheiro.
 - O que está investido não faz parte do saldo. Nenhuma conta, fiança ou hospital leva. Se o saldo não cobrir a conta, ele fica negativo e os investimentos continuam inteiros.
 - Com o jogo fechado, nada é pago e nenhum preço muda.
+
+### Escritório do advogado
+
+O **Escritório do advogado** fica na avenida de Central, ao lado da delegacia, e atende dia e noite. No mapa (**M**), use o botão **Escritório do advogado** (**J**). Entre a pé e pressione **F** para ver todas as acusações contra você e quanto custaria ser preso com elas.
+
+- A consulta custa $300 mais 30% do que as acusações somam, pagos na hora. Uma morte ($1.500 de fiança), por exemplo, sai por $750.
+- O advogado anula tudo o que estava na sua ficha: mortes, assaltos, agressões, roubos, invasões e estragos. Se depois você for preso ou parar no hospital, a conta traz só o que você fez após a visita.
+- Ele não vende fiado e não atende durante uma perseguição. Despiste a polícia antes.
+- Um carro roubado continua roubado: a polícia ainda pode reconhecê-lo até você legalizar.
 
 ### Imobiliária
 

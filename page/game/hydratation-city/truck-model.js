@@ -46,6 +46,46 @@ function closedBox(b, near) {
   }
 }
 
+// An armoured truck: steel plates, slits for windows, and doors at the back that
+// stay open once it is broken into, with the bags inside until somebody takes them.
+const plate = 0x3d474d, gold = 0xf2b624;
+function strongBox(b, near, { broken, taken }) {
+  b.box(-1.1, 3.46, 0, 5.74, 0.14, 2.34, plate);
+  b.box(-1.1, 1.05, 0, 5.74, 0.14, 2.34, plate);
+  b.box(1.72, 2.26, 0, 0.1, 2.5, 2.34, plate);
+  for (const s of [-1, 1]) {
+    const z = s * 1.175;
+    b.box(-1.1, 2.26, s * 1.12, 5.74, 2.5, 0.1, plate);
+    b.box(-1.1, 1.55, z, 5.76, 0.34, 0.04, gold);
+    b.box(-1.1, 1.3, z, 5.76, 0.07, 0.04, white);
+    // The coin.
+    b.cylinder(-1.1, 2.56, s * 1.2, 0.5, 0.05, gold, 0, 1, 24, Math.PI / 2);
+    b.cylinder(-1.1, 2.56, s * 1.222, 0.41, 0.03, black, 0, 1, 24, Math.PI / 2);
+    const sign = [[0.17, 0.17], [0.06, 0.24], [-0.09, 0.23], [-0.17, 0.13], [-0.09, 0.02], [0.09, -0.03], [0.17, -0.13], [0.09, -0.23], [-0.06, -0.24], [-0.17, -0.17]];
+    b.tube(sign.map(([x, y]) => [-1.1 + s * x, 2.56 + y, s * 1.245]), 0.032, gold);
+    b.bar([-1.1, 2.24, s * 1.245], [-1.1, 2.88, s * 1.245], 0.022, gold);
+    // The doors hinge on the corners.
+    const open = broken !== undefined;
+    b.box(open ? -4.5 : -3.97, 2.26, s * (open ? 1.24 : 0.575), open ? 1.1 : 0.08, 2.3, open ? 0.08 : 1.12, plate);
+    if (!open) {
+      b.box(-4.02, 1.55, s * 0.575, 0.03, 0.34, 1.1, gold);
+      b.box(-4.03, 2.35, s * 0.16, 0.05, 0.42, 0.07, silver);
+    }
+    b.box(-4.0, 3.44, s * 0.95, 0.06, 0.09, 0.22, red, 1);
+    if (!near) continue;
+    for (const x of [-3.6, 1.35]) b.box(x, 2.72, s * 1.185, 0.44, 0.16, 0.03, black);
+    for (const x of [-3.9, -2.45, 0.25, 1.68]) for (const y of [1.9, 2.3, 2.7, 3.1, 3.35]) b.box(x, y, s * 1.178, 0.045, 0.045, 0.03, steel);
+  }
+  for (const s of [-1, 1]) b.box(1.3, 3.6, s * 0.8, 0.22, 0.14, 0.22, amber, 1);
+  if (broken === undefined) return;
+  b.box(-1.1, 1.14, 0, 5.5, 0.03, 2.1, 0x596066);
+  if (taken) return;
+  for (const [x, z, h] of [[-3.3, -0.55, 0.5], [-3.35, 0.2, 0.56], [-3.2, 0.75, 0.46], [-2.6, -0.3, 0.6], [-2.55, 0.5, 0.52]]) {
+    b.ball(x, 1.16 + h / 2, z, 0.3, h * 0.55, 0.29, 0xb7a274);
+    b.cylinder(x, 1.2 + h, z, 0.08, 0.16, 0x8c7750);
+  }
+}
+
 function platform(b, near) {
   for (const s of [-1, 1]) {
     const z = s * 0.83;
@@ -82,7 +122,8 @@ function ramps(body) {
 export function truckModel(scene, car, distant, seated, passenger) {
   const closed = car.type === 'boxTruck',
     fire = car.service === 1,
-    color = fire ? 0xd81e27 : closed ? teal : amber;
+    strong = closed && car.armored,
+    color = fire ? 0xd81e27 : strong ? plate : closed ? teal : amber;
   const b = new Batch(),
     stops = new Batch();
   b.box(0, 0.58, 0, 7.96, 0.37, 1.53, black);
@@ -130,6 +171,7 @@ export function truckModel(scene, car, distant, seated, passenger) {
   }
   const rig = fire && fireBody(b, !distant);
   if (!closed) platform(b, !distant);
+  else if (strong) strongBox(b, !distant, strong);
   else if (!fire) closedBox(b, !distant);
   if (!distant) {
     b.shade(0, 0, 0, 8.6, 2.65);

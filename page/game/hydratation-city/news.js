@@ -93,7 +93,7 @@ const moment = (w, p, c) => ({
   id: p.id, tick: w.tick, charges: Object.fromEntries(counted.map((kind) => [kind, p.charges?.[kind]?.n || 0])),
   escaped: p.escapedAt, exit: p.arrest?.stage ? undefined : p.arrest?.exitUntil, hospital: !!p.hospitalUntil, fell: p.airCrash,
   homes: (p.homes?.length || 0) + (p.deeds?.length || 0), racing: p.activity?.kind === 'nightRace', result: p.missionResult?.at, cup: p.cupResult?.at,
-  alarm: w.alarm, car: c?.id, impact: c?.impact?.tick,
+  alarm: w.alarm, heist: p.heist?.at, acquitted: p.acquittal?.at, car: c?.id, impact: c?.impact?.tick,
 });
 
 // Compares two looks at the game, a few per second. The first look at a city, or at
@@ -122,6 +122,8 @@ export function reporter(note) {
     }
     if (since('escaped')) note('escape', here);
     if (since('exit')) note('arrest', here);
+    if (since('acquitted')) note('acquittal');
+    if (since('heist')) note('armored', here);
     if (since('fell')) note('plane', here);
     else if (now.hospital && !old.hospital && !(now.tick - p.airCrash < 2 * second)) note('hospital', here);
     if (since('alarm')) note('bank');

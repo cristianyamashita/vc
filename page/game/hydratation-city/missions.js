@@ -1,6 +1,7 @@
 // Each contract has its own real-time deadline. Changing the city clock or
 // pausing the solo simulation must not change how long a player has to wait.
 import { fieldById } from './airfields.js';
+import { bonus, hideout, loads } from './armored.js';
 import { buildings, truckingStops, workshop } from './world.js';
 
 export const missionHours = 2;
@@ -46,6 +47,16 @@ export const missions = {
       stop('loadMail', fieldById('duna').visitor, 'Duna'),
       stop('unloadMail', fieldById('vale').visitor, 'Vale'),
       stop('returnAircraft', origin, 'Mira'),
+    ],
+  },
+  // The truck moves, and armored.js keeps the mark on it. The pay depends on its load.
+  armored: {
+    title: 'missionArmored',
+    reward: [loads[0], loads.at(-1)].map((value) => Math.round(value * (1 + bonus))),
+    steps: [
+      stop('stopArmored', { x: 0, z: 0, floor: 'G' }, 'Central'),
+      stop('grabCash', { x: 0, z: 0, floor: 'G' }, 'Central'),
+      stop('leaveCash', hideout, 'Delta'),
     ],
   },
 };

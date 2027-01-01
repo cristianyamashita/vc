@@ -119,7 +119,7 @@ function clearance(w, c, lane, to, near, reach, margin = 0.25) {
 }
 
 // The place at the kerb, as far left as it gets.
-function kerb(w, c, lane) {
+export function kerb(w, c, lane) {
   const p = lane.at(0, 0), east = abs(cos(lane.a)) > 0.7;
   const wide = c.loop
     ? c.ring === undefined
@@ -177,6 +177,11 @@ export function negotiate(w, c, blocker, held) {
     return { speed: siren.aside ? (there ? siren.speed : max(4.5, siren.speed)) : undefined, stop: siren.stop };
   }
   delete c.yielding;
+  // An armoured truck in front of a shop, see armored.js.
+  if (c.due !== undefined && s?.why === 'stop') {
+    delete c.held;
+    return { stop: c.due };
+  }
   if (blocker && c.v < 0.4 && stationary(blocker) && !(s && s.why === 'pass')) {
     c.held = (c.held || 0) + 1;
     // Someone at the wheel may be about to go on. At a light everybody waits.

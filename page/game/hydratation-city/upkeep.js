@@ -70,7 +70,7 @@ export const busyCar = (w, c) =>
   );
 // Left in the street, by the player or by whoever it was stolen from.
 export function abandoned(w, c) {
-  if (c.rebuild) return false;
+  if (c.rebuild || (c.armored && !burnt(c))) return false;
   if (burnt(c)) return !c.driver && !c.passenger && !c.sinking && !c.carrier && !c.cargo;
   if (!c.recover && (c.damage || 0) < wornOut) return false;
   if (c.type === 'bike' || (!isCar(c) && c.type !== 'moto')) return false;
@@ -399,7 +399,7 @@ function restore(c) {
 function haul(w, c, tools) {
   for (const key of ['carrier', 'onRamp', 'failed', 'wait']) delete c[key];
   tools.remove(w, c);
-  if (burnt(c)) tools.scrap?.(w, c);
+  if (burnt(c) && !c.armored) tools.scrap?.(w, c);
   if (c.loan || burnt(c)) return;
   if (c.recover && c.stolen && tools.returnCar?.(w, c)) return;
   if (c.owner) {

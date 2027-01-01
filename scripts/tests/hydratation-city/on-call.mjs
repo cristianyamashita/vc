@@ -14,8 +14,15 @@ export function callPolice(w, p, { x = (doorstep(p) ?? p).x - 55, z = 0, a = 0, 
   w.cars.push(c);
   return c;
 }
-// A street without the patrols that would come around by themselves.
+// Without the armoured trucks, for the tests that count or follow every vehicle.
+export function noTrucks(w) {
+  w.convoy = { ready: [1e9, 1e9, 1e9, 1e9] };
+  w.cars = w.cars.filter((c) => !c.armored);
+  return w;
+}
+// A street without the patrols and the trucks that would come around by themselves.
 export function noPatrols(w) {
+  noTrucks(w);
   delete w.force;
   w.cars = w.cars.filter((c) => !c.police);
   return w;

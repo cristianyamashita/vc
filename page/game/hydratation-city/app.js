@@ -108,6 +108,7 @@ import { dealText, investNotice, tabletMenu } from './tablet.js';
 import { atHifi, atPoolTable, hifiHeard, hifiStation } from './hifi.js';
 import { pianoPanel } from './piano.js';
 import { interiorKey } from './properties.js';
+import { lawyerMenu } from './lawyer-panel.js';
 import { inBank, quoteTicks } from './invest.js';
 import { inCustody } from './officers.js';
 import { estateMenu, estateNotice, homeName, letTo } from './estate-ui.js';
@@ -632,6 +633,8 @@ function help() {
     'truckingHelp',
     'pursuits',
     'billHelp',
+    'lawyerHelp',
+    'armoredHelp',
     'roofs',
     'tips',
     'rampTip',
@@ -930,7 +933,7 @@ function act(k) {
       ['airfield', 'boardAircraft', 'returnAircraft', 'stopover', 'carRental', 'returnCar'].includes(primary)
     )
       k = primary;
-    if (['speedway', 'tuning', 'barber', 'clothingStore', 'agency', 'bankOffice'].includes(primary)) k = primary;
+    if (['speedway', 'tuning', 'barber', 'clothingStore', 'agency', 'bankOffice', 'lawyer'].includes(primary)) k = primary;
     if (
       [
         'salvage',
@@ -944,6 +947,7 @@ function act(k) {
         'takeBag',
         'loadBag',
         'rally',
+        'grabCash',
       ].includes(primary)
     )
       k = primary;
@@ -2171,6 +2175,11 @@ function after(key) {
   } else if (key === 'bankOffice') {
     if (pin?.place === 'bankOffice') pin = null;
     tablet(Object.keys(p.invest?.own ?? {}).length ? 'wallet' : 'market', false);
+  } else if (key === 'lawyer') {
+    if (pin?.place === 'lawyer') pin = null;
+    lawyerMenu({ p, t, dialog, element, button, close, pay: () => (close(), act('acquit')) });
+  } else if (key === 'acquitted') {
+    notice(t(key) + ' · −' + money(p.acquittal.fee), 6000);
   } else if (key === 'investOpened') {
     notice(t(key), 7000);
     tablet('market', false);
@@ -2710,7 +2719,7 @@ city.addEventListener('pointerdown', () => {
 });
 addEventListener('resize', () => stations.hidden || placeRadio());
 
-const missionPay = (amount) => '$' + amount.toLocaleString(document.documentElement.lang);
+const missionPay = (amount) => Array.isArray(amount) ? amount.map(missionPay).join(' – ') : '$' + amount.toLocaleString(document.documentElement.lang);
 const countdown = (seconds) =>
   [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
     .map((n) => String(n).padStart(2, '0'))
@@ -2783,7 +2792,7 @@ function missionMenu(selected = p.job?.mission) {
       row.dataset.mission = key;
       const info = element('div', '', row);
       element('strong', t(spec.title), info);
-      element('small', spec.steps.map((step) => step.name).join(' → '), info);
+      element('small', spec.steps.map((step) => step.name).filter((name, i, all) => name !== all[i - 1]).join(' → '), info);
       element('small', '', info).className = 'mission-block';
       element('b', missionPay(spec.reward), row);
     }
@@ -3840,7 +3849,7 @@ const playRadio = radio();
 let onAir = { title: '' }, station;
 let knownSites = 0,
   lastWorld;
-let lastMissionResult, ticketDestination, pierWarned;
+let lastMissionResult, lastHeist, ticketDestination, pierWarned;
 // Some names end with the colour, which another coat of paint makes wrong.
 const modelName = ({ type, bodyColor }) => {
   const name = t(type === 'car' ? 'sedan' : type === 'taxi' ? 'cab' : type);
@@ -3867,6 +3876,11 @@ function hud(vehicle) {
     if (medic === 'shiftOver') notice(t(medic) + ' · ' + t('medicCalls') + ' ' + done + ' · ' + missionPay(reward));
     else if (medic) notice(t(medic) + (reward ? ' · +' + missionPay(reward) : ''));
     else notice(reward ? t('missionDone') + ' · +' + missionPay(reward) : t('missionFailed'));
+  }
+  // The money of an armoured truck, robbed without the mission.
+  if (p.heist?.reward && w.tick - p.heist.at < 90 && lastHeist !== p.heist.at) {
+    lastHeist = p.heist.at;
+    notice(t('heistDone') + ' · +' + missionPay(p.heist.reward), 6000);
   }
   if (modal.open && refreshMap) refreshMap(w, p);
   if (modal.open && $('environment-settings')) $('environment-settings').hidden = !w.soloControls;
@@ -3965,6 +3979,7 @@ function hud(vehicle) {
   const status = [];
   const eventLabel = activityText(w, p, t);
   if (eventLabel) status.push(eventLabel);
+  if (p.haul) status.push('$ ' + p.haul.value.toLocaleString(document.documentElement.lang) + ' · ' + t('haulHeld'));
   if (onAir.title) status.push(t('fm' + station) + ' · ' + onAir.title);
   if (w.tick - p.cupResult?.at < 150)
     status.push(t('cup') + ' · ' + (p.cupResult.ticks / 30).toFixed(2) + 's · +$1200');
@@ -4096,6 +4111,7 @@ function hud(vehicle) {
     a === 'clothingStore' ||
     a === 'agency' ||
     a === 'bankOffice' ||
+    a === 'lawyer' ||
     !!house ||
     !!p.boardChase;
   $('pilot').hidden = !assisted && !canSetFlight(craft);

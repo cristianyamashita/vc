@@ -4456,6 +4456,14 @@ body:has(#modal[data-welcome]) :is(#tutor, #create) {
 #content #bill-ok:is(:hover, :focus-visible) {
   background: #008f7d;
 }
+#content #lawyer-pay:enabled {
+  background: #007465;
+  color: white;
+  font-weight: 700;
+}
+#content #lawyer-pay:enabled:is(:hover, :focus-visible) {
+  background: #008f7d;
+}
 
 #duo-menu {
   display: grid;

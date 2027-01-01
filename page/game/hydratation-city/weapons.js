@@ -235,7 +235,7 @@ function trace(w, p, people, range, pitch, car) {
 
 // The driver a bullet meets on its way through a vehicle, or nobody.
 function atWheel(w, c, origin, d) {
-  const driver = c.type && driverOf(w, c);
+  const driver = c.type && !c.armored && driverOf(w, c);
   if (!driver) return;
   const { x, z, long, wide, low, high } = seatOf(c), C = Math.cos(c.a), S = Math.sin(c.a);
   // Behind a lorry or a bus there is a lot more than glass in between.
@@ -259,6 +259,7 @@ export function victim(w, p) {
     w.people.includes(target) &&
     dist(p, target) <= 4 &&
     !target.officer &&
+    !target.guard &&
     !target.contract &&
     !(target.robbedUntil > w.tick)
   )
@@ -284,8 +285,10 @@ export function rob(w, p, target) {
 
 function strength(o) {
   // An officer wears a vest.
-  if (!o.type) return o.officer ? 130 : 100;
+  if (!o.type) return o.officer || o.guard ? 130 : 100;
   if (o.crew) return o.type === 'plane' ? 520 : 260;
+  // Steel and thick glass, see armored.js.
+  if (o.armored) return 1500;
   if (isHeavy(o)) return 720;
   if (o.police) return 420;
   if (o.type === 'bike') return 75;
@@ -299,7 +302,7 @@ function strength(o) {
 function falls(w, o, power) {
   if (o.damage >= 1) return true;
   if (w.players[o.id] === o) return false;
-  return dice(o.id, w.tick % 1013) < Math.min(0.96, o.officer ? 0.6 * o.damage : (2.1 * power) / strength(o));
+  return dice(o.id, w.tick % 1013) < Math.min(0.96, o.officer || o.guard ? 0.6 * o.damage : (2.1 * power) / strength(o));
 }
 // Those who are still standing are hurt, and it shows.
 function wound(w, o, a) {
@@ -395,7 +398,12 @@ function discharge(w, p, spec, people, destroy, shooter = p, ray) {
   function damage(o, power) {
     if (o.wreck || o.sinking || o.carrier || o.fall || o.hospitalUntil || detained(w, o)) return;
     const fraction = power / (strength(o) * resistance(o));
-    o.damage = Math.min(1, (o.damage || 0) + fraction);
+    // Bullets stop an armoured truck. Only a rocket blows it up, with the money.
+    o.damage = o.armored && !spec.blast ? Math.max(o.damage || 0, Math.min(0.9, (o.damage || 0) + fraction)) : Math.min(1, (o.damage || 0) + fraction);
+    if (o.armored && w.players[p.id]) {
+      Object.assign(o.armored, { by: p.id, hitAt: w.tick });
+      severe = true;
+    }
     if (o === target) shot.remaining = Math.ceil(100 * (1 - o.damage));
     if (o.officer || o.police) severe = true;
     if (!o.type) {
@@ -405,7 +413,7 @@ function discharge(w, p, spec, people, destroy, shooter = p, ray) {
       o.fall.fatal = true;
       o.fall.by = p.id;
       // The ambulance is not for free after a shot by the police or their own rocket.
-      if (p.officer || o === p) o.fall.own = true;
+      if (p.officer || p.guard || o === p) o.fall.own = true;
       if (o.contract) o.fall.missionHit = !spec.blast && p.job?.id === o.contract;
       delete o.damage;
       delete o.healAt;
@@ -431,7 +439,7 @@ function discharge(w, p, spec, people, destroy, shooter = p, ray) {
       if (!player.fall) return void (severe = true);
       delete c.driver;
       shove(w, c, { x: Math.cos(c.a) * c.v, z: Math.sin(c.a) * c.v, w: 0 });
-      if (!p.officer) sentence(p, 'people');
+      if (!p.officer && !p.guard) sentence(p, 'people');
       return;
     }
     shot.remaining = 0;

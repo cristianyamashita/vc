@@ -13,6 +13,7 @@ import { outside } from './shore.js';
 import { lifts, liftRide, cabinAt, stationAt, snowGear, runs } from './yuki.js';
 import { blocked as furnished, doorOf, floorY, onFlight, visitPose, entranceAt, visit, visitAction, visitKeys } from './addresses.js';
 import { elevatorRide, garageKey, rideElevator, rideKey, rideToGarage, takeElevator } from './elevators.js';
+import { grabCash, onDutyNow, openTruck, richest, standGuard, updateArmored } from './armored.js';
 import { missions, remainingSeconds, missionHours, advanceMission } from './missions.js';
 import {
   fleet, parseWrap, rentalExtras, speedway, tuning, inPaddock, timeLap, parseNeon,
@@ -23,7 +24,7 @@ import { flee } from './alarm.js';
 import { brawling, updateBrawls } from './brawl.js';
 import { blows, stanceOf } from './blows.js';
 import { clearScene, detain, handOver, inCustody, onDuty, release, restoreOfficers, returnToCar, updateCustody } from './officers.js';
-import { charge, chargeDeaths, holdToAccount, hospitalFee, payBill, present, sentence, stationFee } from './billing.js';
+import { acquit, charge, chargeDeaths, holdToAccount, hospitalFee, payBill, present, sentence, stationFee } from './billing.js';
 import { habit, homeward } from './habits.js';
 import { deskAt, laneAt } from './clubs.js';
 import { armsFor, beginTraining, endTraining, seriesOn, standAt, trainingOf, updateTraining } from './training.js';
@@ -173,6 +174,7 @@ import {
   showroom,
   armory,
   inAgency,
+  inLawOffice,
   inBarberShop,
   inClothingStore,
   blackMarket,
@@ -1278,6 +1280,7 @@ export function leave(w, p) {
     delete c.driver;
   }
   endPursuit(w, p);
+  delete p.haul;
   p.online = false;
   updateSoloControls(w);
   p.v = 0;
@@ -1314,6 +1317,7 @@ export function nearest(w, p) {
         // The seller of a shop for used cars goes home at night.
         (!c.sale || !dealerOpen(w.hour)) &&
         !c.police &&
+        !c.armored &&
         !c.carrier &&
         !c.ramp &&
         (!c.cargo || !w.cars.some((load) => load.id === c.cargo && load.owner && load.owner !== p.id)) &&
@@ -1357,6 +1361,7 @@ export function availableSeat(w, p) {
       c.wreck ||
       c.slain !== undefined ||
       c.police ||
+      c.armored ||
       c.carrier ||
       c.ramp ||
       c.type === 'bus' ||
@@ -1427,6 +1432,7 @@ export function action(w, p) {
   if (p.boat) return boatAction(w, p);
   const extra = eventAction(w, p, c);
   if (extra) return extra;
+  if (!c && openTruck(w, p)) return 'grabCash';
   if (!c && !onBench(w, p) && !p.job && !p.activity && !p.offer && (!reserved(w, p) || reserved(w, p).visit) && !aboard(w, p)) {
     const port = boatAction(w, p);
     if (port && (!reserved(w, p) || port === 'salvage')) return port === 'portMenu' && canSit(w, p, 1.1) ? 'sit' : port;
@@ -1543,6 +1549,7 @@ export function action(w, p) {
   if (inClothingStore(p)) return 'clothingStore';
   if (atCounter(w, p)) return 'agency';
   if (atTeller(w, p)) return 'bankOffice';
+  if (inLawOffice(p)) return 'lawyer';
   const practice = clubAction(w, p);
   if (practice) return practice;
   if (p.floor === 'G' && close(p, blackMarket, 4) && p.z < blackMarket.z + 2) return 'blackMarket';
@@ -1723,6 +1730,9 @@ export function missionBlock(w, p, key) {
   if (p.job || p.offer) return 'missionBusy';
   if (occupiedCar(w, p)?.passenger === p.id) return 'riding';
   if (p.drone || p.boardChase || recovering(w, p) || p.fall || reserved(w, p) || aboard(w, p)) return 'busy';
+  if (key === 'armored' && !p.owned.some((item) => weapons[item])) return 'needFirearm';
+  if (key === 'armored' && p.haul) return 'busy';
+  if (key === 'armored' && !richest(w)) return onDutyNow(w) ? 'armoredNone' : 'armoredNight';
   if (key === 'target' && !p.owned.some((item) => weapons[item] && !weapons[item].blast))
     return 'needFirearm';
   if (key === 'airlift' && !mailPlane(w)) return 'planeBusy';
@@ -1755,6 +1765,11 @@ function startMission(w, p, key) {
     if (!placeWalker(w, npc, pose(x, z, PI / 2))) return 'busy';
     w.people.push(npc);
     Object.assign(job.goal, { x: npc.x, z: npc.z });
+  } else if (key === 'armored') {
+    // Somebody at the bank knows which one carries the most.
+    const c = richest(w);
+    job.target = c.id;
+    Object.assign(job.goal, { x: c.x, z: c.z });
   } else {
     mailPlane(w).mission = id;
   }
@@ -1885,6 +1900,8 @@ function truckingAction(w, p, truck, key) {
 }
 
 function relocatePlayer(w, p, destination, fined = true) {
+  // Nobody gets away with the bags like this.
+  delete p.haul;
   leaveLift(w, p);
   holster(p);
   stow(w, p);
@@ -2117,6 +2134,7 @@ export function teleportKey({ x, z, floor }) {
 }
 
 function teleport(w, p, c, key) {
+  if (p.haul) return 'busy';
   const match = /^t:(-?\d{1,5}):(-?\d{1,5}):(\d{1,2})$/.exec(key);
   if (!match || +match[3] > paths.length) return 'busy';
   const x = +match[1] / 10,
@@ -2340,6 +2358,7 @@ export function command(w, p, key) {
     stow(w, p);
     return 'ok';
   }
+  if (key === 'grabCash') return action(w, p) === key ? grabCash(w, p) : 'busy';
   if (key.startsWith('mission:')) return startMission(w, p, key.slice(8));
   if (p.job?.mission === 'airlift') {
     if (key === 'cancel' && aboard(w, p)) {
@@ -2665,6 +2684,7 @@ export function command(w, p, key) {
     !inClothingStore(p) &&
     !inAgency(p) &&
     !inBank(p) &&
+    !inLawOffice(p) &&
     !(barAt(p) && p.z >= barFront) &&
     !hills(p.x, p.z)
   ) {
@@ -2693,8 +2713,9 @@ export function command(w, p, key) {
     if (['repainted', 'fullReady'].includes(result)) delete p.sign;
     return result;
   }
-  if (['order', 'dealer', 'usedCars', 'armory', 'barber', 'clothingStore', 'blackMarket', 'barMenu', 'rangeMenu', 'rangeDesk', 'hotelDesk', 'agency', 'bankOffice'].includes(key) && action(w, p) === key)
+  if (['order', 'dealer', 'usedCars', 'armory', 'barber', 'clothingStore', 'blackMarket', 'barMenu', 'rangeMenu', 'rangeDesk', 'hotelDesk', 'agency', 'bankOffice', 'lawyer'].includes(key) && action(w, p) === key)
     return key;
+  if (key === 'acquit') return action(w, p) === 'lawyer' ? acquit(w, p) : 'busy';
   // The tablet works anywhere, also in a car. Whoever is under arrest or hurt has no hand free.
   if (key.startsWith('iv:')) return inCustody(p) || p.fall || p.rescue || p.hospitalUntil ? 'busy' : investCommand(w, p, key);
   if (key.startsWith('re:')) return c || aboard(w, p) ? 'busy' : estateCommand(w, p, key);
@@ -3904,7 +3925,9 @@ function traffic(w, c, people, orders, nearby) {
   if (rule?.stop !== undefined) gap = Math.min(gap, rule.stop + 6);
   const desired = Math.min(
     c.stopRequested && !bus ? Math.max(0, c.v - dt * 5) : Infinity,
-    bus ? busSpeed(c) : c.loop ? cruise(c) : 12,
+    bus ? busSpeed(c) : c.loop ? cruise(c) : c.armored?.alarm !== undefined ? 17 : 12,
+    // Shot to pieces, see armored.js.
+    c.armored?.failing ? Math.max(0, c.v - dt * 6) : Infinity,
     c.v + dt * 3,
     gap < 6.09 ? 0 : (gap - 6) * 1.2,
     rule?.speed === undefined ? Infinity : Math.max(rule.speed, c.v - dt * 6),
@@ -4022,6 +4045,7 @@ function initialCrowd() {
 function stroll(w, p, people) {
   if (p.prisonRole) return;
   if (p.guest) return guestStep(w, p, people);
+  if (p.guard) return standGuard(w, p, people, policing);
   if (p.fall) {
     delete p.stride;
     delete p.fear;
@@ -4263,6 +4287,18 @@ export function passengerShot(w, p, car, yaw, pitch, cover) {
   return !!fired;
 }
 const policing = { inSight, returnFire, destroy: (...hit) => destroyTarget(...hit) };
+const armoredTools = {
+  vehicle,
+  credit,
+  remove,
+  clear: clearParking,
+  advance: advanceMission,
+  complete: completeMission,
+  fail(w, p) {
+    p.missionResult = { at: w.tick, reward: 0 };
+    cancel(w, p);
+  },
+};
 export function step(w, inputs = {}) {
   w.tick++;
   if (w.shots?.length) w.shots = w.shots.filter((shot) => w.tick - shot.tick < 15);
@@ -4403,6 +4439,7 @@ export function step(w, inputs = {}) {
   }
   // Copy the final pose after both player input and NPC traffic, independent of join order.
   syncPassengers(w);
+  updateArmored(w, people, armoredTools);
   spotStolenCars(w, inSight);
   for (const p of Object.values(w.players)) {
     if (!p.online) continue;

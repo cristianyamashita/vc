@@ -24,7 +24,7 @@ const safe = 58, // metres from the noise
 export const hurt = (p) => p.damage > 0.2 && !p.fall;
 // Somebody without a walk to go back to stays where they are.
 const settled = (p) => p.id === 0 || p.route === 'bar';
-const resident = (w, p) => w.players[p.id] !== p && !p.officer && !p.fall?.fatal;
+const resident = (w, p) => w.players[p.id] !== p && !p.officer && !p.guard && !p.fall?.fatal;
 
 // The walk to go back to afterwards.
 export function leaveWalk(p) {

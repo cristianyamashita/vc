@@ -88,6 +88,8 @@ export const cafe = { x: -128, z: -26 },
   agency = { x: -566, z: 25, place: 'agency', floor: 'G' },
   // The bank, across the avenue from it
   bankOffice = { x: -566, z: -25, place: 'bankOffice', floor: 'G' },
+  // The lawyer, next door to the police station
+  lawyer = { x: -487, z: -25, place: 'lawyer', floor: 'G' },
   takeaway = { x: -127, z: -5.5, floor: 'G' },
   office = { x: 268, z: -12 },
   hospital = { x: 126, z: -14, floor: 'G' },
@@ -1119,13 +1121,20 @@ export const agencyClerk = { x: agency.x, z: 30.2, w: 0.55, d: 0.48, cover: 1.82
 // Two tables with a model of a neighbourhood, and an armchair in each front corner
 export const agencyTables = [-1, 1].map((s) => ({ x: agency.x + s * 4.9, z: 26.6, w: 2.6, d: 1.5, cover: 1.15 }));
 export const agencyChairs = [-1, 1].map((s) => ({ x: agency.x + s * 6.8, z: 22.6, w: 0.9, d: 0.9, cover: 0.9 }));
-// The bank is the only shop on the north side, so its front faces south.
+// The bank and the lawyer are on the north side, so their fronts face south.
 export const bankShop = { x: bankOffice.x, z: -27, w: 18, d: 12, entrance: 4, south: true };
 export const bankCounter = { x: bankOffice.x, z: -29, w: 6, d: 1.2, cover: 1.12 };
 export const bankClerk = { x: bankOffice.x, z: -30.2, w: 0.55, d: 0.48, cover: 1.82 };
 // A cash machine at each side wall, and an armchair in each front corner
 export const bankMachines = [-1, 1].map((s) => ({ x: bankOffice.x + s * 8.3, z: -28, w: 0.8, d: 1.1, cover: 1.7 }));
 export const bankChairs = [-1, 1].map((s) => ({ x: bankOffice.x + s * 7.6, z: -23, w: 0.9, d: 0.9, cover: 0.9 }));
+export const lawShop = { x: lawyer.x, z: -27, w: 16, d: 12, entrance: 4, south: true };
+export const inLawOffice = (p) => insideShop(p, lawShop);
+export const lawDesk = { x: lawyer.x, z: -29, w: 4.2, d: 1.4, cover: 1.05 };
+export const lawClerk = { x: lawyer.x, z: -30.4, w: 0.55, d: 0.48, cover: 1.82 };
+// Bookcases along the back wall, and two armchairs to wait in
+export const lawShelves = [-1, 1].map((s) => ({ x: lawyer.x + s * 5.1, z: -32.45, w: 5, d: 0.6, cover: 3 }));
+export const lawChairs = [-1, 1].map((s) => ({ x: lawyer.x + s * 6.8, z: -23.4, w: 0.9, d: 0.9, cover: 0.9 }));
 export const clothingCounter = { x: clothingShop.x, z: 29, w: 4, d: 1.2, cover: 1.12 };
 export const clothingClerk = { x: clothingShop.x, z: 30.2, w: 0.55, d: 0.48, cover: 1.82 };
 export const clothingDisplays = [-1, 1].map((s) => ({ x: clothingShop.x + s * 4.6, z: 22.3, w: 3.5, d: 1.5, cover: 2.25 }));
@@ -1142,6 +1151,7 @@ export const interiors = [
   clothingShop,
   agencyShop,
   bankShop,
+  lawShop,
 ];
 // Which way the front of a shop looks along z
 export const facing = (shop) => (shop.south ? 1 : -1);
@@ -1187,6 +1197,10 @@ walls.push(
   bankClerk,
   ...bankMachines,
   ...bankChairs,
+  lawDesk,
+  lawClerk,
+  ...lawShelves,
+  ...lawChairs,
   barberCounter,
   barberClerk,
   ...barberChairs,
@@ -1640,7 +1654,7 @@ export function route(q, d, motor = true, streets = false) {
     if (inYard(q, d)) return [q, d];
     return [...route(q, { x: d.x, z: d.streetZ, floor: 'G' }, motor, streets), { x: d.x, z: d.streetZ + 18 }, d];
   }
-  if (['dealer', 'bars', 'armory', 'barber', 'clothingStore', 'agency', 'bankOffice'].includes(d.place) && Math.abs(q.z) < 18) {
+  if (['dealer', 'bars', 'armory', 'barber', 'clothingStore', 'agency', 'bankOffice', 'lawyer'].includes(d.place) && Math.abs(q.z) < 18) {
     return [...route(q, { x: d.x, z: 0 }, motor, streets), d];
   }
   let nearest = (p) => {

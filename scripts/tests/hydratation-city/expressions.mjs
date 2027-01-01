@@ -124,6 +124,7 @@ for (const sex of ['f', 'm']) {
       assert(drop((x, y, z, n) => x > 0.09 && z < 0.01 && y < line - 0.004 && y > line - 0.02) < -0.012, 'the lower lip goes down');
       assert(Math.abs(drop((x, y, z) => x > 0.09 && z < 0.012 && y > line + 0.006 && y < line + 0.03) || 0) < 0.0005, 'the upper one stays');
       assert(shaded(sex, 0.073 * metre, line * metre, 0) < 0.2 && shaded(sex, 0.103 * metre, line * metre, 0) === 1, 'dark inside only');
+      assert.equal(shaded(sex, -0.09 * metre, line * metre, 0), 1, 'no dark spot on the nape');
       // The neck is under the clothes and has to stay with them.
       for (let i = 0; i < m.list.length; i++) assert(still[m.list[i] * 4 + 1] / metre > line - 0.085, 'the neck stays');
     }

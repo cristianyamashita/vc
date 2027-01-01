@@ -46,6 +46,7 @@ import {
   bars,
   agency,
   bankOffice,
+  lawyer,
   armory,
   barber,
   clothingStore,
@@ -78,7 +79,7 @@ const midpoints = paths
     ring: 'link',
   }));
 const active = '#ffd06a';
-const businesses = [dealer, bars, armory, barber, clothingStore, agency, bankOffice, blackMarket, truckCompany, workshop, tuning, speedway, ...yards];
+const businesses = [dealer, bars, armory, barber, clothingStore, agency, bankOffice, lawyer, blackMarket, truckCompany, workshop, tuning, speedway, ...yards];
 const markers = {
   cars: '#c1d1d2',
   tesla: '#55ffe2',
@@ -95,6 +96,7 @@ const markers = {
   yard: '#ffc054',
   player: '#ff9b7c',
   mate: '#7445d6',
+  armored: '#58e06c',
 };
 
 // Zero heading points east. The same silhouettes rotate with the radar.
@@ -473,6 +475,17 @@ export function chart(
     circle(poi, large ? 7 : 4, '#0c252b');
     circle(poi, large ? 4.5 : 2.7, poi === bars ? markers.bars : markers.shops);
   }
+  // On top of the shops of the avenue, where they spend the day.
+  for (const c of w.cars)
+    if (c.armored && !c.armored.taken && !c.wreck) {
+      circle(c, large ? 11 : 5.5, '#102932');
+      circle(c, large ? 9 : 4, markers.armored);
+      if (!large) continue;
+      ctx.font = 'bold 14px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#102932';
+      ctx.fillText('$', X(c), Z(c) + 5);
+    }
   // The ones on their round are smaller.
   const patrols = w.cars.filter(chasing);
   for (const c of w.cars)
@@ -985,6 +998,7 @@ function mapKey(pane, help, element, t) {
     ['carsOnMap', markers.cars],
     ['freeTesla', markers.tesla],
     ['courierBike', markers.courier],
+    ['armoredTruck', markers.armored, '$'],
     ['skate', markers.skate],
     ['busStop', markers.busStop, '■'],
     ['airfield', '#8eeaff', '✈'],
@@ -1349,6 +1363,7 @@ export function mapPanel({
     [t('clothingStore'), clothingStore, 'Q'],
     [t('agency'), agency, 'H'],
     [t('bankOffice'), bankOffice, 'N'],
+    [t('lawyer'), lawyer, 'J'],
     [t('truckCompany'), truckCompany, 'E'],
     [t('workshop'), workshop, 'W'],
     [t('skiStation'), { ...lifts[0].base, z: lifts[0].base.z + 8, floor: 'G', place: 'skiStation' }, 'K'],

@@ -7,7 +7,10 @@ import { propOf } from './upkeep.js';
 export const hospitalFee = 1000,
   stationFee = 150,
   bail = { people: 1500, officers: 3000, robbery: 300, assault: 200, theft: 500, trespass: 400 },
-  policeCar = 5000;
+  policeCar = 5000,
+  // The lawyer: for the consultation, and the share of what the charges add up to
+  consultation = 300,
+  lawyerShare = 0.3;
 // In the order of the bill.
 export const billOrder = ['hospital', 'station', 'people', 'officers', 'robbery', 'assault', 'theft', 'trespass', 'policeCars', 'cars', 'dents', 'city'];
 
@@ -56,6 +59,28 @@ export function chargeDeaths(w, people) {
   }
 }
 
+// What is on the account of a player, in the order of the bill
+const listed = (p) => billOrder.filter((kind) => p.charges?.[kind]).map((kind) => {
+  const { n, sum } = p.charges[kind];
+  return { kind, n, sum: Math.round(sum) };
+});
+// What the lawyer finds there and asks for to make it go away
+export function defence(p) {
+  const items = listed(p).filter(({ sum }) => sum), total = items.reduce((all, { sum }) => all + sum, 0);
+  return { items, total, fee: total && consultation + Math.round(total * lawyerShare) };
+}
+// Paid in advance and never on credit. Nobody is received with the police at the door.
+export function acquit(w, p) {
+  const { total, fee } = defence(p);
+  if (!total) return 'lawyerClean';
+  if (p.pursuit || p.wanted > 0) return 'lawyerChased';
+  if (p.cash < fee) return 'poor';
+  p.cash -= fee;
+  delete p.charges;
+  p.acquittal = { at: w.tick, total, fee };
+  return 'acquitted';
+}
+
 // One bill at a time: whatever was still unpaid goes on the new one.
 export function present(w, p, place, fee) {
   for (const { kind, n, sum } of p.bill?.items ?? []) {
@@ -65,10 +90,7 @@ export function present(w, p, place, fee) {
   delete p.bill;
   if (!fee && !p.charges) return;
   charge(p, place, fee);
-  const items = billOrder.filter((kind) => p.charges[kind]).map((kind) => {
-    const { n, sum } = p.charges[kind];
-    return { kind, n, sum: Math.round(sum) };
-  }).filter(({ kind, sum }) => sum || kind === place);
+  const items = listed(p).filter(({ kind, sum }) => sum || kind === place);
   delete p.charges;
   p.bill = { at: w.tick, place, items, total: items.reduce((total, { sum }) => total + sum, 0) };
 }

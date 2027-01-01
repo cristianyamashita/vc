@@ -200,9 +200,10 @@ export function mould(sex, name, { position: p, normal: n, index }) {
 }
 
 // The hollow behind the lips is dark. It returns how much of the color is left.
+// The nape is at the same height, so only the front half of the head counts.
 export function shaded(sex, x, y, z) {
   const h = heads[sex], side = abs(z) / unit;
-  if (side > h.corner + 0.002 || abs(y / unit - h.line(side)) > 0.0075) return 1;
+  if (x < 0 || side > h.corner + 0.002 || abs(y / unit - h.line(side)) > 0.0075) return 1;
   return 1 - 0.86 * smooth((h.lips(side) - x / unit - 0.0006) / 0.004);
 }
 // The upper teeth: a narrow bow right behind the lips, hidden while they are closed.

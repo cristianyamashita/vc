@@ -35,7 +35,7 @@ try {
   await expect('#backpack', 'Mochila');
   await key('.');
   await expect('#title', 'Missões');
-  assert.equal(await page.locator('.mission-row').count(), 5);
+  assert.equal(await page.locator('.mission-row').count(), 6);
   assert(await page.isDisabled('[data-mission="target"]'));
   await snap('missions');
   await key('1');

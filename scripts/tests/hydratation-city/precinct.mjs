@@ -33,6 +33,7 @@ function scene(x = -900, z = 3) {
   assert(new Set(cars.map((c) => districtAt(c.x, c.z).id)).size >= 8);
   const before = cars.map(({ x, z }) => ({ x, z })), way = cars.map(() => 0);
   w.cars = cars;
+  w.convoy = { ready: [1e9, 1e9, 1e9, 1e9] };
   delete w.market;
   w.people = officers(w);
   join(w, 'local', 'Kai');
