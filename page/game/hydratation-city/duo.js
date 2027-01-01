@@ -209,7 +209,8 @@ export function createPair(pilot, cam, say) {
     }
     // She leans out as soon as somebody is near, follows them with the pistol and
     // sits down again a while after the last one is gone.
-    const found = p.pursuit && pursuer(w, p, car);
+    // Nobody shoots at the police over a fine.
+    const found = p.pursuit && !p.pursuit.traffic && pursuer(w, p, car);
     // An empty magazine is changed at once, a half empty one when nobody is near.
     if (change && w.tick >= change.until) {
       clip = weapons.pistol.clip;

@@ -12,7 +12,7 @@ export const hospitalFee = 1000,
   consultation = 300,
   lawyerShare = 0.3;
 // In the order of the bill.
-export const billOrder = ['hospital', 'station', 'people', 'officers', 'robbery', 'assault', 'theft', 'trespass', 'policeCars', 'cars', 'dents', 'city'];
+export const billOrder = ['hospital', 'station', 'people', 'officers', 'robbery', 'assault', 'theft', 'trespass', 'policeCars', 'cars', 'dents', 'city', 'red', 'speeding', 'crash'];
 
 // What the maintenance crew charges for one piece. Signs are the rest.
 const repairs = {

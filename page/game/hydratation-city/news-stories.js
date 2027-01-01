@@ -94,6 +94,16 @@ export const happenings = {
         'A última perseguição acabou {place}, com uma viatura olhando para a outra. O delegado não quis comentar.',
         '最後の追跡は{place}で終わり、パトカー同士が顔を見合わせた。署長はコメントを控えた。']],
   ] },
+  fine: { section: 'police', art: 'police', lines: [
+    [1, 30, ['Driver pulls over and pays the fine', 'Motorista encosta e paga a multa', '運転手、素直に停車して罰金を払う'],
+      ['It happened {place}. The officer says nobody had been this polite all week.',
+        'Foi {place}. O policial conta que ninguém tinha sido tão educado a semana toda.',
+        '場所は{place}。警官は「今週いちばん礼儀正しい人だった」と話す。']],
+    [3, 54, ['Same driver fined {n} times in one day', 'Mesmo motorista é multado {n} vezes em um dia', '同じ運転手、1日に{n}回の罰金'],
+      ['The last one was {place}. The traffic police are thinking of a loyalty card.',
+        'A última foi {place}. A polícia de trânsito já pensa em criar um cartão fidelidade.',
+        '最後は{place}。交通警察はポイントカードの導入を検討している。']],
+  ] },
   arrest: { section: 'police', art: 'cuffs', lines: [
     [1, 46, ['Suspect arrested', 'Suspeito é preso', '容疑者を逮捕'],
       ['The suspect was taken to the station, got the bill and left by the front door a little later.',

@@ -46,7 +46,7 @@ const fits = (w, c, people) =>
 
 const driving = [
   'path', 'track', 'o', 'to', 'least', 'waited', 'backed', 'reversing', 'late', 'steer', 'aim', 'arc', 'shift', 'turnTo', 'next',
-  'held', 'wary', 'backing', 'yielding', 'jam', 'slot', 'call', 'out', 'moved', 'bound', 'near', 'slain', 'drop', 'tail',
+  'held', 'wary', 'backing', 'yielding', 'jam', 'slot', 'call', 'out', 'moved', 'bound', 'near', 'slain', 'drop', 'tail', 'probe',
 ];
 const forget = (c) => {
   for (const key of driving) delete c[key];
@@ -251,7 +251,8 @@ export function updateForce(w, people, goTo) {
     }
   // An eyewitness gave a location, not the driver's live position.
   for (const c of w.cars) {
-    if (c.police !== 'incident') continue;
+    // Those of an inquiry are led by inquiry.js.
+    if (c.police !== 'incident' || c.probe !== undefined) continue;
     if (!c.cops || c.wreck || c.slain !== undefined || travel(w, c, urgent, people)) {
       Object.assign(c, { police: 'home', v: 0, braking: true });
       delete c.path;

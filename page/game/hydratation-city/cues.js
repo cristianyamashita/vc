@@ -42,7 +42,7 @@ const moment = (w, p, car, craft) => {
     id: p.id, tick: w.tick, car: car?.id, drives: car?.driver === p.id, stolen: car?.stolen === p.id, kmh: car ? abs(car.v) * 3.6 : 0,
     bump: car?.impact?.tick, dents: car?.damage || 0, sinking: !!car?.sinking, nitro: car?.nitroUntil > w.tick, lap: car?.bestLap,
     hit: p.hitAt, harm: p.damage || 0, fall: p.fall?.tick, grip: p.grip?.at, out: p.dischargedAt, chase: !!chase, active: chase?.active || 0, order: chase?.order,
-    attack: chase?.attackAt, escaped: p.escapedAt, stage: p.arrest?.stage, exit: p.arrest?.stage ? undefined : p.arrest?.exitUntil,
+    attack: chase?.attackAt, escaped: p.escapedAt, fined: p.fined?.at, stage: p.arrest?.stage, exit: p.arrest?.stage ? undefined : p.arrest?.exitUntil,
     alarm: w.alarm, cash: p.cash, job: p.job?.id, reward: p.job?.reward || 0, result: p.missionResult?.at, race: p.activity?.kind === 'nightRace',
     cup: p.cupResult?.at, homes: (p.homes?.length || 0) + (p.deeds?.length || 0), bought: p.purchase, toast: p.toastUntil, act: act?.kind, actAt: act?.at,
     boat: !!p.boat, flies: craft?.renter === p.id && !!craft.airborne, craft: craft?.id, ride: ride && !rideClock(ride, w.tick).waiting ? ride : undefined,
@@ -203,6 +203,7 @@ export function cues() {
       if (now.stage === 'board') officer(mate, 'board', cop(17, 18), { rank: 4 });
       if (now.stage === 'drive') reason = { say: hq(10), until: now.tick + 10 * second };
     }
+    if (since('fined')) officer(closest(cops, 30), 'fine', cop(23), { rank: 3 });
     if (since('exit')) {
       cue('release', cop(23, 24), { who: 'cop', pack: 'police-' + (now.tick % 2 ? 'm' : 'f'), at: { x: p.x, y: p.y, z: p.z }, far: 40, rank: 3, wait: 0.6 });
       me('fresh', you(33, 34), { rank: 2, wait: 5 });

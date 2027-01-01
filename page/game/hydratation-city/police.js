@@ -16,6 +16,8 @@ import { assign, canSend, intercept, mourn, officersLeft, onFoot, secondsAway, t
 export const radioTicks = 90, // from the crime until a car is on its way
   replaceTicks = 450, // from the loss of a crew until others are sent
   arrestTicks = 60,
+  ticketTicks = 30, // with an officer at the window, until the fine is written
+  windowTicks = 240, // and when nobody can get to the window
   maxPatrols = 5, // cars after the same person
   fatalSpeed = 60 / 3.6;
 const stopDistance = 5.5,
@@ -65,17 +67,17 @@ export function spotStolenCars(w, inSight) {
     if (!c.stolen || c.ai || c.stored || c.carrier || c.wreck || c.sinking ||
         !isCar(c) || isHeavy(c) || w.tick < (c.theft?.knownAt ?? 0)) continue;
     const p = w.players[c.driver];
-    if (c.driver ? !p?.online || p.pursuit || p.arrest?.stage : c.passenger || c.recover || Math.abs(c.v) > 0.1) continue;
+    if (c.driver ? !p?.online || (p.pursuit && !p.pursuit.traffic) || p.arrest?.stage : c.passenger || c.recover || Math.abs(c.v) > 0.1) continue;
     units ??= w.cars.filter((u) => u.police && u.police !== 'off' && u.cops > 0 && !u.down && !u.wreck && !u.out && u.slain === undefined);
     for (const u of units) {
-      if (p && !['beat', 'home', 'incident'].includes(u.police)) continue;
+      if (p && u.police !== p.id && !['beat', 'home', 'incident'].includes(u.police)) continue;
       if (u.floor !== c.floor || Math.abs(u.y - c.y) > 4 || !inSight(w, u, c, 30)) continue;
       if (!p) {
         if (inStreet(c)) c.recover = true;
         break;
       }
       // The spotting unit is already here, even if it was answering the call.
-      intercept(u, p);
+      if (u.police !== p.id) intercept(u, p);
       startPursuit(w, p, c);
       p.pursuit.came = true;
       break;
@@ -90,8 +92,17 @@ export function report(w, p, site, fatal = false, severe = fatal) {
   startPursuit(w, p, site, fatal, severe);
 }
 
+// A patrol saw somebody drive badly and is right behind them. See traffic-stop.js.
+export function flagDown(w, p, c, unit) {
+  intercept(unit, p);
+  startPursuit(w, p, c);
+  Object.assign(p.pursuit, { traffic: true, came: true });
+}
+
 function startPursuit(w, p, site, fatal, severe) {
   const chase = (p.pursuit ??= { limit: 500, want: 0, active: 0, trail: [], radioAt: w.tick + radioTicks });
+  // No longer about a fine.
+  delete chase.traffic;
   if (severe) chase.limit = 1000;
   if (fatal) chase.fatalAt = w.tick;
   chase.want = Math.min(maxPatrols, Math.max(severe ? 2 : 1, chase.want + (fatal || !chase.site ? 1 : 0)));
@@ -287,6 +298,8 @@ function clearRoad(c, p) {
 export function updatePursuit(w, p, dt, people, tools) {
   const chase = p.pursuit;
   if (!chase) return;
+  // Nobody threatens an officer over a fine and still gets away with paying it.
+  if (chase.traffic && (p.weapon || menacing(w, p))) delete chase.traffic;
   chase.site ??= location(p);
   trace(chase, p);
   const mine = w.cars.filter((c) => c.police === p.id);
@@ -359,6 +372,10 @@ export function updatePursuit(w, p, dt, people, tools) {
     !(p.floor === 'G' && river(p.x, p.z) && !bridge(p.x, p.z)) &&
     (close || units.some((c) => c.cops > 0 && !c.path && canReach(c, p)));
   chase.held = held ? (chase.held || 0) + 1 : 0;
+  if (chase.traffic) {
+    chase.window = held && close ? (chase.window || 0) + 1 : 0;
+    return (chase.window >= ticketTicks || chase.held >= windowTicks) && 'fine';
+  }
   // On the ground there is nothing to wait for. An officer without a car nearby
   // holds them for a moment.
   const caught = !!tools && pinned(w, p, tools) && (units.some((c) => !c.path && !c.down && !c.wreck) || w.tick - p.fall.tick > 45);

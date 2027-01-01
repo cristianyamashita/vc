@@ -497,6 +497,22 @@ A cidade tem 30 policiais. Dez viaturas patrulham as ruas com dois policiais cad
 
 Afastar-se **500 m** encerra a perseguição pelo roubo. A placa continua procurada e uma nova viatura pode reconhecer o carro. Você pode legalizar o carro, vendê-lo ou abandoná-lo. Guardá-lo na garagem não o legaliza. Se uma viatura encontrar o carro vazio na rua após a denúncia, chama um guincho para devolvê-lo ao dono.
 
+**Multas de trânsito.** Uma viatura que veja uma infração a até **60 m** vai atrás de você. Sem viatura por perto, nada acontece.
+
+| Infração | Multa |
+| --- | ---: |
+| Passar no sinal vermelho | $200 |
+| Mais de 15 km/h acima do limite, por 1 segundo | $150 |
+| Acima de uma vez e meia o limite | $300 |
+| Bater em outro carro | $250 |
+
+O limite é o das placas: 60 km/h nas avenidas principais e 40 km/h nas outras ruas da cidade. As vias expressas não têm multa por velocidade. Bicicletas não são multadas.
+
+- **Pagar:** encoste e fique parado. Um policial vem até a janela, e a multa aparece na tela. O **OK** desconta o valor, e fechar a janela também paga. Se o dinheiro não der, o resto vira dívida.
+- **Fugir:** afaste-se **500 m** da viatura. A multa deixa de existir.
+
+Cada tipo de infração conta uma vez por perseguição. Ninguém é preso nem leva tiro por causa de uma multa, mas sacar uma arma, atropelar alguém ou estar em um carro que a polícia reconheça como roubado transforma a abordagem em uma perseguição comum. Se você for preso, as multas entram na conta da delegacia. Se Noa estiver ao volante, ela foge. Aperte **H** para assumir e encostar.
+
 Quando há uma ocorrência, a viatura mais próxima dirige até o local a cerca de 80 km/h. O tempo depende de onde ela está. O painel mostra **Chamando uma viatura** e, em seguida, em quantos segundos ela chega, depois a distância até a mais próxima, e quantos policiais ainda restam. O radar destaca em vermelho e azul as viaturas que procuram você. A perseguição acompanha o jogador a pé e ao trocar de veículo.
 
 | Ocorrência | Reforços | Distância para escapar |
@@ -507,6 +523,14 @@ Quando há uma ocorrência, a viatura mais próxima dirige até o local a cerca 
 Até cinco viaturas perseguem o mesmo jogador ao mesmo tempo. Para escapar, ele precisa se afastar de todas as que já chegaram. O tempo sozinho não encerra a perseguição.
 
 Quem entra em uma casa ou em um prédio, ou sobe em um telhado, não está a salvo. A viatura estaciona na frente, e os policiais entram a pé, abrem portas, sobem escadas, usam o elevador ou escalam a calha.
+
+**Tiros sem testemunhas.** Quem atira de um telhado ou de dentro de um prédio, sem ninguém por perto que veja, não é perseguido na hora. A polícia só sabe onde a bala acertou:
+
+1. Uma viatura vai até lá, e os policiais descem e olham em volta. O painel mostra **ninguém sabe que foi você**.
+2. Uns 20 segundos depois, se o lugar dos tiros fica a até 150 m, um deles vai até lá, pela escada ou pelo elevador.
+3. Sem encontrar ninguém, eles vão embora depois de cerca de um minuto.
+
+Guarde a arma com **H** e saia com calma. A perseguição começa se um policial vir a arma na sua mão a até 34 m, se encontrar você no lugar dos tiros ou se vir outro disparo. Na rua, ou com alguém por perto que veja você atirar, ela continua começando na hora. Os crimes ficam na sua conta mesmo que ninguém descubra.
 
 Quando uma dupla é abatida, a próxima viatura só é chamada 15 segundos depois e ainda precisa vir dirigindo. Esse é o momento de fugir. Se os 30 caírem, a perseguição acaba e ninguém mais vem. O próximo turno começa cerca de 5 minutos após a última baixa, e os novos policiais não procuram pelo que passou.
 
@@ -1147,7 +1171,7 @@ Tudo se acumula desde a última conta, mesmo que o jogador escape da polícia. O
 
 Depois do resgate, o carro volta consertado, com a mesma pintura e as mesmas melhorias, em uma vaga em frente à **Aura Auto**. Se o estacionamento estiver lotado, ele aparece assim que surgir uma vaga. Qualquer jogador, inclusive o antigo dono, pode roubá-lo a qualquer hora. Aproxime-se e pressione **F** quando aparecer **Roubar veículo**. A polícia inicia a perseguição normalmente.
 
-Os cruzamentos urbanos têm esquinas curvas, piso tátil e faixas de pedestres. Há 28 cruzamentos com semáforos. Os carros de trânsito usam os mesmos três ciclos das luzes para frear e retomar o percurso. As placas de velocidade são indicativas. As ruas sobem e descem entre quarteirões, com patamares junto a cruzamentos e garagens. A calçada passa por trás das 12 vagas das lojas. Na subida, o túnel tem calçadas internas e termina antes da rua transversal.
+Os cruzamentos urbanos têm esquinas curvas, piso tátil e faixas de pedestres. Há 28 cruzamentos com semáforos. Os carros de trânsito usam os mesmos três ciclos das luzes para frear e retomar o percurso. Passar do limite das placas só dá multa [na frente de uma viatura](#perseguição-policial). As ruas sobem e descem entre quarteirões, com patamares junto a cruzamentos e garagens. A calçada passa por trás das 12 vagas das lojas. Na subida, o túnel tem calçadas internas e termina antes da rua transversal.
 
 As avenidas sob os anéis I e II têm canteiros de 3,6 m de largura e aberturas nos cruzamentos. A placa azul indica por onde passar. Carros e motos podem subir nos canteiros de 25 cm e atravessá-los entre os pilares. As bases dos pilares continuam sólidas. Os veículos no elevado passam por cima sem colisão. Ao restaurar um jogo anterior, o simulador procura uma posição livre próxima se um veículo estiver dentro de uma nova base.
 

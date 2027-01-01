@@ -66,7 +66,7 @@ const level = (o, p) => o.floor === p.floor && abs(o.y - p.y) < 3;
 const forces = (w, p) => w.people.filter((n) => n.duty === p.id);
 
 // The door on the right is the driver's. With a wall there, any other will do.
-function getOut(w, c, people, id) {
+export function getOut(w, c, people, id) {
   for (const [side, along] of [[1, 0.2], [-1, 0.2], [1, -1.1], [-1, -1.1], [1, 2.2], [-1, 2.2]]) {
     const { x, z } = beside(c, side, along);
     const f = clearStep(w, c, x, z, people);
@@ -372,13 +372,17 @@ export function patrol(w, p, chase, units, people, tools) {
       if (door ? !c.near && dist(c, door) > 45 : !level(c, p) || (p.drone ? gap > 9 : gap > outside + (armed ? 8 : c.drop ? 14 : 0) && c.jam < 40)) continue;
       if (!door && !still && c.jam < 25) continue;
       if (!nobody && gap > (armed ? 22 : 9)) continue;
-    } else if (w.tick % 8) continue; // the second one, right behind
+    } else if (w.tick % 8 || chase.traffic) continue; // the second one, right behind
     const cop = getOut(w, c, people, p.id);
     if (cop) out++;
     if (cop) mine.push(cop);
   }
-  chase.hands = handsOnly(w, p, chase, mine, units);
-  insist(w, p, chase, mine, tools);
+  // Nobody is brought down over a traffic fine.
+  if (chase.traffic) for (const key of ['hands', 'order']) delete chase[key];
+  else {
+    chase.hands = handsOnly(w, p, chase, mine, units);
+    insist(w, p, chase, mine, tools);
+  }
   const ranks = mine.filter((cop) => !cop.fall && !cop.climb && !hurt(cop)).sort((a, b) => dist(a, p) - dist(b, p));
   const lead = ranks.length ? dist(ranks[0], p) : Infinity;
   for (const cop of mine) {

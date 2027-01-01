@@ -1556,6 +1556,7 @@
     "game/hydratation-city/house-plan.js",
     "game/hydratation-city/huracan.js",
     "game/hydratation-city/identity.js",
+    "game/hydratation-city/inquiry.js",
     "game/hydratation-city/interior.js",
     "game/hydratation-city/invest-strings.js",
     "game/hydratation-city/invest.js",
@@ -1682,6 +1683,7 @@
     "game/hydratation-city/thrown.js",
     "game/hydratation-city/tower-view.js",
     "game/hydratation-city/towers.js",
+    "game/hydratation-city/traffic-stop.js",
     "game/hydratation-city/trailer-view.js",
     "game/hydratation-city/trailers.js",
     "game/hydratation-city/training.js",
@@ -2680,6 +2682,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "ce0fec0c725c"
+  "version": "267068f3be30"
 };
 })(typeof self !== "undefined" ? self : window);

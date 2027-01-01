@@ -97,6 +97,8 @@ import {
   restPose,
   restoreStair,
 } from './house-plan.js';
+import { updateInquiries } from './inquiry.js';
+import { bookFines, watchDriver, writeFine } from './traffic-stop.js';
 import { stolenCar, spotStolenCars, report, endPursuit, standDown, updatePursuit, fatalSpeed } from './police.js';
 import { createForce, footOfficers, mourn, nextShift, updateForce } from './precinct.js';
 import { swimming } from './seafront.js';
@@ -3023,7 +3025,7 @@ function collide(w, c, travel, normal, hits, other) {
   const hard = isCar(c) && impact >= hardSpeed;
   if (hits) strike(w, c, hits, impact);
   else {
-    if (impact > 1) c.impact = { tick: w.tick, speed: impact, metal: true };
+    if (impact > 1) c.impact = { tick: w.tick, speed: impact, metal: true, ...(other && !other.crew && { car: true }) };
     if (impact >= 6) dent(c, impact, Math.sign(c.v), side * 0.88);
   }
   resetHandling(c);
@@ -4452,6 +4454,7 @@ export function step(w, inputs = {}) {
   // Copy the final pose after both player input and NPC traffic, independent of join order.
   syncPassengers(w);
   updateArmored(w, people, armoredTools);
+  for (const p of Object.values(w.players)) if (p.online) watchDriver(w, p, driver(w, p), inSight);
   spotStolenCars(w, inSight);
   for (const p of Object.values(w.players)) {
     if (!p.online) continue;
@@ -4463,7 +4466,15 @@ export function step(w, inputs = {}) {
         delete p.arrest;
         report(w, p, p, false, true);
       }
-    } else if (p.pursuit && updatePursuit(w, p, dt, people, policing)) {
+    } else if (p.pursuit) {
+      const end = updatePursuit(w, p, dt, people, policing);
+      if (!end) continue;
+      if (end === 'fine') {
+        writeFine(w, p);
+        standDown(w, p);
+        continue;
+      }
+      bookFines(p);
       if (!detain(w, p, people, (cop) => handsFree(w, p, cop))) {
         standDown(w, p);
         jail(w, p);
@@ -4471,6 +4482,7 @@ export function step(w, inputs = {}) {
     }
   }
   chargeDeaths(w, people);
+  updateInquiries(w, people);
   updateForce(w, people, returnToCar);
   keepRing(w, vehicle, (c) => clearRing(w, c));
   clearScene(w);

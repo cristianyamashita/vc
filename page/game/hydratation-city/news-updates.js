@@ -7,6 +7,16 @@ const story = (art, title, text) => ({ art, title, text });
 
 export const updates = [
   { date: '2027-01-02', stories: [
+    story('wheel',
+      ['Police now fine drivers they catch in the act', 'Polícia agora multa quem comete infração na frente dela', '警察、目の前の交通違反に罰金'],
+      ['Run a red light, speed or hit another car within sight of a patrol car and it comes after you. Pull over and pay from $150, or get 500 m away and pay nothing. With no patrol nearby, nobody will know.',
+        'Quem passa no sinal vermelho, corre ou bate em outro carro à vista de uma viatura é perseguido. Encoste e pague a partir de $150, ou fique a 500 m e não pague nada. Sem viatura por perto, ninguém fica sabendo.',
+        'パトカーの見ている前で信号無視、速度超過、車への衝突をすると追いかけられる。車を止めて$150からの罰金を払うか、500m離れて逃げ切ろう。近くにパトカーがいなければ、誰にも知られない。']),
+    story('police',
+      ['Police now need to find out who fired from a roof', 'Polícia agora precisa descobrir quem atirou do telhado', '屋上からの発砲、警察はまず犯人捜しから'],
+      ['Shots from a roof or a window that nobody sees no longer start a chase. Officers go to where the bullet hit, look around and then check the place it came from. Put the weapon away with H and leave calmly. If they see you armed, see another shot or find you up there, the chase begins.',
+        'Tiros de um telhado ou de uma janela que ninguém vê não começam mais uma perseguição. Os policiais vão até onde a bala acertou, olham em volta e depois verificam de onde ela veio. Guarde a arma com H e saia com calma. Se virem você armado, virem outro tiro ou encontrarem você lá, a perseguição começa.',
+        '屋根や窓から誰にも見られずに撃っても、すぐには追われなくなった。警官は弾が当たった場所へ行き、周辺を調べてから、撃った場所を確認する。「H」で武器をしまい、静かに立ち去ろう。武器や次の発砲を見られるか、その場で見つかると追跡が始まる。']),
     story('map',
       ['River tower opens with shops and a lookout', 'Torre do rio abre com shopping e mirante', '川沿いの塔に商業施設と展望台がオープン'],
       ['The tower by the river in Central now has a shopping centre at its foot, with clothes and snacks on sale. A glass elevator goes up to the lookout, 71 m high. From there, one ladder leads to the roof and another to the fenced tip, 103 m up.',

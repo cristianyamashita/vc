@@ -1,10 +1,10 @@
-// The bill on the way out of the hospital or the police station: what for, how
+// The bill on the way out of the hospital or the police station, or a traffic fine: what for, how
 // much, and what is left. There is nothing to choose, so closing it pays as well.
 export function createBill({ dialog, element, button, modal, t, pay }) {
   let paying, again = 0;
   const money = (n) => (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString(document.documentElement.lang);
   function show({ bill, cash }) {
-    dialog(bill.place === 'station' ? 'billStation' : 'billHospital');
+    dialog({ station: 'billStation', fine: 'billFine' }[bill.place] ?? 'billHospital');
     modal.dataset.bill = bill.at;
     const list = element('table');
     list.id = 'bill';
@@ -16,7 +16,7 @@ export function createBill({ dialog, element, button, modal, t, pay }) {
       if (n > 1) element('small', ' × ' + n, head);
       element('td', sum, line);
     };
-    for (const { kind, n, sum } of bill.items) row(t('bill_' + kind), n, sum ? money(sum) : t('noCharge'), kind);
+    for (const { kind, n, sum, kmh, limit } of bill.items) row(t('bill_' + kind) + (kmh ? ` · ${kmh} / ${limit} km/h` : ''), n, sum ? money(sum) : t('noCharge'), kind);
     row(t('billTotal'), 1, money(bill.total), 'total');
     const left = cash - bill.total;
     row(t('billBalance'), 1, money(cash) + ' → ' + money(left), left < 0 ? 'left owed' : 'left');

@@ -8,6 +8,7 @@
 // c.armored = { slot, load, stop, until, done, by, hitAt, alarm, failing, broken, taken }
 import { dice, halt, run, turn } from './alarm.js';
 import { clearStep, halfLength, halfWidth } from './contacts.js';
+import { investigate, unseen as hiding } from './inquiry.js';
 import { cornersOf, laneOf } from './lanes.js';
 import { report } from './police.js';
 import { kerb } from './right-of-way.js';
@@ -94,6 +95,8 @@ function rammed(w, c) {
   if (p) Object.assign(a, { by: p.id, hitAt: w.tick });
 }
 function callForHelp(w, c, p, cars) {
+  // Shot at from a hiding place. They only know where the truck is.
+  if (hiding(w, p, w.people, c)) return investigate(w, p, c, { severe: true, cars });
   report(w, p, c, false, true);
   const chase = p.pursuit;
   if (!chase) return;

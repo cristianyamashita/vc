@@ -1,3 +1,4 @@
+import { dueFor } from './traffic-stop.js';
 import { repeatOptions } from './workshop.js';
 import { cityMenu, activityText, objective } from './city-menu.js';
 import { radio } from './radio.js';
@@ -4191,11 +4192,14 @@ function hud(vehicle) {
   if (chase) {
     const units = chase.active, there = units - (chase.coming || 0);
     // Between two crews nobody is around: the moment to run.
-    const line = [t('wanted'), units ? units + ' ' + t(units === 1 ? 'patrol' : 'patrols') : t('calling')];
+    const line = chase.traffic
+      ? [t('trafficPolice'), ...Object.entries(chase.fines).map(([kind, { kmh, limit }]) => t('traffic_' + kind) + (kmh ? ` ${kmh} / ${limit} km/h` : '')), '$' + dueFor(chase)]
+      : [t('wanted'), units ? units + ' ' + t(units === 1 ? 'patrol' : 'patrols') : t('calling')];
     if (chase.coming) line.push((there ? '+' + chase.coming + ' ' : '') + t('arrival') + ' ' + chase.eta + ' s');
-    if (chase.left < forceSize) line.push(t('copsLeft') + ' ' + chase.left + ' / ' + forceSize);
+    if (chase.left < forceSize && !chase.traffic) line.push(t('copsLeft') + ' ' + chase.left + ' / ' + forceSize);
     status.push(line.join(' · '));
-    if (chase.held) status.unshift((chase.order ? t('surrender') + ' · ' : '') + t('arrestIn') + ' ' + Math.ceil((arrestTicks - chase.held) * dt) + ' s');
+    if (chase.traffic) status.unshift(t(Math.abs(p.v) < 2 ? 'trafficWait' : 'trafficStop'));
+    else if (chase.held) status.unshift((chase.order ? t('surrender') + ' · ' : '') + t('arrestIn') + ' ' + Math.ceil((arrestTicks - chase.held) * dt) + ' s');
     if (there && chase.nearest != null) status.push(t('escape') + ' · ' + chase.nearest + ' / ' + chase.limit + ' m');
     if (w.tick - chase.fatalAt < 90) status.push(t('fatal'));
     if (p.weapon && w.people.some((n) => n.duty === p.id && n.weapon)) status.unshift(t('dropGun'));
@@ -4212,6 +4216,10 @@ function hud(vehicle) {
   } else if (arrested) {
     status.unshift(t('arrested'));
   } else if (p.wanted) status.push(t('wanted') + ' ' + Math.ceil(p.wanted));
+  else if (p.inquiry) {
+    status.push(t(p.inquiry.there ? 'inquiryThere' : 'inquiryCalled') + ' · ' + t('inquiryUnknown'));
+    if (p.weapon) status.push(t('inquiryHide'));
+  } else if (w.tick - p.clearedAt < 180) status.push(t('inquiryOver'));
   else if (w.tick - p.sweptAt < 300) status.push(t('swept'));
   else if (w.tick - p.escapedAt < 90) status.push(t('escaped'));
   $('goal').classList.toggle('board-chase', !!p.boardChase);
@@ -4222,6 +4230,7 @@ function hud(vehicle) {
   if (!vehicle && !p.drone && ['skate', 'roller'].includes(equipment(w, p)) && stuck(p)) status.unshift(t(equipment(w, p) === 'skate' ? 'sandBoard' : 'sandSkates'));
   if (vehicle?.driver === p.id && sandUnder(vehicle) && sandGrade(vehicle).top < 90) status.unshift(t('sandCar'));
   if (w.tick - p.trespassAt < 150) status.unshift(t('policeCalled'));
+  if (p.pursuit && w.tick - p.spottedAt < 120) status.unshift(t('inquirySpotted'));
   if (w.tick - p.calledAt < 150) status.unshift(t('witnessCalled'));
   else if (w.tick - p.brawledAt < 1500 && !p.pursuit && w.people?.some((n) => n.phoning !== undefined && dist(n, p) < 60)) status.unshift(t('callingPolice'));
   if (p.fall?.out) status.unshift(t('fainted') + ' · ' + Math.max(0, Math.ceil((p.fall.tick + p.fall.out - w.tick) * dt)) + ' s');

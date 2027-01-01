@@ -91,7 +91,7 @@ export const tell = (texts, facts, language, modelName = (type) => type) => text
 const counted = ['people', 'officers', 'theft', 'robbery', 'assault', 'trespass', 'policeCars', 'cars', 'city'];
 const moment = (w, p, c) => ({
   id: p.id, tick: w.tick, charges: Object.fromEntries(counted.map((kind) => [kind, p.charges?.[kind]?.n || 0])),
-  escaped: p.escapedAt, exit: p.arrest?.stage ? undefined : p.arrest?.exitUntil, hospital: !!p.hospitalUntil, fell: p.airCrash,
+  escaped: p.escapedAt, fined: p.fined?.at, exit: p.arrest?.stage ? undefined : p.arrest?.exitUntil, hospital: !!p.hospitalUntil, fell: p.airCrash,
   homes: (p.homes?.length || 0) + (p.deeds?.length || 0), racing: p.activity?.kind === 'nightRace', result: p.missionResult?.at, cup: p.cupResult?.at,
   alarm: w.alarm, heist: p.heist?.at, acquitted: p.acquittal?.at, car: c?.id, impact: c?.impact?.tick,
 });
@@ -121,6 +121,7 @@ export function reporter(note) {
       note('crash', here);
     }
     if (since('escaped')) note('escape', here);
+    if (since('fined')) note('fine', here);
     if (since('exit')) note('arrest', here);
     if (since('acquitted')) note('acquittal');
     if (since('heist')) note('armored', here);

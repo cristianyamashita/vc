@@ -8,6 +8,7 @@ import { halfLength, halfWidth, knockDown, walkers } from './contacts.js';
 import { isHeavy } from './drivetrain.js';
 import { aircraftTypes } from './aviation.js';
 import { sentence } from './billing.js';
+import { investigate, unseen } from './inquiry.js';
 import { enlist, report } from './police.js';
 import { alarm, dice, loudness, startle } from './alarm.js';
 import { answer } from './officers.js';
@@ -336,8 +337,13 @@ export function fire(w, p, input, people, destroy) {
 function reportShot(w, p, people, spec, weapon, target, severe, fatal) {
   // Everybody around hears it, and some also see where it lands.
   alarm(w, p, people, loudness[weapon]);
-  const { end } = w.shots.at(-1);
+  const { end, impact } = w.shots.at(-1);
   if (dist(end, p) > loudness[weapon] / 2) alarm(w, end, people, spec.blast ? 60 : 16);
+  // From a roof or a window, with nobody around: they look for whoever it was.
+  if (unseen(w, p, people, target)) {
+    const site = target ?? (impact ? { x: end.x, z: end.z, y: height(end.x, end.z), floor: 'G' } : undefined);
+    return investigate(w, p, site, { fatal, severe });
+  }
   // A burst is one report. New casualties and attacks on police escalate it.
   if (severe && p.pursuit) p.pursuit.limit = 1000;
   if (!p.pursuit || fatal || w.tick >= (p.reportAt ?? 0)) {
@@ -514,15 +520,16 @@ export function fireAtCar(w, cop, from, c, p, people, destroy) {
   alarm(w, cop, others, loudness.pistol);
   return true;
 }
-// Whether one person sees another, over the cars and past the walls.
-export function inSight(w, from, to, range) {
+// Whether one person sees another, over the cars and past the walls. Somebody who
+// fires holds the weapon over the parapet, `over` metres around them.
+export function inSight(w, from, to, range, over = 0) {
   const gap = dist(from, to);
   if (gap > range) return false;
   if (!together(visit(from.floor), visit(to.floor))) return false;
   const y = from.y + sightHeight, rise = to.y + 1.3 - y, stops = stopper(w, from.floor);
   for (let t = 0.4; t < gap - 0.3; t += 0.4) {
     const f = t / gap;
-    if (stops({ x: from.x + (to.x - from.x) * f, y: y + rise * f, z: from.z + (to.z - from.z) * f })) return false;
+    if (stops({ x: from.x + (to.x - from.x) * f, y: y + rise * f, z: from.z + (to.z - from.z) * f }, gap - t < over)) return false;
   }
   return true;
 }
