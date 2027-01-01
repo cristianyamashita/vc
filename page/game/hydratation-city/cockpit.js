@@ -1119,7 +1119,7 @@ function mirrors(root, cabin) {
   const { glass } = monitor;
   const backing = new Batch();
   const classic = cabin.classic;
-  const y = cabin.roof - cabin.belt - (classic ? (classic.open ? 0.161 : 0.129) : cabin.pajero ? 0.246 : cabin.suv ? 0.184 : 0.143);
+  const y = cabin.roof - cabin.belt - (classic ? (classic.open ? 0.161 : 0.129) : cabin.pajero ? 0.246 : cabin.suv ? 0.184 : cabin.vezel ? 0.182 : 0.143);
   function mirror(side, x, y, z, w, h, angle) {
     const frame = new T.Group();
     frame.rotation.y = angle;
@@ -1191,9 +1191,11 @@ export function cockpit(vehicle, passenger = false, station = 0) {
     : cabin.gaugeStyle && cabin.coupe ? 0.237
     : cabin.suv ? 0.35
     : cabin.modelY ? 0.306
-    : cabin.vezel ? 0.272
+    : cabin.vezel ? 0.217
     : cabin.sport ? 0.254 : 0.29;
   return {
+    // A narrower view brings a wide, low dashboard closer.
+    fov: cabin.vezel ? 64 : 71,
     dispose() {
       cluster.dispose();
       rearView.dispose();
@@ -1211,7 +1213,7 @@ export function cockpit(vehicle, passenger = false, station = 0) {
       );
       root.localToWorld(eye);
       camera.position.copy(eye);
-      head.set(pitch - (!cabin.profile ? 0.248 : 0.212), -pi / 2 - yaw, 0, 'YXZ');
+      head.set(pitch - (!cabin.profile ? 0.248 : cabin.vezel ? 0.165 : 0.212), -pi / 2 - yaw, 0, 'YXZ');
       camera.quaternion.setFromEuler(head).premultiply(vehicle.quaternion);
     },
   };

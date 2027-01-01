@@ -2320,11 +2320,12 @@ export function createView(canvasEl, chosen) {
       cone.rotation.y = t;
     } else marker.visible = false;
     const inCabin = seat || ((vessel || flight?.type === 'plane') && cam.first);
-    let fov = inCabin ? 71 : 63;
+    const wideness = inCabin ? seat?.fov ?? 71 : 63;
+    let fov = wideness;
     if (parking) fov = parking.fov;
     // On a long lane of a shooting club, the scope comes closer to the target.
     else if (scoped) fov = Math.min(15, Math.max(6, 1100 / (laneAt(q)?.lane.at ?? 1)));
-    else if (armOut && atWheel) fov = mix(inCabin ? 71 : 63, inCabin ? 60 : 54, smooth(armOut));
+    else if (armOut && atWheel) fov = mix(wideness, inCabin ? 60 : 54, smooth(armOut));
     else if (gun) fov = mix(63, sighted ? 41 : 45, aimed > 0.995 ? 1 : aimed < 0.005 ? 0 : aimed);
     if (photo) fov = photo.eye.fov;
     if (camera.fov !== fov) {

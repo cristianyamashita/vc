@@ -293,7 +293,8 @@ export function seatPlan(type, driving) {
   const h = classic ? Math.min(0.278, classic.roof - classic.belt - 0.19)
     : type === 'fordGT' ? 0.173
     : sport ? 0.24
-    : ['taxi', 'suv', 'cybertruck', 'hilux', 'modely', 'vezel', 'bentayga', 'cayenne', 'pajero'].includes(type) ? 0.34 : 0.29;
+    : ['taxi', 'suv', 'cybertruck', 'hilux', 'modely', 'bentayga', 'cayenne', 'pajero'].includes(type) ? 0.34
+    : type === 'vezel' ? 0.295 : 0.29;
   const reach = driving ? [0.355, -0.04, 0.172] : [0.2, h - 0.545, 0.1];
   return {
     z, h, classic, base: { x: classic ? classic.seat : 0, y: beltHeight(type) },

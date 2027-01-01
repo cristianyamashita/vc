@@ -141,6 +141,8 @@ function stuffed(b, z, { from, turn, length, hand, width, core, side = [[0, 0], 
   return face;
 }
 
+// The front seats stand this much lower than they are drawn.
+const lowered = 0.045;
 function chair(b, z, head) {
   const inner = -sign(z);
   // Runners, frame and the plastic shield beside the door.
@@ -428,15 +430,26 @@ function doors(b, driver) {
     pad(b, -0.277, 1.325, s * 0.67, 0.032, 0.07, 0.03, 0x1b1d21);
     strap(b, [[-0.277, 1.33, s * 0.654], [-0.295, 1.03, s * 0.69], [-0.315, 0.62, s * 0.69]]);
     b.box(-0.27, 0.392, s * 0.72, 2.0, 0.05, 0.05, 0x1c1f22);
-    // Tweeter at the foot of the windscreen pillar, turned to the seats.
-    const turn = -s * 0.62 - PI / 2, out = [sin(turn), 0, cos(turn)], c = [0.63, 1.088, s * 0.724];
-    pad(b, c[0] + 0.012, c[1] - 0.008, c[2] + s * 0.014, 0.06, 0.07, 0.05, vezelLining, 0.3);
-    const quarter = new T.Quaternion().setFromEuler(new T.Euler(0, turn, 0)), lie = quarter.clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), PI / 2));
-    const p = (d) => c.map((n, i) => n + out[i] * d);
-    b.cylinder(...p(0.008), 0.0285, 0.03, 0x202327, 0, 1, 36, lie);
-    b.shape(new T.TorusGeometry(0.0265, 0.0022, 8, 40), ...p(0.0235), 1, 1, 1, silver, metal, '', quarter);
-    b.shape(new T.CircleGeometry(0.0245, 32), ...p(0.0242), 1, 1, 1, 0xffffff, 0, mesh(), quarter, 0, 0, [0, 0, 2.4, 2.4]);
+    tweeter(b, s);
   }
+}
+// The foot of the windscreen pillar swells into the housing of a round tweeter that
+// faces the seats. `foot` and `rise` follow the trim of the pillar in vezel.js.
+function tweeter(b, s) {
+  const foot = new T.Vector3(0.752, 1.113, s * 0.775), rise = new T.Vector3(-0.216, 0.142, -0.034 * s).normalize();
+  const out = new T.Vector3(-0.66, 0.1, -0.74 * s).normalize();
+  const up = rise.clone().addScaledVector(out, -rise.dot(out)).normalize(), across = new T.Vector3().crossVectors(up, out);
+  const at = (a, r, h, d, slide = 0) => foot.clone().addScaledVector(up, r * cos(a) + slide).addScaledVector(across, h * sin(a)).addScaledVector(out, d).toArray();
+  // Long along the pillar at its root, round at the grille.
+  b.surface(40, 10, (u, v) => {
+    const a = 2 * PI * u, k = ease(0, 1, v);
+    return at(a, mix(0.105, 0.0345, k), mix(0.037, 0.0345, k), 0.07 * v ** 0.8, 0.02 * (1 - k));
+  }, vezelLining, 0, '', true);
+  const turn = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), out);
+  const p = (d) => foot.clone().addScaledVector(out, d).toArray();
+  b.shape(new T.TorusGeometry(0.0325, 0.0035, 10, 44), ...p(0.0695), 1, 1, 1, 0x15171a, 0, '', turn);
+  b.shape(new T.TorusGeometry(0.0275, 0.0016, 8, 44), ...p(0.0715), 1, 1, 1, silver, metal, '', turn);
+  b.shape(new T.CircleGeometry(0.031, 40), ...p(0.0702), 1, 1, 1, 0xffffff, 0, mesh(), turn, 0, 0, [0, 0, 2.6, 2.6]);
 }
 function floor(b, driver) {
   b.box(-0.32, 0.372, 0, 2.3, 0.012, 1.48, carpet);
@@ -475,8 +488,15 @@ const words = {
 };
 function tablet(g, station, mount) {
   const frame = mount(g, 0.556, 1.05, -0.014, 0.12), b = new Batch();
-  pad(b, 0, 0, -0.014, 0.262, 0.152, 0.03, 0x121417);
-  pad(b, 0, 0, -0.0035, 0.258, 0.148, 0.014, piano, 0, 0, gloss);
+  // A flat slab with almost square corners, a little wider than the glass.
+  const block = (w, h, z, depth, color) => {
+    const edge = slab(w, h, 0.0055, 4).map(([x, y]) => new T.Vector2(x, y));
+    const body = new T.ExtrudeGeometry(new T.Shape(edge), { depth, bevelEnabled: true, bevelSize: 0.0012, bevelThickness: 0.0012, bevelSegments: 2 });
+    body.setIndex(Array.from({ length: body.attributes.position.count }, (_, i) => i));
+    b.shape(body, 0, 0, z, 1, 1, 1, color);
+  };
+  block(0.27, 0.147, -0.022, 0.018, 0x121417);
+  block(0.267, 0.144, -0.004, 0.0068, piano);
   // Arm behind it, down into the dashboard.
   pad(b, 0, -0.05, -0.045, 0.17, 0.09, 0.06, 0x17191c);
   const lang = document.documentElement.lang.slice(0, 2), names = words[lang] ?? words.en;
@@ -518,7 +538,7 @@ function tablet(g, station, mount) {
     c.fillRect(0, 612, 1050, 88);
     ['home', 'music', 'radio', 'phone', 'route', 'link'].forEach((name, i) => stroke(c, icons[name], 130 + i * 158, 656, 44, '#c9d6e2', 1.8));
   });
-  b.face(-0.0165, 0, 0.0042, 0.207, 0.136, screen);
+  b.face(-0.0165, 0, 0.0044, 0.222, 0.138, screen);
   // Keys beside the glass and the volume dial.
   const keys = plate('tablet-keys', 160, 680, (c) => {
     stroke(c, icons.home, 80, 70, 52);
@@ -528,11 +548,11 @@ function tablet(g, station, mount) {
     text(c, 'VOL', 80, 352, 29);
     stroke(c, 'M3 5v14l8-7zM12 5v14l8-7zM21 5v14', 80, 610, 52, '#e9eef2', 1.8);
   }, '#08090b');
-  b.face(0.1075, 0, 0.0042, 0.032, 0.136, keys);
-  turnKnob(b, 0.1075, -0.0275, 0.008, 0.0115);
+  b.face(0.113, 0, 0.0044, 0.032, 0.138, keys);
+  turnKnob(b, 0.113, -0.0275, 0.008, 0.0115);
   b.build(frame);
   // The clock is the only part that is drawn again.
-  const clock = display(facing(frame), -0.0046, 0.0585, -0.1005, 0.036, 0.0165, 192, 88, (c, time) => { c.fillStyle = '#04070d'; c.fillRect(0, 0, 192, 88); text(c, time, 96, 47, 62, '#f4faff'); });
+  const clock = display(facing(frame), -0.0048, 0.0594, -0.1065, 0.036, 0.0165, 192, 88, (c, time) => { c.fillStyle = '#04070d'; c.fillRect(0, 0, 192, 88); text(c, time, 96, 47, 62, '#f4faff'); });
   return clock;
 }
 // `display` draws for a car that points along X; this turns it to the frame.
@@ -631,10 +651,10 @@ function cluster(g, driver, mount) {
   const middle = display(facing(frame), -0.0024, 0.002, 0, 0.098, 0.108, 290, 320, (c, { kmh, gear }) => {
     c.fillStyle = '#06080b';
     c.fillRect(0, 0, 290, 320);
-    text(c, 'READY', 145, 32, 25, '#57e08c');
-    text(c, kmh, 145, 140, 132, '#f6fbff', '500');
-    text(c, 'km/h', 145, 222, 28, '#aab4bd');
-    text(c, gear, 145, 282, 46, '#7fc2ff');
+    text(c, 'READY', 145, 40, 24, '#57e08c');
+    text(c, kmh, 145, 113, 108, '#f6fbff', '500');
+    text(c, 'km/h', 145, 175, 25, '#aab4bd');
+    text(c, gear, 145, 218, 42, '#7fc2ff');
   });
   return { needles, middle };
 }
@@ -706,9 +726,10 @@ export function vezelPanel(root, { driverSide }, station, mount, side = 1) {
   doors(b, driverSide);
   ceiling(b);
   // The player's own head restraint would fill the view over the shoulder.
-  for (const s of sides) chair(b, s * driverSide, s !== side);
   bench(b);
   b.build(g);
+  for (const s of sides) chair(b, s * driverSide, s !== side);
+  b.build(g, 0, -lowered, 0);
   const clock = tablet(g, station, mount);
   climate(g, mount);
   const { needles, middle } = cluster(g, driverSide, mount), wheel = steering(g, driverSide, mount), select = selector(g);

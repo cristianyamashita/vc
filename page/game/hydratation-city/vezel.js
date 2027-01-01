@@ -757,7 +757,8 @@ function flank(b, s, color, inside) {
       s === Math.sign(x),
     );
   }
-  b.bar([0.697, 1.024, 0.803 * s], [0.574, 1.122, 0.942 * s], 0.035, black, paint);
+  // From the seats the arm is seen up to the back of the glass.
+  b.bar([0.697, 1.024, 0.803 * s], inside ? [0.6, 1.14, 0.955 * s] : [0.574, 1.122, 0.942 * s], inside ? 0.028 : 0.035, black, paint);
   if (!inside) {
     b.ball(0.56, 1.143, 0.943 * s, 0.091, 0.071, 0.128, black, paint);
     b.ball(0.501, 1.138, 0.95 * s, 0.034, 0.052, 0.111, steel, metal);
