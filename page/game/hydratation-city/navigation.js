@@ -93,6 +93,7 @@ const markers = {
   shops: '#ffe1a4',
   yard: '#ffc054',
   player: '#ff9b7c',
+  mate: '#7445d6',
 };
 
 // Zero heading points east. The same silhouettes rotate with the radar.
@@ -164,7 +165,7 @@ export function chart(
   t,
   large = false,
   guide,
-  { satellite = false, preview = false, byStreets = false, onRoute } = {},
+  { satellite = false, preview = false, byStreets = false, onRoute, mate } = {},
 ) {
   const ctx = canvas.getContext('2d'),
     W = canvas.width,
@@ -775,6 +776,35 @@ export function chart(
     if (field) targets.push({ access: field.office, x, z: y, cx, cz: cy, radius: 20 });
     headingMarker(ctx, craft.type, cx, cy, angle, large ? 1.2 : 0.8, markers.aircraft);
   }
+  // Noa or Leo away from the player, at the edge when they are off the map
+  if (mate) {
+    const x = X(mate) - W / 2, z = Z(mate) - H / 2, r = large ? 21 : 10;
+    const ratio = Math.min(1, (W / 2 - r - 3) / Math.abs(x), (H / 2 - r - 3) / Math.abs(z));
+    ctx.save();
+    ctx.translate(W / 2 + x * ratio, H / 2 + z * ratio);
+    for (const [size, color] of [[r + 2, '#102932'], [r, '#fff'], [r - 2, markers.mate]]) {
+      ctx.beginPath();
+      ctx.arc(0, 0, size, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fff';
+    ctx.font = `bold ${large ? 22 : 11}px system-ui`;
+    ctx.fillText([...mate.name][0], 0, 0.5);
+    if (large) {
+      // The name stays on the map, and off the arrow of the player.
+      const at = x * ratio, left = at > W / 2 - 110 || (at > 110 - W / 2 && X(q) - W / 2 > at);
+      ctx.textAlign = left ? 'right' : 'left';
+      ctx.font = 'bold 24px system-ui';
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#102932';
+      ctx.strokeText(mate.name, left ? -29 : 29, 0.5);
+      ctx.fillText(mate.name, left ? -29 : 29, 0.5);
+    }
+    ctx.restore();
+  }
   const focus = flight || q;
   headingMarker(
     ctx,
@@ -909,6 +939,7 @@ function mapKey(pane, help, element, t) {
     ['you', 'white', '➤'],
     ['north', '#ff6258', '▲ N'],
     ['guidance', active, '━●'],
+    ['partnerName', markers.mate],
     ['otherPlayers', markers.player],
     ['police', 'linear-gradient(#ed2647 50%, #156df4 50%)'],
     ['carsOnMap', markers.cars],
@@ -1048,6 +1079,7 @@ export function mapPanel({
   p,
   t,
   goal,
+  mate,
   garage,
   pin,
   select,
@@ -1185,6 +1217,7 @@ export function mapPanel({
       satellite: settings.satellite,
       preview: !!preview,
       byStreets: settings.byStreets,
+      mate: mate?.(),
     });
     if (preview?.chosen) listed(canvas, preview, (preview.x - center.x) * scale + canvas.width / 2, (preview.z - center.z) * scale + canvas.height / 2, t);
     size.textContent = distance(span);

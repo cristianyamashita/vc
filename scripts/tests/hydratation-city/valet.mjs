@@ -49,7 +49,7 @@ function bring(label, x, z, far, cars) {
 }
 
 const scenes = {
-  downtown: () => bring('downtown', -300, 14, 90, [['a', 'car', kerb(-170, -8.5, 0)], ['b', 'supra', kerb(300, 193.6, 0)], ['c', 'hilux', kerb(-300, -406.4, Math.PI)]]),
+  downtown: () => bring('downtown', -300, 14, 90, [['a', 'car', kerb(-560, -8.5, 0)], ['b', 'supra', kerb(300, 193.6, 0)], ['c', 'hilux', kerb(-300, -406.4, Math.PI)]]),
   north: () => bring('district in the north', -800, -790, 90, [['a', 'ferrari', kerb(-340, -206.4, 0)], ['b', 'tesla', kerb(146, -1206.4, 0)]]),
   south: () => bring('district in the south', 900, 1010, 90, [['a', 'maverick', kerb(500, 393.6, 0)], ['b', 'bentayga', kerb(-300, 793.6, 0)]]),
   home() {
@@ -82,11 +82,15 @@ const scenes = {
     const s = scene(-300, 14), c = s.own('a', 'car', kerb(500, 393.6, 0)), other = s.own('b', 'car', kerb(900, 793.6, 0));
     s.w.cars.push({ ...vehicle('sold', 'car', 0, 0), ...kerb(300, -206.4, 0), owner: 'somebody' });
     assert.deepEqual(away(s.w, s.p).map((o) => o.id), ['a', 'b'], 'nobody else’s');
+    const near = s.own('near', 'car', kerb(-170, -8.5, 0));
+    assert(dist(near, s.p) > 100 && !away(s.w, s.p).includes(near), 'nothing within 200 m');
     Object.assign(s.p, { floor: 'R' });
     assert.equal(away(s.w, s.p).length, 0, 'not from an expressway');
     s.p.floor = 'G';
     // Called back on the way: the car waits at a kerb, out of the traffic.
     s.orders.start('fetch', null, null, s.w, s.p);
+    s.go(5);
+    assert(dist(s.orders.fetching.spot, s.p) > 50 && dist(s.orders.fetching.spot, c) > 50, 'on the map in the taxi too');
     s.go(120, () => s.orders.fetching.car && Math.abs(s.orders.fetching.car.v) > 10);
     assert(c.errand && s.n.soloDriver && s.n.car === c.id && s.orders.driving);
     s.orders.stop();

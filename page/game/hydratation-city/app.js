@@ -2948,6 +2948,11 @@ function updatePanels(
 // These also work with the menu closed.
 const gestureKeys = { 5: 'wave', 6: 'dance', 7: 'cheer' };
 const radar = $('radar').firstElementChild;
+// Where Noa or Leo is on the map, while they are not beside the player
+function partnerAt() {
+  const { tutor } = guide, at = orders.fetching?.spot ?? (guide.hidden || tutor.way === 'away' ? null : tutor);
+  return at && dist(at, p) > 15 ? { x: at.x, z: at.z, name: guide.called() } : null;
+}
 const showDirections = navigationCards($('directions'), t);
 function goal() {
   if (!room && orders.goal && !pilot.active && !p.offer?.accepted) return orders.goal;
@@ -3038,6 +3043,7 @@ function map(shown, withDriver = !!cam.ride) {
     p,
     t,
     goal,
+    mate: partnerAt,
     garage,
     pin,
     pilot: assisted ? pilot : null,
@@ -4733,6 +4739,7 @@ async function launch() {
       chart(radar, 0.78, focus, w, p, goal()[0], t, false, cam.pilotRoute, {
         satellite: settings.satellite,
         byStreets: settings.byStreets,
+        mate: partnerAt(),
         onRoute: path => showDirections(vehicle?.driver === p.id && !p.drone ? path : null, vehicle?.a),
       });
       lastRadar = now;

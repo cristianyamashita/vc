@@ -21,7 +21,8 @@ import { busyCar, sight } from './upkeep.js';
 import { bridge, buildings, dist, river } from './world.js';
 
 const { abs, atan2, cos, sin, hypot, min, max } = Math;
-const here = 60; // metres at which a car is already with the player
+const here = 200; // metres within which a car is already with the player
+const close = 60; // and within which they would notice one that is moved
 const taxi = 25, longest = 40; // metres and seconds
 const rate = 30, attempts = 4;
 
@@ -115,7 +116,7 @@ export function away(w, p, at = place(p)) {
 
 // -------------------------------------------------------------------------- Noa
 export function createValet(noa, say = () => {}, options = () => ({})) {
-  let at, yard, queue = [], total = 0, brought = 0, left = 0, phase, until, car, spots, tries, tested, message, from, began, full, world, player, checked, mark, jams = [];
+  let at, yard, queue = [], total = 0, brought = 0, left = 0, phase, since, until, car, spots, tries, tested, message, from, to, began, full, world, player, checked, mark, jams = [];
   const pilot = createPilot((key) => { message = key; }, (gear) => { if (car) car.fast = gear === 'fast'; });
   const unseen = (c) => !player || dist(c, player) > sight;
 
@@ -161,7 +162,9 @@ export function createValet(noa, say = () => {}, options = () => ({})) {
     }
     const id = queue[0], c = w.cars.find((o) => o.id === id) ?? garage(p);
     phase = 'taxi';
+    to = { x: c.x, z: c.z };
     until = w.tick + rate * min(longest, max(2, dist(from, c) / taxi));
+    since = w.tick;
   }
   // Out of the garage, or wherever it stands
   function take(w, p) {
@@ -260,7 +263,7 @@ export function createValet(noa, say = () => {}, options = () => ({})) {
     // Another way this time
     if (dist(car, checked) > 60) jams.push({ x: car.x, y: car.y, z: car.z, r: 30, cost: 700 });
     // Hemmed in between others: out of there if the player does not see it.
-    if (car.floor === 'G' && dist(car, mark) < 45 && dist(car, player) > here) leave(w, car);
+    if (car.floor === 'G' && dist(car, mark) < 45 && dist(car, player) > close) leave(w, car);
   }
   function drive(w) {
     const c = car;
@@ -331,6 +334,12 @@ export function createValet(noa, say = () => {}, options = () => ({})) {
     get active() { return !!phase; },
     get car() { return car; },
     get phase() { return phase; },
+    // Where she is, for the map: in the car, or in the taxi on the way to the next one
+    get spot() {
+      if (car) return { x: car.x, z: car.z };
+      const k = phase ? max(0, min(1, (world.tick - since) / (until - since))) : 0;
+      return phase && { x: from.x + (to.x - from.x) * k, z: from.z + (to.z - from.z) * k };
+    },
     get progress() { return { done: brought + left, brought, left, total }; },
   };
 }

@@ -32,7 +32,7 @@ try {
     const { pose, vehicle } = await import('./core.js'), { w, p } = game();
     Object.assign(p, pose(-300, 14, -1.2));
     w.cars = w.cars.filter((c) => c.ai);
-    w.cars.push({ ...vehicle('mine', 'supra', -170, -8.5, 0), owner: p.id }, { ...vehicle('far', 'car', 500, 393.6, 0), owner: p.id });
+    w.cars.push({ ...vehicle('mine', 'supra', -545, -8.5, 0), owner: p.id }, { ...vehicle('far', 'car', 500, 393.6, 0), owner: p.id });
   });
   await page.keyboard.press(';');
   await page.waitForSelector('#duoFetch:enabled');
@@ -42,7 +42,18 @@ try {
   await page.keyboard.press('c');
   await page.waitForFunction(() => /Deixa comigo/.test(document.querySelector('#notice').textContent));
   await page.waitForFunction(() => game().guide.tutor.soloDriver && game().w.cars.find((c) => c.id === 'mine').v > 5);
+  await page.waitForTimeout(400);
   await snap('driving');
+  // Noa is on the map, off the spot of the player.
+  await page.evaluate(() => {
+    const draw = CanvasRenderingContext2D.prototype.fillText, seen = [];
+    CanvasRenderingContext2D.prototype.fillText = function (text, ...at) { seen.push(text); return draw.call(this, text, ...at); };
+    window.seen = seen;
+  });
+  await page.keyboard.press('m');
+  await page.waitForFunction(() => window.seen.includes('Noa') && window.seen.includes('N'));
+  await snap('map');
+  await page.keyboard.press('Escape');
   await page.waitForFunction(() => game().orders.fetching.progress.brought === 1, null, { timeout: 150000 });
   assert.match(await page.innerText('#notice'), /estacionado aí perto\. \(1\/2\)/);
   await page.evaluate(() => {
