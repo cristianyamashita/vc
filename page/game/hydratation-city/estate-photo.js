@@ -46,7 +46,7 @@ function outside(o) {
 // The sofa or the bed, from the corner with the longest view
 function inside(o) {
   const level = o.level ?? 0, room = isHouse(o) ? floorOf(o.b, 0) : visit(`I:${o.a.id}:${level}`);
-  const seats = seatsIn(room), at = seats.find((q) => q.lean && !q.pose) ?? seats[0];
+  const seats = seatsIn(room).filter((q) => !q.other), at = seats.find((q) => q.lean && !q.pose) ?? seats[0];
   if (!at) return;
   const base = at.y ?? room.y, clear = (x, z, r = 0) => {
     const long = hypot(x - at.x, z - at.z);

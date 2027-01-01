@@ -71,7 +71,8 @@ for (const a of addresses) {
     // The fountain in the lobby of a resort and the buffet of its restaurant
     const middle = plan.items.find((o) => o.kind === 'fountain' || o.kind === 'buffet');
     // Upstairs in a resort the suites are at the front, and the corridor behind them.
-    for (let d = a.type === 'resort' && level ? 10 : 1; d < -stair.front - 0.8; d += 0.2) {
+    // In a residential building one arrives on the landing, see home-rooms.mjs.
+    for (let d = a.type === 'resort' && level ? 10 : plan.home && level ? -stair.front - 0.9 : 1; d < -stair.front - 0.8; d += 0.2) {
       const offset = reception && Math.abs(d + reception.z) < 1.6 ? 2.95 : middle && Math.abs(d + middle.z) < middle.d / 2 + 0.5 ? middle.w / 2 + 0.6 : 0;
       const u = offset + (level ? 0 : a.shift);
       const x = a.cx - a.nx * d + a.nz * u;
@@ -111,12 +112,11 @@ const room = visit(p.floor);
 assert(blocked(room, tower.x, tower.z, radius));
 assert.equal(command(w, p, 'leaveBuilding'), 'ok');
 Object.assign(p, visitPose(tower, 0));
-const counter = room.items.find((i) => i.kind === 'reception');
-assert(!clearStep(w, p, tower.x + tower.nx * counter.z, tower.z + tower.nz * counter.z, people));
+const counter = room.items.find((i) => i.kind === 'reception' || i.kind === 'frontdesk');
+assert(!clearStep(w, p, tower.cx + tower.nz * counter.x + tower.nx * counter.z, tower.cz - tower.nx * counter.x + tower.nz * counter.z, people));
 const { stair } = room;
 follow(tower, p, [
-  [2.95, -3],
-  [2.95, -11],
+  [0, -3],
   [0, stair.front + 1],
   [-3.3, stair.front + 1],
   [-3.3, stair.z],

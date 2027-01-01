@@ -6,6 +6,12 @@ const { world, join, step, command, action, pose, restoreCrowd, garage, vehicle 
 const E = await import(page + 'estate.js');
 const { agency, agencyShop, agencyCounter, dist, height, home, solid } = await import(page + 'world.js');
 const { addresses, visit, visitPose } = await import(page + 'addresses.js');
+const { seatsIn } = await import(page + 'places.js');
+// On a seat of a flat, or of the one of a neighbour on the same floor
+const atHome = ({ a, level }, other = false) => {
+  const floor = `I:${a.id}:${level}`, { x, y, z } = seatsIn(visit(floor)).find((q) => !!q.other === other);
+  return { x, y, z, floor };
+};
 const { spots } = await import(page + 'home-parking.js');
 const { crown, sheds } = await import(page + 'roofs.js');
 const { strings } = await import(page + 'strings.js');
@@ -114,7 +120,12 @@ const one = (w, kind) => E.showcase(w).find((o) => o.kind === kind);
   assert.equal(command(w, p, 're:live:' + beach.id), 'busy');
   assert.equal(command(w, p, 'reset'), 'ok');
   assert(dist(p, E.doorOf(flat.id)) < 3);
+  // The landing and the apartment across it belong to others.
   Object.assign(p, visitPose(flat.a, flat.level));
+  if (flat.level) assert.equal(E.homeAt(p), undefined);
+  Object.assign(p, atHome(flat, true));
+  assert.equal(E.homeAt(p), undefined);
+  Object.assign(p, atHome(flat));
   assert.equal(E.homeAt(p), flat.id);
   assert.equal(propertyAt(p), 'flat');
   // Another floor of the same building is somebody else's.
@@ -227,7 +238,7 @@ const one = (w, kind) => E.showcase(w).find((o) => o.kind === kind);
   // From the street nothing can be arranged; from inside the home it can.
   Object.assign(p, pose(0, -8));
   assert.equal(command(w, p, 're:free:' + flat.id), 'busy');
-  Object.assign(p, visitPose(flat.a, flat.level));
+  Object.assign(p, atHome(flat));
   assert.equal(command(w, p, 're:free:' + flat.id), 'estateFree');
   assert.equal(command(w, p, 're:free:' + trailer.id), 'busy');
   assert.equal(command(w, p, 're:let:' + flat.id), 'estateLet');
@@ -427,10 +438,10 @@ const run = (w, n) => { while (n--) step(w, {}); };
   const { w, p } = setup();
   const [low, high] = [0, 1].map((level) => E.allHomes().find((o) => o.kind === 'flat' && o.level === level && o.a.id === E.catalogues.flat[3].id));
   p.deeds = [low, high].map((o) => ({ id: o.id, kind: 'flat', paid: 1, since: 0, level: 0, works: [] }));
-  Object.assign(p, visitPose(high.a, 1));
+  Object.assign(p, atHome(high));
   const key = interiorKey(p);
   assert.equal(command(w, p, 'style.01'), 'delivered');
-  Object.assign(p, visitPose(low.a, 0));
+  Object.assign(p, atHome(low));
   assert.notEqual(interiorKey(p), key);
   assert(!w.decor[interiorKey(p)] && w.decor[key].couch);
   assert(visit(p.floor) && addresses.length && garage);

@@ -1471,7 +1471,7 @@ export function createView(canvasEl, chosen) {
     const { scale: res, ratio: sharpness, ultra, shadowSize, far: worldFar } = quality(settings, cam.fps, delta);
     const { photo } = cam;
     const room = !p.drone && visit(p.floor);
-    const far = room ? (room.a.type === 'resort' ? 75 : 36) : worldFar;
+    const far = room ? (room.home || room.a.type === 'resort' ? 75 : 36) : worldFar;
     const flight = aboard(w, p);
     const c = occupiedCar(w, p);
     const W = canvasEl.clientWidth,
@@ -2406,16 +2406,27 @@ export function createView(canvasEl, chosen) {
     } else if (cam.previewSlot && room) {
       const { a, width, depth } = room;
       const item = room.items.find(
-        (o) => o.kind === { duvet: 'bed', couch: 'sofa', oak: 'table' }[cam.previewSlot],
+        (o) => !o.other && { duvet: ['bed', 'kingbed', 'singlebed'], couch: ['sofa', 'sofa3'], oak: ['table', 'coffee'], artwork: ['painting'], wallUnit: ['hanging'] }[cam.previewSlot]?.includes(o.kind) && (!room.home || o.unit !== undefined),
       );
       const x = item?.x ?? width / 2 - 0.22,
         z = item?.z ?? -depth * 0.36;
-      const angle = Math.atan2(-depth / 2 - z, -x);
-      const y = floorY(room.level);
-      const u = x + 3.32 * Math.cos(angle),
-        v = z + 3.32 * Math.sin(angle);
-      camera.position.set(a.x + u * a.nz + v * a.nx, y + 2.17, a.z + v * a.nz - u * a.nx);
-      camera.lookAt(a.x + x * a.nz + z * a.nx, y + (item ? 1 : 1.85), a.z + z * a.nz - x * a.nx);
+      // In a home from the front of the piece, as far away as the walls allow
+      let angle = Math.atan2(-depth / 2 - z, -x), far = 3.32;
+      const y = floorY(room.level), up = room.home && !item?.h ? 1.75 : 2.17;
+      if (room.home && item) {
+        const front = Math.atan2(item.fz, item.fx);
+        far = 0;
+        for (const turn of item.h ? [0, 0.5, -0.5, 1, -1, 1.57, -1.57, 3.14] : [0, 0.4, -0.4]) {
+          const s = Math.sin(front + turn), c = Math.cos(front + turn);
+          let d = 0.5;
+          while (d < 3.3 && !visitCameraBlocked(room, a.cx + (x + d * c) * a.nz + (z + d * s) * a.nx, y + up, a.cz + (z + d * s) * a.nz - (x + d * c) * a.nx, w.roomDoors)) d += 0.1;
+          if (d - 0.15 > far + 0.3) (far = d - 0.15), (angle = front + turn);
+        }
+      }
+      const u = x + far * Math.cos(angle),
+        v = z + far * Math.sin(angle);
+      camera.position.set(a.cx + u * a.nz + v * a.nx, y + up, a.cz + v * a.nz - u * a.nx);
+      camera.lookAt(a.cx + x * a.nz + z * a.nx, y + (item && item.h ? 1 : 1.85), a.cz + z * a.nz - x * a.nx);
     } else if (p.rest) {
       // Frame the occupied cushion or mattress from the clear side of the room.
       const asleep = p.rest.kind === 'sleep';

@@ -27,7 +27,7 @@ import { armsFor, beginTraining, endTraining, seriesOn, standAt, trainingOf, upd
 import { carried, leaveRide, rideAction, rideCommand, snackPrice, snacks, stallAt, strolls, updateRides, visitors } from './pier.js';
 import { driverOf, pullOut } from './drivers.js';
 import { gestureOf, gestures, onBench, seatNear, startGesture, stopGesture, updateGestures } from './gestures.js';
-import { inLeaf, leafNear, toggleLeaf } from './places.js';
+import { inLeaf, leafNear, seatsIn, toggleLeaf } from './places.js';
 import { atDesk, checkout, hotelCommand, newHotel, noon } from './hotel.js';
 import { cellAt, toggleCell } from './prison.js';
 import { updatePrison } from './prison-life.js';
@@ -1018,6 +1018,11 @@ export function restoreCrowd(w) {
     // The shops and the trailers were refurnished. Nobody wakes up inside a counter
     // or wedged beside a new wall.
     if (room && furnished(room, p.x, p.z, room.a.type === 'trailer' ? 0.33 : 0.2, false, p.y, w.roomDoors)) Object.assign(p, visitPose(room.a, room.level));
+    // The homes got new plans: whoever was on a seat that is gone stands on the landing.
+    if (room?.home && w.gestures?.[p.lot]?.kind === 'bench' && !seatsIn(room).some((q) => dist(q, p) < 0.3)) {
+      delete w.gestures[p.lot];
+      Object.assign(p, visitPose(room.a, room.level));
+    }
     // The villas have become houses on the map. Whoever was in one of their old
     // rooms wakes up at its front door.
     if (room?.a.type === 'villa') {

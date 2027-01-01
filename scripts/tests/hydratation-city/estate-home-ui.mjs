@@ -156,6 +156,11 @@ try {
       p.deeds = [{ id: o.id, kind, paid: o.price, since: w.tick, level: 0, works: [], let: { next: w.tick + 90000, who: 4, left: 6 } }];
       w.estate.held = { [o.id]: p.lot };
       Object.assign(p, kind === 'mansion' ? { ...pose(o.b.x, o.b.z), floor: 'H0' } : visitPose(o.a, o.level));
+      // A tenant shows on the line above only inside the apartment itself.
+      if (kind === 'flat') {
+        const { seatsIn } = await import('./places.js'), { visit } = await import('./addresses.js'), { x, y, z } = seatsIn(visit(p.floor)).find((q) => !q.other && !q.pose);
+        Object.assign(p, { x, y, z });
+      }
     }, kind);
     await page.waitForFunction(() => window.game().w.people.some((n) => n.guest?.role === 'tenant'));
     await goal('Alugado para Elisa');

@@ -22,7 +22,7 @@ function seatsOf(o) {
   const levels = o.level === undefined ? Array.from({ length: o.a.levels }, (_, i) => i) : [o.level];
   return levels.flatMap((level) => {
     const room = visit(`I:${o.a.id}:${level}`);
-    return room ? seatsIn(room).map((q) => ({ ...q, y: q.y ?? floorY(level), floor: room.floor })) : [];
+    return room ? seatsIn(room).filter((q) => !q.other).map((q) => ({ ...q, y: q.y ?? floorY(level), floor: room.floor })) : [];
   });
 }
 function visited(w, o) {

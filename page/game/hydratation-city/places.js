@@ -93,6 +93,8 @@ const kinds = {
   chair: () => [seat(0, 0, 0.5)], 'dining-chair': () => [seat(0, 0.02, 0.475)], 'office-chair': () => [seat(0, 0, 0.53)],
   banquette: (w, d) => row(Math.floor(w / 0.75), w / Math.floor(w / 0.75), 0.02, 0.52),
   museumbench: (w) => row(max(1, Math.floor(w / 0.8)), 0.8, 0, 0.45),
+  singlebed: (w, d) => [seat(0, 1.23 - d / 2, 0.5, 0, lying)],
+  bistro: () => [-1, 1].map((s) => seat(s * 0.62, 0, 0.475, (-s * PI) / 2)),
   cafeset: () => [-1, 1].map((s) => seat(s * 0.62, 0, 0.475, (-s * PI) / 2)),
   hatchstool: () => [seat(0, 0, 0.755, PI)],
   sidebench: () => row(2, 0.75, 0.02, 0.475),
@@ -128,6 +130,8 @@ export function seatsIn(room) {
         x: a.cx + a.nz * x + a.nx * z, z: a.cz - a.nx * x + a.nz * z, y: room.y ?? floorY(room.level),
         a: atan2(a.nz * fz - a.nx * fx, a.nz * fx + a.nx * fz), seat: q.seat,
         ...(q.pose && { pose: q.pose }), ...(q.lean && { lean: q.lean }), ...(q.far && { far: q.far, long: q.long }),
+        // In an apartment of somebody else, see home-rooms.js
+        ...(o.other && { other: true }),
       });
     }
   }

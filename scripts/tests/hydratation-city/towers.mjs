@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 const root = '../../../page/game/hydratation-city/';
 const { buildingNames, faceAt, glazes, porch, storeyAt, toMap, towerOf, towers } = await import(root + 'towers.js');
-const { addresses, entranceAt, footing, homes, visit, visitPose } = await import(root + 'addresses.js');
+const { addresses, entranceAt, footing, homeKind, visit, visitPose } = await import(root + 'addresses.js');
 const { approach } = await import(root + 'roadside.js');
 const { footStep, planters, support } = await import(root + 'footing.js');
 const { buildings, flightBlocked, height, shotBlocked, solid, street, within } = await import(root + 'world.js');
@@ -107,12 +107,15 @@ for (const t of towers) {
   assert.equal(!!t.b.homes, t.homes);
   if (!a) continue;
   for (let level = 0; level < a.levels; level++) {
-    const { items } = visit(`I:${a.id}:${level}`), top = a.penthouse && level === a.levels - 1;
-    assert.equal(homes(a, level), t.homes && level > 0 && !top);
-    if (homes(a, level)) {
-      for (const kind of ['bed', 'kitchen', 'sofa']) assert.ok(items.filter((o) => o.kind === kind).length === 2, `${t.id} ${level} ${kind}`);
-      assert.ok(!items.some((o) => o.kind === 'desk' || o.kind === 'reception'));
-      const solid = items.filter((o) => !['rail', 'guard'].includes(o.kind));
+    const { items, units } = visit(`I:${a.id}:${level}`), top = a.penthouse && level === a.levels - 1;
+    const kind = homeKind(a, level);
+    assert.equal(kind, top ? 'penthouse' : t.homes ? (level ? 'tower' : 'lobby') : undefined);
+    if (kind === 'tower') {
+      // At least two apartments at the street and one on each side of the landing
+      assert.ok(units.length >= 4 && units.every((u) => !u.own), `${t.id} ${level}`);
+      for (const kind of ['kingbed', 'counter', 'sofa3', 'toilet']) assert.ok(units.every((u) => items.some((o) => o.unit === u.index && o.kind === kind)), `${t.id} ${level} ${kind}`);
+      assert.ok(!items.some((o) => o.kind === 'reception'));
+      const solid = items.filter((o) => !o.air && !['rail', 'guard', 'wall', 'glass'].includes(o.kind));
       for (const [i, o] of solid.entries())
         for (const q of solid.slice(i + 1))
           assert.ok(Math.abs(o.x - q.x) >= (o.w + q.w) / 2 - 0.02 || Math.abs(o.z - q.z) >= (o.d + q.d) / 2 - 0.02, `${t.id} ${level}: ${o.kind} in ${q.kind}`);

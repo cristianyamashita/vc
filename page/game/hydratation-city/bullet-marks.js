@@ -307,6 +307,7 @@ function made({ object, instance, material, glass, normal }, vehicle) {
   // Shop windows and glass fronts are drawn solid. Water closes again.
   if (!vehicle && material.roughness <= 0.2) return normal.y > 0.7 ? '' : 'glass';
   if (vehicle || material.metalness > 0.45) return 'metal';
+  if (object.userData.made) return object.userData.made;
   tone.copy(material.color ?? tone.set(0x888888));
   if (instance !== undefined && object.instanceColor) tone.multiply(own.fromArray(object.instanceColor.array, instance * 3));
   tone.getHSL(hsl, T.SRGBColorSpace);

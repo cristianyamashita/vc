@@ -45,6 +45,13 @@ async function open(lang, width, height, touch) {
         if (o) return { r, o };
       }
     };
+    // The same, seen from its front, or from a free side of a door
+    window.face = (e, far) => {
+      const { r, o } = e, { cx, cz, nx, nz } = r.a, [u, v] = o.swing ?? [-o.fx, -o.fz];
+      const free = (s) => { const x = o.x - s * u * far, z = o.z - s * v * far; return !A.blocked(r, cx + nz * x + nx * z, cz - nx * x + nz * z, 0.3, false, A.floorY(r.level)); };
+      const s = o.swing && !free(1) ? -1 : 1;
+      stand(e, Math.atan2(s * v, s * u), far);
+    };
     // In front of something, `far` metres away and looking at it
     window.stand = ({ r, o }, a, far) => {
       const { cx, cz, nx, nz } = r.a, x = o.x - Math.cos(a) * far, z = o.z - Math.sin(a) * far;
@@ -80,7 +87,7 @@ try {
     const at = () => page.evaluate(() => { const { w, p } = game(), act = w.gestures?.[p.lot]; return { pose: act?.pose, seated: !!act || !!p.rest }; });
 
     // The bed and the sofa of somebody else
-    await page.evaluate(() => stand(enter('town', 1, 'bed'), -Math.PI / 2, 1.8));
+    await page.evaluate(() => face(enter('town', 1, 'kingbed'), 1.45));
     await says(page, say.lie);
     await press(page);
     await says(page, say.up);
@@ -89,7 +96,7 @@ try {
     await snap('bed');
     await press(page);
     assert(!(await at()).seated);
-    await page.evaluate(() => stand(enter('town', 0, 'sofa'), -Math.PI / 2, 1.3));
+    await page.evaluate(() => face(enter('town', 0, 'sofa3'), 0.85));
     await says(page, say.sit);
     await press(page);
     await says(page, say.stand);
@@ -99,7 +106,7 @@ try {
 
     // A door: open, close, and shut again behind the person
     const door = () => page.evaluate(() => { const { w, p } = game(); return w.roomDoors[p.floor] ?? []; });
-    await page.evaluate(() => stand(enter('town', 1, 'leaf', 0), 0, 0.95));
+    await page.evaluate(() => face(enter('town', 1, 'leaf', 0), 0.95));
     await says(page, say.open);
     assert.deepEqual(await door(), []);
     // Three shots go into the closed door and stay in it when it swings.
@@ -124,7 +131,7 @@ try {
     assert(Math.hypot(to[0] - from[0], to[1] - from[1]) > 1.5, 'the open door lets through');
 
     // The wall of the same room
-    await page.evaluate(() => { stand(enter('town', 0, 'sofa'), 0, 0); const { p } = game(); p.a += 0.3; });
+    await page.evaluate(() => { face(enter('town', 0, 'sofa3'), 0); const { p } = game(); p.a += 0.3; });
     const before = (await marks(page)).length;
     await fire(page, [[0, 0.2], [0.05, 0.25]]);
     list = await marks(page);

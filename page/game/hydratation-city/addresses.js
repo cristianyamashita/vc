@@ -6,6 +6,7 @@ import { shops as garages } from './speedway.js';
 import { blocks, doorsOf } from './seafront.js';
 import { passage, plan as resortPlan, resortFloor } from './resort-rooms.js';
 import { trailerRoom } from './trailers.js';
+import { homeFloor } from './home-rooms.js';
 import { allot, doorAt, furnish, groundRoom, pavement, seats, shops, upstairs } from './shops.js';
 
 // Shared by the exterior signs and the walkable rooms behind each bay.
@@ -209,6 +210,12 @@ export function doorOf(room, p) {
 export function visitPose(a, level) {
   // Upstairs in a resort, in the hall in front of the elevator
   if (a.type === 'resort' && level > 0) return liftPose(a, level, -2.4, 4.4);
+  // Upstairs in a residential building, on the landing
+  if (level > 0 && homeKind(a, level)) {
+    const { stair } = visit(`I:${a.id}:${level}`), z = stair.front + 0.9;
+    // Along the landing, so that the camera is not in the stairs
+    return { x: a.cx + a.nx * z, z: a.cz + a.nz * z, a: Math.atan2(-a.nx, a.nz), floor: `I:${a.id}:${level}`, y: floorY(level) };
+  }
   const back = level < 0,
     sign = back ? 1 : -1,
     offset = back ? 0.49 : 1.65;
@@ -363,13 +370,23 @@ export function blocked(room, X, Z, r, camera = false, y = floorY(room.level), d
 // The colours chosen for a room are kept by address, and by floor where each floor is
 // a home of its own.
 export const decorKey = (a, level) => 'a' + a.id + (a.penthouse || (a.type === 'flats' && level) ? '-' + level : '');
-// Residential towers, see towers.js. The penthouse and the ground floor keep their own rooms.
-export const homes = (a, level) => a.type === 'office' && !!a.b.homes && level > 0 && !(a.penthouse && level === a.levels - 1);
+// What home-rooms.js makes of a floor: the lobby and the apartments of a residential
+// tower (see towers.js), a penthouse, a small block, a townhouse or a little house.
+export function homeKind(a, level) {
+  if (a.type === 'office') return a.penthouse && level === a.levels - 1 ? 'penthouse' : a.b.homes ? (level ? 'tower' : 'lobby') : undefined;
+  return ['flats', 'town', 'compact'].includes(a.type) ? a.type : undefined;
+}
 function layout(a, level) {
   const { type, brand, b } = a;
   if (type === 'resort') {
     const gates = gatesOf(a, level), { items, suites } = resortFloor(b.use, level, a.levels, gates, b.index);
     return { ...withStairs(a, level, resortPlan.width, resortPlan.depth - stairwell.aisle - stairwell.width, items), gates, suites };
+  }
+  const kind = homeKind(a, level);
+  if (kind) {
+    const { width, depth, items, ...plan } = homeFloor(kind, { width: a.width, depth: a.depth, level, levels: a.levels, seed: a.id });
+    if (a.levels === 1) return { a, level, width, depth, items, ...plan };
+    return { ...withStairs(a, level, width, depth - stairwell.aisle - stairwell.width, items), ...plan };
   }
   const width = Math.min(a.width, 22),
     street = brand != null || type === 'lobby' || type === 'depot',
@@ -383,59 +400,13 @@ function layout(a, level) {
   const desk = (x, z) => put('desk', x, z, 2, 0.95, 1.4);
   const shelf = (x, z, w = 2.4) => put('shelf', x, z, w, 0.58, 2.2);
   const wall = (x, z, w, d) => put('partition', x, z, w, d, 3.1);
-  // A door 1.15 m wide in a wall along x or z: its hinges and where it opens
-  const leaf = (x, z, along, hinge, swing) =>
-    items.push({ kind: 'leaf', x, z, w: along ? 1.15 : 0.12, d: along ? 0.12 : 1.15, h: 2.16, air: true, frame: true, hinge: along ? [hinge, 0] : [0, hinge], swing: along ? [0, swing] : [swing, 0] });
-  if (a.penthouse && level === a.levels - 1) {
-    sofa(1.6 - L, -5);
-    bed(L - 2, -D + 2);
-    put('kitchen', L - 1, -4, 1.3, 3, 1.4);
-    put('table', 1.8 - L, -D + 1.6, 2.8, 1.6, 1);
-  } else if (street) {
+  if (street) {
     items.push(...(level ? upstairs(a.id, level, width) : brand != null ? furnish(type, width, D, shops[brand].flip) : groundRoom(type, width)));
   } else if (b.kind) {
+    // The villas are real houses on the map: nothing leads into this room.
     if (type === 'trailer') {
       const { items, windows } = trailerRoom(width);
       return { a, level, width, depth, items, windows };
-    } else if (type === 'flats' || level) {
-      for (const s of [-1, 1]) {
-        // A room on each side of the hall, closed towards the stairs as well
-        wall(s * 1.45, (3.15 - D) / 2, 0.14, D - 3.15);
-        wall(s * 1.45, -D + 1, 0.14, 2);
-        leaf(s * 1.45, -D + 2.575, false, 1, s);
-        wall(s * (L + 1.52) / 2, -D - 0.07, L - 1.52, 0.14);
-        bed(s * (L - 2.1), -2.3);
-        desk(s * (L - 2.1), -D + 1.1);
-        if (type === 'flats') {
-          sofa(s * (L - 2), -D * 0.5);
-          put('kitchen', s * 3.5, -1, 3, 0.9, 2);
-        } else shelf(s * 3, -D + 0.4);
-      }
-    } else {
-      const wing = L - 1.85;
-      sofa(-wing, -D * 0.4);
-      put('table', -wing, -D * 0.22, 1.9, 0.84, 0.55);
-      put('kitchen', wing, -D + 0.6, 3.3, 1, 2);
-      put('island', wing, -D + 3, 2.7, 1, 1);
-      if (type === 'compact') {
-        // The bedroom, with its door beside the living room
-        const edge = -L * 0.28, front = -D * 0.55;
-        wall((edge - L) / 2, front, L + edge, 0.15);
-        wall(edge, (front - 1.38 - D) / 2, 0.14, D + front - 1.38);
-        wall(edge, front - 0.15, 0.14, 0.15);
-        leaf(edge, front - 0.8, false, 1, -1);
-        bed(-wing, -D + 1.75);
-      } else {
-        wall(-L * 0.62, -D * 0.6, L * 0.76, 0.16);
-        put('dining', -L * 0.56, -D * 0.8, 3.5, 2.4, 1);
-        if (type === 'villa') put('console', -L * 0.62, -D * 0.6 + 0.42, 4, 0.65, 1.95);
-        shelf(wing, -0.45, 3);
-        if (type === 'villa') {
-          sofa(4, -D * 0.4);
-          put('table', 4, -D * 0.26, 2.2, 1, 0.55);
-          put('island', 4, -D + 3, 3, 1, 1);
-        }
-      }
     }
   } else if (['mechanic', 'racing', 'cargo', 'contraband'].includes(type)) {
     for (const s of [-1, 1]) {
@@ -450,26 +421,6 @@ function layout(a, level) {
       shelf(s * L * 0.55, -D + 0.5, 4);
     }
     desk(0, -D + 1.3);
-  } else if (homes(a, level)) {
-    // One apartment on each side of the landing, with its own door and a
-    // bedroom at the back
-    for (const s of [-1, 1]) {
-      const deep = D > 12 && L > 9, x = s * (L - 2.1), back = -D * 0.6;
-      sofa(x, -1.3);
-      put('kitchen', deep ? s * (L - 1.7) : s * 3.7, deep ? back + 0.6 : -D * 0.52, 3, 0.9, 2);
-      if (deep) {
-        put('dining', x, -D * 0.34, 2.8, 1.8, 1);
-        wall(s * 2, -1.3, 0.16, 2.6);
-        leaf(s * 2, -3.175, false, 1, s);
-        wall(s * 2, (-3.75 - D) / 2, 0.16, D - 3.75);
-        wall(s * 2.4, back, 0.64, 0.16);
-        leaf(s * 3.295, back, true, -s, -1);
-        wall(s * (L + 3.87) / 2, back, L - 3.87, 0.16);
-        wall(s * (L + 1.92) / 2, -D - 0.08, L - 1.92, 0.16);
-      }
-      bed(x, -D + (level % 2 ? 1.6 : 2));
-      shelf(s * (L - 4.6), -D + 0.5, 1.8);
-    }
   } else {
     const seats = type === 'terminal' || type === 'clinic';
     for (const s of [-1, 1]) {

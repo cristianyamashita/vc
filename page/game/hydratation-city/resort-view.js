@@ -47,7 +47,7 @@ const finishes = (indoors) => ({ ceiling: indoors({ roughness: 1 }, 1.7), matte:
 const woodFloor = (indoors, id) => indoors({ roughness: 0.5, map: picture(512, 512, 2.4, (c, rng) => {
   for (let i = 0; i < 12; i++) for (let x = -rng() * 260, n = 0; x < 512; n++) {
     const w = 190 + rng() * 170;
-    c.fillStyle = looks[id].planks[floor(rng() * 3)];
+    c.fillStyle = (looks[id]?.planks ?? id)[floor(rng() * 3)];
     c.fillRect(x, (i * 512) / 12, w - 1.5, 512 / 12 - 1.5);
     c.fillStyle = '#00000012';
     for (let k = 0; k < 9; k++) c.fillRect(x + rng() * w * 0.6, (i * 512) / 12 + rng() * 38, 40 + rng() * 90, 1.4);
@@ -55,7 +55,7 @@ const woodFloor = (indoors, id) => indoors({ roughness: 0.5, map: picture(512, 5
   }
 }) });
 const solids = { ...geometries, disk: new T.CylinderGeometry(0.5, 0.5, 1, 40), ring: new T.TorusGeometry(0.46, 0.04, 8, 48).rotateX(PI / 2) };
-// What the beach houses take from here, see villa-view.js
+// What the other homes take from here, see villa-view.js, trailer-view.js and home-view.js
 export const hotelKit = { softLight, finishes, woodFloor, picture, solids, furniture, look: looks.beach };
 
 export function resortView(scene, gpu, dome) {
@@ -398,9 +398,10 @@ export function resortView(scene, gpu, dome) {
     return { nx: 0, nz: facing, floor, ground: top - 0.1, reach: 0, walls: [x - w / 2, z - d / 2, x + w / 2, z + d / 2], spot: (u, i) => ({ x: x + (i ? -1 : 1) * facing * (w / 2 + 0.6), z: z + (i ? -1 : 1) * facing * (d / 2 + 0.6) }) };
   }
   let place;
-  function outlook(room, p, camera, w, quality, floorAt) {
+  // `elsewhere` gives the site of a building that is no resort, see home-view.js.
+  function outlook(room, p, camera, w, quality, floorAt, elsewhere) {
     const { b } = room.a, { level } = room;
-    if (place?.room !== room) place = { room, ...site(room) };
+    if (place?.room !== room) place = { room, ...(elsewhere ?? site)(room) };
     const { nx, nz, floor, ground, reach, walls, spot } = place, above = floor - ground;
     normal.value.set(nx, nz);
     corners.value = walls ? 1 : 0;
@@ -417,8 +418,10 @@ export function resortView(scene, gpu, dome) {
           o.targets = [0, 1].map(() => new T.WebGLCubeRenderTarget(size, { type: T.HalfFloatType, generateMipmaps: false, minFilter: T.LinearFilter }));
           o.ready = -1;
         }
-        const { x, z } = spot(want, i);
+        // `seem` is where the picture was taken from for those in the room.
+        const { x, z, seem } = spot(want, i);
         o.next = new T.Vector3(x, floor + 1.6, z);
+        o.seem = seem ?? { x, z };
         o.above = above + 1.6;
         // A place that was not seen before must not show the last one.
         // In the passage between two buildings there is no window yet.
@@ -464,7 +467,7 @@ export function resortView(scene, gpu, dome) {
     if (gpu.asking || ++o.face < 6) return;
     o.ready = o.targets.indexOf(target);
     o.shot.value = target.texture;
-    o.from.value.copy(o.next).setY(o.above);
+    o.from.value.set(o.seem.x, o.above, o.seem.z);
   }
   function leave() {
     if (!panorama.visible && !sides[0].targets.length) return;
@@ -479,7 +482,7 @@ export function resortView(scene, gpu, dome) {
   const daylight = (day) => (lamp.value = 0.62 - 0.2 * day);
   // The doors of the suites, see leaf-view.js
   const leaf = (id) => ({ panel: looks[id].wood, inset: new T.Color(looks[id].wood).multiplyScalar(0.84).getHex(), handle: 0xd3a463, frame: 0x24292c, trim: looks[id].dark, wall: looks[id].wall });
-  return { build, clear, outlook, leave, daylight, finish, leaf };
+  return { build, clear, outlook, leave, daylight, finish, leaf, indoors, stone, bath, tile };
 }
 
 // A light under the number of each suite: free, taken or the player's own
@@ -605,7 +608,7 @@ function furniture({ k, c, brass, white, green, ink, level }) {
       k(c.dark, 0, h / 2, 0, w, h, d);
       for (const s of [-1, 1]) k(c.wood, (s * w) / 4, h / 2 + 0.02, d / 2, w / 2 - 0.03, h - 0.12, 0.03), k(brass, s * 0.06, 1.1, d / 2 + 0.03, 0.025, 0.5, 0.025, 'cylinder', 'metal');
     },
-    kingbed(w, d) {
+    kingbed(w, d, h, o) {
       // The head is at the back, against a padded panel.
       k(c.dark, 0, 0.14, 0, w, 0.2, d), k(white, 0, 0.36, 0.04, w - 0.06, 0.28, d - 0.1, 'rounded');
       k(linen, 0, 0.51, 0.3, w + 0.05, 0.13, d - 0.62, 'rounded');
@@ -615,8 +618,11 @@ function furniture({ k, c, brass, white, green, ink, level }) {
         k(linen, s * w * 0.24, 0.66, -d / 2 + 0.56, w * 0.34, 0.17, 0.36, 'rounded', 'matte', -0.4);
       }
       k(c.second, 0, 0.67, -d / 2 + 0.72, 0.5, 0.17, 0.3, 'rounded', 'matte', -0.4);
-      for (let i = 0; i < 6; i++) k(dim(accent, 0.86), (i - 2.5) * ((w + 1.2) / 6), 0.82, -d / 2 - 0.02, (w + 1.2) / 6 - 0.03, 1.2, 0.1, 'rounded');
-      k(brass, 0, 1.45, -d / 2 - 0.02, w + 1.24, 0.03, 0.1, 'box', 'metal');
+      // Under a window the panel is lower, and in front of the sill.
+      const panel = w + (o?.slim ? 0.1 : 1.2), low = o?.bare ? 0.36 : 0, head = -d / 2 + (o?.bare ? 0.1 : -0.02);
+      for (let i = 0; i < 6; i++) k(dim(accent, 0.86), (i - 2.5) * (panel / 6), 0.82 - low / 2, head, panel / 6 - 0.03, 1.2 - low, 0.1, 'rounded');
+      k(brass, 0, 1.45 - low, head, panel + 0.04, 0.03, 0.1, 'box', 'metal');
+      if (o?.bare) return;
       // A picture above it
       k(c.dark, 0, 2.05, -d / 2 - 0.05, 1.5, 0.8, 0.04), k(0xf3ead8, 0, 2.05, -d / 2 - 0.02, 1.4, 0.7, 0.02);
       k(accent, -0.2, 1.92, -d / 2, 0.8, 0.34, 0.02, 'sphere'), k(c.second, 0.28, 2.16, -d / 2, 0.3, 0.3, 0.02, 'sphere');
@@ -637,7 +643,7 @@ function furniture({ k, c, brass, white, green, ink, level }) {
       tones.forEach((tone, i) => k(tone, 0, 0.012 + i * 0.003, 0, w - i * 0.34, 0.012, d - i * 0.34, shape));
     },
     armchair: (w, d) => sofa(w, d, c.second, 1),
-    sofa3: (w, d) => sofa(w, d, level ? 0xd8cdb8 : accent, 3),
+    sofa3: (w, d) => sofa(w, d, c.sofa ?? (level ? 0xd8cdb8 : accent), 3),
     hallsofa: (w, d) => sofa(w, d, accent, 2),
     deckchair(w, d) {
       for (const s of [-1, 1]) k(c.wood, s * (w / 2 - 0.04), 0.28, 0.1, 0.05, 0.05, d - 0.2), k(c.wood, s * (w / 2 - 0.04), 0.14, d / 2 - 0.15, 0.05, 0.28, 0.05), k(c.wood, s * (w / 2 - 0.04), 0.14, -d / 2 + 0.4, 0.05, 0.28, 0.05);

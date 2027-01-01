@@ -8,7 +8,7 @@ const box = new T.BoxGeometry();
 const seconds = 0.45;
 const turn = (from, to) => atan2(sin(to - from), cos(to - from));
 
-// `looks` gives the materials { matte, metal, glass } and the colors.
+// `looks` gives the colors, for all the doors or as a function of each one.
 export function leafView() {
   const group = new T.Group(), place = new T.Matrix4(), size = new T.Matrix4(), tone = new T.Color();
   let doors = [], sets = [], frames;
@@ -34,16 +34,18 @@ export function leafView() {
     return list;
   }
   function build(room, materials, looks, high = 3.1) {
+    const colors = typeof looks === 'function' ? looks : () => looks;
     clear();
     const batches = {};
     const add = (set, entry) => (batches[set] ??= []).push(entry);
     doors = room.doors.map((o, index) => {
       const long = max(o.w, o.d), [hx, hz] = o.hinge, [sx, sz] = o.swing;
       const shut = atan2(hz, -hx), leaf = { ...o, index, long, shut, sweep: turn(shut, atan2(-sz, sx)) * 0.97, open: null, pivot: [o.x + (hx * long) / 2, o.z + (hz * long) / 2] };
-      for (const [set, color, ...at] of pieces(leaf, looks)) add(set, { leaf, color, at });
+      for (const [set, color, ...at] of pieces(leaf, colors(leaf))) add(set, { leaf, color, at });
       return leaf;
     });
     const fixed = doors.filter((o) => o.frame).flatMap((o) => {
+      const looks = colors(o);
       const thick = min(o.w, o.d), across = o.w > o.d, list = [];
       const post = (along, y, wide, tall, deep) => list.push({ color: looks.trim, at: across ? [o.x + along, y, o.z, wide, tall, deep] : [o.x, y, o.z + along, deep, tall, wide] });
       for (const s of [-1, 1]) post(s * (o.long / 2 - 0.02), o.h / 2, 0.05, o.h, thick + 0.05);
@@ -60,6 +62,8 @@ export function leafView() {
       if (!o.castShadow) o.renderOrder = 3;
       o.frustumCulled = false;
       o.userData.moves = !!list[0].leaf;
+      // Painted or not, a shot leaves splinters in it.
+      if (o.userData.moves && material === materials.matte) o.userData.made = 'wood';
       group.add(o);
       return o;
     };

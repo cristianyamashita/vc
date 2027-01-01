@@ -4,7 +4,8 @@ import { radio } from './radio.js';
 import { sceneOf, waiting } from './waiting.js';
 import { liftRide, lifts, snowGear, stationAt } from './yuki.js';
 import { carried, funTurn, pier, pierNear, rideAt, rides, rideWait, snackPrice, stallAt } from './pier.js';
-import { atLift, brands, entranceAt, onFlight, visit, visitKeys } from './addresses.js';
+import { atLift, brands, entranceAt, local, onFlight, visit, visitKeys } from './addresses.js';
+import { unitAt } from './home-rooms.js';
 import { elevatorRide, rideState } from './elevators.js';
 import { elevatorPanel, floorName } from './elevator-panel.js';
 import { missions, missionHours, remainingSeconds } from './missions.js';
@@ -96,7 +97,7 @@ import { createBill } from './bill-panel.js';
 import { createWelcome } from './welcome.js';
 import { createRoomMotion } from './room-motion.js';
 import { adopt, advanced, autoLevel, restoreGraphics, preset, levels, switches } from './quality.js';
-import { atCounter, deedOf, doorOf, homeAt, offerAt, propertyAt, tenanted } from './estate.js';
+import { atCounter, deedOf, doorOf, holds, homeAt, offerAt, propertyAt, tenanted } from './estate.js';
 import { estateMenu, estateNotice, homeName, letTo } from './estate-ui.js';
 import { VERSION, dist, height, snowCover, clamp, dealerOpen, barAt, inAgency, inYard, houseAt } from './world.js';
 import {
@@ -3754,8 +3755,8 @@ function hud(vehicle) {
     const ride = elevatorRide(w, p) && rideState(elevatorRide(w, p), w.tick);
     const floorLabel = ride ? t('elevator') + ' ' + (ride.way < 0 ? '▼ ' : '▲ ') + (ride.floor + 1) + '/' + a.levels : onFlight(visitedRoom, p) ? t('stairs') + ' ' + (level + 1) + ' ↔ ' + (level + 2) :
       (level + 1) + '/' + a.levels;
-    const suite = !ride && suiteOf(p);
-    status.push(name + (a.levels > 1 ? ' · ' + floorLabel : '') + (suite ? ' · ' + t('stayRoom') + ' ' + suite.suite.number + (w.hotel ? ' · ' + t('suite_' + statusOf(w, p, suite.id)) : '') : ''));
+    const suite = !ride && suiteOf(p), here = local(a, p.x, p.z), flat = !ride && unitAt(visitedRoom.units, here.x, here.z)?.number;
+    status.push(name + (a.levels > 1 ? ' · ' + floorLabel : '') + (suite ? ' · ' + t('stayRoom') + ' ' + suite.suite.number + (w.hotel ? ' · ' + t('suite_' + statusOf(w, p, suite.id)) : '') : '') + (flat ? ' · ' + t('aptNumber').replace('#', flat) : ''));
     if (p.stay && a.b.resort && a.b.resort === resortOf(p.stay) && suite?.id !== p.stay.id) status.push(t('stayYours') + ' ' + ownRoom(p, t) + ' · ' + nightsLeft(p.stay.nights, t));
   }
   const house = !visitedRoom && isIndoors(p) && houseAt(p.x, p.z, 0, 2);
@@ -3764,7 +3765,10 @@ function hud(vehicle) {
   const owned = !craft && homeAt(p);
   if (owned && pin?.estate === owned) pin = null;
   const rental = owned && deedOf(p, owned), offer = !craft && !vehicle && !owned && offerAt(w, p);
-  if (offer) status.push(t('estateForSale') + ' · ' + homeName(offer.id, t) + ' · ' + money(offer.price));
+  // On the landing of a small block: which of the two doors it is
+  const mine = visitedRoom?.home === 'flats' && visitedRoom.units.find((o) => o.own), numbered = mine ? ' · ' + t('aptNumber').replace('#', mine.number) : '';
+  if (offer) status.push(t('estateForSale') + ' · ' + homeName(offer.id, t) + numbered + ' · ' + money(offer.price));
+  if (mine && !owned && holds(p, `a${visitedRoom.a.id}.${visitedRoom.level}`)) status.push(t(p.lease?.id === `a${visitedRoom.a.id}.${visitedRoom.level}` ? 'estateLeased' : 'estateOwned') + numbered);
   if (owned && owned !== 'home') status.push(tenanted(rental) ? letTo(rental.let.who, t) : t(owned === p.primary ? 'home' : p.lease?.id === owned ? 'estateLeased' : 'estateOwned'));
   if (closed && !vehicle && !a)
     status.push(t(closed === 'used' ? 'usedClosed' : closed === 'agency' ? 'agencyClosed' : w.cars.some((o) => o.exhibit) ? 'nightDealer' : 'dealerClosed'));

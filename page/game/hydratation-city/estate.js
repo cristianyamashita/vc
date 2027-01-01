@@ -13,9 +13,10 @@
 // where `next` is the tick at which somebody does, and `{ next, who, left }` with a
 // tenant, where `next` is the end of the day they pay for, `who` a number that the page
 // turns into a name and `left` the days that remain.
-import { addresses, visit, visitPose } from './addresses.js';
+import { addresses, local, visit, visitPose } from './addresses.js';
 import { districtAt } from './districts.js';
 import { kerbsBy, pads, spots } from './home-parking.js';
+import { unitAt } from './home-rooms.js';
 import { doorstepOf } from './house-plan.js';
 import { villas } from './shore.js';
 import { dealerOpen, height, home, houseAt, inAgency } from './world.js';
@@ -172,7 +173,9 @@ export function garage(p) {
 export function homeAt(p) {
   const room = visit(p.floor);
   if (room) {
-    const id = 'a' + room.a.id;
+    const id = 'a' + room.a.id, at = local(room.a, p.x, p.z);
+    // In a small block the home is one of the two apartments of the floor.
+    if (room.home === 'flats' && !unitAt(room.units, at.x, at.z)?.own) return;
     return [id, `${id}.${room.level}`].find((o) => holds(p, o));
   }
   if (!p.floor?.startsWith('H')) return;

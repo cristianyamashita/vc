@@ -160,7 +160,10 @@ try {
     const o = allHomes().find((h) => h.kind === 'flat' && h.level === 1);
     p.deeds = [{ id: o.id, kind: 'flat', paid: 45000, since: w.tick, level: 0, works: [] }];
     w.estate.held[o.id] = p.lot;
+    const { visit } = await import('./addresses.js'), { seatsIn } = await import('./places.js');
     Object.assign(p, visitPose(o.a, 1));
+    const { x, y, z } = seatsIn(visit(p.floor)).find((q) => !q.other && !q.pose);
+    Object.assign(p, { x, y, z });
   });
   await page.waitForFunction(() => /Imóvel seu/.test(document.getElementById('goal').textContent));
   await page.keyboard.press(',');

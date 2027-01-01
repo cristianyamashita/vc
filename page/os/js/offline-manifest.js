@@ -1537,6 +1537,8 @@
     "game/hydratation-city/harbor.js",
     "game/hydratation-city/hilux.js",
     "game/hydratation-city/home-parking.js",
+    "game/hydratation-city/home-rooms.js",
+    "game/hydratation-city/home-view.js",
     "game/hydratation-city/homes.js",
     "game/hydratation-city/hotel-ui.js",
     "game/hydratation-city/hotel.js",
@@ -2639,6 +2641,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "d7b6d873531a"
+  "version": "70b14e3c9767"
 };
 })(typeof self !== "undefined" ? self : window);
