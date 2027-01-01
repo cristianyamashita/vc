@@ -7,7 +7,7 @@ import { carried, funTurn, pier, pierNear, rideAt, rides, rideWait, snackPrice, 
 import { atLift, brands, entranceAt, local, onFlight, visit, visitKeys } from './addresses.js';
 import { unitAt } from './home-rooms.js';
 import { elevatorRide, garageKey, rideState } from './elevators.js';
-import { elevatorPanel, floorName } from './elevator-panel.js';
+import { elevatorPanel } from './elevator-panel.js';
 import { missions, missionHours, remainingSeconds } from './missions.js';
 import {
   fleet, services, workshopParts, rentalExtras, onTrack, neonSettings, neonOrder, vinyls, wrapOrder,
@@ -99,11 +99,15 @@ import { createBill } from './bill-panel.js';
 import { newsArchive, reporter } from './news.js';
 import { createNewspaper } from './news-panel.js';
 import { createCarInfo, hasInfo } from './car-info.js';
+import { createPlaceInfo, houseKey, placeName, placeOf } from './place-info.js';
 import { createWelcome } from './welcome.js';
 import { createRoomMotion } from './room-motion.js';
 import { adopt, advanced, autoLevel, restoreGraphics, preset, levels, switches } from './quality.js';
-import { atCounter, deedOf, doorOf, holds, homeAt, offerAt, propertyAt, tenanted } from './estate.js';
+import { atCounter, deedOf, doorOf, holds, homeAt, offerAt, tenanted } from './estate.js';
 import { dealText, investNotice, tabletMenu } from './tablet.js';
+import { atHifi, atPoolTable, hifiHeard, hifiStation } from './hifi.js';
+import { pianoPanel } from './piano.js';
+import { interiorKey } from './properties.js';
 import { inBank, quoteTicks } from './invest.js';
 import { inCustody } from './officers.js';
 import { estateMenu, estateNotice, homeName, letTo } from './estate-ui.js';
@@ -167,6 +171,8 @@ const pref = 'vc.hydratationCity.prefs.v1',
     reflections: true,
     steering: arcadeSteering,
     laneAssist: false,
+    parkedNeon: true,
+    parkedHeadlights: true,
     fps: true,
     showKeys: false,
     sound: true,
@@ -227,9 +233,10 @@ function translate() {
   $('photo-zoom').setAttribute('aria-label', t('photoZoom'));
   $('photo-orbit').setAttribute('aria-label', t('photoOrbit'));
   replay?.translate();
+  piano?.translate();
   newspaper?.label();
 }
-let replay, newspaper;
+let replay, newspaper, piano;
 $('lang-switcher').onchange = (e) => {
   lang = e.target.value;
   localStorage.setItem('app_lang', lang);
@@ -582,6 +589,7 @@ function help() {
     'hotelHelp',
     'seaHelp',
     'manorHelp',
+    'leisureHelp',
     'agencyHelp',
     'bankOfficeHelp',
     'tabletHelp',
@@ -601,6 +609,7 @@ function help() {
     'furnitureHelp',
     'keys',
     'carInfoHelp',
+    'placeInfoHelp',
     'revHelp',
     'voicesHelp',
     'parkingHelp',
@@ -616,6 +625,7 @@ function help() {
     'trackHelp',
     'tuningHelp',
     'neonHelp',
+    'parkedHelp',
     'rideHelp',
     'busHelp',
     'truckHelp',
@@ -670,6 +680,8 @@ $('config').onclick = () => {
     localStorage.setItem(pref, JSON.stringify(settings));
   };
   settingRow('laneAssist', 'Z');
+  settingRow('parkedNeon', 'N');
+  settingRow('parkedHeadlights', 'B');
   aimRows();
   let row = element('label', t('quality')),
     select = element('select', '', row);
@@ -2331,10 +2343,75 @@ $('holster').onclick = () => {
 function secondaryAction(vehicle) {
   if (flightSeat(w, p)) return 'flightSeat';
   if (cam.ride) return cam.gunner ? 'duoSit' : 'duoLean';
-  return vehicle ? platformAction(w, p, vehicle) : availableSeat(w, p) ? 'ride' : undefined;
+  return vehicle ? platformAction(w, p, vehicle) : availableSeat(w, p) ? 'ride' : pastime();
+}
+// What the villas have to play with, and the pianos anywhere else
+function pastime() {
+  if (p.drone || p.fall || recovering(w, p) || p.weapon) return;
+  const seat = posing(w, p) && gestureOf(w, p);
+  if (seat?.piano) return piano.on ? undefined : 'playPiano';
+  if (seat) return;
+  return atPoolTable(p) ? 'playPool' : w.hifi && atHifi(p) ? 'stereo' : undefined;
+}
+piano = pianoPanel({
+  panel: $('piano'), t, prefs: settings, savePrefs: () => localStorage.setItem(pref, JSON.stringify(settings)),
+  context: () => audio.context(), soundOn: () => settings.sound, turnSoundOn: () => change('sound'), closed: () => city.focus({ preventScroll: true }),
+});
+// The table is loaded with the first game.
+let pool = null, racking = false;
+async function playPool() {
+  if (pool?.on || racking) return;
+  racking = true;
+  try {
+    const { poolGame } = await import('./pool.js');
+    if (pastime() !== 'playPool' || modal.open || lensOn()) return;
+    resetKeys();
+    $('pool').hidden = false;
+    document.body.classList.add('pool');
+    pool = poolGame({
+      root: $('pool'), t, me: t('poolMe'), mate: nameOf(partnerOf(p), lang), felt: w.decor?.[interiorKey(p)]?.artwork,
+      context: () => audio.context(), volume: () => (settings.sound && !modal.open ? 0.6 : 0),
+      closed() {
+        pool = null;
+        document.body.classList.remove('pool');
+        resetKeys();
+        city.focus({ preventScroll: true });
+      },
+    });
+  } catch (error) {
+    console.warn(error);
+    pool?.close();
+    pool = null;
+    $('pool').hidden = true;
+    document.body.classList.remove('pool');
+    notice(t('lost'));
+  } finally {
+    racking = false;
+  }
+}
+function stereoMenu() {
+  dialog('stereo');
+  const on = hifiStation(w, p);
+  if (!settings.sound) button(t('radioSound'), () => (change('sound'), stereoMenu()), content, 'V');
+  for (const i of [1, 2, 3, 0]) {
+    const row = button(t(i ? 'fm' + i : 'stereoOff'), () => {
+      close();
+      act('hifi' + i);
+    }, content, String(i));
+    row.setAttribute('aria-pressed', String(i === on));
+  }
+  const label = element('label', t('radioLevel')), level = element('input', '', label);
+  Object.assign(level, { type: 'range', max: 100, value: settings.radioVolume ?? 48 });
+  level.oninput = () => {
+    settings.radioVolume = +level.value;
+    localStorage.setItem(pref, JSON.stringify(settings));
+  };
 }
 $('passenger').onclick = () => {
   const key = secondaryAction(occupiedCar(w, p));
+  if (key === 'playPiano') return piano.open();
+  if (key === 'playPool') return void playPool();
+  if (key === 'stereo') return stereoMenu();
   if (cam.ride && key) pair.lean();
   else if (key) act(key);
 };
@@ -3158,8 +3235,8 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (modal.open) {
-    // The key that opened the details of the car closes them too.
-    if (key === '/' && $('car-info')) {
+    // The key that opened the details of the car or of the place closes them too.
+    if (key === '/' && ($('car-info') || $('place-info'))) {
       e.preventDefault();
       if (!e.repeat) close();
       return;
@@ -3175,11 +3252,12 @@ addEventListener('keydown', (e) => {
     if (!e.repeat && activate(modal, key, t)) e.preventDefault();
     return;
   }
-  const lens = photo.on ? photo : replay.on && replay;
+  const lens = lensOn();
   if (lens) {
     if (lens.key(e, key)) keys.add(e.code);
     return;
   }
+  if (piano.on && piano.key(e)) return;
   if (key === ']') {
     e.preventDefault();
     if (!e.repeat) watchRecent();
@@ -3421,7 +3499,7 @@ async function replayMenu() {
   }
 }
 city.tabIndex = -1;
-const lensOn = () => (photo.on ? photo : replay.on ? replay : null);
+const lensOn = () => (photo.on ? photo : replay.on ? replay : pool?.on ? pool : null);
 city.ondblclick = () => (lensOn() ? lensOn().face() : faceRoad());
 city.onwheel = (e) => {
   if (!lensOn()) {
@@ -3759,7 +3837,7 @@ function ticketStatus(craft) {
 }
 
 const playRadio = radio();
-let onAir = { title: '' };
+let onAir = { title: '' }, station;
 let knownSites = 0,
   lastWorld;
 let lastMissionResult, ticketDestination, pierWarned;
@@ -3887,7 +3965,7 @@ function hud(vehicle) {
   const status = [];
   const eventLabel = activityText(w, p, t);
   if (eventLabel) status.push(eventLabel);
-  if (onAir.title) status.push(t('fm' + vehicle?.fm) + ' · ' + onAir.title);
+  if (onAir.title) status.push(t('fm' + station) + ' · ' + onAir.title);
   if (w.tick - p.cupResult?.at < 150)
     status.push(t('cup') + ' · ' + (p.cupResult.ticks / 30).toFixed(2) + 's · +$1200');
   if ((p.found?.length || 0) > knownSites && lastWorld === me) notice(t('found') + ' · ' + t(p.found.at(-1)));
@@ -3946,7 +4024,7 @@ function hud(vehicle) {
   const visitedRoom = visit(p.floor);
   if (visitedRoom) {
     const { a, level } = visitedRoom;
-    const name = brands[a.brand] ?? [hotelName(a), floorName(a, level, t)].filter(Boolean).join(' · ');
+    const name = placeName({ room: visitedRoom, a, b: a.b }, p, t);
     const ride = elevatorRide(w, p) && rideState(elevatorRide(w, p), w.tick);
     const floorLabel = ride ? t('elevator') + ' ' + (ride.way < 0 ? '▼ ' : '▲ ') + (ride.floor + 1) + '/' + a.levels : onFlight(visitedRoom, p) ? t('stairs') + ' ' + (level + 1) + ' ↔ ' + (level + 2) :
       (level + 1) + '/' + a.levels;
@@ -3956,7 +4034,7 @@ function hud(vehicle) {
   }
   const house = !visitedRoom && isIndoors(p) && houseAt(p.x, p.z, 0, 2);
   if (house && house.lot === p.lot && pin?.place === 'home') pin = null;
-  if (house) status.push(t(house.manor ? (propertyAt(p) ? 'mansion' : 'villaHouse') : house.villa ? 'beachHouse' : house.lot === p.lot ? 'home' : 'residence') + ' · ' + t(roomName(p, house)));
+  if (house) status.push(t(houseKey(house, p)) + ' · ' + t(roomName(p, house)));
   const owned = !craft && homeAt(p);
   if (owned && pin?.estate === owned) pin = null;
   const rental = owned && deedOf(p, owned), offer = !craft && !vehicle && !owned && offerAt(w, p);
@@ -4150,6 +4228,17 @@ function hud(vehicle) {
     if (pair.active) status.push(t(cam.gunner ? 'duoShooting' : cam.ride ? 'duoSeated' : 'duoCovering') +
       (cam.ride && !cam.gunner && !pilot.fleeing ? ' · ' + t(pair.brisk ? 'duoCalmKey' : 'duoFasterKey') : ''));
     $('goal').textContent = status.join('\n');
+  }
+  // Indoors the text in the corner opens the details of the place, as the name of a car does.
+  const inside = (!!visitedRoom || !!house) && !p.rescue && !p.hospitalUntil && !p.drone;
+  if ($('goal').classList.toggle('place', inside)) {
+    $('goal').dataset.shortcut = '/';
+    $('goal').setAttribute('role', 'button');
+    $('goal').title = t('placeInfo');
+  } else if ($('goal').dataset.shortcut) {
+    delete $('goal').dataset.shortcut;
+    $('goal').removeAttribute('role');
+    $('goal').removeAttribute('title');
   }
   // Offered until the player opens it once. It stays in Actions afterwards.
   $('create').hidden = !!settings.characterSeen || !!room || !w.characters || !firstVisit(p) ||
@@ -4589,6 +4678,10 @@ $('car-name').onclick = () => {
   const c = occupiedCar(w, p);
   if (hasInfo(c)) showCarInfo(w, p, c);
 };
+const showPlaceInfo = createPlaceInfo({ dialog, element, button, close, t, letTo });
+$('goal').onclick = () => {
+  if ($('goal').classList.contains('place') && placeOf(p)) showPlaceInfo(w, p);
+};
 const presentBill = createBill({ dialog, element, button, modal, t, pay: () => act('payBill') });
 const archive = newsArchive();
 newspaper = createNewspaper({ $, dialog, element, modal, content, t, modelName, archive, getLang: () => lang });
@@ -4840,7 +4933,11 @@ async function launch() {
     Object.assign(guide.tutor, { hair, clothes });
     cam.mouth = speak.mouth;
     let scene;
+    cam.pianist = piano.playing;
+    cam.pianoOpen = piano.on;
+    if (pool?.on && recovering(w, p)) pool.close();
     if (photo.on) photo.draw(draw, delta);
+    else if (pool?.on) pool.frame(modal.open || document.hidden ? 0 : delta);
     else if (replay.on) {
       replay.fps = cam.fps;
       try {
@@ -4876,14 +4973,19 @@ async function launch() {
     if (scene) audio(scene.p, scene.car, scene.w, settings.sound && scene.sound && !modal.open, scene.ears);
     else audio(p, vehicle, w, settings.sound && !modal.open && !lensOn() && !$('choices')?.open, ears);
     if (photo.on || (modal.open && action(w, p) === 'barber')) audio.expect();
-    onAir = playRadio(w, vehicle, {
-      ctx: audio.context(), volume: (settings.radioVolume ?? 48) / 100, on: settings.sound && !replay.on && (!!room || !sole.lost), shared: !!room, spoken: speak.speaking,
+    // In a car its own radio, and elsewhere the stereo of the villa around
+    const house = vehicle || p.drone ? undefined : hifiHeard(w, p);
+    station = vehicle?.fm || house?.fm;
+    if (piano.on && !(posing(w, p) && gestureOf(w, p).piano)) piano.close();
+    piano.frame(modal.open || lensOn() ? 0 : 0.9);
+    onAir = playRadio(w, vehicle ?? house, {
+      ctx: audio.context(), volume: ((settings.radioVolume ?? 48) / 100) * (vehicle ? 1 : house?.level ?? 1), on: settings.sound && !replay.on && (!!room || !sole.lost), shared: !!room, spoken: speak.speaking,
     });
-    speak.host(lensOn() ? null : onAir.line);
+    speak.host(lensOn() && !pool?.on ? null : onAir.line);
     const { x, y, z } = p.drone || p;
     speak.frame(audio.context(), w, p, {
       on: settings.sound && settings.voices && !lensOn() && (!!room || !sole.lost), ears: { ...ears, x, y, z }, guide: guide.tutor, steers: !!cam.ride, tour: settings.tour, aim: guide.aim,
-      shared: !!room, welcomed: settings.welcomed, radio: vehicle?.fm,
+      shared: !!room, welcomed: settings.welcomed, radio: station,
     });
     if (!opening) requestAnimationFrame(frame);
   }

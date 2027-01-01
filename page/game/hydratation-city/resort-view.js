@@ -795,7 +795,10 @@ function furniture({ k, c, brass, white, green, ink, level }) {
       k(white, 0, 0.86, d / 2 - 0.24, w * 0.8, 0.03, 0.2, 'box', 'polished');
       for (let i = 0; i < 24; i++) if (i % 7 !== 2 && i % 7 !== 6) k(ink, (i / 24 - 0.48) * w * 0.8, 0.885, d / 2 - 0.29, 0.025, 0.02, 0.11);
       for (const [x, z] of [[-w * 0.38, 0.2], [w * 0.38, 0.2], [0, -d * 0.36]]) k(0x14161a, x, 0.33, z, 0.12, 0.66, 0.12, 'box', 'polished');
-      k(ink, 0, 0.5, d / 2 + 0.42, 0.8, 0.12, 0.36, 'rounded'), legs(ink, 0.7, 0.44, 1.8 + d, 0.04);
+      // The bench, with its own four legs
+      const bench = d / 2 + 0.42;
+      k(ink, 0, 0.5, bench, 0.8, 0.12, 0.36, 'rounded');
+      for (const x of [-1, 1]) for (const z of [-1, 1]) k(ink, x * 0.34, 0.22, bench + z * 0.12, 0.045, 0.44, 0.045);
     },
     buffet(w, d, h) {
       k(c.wood, 0, h / 2 - 0.04, 0, w, h - 0.08, d - 0.16), k(white, 0, h, 0, w + 0.06, 0.06, d, 'box', 'polished');

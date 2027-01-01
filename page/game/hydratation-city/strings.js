@@ -1,10 +1,13 @@
 import { translations } from './expansion-strings.js';
 import { lessons } from './tutor-strings.js';
 import { market } from './invest-strings.js';
+import { leisure } from './leisure-strings.js';
 const messages =
   lessons +
   '\n' +
-  market +
+  market.trimEnd() +
+  leisure +
+  '\n' +
   translations +
   '\n' +
   `legend|Map key|Legenda do mapa|地図の凡例
@@ -31,7 +34,7 @@ soloOnly|Only available when playing alone|Disponível só quando você joga soz
 soloControlsGuide|When playing alone, select a point on the map and use TelePort (Z) to travel with your vehicle to a nearby clear spot. Click the clock to set the time, pause it or change the weather. When someone joins, the clock runs and room weather resumes.|Quando estiver sozinho, escolha um ponto no mapa e use TelePort (Z) para ir com seu veículo até um local livre próximo. Clique no relógio para ajustar a hora, pausá-la ou mudar o clima. Quando alguém entrar, o relógio volta a andar e o clima segue a configuração da sala.|一人のときは地図で地点を選び、テレポート（Z）で乗り物ごと近くの空き場所に移動できます。時計を押すと時刻の変更や停止、天気の設定ができます。他の人が参加すると時計が動き、ルームの天気に戻ります。
 markedPoint|Destination|Destino|目的地
 previewRoute|Route preview|Prévia da rota|ルートのプレビュー
-mapGuide|Click the map to preview a dotted route. Mark confirms the destination. Closing discards the preview. Satellite changes both the map and GPS. No expressways keeps the GPS, the autopilot and {mate} on the streets, except for places that only an expressway reaches.|Clique no mapa para ver a rota pontilhada. Marcar confirma o destino. Fechar descarta a prévia. Satélite muda a visualização do mapa e do GPS. Sem expressas mantém o GPS, o piloto automático e {mate} nas ruas, menos para lugares aonde só uma expressa chega.|地図を押すと点線でルートを表示します。「決定」で目的地を設定し、閉じると選択を取り消します。「衛星写真」で地図とGPSの表示が切り替わります。「高速なし」にすると、GPS、自動運転、{mate}は一般道を走ります。高速道路でしか行けない場所は例外です。
+mapGuide|Click the map to preview a dotted route. Mark confirms the destination. Closing discards the preview. Satellite changes both the map and GPS. No expressways keeps the GPS, the autopilot and {mate} on the streets, except for places that only an expressway reaches. The names at the edges are the streets of the city, the same as on the street signs: V runs north to south and H runs east to west.|Clique no mapa para ver a rota pontilhada. Marcar confirma o destino. Fechar descarta a prévia. Satélite muda a visualização do mapa e do GPS. Sem expressas mantém o GPS, o piloto automático e {mate} nas ruas, menos para lugares aonde só uma expressa chega. Os nomes nas bordas são as ruas da cidade, iguais aos das placas: V vai de norte a sul e H vai de leste a oeste.|地図を押すと点線でルートを表示します。「決定」で目的地を設定し、閉じると選択を取り消します。「衛星写真」で地図とGPSの表示が切り替わります。「高速なし」にすると、GPS、自動運転、{mate}は一般道を走ります。高速道路でしか行けない場所は例外です。端の表示は街の通りの名前で、標識と同じです。Vは南北、Hは東西に走ります。
 coordinates|Position|Posição|現在地
 axes|Origin 0 / 0 at the world centre. East / south in metres, rounded to 3 m.|O centro do mundo é 0 / 0. Leste / sul em metros, arredondados de 3 em 3 m.|世界の中心は 0 / 0。東 / 南の順で、3 m 刻みで表示します。
 you|Your position and heading|Posição e direção|現在地と向き
@@ -135,6 +138,9 @@ autopilotEffect|P · Follow a map destination|P · Seguir o destino no mapa|Pで
 neon|Underglow|Neon inferior|アンダーネオン
 neonEffect|Underbody light · Pick a color|Luz sob o carro · Escolha a cor|車体下のライトの色を選択
 neonHelp|Install underglow at Laguna Tuning. Light runs under the doors and bumpers. When stopped, open Actions → Underglow to change the color or turn it off for free. Rental kits last until you return the car.|Instale o neon na Oficina Laguna. A luz fica embaixo das portas e dos para-choques. Com o carro parado, abra Ações → Neon inferior para trocar a cor ou desligar a luz de graça. Nos carros alugados, o kit vale até a devolução.|ラグーナ改造工房でアンダーネオンを装着するとドアとバンパーの下が光ります。停車中に「行動 → アンダーネオン」で色や点灯を無料で変更できます。レンタカーでは返却まで有効です。
+parkedNeon|Underglow stays on when I leave the car|Neon inferior aceso quando eu sair do carro|降車後もアンダーネオンを点灯
+parkedHeadlights|Headlights stay on when I leave the car|Faróis acesos quando eu sair do carro|降車後もヘッドライトを点灯
+parkedHelp|In Settings (K), choose whether the underglow (N) and the headlights (B) of your cars stay on when nobody is at the wheel. Both start on. Headlights only shine at night, in the rain or in the hills. While {mate} drives, nothing changes.|Em Configurações (K), escolha se o neon inferior (N) e os faróis (B) dos seus carros ficam acesos quando não há ninguém ao volante. Os dois vêm ligados. Os faróis só acendem à noite, na chuva ou nas montanhas. Enquanto {mate} dirige, nada muda.|「設定」（K）で、運転席に誰もいないときに自分の車のアンダーネオン（N）とヘッドライト（B）を点灯したままにするか選べます。初期設定はどちらもオンです。ヘッドライトが光るのは夜、雨の日、山の中だけです。{mate}の運転中は変わりません。
 neonEdit|Configure|Configurar|設定
 neonInstall|Install|Instalar|装着
 neonSaved|Underglow updated|Neon atualizado|ネオン設定を保存しました
@@ -196,6 +202,20 @@ carUpgrades|Upgrades|Upgrades|アップグレード
 carStock|No upgrades. Fit them at Laguna Tuning.|Nenhum upgrade. Instale na Laguna Tuning.|アップグレードはありません。Laguna Tuningで取り付けられます。
 carFactory|From the factory|De fábrica|純正
 carInfoHelp|In a car, press / or click its name in the top left corner to see its full name, plate, upgrades and whether it is yours. If it is not, you also see whether you own a car of the same brand.|No carro, aperte / ou clique no nome dele, no canto superior esquerdo, para ver o nome completo, a placa, os upgrades e se ele é seu. Se não for, aparece também se você tem um carro da mesma marca.|車内で / を押すか左上の車名をクリックすると、正式な車名、ナンバー、アップグレード、所有者を確認できます。自分の車でなければ、同じメーカーの車を持っているかも表示されます。
+placeInfo|Place details|Detalhes do lugar|場所の詳細
+placeKind|Place|Lugar|場所
+placeDistrict|Neighborhood|Bairro|地区
+placeStreet|Street|Rua|通り
+placeCorner|Crossing|Cruzamento|交差点
+placeStreetName|# Street|Rua #|#通り
+placeRing|Regional road C|Estrada regional C|環状道路C
+placeBetween|between {a} and {b}|entre {a} e {b}|{a}と{b}の間
+placeBlock|in the block from {a} to {b}|na quadra de {a} a {b}|{a}から{b}の区画
+placeOutskirts|Outside the city|Fora da cidade|市外
+placeOwned|Is it yours?|É seu?|あなたの物件？
+placeNotYours|It does not belong to you|Não pertence a você|あなたの物件ではありません
+placeOther|Belongs to another player|Pertence a outro jogador|ほかのプレイヤーの物件です
+placeInfoHelp|In a house or a building, press / or click its name in the top left corner to see the address, the neighborhood and the street or crossing where it stands.|Dentro de uma casa ou de um prédio, aperte / ou clique no nome do lugar, no canto superior esquerdo, para ver o endereço, o bairro e a rua ou o cruzamento onde fica.|家や建物の中で / を押すか左上の場所名をクリックすると、住所、地区、面している通りや交差点を確認できます。
 vezel|Honda Vezel 2026|Honda Vezel 2026|ホンダ ヴェゼル 2026
 sport|Sports car|Esportivo|スポーツカー
 lancer|Mitsubishi Lancer Evo IX|Mitsubishi Lancer Evo IX|三菱 ランサーエボリューション IX

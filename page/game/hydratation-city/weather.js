@@ -322,13 +322,13 @@ export function trafficLights(scene, canvas) {
   const pose = new T.Object3D(),
     color = new T.Color();
   scene.add(lights);
-  return (world, observer, own, day) => {
+  return (world, observer, own, day, lit) => {
     let n = 0;
     const dark = Math.max(1 - day, world.rain * 0.45);
     if (dark > 0.01)
       for (const car of world.cars) {
         if (
-          (!car.ai && !car.driver) ||
+          !lit(car) ||
           car.type === 'bike' ||
           Math.hypot(observer.x - car.x, observer.z - car.z) > 130
         )

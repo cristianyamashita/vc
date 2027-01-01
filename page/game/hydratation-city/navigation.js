@@ -9,6 +9,7 @@ import { head as pierHead, park, pier, pontoon, rides, walkway } from './pier.js
 import { accessRoads, avenue as shoreRoad, circles, promenade, resorts } from './seafront.js';
 import { aboard, pendingFlight } from './aviation.js';
 import { avenue, districtAt, districts } from './districts.js';
+import { horizontalAt, horizontals, verticalAt, verticals } from './street-names.js';
 import { addresses } from './addresses.js';
 import { floorName } from './elevator-panel.js';
 import { selectKey, showAddresses, showChoices } from './menus.js';
@@ -155,6 +156,42 @@ function rentalTarget(branch, w, p) {
 }
 // Project into heading-up radar space before clipping edge markers. Keep
 // shields upright and the full map north-up for panning and picking points.
+// The names of the streets of the grid, outside the city where each one ends. Zoomed in,
+// they stay at the edge of the map, like the numbers of a ruler.
+const cityEdge = 1600;
+function streetNames(ctx, X, Z, W, H, scale) {
+  const [west, east] = [-1, 1].map((s) => X({ x: s * cityEdge, z: 0 }));
+  const [north, south] = [-1, 1].map((s) => Z({ x: 0, z: s * cityEdge }));
+  ctx.save();
+  ctx.font = '700 20px system-ui';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const wide = 44, tall = 26, apart = 200 * scale;
+  const plate = (name, x, y) => {
+    ctx.fillStyle = '#0e252de6';
+    ctx.beginPath();
+    ctx.roundRect(x - wide / 2, y - tall / 2, wide, tall, 6);
+    ctx.fill();
+    ctx.fillStyle = '#fff6d7';
+    ctx.fillText(name, x, y + 1);
+  };
+  // Seen from far away there is only room for some of them.
+  const row = (list, at, room, edges, limit, put) => {
+    const step = Math.ceil(room / apart);
+    for (let i = 0; i < list.length; i += step) {
+      const u = at(list[i]);
+      if (u > room / 2 && u < limit - room / 2) for (const edge of edges) put(list[i], u, edge);
+    }
+  };
+  const top = Math.max(tall / 2 + 2, north - 28), bottom = Math.min(H - tall / 2 - 2, south + 28);
+  const left = Math.max(wide / 2 + 2, west - 28), right = Math.min(W - wide / 2 - 2, east + 28);
+  if (north < H && south > 0) row(verticals, (x) => X({ x, z: 0 }), wide + 4, [top, bottom], W, (x, u, y) => {
+    // The corners belong to the streets that end at the sides.
+    if (u > left + wide && u < right - wide || y < north || y > south) plate(verticalAt(x), u, y);
+  });
+  if (west < W && east > 0) row(horizontals, (z) => Z({ x: 0, z }), tall + 4, [left, right], H, (z, u, x) => plate(horizontalAt(z), x, u));
+  ctx.restore();
+}
 export function chart(
   canvas,
   scale,
@@ -515,12 +552,13 @@ export function chart(
   if (large) {
     ctx.font = 'bold 27px system-ui';
     ctx.fillStyle = 'white';
-    ctx.fillText('N', 46, 38);
+    // Clear of the names of the streets at the edges
+    ctx.fillText('N', 76, 62);
     ctx.beginPath();
-    ctx.moveTo(46, 58);
-    ctx.lineTo(34, 90);
-    ctx.lineTo(46, 84);
-    ctx.lineTo(58, 90);
+    ctx.moveTo(76, 82);
+    ctx.lineTo(64, 114);
+    ctx.lineTo(76, 108);
+    ctx.lineTo(88, 114);
     ctx.fill();
     if (scale >= 0.16) {
       ctx.save();
@@ -531,7 +569,7 @@ export function chart(
       for (const area of districts) {
         const label = { x: area.x, z: area.z < 0 ? -825 : area.z > 0 ? 885 : -295 };
         if (X(label) < 55 || X(label) > W - 55 || Z(label) < 18 || Z(label) > H - 18) continue;
-        if (X(label) < 100 && Z(label) < 110) continue;
+        if (X(label) < 130 && Z(label) < 134) continue;
         ctx.strokeText(area.name, X(label), Z(label));
         ctx.fillText(area.name, X(label), Z(label));
       }
@@ -555,6 +593,7 @@ export function chart(
       }
     }
   }
+  if (large) streetNames(ctx, X, Z, W, H, scale);
   const targets = [];
   for (const branch of branches) {
     if (!branch.city && scale < 1.9) continue;
@@ -586,14 +625,15 @@ export function chart(
     if (off && !large) continue;
     let cx = x, cz = z;
     if (off) {
-      // Outside the picture: a mark at the edge says which way and how far.
+      // Outside the picture: a mark at the edge says which way and how far, inside the
+      // names of the streets.
       const dx = x - W / 2, dz = z - H / 2;
-      const f = Math.min((W / 2 - 30) / Math.abs(dx), (H / 2 - 30) / Math.abs(dz));
+      const f = Math.min((W / 2 - 74) / Math.abs(dx), (H / 2 - 54) / Math.abs(dz));
       cx = W / 2 + dx * f;
       cz = H / 2 + dz * f;
       // The compass and the width of the map have the upper corners.
-      if (cz < 105 && cx < 90) cz = 125;
-      if (cz < 80 && cx > W - 140) cx = W - 140;
+      if (cz < 140 && cx < 120) cz = 150;
+      if (cz < 120 && cx > W - 195) cx = W - 195;
       // Two of them in the same direction are one above the other.
       while (edge.some((o) => Math.abs(o.x - cx) < 420 && Math.abs(o.z - cz) < 44)) cz += cz > H / 2 ? -46 : 46;
       // The middle of a small map belongs to the player and the destination.

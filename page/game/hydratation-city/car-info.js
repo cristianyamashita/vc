@@ -64,6 +64,7 @@ export function createCarInfo({ dialog, element, button, close, t, modelName }) 
     dialog('carInfo');
     const sheet = element('div'), about = element('dl', '', sheet);
     sheet.id = 'car-info';
+    sheet.className = 'info-sheet';
     const fact = (label, value, name) => {
       element('dt', t(label), about);
       const answer = element('dd', value, about);

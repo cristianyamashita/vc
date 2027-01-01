@@ -81,7 +81,7 @@ import { passages, strip as islandField } from './shore.js';
 import { waterRings } from './wade-view.js';
 import { wearAsphalt } from './street-wear.js';
 import { groundPhoto, lend, updateRelief } from './relief.js';
-import { atmosphere, lightCycle, lightRoom, localLights, vehicleHeadlights } from './lighting.js';
+import { atmosphere, lightCycle, lightRoom, lightsOf, localLights, vehicleHeadlights } from './lighting.js';
 import { roadDeck, accessSigns } from './expressway.js';
 import { renderPose } from './motion.js';
 import { cockpit } from './cockpit.js';
@@ -1909,7 +1909,8 @@ export function createView(canvasEl, chosen) {
             }
           }
           const kit = entity === c && preview && !preview.wrap ? preview.draft : entity.mods?.neon;
-          if (kit || g.userData.underglow) updateUnderglow(g, item, kit);
+          const dark = !settings.parkedNeon && entity !== c && lightsOf(entity, p, tutor) === 'left';
+          if (kit || g.userData.underglow) updateUnderglow(g, item, dark ? null : kit);
         } else {
           g.rotation.z += Math.atan2(tyres[1] - tyres[0], item.type === 'moto' ? 1.42 : 1.194);
           g.userData.balance((item.lean || 0) * (item.type === 'moto' ? 0.88 : 0.28), item.wheelLift || 0);
@@ -1972,6 +1973,11 @@ export function createView(canvasEl, chosen) {
     if (q.x < -3800 && Math.abs(q.z) < 240)
       for (const car of displayCars) actor(car, car.id, () => model(scene, car, false, false));
     const transports = new Map();
+    let parkedCar;
+    const headlightsOn = (car) => {
+      const who = lightsOf(car, p, tutor);
+      return who === 'driven' || (who === 'left' && settings.parkedHeadlights);
+    };
     for (let car of w.cars) {
       let two = ['bike', 'moto'].includes(car.type);
       const seated =
@@ -2089,8 +2095,7 @@ export function createView(canvasEl, chosen) {
       g?.userData.spoiler?.(car.v, delta);
       if (g?.userData.contactShadow) g.userData.contactShadow.visible = !car.sinking && (!car.wreck || hulk);
       if (g?.userData.bulbs) {
-        const active = car.ai || car.driver || car.slain !== undefined;
-        const lightsOn = active && (day < 0.84 || w.rain > 0.15 || hills(car.x, car.z));
+        const lightsOn = headlightsOn(car) && (day < 0.84 || w.rain > 0.15 || hills(car.x, car.z));
         g.userData.bulbs.material = lightsOn ? runningLights : parkingLights;
         g.userData.popUp?.(lightsOn, delta);
       }
@@ -2107,6 +2112,8 @@ export function createView(canvasEl, chosen) {
       if (victim) slump(victim, car.slain === undefined ? 0 : smooth((w.tick - car.slain + (cam.fraction ?? 0)) / 11));
       if (g?.userData.companion) g.userData.companion.visible = !(car === c && (covering || riding) && hang.out > 0);
       if (car === c && !p.drone) driven = g;
+      // The beams stay with the car that the player has just left.
+      if (!c && car.id === p.drove && g?.visible && car.type !== 'bike' && lightsOf(car, p, tutor) === 'left' && headlightsOn(car)) parkedCar = { g, car };
       if (g && tutor?.car === car.id) faces.mate.push(g.userData.mateFace);
       if (g && car === c) faces.own.push((riding ? g.userData.companion : g.userData.rider ?? g.userData.driver)?.userData.face);
       if (g && car.gunner) g.userData.carId = car.id;
@@ -2127,7 +2134,8 @@ export function createView(canvasEl, chosen) {
     }
     if (!room) ladders.update(q);
     crews(w, { scene, actor, q, delta, fraction: cam.fraction, loads: transports, near: (ultra ? 156 : 104) * res });
-    const beamsOn = c && (day < 0.86 || w.rain > 0.2 || hills(c.x, c.z));
+    const lead = c ?? parkedCar?.car;
+    const beamsOn = lead && (day < 0.86 || w.rain > 0.2 || hills(lead.x, lead.z));
     // Whoever leans out of the window sits on the sill with the legs inside. The
     // usual weapon rig brings the hands, the recoil and the flash.
     // Those who lean out on the right are the same figure seen in a mirror.
@@ -2207,7 +2215,7 @@ export function createView(canvasEl, chosen) {
         });
       if (g) aboardOf(g, body, move.course);
     }
-    headlights(driven, c, beamsOn ? (atDealer(q) ? 24 : 970) : 0);
+    headlights(driven ?? parkedCar?.g, lead, beamsOn ? (atDealer(lead) ? 24 : 970) : 0);
     skids(q, driven, t);
     crashes.update(w, q, delta, settings.quality === 'low', paintOf);
     blazes.update(w, q, delta, settings.quality === 'low', bulk);
@@ -2287,6 +2295,7 @@ export function createView(canvasEl, chosen) {
         if (g) {
           g.userData.seat = act?.seat;
           g.userData.lean = act?.lean;
+          g.userData.piano = act?.piano && { playing: other === p && !!cam.pianist };
           g.userData.act = age < gestures[act?.kind]?.lasts - 0.4 ? { kind: act.kind, age } : null;
         }
         if (g && other !== p && !g.userData.tag) {
@@ -2593,6 +2602,8 @@ export function createView(canvasEl, chosen) {
       // Keep the patient in the picture.
       if (act?.kind === 'aid') pitch -= 0.3 * facing;
       if (lying) pitch -= 0.24 * facing;
+      // Above the keys on the screen
+      if (act?.piano && cam.pianoOpen && !first) pitch -= 0.3 * facing;
       if (snowGear(equipment(w, p))) {
         // Look across the crest instead of pitching at each terrain triangle.
         const along = (d) => height(q.x + cos(dir) * d, q.z + sin(dir) * d);
@@ -2834,7 +2845,7 @@ export function createView(canvasEl, chosen) {
       camera.rotateZ((0.006 * rattle * sin(t * 63) + out * (0.004 * feel.shake - 0.022 * feel.side)) * shaken);
     }
     dome.position.copy(camera.position);
-    illuminate(w, q, c, day);
+    illuminate(w, q, lead, day, headlightsOn);
     reflections.update(q, settings, res, t, w);
     precipitation(camera, w, t, settings, res, ultra, !!seat || !!room, day, c?.floor);
     // The river is not seen from the rooms, only in the picture behind their glass.

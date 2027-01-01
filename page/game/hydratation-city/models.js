@@ -1801,6 +1801,18 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
         face.rotation.z=-0.21-0.14*bite;
         return {mode:'driver',seated:1};
       }
+      if (root.userData.piano) {
+        // Both hands on the keys. They move while somebody plays.
+        const plays = root.userData.piano.playing ? 1 : 0;
+        torso.rotation.z = -0.1 - 0.03 * plays * Math.sin(t * 1.1);
+        face.rotation.set(0, 0.12 * Math.sin(t * 0.8), -0.3);
+        for (const { s, shoulder, elbow } of limbs) {
+          const beat = plays * Math.max(0, Math.sin(t * (s > 0 ? 7.4 : 4.9) + s));
+          shoulder.rotation.set(-s * (0.06 + 0.07 * plays * Math.sin(t * 0.9 + s)), 0, 0.84 + 0.04 * beat);
+          elbow.rotation.z = 0.62 + 0.1 * beat;
+        }
+        return { mode: 'driver', seated: 1 };
+      }
       return { mode: 'driver', seated: 1, lap: true };
     }
     if (fixedPose === 'aid' || root.userData.toil === 'kneel') {

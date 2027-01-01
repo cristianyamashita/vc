@@ -28,6 +28,7 @@ const pictures = {
   radio: '<path class="grey" d="M36 30H124V72H36Z"/><circle class="paper" cx="62" cy="51" r="14"/><circle class="ink" cx="62" cy="51" r="6"/><path d="M50 30 104 8M88 42H114M88 50H114"/><path class="ink" d="M88 57H98V65H88ZM104 57H114V65H104Z"/>',
   wheel: '<circle cx="80" cy="38" r="29"/><circle cx="80" cy="38" r="24"/><path d="M80 9V67M51 38H109M59 17 101 59M101 17 59 59M80 38 62 78M80 38 98 78M20 78H140"/><path class="ink" d="M76 4H84V12H76ZM76 64H84V72H76ZM46 34H54V42H46ZM106 34H114V42H106Z"/>',
   brush: '<path class="ink" d="M104 8 116 18 84 50 74 42Z"/><path class="grey" d="M74 42 84 50Q82 66 58 66 68 60 66 52 68 44 74 42Z"/><path d="M28 74Q48 66 62 74T98 72 134 74"/>',
+  pool: '<path class="grey" d="M14 24H146V74H14Z"/><path class="paper" d="M22 32H138V66H22Z"/><circle class="ink" cx="22" cy="32" r="5"/><circle class="ink" cx="138" cy="32" r="5"/><circle class="ink" cx="22" cy="66" r="5"/><circle class="ink" cx="138" cy="66" r="5"/><circle cx="66" cy="49" r="5"/><circle class="ink" cx="104" cy="49" r="5"/><circle class="ink" cx="114" cy="43" r="5"/><circle class="ink" cx="114" cy="55" r="5"/><path d="M6 10 60 46"/>',
   cup: '<path class="grey" d="M58 12H102V30Q102 52 80 52T58 30Z"/><path d="M58 18H44Q44 38 62 40M102 18H116Q116 38 98 40"/><path class="ink" d="M76 52H84V64H98V74H62V64H76Z"/>',
 };
 

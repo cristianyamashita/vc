@@ -255,7 +255,11 @@ Dirija pela esquerda. Há três faixas por sentido na avenida que atravessa a ci
 
 As placas azuis nos cruzamentos dizem o nome das duas ruas. As que vão de norte a sul são **V1** a **V16**, contadas do oeste para o leste, e as que vão de leste a oeste são **H1** a **H17**, contadas do norte para o sul. A avenida principal é a **H9**. As ruas curtas dentro dos quarteirões continuam a contagem: **V17** a **V76** e **H18** a **H80**. O circuito regional, que dá a volta em tudo, é a **C**. As Vias Expressas continuam com os números I e II.
 
-A placa virada para quem chega mostra a rua que cruza, e a outra mostra a rua em que você está. Elas ficam nos postes que já existiam: nos braços dos semáforos, em cima das placas de faixa de pedestre, nos postes de luz junto das ruas curtas e nos pórticos do circuito. Só cinco postes são novos, onde não havia nenhum por perto. Quando um carro derruba o poste, as placas caem junto e voltam com o conserto. Os nomes não aparecem no mapa.
+A placa virada para quem chega mostra a rua que cruza, e a outra mostra a rua em que você está. Elas ficam nos postes que já existiam: nos braços dos semáforos, em cima das placas de faixa de pedestre, nos postes de luz junto das ruas curtas e nos pórticos do circuito. Só cinco postes são novos, onde não havia nenhum por perto. Quando um carro derruba o poste, as placas caem junto e voltam com o conserto.
+
+No mapa (**M**), os nomes ficam nas bordas da cidade: **V1** a **V16** em cima e embaixo, **H1** a **H17** dos dois lados. Com o zoom mais perto, eles acompanham a borda do mapa. Bem de longe, aparece só uma parte deles. As ruas curtas não têm nome no mapa.
+
+Dentro de uma casa ou de um prédio, aperte **/** ou clique no nome do lugar, no canto superior esquerdo. O painel mostra o endereço, o bairro e a rua, ou o cruzamento quando o lugar fica em uma esquina. O número é o mesmo de **Buscar todos os endereços** e da imobiliária. Em casas e apartamentos, aparece também se o imóvel é seu.
 
 ### Carros turbinados nos bairros populares
 
@@ -965,6 +969,10 @@ A instalação custa $350 uma única vez por carro. Depois, pare e abra **Açõe
 
 O volante fica à esquerda, como no original, e não há painel de instrumentos: velocidade, marcha, mapa e rádio aparecem na tela central de 18,5 polegadas. Em marcha à ré, a tela mostra a câmera traseira com as linhas de distância. Parado, mostra o carro de perfil. As setas ficam em botões no volante, sem alavancas.
 
+### Luzes do carro estacionado
+
+Em **Configurações (K)**, duas opções dizem o que fica aceso nos seus carros quando não há ninguém ao volante: **Neon inferior (N)** e **Faróis (B)**. As duas vêm ligadas e ficam guardadas. Valem para os carros que são seus, os que você roubou e o último de onde você saiu. Os faróis só acendem à noite, na chuva ou nas montanhas. Enquanto Noa ou Léo dirige, as luzes funcionam como com você ao volante.
+
 ### Assistente de faixa
 
 Todos os carros, vans, ônibus e caminhões têm um assistente que ajuda a ficar na faixa. Ao volante, pressione **3** ou o botão **Faixa** na barra superior para ligar ou desligar. A opção também está em **Configurações**, vem desligada e fica guardada para a próxima vez.
@@ -1168,6 +1176,9 @@ node scripts/tests/hydratation-city/yard-pools.mjs
 node scripts/tests/hydratation-city/yard-pools-ui.mjs
 node scripts/tests/hydratation-city/manors.mjs
 node scripts/tests/hydratation-city/manors-ui.mjs
+node scripts/tests/hydratation-city/pool.mjs
+node scripts/tests/hydratation-city/leisure.mjs
+node scripts/tests/hydratation-city/leisure-ui.mjs
 node scripts/tests/hydratation-city/estate.mjs
 node scripts/tests/hydratation-city/invest.mjs
 node scripts/tests/hydratation-city/invest-ui.mjs
@@ -1175,6 +1186,7 @@ node scripts/tests/hydratation-city/estate-ui.mjs
 node scripts/tests/hydratation-city/car-market.mjs
 node scripts/tests/hydratation-city/car-market-ui.mjs
 node scripts/tests/hydratation-city/car-info-ui.mjs
+node scripts/tests/hydratation-city/place-info-ui.mjs
 node scripts/tests/hydratation-city/car-services.mjs
 node scripts/tests/hydratation-city/car-services-ui.mjs
 node scripts/tests/hydratation-city/trailers.mjs

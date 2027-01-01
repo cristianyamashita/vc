@@ -128,6 +128,8 @@ down('piano', -4.6, 7.2, 1.9, 2.3, 1.1, east);
 down('potplant', -13.3, 9.2, 0.6, 0.6, 1.7);
 down('potplant', -5.8, 5.6, 0.6, 0.6, 1.4);
 down('painting', -6.3, -1.89, 1.8, 0.06, 0, south, air);
+// The stereo below the picture, see hifi.js
+down('hifi', -6.3, -1.74, 2, 0.36, 1.05);
 
 // Above: the closet and the bathroom of the main bedroom towards the street
 divide(1, 'z', -5, -9.8, -0.1);

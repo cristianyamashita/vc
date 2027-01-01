@@ -117,7 +117,7 @@ try {
     report(w,p,p);
     enlist(w,patrol,p);
   });
-  await page.waitForFunction(() => game().cam.cover && game().w.cars[1].damage > 0, null, { timeout: 12000 });
+  await page.waitForFunction(() => game().cam.cover && game().w.cars.find((c) => c.id === 'unit').damage > 0, null, { timeout: 12000 });
   assert.equal(await page.evaluate(() => game().guide.tutor.who), female ? 'leo' : 'noa');
   await snap('defend');
   await page.evaluate(async () => {

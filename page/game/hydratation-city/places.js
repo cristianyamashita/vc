@@ -76,7 +76,7 @@ const kinds = {
   stool: () => [seat(0, 0, 0.8)],
   table4: () => [0, 1, 2, 3].map((i) => { const t = (i * PI) / 2; return seat(sin(t) * 0.88, cos(t) * 0.88, 0.515, t + PI); }),
   dining6: (w, d) => [-1, 1].flatMap((s) => [-0.7, 0, 0.7].map((z) => seat(s * ((w - 1.05) / 2 + 0.3), z * ((d - 0.5) / 2.1), 0.515, (-s * PI) / 2))),
-  piano: (w, d) => [seat(0, d / 2 + 0.44, 0.56, PI)],
+  piano: (w, d) => [seat(0, d / 2 + 0.44, 0.56, PI, { piano: true })],
   bench: (w, d) => [seat(0, 0.3, 0.51)],
   // One slides in from the end.
   booth: () => [seat(0, 0.06, 0.5)],
@@ -135,6 +135,7 @@ export function seatsIn(room) {
         x: a.cx + a.nz * x + a.nx * z, z: a.cz - a.nx * x + a.nz * z, y: room.y ?? floorY(room.level),
         a: atan2(a.nz * fz - a.nx * fx, a.nz * fx + a.nx * fz), seat: q.seat,
         ...(q.pose && { pose: q.pose }), ...(q.lean && { lean: q.lean }), ...(q.far && { far: q.far, long: q.long }),
+        ...(q.piano && { piano: true }),
         // In an apartment of somebody else, see home-rooms.js
         ...(o.other && { other: true }),
       });

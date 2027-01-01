@@ -129,7 +129,7 @@ try {
     report(w, p, p);
     enlist(w, patrol, p);
   });
-  await page.waitForFunction(() => game().cam.cover?.out && game().w.cars[1]?.damage > 0);
+  await page.waitForFunction(() => game().cam.cover?.out && game().w.cars.find((c) => c.id === 'unit')?.damage > 0);
   await page.waitForTimeout(300);
   const covering = await live();
   await watch('front');

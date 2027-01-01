@@ -2,12 +2,13 @@
 // H1, H2… from the north and C for the regional circuit, on every crossing, and
 // on posts that were already there wherever there is one.
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { addresses } from '../../../page/game/hydratation-city/addresses.js';
 import { districtAt, roadWidth } from '../../../page/game/hydratation-city/districts.js';
+import { addressOf } from '../../../page/game/hydratation-city/place-info.js';
 import { blockProps, landmarks, namePosts, roadPosts, visitProps } from '../../../page/game/hydratation-city/roadside.js';
 import { circuit, horizontalAt, horizontals, laneEnds, lanes, platesOn, postOf, verticalAt, verticals } from '../../../page/game/hydratation-city/street-names.js';
 import { needsCrane, propOf } from '../../../page/game/hydratation-city/upkeep.js';
-import { junctions, localStreets, nearby, onAccess, onLocalStreet, regional, river, solid, streets } from '../../../page/game/hydratation-city/world.js';
+import { buildings, junctions, localStreets, nearby, onAccess, onLocalStreet, regional, river, solid, streets } from '../../../page/game/hydratation-city/world.js';
 
 const { abs, hypot } = Math;
 const count = (list) => list.map((_, i) => i + 1);
@@ -94,8 +95,32 @@ for (const o of namePosts) {
   assert(!posts.some((q) => q !== o && q.r && hypot(q.x - o.x, q.z - o.z) < 1.5), o.id + ' is on its own');
 }
 
-// The names stay off the map: only the plates read them.
-const folder = new URL('../../../page/game/hydratation-city/', import.meta.url);
-const users = readdirSync(folder).filter((f) => f.endsWith('.js') && readFileSync(new URL(f, folder), 'utf8').includes("from './street-names.js'"));
-assert.deepEqual(users, ['street-plates.js']);
+// Where a building stands: the street at its door, and the crossing if it is at one.
+const nova = (i) => addressOf({ b: buildings.find((b) => b.lot === i && !b.villa) });
+assert.deepEqual(nova(0), { number: 1, district: 'Nova', beach: false, street: 'H13', corner: 'V11' });
+assert.deepEqual(nova(2), { number: 3, district: 'Nova', beach: false, street: 'H13', between: ['V11', 'V12'] });
+const grid = new Map([...verticals.map((x) => [verticalAt(x), x]), ...horizontals.map((z) => [horizontalAt(z), z])]);
+const short = new Set(lanes.map((l) => l.name));
+let corners = 0;
+for (const a of addresses) {
+  const at = addressOf({ a, b: a.b }), where = `${a.type} ${a.id} ${JSON.stringify(at)}`;
+  assert.equal(at.number, a.id + 1);
+  if (!at.district) continue;
+  assert(grid.has(at.street) || short.has(at.street), where);
+  assert.equal(!!at.block, short.has(at.street), where);
+  assert(!at.corner !== !at.between, where);
+  if (grid.has(at.street)) assert(abs(grid.get(at.street) - (at.street[0] === 'V' ? a.x : a.z)) <= 101, where);
+  if (at.corner) {
+    corners++;
+    const met = grid.has(at.corner) ? grid.has(at.street) || laneEnds.some((e) => e.name === at.street && e.main === at.corner)
+      : laneEnds.some((e) => e.name === at.corner && e.main === at.street);
+    assert(met, where + ' is a real crossing');
+  } else {
+    const [from, to] = at.between.map((n) => grid.get(n)), u = at.street[0] === 'V' ? a.z : a.x;
+    assert(from <= u && u <= to, where);
+  }
+}
+assert(corners > 100 && corners < addresses.length / 2, String(corners));
+const resort = addresses.find((a) => a.type === 'resort');
+assert.equal(addressOf({ a: resort, b: resort.b }).street, 'seafront');
 console.log(`street-names ok: ${verticals.length} V, ${horizontals.length} H, ${lanes.length} short, ${signed.length} posts, ${namePosts.length} new`);

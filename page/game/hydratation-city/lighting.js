@@ -159,6 +159,16 @@ function headlightMount(body, car) {
   return [lens.max.x + 0.02, y, z];
 }
 
+// Who decides about the lights of a vehicle. 'driven' while anybody is at the wheel,
+// Noa included: she gives the seat back after every step, so the car has no driver
+// when it is drawn. 'left' for an empty one that the player owns, stole or just got
+// out of, which follows the settings. Nothing for any other parked vehicle.
+export function lightsOf(car, p, mate) {
+  if (car.ai || car.driver || car.slain !== undefined || (mate?.soloDriver && mate.car === car.id)) return 'driven';
+  if (car.wreck || car.sinking || car.carrier) return;
+  if (car.owner === p.id || car.stolen === p.id || car.id === p.drove) return 'left';
+}
+
 // Move one pair of lights and their targets with the occupied body, including
 // suspension, bank and pitch. Traffic uses the cheaper instanced road texture.
 export function vehicleHeadlights(scene) {

@@ -337,38 +337,56 @@ main #car-name {
 main #car-name:hover {
   background: #008f7d;
 }
+/* Indoors the text opens the details of the place. */
+main #goal.place {
+  pointer-events: auto;
+  cursor: pointer;
+}
+main #goal.place:hover {
+  background: #008f7d;
+}
+main #goal.place::before {
+  content: '/';
+  display: inline-block;
+  min-width: 18px;
+  margin-right: 8px;
+  border: 1px solid #ffffff80;
+  border-radius: 4px;
+  font: 600 11px/16px system-ui;
+  text-align: center;
+}
 /* The messages move under the name of the car. */
 main:has(#car-name:not([hidden])) #goal {
   top: 51px;
 }
-#car-info {
+.info-sheet {
   display: grid;
   gap: 12px;
   font-size: 14px;
   line-height: 1.4;
 }
-#car-info dl {
+.info-sheet dl {
   display: grid;
   grid-template-columns: auto 1fr;
   margin: 0;
 }
-#car-info :is(dt, dd) {
+.info-sheet :is(dt, dd) {
   margin: 0;
   padding: 7px 2px;
   border-bottom: 1px solid var(--line);
 }
-#car-info dt {
+.info-sheet dt {
   padding-right: 18px;
   opacity: 0.75;
 }
-#car-info dd {
+.info-sheet dd {
   font-weight: 650;
 }
-#car-info .plate {
+.info-sheet .plate {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.05em;
 }
-#car-info small {
+.info-sheet small {
   display: block;
   font-size: 13px;
   font-weight: 400;
@@ -810,8 +828,8 @@ dialog:has(.map-layout) {
 }
 .map-pane output {
   position: absolute;
-  top: 6px;
-  right: 44px;
+  top: 26px;
+  right: 68px;
   pointer-events: none;
   background: #102128df;
   color: white;
@@ -5231,3 +5249,77 @@ div.worth-row > span {
   border-radius: 0 4px 4px 0;
   background: #008f7d;
 }
+
+/* The piano of a villa: its keys below the picture, while the city goes on. */
+main #piano {
+  left: 50%;
+  bottom: 12px;
+  translate: -50%;
+  width: min(820px, calc(100% - 24px));
+  padding: 8px;
+  display: grid;
+  gap: 8px;
+  z-index: 4;
+  color: white;
+  background: #0a1e2af2;
+  border-radius: 10px;
+  box-shadow: 0 8px 26px #0007;
+}
+main #piano[hidden] { display: none; }
+.piano-bar { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.piano-bar b { margin-right: 4px; font-size: 14px; }
+.piano-bar select { flex: 1; min-width: 90px; height: 32px; }
+.piano-bar button { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 3px 9px; white-space: nowrap; font-size: 13px; }
+.piano-bar button[hidden] { display: none; }
+.piano-bar [aria-pressed='true'] { background: #007465; color: white; }
+.piano-keys { position: relative; height: 100px; touch-action: none; user-select: none; cursor: pointer; }
+.piano-keys i {
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  padding-bottom: 5px;
+  font: 600 10px system-ui, sans-serif;
+  color: #33474f;
+  background: linear-gradient(#e9e6dc, #fffdf6);
+  border: 1px solid #16282f;
+  border-radius: 0 0 4px 4px;
+}
+.piano-keys i.dark { bottom: 38%; z-index: 1; color: #dbe5e6; background: linear-gradient(#2b3135, #0d1113); }
+.piano-keys i.on { color: white; background: #008f7d; }
+
+/* The pool table covers the whole game. */
+body.pool > header { visibility: hidden; }
+body.pool main > :not(#pool, #subtitle) { visibility: hidden !important; }
+main #pool { position: fixed; inset: 0; z-index: 30; overflow: hidden; color: white; background: #14100d; border-radius: 0; }
+main #pool[hidden] { display: none; }
+#pool canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.pool-bar { position: absolute; inset: 8px 10px auto; display: flex; gap: 8px; align-items: start; pointer-events: none; }
+.pool-side { min-width: 150px; padding: 6px 10px; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; align-items: baseline; font-size: 12px; background: #0a1e2acc; border: 1px solid transparent; border-radius: 8px; }
+.pool-side[hidden] { display: none; }
+.pool-side b { font-size: 14px; }
+.pool-side span { text-align: right; opacity: 0.85; }
+.pool-side.turn { border-color: #22c7a9; }
+.pool-dots { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 3px; min-height: 18px; }
+.pool-dots i { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; font: 700 9px system-ui, sans-serif; color: white; text-shadow: 0 0 2px #000, 0 0 2px #000; background: var(--paint); box-shadow: 0 0 0 1px #ffffff59; }
+.pool-dots i.stripe { background: linear-gradient(#f6f1e4 22%, var(--paint) 22% 78%, #f6f1e4 78%); }
+.pool-dots i.gone { opacity: 0.22; }
+.pool-tools { margin-left: auto; display: flex; gap: 6px; pointer-events: auto; }
+#pool button { display: flex; align-items: center; gap: 7px; min-height: 32px; padding: 3px 10px; color: white; background: #22343d; border: 1px solid #ffffff24; border-radius: 7px; font-size: 13px; white-space: nowrap; }
+#pool button:hover { border-color: #7fe3d4; }
+.pool-say { position: absolute; top: 84px; left: 50%; translate: -50%; max-width: 90%; padding: 7px 14px; font-size: 14px; font-weight: 600; text-align: center; background: #0a1e2ae6; border-radius: 8px; pointer-events: none; }
+.pool-say[hidden] { display: none; }
+.pool-foot { position: absolute; inset: auto 10px 10px; display: flex; align-items: center; gap: 10px; pointer-events: none; }
+.pool-foot[hidden] { display: none; }
+.pool-foot > :is(button, .pool-spin) { pointer-events: auto; }
+.pool-foot p { margin: 0; padding: 5px 10px; font-size: 12px; background: #0a1e2acc; border-radius: 7px; }
+.pool-spin { position: relative; flex: none; width: 60px; height: 60px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #fff, #d8d2c2); box-shadow: 0 2px 10px #0008; touch-action: none; cursor: pointer; }
+.pool-spin i { position: absolute; width: 12px; height: 12px; translate: -50% -50%; border-radius: 50%; background: #c8392f; }
+.pool-power { position: relative; flex: none; width: 14px; height: 60px; overflow: hidden; background: #0a1e2acc; border: 1px solid #ffffff44; border-radius: 7px; }
+.pool-power i { position: absolute; inset: auto 0 0; background: linear-gradient(#e5533d, #ffc043 45%, #22c7a9); }
+:is(.pool-spin, .pool-power)[hidden] { display: none; }
+.pool-menu { position: absolute; top: 50%; left: 50%; translate: -50% -50%; width: min(330px, calc(100% - 32px)); padding: 14px; display: grid; gap: 8px; background: #0a1e2af2; border-radius: 10px; box-shadow: 0 10px 40px #000a; }
+.pool-menu[hidden] { display: none; }
+.pool-menu b { font-size: 16px; }
+.pool-menu p { margin: 2px 0 0; font-size: 12px; line-height: 1.45; opacity: 0.85; }

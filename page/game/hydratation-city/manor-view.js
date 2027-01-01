@@ -191,6 +191,22 @@ export function manorView(scene) {
         for (const s of [-1, 1]) k(brass, s * w * 0.24, 2.68, 0, 0.018, 1.04, 0.018, 'cylinder', 'metal');
         for (const s of [-1, 0, 1]) k(0x1f4d3c, s * w * 0.26, 2.06, 0, 0.42, 0.18, 0.42, 'cylinder', 'polished'), k(0xfff0c8, s * w * 0.26, 1.965, 0, 0.36, 0.02, 0.36, 'cylinder', 'lit');
       },
+      // A cabinet with the amplifier, a record player and two speakers
+      hifi(w, d, h) {
+        k(look.wood, 0, 0.25, 0, w - 0.72, 0.42, d), k(look.dark, 0, 0.03, 0, w - 0.8, 0.06, d - 0.06);
+        for (const s of [-1, 1]) k(look.dark, s * 0.3, 0.25, d / 2 + 0.005, 0.56, 0.34, 0.012), k(brass, s * 0.06, 0.25, d / 2 + 0.018, 0.015, 0.14, 0.015, 'box', 'metal');
+        // Amplifier with its display and knobs
+        k(steel, -0.3, 0.53, 0.01, 0.5, 0.14, d - 0.08, 'box', 'metal'), k(0x57d6c2, -0.36, 0.545, d / 2 - 0.024, 0.2, 0.05, 0.008, 'box', 'lit');
+        for (const x of [-0.17, -0.1]) k(ink, x, 0.53, d / 2 - 0.02, 0.05, 0.05, 0.03, 'sphere', 'polished');
+        // Record player
+        k(look.dark, 0.32, 0.5, 0, 0.48, 0.07, d - 0.04, 'box', 'polished'), k(steel, 0.27, 0.542, 0, 0.32, 0.015, 0.32, 'cylinder', 'metal'), k(0x101214, 0.27, 0.553, 0, 0.3, 0.008, 0.3, 'cylinder', 'polished'), k(0xd2362c, 0.27, 0.559, 0, 0.1, 0.006, 0.1, 'cylinder');
+        k(steel, 0.48, 0.58, 0.02, 0.014, 0.014, 0.22, 'box', 'metal', 0, 0.35), k(steel, 0.51, 0.565, -0.09, 0.05, 0.06, 0.05, 'cylinder', 'metal');
+        for (const s of [-1, 1]) {
+          const x = s * (w / 2 - 0.16);
+          k(look.wood, x, h / 2, 0, 0.32, h, d - 0.04), k(ink, x, h / 2, d / 2 - 0.015, 0.28, h - 0.05, 0.015);
+          for (const [y, r] of [[0.28, 0.23], [0.55, 0.23], [0.8, 0.13], [0.94, 0.07]]) k(0x3a4145, x, y, d / 2 - 0.006, r, r, 0.02, 'sphere', 'polished'), k(steel, x, y, d / 2 + 0.002, r * 0.35, r * 0.35, 0.02, 'sphere', 'metal');
+        }
+      },
       chandelier(w) {
         const y = 4.55;
         k(brass, 0, (ceilings[1] + y) / 2, 0, 0.03, ceilings[1] - y, 0.03, 'cylinder', 'metal'), k(brass, 0, ceilings[1] - 0.05, 0, 0.3, 0.05, 0.3, 'cylinder', 'metal');

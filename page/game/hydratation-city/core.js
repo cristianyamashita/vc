@@ -30,6 +30,7 @@ import { armsFor, beginTraining, endTraining, seriesOn, standAt, trainingOf, upd
 import { carried, leaveRide, rideAction, rideCommand, snackPrice, snacks, stallAt, strolls, updateRides, visitors } from './pier.js';
 import { driverOf, pullOut } from './drivers.js';
 import { gestureOf, gestures, onBench, seatNear, startGesture, stopGesture, updateGestures } from './gestures.js';
+import { tuneHifi } from './hifi.js';
 import { inLeaf, leafNear, seatsIn, toggleLeaf } from './places.js';
 import { atDesk, checkout, hotelCommand, newHotel, noon } from './hotel.js';
 import { cellAt, toggleCell } from './prison.js';
@@ -334,6 +335,7 @@ export function world() {
     houseInteriors: true,
     houseDoors: {},
     roomDoors: {},
+    hifi: {},
     hotel: newHotel(),
     estate: newEstate(),
     elevators: {},
@@ -997,6 +999,7 @@ export function restoreCrowd(w) {
   w.houseInteriors = true;
   w.houseDoors ??= {};
   w.roomDoors ??= {};
+  w.hifi ??= {};
   restoreGuests(w);
   restoreEstate(w);
   w.elevators = {};
@@ -2213,6 +2216,8 @@ export function command(w, p, key) {
   const mate = partnerOrder(key);
   if (mate) return w.soloControls ? servePartner(p, mate, action(w, p)) : 'soloOnly';
   if (key.startsWith('kit:') && action(w, p) !== 'clothingStore') return buyClothes(p, key, false);
+  // The stereo of a villa, see hifi.js. Nobody has to get up for it.
+  if (/^hifi[0-3]$/.test(key)) return tuneHifi(w, p, +key[4]);
   if (onBench(w, p)) {
     // Anything else starts by getting up.
     if (!leaveBench(w, p)) return 'busy';
