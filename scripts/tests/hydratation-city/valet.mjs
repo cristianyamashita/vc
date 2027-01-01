@@ -45,6 +45,7 @@ function bring(label, x, z, far, cars) {
   s.go(900);
   assert.equal(s.log.at(-1).key, 'valetDone', label + ' ' + JSON.stringify(s.log));
   for (const c of list) parked(s, c, far, label);
+  assert(s.w.tick / 30 < 25 * list.length, `${label}: too slow, ${s.w.tick / 30} s`);
   console.log(`PASS ${label}: ${list.length} cars in ${(s.w.tick / 30).toFixed(0)} s, ${list.map((c) => dist(c, s.p).toFixed(0) + ' m').join(', ')}`);
 }
 
@@ -89,8 +90,8 @@ const scenes = {
     s.p.floor = 'G';
     // Called back on the way: the car waits at a kerb, out of the traffic.
     s.orders.start('fetch', null, null, s.w, s.p);
-    s.go(5);
-    assert(dist(s.orders.fetching.spot, s.p) > 50 && dist(s.orders.fetching.spot, c) > 50, 'on the map in the taxi too');
+    s.go(5, () => s.orders.fetching.phase === 'run' && dist(s.orders.fetching.spot, c) > 50);
+    assert(dist(s.orders.fetching.spot, s.p) > 50 && dist(s.orders.fetching.spot, c) > 50, 'on the map on the way');
     s.go(120, () => s.orders.fetching.car && Math.abs(s.orders.fetching.car.v) > 10);
     assert(c.errand && s.n.soloDriver && s.n.car === c.id && s.orders.driving);
     s.orders.stop();

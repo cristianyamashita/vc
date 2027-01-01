@@ -4454,7 +4454,7 @@ body:has(#modal[data-welcome]) :is(#tutor, #create) {
 #duo-menu button { padding: 6px 8px; line-height: 1.3; }
 #duo-menu button:enabled { background: #007562; color: white; }
 #duo-menu button:enabled:is(:hover, :focus-visible) { background: #008572; outline: 2px solid #64e3c7; }
-#duo-menu :is(#duoPin, #duoAway, #drillLeave, #rentalBack), #duo-menu button:only-child { grid-column: 1 / -1; }
+#duo-menu :is(#duoPin, #duoMore, #duoFetch, #duoFetchStop, #duoAway, #drillLeave, #rentalBack), #duo-menu button:only-child { grid-column: 1 / -1; }
 @media (max-width: 420px) {
   #modal:has(#duo-menu) .bar { gap: 5px; }
   #duo-trust { font-size: 12px; }

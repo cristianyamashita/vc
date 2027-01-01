@@ -225,6 +225,8 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
     // Asked to go faster on this ride: more speed and passing, but the lights, the
     // people and the own side of the road still count.
     brisk = false,
+    // In such a hurry that not even a red light counts, see valet.js
+    hasty = false,
     anew = false,
     home,
     // The garden of the home it drives to, and how the car gets into it when somebody
@@ -568,7 +570,7 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
       if (abs(c.v) < 0.15) cancel(dist(c, q) < 6 ? (aimless ? 'duoParked' : 'arrived') : 'takeOver');
       return { ...brake };
     }
-    const signal = quick ? Infinity : lights(w, c, v, grip, brisk ? 8.5 : 6);
+    const signal = quick || hasty ? Infinity : lights(w, c, v, grip, brisk ? 8.5 : 6);
     if (dist(anchor, c) > 1 || signal < 6) {
       anchor = { ...c };
       idle = 0;
@@ -836,6 +838,7 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
       if (command !== input) command.pilot = 1;
       return command;
     },
+    set hasty(value) { hasty = value; },
     get companion() { return companion; },
     // No place left in the garden of that home
     get full() { return full; },

@@ -25,6 +25,9 @@ try {
   await page.goto((process.env.VC_URL || 'http://127.0.0.1:8914') + '/game/hydratation-city/');
   await page.waitForSelector('#time:not(:empty)');
   await page.keyboard.press(';');
+  await page.waitForSelector('#duoMore');
+  assert.equal(await page.locator('#duoFetch').count(), 0, 'only under More');
+  await page.keyboard.press('m');
   await page.waitForSelector('#duoFetch');
   assert(await page.isDisabled('#duoFetch'), 'no car yet');
   await page.keyboard.press('Escape');
@@ -32,13 +35,16 @@ try {
     const { pose, vehicle } = await import('./core.js'), { w, p } = game();
     Object.assign(p, pose(-300, 14, -1.2));
     w.cars = w.cars.filter((c) => c.ai);
-    w.cars.push({ ...vehicle('mine', 'supra', -545, -8.5, 0), owner: p.id }, { ...vehicle('far', 'car', 500, 393.6, 0), owner: p.id });
+    w.cars.push({ ...vehicle('mine', 'supra', -545, -8.5, 0), owner: p.id }, { ...vehicle('far', 'car', 500, 393.6, 0), owner: p.id }, { ...vehicle('last', 'car', 900, 793.6, 0), owner: p.id });
   });
   await page.keyboard.press(';');
-  await page.waitForSelector('#duoFetch:enabled');
-  assert.match(await page.innerText('#duoFetch'), /Traga todos os meus carros · 2/);
-  assert(await page.evaluate(() => { const m = document.querySelector('#modal'); return m.scrollHeight <= m.clientHeight + 1; }), 'the menu fits');
+  await page.waitForSelector('#duoMore');
   await snap('menu');
+  await page.keyboard.press('m');
+  await page.waitForSelector('#duoFetch:enabled');
+  assert.match(await page.innerText('#duoFetch'), /Traga todos os meus carros · 3/);
+  assert(await page.evaluate(() => { const m = document.querySelector('#modal'); return m.scrollHeight <= m.clientHeight + 1; }), 'the menu fits');
+  await snap('more');
   await page.keyboard.press('c');
   await page.waitForFunction(() => /Deixa comigo/.test(document.querySelector('#notice').textContent));
   await page.waitForFunction(() => game().guide.tutor.soloDriver && game().w.cars.find((c) => c.id === 'mine').v > 5);
@@ -55,7 +61,7 @@ try {
   await snap('map');
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => game().orders.fetching.progress.brought === 1, null, { timeout: 150000 });
-  assert.match(await page.innerText('#notice'), /estacionado aí perto\. \(1\/2\)/);
+  assert.match(await page.innerText('#notice'), /estacionado aí perto\. \(1\/3\)/);
   await page.evaluate(() => {
     const { w, p } = game(), c = w.cars.find((o) => o.id === 'mine');
     p.a = Math.atan2(c.z - p.z, c.x - p.x);
@@ -63,8 +69,9 @@ try {
   await page.waitForTimeout(600);
   await snap('parked');
   await page.keyboard.press(';');
+  await page.keyboard.press('m');
   await page.waitForSelector('#duoFetchStop');
-  assert.match(await page.innerText('#duoFetchStop'), /1\/2/);
+  assert.match(await page.innerText('#duoFetchStop'), /[1-3]\/3/);
   await page.keyboard.press('c');
   await page.waitForFunction(() => !game().orders.active && game().guide.tutor.way === 'foot' && Math.hypot(game().guide.tutor.x - game().p.x, game().guide.tutor.z - game().p.z) < 9);
   assert(!(await page.evaluate(() => game().w.cars.some((c) => c.errand))));

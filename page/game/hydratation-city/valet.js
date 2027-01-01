@@ -1,8 +1,9 @@
-// Noa brings every car of the player to where they were when they asked. She takes a taxi
-// to each one, drives it back through the traffic and parks it: in the garden of the home
+// Noa brings every car of the player to where they were when they asked. She is at each one
+// at once, drives it back in a great hurry and parks it: in the garden of the home
 // if the player is there, otherwise at a free kerb near by. Solo only.
-// The car is driven by pilot.js with the same physics as the player's. Only what nobody
-// can see is shortened: the taxi, and the manoeuvre out of a garage or a tight place.
+// What nobody can see takes a few seconds: she only runs along the route, on the map, and
+// the car appears on its lane just out of sight. From there pilot.js drives it with the
+// same physics as the player's, in double time.
 // No DOM and no Three.js here.
 import { visit } from './addresses.js';
 import { onGarageDrive } from './building-parking.js';
@@ -23,8 +24,12 @@ import { bridge, buildings, dist, river } from './world.js';
 const { abs, atan2, cos, sin, hypot, min, max } = Math;
 const here = 200; // metres within which a car is already with the player
 const close = 60; // and within which they would notice one that is moved
-const taxi = 25, longest = 40; // metres and seconds
-const rate = 30, attempts = 4;
+const rate = 30, attempts = 2;
+const arrival = 15; // ticks between two cars
+const dash = 300, longest = 4; // metres per second out of sight, and seconds at most
+const entrance = 160, runway = 110; // metres from the player and from the end where the car appears
+const patience = 15; // seconds on the road in sight
+const haste = 2; // steps of the car for each one of the world
 
 // ---------------------------------------------------------------------- Streets
 // Both sides of every street near `q`, the nearest first. Cars keep to the left.
@@ -37,7 +42,7 @@ function alongStreets(q, reach, ends, off) {
       for (const sign of [1, -1]) {
         const a = atan2(r.dz * sign, r.dx * sign), u = { x: r.a.x + r.dx * s, z: r.a.z + r.dz * s }, side = off(r, u);
         const x = u.x + side * sin(a), z = u.z - side * cos(a), d = hypot(x - q.x, z - q.z);
-        if (d < reach) list.push({ x, z, a, d, room: sign > 0 ? s : r.len - s });
+        if (d < reach) list.push({ x, z, a, d, room: sign > 0 ? s : r.len - s, aside: max(0, side - r.offset) });
       }
   }
   return list.sort((a, b) => a.d - b.d);
@@ -64,21 +69,28 @@ function clear(w, c, q, people) {
   return !blockedGround(there) && !roadsideHits(w, there).length && !contact(there, people) &&
     !vehicles(w).some((o) => o.id !== c.id && vehiclesTouch(there, o));
 }
-// Room for the car, for a door and to drive out again, and nobody behind it, where it comes in
+// Room for the car, for a door and to drive out again, and nobody behind it, where it comes
+// in: pilot-route.js crosses over to the kerb there, the further the wider the street.
+const approach = (q) => 10 + max(20, 4 * q.aside);
 function free(w, c, q, people) {
   if (!clear(w, c, q, people)) return false;
   const l = halfLength(c), C = cos(q.a), S = sin(q.a);
   return !vehicles(w).some((o) => {
     if (o.id === c.id || (o.ai && abs(o.v) > 0.3)) return false;
     const along = (o.x - q.x) * C + (o.z - q.z) * S, side = (o.z - q.z) * C - (o.x - q.x) * S;
-    return abs(side) < 2.4 && along < l + halfLength(o) + 2 && along > -l - halfLength(o) - 16;
+    return abs(side) < 2.4 && along < l + halfLength(o) + 2 && along > -l - halfLength(o) - approach(q);
   });
 }
 export function* kerbs(w, c, q, reach = 320) {
   const people = walkers(w), l = halfLength(c);
   for (const spot of alongStreets(q, reach, 24, edge))
-    if (spot.room > 48 && allowed(spot, l) && free(w, c, spot, people)) yield { x: spot.x, z: spot.z, a: spot.a, floor: 'G', berth: true };
+    if (spot.room > approach(spot) + 18 && allowed(spot, l) && free(w, c, spot, people)) yield { x: spot.x, z: spot.z, a: spot.a, floor: 'G', berth: true, aside: spot.aside };
 }
+// Nobody close behind on that lane, nor right in front
+const gap = (w, c, q) => !vehicles(w).some((o) => {
+  const dx = o.x - q.x, dz = o.z - q.z, d = dx * cos(q.a) + dz * sin(q.a);
+  return o.id !== c.id && abs(dz * cos(q.a) - dx * sin(q.a)) < 2.5 && d > -18 && d < 9;
+});
 function put(c, q) {
   Object.assign(c, pose(q.x, q.z, q.a), { braking: false });
   delete c.bounce;
@@ -116,7 +128,7 @@ export function away(w, p, at = place(p)) {
 
 // -------------------------------------------------------------------------- Noa
 export function createValet(noa, say = () => {}, options = () => ({})) {
-  let at, yard, queue = [], total = 0, brought = 0, left = 0, phase, since, until, car, spots, tries, tested, message, from, to, began, full, world, player, checked, mark, jams = [];
+  let at, yard, queue = [], total = 0, brought = 0, left = 0, phase, until, car, spots, tries, tested, message, to, began, full, world, player, checked, mark, jams = [], run;
   const pilot = createPilot((key) => { message = key; }, (gear) => { if (car) car.fast = gear === 'fast'; });
   const unseen = (c) => !player || dist(c, player) > sight;
 
@@ -127,7 +139,7 @@ export function createValet(noa, say = () => {}, options = () => ({})) {
       if (!car.wreck && !car.sinking) car.v = 0;
       delete car.errand;
     }
-    car = spots = null;
+    car = spots = run = null;
     noa.car = null;
     delete noa.soloDriver;
   }
@@ -135,7 +147,7 @@ export function createValet(noa, say = () => {}, options = () => ({})) {
     if (!phase) return;
     const c = car;
     release();
-    if (c && world.cars.includes(c) && !c.driver && !c.wreck && !c.sinking && unseen(c)) pullOver(world, c);
+    if (c && world.cars.includes(c) && !c.driver && !c.wreck && !c.sinking && dist(c, player) > close) pullOver(world, c);
     queue = [];
     phase = null;
   }
@@ -149,7 +161,6 @@ export function createValet(noa, say = () => {}, options = () => ({})) {
     yard = dist(g, at) < 45 && homeYard(g) ? g : null;
     full = false;
     [total, brought, left] = [queue.length, 0, 0];
-    from = { ...at };
     next(w, p);
     return true;
   }
@@ -161,10 +172,9 @@ export function createValet(noa, say = () => {}, options = () => ({})) {
       return;
     }
     const id = queue[0], c = w.cars.find((o) => o.id === id) ?? garage(p);
-    phase = 'taxi';
+    phase = 'jump';
     to = { x: c.x, z: c.z };
-    until = w.tick + rate * min(longest, max(2, dist(from, c) / taxi));
-    since = w.tick;
+    until = w.tick + arrival;
   }
   // Out of the garage, or wherever it stands
   function take(w, p) {
@@ -204,8 +214,7 @@ export function createValet(noa, say = () => {}, options = () => ({})) {
     for (const q of alongStreets(c, 160, 18, (r) => r.offset)) {
       const key = q.a.toFixed(1);
       if (found[key] || !clear(w, c, q, people)) continue;
-      const C = cos(q.a), S = sin(q.a);
-      if (vehicles(w).some((o) => o.id !== c.id && abs((o.z - q.z) * C - (o.x - q.x) * S) < 2.5 && (o.x - q.x) * C + (o.z - q.z) * S > -18 && (o.x - q.x) * C + (o.z - q.z) * S < 9)) continue;
+      if (!gap(w, c, q)) continue;
       const line = pilotRoute({ ...c, ...pose(q.x, q.z, q.a) }, { ...at, jams }, false, undefined, !!options().streets);
       found[key] = { q, length: line ? line[0].left : Infinity };
       if (Object.keys(found).length > 1) break;
@@ -222,8 +231,7 @@ export function createValet(noa, say = () => {}, options = () => ({})) {
     if (stuck) {
       const p = player, w = world;
       release();
-      if (!stuck.driver && !stuck.wreck && !stuck.sinking && unseen(stuck) && w.cars.includes(stuck)) pullOver(w, stuck);
-      from = { x: stuck.x, z: stuck.z };
+      if (!stuck.driver && !stuck.wreck && !stuck.sinking && dist(stuck, player) > close && w.cars.includes(stuck)) pullOver(w, stuck);
       say('valetLost', stuck, brought + left, total);
       return next(w, p);
     }
@@ -251,13 +259,22 @@ export function createValet(noa, say = () => {}, options = () => ({})) {
       return;
     }
     pilot.hurry(true, car);
+    pilot.hasty = true;
     phase = 'drive';
     began = { x: car.x, z: car.z, tick: w.tick };
     checked = goal;
     mark = { ...began };
   }
+  // It does not work out on the road: then the car is simply there.
+  function settle(w) {
+    const spot = kerbs(w, car, at).next().value;
+    if (!spot) return lost();
+    pilot.cancel();
+    put(car, spot);
+    parked(w);
+  }
   function retry(w) {
-    if (++tries > attempts) return lost();
+    if (++tries > attempts) return settle(w);
     spots = null;
     phase = 'plan';
     // Another way this time
@@ -265,8 +282,72 @@ export function createValet(noa, say = () => {}, options = () => ({})) {
     // Hemmed in between others: out of there if the player does not see it.
     if (car.floor === 'G' && dist(car, mark) < 45 && dist(car, player) > close) leave(w, car);
   }
+  // Out of sight, and with a good part of the way left
+  function vanish() {
+    if (dist(car, player) < entrance + 20 || pilot.remaining < runway + 60) return false;
+    const line = [{ x: car.x, z: car.z, y: car.y, floor: car.floor, a: car.a }], route = pilot.route;
+    for (const q of route) line.push({ x: q.x, z: q.z, y: q.y, floor: q.floor, a: atan2(q.z - line.at(-1).z, q.x - line.at(-1).x) });
+    let length = 0;
+    for (const [i, q] of line.entries()) q.s = length += i ? dist(line[i - 1], q) : 0;
+    run = { line, length, s: 0, waited: 0, pace: max(dash, length / longest) / rate };
+    pilot.cancel();
+    car.v = 0;
+    phase = 'run';
+    return true;
+  }
+  function along(s) {
+    const i = max(1, run.line.findIndex((q) => q.s >= s)), a = run.line[i - 1], b = run.line[i], k = max(0, min(1, (s - a.s) / (b.s - a.s || 1)));
+    return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, a: b.a, floor: b.floor, s };
+  }
+  // Along the route until the player could see the car. With nobody there she parks it at once.
+  function hurry(w) {
+    const people = walkers(w), goal = checked;
+    if (goal.berth && dist(goal, player) > sight) {
+      run.s += run.pace;
+      if (run.s < run.length) return;
+      if (!free(w, car, goal, people)) return again();
+      put(car, goal);
+      return parked(w);
+    }
+    for (let left = run.pace; left > 0; left -= 5) {
+      const q = along(run.s + min(5, left));
+      if (q.floor === 'G' && (run.length - q.s < runway || dist(q, player) < entrance)) return appear(w, people);
+      run.s = min(run.length, q.s);
+    }
+  }
+  // Onto the lane here, or further back where there is a gap in the traffic
+  function appear(w, people) {
+    for (let s = run.s; s > max(0, run.s - 150); s -= 6) {
+      const q = along(s);
+      if (q.floor !== 'G' || !clear(w, car, q, people) || !gap(w, car, q)) continue;
+      put(car, q);
+      car.v = 12;
+      run = null;
+      message = null;
+      if (!pilot.start(car, checked, true)) return again();
+      pilot.hurry(true, car);
+      phase = 'drive';
+      began = { x: car.x, z: car.z, tick: w.tick };
+      mark = { ...began };
+      return;
+    }
+    if (++run.waited > rate * 3) retry(w);
+  }
+  function again() {
+    run = spots = null;
+    phase = 'plan';
+  }
+  function parked(w) {
+    const c = car;
+    brought++;
+    say('valetParked', c, brought + left, total);
+    next(w, player);
+  }
   function drive(w) {
     const c = car;
+    if (vanish()) return;
+    // Around the block behind a bus: that is long enough.
+    if (checked.berth && w.tick - began.tick > rate * patience && dist(c, player) > close) return settle(w);
     // Left standing for a moment at a light it is no abandoned car.
     delete c.recover;
     if (!checked.berth && pilot.full) {
@@ -276,33 +357,32 @@ export function createValet(noa, say = () => {}, options = () => ({})) {
       return;
     }
     // Somebody else took the place
-    const gap = dist(c, checked);
-    if (checked.berth && gap < 130 && gap > 45 && w.tick % 15 === 0 && !free(w, c, checked, walkers(w))) {
+    const ahead = dist(c, checked);
+    if (checked.berth && ahead < 130 && ahead > 45 && w.tick % 15 === 0 && !free(w, c, checked, walkers(w))) {
       pilot.cancel();
       spots = null;
       phase = 'plan';
       return;
     }
-    const input = pilot.controls(w, c, {}, 1 / rate);
-    c.driver = noa.id;
-    try { move(w, noa, input); }
-    finally { if (c.driver === noa.id) delete c.driver; }
+    for (let i = 0; i < haste && pilot.active && !c.wreck && !c.sinking; i++) {
+      const input = pilot.controls(w, c, {}, 1 / rate);
+      c.driver = noa.id;
+      try { move(w, noa, input); }
+      finally { if (c.driver === noa.id) delete c.driver; }
+    }
     if (pilot.active) {
       // Going round and round, or held up for good
       if (dist(c, mark) > 40) mark = { x: c.x, z: c.z, tick: w.tick };
-      else if (w.tick - mark.tick > rate * 50) {
+      else if (w.tick - mark.tick > rate * 12) {
         pilot.cancel();
         retry(w);
       }
       return;
     }
     const q = checked, off = q.berth ? abs((c.z - q.z) * cos(q.a) - (c.x - q.x) * sin(q.a)) : 0;
-    const good = message === 'inGarden' || (message === 'arrived' && off < 1 && gap < 8 && (!q.berth || abs(sin(c.a - q.a)) < 0.2));
+    const good = message === 'inGarden' || (message === 'arrived' && off < 1 && dist(c, q) < 8 && (!q.berth || abs(sin(c.a - q.a)) < 0.2));
     if (!good) return retry(w);
-    brought++;
-    from = { x: c.x, z: c.z };
-    say('valetParked', c, brought + left, total);
-    next(w, player);
+    parked(w);
   }
   function tick(w, p) {
     if (w !== world) {
@@ -321,12 +401,13 @@ export function createValet(noa, say = () => {}, options = () => ({})) {
       next(w, p);
     } else if (car && (car.wreck || car.sinking || car.carrier)) lost();
     if (!phase) return;
-    if (phase === 'taxi') {
+    if (phase === 'jump') {
       if (w.tick >= until) take(w, p);
     } else if (phase === 'plan') plan(w);
+    else if (phase === 'run') hurry(w);
     else drive(w);
     if (!phase) return;
-    if (car) Object.assign(noa, { way: 'car', car: car.id, soloDriver: true, gear: '', sits: null, act: null, x: car.x, y: car.y, z: car.z, floor: car.floor, a: car.a, v: car.v });
+    if (car && phase !== 'run') Object.assign(noa, { way: 'car', car: car.id, soloDriver: true, gear: '', sits: null, act: null, x: car.x, y: car.y, z: car.z, floor: car.floor, a: car.a, v: car.v });
     else Object.assign(noa, { way: 'away', car: null, sits: null, act: null, v: 0 });
   }
   return {
@@ -334,11 +415,10 @@ export function createValet(noa, say = () => {}, options = () => ({})) {
     get active() { return !!phase; },
     get car() { return car; },
     get phase() { return phase; },
-    // Where she is, for the map: in the car, or in the taxi on the way to the next one
+    // Where she is, for the map
     get spot() {
-      if (car) return { x: car.x, z: car.z };
-      const k = phase ? max(0, min(1, (world.tick - since) / (until - since))) : 0;
-      return phase && { x: from.x + (to.x - from.x) * k, z: from.z + (to.z - from.z) * k };
+      const q = run ? along(run.s) : car ?? (phase && to);
+      return q && { x: q.x, z: q.z };
     },
     get progress() { return { done: brought + left, brought, left, total }; },
   };

@@ -319,10 +319,14 @@ function duoMenu(page = '') {
     b.id = id;
     b.disabled = !enabled;
   }
-  if (page === 'settings' || page === 'training') {
+  if (['settings', 'training', 'more'].includes(page)) {
     if (page === 'settings') {
       option('duoClothes', 'Q', () => appearanceMenu('outfits', undefined, partnerOf(p)));
       option('duoBuild', 'B', () => appearanceMenu('duoBuild', undefined, partnerOf(p)));
+    } else if (page === 'more') {
+      const fetching = orders.fetching, cars = drill || fetching ? [] : away(w, p);
+      if (fetching) option('duoFetchStop', 'C', () => { close(); orders.stop(); notice(t('duoTogether')); }, true, ' · ' + fetching.progress.done + '/' + fetching.progress.total);
+      else option('duoFetch', 'C', fetchCars, !!cars.length, cars.length ? ' · ' + cars.length : '');
     } else {
       for (const [i, kind] of drills.entries()) option('drill-' + kind, '89'[i], () => startDrill(kind));
     }
@@ -374,13 +378,11 @@ function duoMenu(page = '') {
   const target = !drill && (foot || car) && orders.find(w, p);
   option('duoHunt', 'A', () => request('hunt', target), !!target);
   option('duoStay', 'S', () => request('stay'), together);
-  const fetching = orders.fetching, cars = drill || fetching ? [] : away(w, p);
-  if (fetching) option('duoFetchStop', 'C', () => request('follow'), true, ' · ' + fetching.progress.done + '/' + fetching.progress.total);
-  else option('duoFetch', 'C', fetchCars, !!cars.length, cars.length ? ' · ' + cars.length : '');
   option('duoSettings', 'Q', () => duoMenu('settings'), !drill && (foot || car));
   activities();
   option('duoFight', 'T', () => startDrill('fight'));
   option('duoTraining', '8', () => duoMenu('training'));
+  option('duoMore', 'M', () => duoMenu('more'), !drill);
   if (p.pursuit && !pilot.aimless) option('duoAway', '7', () => { close(); shareRide('away'); }, car);
   if (cam.ride && !pilot.fleeing) option(pair.brisk ? 'duoCalm' : 'duoFaster', 'V', () => { close(); pair.hurry(!pair.brisk); });
   if (cam.ride) option(cam.gunner ? 'duoSit' : 'duoLean', '6', () => { close(); pair.lean(); });
