@@ -8,9 +8,9 @@ import { backpack, footwear } from './accessories.js';
 import { hairstyle } from './hair.js';
 import { hairColors as dyes } from './barber.js';
 import { sparring } from './blows.js';
-import { chestAt, embody, occupant, peopleReady, straps } from './people.js';
+import { backAt, chestAt, embody, occupant, peopleReady, straps } from './people.js';
 import { resident } from './residents.js';
-import { bathing } from './clothing.js';
+import { bathing, hides } from './clothing.js';
 import { snowGear } from './yuki.js';
 import { bareSteel, isCoupe, isSport } from './drivetrain.js';
 import { roadModels } from './road-cars.js';
@@ -1083,9 +1083,9 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
       b.box(chestAt(cast, 0.352, -0.085) + 0.004, 0.352, -0.085, 0.012, 0.055, 0.044, brass, chrome);
     } else {
       // Nobody bathes with a backpack, unless it holds the skateboard.
-      const carried = ['', 'fitting', 'bench', 'aid'].includes(fixedPose) && (packed || !bathing(clothes));
+      const carried = ['', 'fitting', 'bench', 'aid'].includes(fixedPose) && (packed || !bathing(clothes)) && !hides(clothes, 'pack');
       const bag = cast.pack ?? (carried ? clothes?.backpack : null);
-      if (bag) backpack(b, bag, form, (style, color) => straps(b, cast, style, color));
+      if (bag) backpack(b, bag, form, (style, color) => { cast.fittings = [straps(cast, style, color)]; });
     }
   } else if (outfit) {
     b.cylinder(0.019, 0.548, 0, 0.093, 0.023, 0xd4cabc, 0, 0.96, 16);
@@ -1120,6 +1120,7 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
         for (const end of [-1, 1])
           b.box(end * 0.148, 0.425, s * 0.105, 0.023, 0.052, 0.077, 0xffefd3, 0, '', null, 0, -s * end * 0.45);
     } else if (!fixedPose || (['fitting', 'bench', 'aid'].includes(fixedPose) && clothes?.backpack)) {
+      if (!hides(clothes, 'pack'))
       backpack(b, clothes?.backpack, form);
     }
   } else {
@@ -1182,7 +1183,8 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
   else if (packed) {
     const deck = skateboard(torso);
     const bulky = ['trek', 'tactical'].includes(clothes?.backpack?.style);
-    deck.position.set(bulky ? -0.478 : -0.403, 0.24, 0);
+    // Without the bag, the deck rests on the clothes.
+    deck.position.set(hides(clothes, 'pack') ? (cast ? backAt(cast) : -0.15) - 0.125 : bulky ? -0.478 : -0.403, 0.24, 0);
     deck.rotation.z = -PI / 2;
   }
   const face = cast ? headgear(torso, cast, fixedPose, officer) : head(torso, id, skin, hair, !!outfit, fixedPose, look);

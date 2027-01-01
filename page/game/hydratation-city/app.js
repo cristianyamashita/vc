@@ -14,7 +14,7 @@ import {
 } from './speedway.js';
 import { weapons, magazine, maxPitch, mostSpare, roundsOf, steady, wheelChoices, wheelGun, windowChoices, windowWeapon } from './weapons.js';
 import { canLean, sideFor, ownSide, spreadAt, steepest } from './drive-by.js';
-import { fabrics, accessoryColors, bathing, fits, garments, rack, pieceCost, clothingCost, clothingOrder, tryOn, uncolored } from './clothing.js';
+import { fabrics, accessoryColors, bathing, fits, garments, hides, rack, pieceCost, clothingCost, clothingOrder, tryOn, uncolored } from './clothing.js';
 import { hairStyles, cutsFor, cutOn, hairColors, hairPrices, hairSettings, lookCost, hairOrder, lookOrder, firstVisit } from './barber.js';
 import { bodyOf, bodies, defaultLevel, physiqueFields, eyeColors, faceShapes, firstLook, readCharacter, skinTones, writeCharacter } from './character.js';
 import {
@@ -1275,7 +1275,7 @@ function appearanceMenu(place, start, who = '', drafts = {}) {
   const varied = !!w.elevators, body = () => (draft.me ?? wearer.hair.me ?? firstLook)[0];
   const cuts = {};
   const recut = (look) => look.style !== current.style || look.color !== current.color;
-  const order = clothes ? clothingOrder
+  const order = clothes ? (look) => clothingOrder(look, current)
     : partnerBuild ? (look) => 'me:' + look.me + (hasBust ? ':' + look.bust : '')
     : (look) => creating || look.me !== current.me ? lookOrder(look, recut(look)) : hairOrder(look);
   if (creating) {
@@ -1363,6 +1363,8 @@ function appearanceMenu(place, start, who = '', drafts = {}) {
     choiceIndex = 0;
     sections.length = 0;
     for (const part of parts) sections.push(part === 'body' ? physiqueControls() : part === 'character' ? characterControls() : closet ? ownedControls(part) : partControls(part));
+    // A room server from before this option would refuse the order.
+    if (closet && (!room || w.backs) && page === 'backpack') sections.push(backControls());
   }
   function section(key, price) {
     const row = element('div', '', options);
@@ -1429,6 +1431,29 @@ function appearanceMenu(place, start, who = '', drafts = {}) {
       name.value = covered(part);
       return [t('garment-' + style), name.value || (!uncolored(style) && byName(paletteOf(part), color))].filter(Boolean).join(' · ');
     };
+  }
+  // What is carried on the back can stay out of sight. It is all still at hand.
+  function backControls() {
+    section('onBack');
+    const list = element('div', '', options);
+    list.className = 'back-items';
+    const items = [['pack', 'showPack', ','], ['board', 'showBoard', '.']].map(([item, title, key]) => {
+      const row = button(t(title), () => {
+        const hidden = draft.hidden ?? [];
+        draft.hidden = hides(draft, item) ? hidden.filter((other) => other !== item) : [...hidden, item];
+        refresh();
+      }, list, key);
+      row.dataset.back = item;
+      row.setAttribute('role', 'switch');
+      const state = element('small', '', row);
+      return () => {
+        const shown = !hides(draft, item);
+        row.setAttribute('aria-checked', String(shown));
+        state.textContent = t(shown ? 'backShown' : 'backHidden');
+        return t(title) + ' · ' + state.textContent;
+      };
+    });
+    return () => items.map((update) => update()).join(' · ');
   }
   function physiqueControls() {
     const fields = hasBust ? [...physiqueFields, 'bust'] : physiqueFields;

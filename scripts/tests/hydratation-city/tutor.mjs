@@ -33,7 +33,7 @@ for (const group of groups) assert(tasks.filter((task) => task.group === group).
 assert(!available(false).some((task) => task.room) && !available(true).some((task) => task.solo));
 for (const { hair, clothes } of Object.values(tutors)) {
   assert(validCharacter(hair.me) && wearsCut(bodyOf(hair), hair.style));
-  for (const part of Object.values(clothes)) assert(fits(bodyOf(hair), part.style) && /^#[\da-f]{6}$/.test(part.color));
+  for (const part of Object.values(clothes)) if (!Array.isArray(part)) assert(fits(bodyOf(hair), part.style) && /^#[\da-f]{6}$/.test(part.color));
 }
 
 const fresh = () => {

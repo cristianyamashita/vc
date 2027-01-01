@@ -3577,6 +3577,28 @@ main #create {
   margin-top: 6px;
 }
 
+.back-items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.back-items button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 1px 7px;
+  min-height: 40px;
+  padding: 4px 7px;
+  text-align: left;
+  line-height: 1.15;
+}
+.back-items kbd { grid-row: span 2; }
+.back-items [aria-checked=true] {
+  background: #007465;
+  color: white;
+  border-color: #38bda7;
+}
+
 /* Photo mode leaves the picture and its own controls on the screen. */
 body.photo { grid-template-rows: minmax(0, 1fr); }
 body.photo > header,

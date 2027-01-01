@@ -15,6 +15,13 @@ try {
     const response = await route.fetch();
     await route.fulfill({ response, body: await response.text() + '\nwindow.game = () => ({w,p,cam,guide});' });
   });
+  // Who was drawn with a skateboard on the back. 1 is the player, 3 is Noa.
+  await page.route('**/models.js', async (route) => {
+    const response = await route.fetch(), head = 'look, clothes, weapon) {\n';
+    const body = await response.text();
+    assert(body.includes(head));
+    await route.fulfill({ response, body: body.replace(head, head + '  if (clothes && !fixedPose) (window.boards ??= {})[index] = packed;\n') });
+  });
   await page.addInitScript(() => localStorage.setItem('app_lang', localStorage.getItem('app_lang') ?? 'pt'));
   const snap = async (name) => {
     if (process.env.HC_SHOTS) await page.screenshot({ path: process.env.HC_SHOTS + '/outfits-' + name + '.png' });
@@ -270,6 +277,49 @@ try {
   await key('i');
   await page.waitForTimeout(500);
   await snap('bare-worn');
+
+  // What shows on the back, for the player and for her.
+  await page.evaluate(() => { const { p } = game(); if (!p.owned.includes('skate')) p.owned.push('skate'); });
+  await key('i');
+  await key('q');
+  await ready();
+  await key('m');
+  const shown = () => page.locator('.back-items button').evaluateAll((all) => all.map((b) => b.getAttribute('aria-checked')));
+  assert.deepEqual(await shown(), ['true', 'true']);
+  await page.waitForTimeout(300);
+  await sizes();
+  await snap('back-both');
+  let last = await picture();
+  for (const [k, state, name] of [['.', ['true', 'false'], 'pack'], [',', ['false', 'false'], 'none'], ['.', ['false', 'true'], 'board']]) {
+    await key(k);
+    assert.deepEqual(await shown(), state);
+    await page.waitForFunction((old) => document.querySelector('.barber-portrait canvas').toDataURL() !== old, last);
+    last = await picture();
+    await snap('back-' + name);
+  }
+  await key('.');
+  await key('p');
+  await closed();
+  assert.deepEqual((await looks()).clothes.hidden, ['pack', 'board']);
+  await key('i');
+  await page.waitForTimeout(600);
+  await snap('back-street');
+  assert.equal(await page.evaluate(() => boards[1]), false);
+  await key(';');
+  await page.click('#duoSettings');
+  await page.click('#duoClothes');
+  await ready();
+  await key('m');
+  assert.deepEqual(await shown(), ['true', 'false']);
+  await key('.');
+  await key('p');
+  await closed();
+  now = await looks();
+  assert.deepEqual([now.clothes.hidden, now.noa.clothes.hidden], [['pack', 'board'], []]);
+  await page.waitForFunction(() => game().guide.tutor.clothes.hidden.length === 0);
+  await page.waitForTimeout(600);
+  await snap('back-noa');
+  await page.waitForFunction(() => boards[3] === true && boards[1] === false);
 
   // Kept after a reload, with a full wardrobe and in the other languages.
   await page.evaluate(async () => {

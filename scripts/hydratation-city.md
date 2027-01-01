@@ -497,6 +497,8 @@ Para trocar de roupa fora da loja, a pé e de graça:
 
 Aparecem só as peças que cada um já tem, nas mesmas quatro abas. Escolha e pressione **Vestir** (**P**). Os botões **Você** e **Noa** também estão ali. As roupas e o cabelo de Noa ficam no jogo salvo e valem também dentro do carro e nos treinos. Nas salas, só dá para trocar a sua roupa, e um servidor que já estava ligado antes desta versão precisa ser reiniciado para mostrar **Roupas** na mochila, a aba **Praia** e a opção **Descalço**.
 
+**Mochila e skate nas costas.** Na aba **Mochilas** (**M**) de **Roupas**, os botões **Mochila** (**,**) e **Skate** (**.**) escolhem o que aparece nas costas. Vale separadamente para você e para Noa. Esconder não tira nada de você: o skate e tudo o que está na mochila continuam disponíveis. O skate de Noa começa escondido e só aparece quando você também tem um.
+
 No mapa, escolha **Concessionária** para visitar a Aura Auto. Das 8h às 20h, entre a pé pela porta central e pressione **F**. A vitrine tem 13 modelos. O catálogo inclui os 36 modelos de **Localizar carro**, com velocidade máxima e preço, inclusive os clássicos e os dois caminhões. No mapa, um asterisco (*) ao lado do nome indica que você já tem um veículo daquele modelo. Use **Buscar carros** para filtrar por nome e escolha a ordem por nome ou preço de compra. A compra reserva uma vaga na frente da loja e marca seu carro no mapa. Se as vagas estiverem ocupadas, o saldo fica intacto.
 
 O Mitsubishi Lancer Evo IX, o Toyota Supra Mk4, o Nissan GT-R R35 e o Mazda RX-7 FD têm seis opções de pintura cada. Escolha a cor na compra ou use **Trocar pintura** na **Oficina Laguna** de graça. Há também um exemplar de cada modelo estacionado do outro lado da avenida. Para achar um disponível, abra o mapa com **M** e use **Localizar carro**.
@@ -1169,6 +1171,7 @@ node scripts/tests/hydratation-city/plazas.mjs
 node scripts/tests/hydratation-city/clothing-ui.mjs
 node scripts/tests/hydratation-city/partner.mjs
 node scripts/tests/hydratation-city/outfits-ui.mjs
+HC_SERVER=http://127.0.0.1:18787 node scripts/tests/hydratation-city/room-clothes-ui.mjs
 node scripts/tests/hydratation-city/handling.mjs
 node scripts/tests/hydratation-city/electric.mjs
 node scripts/tests/hydratation-city/electric-ui.mjs

@@ -176,4 +176,28 @@ join(w, 'guest', 'Sol');
 assert.equal(command(w, p, 'noa.' + clothingOrder(dress)), 'soloOnly');
 for (const key of ['outfits', 'outfitsMore', 'dressed', 'wearer', 'wearerYou', 'duoClothes', 'duoBuild', 'build-bust', 'bustLevel-0', 'bustLevel-1', 'bustLevel-2', 'bustLevel-3'])
   assert.equal(strings[key].filter(Boolean).length, 3, key);
+// The backpack and the skateboard can stay out of sight, for each one on their own.
+{
+  const w = world(), p = join(w, 'local', 'Lua');
+  Object.assign(p, pose(street.x, street.z));
+  const look = (clothes, ...hidden) => clothingOrder({ ...clothes, hidden }, clothes);
+  assert.equal(clothingOrder(p.clothes).length, 39);
+  const before = structuredClone(p.clothes), money = p.cash;
+  assert.equal(look(p.clothes, 'pack').slice(-3), ':10');
+  assert.equal(command(w, p, look(p.clothes, 'pack')), 'dressed');
+  assert.deepEqual(p.clothes, { ...before, hidden: ['pack'] });
+  assert.equal(p.cash, money);
+  // Her board only shows on request, and then it stays that way in the save.
+  assert.deepEqual(partnerLook(p, 'noa').clothes.hidden, ['board']);
+  assert.equal(command(w, p, 'noa.' + look(partnerLook(p, 'noa').clothes)), 'dressed');
+  assert.deepEqual(p.noa.clothes.hidden, []);
+  assert.deepEqual(p.clothes.hidden, ['pack']);
+  restoreCrowd(w);
+  assert.deepEqual([p.clothes.hidden, p.noa.clothes.hidden], [['pack'], []]);
+  // Another shirt changes nothing on the back.
+  assert.equal(command(w, p, clothingOrder(p.clothes)), 'ok');
+  for (const wrong of [':1', ':12', ':100', '10']) assert.equal(command(w, p, clothingOrder(p.clothes) + wrong), 'busy');
+  assert.equal(command(w, p, look(p.clothes)), 'dressed');
+  assert.deepEqual(p.clothes.hidden, []);
+}
 console.log('PASS clothes and hair for the partner, separate wardrobes, changing anywhere, saves and drills');

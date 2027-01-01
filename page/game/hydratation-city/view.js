@@ -56,7 +56,7 @@ import {
   agencyShop, clothingShop, clothingClerk, clothingDisplays,
   regional,
 } from './world.js';
-import { bathing, fabrics } from './clothing.js';
+import { bathing, fabrics, hides as leftOff } from './clothing.js';
 import { strings } from './strings.js';
 import { pavement as onPavement, reversePath, roadSteer, wheelHeights } from './handling.js';
 import {
@@ -584,10 +584,10 @@ function hush(o) {
 }
 function outfitKey(clothes) {
   if (!clothes) return '';
-  const { top, bottom, backpack, shoes, swim } = clothes;
+  const { top, bottom, backpack, shoes, swim, hidden = [] } = clothes;
   return ':' + top.style + top.color + bottom.style + bottom.color +
     (backpack ? backpack.style + backpack.color : '') + (shoes ? shoes.style + shoes.color : '') +
-    (bathing(clothes) ? swim.style + swim.color : '');
+    (bathing(clothes) ? swim.style + swim.color : '') + hidden.join('-');
 }
 const hairKey = (look) => look ? ':' + look.style + look.color + (look.me ?? '') + (look.bust ?? '') : '';
 
@@ -616,7 +616,9 @@ function appearanceMirror(gpu) {
     const clothes = full ? { ...preview.draft, ...dressed } : preview?.clothes ?? player.clothes;
     const hair = full ? preview.hair ?? player.hair : preview?.draft;
     const fitting = full || preview?.focus === 'body';
-    const id = preview && preview.place + fitting + hairKey(hair) + outfitKey(clothes) + peopleReady();
+    // The wardrobe shows the whole back, as in the street.
+    const packed = preview?.place === 'outfits' && hasBoard(player) && !leftOff(clothes, 'board');
+    const id = preview && preview.place + fitting + packed + hairKey(hair) + outfitKey(clothes) + peopleReady();
     if (actor && id !== previous) {
       disposeActor(actor);
       studio.remove(actor);
@@ -625,7 +627,7 @@ function appearanceMirror(gpu) {
     if (!preview) return;
     const { mirror, angle } = preview;
     if (!actor) {
-      actor = person(studio, 0, shirtColor(player), null, false, false, fitting ? 'fitting' : 'unpacked', hair, fitting && !full ? { ...clothes, backpack: null } : clothes);
+      actor = person(studio, 0, shirtColor(player), null, packed, false, fitting ? 'fitting' : 'unpacked', hair, fitting && !full ? { ...clothes, backpack: null } : clothes);
       previous = id;
     } else if (actor.rotation.y === angle && target === mirror && focus === preview.focus) return;
     focus = preview.focus;
@@ -2193,7 +2195,7 @@ export function createView(canvasEl, chosen) {
         const gear = other.fall ? '' : equipment(w, other);
         const act = funRide(w, other) ? { kind: 'bench', at: 0, seat: 0.5 } : gestureOf(w, other), bench = act?.kind === 'bench';
         const homePose = bench ? act.pose ?? (act.lean ? 'recline' : 'bench') : kneeling(other) ? 'aid' : other.rest?.kind || (other.packOff ? 'unpacked' : '');
-        const packed = (!homePose || homePose === 'bench' || homePose === 'aid') && gear !== 'skate' && hasBoard(other);
+        const packed = (!homePose || homePose === 'bench' || homePose === 'aid') && gear !== 'skate' && hasBoard(other) && !leftOff(other.clothes, 'board');
         const look = outfitKey(other.clothes) || shirtColor(other);
         const waving = act?.kind === 'wave' ? 'wave' : '';
         const age = act ? (w.tick - act.at + (cam.fraction ?? 0)) / 30 : 0;
@@ -2220,8 +2222,9 @@ export function createView(canvasEl, chosen) {
       // Beside the player on a sofa, a bed or a lounger.
       const pose = sits ? sits.pose ?? (sits.lean ? 'recline' : 'bench') : '';
       const age = act ? (w.tick - act.at + (cam.fraction ?? 0)) / 30 : 0;
-      const g = actor(tutor, 'tutor' + name + gear + waving + pose + hairKey(tutor.hair) + outfitKey(tutor.clothes), () => {
-        const o = person(scene, 3, shirtColor(tutor), gear, false, false, pose, tutor.hair, tutor.clothes, waving);
+      const packed = (!pose || pose === 'bench') && gear !== 'skate' && hasBoard(p) && !leftOff(tutor.clothes, 'board');
+      const g = actor(tutor, 'tutor' + name + gear + packed + waving + pose + hairKey(tutor.hair) + outfitKey(tutor.clothes), () => {
+        const o = person(scene, 3, shirtColor(tutor), gear, packed, false, pose, tutor.hair, tutor.clothes, waving);
         o.userData.gaze = 0;
         return o;
       });

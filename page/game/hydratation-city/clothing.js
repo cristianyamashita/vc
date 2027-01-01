@@ -50,6 +50,10 @@ const starter = {
 };
 export const redJacket = { style: 'jacket', color: fabrics.red };
 const parts = Object.keys(garments);
+// What can be left out of sight on the back. Everything stays at hand all the same.
+const onBack = ['pack', 'board'];
+export const hides = (clothes, item) => !!clothes?.hidden?.includes(item);
+const hiding = (clothes) => onBack.map((item) => +hides(clothes, item)).join('');
 const same = (a, b) => a.style === b.style && a.color === b.color;
 function keep(p, part, piece) {
   if (!p.wardrobe[part].some((item) => same(item, piece))) p.wardrobe[part].push({ style: piece.style, color: piece.color });
@@ -64,6 +68,8 @@ export function restoreClothes(p, first = starter) {
   p.wardrobe = {};
   const current = p.clothes;
   p.clothes = {};
+  const hidden = Array.isArray(current?.hidden) ? current.hidden : first.hidden;
+  if (hidden) p.clothes.hidden = onBack.filter((item) => hidden.includes(item));
   for (const part of parts) {
     p.wardrobe[part] = [];
     const known = (item) => typeof item?.style === 'string' && Object.hasOwn(garments[part], item.style)
@@ -96,10 +102,12 @@ const worn = (clothes) => parts.filter((part) => clothes[part]);
 export const clothingCost = (p, clothes) =>
   worn(clothes).reduce((sum, part) => sum + pieceCost(p, part, clothes[part]), 0);
 // A single checkout covers every tab. Each piece uses a style digit and six RGB digits.
-export const clothingOrder = (clothes) => 'kit:' + worn(clothes).map((part) => {
+// The two digits at the end say what is hidden on the back. They only go along when
+// `current` was different.
+export const clothingOrder = (clothes, current = clothes) => 'kit:' + worn(clothes).map((part) => {
   const { style, color } = plain(clothes[part]);
   return Object.keys(garments[part]).indexOf(style) + color.slice(1);
-}).join('');
+}).join('') + (hiding(clothes) === hiding(current) ? '' : ':' + hiding(clothes));
 
 // What somebody would wear after picking one piece. Swimwear takes the shoes off, and
 // a shirt or trousers take the swimwear off. The shoes come back with the clothes.
@@ -117,6 +125,8 @@ export function tryOn(p, clothes, part, { style, color }) {
 // Outside the shop the same order only puts on what is already paid for. `wearer` is
 // who the clothes are for and `p` pays: the player, or somebody with them.
 export function buyClothes(p, key, shop = true, wearer = p) {
+  const back = /:([01]{2})$/.exec(key)?.[1];
+  if (back) key = key.slice(0, -3);
   // Earlier clients sent tops and bottoms only, and later ones no swimwear. Keep the
   // other pieces as they are.
   if (![18, 32, 39].includes(key.length) || !/^kit:(?:\d[a-f\d]{6})+$/.test(key)) return 'busy';
@@ -127,6 +137,7 @@ export function buyClothes(p, key, shop = true, wearer = p) {
     if (!style || !fits(bodyOf(wearer.hair), style)) return 'busy';
     next[part] = plain({ style, color: '#' + key.slice(offset + 1, offset + 7) });
   }
+  if (back) next.hidden = onBack.filter((_, i) => back[i] === '1');
   if (shop) return dress(p, next, wearer);
   if (clothingCost(wearer, next)) return 'busy';
   const result = dress(p, next, wearer);
@@ -138,7 +149,7 @@ export function buyRedJacket(p) {
 }
 
 function dress(p, next, wearer) {
-  if (parts.every((part) => same(wearer.clothes[part], next[part]))) return 'ok';
+  if (hiding(wearer.clothes) === hiding(next) && parts.every((part) => same(wearer.clothes[part], next[part]))) return 'ok';
   const cost = clothingCost(wearer, next);
   if (p.cash < cost) return 'poor';
   p.cash -= cost;

@@ -310,6 +310,11 @@ clothesBottom|Bottoms|Parte de baixo|ボトムス
 clothesReset|Current outfit|Roupa atual|今の服に戻す
 clothesWear|Wear|Vestir|着替える
 clothingDone|Outfit changed|Roupa trocada|着替えました
+onBack|On the back|Nas costas|背中
+showPack|Backpack|Mochila|リュック
+showBoard|Skateboard|Skate|スケートボード
+backShown|Shown|Aparece|表示
+backHidden|Hidden|Não aparece|非表示
 wardrobe|My clothes|Minhas peças|持っている服
 outfits|Clothes|Roupas|服
 outfitsMore|Buy more at the clothing store.|Compre mais na loja de roupas.|洋服店で新しい服を買えます。

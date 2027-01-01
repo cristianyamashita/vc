@@ -13,6 +13,8 @@ const outfit = (top, bottom, shoes) => ({
   backpack: { style: 'sling', color: '#ffc043' },
   shoes: { style: shoes, color: '#ffffff' },
   swim: dry,
+  // Theirs is the board they ride beside the player. It shows on the back on request.
+  hidden: ['board'],
 });
 export const tutors = {
   noa: { name: 'Noa', ja: 'ノア', hair: { me: 'f3000', style: 'pony', color: '#73402e' }, clothes: outfit('hoodie', 'jeans', 'runner') },

@@ -160,7 +160,7 @@ function eyelid(sex) {
 
 // Everybody has their own build. The same field moves skin and clothes, so
 // neither shows through the other.
-// Local displacement in metres, shared by the body, fabric and backpack straps.
+// Local displacement in metres.
 function bustOffset(level, x, y, z) {
   if (x <= 0.025 || y < 1.1 || y > 1.5 || abs(z) > 0.21) return 0;
   const front = min(1, (x - 0.025) / 0.09);
@@ -381,57 +381,153 @@ export function chestAt({ sex, cloth }, y, z) {
   return cast(sex, cloth, new V(0.6, y + lift, z), new V(-1, 0, 0))?.x ?? 0.1;
 }
 
-// Straps are laid over the garment being worn, so they fit both bodies.
-export function straps(b, { sex, cloth, build }, style, color) {
-  const lift = wornOffset(sex);
+// The clothes and the bare shoulders as this person fills them, with the bones that
+// move each point. `hit` gives the first point that a ray meets on the way in.
+function worn({ sex, parts, cloth, build }) {
+  const k = span / 32767, shape = figure(sex, build ?? {});
+  const pieces = parts.filter(({ name }) => cloth.includes(name) || name === 'skin.shoulders').map(({ name }) => {
+    const piece = pack.pieces[sex + '.' + name], p = Int16Array.from(piece.position);
+    for (let i = 0; i < p.length; i += 4) shape(p, i, piece.skinIndex, piece.skinWeight);
+    return { ...piece, p };
+  });
+  const a = new V(), b = new V(), c = new V(), ray = new T.Ray(), point = new V(), bary = new V();
+  const read = (v, p, i) => v.set(p[i * 4] * k, p[i * 4 + 1] * k, p[i * 4 + 2] * k);
+  return (from, way) => {
+    ray.set(from, way);
+    let best = null, distance = Infinity;
+    for (const piece of pieces) {
+      const { p, index } = piece;
+      for (let i = 0; i < index.length; i += 3) {
+        // Most triangles are far from the ray.
+        const j = index[i] * 4, x = p[j] * k - from.x, y = p[j + 1] * k - from.y, z = p[j + 2] * k - from.z;
+        const on = x * way.x + y * way.y + z * way.z;
+        if (x * x + y * y + z * z - on * on > 0.01) continue;
+        if (!ray.intersectTriangle(read(a, p, index[i]), read(b, p, index[i + 1]), read(c, p, index[i + 2]), false, point)) continue;
+        const d = point.distanceTo(from);
+        if (d < distance) [best, distance] = [{ piece, i, p: point.clone() }, d];
+      }
+    }
+    if (!best) return null;
+    const { piece, i } = best, pull = new Float32Array(root + 1);
+    T.Triangle.getBarycoord(best.p, read(a, piece.p, piece.index[i]), read(b, piece.p, piece.index[i + 1]), read(c, piece.p, piece.index[i + 2]), bary);
+    for (let n = 0; n < 3; n++)
+      for (let j = piece.index[i + n] * 4, m = 0; m < 4; m++) pull[piece.skinIndex[j + m]] += max(0, bary.getComponent(n)) * piece.skinWeight[j + m];
+    return { p: best.p, pull };
+  };
+}
+
+// How far back the clothes go where a skateboard would lie against them.
+export function backAt(person) {
+  const touch = worn(person), lift = wornOffset(person.sex), way = new V(1, 0, 0);
+  let back = -0.1;
+  for (let y = 0; y < 0.5; y += 0.06)
+    for (const z of [-0.09, 0, 0.09]) back = min(back, touch(new V(-0.6, lift + y, z), way)?.p.x ?? 0);
+  return back;
+}
+
+// Straps are laid over the garment being worn, across their whole width, and move
+// with the same bones as the cloth below. So they fit every build and every gesture.
+export function straps(person, style, color) {
+  const { sex } = person, touch = worn(person), lift = wornOffset(sex);
   const middle = new V(-0.02, lift + 0.27, 0);
-  const wide = style === 'trek' || style === 'tactical' ? 0.029 : 0.022;
+  const wide = style === 'trek' || style === 'tactical' ? 0.029 : 0.022, across = [-1, -0.5, 0, 0.5, 1];
+  const out = { position: [], normal: [], color: [], skinIndex: [], skinWeight: [], index: [] };
+  const dye = [...dyed(color).map(byteOf), 128 + finishes.plain];
+  // Loose cloth has folds. A strap spans them.
+  const level = (line, rounds) => {
+    for (const q of line) q.least = q.p.dot(q.out);
+    for (let round = 0; round < rounds; round++)
+      for (let i = 1; i < line.length - 1; i++) {
+        const { p, out, least } = line[i];
+        p.multiplyScalar(0.5).addScaledVector(line[i - 1].p, 0.25).addScaledVector(line[i + 1].p, 0.25);
+        p.addScaledVector(out, max(0, least - p.dot(out)));
+      }
+  };
   const lay = (rays) => {
     const path = [];
     for (const [from, way] of rays) {
-      const hit = cast(sex, cloth, from, way.clone());
-      if (hit && build?.bust != null) hit.x += bustOffset(build.bust, hit.x, hit.y, hit.z);
-      if (hit) path.push({ p: hit, out: way.clone().normalize().negate(), least: 0 });
+      const inward = way.clone().normalize(), hit = touch(from, inward);
+      if (hit) path.push({ ...hit, out: inward.negate() });
     }
-    // Loose cloth has folds. A strap spans them.
-    for (const q of path) q.least = q.p.dot(q.out);
-    for (let round = 0; round < 5; round++)
-      for (let i = 1; i < path.length - 1; i++) {
-        const { p, out, least } = path[i];
-        p.multiplyScalar(0.5).addScaledVector(path[i - 1].p, 0.25).addScaledVector(path[i + 1].p, 0.25);
-        p.addScaledVector(out, max(0, least - p.dot(out)));
+    const last = path.length - 1;
+    level(path, 5);
+    const lines = across.map(() => []);
+    path.forEach(({ p, out, pull }, i) => {
+      const side = new V().subVectors(path[min(last, i + 1)].p, path[max(0, i - 1)].p).cross(out).normalize();
+      const row = across.map((a) => {
+        const edge = p.clone().addScaledVector(side, a * wide);
+        const hit = a && touch(edge.clone().addScaledVector(out, 0.2), out.clone().negate());
+        // Past the edge of the cloth, or on something else, the strap stays flat.
+        const high = hit ? hit.p.clone().sub(edge).dot(out) : 0, near = hit && abs(high) < wide * 1.5;
+        return { edge, high: near ? high : 0, pull: near ? hit.pull : pull };
+      });
+      row.forEach(({ edge, pull }, j) => {
+        // A strap is stiff, so it goes over a narrow fold and not into it.
+        const high = max(...row.map((other, m) => other.high - abs(across[j] - across[m]) * wide * 0.7));
+        lines[j].push({ p: edge.addScaledVector(out, high), pull, out });
+      });
+    });
+    for (const line of lines) level(line, 3);
+    const first = out.position.length / 4, ring = 9, along = new V(), up = new V(), v = new V(), n = new V();
+    for (let i = 0; i <= last; i++) {
+      along.subVectors(lines[2][min(last, i + 1)].p, lines[2][max(0, i - 1)].p);
+      const side = new V().subVectors(lines[4][i].p, lines[0][i].p).normalize();
+      up.crossVectors(side, along).normalize();
+      if (up.dot(path[i].out) < 0) up.negate();
+      // Over the top from one edge to the other, and back below. The corners are double.
+      for (const [j, h, rise, turn] of [[0, 0.011, 1, 0], [1, 0.013, 1, 0], [2, 0.013, 1, 0], [3, 0.013, 1, 0], [4, 0.011, 1, 0], [4, 0.011, 0, 1], [4, -0.006, 0, 1], [0, -0.006, 0, -1], [0, 0.011, 0, -1]]) {
+        const { p, pull } = lines[j][i];
+        v.copy(p).addScaledVector(up, h);
+        n.copy(up).multiplyScalar(rise).addScaledVector(side, turn);
+        for (const c of ['x', 'y', 'z']) {
+          out.position.push(max(-32767, min(32767, (v[c] / span) * 32767)));
+          out.normal.push(n[c] * 127);
+        }
+        out.position.push(0);
+        out.normal.push(0);
+        out.color.push(...dye);
+        const bones = [...pull.keys()].sort((a, b) => pull[b] - pull[a]).slice(0, 4);
+        const sum = bones.reduce((all, bone) => all + pull[bone], 0);
+        const shares = bones.map((bone) => Math.round((255 * pull[bone]) / sum));
+        shares[0] += 255 - shares.reduce((all, share) => all + share, 0);
+        out.skinIndex.push(...bones);
+        out.skinWeight.push(...shares);
       }
-    b.surface(path.length - 1, 4, (u, v, i, j) => {
-      const { p, out } = path[i];
-      dir.subVectors(path[min(path.length - 1, i + 1)].p, path[max(0, i - 1)].p).normalize();
-      const side = new V().crossVectors(dir, out).normalize();
-      const [a, h] = [[-1, -0.004], [-1, 0.014], [1, 0.014], [1, -0.004], [-1, -0.004]][j];
-      return [p.x + side.x * a * wide + out.x * h, p.y + side.y * a * wide + out.y * h - lift, p.z + side.z * a * wide + out.z * h];
-    }, color, 0, '', true);
+      if (i) for (const j of [0, 1, 2, 3, 5, 7]) {
+        const a = first + (i - 1) * ring + j, b = a + ring;
+        const [p, q, r, n] = [[out.position, a], [out.position, a + 1], [out.position, b], [out.normal, a]].map(([list, k]) => new V().fromArray(list, k * 4));
+        const inside = q.sub(p).cross(r.sub(p)).dot(n) < 0;
+        out.index.push(...(inside ? [a, b + 1, a + 1, a, b, b + 1] : [a, a + 1, b + 1, a, b + 1, b]));
+      }
+    }
   };
   const circle = (count, start, end, at) => Array.from({ length: count }, (_, i) => at(start + ((end - start) * i) / (count - 1)));
   if (style === 'sling') {
-    const rise = new V(0, 0.82, 0.57);
-    lay(circle(30, 0, PI * 2, (a) => {
-      const way = new V(Math.cos(a), 0, 0).addScaledVector(rise, sin(a));
+    // Near the neck on one side, and at the waist on the other.
+    const rise = new V(0, 0.87, 0.49), drop = new V(0, 0.72, 0.69);
+    // The two ends meet under the bag.
+    lay(circle(48, -PI, PI, (a) => {
+      const way = new V(Math.cos(a), 0, 0).addScaledVector(sin(a) > 0 ? rise : drop, sin(a));
       return [middle.clone().addScaledVector(way, 0.7), way.negate()];
     }));
-    return;
-  }
-  for (const s of [-1, 1]) {
+  } else for (const s of [-1, 1]) {
     const z = s * (sex === 'm' ? 0.107 : 0.092);
     lay([
-      ...circle(13, PI * 0.93, 0.06, (a) => {
+      ...circle(24, PI * 0.93, 0.12, (a) => {
         const way = new V(Math.cos(a), sin(a), 0);
         return [middle.clone().setZ(z).addScaledVector(way, 0.7), way.negate()];
       }),
       // From the ribs under the arm to the foot of the bag.
-      ...circle(9, 0.5, PI - 0.55, (a) => {
+      ...circle(18, 0.62, PI - 0.55, (a) => {
         const way = new V(Math.cos(a), 0, s * sin(a));
-        return [new V(-0.02, lift + 0.225 - 0.045 * a, 0).addScaledVector(way, 0.6), way.negate()];
+        return [new V(-0.02, lift + 0.19 - 0.03 * a + 0.09 * exp((0.7 - a) / 0.25), 0).addScaledVector(way, 0.6), way.negate()];
       }),
     ]);
   }
+  return {
+    position: Int16Array.from(out.position), normal: Int8Array.from(out.normal), color: Uint8Array.from(out.color),
+    skinIndex: Uint8Array.from(out.skinIndex), skinWeight: Uint8Array.from(out.skinWeight), index: out.index,
+  };
 }
 
 // Fittings built from primitives join the skinned mesh as rigid parts.
@@ -497,10 +593,10 @@ class Rig extends T.Skeleton {
 
 // `parts` lists the pieces to wear. `joints` holds the driver groups with any
 // primitive fittings still attached. Returns the function that poses it all.
-export function embody(host, { sex, parts, joints, build = {}, close = false, shoes, bare }) {
+export function embody(host, { sex, parts, joints, fittings = [], build = {}, close = false, shoes, bare }) {
   const { torso, face, limbs } = joints;
   const rest = pack.rest[sex];
-  const extra = [];
+  const extra = [...fittings];
   const shift = (x, y, z) => new T.Matrix4().makeTranslation(x, y, z);
   const strip = (group, frame, weigh) => {
     const meshes = group.children.filter((o) => o.isMesh);
