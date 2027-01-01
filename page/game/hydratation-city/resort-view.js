@@ -640,15 +640,15 @@ function furniture({ k, c, brass, white, green, ink, level }) {
       for (const s of [-1, 1]) k(c.wood, (s * w) / 4, h / 2 + 0.02, d / 2, w / 2 - 0.03, h - 0.12, 0.03), k(brass, s * 0.06, 1.1, d / 2 + 0.03, 0.025, 0.5, 0.025, 'cylinder', 'metal');
     },
     kingbed(w, d, h, o) {
-      // The head is at the back, against a padded panel.
+      // The head is at the back, against a padded panel. The pillows lean on it.
       k(c.dark, 0, 0.14, 0, w, 0.2, d), k(white, 0, 0.36, 0.04, w - 0.06, 0.28, d - 0.1, 'rounded');
       k(linen, 0, 0.51, 0.3, w + 0.05, 0.13, d - 0.62, 'rounded');
       k(accent, 0, 0.575, d / 2 - 0.44, w + 0.07, 0.05, 0.62, 'rounded');
       for (const s of [-1, 1]) {
-        k(white, s * w * 0.24, 0.6, -d / 2 + 0.36, w * 0.4, 0.2, 0.46, 'rounded', 'matte', -0.3);
-        k(linen, s * w * 0.24, 0.66, -d / 2 + 0.56, w * 0.34, 0.17, 0.36, 'rounded', 'matte', -0.4);
+        k(white, s * w * 0.24, 0.6, -d / 2 + 0.36, w * 0.4, 0.2, 0.46, 'rounded', 'matte', 0.3);
+        k(linen, s * w * 0.24, 0.61, -d / 2 + 0.56, w * 0.34, 0.14, 0.36, 'rounded', 'matte', 0.2);
       }
-      k(c.second, 0, 0.67, -d / 2 + 0.72, 0.5, 0.17, 0.3, 'rounded', 'matte', -0.4);
+      k(c.second, 0, 0.67, -d / 2 + 0.72, 0.5, 0.17, 0.3, 'rounded', 'matte', 0.4);
       // Under a window the panel is lower, and in front of the sill.
       const panel = w + (o?.slim ? 0.1 : 1.2), low = o?.bare ? 0.36 : 0, head = -d / 2 + (o?.bare ? 0.1 : -0.02);
       for (let i = 0; i < 6; i++) k(dim(accent, 0.86), (i - 2.5) * (panel / 6), 0.82 - low / 2, head, panel / 6 - 0.03, 1.2 - low, 0.1, 'rounded');

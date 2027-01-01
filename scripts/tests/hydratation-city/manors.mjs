@@ -13,7 +13,7 @@ const { floorOf } = await import(G + 'house-plan.js');
 const { seatsIn } = await import(G + 'places.js');
 const { interiorKey, propertyAt } = await import(G + 'properties.js');
 const { residence } = await import(G + 'estate.js');
-const { crown } = await import(G + 'roofs.js');
+const { crown, roofStops } = await import(G + 'roofs.js');
 const { buildings, height, houseAt, shotBlocked, solid, terrain } = await import(G + 'world.js');
 const radius = 0.3, { PI } = Math;
 
@@ -106,6 +106,15 @@ for (const [level, all] of [[0, items[0]], [1, items[1]], [2, outdoors]]) {
 const covered = (x, z) => slabs.some(([x0, x1, z0, z1]) => x > x0 && x < x1 && z > z0 && z < z1);
 assert(!covered(0, -7) && !covered(stair.x, -5) && covered(0, 0) && covered(-10, -5) && covered(10, -8));
 for (const o of seen.values()) if (o.floor === 'H1') { const [x, z] = [(o.x - b.x) * b.turn, (o.z - b.z) * b.turn]; if (z < 9.8 && Math.abs(x) < 13.8) assert(covered(x, z), `in the air at ${x}, ${z}`); }
+// The roof is above the rooms, not in them: the camera has space behind somebody
+// upstairs and on the flight, and a shot crosses the room.
+for (const b of manors) {
+  for (const [x, z, y] of [[stair.x, -5, 4.2], [stair.x, -1.6, high + 2.14], [0, 1, high + 2.14], [-8, 4, high + 2.14], [10, 6, high + 2.14], [10, -7, high + 2.14]]) {
+    const q = place(b, x, z);
+    assert(!roofStops(q.x, b.y + y, q.z, 0.15) && !houseCameraBlocked(b, q.x, b.y + y, q.z, 0), `no view at ${x}, ${z} of ${b.lot}`);
+  }
+  assert(roofStops(b.x, b.y + 6.9, b.z, 0.15), 'no roof on ' + b.lot);
+}
 console.log('Villas ok: 169 on their stone, every room, door, seat and step.');
 
 // ----------------------------------------------------------- A walk through it

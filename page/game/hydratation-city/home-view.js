@@ -90,7 +90,7 @@ function household({ k, c }) {
     singlebed(w, d, h, o) {
       k(c.wood, 0, 0.17, 0, w, 0.22, d), k(white, 0, 0.37, 0.03, w - 0.06, 0.2, d - 0.1, 'rounded');
       k(c.accent, 0, 0.47, 0.28, w + 0.03, 0.11, d - 0.66, 'rounded'), k(c.second, 0, 0.53, d / 2 - 0.4, w + 0.05, 0.04, 0.44, 'rounded');
-      k(white, 0, 0.54, -d / 2 + 0.33, w * 0.66, 0.15, 0.4, 'rounded', 'matte', -0.25);
+      k(white, 0, 0.54, -d / 2 + 0.33, w * 0.66, 0.15, 0.4, 'rounded', 'matte', 0.25);
       k(c.wood, 0, 0.5, -d / 2 + 0.03, w, 0.9, 0.06);
       // A bear, and a shelf with toys where there is no window
       k(0x9a6a42, w * 0.28, 0.63, -d / 2 + 0.62, 0.17, 0.2, 0.15, 'sphere'), k(0x9a6a42, w * 0.28, 0.79, -d / 2 + 0.62, 0.14, 0.14, 0.14, 'sphere');

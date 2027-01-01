@@ -145,8 +145,8 @@ up('rail', (edge + well.x1) / 2, well.z, well.x1 - edge, 0.08, 1.05);
 up('rail', edge, (well.z + stair.top) / 2, 0.08, stair.top - well.z, 1.05);
 // Main bedroom, which looks at the garden
 up('rug', -5.6, 5.8, 4, 4.4, 0, south, air);
-up('kingbed', -4.3, 5.8, 2.2, 2.1, 0.75, west);
-for (const s of [-1, 1]) up('nightstand', -3.42, 5.8 + s * 1.4, 0.5, 0.5, 0.6, west);
+up('kingbed', -4.3, 5.8, 2.2, 2.5, 0.75, west);
+for (const s of [-1, 1]) up('nightstand', -3.42, 5.8 + s * 1.6, 0.5, 0.5, 0.6, west);
 up('hallsofa', -6.65, 5.8, 0.9, 2, 0.9, west);
 up('tv', -13.5, 5.8, 0.4, 2.4, 0.6, east);
 up('armchair', -12.9, 8.7, 0.84, 0.86, 0.9, east);

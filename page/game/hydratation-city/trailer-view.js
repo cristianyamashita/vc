@@ -183,7 +183,7 @@ export function trailerView() {
           k(look.dark, 0, 0.13, 0, w, 0.2, d), k(white, 0, 0.35, 0.03, w - 0.04, 0.28, d - 0.08, 'rounded');
           k(look.wood, 0, 0.72, -d / 2 + 0.02, w + 0.1, 1.2, 0.06), k(look.dark, 0, 1.33, -d / 2 + 0.02, w + 0.16, 0.05, 0.09);
           for (const s of [-1, 0, 1]) k(dim(look.wood, 0.84), s * w * 0.32, 0.86, -d / 2 + 0.055, w * 0.28, 0.7, 0.012);
-          for (const s of [-1, 1]) k(white, s * w * 0.24, 0.58, -d / 2 + 0.34, w * 0.42, 0.18, 0.42, 'rounded', 'matte', -0.3);
+          for (const s of [-1, 1]) k(white, s * w * 0.24, 0.58, -d / 2 + 0.34, w * 0.42, 0.18, 0.42, 'rounded', 'matte', 0.3);
           // A quilt of squares
           const n = 5, m = 5, from = -d / 2 + 0.66, long = d / 2 + 0.02 - from;
           k(accent, 0, 0.44, from + long / 2, w + 0.06, 0.2, long, 'rounded');

@@ -6,6 +6,13 @@
 const story = (art, title, text) => ({ art, title, text });
 
 export const updates = [
+  { date: '2027-01-02', stories: [
+    story('house',
+      ['Villas fix the view upstairs and the main bed', 'Mansões acertam a visão do andar de cima e a cama da suíte', '邸宅の2階の視点と主寝室のベッドを改善'],
+      ['On the stairs and the upper floor, the camera now stays behind you, and C changes between first and third person as it does downstairs. The bed of the main bedroom is wider, and the pillows of the city now lean on the headboard.',
+        'Na escada e no segundo andar, a câmera agora fica atrás de você, e C alterna entre primeira e terceira pessoa como no térreo. A cama da suíte principal está mais larga, e os travesseiros da cidade agora se apoiam na cabeceira.',
+        '階段と2階でもカメラが後ろから追うようになり、1階と同じく「C」で一人称と三人称を切り替えられる。主寝室のベッドは広くなり、街じゅうの枕がヘッドボード側にもたれる向きになった。']),
+  ] },
   { date: '2027-01-01', stories: [
     story('bank',
       ['Armoured trucks now carry millions through Central', 'Carros-fortes circulam com milhões pelo Central', 'Centralに大金を運ぶ現金輸送車が登場'],

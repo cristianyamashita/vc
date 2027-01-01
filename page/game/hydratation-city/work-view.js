@@ -204,7 +204,7 @@ export function workplace({ k, c }) {
     },
     wardbed(w, d, h) {
       k(steel, 0, 0.4, 0, w - 0.16, 0.08, d - 0.1, 'box', 'metal'), k(white, 0, 0.56, 0, w - 0.1, 0.2, d - 0.14, 'rounded'), k(c.second, 0, 0.64, 0.3, w - 0.06, 0.08, d - 0.86, 'rounded');
-      k(0xffffff, 0, 0.72, -d / 2 + 0.36, w * 0.6, 0.12, 0.36, 'rounded', 'matte', -0.2);
+      k(0xffffff, 0, 0.72, -d / 2 + 0.36, w * 0.6, 0.12, 0.36, 'rounded', 'matte', 0.2);
       for (const s of [-1, 1]) { k(c.accent, 0, h / 2 + 0.1, s * (d / 2 - 0.03), w - 0.1, s < 0 ? 0.7 : 0.4, 0.05, 'rounded', 'polished'); for (const x of [-1, 1]) wheel(x * (w / 2 - 0.12), 0.08, s * (d / 2 - 0.15), 0.08, 0.05); k(steel, s * (w / 2 - 0.03), 0.84, -0.3, 0.025, 0.03, 0.9, 'box', 'metal'); }
       // The panel on the wall behind it
       k(0xdfe6e6, 0, 1.5, -d / 2 + 0.03, w + 0.3, 0.16, 0.06, 'box', 'polished'), k(0xfff0cf, 0, 1.6, -d / 2 + 0.05, w, 0.03, 0.06, 'box', 'lit'), k(0x4fe08a, 0.3, 1.5, -d / 2 + 0.065, 0.05, 0.05, 0.01, 'box', 'lit');

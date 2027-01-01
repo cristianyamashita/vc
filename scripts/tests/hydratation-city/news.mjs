@@ -45,7 +45,7 @@ assert.match(whereIs(3, 90).street, /^H[1-9]/, 'the river is no street');
 assert.deepEqual(whereIs(5000, 0), {});
 
 // Days with an edition.
-const some = [{ date: '2027-01-05', stories: updates[0].stories.slice(0, 2) }];
+const some = [{ date: '2027-01-05', stories: updates.flatMap((e) => e.stories).slice(0, 2) }];
 assert.deepEqual(editions({}, '2027-01-04', some), [], 'a later day waits');
 let list = editions({ '2027-01-02': { people: { n: 3 } }, '2027-01-03': { crash: { n: 1 } }, '2027-01-05': { people: { n: 3 }, theft: { n: 1 } } }, '2027-01-06', some);
 assert.deepEqual(list.map((e) => e.date), ['2027-01-05', '2027-01-02'], 'one crash is no news, nor is an empty day');

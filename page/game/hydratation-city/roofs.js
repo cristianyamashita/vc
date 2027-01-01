@@ -392,7 +392,7 @@ export const buildingsWithin = (x, z, far) => roofed.filter((b) => abs(b.x - x) 
 const above = 2.2;
 export const upHigh = (p) => p.floor === 'G' && p.y > height(p.x, p.z) + above;
 const shapesBy = (x, z, y) =>
-  buildingsBy(x, z).flatMap((b) => (y < b.y + (b.style === 'house' ? 5 : b.hollow ?? -Infinity) ? [] : crown(b).shapes));
+  buildingsBy(x, z).flatMap((b) => (y < b.y + (b.style === 'house' ? 5 : b.manor ? roof - 0.35 : b.hollow ?? -Infinity) ? [] : crown(b).shapes));
 const outsideBy = (x, z) => buildingsBy(x, z).flatMap((b) => crown(b).outside);
 
 // The roof under the feet, no higher than `up` above them.
