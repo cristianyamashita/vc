@@ -917,7 +917,11 @@ Os indicadores no alto da oficina mostram os limites do carro sem nitro e os gan
 
 Em **Direção no teclado → Arcade**, segure **A/D** por mais de um décimo de segundo para fechar a curva em alta velocidade. Toques breves permitem corrigir a trajetória. Se as duas direções estiverem pressionadas, vale a última tecla. Ao soltá-la, a direção volta para a tecla que continua pressionada.
 
-**Pintura e faixas** abre com **V** na oficina. Escolha uma amostra ou clique no seletor ao lado do código da cor. Use **1** para remover o adesivo, **2** para a faixa dupla, **3** para a assimétrica e **4** para a larga. A pintura e o adesivo têm cores independentes. **S** aplica de graça e **Esc** descarta a prévia. Táxi e Cybertruck têm acabamento fixo.
+**Pintura e faixas** abre com **V** na oficina. Escolha uma amostra ou clique no seletor ao lado do código da cor. Use **1** para remover o adesivo, **2** para a faixa dupla, **3** para a assimétrica e **4** para a larga e **5** para a sua assinatura. A pintura e o adesivo têm cores independentes. **S** aplica de graça e **Esc** descarta a prévia. Táxi e Cybertruck têm acabamento fixo.
+
+**Minha assinatura.** Escolha **5** e depois **Desenhar a assinatura** (**E**). A grade mostra o carro visto de cima, com a frente para o alto, em 12 colunas por 36 linhas. Clique ou arraste para marcar onde pintar. Um traço que começa num ponto pintado apaga. Use **1** para pontos, **2** para linhas inteiras e **3** para colunas inteiras. Também dá para espelhar (**M**), desfazer (**Z**), inverter (**I**), sortear um desenho (**R**) e limpar (**C**). O carro mostra o resultado na hora, e o desenho se ajusta ao comprimento de cada modelo.
+
+**Estilos salvos.** Com a pintura pronta, use **Salvar este estilo** (**K**) e dê um nome a ele. Em outro carro, na oficina ou numa loja de usados, clique no estilo e aplique. **Última pintura** traz de volta a mais recente, mesmo sem salvar. Cabem 24 estilos, guardados neste navegador e incluídos no backup.
 
 **Neon inferior.** Na oficina, pressione **6** para ver a luz sob as portas e os para-choques. Escolha uma das nove cores ou toque na amostra ao lado do código para definir outra. **P** liga ou desliga a luz, **S** confirma e **Esc** descarta a prévia. Quem já tinha o kit mantém a cor e o estado ligado ou desligado.
 

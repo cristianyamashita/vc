@@ -67,9 +67,10 @@ export function fit(p, car, key) {
     remember(p, car, { bodyTone: paintOptions(car.type)[paint] });
     return 'repainted';
   }
-  const wrap = parseWrap(key);
+  const wrap = parseWrap(key, p.sign);
   if (wrap && canWrap(car)) {
     applyWrap(car, wrap);
+    delete p.sign;
     remember(p, car, { bodyTone: wrap.bodyColor, vinyl: car.mods?.vinyl ?? null });
     return 'repainted';
   }

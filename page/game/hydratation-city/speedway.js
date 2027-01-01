@@ -1,3 +1,5 @@
+import { hasMarks } from './signature.js';
+
 // The west oval is a ground surface. Distances are in metres, measured
 // outwards from the centreline. Both ends share the same cross section.
 export const oval = {
@@ -35,21 +37,24 @@ export const grandstand = { x: oval.x + oval.radius - 36, z: oval.finish, y: 0, 
 export const services = { turbo: 1200, nitro: 900, armor: 1500, wing: 700, autopilot: 2400, neon: 350 };
 // Permanent upgrades only. Keep the rental bit mask and its prices unchanged.
 export const workshopParts = { turbo2: 1800, tires: 850, brakes: 650 };
-export const vinyls = ['noVinyl', 'twinStripes', 'offsetStripe', 'raceBand'];
+export const vinyls = ['noVinyl', 'twinStripes', 'offsetStripe', 'raceBand', 'signature'];
 // Body colour, pattern index and vinyl colour fit the 18-character room limit. The
 // shops for used cars take the same order as `dye-v`, or `all-v` with everything else.
 export function wrapOrder({ bodyColor, pattern, ink }, at = 'fit') {
   return at + '-v' + bodyColor.toString(16).padStart(6, '0') + pattern + ink.slice(1);
 }
-export function parseWrap(key) {
+// The drawing of a signature does not fit. It comes before, see `takeSignature()`.
+export function parseWrap(key, marks) {
   const match = /^(?:fit|dye|all)-v([0-9a-f]{6})([0-9])([0-9a-f]{6})$/i.exec(key);
   if (!match || !vinyls[+match[2]]) return null;
-  return { bodyColor: parseInt(match[1], 16), pattern: +match[2], ink: '#' + match[3].toLowerCase() };
+  const wrap = { bodyColor: parseInt(match[1], 16), pattern: +match[2], ink: '#' + match[3].toLowerCase() };
+  if (vinyls[wrap.pattern] !== 'signature') return wrap;
+  return hasMarks(marks) ? { ...wrap, marks } : null;
 }
-export function applyWrap(c, { bodyColor, pattern, ink }) {
+export function applyWrap(c, { bodyColor, pattern, ink, marks }) {
   c.bodyColor = bodyColor;
   delete c.paint;
-  if (pattern) (c.mods ??= {}).vinyl = { pattern, ink };
+  if (pattern) (c.mods ??= {}).vinyl = { pattern, ink, ...(marks && { marks }) };
   else if (c.mods) delete c.mods.vinyl;
 }
 // Slot 0 is steady underbody light. Accept the retired projection slots

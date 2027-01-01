@@ -139,6 +139,9 @@ import {
   salePrice,
 } from './core.js';
 import { strings } from './strings.js';
+import { drawStyle, nameLength, maxStyles, paintStyles, sameStyle, styleOf } from './paint-styles.js';
+import { hasMarks, randomMarks, signOrders } from './signature.js';
+import { signEditor } from './sign-editor.js';
 import { loading } from './loading.js';
 import { prefetch } from './glb.js';
 import { sound } from './audio.js';
@@ -1095,15 +1098,20 @@ function fullList({ legal, gps, paint }, parent) {
 
 // At Laguna Tuning for the car the player sits in. At the counter of a shop for used
 // cars `counter` is the offer, with a `price` when the rest is done along with it.
-function wrapEditor(car, counter) {
+// `draft` is what was being chosen when the player went to draw a signature.
+const styles = paintStyles(settings, () => localStorage.setItem(pref, JSON.stringify(settings)));
+const signaturePattern = vinyls.indexOf('signature');
+function wrapEditor(car, counter, draft) {
   const full = !!counter?.price;
   dialog(full ? 'fullService' : 'wrap');
   modal.scrollTop = 0;
-  const draft = { bodyColor: paintOf(car), pattern: 0, ink: '#ffffff', ...car.mods?.vinyl };
+  draft ??= { bodyColor: paintOf(car), pattern: 0, ink: '#ffffff', ...car.mods?.vinyl };
   cam.shopPreview = { id: car.id, wrap: draft, counter: !!counter };
   const editor = element('div');
   editor.className = 'neon-editor wrap-editor';
   if (full) fullList(counter, editor);
+  const shelf = element('div', '', editor);
+  shelf.className = 'style-shelf';
   const palette = {
     white: '#f6f7fa', silver: '#a8b4bd', black: '#101218', red: '#e01528', orange: '#ff640e',
     yellow: '#ffcf08', neonLime: '#a3ec32', neonCyan: '#08e3ce', blue: '#1747ee',
@@ -1115,7 +1123,7 @@ function wrapEditor(car, counter) {
     const custom = element('input', '', label);
     custom.type = 'color';
     custom.setAttribute('aria-label', t(name));
-    custom.onchange = () => select(custom.value);
+    custom.onchange = () => { select(custom.value); refreshStyles(); };
     const colors = element('div', '', editor);
     colors.className = 'neon-colors';
     for (const [key, hex] of Object.entries(palette)) {
@@ -1124,7 +1132,7 @@ function wrapEditor(car, counter) {
       swatch.style.setProperty('--neon', hex);
       swatch.title = t(key);
       swatch.setAttribute('aria-label', t(key));
-      swatch.onclick = () => select(hex);
+      swatch.onclick = () => { select(hex); refreshStyles(); };
     }
     function select(hex) {
       apply(hex);
@@ -1133,35 +1141,101 @@ function wrapEditor(car, counter) {
       for (const item of colors.children) item.setAttribute('aria-pressed', String(item.dataset.color === hex));
     }
     select(value);
-    return (off) => {
+    const disable = (off) => {
       custom.disabled = off;
       for (const item of colors.children) item.disabled = off;
     };
+    return { select, disable };
   }
-  picker('bodyTone', '#' + draft.bodyColor.toString(16).padStart(6, '0'), hex => {
+  const tone = (color) => '#' + color.toString(16).padStart(6, '0');
+  const coat = picker('bodyTone', tone(draft.bodyColor), hex => {
     draft.bodyColor = parseInt(hex.slice(1), 16);
   });
   element('strong', t('vinyl'), editor);
   const modes = element('div', '', editor);
   modes.className = 'neon-modes';
   vinyls.forEach((name, i) => {
-    const row = button(t(name), () => pattern(i), modes);
+    const row = button(t(name), () => { pattern(i); refreshStyles(); }, modes);
     row.dataset.pattern = i;
   });
-  const disableInk = picker('vinylTone', draft.ink, hex => { draft.ink = hex; });
+  const draw = button(t('signEdit'), () => {
+    dialog('signature');
+    modal.scrollTop = 0;
+    cam.shopPreview = { id: car.id, wrap: draft, counter: !!counter };
+    const done = () => wrapEditor(car, counter, draft);
+    backTo(done);
+    signEditor({ element, button, t }, draft, done);
+  }, modes, 'E');
+  draw.className = 'sign-open';
+  const ink = picker('vinylTone', draft.ink, hex => { draft.ink = hex; });
   function pattern(index) {
     draft.pattern = index;
-    for (const item of modes.children) item.setAttribute('aria-pressed', String(+item.dataset.pattern === index));
-    disableInk(!index);
+    for (const item of modes.querySelectorAll('[data-pattern]')) item.setAttribute('aria-pressed', String(+item.dataset.pattern === index));
+    ink.disable(!index);
+    draw.hidden = index !== signaturePattern;
+    if (!draw.hidden && !hasMarks(draft.marks)) draft.marks = styles.marks() ?? randomMarks();
+  }
+  // The last paint and the saved ones. Choosing one only changes the preview.
+  function refreshStyles() {
+    const focused = shelf.contains(document.activeElement) && document.activeElement.dataset.style;
+    shelf.replaceChildren();
+    const held = styles.find(draft), last = styles.last();
+    element('strong', t('paintStyles'), shelf);
+    const row = element('div', '', shelf);
+    row.className = 'style-row';
+    const chip = (style, name, id) => {
+      const choice = element('button', '', row);
+      choice.dataset.style = id;
+      choice.title = name;
+      drawStyle(element('canvas', '', choice), style);
+      element('span', name, choice);
+      choice.setAttribute('aria-pressed', String(style === held || (!held && style === last && sameStyle(style, draft))));
+      choice.onclick = () => {
+        Object.assign(draft, { marks: undefined }, styleOf(style));
+        coat.select(tone(draft.bodyColor));
+        ink.select(draft.ink);
+        pattern(draft.pattern);
+        refreshStyles();
+      };
+    };
+    if (last) chip(last, t('lastPaint'), 'last');
+    styles.list.forEach((style, i) => chip(style, style.name, i));
+    if (!row.children.length) element('small', t('noStyles'), row);
+    const line = element('div', '', shelf);
+    line.className = 'neon-line';
+    if (held) {
+      const name = element('input', '', line);
+      name.value = held.name;
+      name.maxLength = nameLength;
+      name.setAttribute('aria-label', t('styleName'));
+      name.onchange = () => { styles.rename(held, name.value); refreshStyles(); };
+      name.onkeydown = (e) => e.key === 'Enter' && !e.isComposing && name.blur();
+      button(t('deleteStyle'), () => { styles.remove(held); refreshStyles(); }, line, 'D');
+    } else {
+      const add = button(t('saveStyle'), () => { styles.add(draft, t('styleWord')); refreshStyles(); }, line, 'K');
+      if (styles.list.length >= maxStyles) {
+        add.disabled = true;
+        add.title = t('stylesFull');
+      }
+    }
+    if (focused) row.querySelector('[data-style="' + focused + '"]')?.focus();
+    row.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   pattern(draft.pattern);
+  refreshStyles();
   const footer = element('div', '', editor);
-  footer.className = 'neon-line';
+  footer.className = 'neon-line wrap-footer';
   button(t('rentalBack'), () => (counter ? extraServices() : after('tuning')), footer, 'B');
   const apply = button(t(full ? 'fullService' : 'applyWrap') + ' · ' + (full ? money(counter.price) : t('noCharge')), () => {
     close();
     if (!counter && driver(w, p)?.id !== car.id) return notice(t('busy'));
-    act(wrapOrder(draft, counter ? (full ? 'all' : 'dye') : undefined));
+    const style = styleOf(draft);
+    styles.used(style);
+    for (const piece of style.marks ? signOrders(style.marks) : []) {
+      if (room) room.send('action', { key: piece, seq: ++seq });
+      else command(w, p, piece);
+    }
+    act(wrapOrder(style, counter ? (full ? 'all' : 'dye') : undefined));
   }, footer, 'S');
   apply.className = 'neon-apply';
   if (full && p.cash < counter.price) {

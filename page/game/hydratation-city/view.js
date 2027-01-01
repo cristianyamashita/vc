@@ -1,3 +1,4 @@
+import { marked, signCols, signRows, validMarks } from './signature.js';
 import { buildPrison, prisonPerson } from './prison-view.js';
 import { prison, prisonDoorBlocks, prisonRoof, prisonWalls } from './prison.js';
 import { distantCayenne } from './cayenne.js';
@@ -19,7 +20,7 @@ import { ambulance, serviceName, stretcher } from './emergency.js';
 import { boarding, kneeling } from './medic.js';
 import { watercraft, updateCraft } from './watercraft.js';
 import { visitView } from './visit-view.js';
-import { trackRoll, trackOffset, onOvalGround, displayCars, grandstand, shops } from './speedway.js';
+import { trackRoll, trackOffset, onOvalGround, displayCars, grandstand, shops, vinyls } from './speedway.js';
 import { distantRoadCar } from './road-cars.js';
 import { distantMotorcycle, riderPanel } from './motorcycle.js';
 import { distantVezel } from './vezel.js';
@@ -368,10 +369,40 @@ function skidMarks(scene) {
     previous = pair;
   };
 }
+// One texel for each cell of a signature. `draw()` changes it on the car in the editor.
+function signatureMap(marks) {
+  const data = new Uint8Array(signCols * signRows);
+  const map = new T.DataTexture(data, signCols, signRows, T.RedFormat);
+  map.magFilter = map.minFilter = T.LinearFilter;
+  map.unpackAlignment = 1;
+  let drawn;
+  const draw = (next) => {
+    if (next === drawn || !validMarks(next)) return;
+    drawn = next;
+    for (let i = 0; i < data.length; i++) data[i] = marked(next, i % signCols, Math.floor(i / signCols)) ? 255 : 0;
+    map.needsUpdate = true;
+  };
+  draw(marks);
+  return { map, draw };
+}
 // Paint batches are in vehicle space. Keep the decal on bodywork only, never
 // on glass, trim, wheels or other cars sharing the original material.
-function addVinyl(body, color, vinyl) {
+function addVinyl(body, color, vinyl, side) {
   if (!vinyl?.pattern) return;
+  const signed = vinyls[vinyl.pattern] === 'signature' && signatureMap(vinyl.marks);
+  // From the nose to the tail of the painted panels, whatever the model
+  const span = new T.Vector2(Infinity, -Infinity);
+  if (signed) {
+    for (const mesh of body.children) {
+      if (!['paint', 'lacquer'].includes(mesh.material?.userData?.cityFinish)) continue;
+      mesh.geometry.computeBoundingBox();
+      span.x = Math.min(span.x, mesh.geometry.boundingBox.min.x);
+      span.y = Math.max(span.y, mesh.geometry.boundingBox.max.x);
+    }
+    // Released with the materials of this car
+    (body.userData.localMaterials ??= []).push(signed.map);
+    body.userData.sign = signed.draw;
+  }
   for (const mesh of body.children) {
     if (!['paint', 'lacquer'].includes(mesh.material?.userData?.cityFinish)) continue;
     const material = mesh.material = mesh.material.clone();
@@ -380,18 +411,29 @@ function addVinyl(body, color, vinyl) {
       shader.uniforms.bodyTone = { value: new T.Color(color) };
       shader.uniforms.vinylInk = { value: new T.Color(vinyl.ink) };
       shader.uniforms.vinylStyle = { value: vinyl.pattern };
+      shader.uniforms.signMap = { value: signed ? signed.map : null };
+      shader.uniforms.signArea = { value: new T.Vector3(span.x, span.y, side * 0.8) };
       shader.vertexShader = 'varying vec3 panel;\n' + shader.vertexShader.replace(
         '#include <begin_vertex>', '#include <begin_vertex>\npanel = position;'
       );
-      shader.fragmentShader = 'varying vec3 panel; uniform vec3 bodyTone, vinylInk; uniform float vinylStyle;\n'
+      shader.fragmentShader = 'varying vec3 panel; uniform vec3 bodyTone, vinylInk; uniform float vinylStyle; uniform sampler2D signMap; uniform vec3 signArea;\n'
         + shader.fragmentShader.replace('#include <color_fragment>', `
           #include <color_fragment>
           float stripe = abs(abs(panel.z) - 0.154) - 0.114;
           if (vinylStyle > 1.5) stripe = min(abs(panel.z + 0.32) - 0.118, abs(panel.z + 0.14) - 0.027);
           if (vinylStyle > 2.5) stripe = abs(panel.z) - 0.212;
           float edge = max(fwidth(stripe), 0.001);
+          float bare = smoothstep(-edge, edge, stripe);
+          // Cells with sharp edges that stay smooth from far away
+          vec2 cell = vec2(0.5 + 0.5 * panel.z / signArea.z, (signArea.y - panel.x) / (signArea.y - signArea.x))
+            * vec2(${signCols}.0, ${signRows}.0);
+          vec2 soft = max(fwidth(cell), 0.0001), corner = floor(cell + 0.5);
+          if (vinylStyle > 3.5) {
+            cell = corner + clamp((cell - corner) / soft, -0.5, 0.5);
+            bare = abs(panel.z) > signArea.z ? 1.0 : 1.0 - texture2D(signMap, cell / vec2(${signCols}.0, ${signRows}.0)).r;
+          }
           if (panel.y > 0.25 && distance(diffuseColor.rgb, bodyTone) < 0.005)
-            diffuseColor.rgb = mix(vinylInk, diffuseColor.rgb, smoothstep(-edge, edge, stripe));
+            diffuseColor.rgb = mix(vinylInk, diffuseColor.rgb, bare);
         `);
     };
   }
@@ -423,7 +465,7 @@ function model(scene, c, distant, seated, badge, passenger, nickname, shirt) {
     }
     const plate = nickname || numberPlate(c);
     const body = automobile(scene, color, plate, type, seated, c.mods?.wing);
-    addVinyl(body, color, c.mods?.vinyl);
+    addVinyl(body, color, c.mods?.vinyl, halfWidth(c));
     if (c.race && c.mods) addTuning(body, c, box);
     if (c.police) patrolKit(body, false, badge);
     else body.userData.deform = bodyDamage(body);
@@ -1942,7 +1984,7 @@ export function createView(canvasEl, chosen) {
           (car.courier ? '-courier' : '') +
           (car.mods?.wing ? '-wing' : '') +
           (car.service === 0 && car.driver ? 'staffed' : '') +
-          (vinyl?.pattern ? '-v' + vinyl.pattern + vinyl.ink : '') +
+          (vinyl?.pattern ? '-v' + vinyl.pattern + vinyl.ink + (wrap ? '-live' : vinyl.marks ?? '') : '') +
           (look.bodyColor ?? '') +
           (car.paint || '') +
           (car.plate || '') +
@@ -2003,6 +2045,7 @@ export function createView(canvasEl, chosen) {
         const j = Object.values(w.players).find((o) => o.activity?.role === 0 && o.activity.car === car.id)?.activity;
         stretcher(g, { ...car, site: j?.patient, patient: j?.patient, call: j?.call }, j?.load ? boarding(j, w.tick) : null, t, delta);
       }
+      if (wrap?.marks) g?.userData.sign?.(wrap.marks);
       g?.userData.deform?.(car.dents);
       // The window goes down for whoever leans out of it or has an arm outside.
       if (g && !distant && !car.wreck) {

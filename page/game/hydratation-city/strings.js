@@ -94,6 +94,29 @@ noVinyl|No stripes|Sem faixas|なし
 twinStripes|Twin stripes|Faixa dupla|ダブル
 offsetStripe|Asymmetric|Assimétrica|オフセット
 raceBand|Wide stripe|Faixa larga|ワイド
+signature|My signature|Minha assinatura|マイサイン
+signEdit|Draw the signature|Desenhar a assinatura|サインを描く
+signHelp|Click or drag to mark where the car is painted. Click a painted spot to erase it. Glass stays clear.|Clique ou arraste para marcar onde pintar. Comece num ponto pintado para apagar. Os vidros ficam sem tinta.|クリックやドラッグで塗る場所を指定します。塗った場所から始めると消せます。ガラスは塗られません。
+signKeys|Arrows move and Space paints|As setas movem e Espaço pinta|矢印キーで移動、スペースで塗る
+signFront|Front|Frente|前
+signBack|Rear|Traseira|後ろ
+signDot|Dot|Ponto|点
+signLine|Across|Linha|横線
+signColumn|Lengthwise|Coluna|縦線
+signMirror|Mirror|Espelhar|左右対称
+signUndo|Undo|Desfazer|元に戻す
+signInvert|Invert|Inverter|反転
+signRandom|Surprise me|Sortear|ランダム
+signClear|Clear|Limpar|全消去
+signDone|Done|Pronto|完了
+paintStyles|Saved styles|Estilos salvos|保存したスタイル
+lastPaint|Last paint|Última pintura|前回の塗装
+noStyles|Save a style to use it on other cars.|Salve um estilo para usar em outros carros.|スタイルを保存すると他の車にも使えます。
+saveStyle|Save this style|Salvar este estilo|このスタイルを保存
+deleteStyle|Delete|Excluir|削除
+styleName|Name of the style|Nome do estilo|スタイル名
+styleWord|Style|Estilo|スタイル
+stylesFull|Delete a style to save another|Exclua um estilo para salvar outro|保存するには他のスタイルを削除してください
 applyWrap|Apply|Aplicar|適用
 installed|Installed|Instalado|装着済み
 turbo|Turbo|Turbo|ターボ

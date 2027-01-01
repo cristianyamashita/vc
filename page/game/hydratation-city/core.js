@@ -1,4 +1,5 @@
 import { fit, rememberNeon } from './workshop.js';
+import { takeSignature } from './signature.js';
 import { boatOf, boatAction, boatCommand, steerBoat, detachBoat, discover } from './harbor.js';
 import { rescue, updateRescues } from './rescue.js';
 import { travelHeading } from './motion.js';
@@ -2169,6 +2170,7 @@ function teleport(w, p, c, key) {
 export function command(w, p, key) {
   if (!p.online || typeof key !== 'string') return '';
   if (key === 'payBill') return payBill(p);
+  if (key.startsWith('sig-')) return takeSignature(p, key);
   if ((liftRide(w, p) || elevatorRide(w, p)) && key !== 'reset') return 'busy';
   if (carried(w, p) && key !== 'reset') return key === 'use' || key === 'leaveRide' ? rideCommand(w, p, 'leaveRide') : 'busy';
   if (p.rescue && key === 'hurry' && w.soloControls) {
@@ -2670,9 +2672,11 @@ export function command(w, p, key) {
   if (key === 'legalize' && !c) return w.market ? legalize(w, p, salePrice) : 'busy';
   if (key === 'installGps' && !c) return w.market ? fitGps(w, p) : 'busy';
   if ((key === 'fullService' || /^(dye|all)-v/.test(key)) && !c) {
-    const wrap = parseWrap(key);
+    const wrap = parseWrap(key, p.sign);
     if (!w.market || (!wrap && key !== 'fullService')) return 'busy';
-    return key.startsWith('dye') ? paintHere(w, p, wrap) : fullService(w, p, salePrice, wrap);
+    const result = key.startsWith('dye') ? paintHere(w, p, wrap) : fullService(w, p, salePrice, wrap);
+    if (['repainted', 'fullReady'].includes(result)) delete p.sign;
+    return result;
   }
   if (['order', 'dealer', 'usedCars', 'armory', 'barber', 'clothingStore', 'blackMarket', 'barMenu', 'rangeMenu', 'rangeDesk', 'hotelDesk', 'agency'].includes(key) && action(w, p) === key)
     return key;
