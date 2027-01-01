@@ -88,12 +88,14 @@ import {
   gearLimits,
   gearText,
   selectedGear,
+  bodyType,
 } from './drivetrain.js';
 import { navigationCards } from './directions.js';
 import { mapPanel, chart, accessName } from './navigation.js';
 import { poseSample } from './motion.js';
 import { tutorGuide } from './tutor-panel.js';
 import { createBill } from './bill-panel.js';
+import { createCarInfo, hasInfo } from './car-info.js';
 import { createWelcome } from './welcome.js';
 import { createRoomMotion } from './room-motion.js';
 import { adopt, advanced, autoLevel, restoreGraphics, preset, levels, switches } from './quality.js';
@@ -564,6 +566,7 @@ function help() {
     'homeGuide',
     'furnitureHelp',
     'keys',
+    'carInfoHelp',
     'revHelp',
     'voicesHelp',
     'parkingHelp',
@@ -3001,6 +3004,12 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (modal.open) {
+    // The key that opened the details of the car closes them too.
+    if (key === '/' && $('car-info')) {
+      e.preventDefault();
+      if (!e.repeat) close();
+      return;
+    }
     if (key === 'Enter' && e.target.matches('button')) return;
     if (content.querySelector('.lift-panel')?.digit(key)) return e.preventDefault();
     if (!e.repeat && activate(modal, key, t)) e.preventDefault();
@@ -3859,8 +3868,18 @@ function hud(vehicle) {
   laneButton();
   updateRadio(vehicle ?? null);
   $('goal').classList.toggle('air-hold', !!craft?.autopilot);
-  if (assisted) status.push(t(c.type === 'taxi' ? 'cab' : c.type) + (pilot.quick ? ' · Hacked Bad Boy' : ''));
-  if (!assisted && namedModel(vehicle?.type)) status.push(t(vehicle.type));
+  if (assisted && pilot.quick) status.push('Hacked Bad Boy');
+  // The name of the car is a button of its own, which opens its details.
+  const badge = $('car-name'), named = hasInfo(vehicle) && !p.rescue && !p.hospitalUntil;
+  badge.hidden = !named;
+  if (named) {
+    const name = modelName({ ...vehicle, type: bodyType(vehicle) });
+    if (badge.lastElementChild.textContent !== name) {
+      badge.lastElementChild.textContent = name;
+      badge.setAttribute('aria-label', name + ' · ' + t('carInfo'));
+    }
+    badge.title = t('carInfo');
+  }
   if (c?.mods?.nitro) {
     const active = c.nitroUntil > w.tick;
     const seconds = Math.ceil(((active ? c.nitroUntil : c.nitroReady) - w.tick) * dt);
@@ -4402,6 +4421,11 @@ const welcome = createWelcome({
     localStorage.setItem(pref, JSON.stringify(settings));
   },
 });
+const showCarInfo = createCarInfo({ dialog, element, button, close, t, modelName });
+$('car-name').onclick = () => {
+  const c = occupiedCar(w, p);
+  if (hasInfo(c)) showCarInfo(w, p, c);
+};
 const presentBill = createBill({ dialog, element, button, modal, t, pay: () => act('payBill') });
 const patience = 8000; // ms for the residents once the city itself is ready
 async function launch() {

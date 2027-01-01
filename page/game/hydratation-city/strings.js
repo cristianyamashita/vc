@@ -132,7 +132,46 @@ showroom|Choose a model. Pick up your car outside the showroom.|Escolha o modelo
 purchased|Your car is parked outside.|Seu carro está estacionado em frente à loja.|購入した車は店の前にあります。
 sedan|Sedan|Sedã|セダン
 suv|SUV|SUV|SUV
-vezel|Honda Vezel RS 2026|Honda Vezel RS 2026|ホンダ ヴェゼル RS 2026
+carInfo|Car details|Detalhes do carro|車の詳細
+carName|Name|Nome|車名
+carPlate|Plate|Placa|ナンバー
+carOwned|Is it yours?|É seu?|あなたの車？
+carYes|Yes|Sim|はい
+carNo|No|Não|いいえ
+carYours|It belongs to you|Pertence a você|あなたの所有車です
+carOfPlayer|Belongs to another player|Pertence a outro jogador|ほかのプレイヤーの車です
+carHired|Rental car|Carro alugado|レンタカーです
+carLent|On loan for a job|Emprestado para um serviço|仕事用に借りている車です
+carStolen|Stolen car|Carro roubado|盗難車です
+carNotYours|It does not belong to you|Não pertence a você|あなたの車ではありません
+carBrand|Same brand|Mesma marca|同じメーカー
+brandOwned|You own: |Você tem: |所有車：
+brandMissing|You own no {brand}|Você não tem nenhum carro da {brand}|{brand}の車は持っていません
+brandNone|This model has no brand|Este modelo não tem marca|このモデルにはメーカー名がありません
+brand_honda|Honda|Honda|ホンダ
+brand_mitsubishi|Mitsubishi|Mitsubishi|三菱
+brand_toyota|Toyota|Toyota|トヨタ
+brand_nissan|Nissan|Nissan|日産
+brand_mazda|Mazda|Mazda|マツダ
+brand_lamborghini|Lamborghini|Lamborghini|ランボルギーニ
+brand_ferrari|Ferrari|Ferrari|フェラーリ
+brand_ford|Ford|Ford|フォード
+brand_porsche|Porsche|Porsche|ポルシェ
+brand_bentley|Bentley|Bentley|ベントレー
+brand_bugatti|Bugatti|Bugatti|ブガッティ
+brand_bmw|BMW|BMW|BMW
+brand_aston|Aston Martin|Aston Martin|アストンマーティン
+brand_rolls|Rolls-Royce|Rolls-Royce|ロールス・ロイス
+brand_jaguar|Jaguar|Jaguar|ジャガー
+brand_chevrolet|Chevrolet|Chevrolet|シボレー
+brand_jeep|Jeep|Jeep|ジープ
+brand_volkswagen|Volkswagen|Volkswagen|フォルクスワーゲン
+brand_tesla|Tesla|Tesla|テスラ
+carUpgrades|Upgrades|Upgrades|アップグレード
+carStock|No upgrades. Fit them at Laguna Tuning.|Nenhum upgrade. Instale na Laguna Tuning.|アップグレードはありません。Laguna Tuningで取り付けられます。
+carFactory|From the factory|De fábrica|純正
+carInfoHelp|In a car, press / or click its name in the top left corner to see its full name, plate, upgrades and whether it is yours. If it is not, you also see whether you own a car of the same brand.|No carro, aperte / ou clique no nome dele, no canto superior esquerdo, para ver o nome completo, a placa, os upgrades e se ele é seu. Se não for, aparece também se você tem um carro da mesma marca.|車内で / を押すか左上の車名をクリックすると、正式な車名、ナンバー、アップグレード、所有者を確認できます。自分の車でなければ、同じメーカーの車を持っているかも表示されます。
+vezel|Honda Vezel 2026|Honda Vezel 2026|ホンダ ヴェゼル 2026
 sport|Sports car|Esportivo|スポーツカー
 lancer|Mitsubishi Lancer Evo IX|Mitsubishi Lancer Evo IX|三菱 ランサーエボリューション IX
 supra|Toyota Supra Mk4|Toyota Supra Mk4|トヨタ スープラ A80

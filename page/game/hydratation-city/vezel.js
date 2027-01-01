@@ -1,7 +1,8 @@
-// Honda Vezel e:HEV RS. X points towards the grille, Z to the driver's side.
+// Honda Vezel e:HEV. X points towards the grille, Z to the driver's side.
 // The origin is halfway between axles. Dimensions and overhangs are metres.
 import * as T from 'three';
 import { bodyPanels } from './body-panels.js';
+import { slab, sweep } from './skins.js';
 
 const { PI, abs, sin, cos } = Math;
 const sides = [-1, 1],
@@ -15,7 +16,8 @@ const black = 0x080a0f,
   trim = 0x1c2027,
   ink = 0x0d1117,
   steel = 0xb4bdc9,
-  graphite = 0x454d58;
+  graphite = 0x454d58,
+  lining = 0xb9b9b4;
 const red = 0xe71526,
   ice = 0xeaf8ff,
   lit = 1,
@@ -111,18 +113,6 @@ export function vezelBadges(canvasMap) {
         'M66 34 L104 31 Q126 106 149 123 Q192 133 235 123 Q258 106 280 31 L318 34 L302 284 L263 289 Q250 185 218 181 Q192 176 166 181 Q134 185 121 289 L82 284 Z',
       ),
     );
-  });
-  canvasMap('unit-rs-script', 384, 144, (g) => {
-    g.translate(46, 0);
-    g.transform(1, 0, -0.26, 1, 0, 0);
-    g.font = 'italic 900 146px Arial';
-    g.lineJoin = 'round';
-    g.lineWidth = 11;
-    g.strokeStyle = '#e4e5e5';
-    g.scale(1.45, 1);
-    g.strokeText('RS', 6, 124);
-    g.fillStyle = '#ea1425';
-    g.fillText('RS', 6, 124);
   });
   canvasMap('unit-rs-vezel', 768, 120, (g) => {
     g.fillStyle = '#d4dbe3';
@@ -236,7 +226,6 @@ function grille(b) {
   }
   b.ball(nose + 0.036, 0.687, 0, 0.031, 0.096, 0.112, black, paint);
   b.face(nose + 0.069, 0.687, 0, 0.172, 0.148, 'unit-rs-h', 0xffffff, 0, 0, PI / 2);
-  b.face(nose + 0.034, 0.68, -0.342, 0.14, 0.053, 'unit-rs-script', 0xffffff, 0, 0, PI / 2 + 0.09);
   b.ball(nose + 0.041, 0.575, 0, 0.012, 0.016, 0.016, graphite, metal);
 }
 
@@ -526,7 +515,6 @@ function rear(b, brake, tag, color, tuned) {
   b.ball(tail + 0.046, 0.958, 0, 0.022, 0.057, 0.071, black, paint);
   b.face(tail + 0.023, 0.958, 0, 0.133, 0.111, 'unit-rs-h', 0xffffff, 0, 0, -PI / 2);
   b.face(tail + 0.021, 0.721, -0.451, 0.208, 0.047, 'unit-rs-vezel', ice, 0, 0, -PI / 2 - 0.098);
-  b.face(tail + 0.008, 0.64, 0.458, 0.141, 0.055, 'unit-rs-script', ice, 0, 0, -PI / 2 + 0.095);
   b.face(tail + 0.009, 0.587, 0.456, 0.133, 0.032, 'unit-rs-hybrid', ice, 0, 0, -PI / 2 + 0.095);
   // The roof continues beyond the hatch glass, with the third stop lamp under the lip.
   const w = tuned ? 0.768 : 0.699;
@@ -572,7 +560,7 @@ function canopy(b, color, inside) {
         const [x, y, z] = roofPoint(j + 3, 2 * u - 1);
         return [x, y - (j === 7 ? 0.012 : 0.028), z];
       },
-      trim,
+      lining,
       0,
       '',
       true,
@@ -606,13 +594,13 @@ function canopy(b, color, inside) {
       z + 0.027 * s,
     ]);
     top[2] = bottom[2] = [-1.494, 1.171, 0.799 * s];
-    const fill = (a, c, lo, hi, m, key = '') =>
+    const fill = (a, c, lo, hi, m, key = '', finish = key ? 0 : paint) =>
       b.surface(
         hi - lo,
         2,
         (u, v, i) => a[lo + i].map((val, j) => mix(val, c[lo + i][j], v)),
         m,
-        key ? 0 : paint,
+        finish,
         key,
         s < 0,
       );
@@ -623,21 +611,26 @@ function canopy(b, color, inside) {
       fill(bottom, top, 2, 7, ice, 'panorama');
       fill(bottom, top, 7, 13, ice, 'tint');
     } else {
-      fill(roof, top, 0, 13, trim);
-      fill(top, bottom, 0, 2, trim);
-      const inner = bottom.map(([x, y]) => [x, y - 0.035, 0.743 * s]);
-      fill(bottom, inner, 1, 13, trim);
+      fill(roof, top, 0, 13, lining, '', 0);
+      fill(top, bottom, 0, 2, lining, '', 0);
+      const inner = bottom.map(([x, y]) => [x, y - 0.035, 0.775 * s]);
+      fill(bottom, inner, 1, 13, trim, '', 0);
       fill(
         inner,
-        inner.map(([x]) => [x, 0.382, s * 0.743]),
+        inner.map(([x]) => [x, 0.382, s * 0.775]),
         1,
         13,
         black,
       );
-      b.tube(top.slice(10), 0.034, trim);
+      // One broad trim along the edge of the roof and down the windscreen pillar.
+      const pillar = line(30, (t) => {
+        const k = 2.5 + 10.5 * t, i = Math.min(12, Math.floor(k));
+        return [0, 1, 2].map((n) => mix((roof[i][n] + top[i][n]) / 2, (roof[i + 1][n] + top[i + 1][n]) / 2, k - i) - (n === 2 ? 0.012 * s : 0));
+      });
+      sweep(b, pillar, slab(0.056, 0.08, 0.025, 5), lining);
     }
-    b.tube(roof, 0.019, inside ? trim : color, paint, 8);
-    b.tube(roof.slice(10), 0.026, inside ? trim : color, paint);
+    b.tube(roof, 0.019, inside ? lining : color, inside ? 0 : paint, 8);
+    if (!inside) b.tube(roof.slice(10), 0.026, color, paint);
     b.tube(top.slice(2), 0.015, black, paint);
     b.tube(bottom.slice(2), 0.014, black, paint);
     for (const i of [3, 7]) {
@@ -776,23 +769,10 @@ function seats(b, inside) {
   const leather = 0x171a20,
     cloth = 0x30353e;
   b.box(-0.312, 0.326, 0, 2.55, 0.088, 1.553, black);
+  // The cabin brings its own seats and doors, see vezel-cabin.js.
+  if (inside) return;
   b.box(-1.308, 0.837, 0, 0.221, 0.532, 1.476, leather, 0, '', null, 0, 0, 0.245);
   b.box(-1.027, 0.546, 0, 0.496, 0.128, 1.397, leather);
-  if (inside) {
-    b.ball(-1.026, 0.596, 0, 0.247, 0.056, 0.243, leather);
-    for (const s of sides) {
-      b.ball(-1.017, 0.583, s * 0.399, 0.287, 0.092, 0.287, leather);
-      b.ball(-1.017, 0.613, s * 0.399, 0.257, 0.069, 0.185, cloth);
-      b.ball(-1.208, 0.846, s * 0.399, 0.064, 0.262, 0.198, cloth, 0, 0.245);
-      b.bar([-1.416, 1.029, s * 0.608], [-0.911, 0.582, s * 0.639], 0.028, black);
-      for (const k of sides) {
-        const z = s * 0.399 + k * 0.194;
-        b.ball(-1.183, 0.839, z, 0.079, 0.255, 0.062, leather, 0, 0.245);
-        b.bar([-1.154, 0.675, z], [-1.246, 1.037, z], 0.0032, red);
-        b.bar([-0.849, 0.637, z], [-1.155, 0.642, z], 0.0032, red);
-      }
-    }
-  }
   b.ball(-1.366, 1.131, 0, 0.083, 0.091, 0.128, trim);
   for (const s of sides) {
     const z = s * 0.382;
@@ -805,35 +785,9 @@ function seats(b, inside) {
       b.ball(-0.171, 0.862, z + 0.161 * k, 0.103, 0.251, 0.057, leather, 0, 0.229);
       b.ball(0.02, 0.612, z + 0.174 * k, 0.249, 0.076, 0.071, leather);
       b.cylinder(-0.305, 1.151, z + 0.081 * k, 0.009, 0.126, steel, metal);
-      if (inside)
-        b.tube(
-          [
-            [0.253, 0.648, z + 0.141 * k],
-            [0.102, 0.68, z + 0.144 * k],
-            [-0.088, 0.673, z + 0.133 * k],
-            [-0.079, 0.84, z + 0.146 * k],
-            [-0.111, 0.964, z + 0.146 * k],
-            [-0.172, 1.078, z + 0.141 * k],
-          ],
-          0.0028,
-          0xbb141e,
-        );
     }
     b.ball(-0.318, 1.258, z, 0.093, 0.134, 0.145, leather, 0, 0.08);
-    if (!inside) continue;
-    b.box(-0.339, 0.748, s * 0.78, 2.35, 0.57, 0.078, trim);
-    b.box(-0.37, 0.886, s * 0.736, 2.27, 0.13, 0.047, black);
-    b.bar([-0.995, 0.876, s * 0.706], [0.721, 0.876, s * 0.706], 0.006, 0xb91120, paint);
-    b.box(0.427, 0.957, s * 0.724, 0.192, 0.057, 0.018, steel, metal);
-    b.box(0.427, 0.955, s * 0.71, 0.172, 0.041, 0.012, black);
-    b.bar([0.368, 0.948, s * 0.699], [0.496, 0.961, s * 0.699], 0.009, steel, metal);
-    b.box(0.054, 0.723, s * 0.689, 0.613, 0.059, 0.114, leather);
-    b.bar([0.216, 0.729, s * 0.662], [0.437, 0.828, s * 0.721], 0.036, black);
-    b.bar([-0.171, 0.746, s * 0.631], [0.253, 0.746, s * 0.631], 0.0025, red);
-    for (let j = 0; j < 4; j++) b.box(0.086 + j * 0.038, 0.755, s * 0.676, 0.03, 0.012, 0.035, graphite);
-    b.cylinder(0.533, 0.568, s * 0.723, 0.095, 0.031, ink, 0, 1, 20, PI / 2);
   }
-  if (inside) return;
   b.box(0.755, 0.921, 0, 0.424, 0.194, 1.532, trim);
   b.box(0.545, 1.066, 0, 0.038, 0.161, 0.261, ink);
   b.shape(new T.TorusGeometry(0.173, 0.018, 7, 32), 0.39, 0.972, 0.382, 1, 1, 1, black, 0, '', 0, PI / 2, -0.302);

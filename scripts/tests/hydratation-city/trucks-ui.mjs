@@ -99,7 +99,7 @@ try {
   await approach('box0');
   await expect('#use', 'Roubar veículo');
   await key('f');
-  await expect('#goal', 'Caminhão-baú');
+  await expect('#car-name', 'Caminhão-baú');
   await snap('box');
   await page.evaluate(() => (window.game().cam.yaw = -1.2));
   await snap('box-side');

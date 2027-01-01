@@ -322,6 +322,84 @@ main #goal {
   line-height: 1.4;
   pointer-events: none;
 }
+main #car-name {
+  top: 12px;
+  left: 12px;
+  max-width: 45%;
+  min-height: 32px;
+  padding: 4px 12px 4px 7px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 650;
+  text-align: left;
+}
+main #car-name:hover {
+  background: #008f7d;
+}
+/* The messages move under the name of the car. */
+main:has(#car-name:not([hidden])) #goal {
+  top: 51px;
+}
+#car-info {
+  display: grid;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+#car-info dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  margin: 0;
+}
+#car-info :is(dt, dd) {
+  margin: 0;
+  padding: 7px 2px;
+  border-bottom: 1px solid var(--line);
+}
+#car-info dt {
+  padding-right: 18px;
+  opacity: 0.75;
+}
+#car-info dd {
+  font-weight: 650;
+}
+#car-info .plate {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.05em;
+}
+#car-info small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  opacity: 0.8;
+}
+#car-info h3,
+#car-info p {
+  margin: 0;
+  font-size: 14px;
+}
+#car-info ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+#car-info li {
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#car-info em {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #007465;
+  color: white;
+  font: 600 11px system-ui;
+}
 #goal:empty,
 #notice:empty,
 #feed:empty,

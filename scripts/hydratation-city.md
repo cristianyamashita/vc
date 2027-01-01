@@ -566,7 +566,7 @@ O preço de compra vale na Aura Auto. O aluguel do sedã fica nas locadoras e os
 | Tesla Model Y | $6.320 | $15.800 | — |
 | Tesla Model 3 Performance | $5.800 | $14.500 | — |
 | Tesla Model 3 | $5.400 | $13.500 | — |
-| Honda Vezel RS 2026 | $5.120 | $12.800 | — |
+| Honda Vezel 2026 | $5.120 | $12.800 | — |
 | SUV | $4.720 | $11.800 | — |
 | Mitsubishi Pajero Wide Exceed | $6.500 | — | — |
 | Jeep CJ-5 | $4.200 | — | — |
@@ -1134,6 +1134,7 @@ node scripts/tests/hydratation-city/estate.mjs
 node scripts/tests/hydratation-city/estate-ui.mjs
 node scripts/tests/hydratation-city/car-market.mjs
 node scripts/tests/hydratation-city/car-market-ui.mjs
+node scripts/tests/hydratation-city/car-info-ui.mjs
 node scripts/tests/hydratation-city/car-services.mjs
 node scripts/tests/hydratation-city/car-services-ui.mjs
 node scripts/tests/hydratation-city/trailers.mjs

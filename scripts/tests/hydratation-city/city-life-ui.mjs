@@ -173,7 +173,7 @@ try {
   console.log('PASS Model Y purchase, paint and map');
   await load();
   await page.locator('#use').filter({ hasText: 'Concessionária' }).click();
-  await page.locator('.dealer-option').filter({ hasText: 'Honda Vezel RS 2026' }).click();
+  await page.locator('.dealer-option').filter({ hasText: 'Honda Vezel 2026' }).click();
   assert.equal(await page.locator('.paint-option').count(), 2);
   await page.getByRole('button', { name: 'Preto', exact: true }).waitFor();
   await page.getByRole('button', { name: 'Vermelho', exact: true }).click();
@@ -333,7 +333,7 @@ try {
   if (process.env.HC_SHOTS) await page.screenshot({ path: process.env.HC_SHOTS + '/dealer-escape.png' });
   await page.reload();
   await page.locator('#speed').filter({ hasText: 'D2' }).waitFor();
-  await page.locator('#goal').filter({ hasText: 'Tesla Model 3' }).waitFor();
+  await page.locator('#car-name').filter({ hasText: 'Tesla Model 3' }).waitFor();
   assert.deepEqual(errors, []);
   console.log('PASS catalog, purchase, PT/JA map, destination pin and phone layout, night theft and reload');
 } finally {

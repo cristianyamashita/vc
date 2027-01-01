@@ -1462,6 +1462,7 @@
     "game/hydratation-city/burnt.js",
     "game/hydratation-city/bus-model.js",
     "game/hydratation-city/cab.js",
+    "game/hydratation-city/car-info.js",
     "game/hydratation-city/car-lots-view.js",
     "game/hydratation-city/car-lots.js",
     "game/hydratation-city/car-market.js",
@@ -1477,6 +1478,7 @@
     "game/hydratation-city/classic-cabin.js",
     "game/hydratation-city/classic-trim.js",
     "game/hydratation-city/classics.js",
+    "game/hydratation-city/closing-signs.js",
     "game/hydratation-city/clothing.js",
     "game/hydratation-city/club-ui.js",
     "game/hydratation-city/club-view.js",
@@ -2643,6 +2645,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "68610bba2685"
+  "version": "e5fe9f33d066"
 };
 })(typeof self !== "undefined" ? self : window);

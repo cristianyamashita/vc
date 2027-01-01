@@ -917,14 +917,14 @@ function performanceMonitor(parent) {
 
 // Handed over, because models.js needs the car before the cockpit is ready.
 const pajeroTools = () => ({ Batch, map: canvasMap, display, readout, mount, wheelAngle });
-function panel(parent, cabin, station) {
+function panel(parent, cabin, station, side) {
   if (cabin.classic)
     return classicPanel(parent, cabin.classic, station, { Batch, map: canvasMap, mount, ring, disc, wheelAngle });
   if (cabin.cayenne) return cayennePanel(parent, cabin, station, { mount, wheelAngle, ring, disc });
   if (cabin.pajero) return pajeroPanel(parent, cabin, station, pajeroTools());
   if (cabin.bentayga) return bentaygaPanel(parent, cabin, station, mount, wheelAngle);
   if (cabin.fordGT) return fordPanel(parent, cabin, station);
-  if (cabin.vezel) return vezelPanel(parent, cabin, station, mount);
+  if (cabin.vezel) return vezelPanel(parent, cabin, station, mount, side);
   if (cabin.evo) return evoDashboard(parent, cabin, station);
   if (cabin.mustang) return mustangPanel(parent, cabin, station);
   if (cabin.model3 || cabin.modelY) return teslaPanel(parent, cabin, station, mount);
@@ -1181,7 +1181,7 @@ export function cockpit(vehicle, passenger = false, station = 0) {
   vehicle.add(root);
   if (cabin.cybertruck) truckInterior(root, cabin, side);
   else if (cabin.profile) interior(root, cabin, side);
-  const cluster = panel(root, cabin, station);
+  const cluster = panel(root, cabin, station, side);
   const rearView = cabin.cybertruck ? truckMirrors(root, rearMonitor) : mirrors(root, cabin);
   cluster.camera?.(rearView.glass);
   const eye = new T.Vector3();

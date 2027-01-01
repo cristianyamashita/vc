@@ -113,7 +113,7 @@ try {
       { timeout: 6000 },
     );
     await page.waitForFunction(
-      (label) => document.getElementById('goal').textContent.includes(label),
+      (label) => document.getElementById('car-name').textContent.includes(label),
       strings[type][1],
       { timeout: 6000 },
     );

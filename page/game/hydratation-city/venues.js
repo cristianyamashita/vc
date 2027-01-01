@@ -272,7 +272,7 @@ export function storefronts({
   }
   sign('A U R A   /   A U T O', dx, 5.43, 21.46, 19, 1.27, '#e4ffff', '#17262d');
   sign('A U R A', dx, 2.95, 45.7, 9, 1.7, '#ebffff', '#213038');
-  const badges = { lancer: 'EVO IX', supra: 'SUPRA', gtr: 'GT-R', rx7: 'RX-7', car: 'SEDAN', vezel: 'VEZEL RS', model3: 'MODEL 3', modely: 'MODEL Y', tesla: 'MODEL 3 PERFORMANCE' };
+  const badges = { lancer: 'EVO IX', supra: 'SUPRA', gtr: 'GT-R', rx7: 'RX-7', car: 'SEDAN', vezel: 'VEZEL', model3: 'MODEL 3', modely: 'MODEL Y', tesla: 'MODEL 3 PERFORMANCE' };
   for (const { x, z, type } of showroom) {
     add(steel, x, 0.038, z, 4.12, 0.06, 6.8);
     for (const s of [-1, 1]) strip(x + 1.99 * s, 0.072, z, 0.055, 6.65, ice);
