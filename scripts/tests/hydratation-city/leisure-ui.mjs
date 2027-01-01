@@ -75,6 +75,11 @@ try {
     await page.locator('.piano-keys .on').first().waitFor();
     await page.waitForFunction(() => game().cam.pianist);
     await snap('piano');
+    // The notes are the recordings, all of them decoded.
+    await page.waitForFunction(async () => {
+      const { sound } = await import('./sound-bank.js'), ctx = game().audio.context();
+      return Array.from({ length: 18 }, (_, i) => String(28 + 4 * i)).every((id) => sound(ctx, 'piano', id)?.numberOfChannels === 2);
+    });
     await key('ArrowDown');
     assert.equal(await page.locator('.piano-bar select').inputValue(), 'elise');
     await key('Escape');
@@ -127,6 +132,16 @@ try {
     await page.keyboard.up('KeyS');
     await page.evaluate(() => game().pool.aim(0.01));
     await snap('pool-aim');
+    // The blows are recordings, decoded before the first one.
+    await page.waitForFunction(async () => {
+      const { sound } = await import('./sound-bank.js'), ctx = game().audio.context();
+      return ['ball1', 'ball5', 'rail1', 'rail3', 'cue1', 'cue4', 'pot1'].every((id) => sound(ctx, 'pool', id)?.duration > 0.1);
+    });
+    await page.evaluate(() => {
+      window.blows = [];
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...a) { if (!this.loop) blows.push(this.buffer.duration); return start.apply(this, a); };
+    });
     await page.keyboard.down('Space');
     await page.waitForFunction(() => game().pool.state.pull > 0.75);
     await page.keyboard.up('Space');
@@ -134,6 +149,8 @@ try {
     await page.waitForTimeout(700);
     await snap('pool-roll');
     await page.waitForFunction(() => game().pool.state.game.shots === 1 && game().pool.state.stage !== 'roll', undefined, { timeout: 40000 });
+    // The short sounds without files last a quarter of a second exactly.
+    assert(await page.evaluate(() => blows.length > 2 && blows.every((s) => s !== 0.25)), 'recorded blows');
     await key('c');
     await snap('pool-above');
     // The partner plays by themselves when it is their turn.

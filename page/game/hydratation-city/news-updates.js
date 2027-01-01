@@ -9,9 +9,9 @@ export const updates = [
   { date: '2027-01-01', stories: [
     story('pool',
       ['Villas now have pool, piano and music', 'Mansões ganham sinuca, piano e som', '邸宅でビリヤード、ピアノ、音楽'],
-      ['Press G at the pool table for a game of eight-ball against your partner, a friend or nobody. G also plays the piano once you sit down, and turns on the stereo with the stations of the car.',
-        'Aperte G na mesa de sinuca para uma partida de bola 8 contra a sua companhia, um amigo ou ninguém. G também toca o piano, depois de sentar, e liga o aparelho de som com as estações do carro.',
-        'ビリヤード台で「G」を押すと、相棒や友人と、または1人でエイトボールができる。ピアノの前に座って「G」で演奏でき、オーディオでは車と同じ放送局を楽しめる。']),
+      ['Press G at the pool table for a game of eight-ball, with the clack of real balls, against your partner, a friend or nobody. G also plays the piano, with the sound of a real grand, once you sit down, and turns on the stereo with the stations of the car.',
+        'Aperte G na mesa de sinuca para uma partida de bola 8, com som de bolas de verdade, contra a sua companhia, um amigo ou ninguém. G também toca o piano, com som de um piano de cauda de verdade, depois de sentar, e liga o aparelho de som com as estações do carro.',
+        'ビリヤード台で「G」を押すと、相棒や友人と、または1人で、本物の球の音を聞きながらエイトボールができる。ピアノの前に座って「G」を押すと本物のグランドピアノの音で演奏でき、オーディオでは車と同じ放送局を楽しめる。']),
     story('bank',
       ['Investment bank opens across from the real estate office', 'Banco de investimentos abre em frente à imobiliária', '不動産屋の向かいに投資銀行が開業'],
       ['Stocks, real estate funds, gold, silver and city bonds are now on sale. The account is free, dividends come in every 15 minutes of play, and bail never touches what is invested.',

@@ -1,6 +1,9 @@
-// The sound of a grand piano, worked out once for each third semitone: strings that
-// are slightly out of tune with each other and with their own overtones, high ones
-// that fade first, and the felt of the hammer. Nothing is downloaded for it.
+// The sound of a grand piano. audio/piano.pack has the recording of each fourth
+// semitone. Without it, and until it is there, the same strings are worked out here:
+// slightly out of tune with each other and with their own overtones, high ones that
+// fade first, and the felt of the hammer.
+import { broken, need, sound } from './sound-bank.js';
+
 const { PI, exp, max, min, sin, sqrt } = Math;
 const step = 3, lowest = 21;
 const made = new Map();
@@ -48,8 +51,11 @@ export function samplesOf(note, rate) {
   for (let j = 0; j < n; j++) out[j] *= 0.9 / top;
   return out;
 }
+const recorded = (note) => String(max(28, min(96, 28 + Math.round((note - 28) / 4) * 4)));
 const nearest = (note) => lowest + Math.round((note - lowest) / step) * step;
 function bufferOf(ctx, note) {
+  const id = recorded(note), real = sound(ctx, 'piano', id);
+  if (real) return { buffer: real, pace: 2 ** ((note - id) / 12), real };
   const key = nearest(note);
   if (!made.has(key)) {
     const data = samplesOf(key, ctx.sampleRate), buffer = ctx.createBuffer(1, data.length, ctx.sampleRate);
@@ -85,20 +91,22 @@ export function pianoSound() {
   return {
     // One key at a time, between two frames, so that opening the piano does not stall.
     prepare(ctx, notes) {
-      const next = notes.find((note) => !made.has(nearest(note)));
+      need('piano');
+      const waits = notes.filter((note) => !sound(ctx, 'piano', recorded(note)));
+      const next = waits.find((note) => broken(ctx, 'piano', recorded(note)) && !made.has(nearest(note)));
       if (next !== undefined) bufferOf(ctx, next);
-      return next === undefined;
+      return waits.every((note) => made.has(nearest(note)));
     },
     volume: (ctx, v) => (connect(ctx), out.gain.setTargetAtTime(v, ctx.currentTime, 0.03)),
     // Returns the function that lifts the finger.
     strike(ctx, note, level = 0.6, when = ctx.currentTime, long) {
       connect(ctx);
-      const { buffer, pace } = bufferOf(ctx, note), source = ctx.createBufferSource(), gain = ctx.createGain(), tone = ctx.createBiquadFilter(), side = ctx.createStereoPanner();
+      const { buffer, pace, real } = bufferOf(ctx, note), source = ctx.createBufferSource(), gain = ctx.createGain(), tone = ctx.createBiquadFilter(), side = ctx.createStereoPanner();
       source.buffer = buffer;
       source.playbackRate.value = pace;
       // A soft touch is darker, not only quieter.
       tone.type = 'lowpass';
-      tone.frequency.value = 900 + 8200 * level * level + 12 * note;
+      tone.frequency.value = (real ? 2200 + 14000 * level * level : 900 + 8200 * level * level) + 12 * note;
       side.pan.value = max(-0.5, min(0.5, (note - 62) / 60));
       gain.gain.value = level;
       source.connect(tone).connect(gain).connect(side).connect(out);

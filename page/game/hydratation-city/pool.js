@@ -4,12 +4,16 @@
 import { R, advance, copy, freeSpot, head, placeable, quiet, rack, step, strike, table } from './pool-physics.js';
 import { bestSpot, groupOf, judge, legal, newGame, thinker } from './pool-rules.js';
 import { paints, poolView } from './pool-view.js';
+import { need, ready, sound } from './sound-bank.js';
 
 const { PI, abs, atan2, hypot, max, min } = Math;
 
-// Short sounds without files: two balls, the rubber, the pocket and the tip
+// Two balls, the rubber, the pocket and the tip: recordings of audio/pool.pack, or
+// short sounds without files until they are there.
+const takes = { ball: 5, rail: 3, cue: 4, pot: 1 };
 function clacks(context, volume) {
-  let burst;
+  let burst, last;
+  need('pool');
   const ping = (ctx, out, f, level, fade, type = 'sine') => {
     const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
     o.type = type;
@@ -36,18 +40,36 @@ function clacks(context, volume) {
     s.start(t);
     s.stop(t + fade + 0.01);
   };
-  return (kind, speed) => {
+  const clack = (kind, speed) => {
     const ctx = context(), v = volume();
     if (!ctx || !v) return;
     const out = ctx.createGain(), k = min(1, speed / 4.5) ** 0.7;
     out.gain.value = v;
     out.connect(ctx.destination);
-    setTimeout(() => out.disconnect(), 700);
-    if (kind === 'ball') ping(ctx, out, 2350 + 300 * Math.random(), 0.5 * k, 0.035), ping(ctx, out, 5200, 0.28 * k, 0.016), hiss(ctx, out, 3600, 0.6 * k, 0.012);
+    setTimeout(() => out.disconnect(), 1200);
+    // Never the same recording twice in a row
+    let take = 1 + Math.floor(Math.random() * takes[kind]);
+    if (kind + take === last) take = 1 + (take % takes[kind]);
+    const real = sound(ctx, 'pool', kind + take);
+    if (real) {
+      last = kind + take;
+      const s = ctx.createBufferSource(), tone = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = real;
+      s.playbackRate.value = 0.96 + 0.08 * Math.random();
+      // A soft touch is darker, not only quieter.
+      tone.type = 'lowpass';
+      tone.frequency.value = 2500 + 15000 * k;
+      g.gain.value = kind === 'pot' ? 0.8 : kind === 'cue' ? 0.15 + 0.75 * k : k;
+      s.connect(tone).connect(g).connect(out);
+      s.start();
+    } else if (kind === 'ball') ping(ctx, out, 2350 + 300 * Math.random(), 0.5 * k, 0.035), ping(ctx, out, 5200, 0.28 * k, 0.016), hiss(ctx, out, 3600, 0.6 * k, 0.012);
     else if (kind === 'rail') ping(ctx, out, 118, 0.55 * k, 0.11), hiss(ctx, out, 420, 0.5 * k, 0.05);
     else if (kind === 'cue') ping(ctx, out, 760, 0.35 * k + 0.05, 0.03), hiss(ctx, out, 1500, 0.5 * k + 0.08, 0.022);
     else for (const [wait, f] of [[0, 190], [90, 150], [170, 128]]) setTimeout(() => (ping(ctx, out, f, 0.34, 0.1), hiss(ctx, out, 700, 0.35, 0.05)), wait);
   };
+  // Decoded before the first blow, which has to be heard at once
+  clack.load = () => context() && ready(context(), 'pool');
+  return clack;
 }
 
 export function poolGame({ root, t, felt, context, volume, mate, me, closed }) {
@@ -301,6 +323,7 @@ export function poolGame({ root, t, felt, context, volume, mate, me, closed }) {
     },
     touch() {}, drag() {}, zoomBy() {}, face() {},
     frame(delta) {
+      clack.load();
       if (!on) return;
       clock += delta;
       if (!say.hidden && clock > sayUntil) say.hidden = true;

@@ -1,6 +1,7 @@
 // The stereo and the piano of the villas without a page: who reaches them, what a
 // save keeps, how loud it is elsewhere, and the pieces of the piano.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 const G = '../../../page/game/hydratation-city/';
 const { command, join, restoreCrowd, step, world } = await import(G + 'core.js');
@@ -54,6 +55,14 @@ for (const [id, { notes, long, voices }] of Object.entries(songs)) {
   assert(Math.max(...voices) - Math.min(...voices) < 12.01, id + ' ' + voices);
   for (const o of notes) assert(o.note >= 28 && o.note <= 96 && o.at >= 0 && o.long > 0 && o.level > 0 && o.level < 1, id);
 }
+const packed = (name, ids, least) => {
+  const pack = readFileSync(new URL(`../../../page/game/hydratation-city/audio/${name}.pack`, import.meta.url)), start = 4 + pack.readUInt32LE(0);
+  const index = JSON.parse(pack.subarray(4, start));
+  assert.deepEqual(Object.keys(index).sort(), ids.sort());
+  for (const [id, [from, size, seconds]] of Object.entries(index)) assert(pack.toString('latin1', start + from, start + from + 4) === 'OggS' && start + from + size <= pack.length && seconds > least, id);
+};
+packed('piano', Array.from({ length: 18 }, (_, i) => String(28 + 4 * i)), 2);
+packed('pool', Object.entries({ ball: 5, rail: 3, cue: 4, pot: 1 }).flatMap(([kind, n]) => Array.from({ length: n }, (_, i) => kind + (i + 1))), 0.1);
 const a4 = samplesOf(69, 8000);
 assert(a4.every((v) => Math.abs(v) <= 0.91) && Math.max(...a4) > 0.5);
 for (const line of leisure.trim().split('\n')) assert.equal(line.split('|').length, 4, line);

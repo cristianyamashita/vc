@@ -2,7 +2,7 @@
 
 ## Voices, effects and music
 
-The `.pack` and `.ogg` files were made for this game with
+Except for `piano.pack` and `pool.pack`, the `.pack` and `.ogg` files were made for this game with
 [ElevenLabs](https://elevenlabs.io): the voices with text to speech, the effects
 with text to sound effects and the songs with Eleven Music. No voice imitates a
 real person. They are **not** CC0. Their use follows the
@@ -19,6 +19,23 @@ empty weapon. Nothing was downloaded for it: the script cuts them from three eff
 above (the camera, the handcuffs and a door) with `cuts` and `cut()`. `fight.pack` has
 the blows of a fight and is made the same way, from the steps in the sand and the
 thuds of a body that falls.
+
+## Piano
+
+`piano.pack` has 18 notes of the Steinway B of the
+[Versilian Community Sample Library](https://github.com/sgossner/VCSL), released under
+**CC0 1.0**: `JHPiano_NoSus_Close_<note>_vl3_rr1.wav` for E, G# and C from E1 to C7.
+`scripts/build_leisure_sounds.py` shortens them to between three and eight seconds,
+fades them out, levels them and writes stereo Ogg Opus at 96 kbps. The originals
+(84 MB) are not in the repository.
+
+## Pool table
+
+`pool.pack` has 13 blows of the
+[Pool And Billiards SFX Pack](https://papapleygames.itch.io/pool-and-billiards) by
+Suraj Kispotta, released under **CC0 1.0**: `ball_collide_ball_1` to `5`,
+`ball_collide_wall_1` to `3`, `ball_shoot_1` to `4` and `ball_dropped_in_hole`. The same
+script cuts the silence before each blow, levels them and writes mono Ogg Opus.
 
 ## Engines
 

@@ -199,7 +199,9 @@ def main():
         body += data
     audio.mkdir(exist_ok=True)
     for old in [] if only else [*audio.glob('*.pack'), *audio.glob('*.ogg')]:
-        old.unlink()
+        # The piano and the pool table come from build_leisure_sounds.py.
+        if old.stem not in ('piano', 'pool'):
+            old.unlink()
     single = set(stations + themes)
     for name, body in packs.items():
         head = json.dumps(index[name], separators=(',', ':')).encode()
