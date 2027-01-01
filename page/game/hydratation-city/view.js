@@ -102,6 +102,7 @@ import { clubView } from './club-view.js';
 import { carLotsView } from './car-lots-view.js';
 import { agencyView } from './estate-view.js';
 import { estateSigns } from './estate-signs.js';
+import { closingSignsView } from './closing-signs.js';
 import { usedLots, usedWalls } from './car-lots.js';
 import { numberPlate } from './car-market.js';
 import { garageBy } from './garage-plan.js';
@@ -1076,7 +1077,7 @@ export function createView(canvasEl, chosen) {
   shopSigns.push(...ranges.signs, ...facility.signs);
   const carLots = carLotsView({ scene, add, flush, label, canvas, white, asphalt, cylinder, entries, names: strings });
   shopSigns.push(...carLots.signs);
-  const homeSigns = estateSigns(scene);
+  const homeSigns = estateSigns(scene), closedSigns = closingSignsView(scene);
   const estateOffice = agencyView({ scene, add, flush, canvas, cylinder, sphere, white, entries });
   retail.finish(scene);
   towers.finish(scene);
@@ -1884,6 +1885,7 @@ export function createView(canvasEl, chosen) {
     ranges.update(w, q, cam.fraction ?? 0, delta, (gun === 'sniper' ? 900 : 620) * res);
     carLots.update(w, q, delta, worldFar);
     estateOffice.update(w, q, worldFar);
+    closedSigns.update(w, q, worldFar);
     if (w.tick % 10 === 0 || !homeSigns.list.length) homeSigns.update(w, p);
     const broker = estateOffice.clerk(w, q);
     if (broker) actor(broker, 'broker', () => person(scene, 6, 0x006056, null, false, false, 'unpacked', { style: 'part' }));

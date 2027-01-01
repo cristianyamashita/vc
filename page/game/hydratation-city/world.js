@@ -1053,7 +1053,9 @@ export const showroom = [
     type, offset, Object.values(sportsPaints[type])[0],
   ]),
 ].map(([type, offset, color]) => ({ x: dealer.x + offset, z: 36, type, color }));
-export const dealerOpen = (hour) => hour >= 8 && hour < 20;
+// The dealership, the used cars and the real estate office
+export const openingHours = [8, 20];
+export const dealerOpen = (hour) => hour >= openingHours[0] && hour < openingHours[1];
 // Towed cars leave the driveway and the pickup bays at ±24 m free.
 export const dealerReturnOffsets = [20, -20, 28, -28, 16, -16, 12, -12, 8, -8];
 export const venues = [

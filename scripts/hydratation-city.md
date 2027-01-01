@@ -291,7 +291,7 @@ Ao entrar, vire à esquerda para a sala e a cozinha. O banheiro fica nos fundos,
 
 ### Imobiliária
 
-A **Imobiliária** fica na avenida de Central, a oeste da barbearia, e abre das 8h às 20h. No mapa (**M**), use o botão **Imobiliária** (**H**). Entre a pé e pressione **F**. Os cartazes da fachada mostram os imóveis e os preços do dia.
+A **Imobiliária** fica na avenida de Central, a oeste da barbearia, e abre das 8h às 20h. Fora desse horário, uma placa de **Fechado** na entrada e outra no balcão mostram o horário, como na concessionária e nas lojas de carros usados. No mapa (**M**), use o botão **Imobiliária** (**H**). Entre a pé e pressione **F**. Os cartazes da fachada mostram os imóveis e os preços do dia.
 
 **Placas na rua.** Cada imóvel da vitrine tem uma placa verde de **Vende-se** ao lado da porta. Perto dela ou dentro do imóvel, o canto da tela mostra o tipo e o preço. A placa some quando o imóvel é vendido ou sai da vitrine.
 
