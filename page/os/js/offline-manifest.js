@@ -1660,6 +1660,8 @@
     "game/hydratation-city/skating.js",
     "game/hydratation-city/ski-view.js",
     "game/hydratation-city/skins.js",
+    "game/hydratation-city/sky-tower-view.js",
+    "game/hydratation-city/sky-tower.js",
     "game/hydratation-city/sound-bank.js",
     "game/hydratation-city/speedway-view.js",
     "game/hydratation-city/speedway.js",
@@ -2678,6 +2680,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "c5183c7f90bc"
+  "version": "ce0fec0c725c"
 };
 })(typeof self !== "undefined" ? self : window);

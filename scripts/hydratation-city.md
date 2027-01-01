@@ -761,6 +761,12 @@ Em uma sala, um jogador ao volante perde vida como se estivesse a pé, sem morre
 
 Um carro, caminhão ou moto que levou tiros até explodir continua sendo o mesmo veículo, só que queimado: sem vidros, com os pneus murchos, a lataria torta e coberta de fuligem e ferrugem. Na viatura ainda dá para ler **POLÍCIA** na porta. O fogo dura uns 45 segundos e a fumaça, quase três minutos. Ninguém consegue dirigir a sucata. O caminhão-guindaste a leva de 3 a 5 minutos depois para o ferro-velho mais próximo. Sem ninguém por perto, ela some da rua nesse mesmo prazo. No canto do pátio, a oficina desmonta e reconstrói o carro em cerca de 10 minutos: dá para ver primeiro a sucata e depois a lataria com fundo cinza. Pronto, ele vai para uma das lojas de carros usados, com outra cor e outra placa. Viaturas, caminhões e outros veículos de serviço não são reconstruídos.
 
+### Torre do mirante
+
+A torre na margem leste do rio, no Central, tem um shopping embaixo, com entradas nos quatro lados: livraria, eletrônicos, loja de roupas e praça de alimentação. Na loja de roupas e nos balcões de lanche, use **F** para comprar. A livraria e a loja de eletrônicos são só para visitar.
+
+No meio fica o elevador de vidro. Aperte **F** na porta ou dentro da cabine para subir ao mirante, a 71 m. Durante a subida dá para olhar em volta. No mirante, atrás do elevador, uma escada passa por um alçapão e leva ao teto. Dali, a escada do mastro leva à ponta, a 103 m. O teto e a ponta têm grade de 2 m, que não dá para pular. Quem solta a escada com **Espaço** ainda cai. A polícia também usa o elevador e as escadas.
+
 ### Telhados
 
 Toda casa, todo prédio e toda loja tem um caminho para o telhado do lado de fora. Nas casas e nas lojas térreas é uma calha com cano de descida. Nos prédios e galpões é uma escada de aço amarela. Os dois ficam em geral nos fundos ou em uma das laterais. Prédios com recuos têm uma escada para cada nível.

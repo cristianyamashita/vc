@@ -14,6 +14,7 @@ import { housePlan, slabEdge, upperLevel } from './house-plan.js';
 import { place, roof } from './manor-plan.js';
 import { blocks, plant, storeys as resortStoreys } from './seafront.js';
 import { fireStation, strip as islandField, villas } from './shore.js';
+import { sky } from './sky-tower.js';
 import { shops } from './speedway.js';
 import { storeyAt, towerOf } from './towers.js';
 import {
@@ -242,7 +243,7 @@ const decks = watchtowers.map(t => {
 });
 // Later buildings go at the end of the list, or somebody on a ladder in a saved game
 // would be on another one.
-const roofed = [...buildings, ...sheds, ...decks, shopRoof(agencyShop), shopRoof(bankShop), shopRoof(lawShop)];
+const roofed = [...buildings, ...sheds, ...decks, shopRoof(agencyShop), shopRoof(bankShop), shopRoof(lawShop), sky];
 function shedShapes(b) {
   const { body } = b, list = [box(b.x, b.z, b.w / 2, b.d / 2, b.from, b.to)];
   if (!b.open) list.push(box(body.x, body.z, body.w / 2, body.d / 2, b.y - 3, b.to));
@@ -359,8 +360,9 @@ export function crown(b) {
   let plan = plans.get(b);
   if (plan) return plan;
   const t = towerOf.get(b);
-  const shapes = t ? towerShapes(t) : b.shed ? shedShapes(b) : b.kind ? homeShapes(b) : lotShapes(b);
-  const ladders = (t ? towerLadders(t, shapes) : homeLadders(b, shapes)) ?? [];
+  // The lookout tower brings its own, see sky-tower.js.
+  const shapes = b.sky ? b.shapes : t ? towerShapes(t) : b.shed ? shedShapes(b) : b.kind ? homeShapes(b) : lotShapes(b);
+  const ladders = b.sky ? b.ladders : (t ? towerLadders(t, shapes) : homeLadders(b, shapes)) ?? [];
   const kind = t || b.steel || b.kind === 'flats' ? 'ladder' : 'pipe';
   for (const l of ladders) Object.assign(l, { b, kind });
   plans.set(b, (plan = { b, shapes, ladders, outside: b.style === 'house' ? [...shapes, ...storeys(b)] : shapes }));
@@ -420,7 +422,7 @@ export function roofBlocks(p, x, z, y, r, up = stepUp) {
 // For shots and for the camera of whoever is up there. `over` leaves out the
 // parapets.
 export function roofStops(x, y, z, r = 0, over = false) {
-  for (const s of shapesBy(x, z, y)) if (!(over && s.inner) && y > s.from - r && s.out(x, z) < r && y < s.top(x, z) + r) return true;
+  for (const s of shapesBy(x, z, y)) if (!s.clear && !(over && s.inner) && y > s.from - r && s.out(x, z) < r && y < s.top(x, z) + r) return true;
   return false;
 }
 // Falling along a wall: keep clear of it, or the feet end up inside.

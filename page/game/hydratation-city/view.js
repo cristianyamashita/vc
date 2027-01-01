@@ -42,6 +42,8 @@ import { ownSide, sideFor, sillOf, wheelPose } from './drive-by.js';
 import { carWindows } from './car-windows.js';
 import { trainingOf } from './training.js';
 import { chasing } from './dispatch.js';
+import { skyTowerView } from './sky-tower-view.js';
+import { skyLift, towerHides } from './sky-tower.js';
 import { body as armLength, onRungs, roofStops } from './roofs.js';
 import { roofsView } from './roofs-view.js';
 import { buildAirfields, aircraftView } from './air-model.js';
@@ -1345,37 +1347,8 @@ export function createView(canvasEl, chosen) {
     }),
   );
   flush();
-  // Estuary observation tower on the eastern quay. The open crown is
-  // visible from the street and reflected in the river on the west bank.
-  const copper = 0xbc6a48;
-  for (let j = 0; j < 8; j++) {
-    let a = (j * PI) / 4,
-      dx = cos(a),
-      dz = sin(a);
-    let lean = new T.Quaternion().setFromUnitVectors(
-      new T.Vector3(0, 1, 0),
-      new T.Vector3(-dx * 5.2, 69, -dz * 5.2).normalize(),
-    );
-    add(0xe8ddd2, 106 + dx * 5.5, 34.5, -82 + dz * 5.5, 1.02, 69.4, 1.02, cylinder, lean);
-    add(copper, 106 + dx * 6, 74, -82 + dz * 6, 0.51, 8, 0.51, cylinder);
-  }
-  add(0x485660, 106, 36, -82, 4, 72, 4, cylinder);
-  for (let [y, w, h, c] of [
-    [12, 15, 1, copper],
-    [31, 12, 0.73, 0xd6d4cb],
-    [51, 9, 0.8, 0xe6e4da],
-    [68, 12, 1.5, copper],
-    [70, 17, 2, 0xdedfd8],
-    [73, 15, 4, 0x214560],
-    [75.2, 16, 0.33, white],
-    [76, 17, 1, 0x39464b],
-    [78, 9, 3, copper],
-    [84, 1.55, 12, 0xb2b9bb],
-    [97, 0.48, 18, 0x53585e],
-    [106, 0.61, 1, white],
-  ])
-    add(c, 106, y, -82, w, h, w, cylinder);
-  flush();
+  // The lookout tower on the eastern quay, with the shopping centre around its foot
+  const lookoutTower = skyTowerView({ scene, add, flush, canvas, cylinder, sphere, white, entries });
   const drawSeafront = seafrontView({ scene, add, flush, label, canvas, white, asphalt, cylinder, breakable, place: streetDetail.place, lawn });
   const drawPier = pierView({ scene, add, flush, label, canvas, white, cylinder });
   const localizeSigns = accessSigns({ breakable, add, canvas, cube, cylinder, white, plates });
@@ -1969,6 +1942,7 @@ export function createView(canvasEl, chosen) {
     estateOffice.update(w, q, worldFar);
     investments.update(w, q, worldFar);
     lawOffice.update(q, worldFar);
+    lookoutTower.update(w, p, q, w.tick + (cam.fraction ?? 0), delta, day, worldFar);
     closedSigns.update(w, q, worldFar);
     if (w.tick % 10 === 0 || !homeSigns.list.length) homeSigns.update(w, p);
     const teller = investments.clerk(w, q);
@@ -2477,6 +2451,7 @@ export function createView(canvasEl, chosen) {
           )) ||
         (x > 4160 && y < prison.y + 2.55 && prisonDoorBlocks(w, x, z, 0.12, false)) ||
         prisonRoof(x, y, z, 0.15) ||
+        towerHides(x, y, z) ||
         blockers.some(
           (b) =>
             b !== cellar?.b &&
@@ -2710,7 +2685,7 @@ export function createView(canvasEl, chosen) {
       } else chase = null;
       const followStair = room && stairCamera(room, q, dir);
       // Inside the elevator, with the display above the doors in the picture
-      if (elevatorRide(w, p)) pitch += 0.09;
+      if (elevatorRide(w, p) && elevatorRide(w, p).id !== skyLift) pitch += 0.09;
       if (indoors) {
         if (!first) {
           y = q.y + 2.14;

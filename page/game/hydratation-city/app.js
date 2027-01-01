@@ -7,6 +7,7 @@ import { carried, funTurn, pier, pierNear, rideAt, rides, rideWait, snackPrice, 
 import { atLift, brands, entranceAt, local, onFlight, visit, visitKeys } from './addresses.js';
 import { unitAt } from './home-rooms.js';
 import { elevatorRide, garageKey, rideState } from './elevators.js';
+import { inLookout, inMall, skyLift, tip, tower } from './sky-tower.js';
 import { elevatorPanel } from './elevator-panel.js';
 import { missions, missionHours, remainingSeconds } from './missions.js';
 import {
@@ -952,7 +953,7 @@ function act(k) {
     )
       k = primary;
     if (primary === 'rob' || (p.job?.mission && primary)) k = primary;
-    if (['sit', 'standUp', 'sleep', 'wakeUp', 'eat', 'removePack', 'wearPack', 'fridge', 'drinkBeer', 'jumpOff', 'climbUp', 'climbDown', 'slideDown'].includes(primary)) k = primary;
+    if (['sit', 'standUp', 'sleep', 'wakeUp', 'eat', 'removePack', 'wearPack', 'fridge', 'drinkBeer', 'jumpOff', 'climbUp', 'climbDown', 'slideDown', 'liftUp', 'liftDown'].includes(primary)) k = primary;
     if (primary === 'takeBoard' || primary === 'stealBoard') k = primary;
     if (['serveStop', 'truckCompany', 'winch', 'deliverCar', 'deliverLoad'].includes(primary)) k = primary;
     if (visitKeys.includes(primary)) k = primary;
@@ -1000,7 +1001,8 @@ function chooseFloor() {
 let boarded = true;
 function checkCabin() {
   const riding = !!elevatorRide(w, p);
-  if (riding) cam.yaw = cam.pitch = 0;
+  // In the glass elevator of the lookout tower one can look around.
+  if (riding && elevatorRide(w, p).id !== skyLift) cam.yaw = cam.pitch = 0;
   const inside = riding || (!!w.elevators && atLift(visit(p.floor), p) === 'cabin');
   if (inside && !boarded && !modal.open && !lensOn() && !$('choices')?.open && action(w, p) === 'elevator') chooseFloor();
   boarded = inside;
@@ -3946,7 +3948,7 @@ function hud(vehicle) {
   const offered = a === 'usedCars' && usedCarAt(w, p);
   $('use').classList.toggle(
     'long-action',
-    !!model || atBar || !!offered || ['enterBuilding', 'takeBoard', 'stealBoard', 'removePack', 'wearPack', 'fridge', 'jumpOff', 'drinkBeer', 'climbUp', 'climbDown', 'slideDown', 'funRide', 'snack'].includes(a),
+    !!model || atBar || !!offered || ['enterBuilding', 'takeBoard', 'stealBoard', 'removePack', 'wearPack', 'fridge', 'jumpOff', 'drinkBeer', 'climbUp', 'climbDown', 'slideDown', 'liftUp', 'liftDown', 'funRide', 'snack'].includes(a),
   );
   const detail =
     a === 'enterBuilding' ? hotelName(entranceAt(p)) ?? brands[entranceAt(p)?.brand] : a === 'bus'
@@ -3963,6 +3965,8 @@ function hud(vehicle) {
           ? barAt(p)?.name
           : model;
   const label = (a === 'climbUp' || a === 'climbDown') && dist(p, prison) < 65 ? (a === 'climbUp' ? 'towerUp' : 'towerDown')
+    : a === 'climbUp' && dist(p, tower) < 9 && p.y > 75 ? 'mastUp'
+    : a === 'climbDown' && dist(p, tower) < 9 && p.y > 75 ? 'mastDown'
     : (a === 'openDoor' || a === 'closeDoor') && cellAt(p) >= 0 ? a === 'openDoor' ? 'cellOpen' : 'cellClose'
       : a === 'park' && garage(p).stall !== 'garage' ? 'parkHome' : a;
   $('use').textContent = a ? 'F · ' + t(label) + (detail ? ' · ' + detail : '') : '';
@@ -4046,6 +4050,11 @@ function hud(vehicle) {
     const suite = !ride && suiteOf(p), here = local(a, p.x, p.z), flat = !ride && unitAt(visitedRoom.units, here.x, here.z)?.number;
     status.push(name + (a.levels > 1 ? ' · ' + floorLabel : '') + (suite ? ' · ' + t('stayRoom') + ' ' + suite.suite.number + (w.hotel ? ' · ' + t('suite_' + statusOf(w, p, suite.id)) : '') : '') + (flat ? ' · ' + t('aptNumber').replace('#', flat) : ''));
     if (p.stay && a.b.resort && a.b.resort === resortOf(p.stay) && suite?.id !== p.stay.id) status.push(t('stayYours') + ' ' + ownRoom(p, t) + ' · ' + nightsLeft(p.stay.nights, t));
+  }
+  if (!vehicle && !p.drone && p.floor === 'G') {
+    if (inMall(p) && !elevatorRide(w, p)) status.push(t('skyMall'));
+    else if (inLookout(p)) status.push(t('belvedere') + ' · ' + Math.round(p.y) + ' m');
+    else if (dist(p, tower) < tip.r && p.y > tip.y - 0.5) status.push(t('skyTip') + ' · ' + Math.round(p.y) + ' m');
   }
   const house = !visitedRoom && isIndoors(p) && houseAt(p.x, p.z, 0, 2);
   if (house && house.lot === p.lot && pin?.place === 'home') pin = null;

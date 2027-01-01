@@ -1,5 +1,6 @@
 // The ride in the elevator of a building. Pure and shared with the room server:
 // addresses.js says where the cabin is, visit-view.js draws it.
+import { rideSkyLift, skyLift } from './sky-tower.js';
 import { atLift, floorY, liftPose, visit, visitAction, visitPose } from './addresses.js';
 
 // Rides are kept in the world by lot, so that everybody in a room sees the doors.
@@ -38,6 +39,7 @@ export function takeElevator(w, p, key, placeWalker) {
 
 // Called instead of walking. The floor changes while the doors are shut.
 export function rideElevator(w, p, placeWalker) {
+  if (elevatorRide(w, p).id === skyLift) return rideSkyLift(w, p);
   const ride = elevatorRide(w, p), { from, to, at } = ride, room = visit(p.floor), t = w.tick - at;
   p.v = 0;
   const total = rideTime(from, to);

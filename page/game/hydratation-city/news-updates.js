@@ -7,6 +7,11 @@ const story = (art, title, text) => ({ art, title, text });
 
 export const updates = [
   { date: '2027-01-02', stories: [
+    story('map',
+      ['River tower opens with shops and a lookout', 'Torre do rio abre com shopping e mirante', '川沿いの塔に商業施設と展望台がオープン'],
+      ['The tower by the river in Central now has a shopping centre at its foot, with clothes and snacks on sale. A glass elevator goes up to the lookout, 71 m high. From there, one ladder leads to the roof and another to the fenced tip, 103 m up.',
+        'A torre na beira do rio, no Central, agora tem um shopping embaixo, com roupas e lanches à venda. Um elevador de vidro sobe até o mirante, a 71 m. De lá, uma escada leva ao teto e outra à ponta, cercada por uma grade, a 103 m.',
+        'Centralの川沿いの塔の足元に、服や軽食を買えるショッピングセンターができた。ガラス張りのエレベーターで高さ71mの展望台へ。そこから1本目のはしごで屋上に、2本目で柵に囲まれた高さ103mの先端に登れる。']),
     story('house',
       ['Villas fix the view upstairs and the main bed', 'Mansões acertam a visão do andar de cima e a cama da suíte', '邸宅の2階の視点と主寝室のベッドを改善'],
       ['On the stairs and the upper floor, the camera now stays behind you, and C changes between first and third person as it does downstairs. The bed of the main bedroom is wider, and the pillows of the city now lean on the headboard.',

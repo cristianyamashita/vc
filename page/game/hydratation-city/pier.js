@@ -2,6 +2,7 @@
 // park on one side, moorings for boats on the other and a lookout at the end.
 // Metres on the map. The position of every ride follows from the tick alone, so
 // that a room, a save and a replay agree on it. No Three.js and no DOM here.
+import { courtStall } from './sky-tower.js';
 import { sea } from './shore.js';
 import { liftRide } from './yuki.js';
 
@@ -288,7 +289,7 @@ export const snacks = { hotdog: 'sandwich', candy: 'apple', soda: 'bottle' };
 export const snackPrice = 8;
 export const stallAt = (p) => (p.floor === 'G' && p.z > 4880 && onPier(p.x, p.z)
   ? stalls.find((s) => snacks[s.kind] && hypot(p.x - s.x - cos(s.a) * 2.4, p.z - s.z - sin(s.a) * 2.4) < 1.9)
-  : undefined);
+  : courtStall(p));
 
 // ---------------------------------------------------------------- Furniture
 const strung = (from, to, step, draw) => Array.from({ length: floor((to - from) / step) + 1 }, (_, i) => draw(from + i * step, i));

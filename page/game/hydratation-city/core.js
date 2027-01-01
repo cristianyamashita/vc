@@ -12,6 +12,7 @@ import { atCounter, estateCommand, garage, mainHome, newEstate, restoreEstate, u
 import { outside } from './shore.js';
 import { lifts, liftRide, cabinAt, stationAt, snowGear, runs } from './yuki.js';
 import { blocked as furnished, doorOf, floorY, onFlight, visitPose, entranceAt, visit, visitAction, visitKeys } from './addresses.js';
+import { inMall, inShaft, landing, skyAction, takeSkyLift } from './sky-tower.js';
 import { elevatorRide, garageKey, rideElevator, rideKey, rideToGarage, takeElevator } from './elevators.js';
 import { grabCash, onDutyNow, openTruck, richest, standGuard, updateArmored } from './armored.js';
 import { missions, remainingSeconds, missionHours, advanceMission } from './missions.js';
@@ -1041,6 +1042,8 @@ export function restoreCrowd(w) {
     }
     if (p.floor === 'HS') restoreStair(houseAt(p.x, p.z), p);
     if (p.climb && !ladderBy(p.climb.on)) delete p.climb;
+    // The ride of the lookout tower ended with the game that was saved.
+    if (!p.climb && inShaft(p)) Object.assign(p, landing(0));
     if (!p.boat && !p.rescue && !isIndoors(p) && !aboard(w, p) && !carried(w, p) && !p.climb) {
       // Whoever was on a roof is still there.
       if (elevated(p.floor) && !deckUnder(p)) p.floor = 'G';
@@ -1453,6 +1456,8 @@ export function action(w, p) {
   const room = visit(p.floor);
   if (room && !c) return visitAction(room, p, w.elevators) || roomAction(w, room, p);
   if (!c && canLeap(w, p)) {
+    const lift = !airborne(w, p) && !p.climb && skyAction(w, p);
+    if (lift) return lift;
     // On a ladder, or on a roof, nothing of the street below is within reach.
     if (p.climb) return p.climb.slide ? '' : 'slideDown';
     const way = !airborne(w, p) && ladderAt(p);
@@ -2340,6 +2345,12 @@ export function command(w, p, key) {
   }
   if (snowGear(key) || key === 'takeLift' || key === 'skiStation' || /^run[123]$/.test(key))
     return skiCommand(w, p, key);
+  if (key === 'liftUp' || key === 'liftDown') {
+    if (action(w, p) !== key) return 'busy';
+    stow(w, p);
+    pocket(p);
+    return takeSkyLift(w, p, walkers(w));
+  }
   if (key === garageKey) {
     const res = rideToGarage(w, p, placeWalker);
     if (res === 'ok') stow(w, p);
@@ -2682,6 +2693,7 @@ export function command(w, p, key) {
     !inside(p) &&
     !inBarberShop(p) &&
     !inClothingStore(p) &&
+    !inMall(p) &&
     !inAgency(p) &&
     !inBank(p) &&
     !inLawOffice(p) &&

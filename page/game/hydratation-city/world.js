@@ -1,3 +1,4 @@
+import { inBoutique, towerAloft, towerWalls } from './sky-tower.js';
 import { prison, prisonDoorBlocks, prisonGrade, prisonRoof, prisonWalls } from './prison.js';
 import { connectRoad } from './spurs.js';
 import { sportsPaints } from './drivetrain.js';
@@ -1113,7 +1114,7 @@ export const clothingShop = { ...barberShop, x: clothingStore.x };
 const insideShop = (p, shop) =>
   p.floor === 'G' && !(p.y > 4.7) && Math.abs(p.x - shop.x) < shop.w / 2 && Math.abs(p.z - shop.z) < shop.d / 2;
 export const inBarberShop = (p) => insideShop(p, barberShop);
-export const inClothingStore = (p) => insideShop(p, clothingShop);
+export const inClothingStore = (p) => insideShop(p, clothingShop) || inBoutique(p);
 export const agencyShop = { ...barberShop, x: agency.x };
 export const inAgency = (p) => insideShop(p, agencyShop);
 export const agencyCounter = { x: agency.x, z: 29, w: 4.8, d: 1.2, cover: 1.12 };
@@ -1219,7 +1220,7 @@ walls.push(
     ...[-1, 1].map((s) => ({ x: x + s * 8, z: 25.1, w: 10, d: 1, cover: 1.18 })),
   ]),
 );
-walls.push({ x: 106, z: -82, w: 12, d: 12 });
+walls.push(...towerWalls);
 export const fixtures = [
   [-138, -26, 0.4, 16, 5],
   [-118, -26, 0.4, 16, 5],
@@ -1271,7 +1272,7 @@ export const within = (b, x, y, z, r = 0, over = 0, ground = 0) =>
     ? b.parts.some((o) => y < o.to + over && y > o.from - r && Math.abs(o.x - x) < o.w / 2 + r && Math.abs(o.z - z) < o.d / 2 + r)
     : y < (b.y ?? ground) + (b.h ?? b.cover ?? 4.8) + over;
 export function flightBlocked(x, y, z, r, rides) {
-  if (prisonRoof(x, y, z, r) || hitsCable(x, y, z, r, rides)) return true;
+  if (prisonRoof(x, y, z, r) || towerAloft(x, y, z, r) || hitsCable(x, y, z, r, rides)) return true;
   // Below ground the building above is only a ceiling.
   const cellar = below(x, y, z);
   if (cellar && y + r > cellar.floor + headroom) return true;
@@ -1308,7 +1309,7 @@ export function flightBlocked(x, y, z, r, rides) {
 export function shotBlocked(w, { x, y, z }, blast) {
   const ground = height(x, z);
   if (y <= ground || nearby(x, z).some((deck) => y < deck.y + 0.1 && y > deck.y - 1)) return true;
-  if ((x > 4160 && y < ground + 2.55 && prisonDoorBlocks(w,x,z,0,false)) || prisonRoof(x, y, z) || coastalShot(x, z, y - ground)) return true;
+  if ((x > 4160 && y < ground + 2.55 && prisonDoorBlocks(w,x,z,0,false)) || prisonRoof(x, y, z) || towerAloft(x, y, z, 0, true) || coastalShot(x, z, y - ground)) return true;
   const cellar = below(x, y, z);
   if (cellar && y > cellar.floor + headroom) return true;
   // The houses of the players are hollow.

@@ -7,6 +7,7 @@ import { clearStep, halfWidth, radius, walk } from './contacts.js';
 import { atHouse, doorstepOf, houseStep, nearbyDoor } from './house-plan.js';
 import { inLeaf, leafNear, toggleLeaf } from './places.js';
 import { buildingsBy, climbStep, crown, ladderBy, ladderKey, roofUnder, startClimb, upHigh } from './roofs.js';
+import { deck, landing, skyRideTime } from './sky-tower.js';
 import { deckStep, dist, elevated, floor, height, houseAt, solid } from './world.js';
 
 const { abs, atan2, cos, hypot, max, min, sin } = Math;
@@ -53,6 +54,7 @@ export function doorstep(o) {
     const { x, z } = doorstepOf(house);
     return ground(x, z);
   }
+  if (roof?.sky) return landing(0);
   if (roof) {
     const [l] = crown(roof).ladders;
     return ground(l.x + l.nx * 0.5, l.z + l.nz * 0.5);
@@ -260,6 +262,29 @@ export function climbOn(w, o, people, up = true, hurry = false) {
   if (end === 'foot') o.y = max(height(o.x, o.z), roofUnder(o.x, o.z, o.y + 0.3, 0.3));
 }
 
+// The elevator of the lookout tower, for whoever goes up to it or leaves it.
+function takeSky(w, o, stop, people, speed) {
+  const door = landing(stop);
+  if (dist(o, door) > 1.1) {
+    if (!stop) return follow(w, o, door, people, speed);
+    // Around the shaft, which stands in the middle
+    const a = atan2(o.z - door.z, o.x - door.x - 2.5), away = abs(a) > 2.4 ? undefined : a + (a < 0 ? -0.6 : 0.6);
+    const to = away === undefined ? door : { x: door.x + 2.5 + 3.4 * cos(away), z: door.z + 3.4 * sin(away) };
+    return run(w, o, atan2(to.z - o.z, to.x - o.x), min(speed, 4), people, max(0.5, min(2, dist(o, to))));
+  }
+  o.v = 0;
+  o.liftAt ??= w.tick + skyRideTime;
+  if (w.tick < o.liftAt) return;
+  const at = landing(1 - stop);
+  for (const v of [0, 0.8, -0.8]) {
+    if (people.some((q) => q !== o && abs(q.y - at.y) < 1.5 && hypot(q.x - at.x, q.z - at.z - v) < 0.7)) continue;
+    Object.assign(o, at, { z: at.z + v });
+    plans.delete(o);
+    delete o.liftAt;
+    return;
+  }
+}
+
 // One tick towards somebody or something, wherever it is.
 export function goTo(w, o, to, people, speed) {
   const here = placeOf(o), there = placeOf(to);
@@ -276,6 +301,9 @@ export function goTo(w, o, to, people, speed) {
     if (here.level || dist(o, door) > 1.1) return follow(w, o, door, people, speed);
     return void appear(w, o, visitPose(way, -1), people);
   }
+  // Between the street and the lookout there is no ladder.
+  if (here.roof?.sky && o.y < deck.top - 1 && o.y > 20 && (!there.roof?.sky || to.y < 20)) return takeSky(w, o, 1, people, speed);
+  if (there.roof?.sky && to.y > 20 && !here.roof && !here.room && !here.house) return takeSky(w, o, 0, people, speed);
   if (here.roof && (here.roof !== there.roof || to.y < o.y - 1.6)) {
     const flight = crown(here.roof).ladders.filter((l) => l.top < o.y + 1.2).at(-1);
     if (flight) return onto(w, o, flight, true, people, speed);

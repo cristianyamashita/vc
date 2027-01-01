@@ -1,5 +1,6 @@
 // Jumping on foot, on a skateboard and on inline skates, and what can be climbed.
 import assert from 'node:assert/strict';
+import { towerWalls } from '../../../page/game/hydratation-city/sky-tower.js';
 const root = '../../../page/game/hydratation-city/';
 const { catalog, command, join, leave, restoreCrowd, roomInput, step, vehicle, world } = await import(root + 'core.js');
 const { airborne, planters, support } = await import(root + 'footing.js');
@@ -116,7 +117,9 @@ const X = 640, Z = 813;
   for (const o of kinds) if (o.h < 1.4) climb(o.x, o.z, o.h);
   const beside = lowWalls().filter((b) => poolBy(b.x, b.z)), veranda = lowWalls().filter((b) => !beside.includes(b) && manorAt(b.x, b.z, 0, 6));
   const hitches = buildings.flatMap((b) => b.trailer?.hitch ?? []);
-  const tables = lowWalls().filter((b) => !b.type && !beside.includes(b) && !veranda.includes(b) && !hitches.includes(b));
+  const tables = lowWalls().filter((b) => !b.type && !beside.includes(b) && !veranda.includes(b) && !hitches.includes(b) && !towerWalls.includes(b));
+  // The shops below the lookout tower are too narrow for a run-up, the hall is not.
+  for (const b of towerWalls.filter((b) => [0.46, 1.12].includes(b.cover))) climb(b.x, b.z, b.cover);
   assert.ok(beside.length > 100);
   for (const b of beside.filter((_, i) => i % 25 === 0)) climb(b.x, b.z, b.low);
   // The furniture outside the villas, except the big pots at the edge of the stone
