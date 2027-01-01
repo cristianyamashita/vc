@@ -3,6 +3,7 @@ import { driver, move, occupiedCar, rearShot, salePrice } from './core.js';
 import { isCar, isHeavy } from './drivetrain.js';
 import { closestYard, dist } from './world.js';
 import { strike } from './blows.js';
+import { createValet } from './valet.js';
 
 const { abs, atan2, cos, sin, min, max } = Math;
 const angle = (a, b) => atan2(b.z - a.z, b.x - a.x);
@@ -22,9 +23,12 @@ function find(w, p) {
   return best;
 }
 
-export function noaOrders(noa) {
+// `say` tells how she is getting on with the cars, `options` which streets to take.
+export function noaOrders(noa, { say, options } = {}) {
+  const valet = createValet(noa, say, options);
   let mode, car, mark, goal, next = 0, trail = [];
   function stop() {
+    valet.stop();
     if (car && !car.driver && !car.wreck && !car.sinking) car.v = 0;
     if (car) noa.car = null;
     delete noa.soloDriver;
@@ -97,16 +101,21 @@ export function noaOrders(noa) {
   }
 
   return {
-    start(order, seat, target) {
+    start(order, seat, target, w, p) {
+      if (order === 'fetch') return valet.start(w, p);
       mode = order === 'follow' ? null : order;
       if (mode === 'convoy' || mode === 'stay') car = seat;
       mark = target;
     },
     stop, find,
-    get active() { return !!mode; },
-    get driving() { return !!car; },
+    get active() { return !!mode || valet.active; },
+    // She is somewhere else or at the wheel, so nobody has to move her beside the player.
+    get driving() { return !!car || valet.active; },
+    // Bringing the cars of the player, see valet.js
+    get fetching() { return valet.active && valet; },
     get goal() { return goal; },
     tick(w, p) {
+      valet.tick(w, p);
       if (car) convoy(w, p);
       else if (mode === 'rear') guard(w, p);
       else if (mode === 'hunt') hunt(w, p);

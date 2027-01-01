@@ -925,12 +925,22 @@ duoConvoy|Follow me by car|Me siga com o carro|車でついてきて
 duoStay|Stay in the car|Fique no carro|車で待って
 duoRear|Watch my back|Proteja a retaguarda|背後を守って
 duoHunt|Let’s steal cars|Vamos roubar carros|車を盗もう
+duoFetch|Bring all my cars here|Traga todos os meus carros|私の車を全部ここへ
+duoFetchStop|Stop bringing the cars|Pare de trazer os carros|車の回収をやめて
+valetGo|On it! I'll bring your cars here, one at a time.|Deixa comigo! Vou trazer seus carros para cá, um de cada vez.|任せて！車を1台ずつここまで運んでくるね。
+valetTook|I've got the {car}. On my way! ({n}/{total})|Peguei o {car}. Estou indo! ({n}/{total})|{car}に乗ったよ。今から向かうね！（{n}/{total}）
+valetParked|The {car} is parked near you. ({n}/{total})|O {car} está estacionado aí perto. ({n}/{total})|{car}を近くに停めたよ。（{n}/{total}）
+valetLost|I couldn't bring this one: {car}. ({n}/{total})|Este não consegui trazer: {car}. ({n}/{total})|{car}は運べなかった。（{n}/{total}）
+valetDone|All done! I brought every car: {n}.|Pronto! Trouxe todos os carros: {n}.|完了！全部で{n}台運んだよ。
+valetSome|I brought {n} of {total} cars.|Trouxe {n} de {total} carros.|{total}台のうち{n}台を運んだよ。
+valetNone|Sorry, I couldn't bring any of the cars.|Desculpa, não consegui trazer nenhum carro.|ごめん、1台も運べなかった。
+valetNowhere|There is no car to bring here now.|Não há nenhum carro para trazer agora.|今ここへ運べる車はありません。
 duoSettings|{mate}’s settings|Configs {mateOf}|{mate}の設定
 duoGuide|Game guide|Guia do jogo|ゲームガイド
 duoFight|Practice fighting|Treinar luta|格闘練習
 duoTraining|Driving and cover|Treinar direção e cobertura|運転と援護の練習
 drillGo-fight|Q punches, E kicks, X guards. No damage. Press ; then X to leave.|Q dá soco, E chuta e X defende. Sem dano. Para sair, use ; e depois X.|Qでパンチ、Eでキック、Xでガード。ダメージなし。終了は ; の後にX。
-duoOrders|Green buttons are available now. Stop with {mate} aboard and choose Follow me by car to get out. {mate} follows even if you switch cars. You can also ask {mate} to wait in the car or guard your back on foot. For thefts, follow the GPS to the car, the buyer and the next target. Choose Follow me to end an order.|Os botões verdes estão disponíveis. Pare com {mate} a bordo e escolha Me siga com o carro para sair. {mate} segue você mesmo se entrar em outro veículo. Você também pode pedir que {mate} espere no carro ou proteja sua retaguarda a pé. Nos roubos, o GPS indica o carro, o comprador e o próximo alvo. Use Me acompanhe para encerrar a ordem.|緑のボタンは今使えます。{mate}と停車中に降りると、別の車に乗っても車で追ってきます。車で待たせることもできます。徒歩では背後から追う警官を警戒します。車を盗むときは高級車、売却先、次の車の順に案内します。「ついてきて」で指示を解除します。
+duoOrders|Green buttons are available now. Stop with {mate} aboard and choose Follow me by car to get out. {mate} follows even if you switch cars. You can also ask {mate} to wait in the car or guard your back on foot. For thefts, follow the GPS to the car, the buyer and the next target. {mate} can also bring your cars to where you are, one at a time, while you do something else. Stolen cars stay stolen, so the police may recognize them on the street. Choose Follow me to end an order.|Os botões verdes estão disponíveis. Pare com {mate} a bordo e escolha Me siga com o carro para sair. {mate} segue você mesmo se entrar em outro veículo. Você também pode pedir que {mate} espere no carro ou proteja sua retaguarda a pé. Nos roubos, o GPS indica o carro, o comprador e o próximo alvo. {mate} também traz seus carros até onde você está, um de cada vez, enquanto você faz outra coisa. Carro roubado continua roubado, e a polícia pode reconhecê-lo na rua. Use Me acompanhe para encerrar a ordem.|緑のボタンは今使えます。{mate}と停車中に降りると、別の車に乗っても車で追ってきます。車で待たせることもできます。徒歩では背後から追う警官を警戒します。車を盗むときは高級車、売却先、次の車の順に案内します。自分の車を1台ずつ今いる場所へ運んでもらうこともでき、その間は自由に行動できます。盗んだ車は盗難車のままなので、路上では警察に気づかれることがあります。「ついてきて」で指示を解除します。
 duoClothes|{mate}'s clothes|Roupas {mateOf}|{mate}の服
 duoWaiting|I'll wait here. Call me with the ; key.|Espero aqui. Me chama com a tecla ;|ここで待つね。「;」キーで呼んで。
 duoTogether|{mate} is with you.|{mate} está com você.|{mate}が同行中。

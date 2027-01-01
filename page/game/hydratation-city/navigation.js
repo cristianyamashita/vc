@@ -956,7 +956,7 @@ function mapKey(pane, help, element, t) {
 
 const closestUsed = (p) => usedLots.map((l) => l.desk).sort((a, b) => dist(p, a) - dist(p, b))[0];
 
-const modelKey = (type) => (type === 'car' ? 'sedan' : type === 'taxi' ? 'cab' : type);
+export const modelKey = (type) => (type === 'car' ? 'sedan' : type === 'taxi' ? 'cab' : type);
 // `tracked` keeps the mark on a car that moves on.
 const carTarget = (car) => ({ x: car.x, z: car.z, floor: car.floor, vehicle: modelKey(car.type), tracked: car.id });
 

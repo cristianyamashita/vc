@@ -233,7 +233,7 @@ function dread({ road, s, sign, len }, avoid) {
 // the expressways, where the patrols are slower. Without `avoid` it is only a change
 // of route on the move. `streets` stays off everything raised as long as there is a
 // street: some places can be reached in no other way.
-function itinerary(start, end, heading, quick, escape, streets) {
+function itinerary(start, end, heading, quick, escape, streets, { berth, a: side, jams } = {}) {
   const graph = edges(start, end);
   const queue = [{ node: start.node, to: heading, cost: 0, run: 0 }];
   const costs = new Map();
@@ -241,7 +241,8 @@ function itinerary(start, end, heading, quick, escape, streets) {
   while (queue.length) {
     const q = pop(queue);
     if (q.link && q.cost > costs.get(q.link)) continue;
-    if (q.node === end.node) {
+    // A place at the kerb is only reached on its own side of the street.
+    if (q.node === end.node && (!berth || cos(q.to - side) > 0.7)) {
       const result = [];
       for (let e = q; e.link; e = e.prev) result.unshift(e.link);
       return result;
@@ -263,9 +264,11 @@ function itinerary(start, end, heading, quick, escape, streets) {
       if (escape && turn < 0.8 && q.run < escape.reach && !uTurn) continue;
       const cost =
         q.cost +
-        link.len * (link.road.p?.loop || link.road.p?.radial ? ring : link.road.p ? deck : 1) +
+        // Nobody takes a narrow street with parked cars as a shortcut to park.
+        link.len * (link.road.p?.loop || link.road.p?.radial ? ring : link.road.p ? deck : berth && link.road.local ? 2.5 : 1) +
         (turn < 0.5 ? 21 : 0) +
-        (escape?.avoid ? dread(link, escape.avoid) : 0);
+        (escape?.avoid ? dread(link, escape.avoid) : 0) +
+        (jams?.length ? dread(link, jams) : 0);
       if (cost >= (costs.get(link) ?? Infinity)) continue;
       costs.set(link, cost);
       push(queue, { node: link.node, to: link.to, link, cost, prev: q, run: q.run + link.len });
@@ -309,12 +312,33 @@ function lane(raw) {
   }
   return line;
 }
+// Along the lane, over to the kerb and straight into the place `d`, a pose.
+function berth(line, d) {
+  const last = line.at(-1), a = d.a, back = (u, side) => ({ ...last, x: d.x - u * cos(a) - side * sin(a), z: d.z - u * sin(a) + side * cos(a) });
+  const shift = (last.z - d.z) * cos(a) - (last.x - d.x) * sin(a), along = (q) => (d.x - q.x) * cos(a) + (d.z - q.z) * sin(a);
+  const straight = 8, slope = Math.max(20, 4 * abs(shift));
+  line.pop();
+  // Other streets that join here leave points in between.
+  while (line.length > 1 && along(line.at(-1)) < straight + slope + 2 && abs(line.at(-1).bend) < 0.1) line.pop();
+  const room = along(line.at(-1)) - straight - 2;
+  if (room > slope) line.push(back(straight + slope, shift));
+  if (room > 8) line.push({ ...back(straight, 0), laneOffset: 0 });
+  line.push({ ...back(0, 0), laneOffset: 0 });
+  for (let i = line.length - 1; i >= 0; i--) {
+    const q = line[i], next = line[i + 1];
+    q.y = q.floor === 'G' ? height(q.x, q.z) : q.y;
+    q.left = next ? next.left + dist(q, next) : 0;
+    q.angle = next ? angle(q, next) : line[i - 1] ? angle(line[i - 1], q) : a;
+  }
+  for (let i = 1; i < line.length; i++) line[i].bend = atan2(sin(line[i].angle - line[i - 1].angle), cos(line[i].angle - line[i - 1].angle));
+  return line;
+}
 export function pilotRoute(c, d, quick = false, escape, streets = false) {
   const driveway = d.place === 'prison' || d.garage || d.yard || d.place === 'tuning' || d.place === 'speedway';
   const start = split(locate(c, true));
   // A place or a home near an elevated route is always on the street.
   const end = split(locate(d.streetZ === undefined ? d : { ...d, z: d.streetZ }, false));
-  const links = itinerary(start, end, c.a, quick, escape, streets);
+  const links = itinerary(start, end, c.a, quick, escape, streets, d);
   if (!links) return;
   if (!links.length && !d.ramps) {
     if (!driveway || dist(c, d) < 4) return;
@@ -361,6 +385,7 @@ export function pilotRoute(c, d, quick = false, escape, streets = false) {
   if (driveway) raw.push({ ...d, side: 0 });
   const line = lane(raw);
   if (line.length < 2) return;
+  if (d.berth) return berth(line, d);
   // Pull to the kerb near a building, staying on the road.
   const last = line.at(-1);
   if (last.floor === 'G' && !d.ramps && dist(d, last) > 5) {

@@ -62,6 +62,7 @@ import { custodyCut, orderTicks } from './officers.js';
 import { alongside, createPair, pairHurdle, trust } from './duo.js';
 import { nameOf, wayOf } from './tutor.js';
 import { noaOrders } from './noa-orders.js';
+import { away } from './valet.js';
 import { partnerLook, partnerOf } from './partner.js';
 import { createDrill, drills } from './drill.js';
 import { createPilot } from './pilot.js';
@@ -91,7 +92,7 @@ import {
   bodyType,
 } from './drivetrain.js';
 import { navigationCards } from './directions.js';
-import { mapPanel, chart, accessName } from './navigation.js';
+import { mapPanel, chart, accessName, modelKey } from './navigation.js';
 import { poseSample } from './motion.js';
 import { tutorGuide } from './tutor-panel.js';
 import { createBill } from './bill-panel.js';
@@ -275,7 +276,11 @@ const guide = tutorGuide({
   game: { duoMenu, player: () => p, focus: () => city.focus({ preventScroll: true }), driving: () => !!occupiedCar(w, p) },
 });
 cam.tutor = guide.tutor;
-const orders = noaOrders(guide.tutor);
+const orders = noaOrders(guide.tutor, {
+  options: () => ({ streets: settings.byStreets }),
+  say: (key, car, n, total) => notice(
+    guide.called() + ' · ' + t(key).replace('{car}', car ? t(modelKey(car.type)) : '').replace('{n}', n).replace('{total}', total), 5200),
+});
 const pair = createPair(pilot, cam, (key) => notice(guide.called() + ' · ' + t(key), 4200));
 const withPartner = () => !room && !guide.hidden && !guide.waiting;
 let windowTrigger = false;
@@ -350,6 +355,15 @@ function duoMenu(page = '') {
     orders.start(mode, seat, target);
     notice(t(labels[mode]));
   }
+  // She leaves on her own, so the player can go on with anything else meanwhile.
+  function fetchCars() {
+    close();
+    pair.stop();
+    orders.stop();
+    guide.callPartner();
+    if (orders.start('fetch', null, null, w, p)) notice(guide.called() + ' · ' + t('valetGo'), 5200);
+    else notice(t('valetNowhere'));
+  }
   option('duoCover', '1', () => { close(); shareRide(); }, car);
   option('duoDrive', '2', () => map(null, true), car);
   option('duoFollow', '3', () => request('follow'), foot || car || !!p.climb);
@@ -360,6 +374,9 @@ function duoMenu(page = '') {
   const target = !drill && (foot || car) && orders.find(w, p);
   option('duoHunt', 'A', () => request('hunt', target), !!target);
   option('duoStay', 'S', () => request('stay'), together);
+  const fetching = orders.fetching, cars = drill || fetching ? [] : away(w, p);
+  if (fetching) option('duoFetchStop', 'C', () => request('follow'), true, ' · ' + fetching.progress.done + '/' + fetching.progress.total);
+  else option('duoFetch', 'C', fetchCars, !!cars.length, cars.length ? ' · ' + cars.length : '');
   option('duoSettings', 'Q', () => duoMenu('settings'), !drill && (foot || car));
   activities();
   option('duoFight', 'T', () => startDrill('fight'));

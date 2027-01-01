@@ -837,6 +837,8 @@ export function createPilot(notify = () => {}, changeGear = () => {}) {
       return command;
     },
     get companion() { return companion; },
+    // No place left in the garden of that home
+    get full() { return full; },
     get active() {
       return !!path;
     },
