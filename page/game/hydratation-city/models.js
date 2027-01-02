@@ -1785,10 +1785,10 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     if (fixedPose === 'bench' || fixedPose === 'recline' || fixedPose === 'sit') {
       // Pelvis on the planks and both soles on the ground. The legs hang from a
       // high stool, and lie on the cushion of a sun lounger.
-      const { seat = 0.52, rests, table, dining, piano, place, beside } = root.userData, flat = root.userData.lean > 0.5, high = seat > 0.66;
+      const { seat = 0.52, rests, table, bath, dining, piano, place, beside } = root.userData, flat = root.userData.lean > 0.5, high = seat > 0.66;
       // The same place gives the same pose until they get up.
       if (body && !dining && !piano && (!sitting || sitting.place !== place || sitting.seat !== seat || sitting.beside !== (beside?.key ?? 0)))
-        sitting = { place, seat, beside: beside?.key ?? 0, ...manner({ beside, seat, lean: root.userData.lean, rests, table, scale, skirt: skirted, female: cast.sex === 'f', seed: id * 31 + (place ?? 0), own: !!outfit && !root.userData.mate, mate: root.userData.mate, plain: place === undefined }) };
+        sitting = { place, seat, beside: beside?.key ?? 0, ...manner({ beside, seat, lean: root.userData.lean, rests, table, bath, scale, skirt: skirted, female: cast.sex === 'f', seed: id * 31 + (place ?? 0), own: !!outfit && !root.userData.mate, mate: root.userData.mate, plain: place === undefined }) };
       const ease = !dining && !piano && sitting;
       if (ease) {
         const share = settled ? 1 - Math.exp(-(dt || 0) * 4) : 1;

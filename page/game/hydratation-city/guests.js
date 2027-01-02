@@ -11,7 +11,7 @@ import { sexOf } from './character.js';
 import { clearStep, walk } from './contacts.js';
 import { newHotel, occupied, outFor, suiteOf } from './hotel.js';
 import { goTo } from './manhunt.js';
-import { comfort, seatsIn } from './places.js';
+import { comfort, dry, seatsIn } from './places.js';
 import { report } from './police.js';
 import { tenantStep } from './tenants.js';
 import { dist } from './world.js';
@@ -133,7 +133,7 @@ function populate(w, room, people) {
   const { a, level } = room, { use, resort } = a.b, list = [], shirt = uniforms[resort.id];
   if (!level) {
     posts[use].forEach(([x, z, fx, fz, job], i) => list.push(born(room, number(a, 90000 + i), at(a, x, z), heading(a, fx, fz), { role: 'staff', job, a: heading(a, fx, fz) }, { shirt, cast: castFor(number(a, 90000 + i), job) })));
-    const [seated, walking] = crowd[use], seats = [...seatsIn(room)].filter((o) => o.pose !== 'sleep');
+    const [seated, walking] = crowd[use], seats = [...seatsIn(room)].filter((o) => o.pose !== 'sleep' && dry(o));
     for (let i = 0; i < seated; i++) {
       const k = floor(dice(a.id + i * 1.7, w.hotel.day + 3) * seats.length), seat = seats[k];
       if (!seat || list.some((n) => dist(n, seat) < 0.6)) continue;
@@ -154,7 +154,7 @@ function populate(w, room, people) {
 // The guests of one suite, as they are when somebody comes to the door
 function settleIn(w, room, suite, id, people) {
   const { a } = room, inside = (q) => { const { x, z } = local(a, q.x, q.z); return abs(x - suite.x) < suite.w / 2 && abs(z - suite.z) < suite.d / 2; };
-  const seats = seatsIn(room).filter(inside), night = w.hour < 7 || w.hour >= 22, list = [], base = suite.number * 10;
+  const seats = seatsIn(room).filter((o) => dry(o) && inside(o)), night = w.hour < 7 || w.hour >= 22, list = [], base = suite.number * 10;
   const beds = seats.filter((o) => o.pose === 'sleep'), chairs = seats.filter((o) => o.pose !== 'sleep');
   const pair = dice(a.id + suite.number, w.hotel.day + 11) < 0.68;
   const place = (k, seat) => seat && list.push(born(room, number(a, base + k), seat, seat.a, { role: 'suite', suite: id }, settle(seat)));

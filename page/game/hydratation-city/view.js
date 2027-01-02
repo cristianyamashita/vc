@@ -213,8 +213,8 @@ const group = (g, x = 0, y = 0, z = 0) => {
 // What somebody sits on. Each place has its own way of sitting, see sitting.js.
 // `friend` is on the same sofa: on which side, and how far.
 function settleOn(g, on, who, friend, there) {
-  const { seat, lean, rests, table } = on || {};
-  Object.assign(g.userData, { seat, lean, rests, table, place: on && who ? Math.round(who.x * 7 + who.z * 13) : undefined, beside: null });
+  const { seat, lean, rests, table, bath } = on || {};
+  Object.assign(g.userData, { seat, lean, rests, table, bath, place: on && who ? Math.round(who.x * 7 + who.z * 13) : undefined, beside: null });
   if (!rests || !there?.rests) return;
   const x = friend.x - who.x, z = friend.z - who.z, c = Math.cos(who.a), s = Math.sin(who.a), across = z * c - x * s;
   if (Math.cos(friend.a - who.a) < 0.95 || Math.abs(x * c + z * s) > 0.3 || Math.abs(across) > 1.3) return;

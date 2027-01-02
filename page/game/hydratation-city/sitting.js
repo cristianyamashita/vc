@@ -11,9 +11,21 @@ const roll = (seed, n) => (((Math.imul((seed | 0) + 7919 * n, 2654435761) >>> 0)
 
 // `rests` has the back (how far behind the place, and its top above the seat) and the
 // arms (how far to each side, 0 without one, and their top). `table` is how far its
-// edge is and how high its top lies above the seat.
-export function manner({ seat = 0.52, lean = 0, rests, table, skirt, female, seed = 0, scale = 1, own = false, mate = false, plain = false, beside = null }) {
+// edge is and how high its top lies above the seat. `bath` is for sitting in warm water:
+// how far the feet are and where the rim is, see places.js.
+export function manner({ seat = 0.52, lean = 0, rests, table, bath, skirt, female, seed = 0, scale = 1, own = false, mate = false, plain = false, beside = null }) {
   const m = (v) => v / scale, ground = -m(seat) + 0.071, tall = seat > 0.66, flat = lean > 0.5;
+  if (bath) {
+    // Legs stretched under the water, and the arms on the rim or in the lap
+    const { legs, rim } = bath, up = m(-seat) + 0.11;
+    return {
+      lean, shift: 0, nod: 0.5 * lean, aside: 0, tilt: 0, turn: 0, way: 'bath',
+      legs: sides.map((s) => ({ ankle: [m(legs), up, s * 0.1], knee: [0.3, 1, s * 0.05], foot: { free: 0 } })),
+      arms: sides.map((s) => rim
+        ? { at: [-m(rim[0]), m(rim[2]) + 0.05, s * m(rim[1])], raise: rim[0] > 0 ? 0.12 : 0, elbow: [-0.8, -0.2, s * 0.8], point: rim[0] > 0 ? [0.1, -0.1, s] : [1, -0.1, 0] }
+        : { thigh: 0.5, shift: 0, elbow: [-0.5, -0.4, s], point: [1, -0.1, -s * 0.3] }),
+    };
+  }
   const sofa = !flat && !!rests, atTable = !flat && table && table.at < 0.5;
   const pose = flat ? { lean, shift: 0, nod: 0.45 * (lean - 0.05) }
     : sofa ? { lean: 0.36, shift: m(0.07), nod: 0.26 }

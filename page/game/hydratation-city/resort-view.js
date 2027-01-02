@@ -613,8 +613,9 @@ function furniture({ k, c, brass, white, green, ink, level }) {
       k(board, 0, (h + top) / 2 + 0.05, 0, long, top - h + 0.1, 0.12);
     },
     tub(w, d, h) {
-      k(white, 0, h / 2, 0, w, h, d, 'rounded', 'polished');
-      k(0xbfe6ea, 0, h - 0.03, 0, w - 0.22, 0.04, d - 0.22, 'rounded', 'water');
+      // The water is below the rim, and hides the legs of whoever lies in it.
+      for (const s of [-1, 1]) k(white, 0, h / 2, s * (d / 2 - 0.05), w, h, 0.1, 'rounded', 'polished'), k(white, s * (w / 2 - 0.05), h / 2, 0, 0.1, h, d, 'rounded', 'polished');
+      k(0xbfe6ea, 0, h - 0.12, 0, w - 0.14, 0.04, d - 0.14, 'box', 'water');
       k(steel, -w / 2 + 0.14, h + 0.12, 0, 0.04, 0.26, 0.04, 'cylinder', 'metal'), k(steel, -w / 2 + 0.22, h + 0.24, 0, 0.18, 0.035, 0.05, 'box', 'metal');
     },
     shower(w, d, h) {
@@ -716,9 +717,10 @@ function furniture({ k, c, brass, white, green, ink, level }) {
       for (let i = 0; i < 4; i++) k(0xffffff, w * 0.2 + i * 0.1, h + 0.1, 0, 0.07, 0.15, 0.07, 'cylinder', 'glass');
     },
     jacuzzi(w, d, h) {
-      k(c.wood, 0, h / 2, 0, w, h, d), k(white, 0, h, 0, w + 0.08, 0.08, d + 0.08, 'rounded', 'polished');
-      k(0x5fd3e0, 0, h + 0.03, 0, w - 0.42, 0.04, d - 0.42, 'rounded', 'water');
-      for (let i = 0; i < 16; i++) k(0xffffff, (w / 2 - 0.5) * 0.9 * cos(i * 2.4) * ((i % 5) / 5 + 0.2), h + 0.055, (d / 2 - 0.4) * 0.9 * sin(i * 2.4) * ((i % 5) / 5 + 0.2), 0.12, 0.03, 0.12, 'sphere');
+      k(c.wood, 0, (h - 0.1) / 2, 0, w, h - 0.1, d);
+      for (const s of [-1, 1]) k(white, 0, h - 0.03, s * (d / 2 - 0.1), w + 0.08, 0.14, 0.28, 'rounded', 'polished'), k(white, s * (w / 2 - 0.1), h - 0.03, 0, 0.28, 0.14, d + 0.08, 'rounded', 'polished');
+      k(0x5fd3e0, 0, h - 0.08, 0, w - 0.4, 0.04, d - 0.4, 'box', 'water');
+      for (let i = 0; i < 16; i++) k(0xffffff, (w / 2 - 0.5) * 0.9 * cos(i * 2.4) * ((i % 5) / 5 + 0.2), h - 0.055, (d / 2 - 0.4) * 0.9 * sin(i * 2.4) * ((i % 5) / 5 + 0.2), 0.12, 0.03, 0.12, 'sphere');
       if (w > 3) for (const s of [-1, 1]) k(steel, s * 0.3, h + 0.35, d / 2 - 0.1, 0.04, 0.9, 0.04, 'cylinder', 'metal');
       k(white, w / 2 - 0.3, h + 0.1, -d / 2 + 0.2, 0.34, 0.1, 0.24, 'rounded');
     },

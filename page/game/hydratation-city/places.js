@@ -8,6 +8,7 @@ import { plazaSeats } from './plazas.js';
 import { kiosks, resorts, seats as shoreSeats } from './seafront.js';
 import { islands, villas } from './shore.js';
 import { floorOf, walled } from './house-plan.js';
+import { mansions } from './lake.js';
 import { manors, outdoors as onVeranda, place as beside } from './manor-plan.js';
 import { low, outdoors } from './villa-plan.js';
 import { seats } from './shops.js';
@@ -77,6 +78,18 @@ const settee = (n, step, side) => () => row(n, step, 0.1, 0.5, 0, { lean: 0.2 })
   ...o, rests: { back: [0.21, 0.4], arms: [i === n - 1 ? side : 0, i ? 0 : side], high: 0.21 },
 }));
 const table = (at, high) => ({ table: { at, high } });
+// In warm water, which hides what is below it. `bath.legs`: how far the feet are in
+// front. `bath.rim`: where the edge is for the hands, behind the place (negative: in
+// front of it), to each side and above the seat.
+const soaking = (u, v, high, turn, bath, more) => seat(u, v, high, turn, { lean: 0.25, far: 1.1, bath, ...more });
+// Two at each end of a small one, all around a large one but for its steps
+function whirlpool(w, d) {
+  const u = w / 2 - 0.5, v = d / 2 - 0.5, list = [], bath = { legs: 0.65 };
+  const places = (long, step) => { const n = Math.floor(long / step); return Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * step); };
+  if (w > 3) for (const s of [-1, 1]) for (const at of places(w - 1, 0.85)) if (s < 0 || abs(at) > 0.6) list.push(soaking(at, s * v, 0.14, s > 0 ? PI : 0, bath));
+  for (const s of [-1, 1]) for (const at of w > 3 ? places(d - 1.9, 0.85) : [-0.32, 0.32]) list.push(soaking(s * u, at, 0.14, (-s * PI) / 2, bath));
+  return list;
+}
 const kinds = {
   // Hotels
   kingbed: (w, d) => [-1, 1].map((s) => seat(s * w * 0.24, 1.23 - d / 2, 0.575, 0, lying)),
@@ -84,6 +97,9 @@ const kinds = {
   armchair: sofa(1), hallsofa: sofa(2), sofa3: sofa(3),
   deckchair: (w, d) => [seat(0, 0.64 - d / 2, 0.395, 0, resting(0.82))],
   stool: () => [seat(0, 0, 0.8)],
+  jacuzzi: whirlpool,
+  // The tap is at the other end.
+  tub: (w, d, h = 0.6) => [soaking(w / 2 - 0.46, 0, 0.08, -PI / 2, { legs: 0.78, rim: [-0.12, d / 2 - 0.05, h - 0.04] }, { lean: 0.45, far: 1.25, long: 0.9 })],
   table4: () => [0, 1, 2, 3].map((i) => { const t = (i * PI) / 2; return seat(sin(t) * 0.88, cos(t) * 0.88, 0.515, t + PI, table(0.32, 0.245)); }),
   dining6: (w, d) => [-1, 1].flatMap((s) => [-0.7, 0, 0.7].map((z) => seat(s * ((w - 1.05) / 2 + 0.3), z * ((d - 0.5) / 2.1), 0.515, (-s * PI) / 2, table(0.3, 0.245)))),
   piano: (w, d) => [seat(0, d / 2 + 0.44, 0.56, PI, { piano: true })],
@@ -126,7 +142,9 @@ function facing(o, items) {
   return { angle: atan2(dx * sign(near.q.x - o.x), dz * sign(near.q.z - o.z)), ...(near.q.h > 0.95 && { at: near.d, top: near.q.h }) };
 }
 // What goes along with somebody who takes a place, besides its height
-export const comfort = ({ rests, table }) => ({ ...(rests && { rests }), ...(table && { table }) });
+export const comfort = ({ rests, table, bath }) => ({ ...(rests && { rests }), ...(table && { table }), ...(bath && { bath }) });
+// Where somebody who lives or works there sits: not in the water with their clothes on
+export const dry = (o) => !o.bath;
 const pieces = (kind, w, d) => kinds[kind]?.(w, d) ?? [];
 
 // ------------------------------------------------------------------ Indoors
@@ -147,7 +165,7 @@ export function seatsIn(room) {
         x: a.cx + a.nz * x + a.nx * z, z: a.cz - a.nx * x + a.nz * z, y: room.y ?? floorY(room.level),
         a: atan2(a.nz * fz - a.nx * fx, a.nz * fx + a.nx * fz), seat: q.seat,
         ...(q.pose && { pose: q.pose }), ...(q.lean && { lean: q.lean }), ...(q.far && { far: q.far, long: q.long }),
-        ...(q.piano && { piano: true }), ...(q.rests && { rests: q.rests }),
+        ...(q.piano && { piano: true }), ...(q.rests && { rests: q.rests }), ...(q.bath && { bath: q.bath }),
         ...(to?.top ? table(to.at, to.top - q.seat) : q.table && { table: q.table }),
         // In an apartment of somebody else, see home-rooms.js
         ...(o.other && { other: true }),
@@ -193,6 +211,7 @@ function survey() {
     const a = i + (k * 2 * PI) / 3;
     towards(o.x + 0.95 * cos(a), o.z + 0.95 * sin(a), o, 0.46, pierTop);
   }
+  for (const h of mansions) h.seats.forEach(add);
   for (const q of yardPools) for (const o of q.loungers) piece('deckchair', o.x, o.z, atan2(0, q.facing), q.top, o.w, o.d);
   for (const b of villas) for (const o of outdoors) piece(o.kind, b.x + o.x, b.z + o.z, 0, b.y + low, o.w, o.d);
   for (const b of manors) for (const o of onVeranda) {
@@ -208,7 +227,8 @@ function survey() {
 
 // Something as high as a wall between somebody and a place in the same room
 function hidden(room, p, o, doors) {
-  const n = Math.ceil(hypot(o.x - p.x, o.z - p.z) / 0.12);
+  // Smaller steps than the glass of a balcony is thick
+  const n = Math.ceil(hypot(o.x - p.x, o.z - p.z) / 0.08);
   for (let i = 1; i < n; i++) if (blocked(room, p.x + ((o.x - p.x) * i) / n, p.z + ((o.z - p.z) * i) / n, 0, true, undefined, doors)) return true;
   return false;
 }
@@ -232,8 +252,8 @@ export function placeBeside(p, own, from, taken, doors, homes) {
   const far = sunny ? nextTo.pool : own.pose ? nextTo.same : nextTo.seat;
   let best, least = Infinity;
   for (const o of room ? seatsIn(room) : outdoorPlaces(p, sunny ? 3 : 1)) {
-    const same = o.pose === own.pose, y = o.y ?? height(o.x, o.z), d = hypot(o.x - p.x, o.z - p.z);
-    if ((!same && o.pose) || d > (same ? far : nextTo.seat) || abs(y - p.y) > 0.8) continue;
+    const same = o.pose === own.pose && !o.bath === !own.bath, y = o.y ?? height(o.x, o.z), d = hypot(o.x - p.x, o.z - p.z);
+    if ((!same && (o.pose || o.bath)) || d > (same ? far : nextTo.seat) || abs(y - p.y) > 0.8) continue;
     const score = d + 0.1 * hypot(o.x - from.x, o.z - from.z) + (same ? 0 : 10);
     if (score >= least || taken(o) || (room && (house ? walled(house, room.level, p, o, homes?.[house.lot]) : hidden(room, p, o, doors)))) continue;
     least = score;

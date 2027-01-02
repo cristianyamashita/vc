@@ -25,7 +25,7 @@ const world = (...names) => {
 {
   const { w, players: [p] } = world('Kai');
   const seen = new Set(), used = {};
-  let places = 0;
+  let places = 0, company = 0;
   for (const a of addresses) for (let level = 0; level < a.levels; level++) {
     const room = visit(`I:${a.id}:${level}`), key = room.items.map((o) => [o.kind, o.w, o.d, Math.round(o.x * 2), Math.round(o.z * 2)].join()).join(';');
     // All the buildings are like one of the first of their size.
@@ -40,9 +40,11 @@ const world = (...names) => {
       for (let r = 0.4; r < 1.55 * (seat.far ?? 1) && !found; r += 0.2) for (let i = 0; i < 24 && !found; i++) {
         const t = (i * Math.PI) / 12, x = seat.x + r * Math.cos(t), z = seat.z + r * Math.sin(t);
         if (blocked(room, x, z, radius, false, seat.y)) continue;
-        const q = { x, z, y: seat.y, floor: room.floor, a: t + Math.PI }, near = placeNear(q, 1.55, () => false);
+        const q = { x, z, y: seat.y, floor: room.floor, a: t + Math.PI }, near = placeNear(q, 1.55, (o) => !!seat.bath && dist(o, seat) > 0.01); // in the water the far places fill up last
         if (near && dist(near, seat) < 0.01) found = q;
       }
+      // The far side of a tub in a corner is for whoever comes along.
+      if (!found && seat.bath && seatsIn(room).some((o) => o.bath && o !== seat && dist(o, seat) < 1.4)) { company++; continue; }
       assert(found, `${a.type} ${a.id}:${level}: nobody reaches the seat at ${at.x.toFixed(1)}, ${at.z.toFixed(1)}`);
       places++;
       const kind = room.items.map((o) => ({ o, d: Math.hypot(Math.max(0, Math.abs(at.x - o.x) - o.w / 2), Math.max(0, Math.abs(at.z - o.z) - o.d / 2)) })).filter(({ o }) => !o.air).sort((m, n) => m.d - n.d)[0].o.kind;
@@ -63,7 +65,8 @@ const world = (...names) => {
     }
   }
   for (const kind of ['wardbed', 'kingbed', 'double-bed', 'massage']) assert.equal(used[kind], 'sleep', kind);
-  for (const kind of ['sofa3', 'armchair', 'pod', 'meeting', 'waitrow', 'stool', 'bar-stool', 'banquette', 'dining-chair', 'office-chair', 'deckchair', 'bench']) assert.equal(used[kind], 'sit', kind);
+  for (const kind of ['sofa3', 'armchair', 'pod', 'meeting', 'waitrow', 'stool', 'bar-stool', 'banquette', 'dining-chair', 'office-chair', 'deckchair', 'bench', 'jacuzzi', 'tub']) assert.equal(used[kind], 'sit', kind);
+  assert(company < places / 200, company + ' places out of reach');
   console.log('PASS', places, 'places on', Object.keys(used).length, 'kinds of furniture in', seen.size, 'plans');
 }
 

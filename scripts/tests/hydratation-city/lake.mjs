@@ -198,3 +198,36 @@ for (const [x, z, a] of [[-1480, 3080, 1], [-700, 3740, -2], [-360, 3290, 1.6]])
 }
 assert(route({ x: -1350, z: 2880, y: 0, floor: 'G' }, L.mansions[4].arrival).length > 10);
 console.log('PASS out of the water with a car');
+
+// Every place outside the houses: the sofa at the fire, the hot tub and the cinema.
+{
+  const { w, p } = setup(), { seatsIn, dry, placeBeside } = await load('places.js'), { floorOf } = await load('house-plan.js');
+  for (const h of L.mansions) {
+    assert.equal(h.seats.length, h.extra === 'cinema' ? 41 : 17);
+    assert.equal(h.seats.filter((o) => o.bath).length, 6);
+    for (const seat of h.seats) {
+      let sat = false;
+      for (let r = 0.5; r < 1.5 && !sat; r += 0.2) for (let i = 0; i < 24 && !sat; i++) {
+        const t = (i * Math.PI) / 12, x = seat.x + r * Math.cos(t), z = seat.z + r * Math.sin(t);
+        if (solid(x, z, 0.3, false)) continue;
+        Object.assign(p, { x, z, y: height(x, z), floor: 'G', a: t + Math.PI, v: 0 });
+        if (action(w, p) !== 'sit' || command(w, p, 'use') !== 'ok') continue;
+        sat = dist(p, seat) < 0.01;
+        if (sat) assert.deepEqual([!!w.gestures[p.lot].bath, w.gestures[p.lot].seat, action(w, p)], [!!seat.bath, seat.seat, 'standUp']);
+        assert.equal(command(w, p, 'use'), 'ok');
+        assert(!w.gestures[p.lot] && !solid(p.x, p.z, 0.25, false));
+      }
+      assert(sat, `${h.id}: nobody gets to ${JSON.stringify(seat)}`);
+    }
+    for (const a of h.seats) for (const b of h.seats) assert(a === b || dist(a, b) > 0.6);
+    // Whoever goes along takes the place beside, in the water only if the player is there.
+    for (const own of h.seats) {
+      const q = { ...own, y: height(own.x, own.z), floor: 'G' }, next = placeBeside(q, own, { x: q.x + 1, z: q.z }, (o) => dist(o, q) < 0.6);
+      assert(next && !next.bath === !own.bath, h.id);
+    }
+    // The jacuzzi of the main bedroom and the bathtub, which the tenants leave alone
+    const wet = seatsIn(floorOf(h.building, 1)).filter((o) => !dry(o));
+    assert.equal(wet.length, 5);
+  }
+  console.log('PASS the sofas at the fire and in front of the screen, the hot tub and the bathtubs');
+}

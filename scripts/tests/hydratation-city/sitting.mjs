@@ -26,7 +26,8 @@ for (const a of addresses) {
         if (own && o.rests?.arms.some((v) => !v)) assert(spread >= 0 && !o.rests.arms[spread], 'an arm along the back, where there is room');
         if (!own && o.rests?.arms.every((v) => v)) assert(spread < 0);
         if (pose.way === 'over' && o.rests) assert(pose.arms.every((q, i) => q.thigh === undefined || q.shift * (i ? 1 : -1) >= 0), 'no hand crosses the belly');
-        if (skirt && pose.legs) assert.equal(pose.way, 'together');
+        if (o.bath) assert(pose.way === 'bath' && pose.legs);
+        else if (skirt && pose.legs) assert.equal(pose.way, 'together');
       }
       seen[o.rests ? (o.rests.arms.every((v) => v) ? 'arms' : 'back') : o.table ? 'table' : 'other']++;
     }

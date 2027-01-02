@@ -8,7 +8,7 @@ import { dice, halt } from './alarm.js';
 import { sexOf } from './character.js';
 import { property, seek, tenantSex, tenanted } from './estate.js';
 import { floorOf } from './house-plan.js';
-import { comfort, seatsIn } from './places.js';
+import { comfort, dry, seatsIn } from './places.js';
 import { dist } from './world.js';
 
 const { abs, floor } = Math;
@@ -39,7 +39,7 @@ function castOf(who) {
   return cast;
 }
 function settle(w, o, { who }) {
-  const id = number(o), night = w.hour < 7 || w.hour >= 22, seats = seatsOf(o);
+  const id = number(o), night = w.hour < 7 || w.hour >= 22, seats = seatsOf(o).filter(dry);
   const free = seats.filter((q) => !(w.people.some((n) => dist(n, q) < 0.7 && abs(n.y - q.y) < 1.5) || Object.values(w.players).some((p) => p.online && dist(p, q) < 0.7 && abs(p.y - q.y) < 1.5)));
   const list = free.filter((q) => (night ? q.pose === 'sleep' : !q.pose && q.lean)), rest = list.length ? list : free.filter((q) => !q.pose);
   const at = rest[floor(dice(id % 9973, floor(w.tick / 9000) + 3) * rest.length)];

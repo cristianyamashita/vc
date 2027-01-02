@@ -42,6 +42,8 @@ try {
     });
     const snap = async (name) => process.env.HC_SHOTS && (await page.waitForTimeout(700), page.screenshot({ path: `${process.env.HC_SHOTS}/lake-${lang}-${name}.png` }));
     await snap('court');
+    // Somewhere else: a mark disappears where one already is.
+    await page.evaluate(() => { const { arrival: a } = L.mansions[0]; put(a.x, a.z); });
     // City life: the page of the lake, and a mansion as the destination
     await page.keyboard.press(',');
     await page.locator('#modal button').filter({ hasText: lake }).first().click();

@@ -1170,6 +1170,8 @@ villaHouse|Villa|Casa de luxo|邸宅
 removePack|Take off backpack|Tirar mochila|リュックを下ろす
 wearPack|Put on backpack|Colocar mochila|リュックを背負う
 sit|Sit down|Sentar|座る
+bathIn|Get in the water|Entrar na água|お湯に入る
+bathOut|Get out of the water|Sair da água|お湯から出る
 standUp|Stand up|Levantar|立ち上がる
 wave|Wave|Acenar|手を振る
 dance|Dance|Dançar|踊る

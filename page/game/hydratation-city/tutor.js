@@ -201,8 +201,8 @@ export function companion(who = 'noa') {
       return true;
     }
     from = lost ? null : { x: tutor.x, y: tutor.y, z: tutor.z, floor: tutor.floor };
-    const { pose, lean, seat, rests, table } = rest.home ? { ...rest, ...(rest.pose === 'sit' && sofaAt(houseAt(p.x, p.z), spot)) } : spot;
-    Object.assign(tutor, { x: spot.x, z: spot.z, y: spot.y ?? p.y, a: spot.a, v: 0, floor: p.floor, act: null, fresh: lost, sits: { pose, lean, seat, rests, table } });
+    const { pose, lean, seat, rests, table, bath } = rest.home ? { ...rest, ...(rest.pose === 'sit' && sofaAt(houseAt(p.x, p.z), spot)) } : spot;
+    Object.assign(tutor, { x: spot.x, z: spot.z, y: spot.y ?? p.y, a: spot.a, v: 0, floor: p.floor, act: null, fresh: lost, sits: { pose, lean, seat, rests, table, bath } });
     return true;
   }
   // Up again, where they came from if that is still free.

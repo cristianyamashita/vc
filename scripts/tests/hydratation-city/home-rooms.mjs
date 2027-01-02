@@ -38,7 +38,7 @@ function check(a, level) {
     for (let r = 0.4; r < 1.55 * (q.far ?? 1) && !ok; r += 0.15) for (let i = 0; i < 24 && !ok; i++) {
       const t = (i * Math.PI) / 12, x = q.x + r * Math.cos(t), z = q.z + r * Math.sin(t), p = local(a, x, z);
       if (!reached(p.x, p.z) || blocked(room, x, z, body, false, q.y, open)) continue;
-      const near = placeNear({ x, z, y: q.y, floor: id, a: t + Math.PI }, 1.55, () => false);
+      const near = placeNear({ x, z, y: q.y, floor: id, a: t + Math.PI }, 1.55, (o) => !!q.bath && (o.x !== q.x || o.z !== q.z)); // in the water the far places fill up last
       ok = !!near && Math.hypot(near.x - q.x, near.z - q.z) < 0.01;
     }
     assert(ok, `${id} seat at ${JSON.stringify(local(a, q.x, q.z))}`);

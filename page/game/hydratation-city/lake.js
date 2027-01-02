@@ -173,6 +173,30 @@ export const layout = {
 // The pier: from the beach over the water, with a wide end to lie in the sun
 export const pier = { top: sea + 1.3, from: 53.4, end: 88, half: 1.5, head: { half: 9, from: 80, to: 89 } };
 export const yacht = { u: 15.5, v: 76, w: 5, d: 15 };
+// The round sofa at the fire, from one end to the other, and the rows of the cinema
+export const roundSofa = { count: 11, r: layout.fire.r - 0.9, at: (i) => -0.35 + (i * (Math.PI + 0.7)) / 10 };
+export const cinemaRows = [0, 4.2, 8.4], pillows = [-2.7, -0.9, 0.9, 2.7];
+// Where people sit outside, for places.js: on both sofas and in the hot tub
+function seatsAt(h) {
+  const { cos, sin, PI, atan2 } = Math, { fire, spa, extra } = layout, list = [];
+  const add = (u, v, to, more) => {
+    const q = place(h, u, v), o = place(h, ...to);
+    list.push({ ...q, a: atan2(o.z - q.z, o.x - q.x), ...more });
+  };
+  const sofa = { seat: 0.48, lean: 0.2, rests: { back: [0.42, 0.42], arms: [0, 0], high: 0.16 } };
+  for (let i = 0; i < roundSofa.count; i++) {
+    const a = roundSofa.at(i), r = roundSofa.r - 0.07;
+    add(fire.u + r * cos(a), fire.v + r * sin(a), [fire.u, fire.v], sofa);
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = ((i + 0.5) * PI) / 3, u = spa.u + 2, { v } = spa;
+    add(u + 0.95 * cos(a), v + 0.95 * sin(a), [u, v], { seat: 0.2, lean: 0.25, bath: { legs: 0.65, rim: [0.36, 0.44, 0.44] } });
+  }
+  // Two between each pair of pillows and one at each end, all towards the screen
+  if (h.extra === 'cinema') for (const t of cinemaRows) for (const u of [-3.4, -2.13, -1.47, -0.33, 0.33, 1.47, 2.13, 3.4])
+    add(extra.u + u, extra.v + t - 0.07, [extra.u + u, extra.v - 10], sofa);
+  return list;
+}
 for (const h of mansions) {
   h.facing = -h.out;
   h.street = h.z - h.out * street;
@@ -199,6 +223,7 @@ for (const h of mansions) {
     ...[3, 5.2, 7.4].map((u) => ({ ...box(h, u, 86.4, 0.8, 2, { y: pier.top, low: 0.4 }) })),
     ...[-13.74, -11.76, 11.76, 13.74].map((u) => ({ ...box(h, u, 45, 0.8, 2, { low: 0.4 }) })),
   ];
+  h.seats = seatsAt(h);
   h.palms = [
     ...[-30, -16, 9, 27].map((u) => place(h, u, 46 + (u % 3))), ...[-28.5, -12, 10, 27].map((u) => place(h, u, -44.6)),
     ...[-43, 43].flatMap((u) => [-38, -22, 20, 33].map((v) => place(h, u, v))), place(h, -12.5, 33), place(h, 12.5, 33),
@@ -272,7 +297,7 @@ export function extraWalls(h) {
     return [...out, box(h, u, v, w, 0.1, { low: 0.9 })];
   }
   if (h.extra === 'zen') return [[-3, -6, 2.2], [2.6, 1, 1.6], [-1.5, 7, 1.9]].map(([a, b, r]) => box(h, u + a, v + b, r, r, { low: 0.8 }));
-  if (h.extra === 'cinema') return [box(h, u, v - 10, 9, 0.4, { h: 5.6 }), ...[0, 4.2, 8.4].map((k) => box(h, u, v + k, 7.6, 1, { low: 0.45 }))];
+  if (h.extra === 'cinema') return [box(h, u, v - 10, 9, 0.4, { h: 5.6 }), ...cinemaRows.map((k) => box(h, u, v + k, 7.6, 1, { low: 0.45 }))];
   return [];
 }
 // Closed sides of the two ramps, in steps along them

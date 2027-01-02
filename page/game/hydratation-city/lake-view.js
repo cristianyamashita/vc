@@ -3,7 +3,7 @@ import { bank, height, overpass, point, random, terrain } from './world.js';
 import { sea } from './shore.js';
 import {
   abutments, bounds, box as plotBox, bridge, carportPosts, cell, exitHub, fence, fenceOf, lakeAccess, lakeBed, lakeDistance, lakeLand, lakeRoad, exitRoad, layout,
-  mansions, padel, pier, pillarsOf, place as onPlot, plot, porticoOf, spaOf, yacht as berthed,
+  mansions, padel, pier, pillarsOf, place as onPlot, plot, porticoOf, spaOf, yacht as berthed, pillows, roundSofa, cinemaRows,
 } from './lake.js';
 import { landmarks } from './roadside.js';
 import { snaps } from './thrown.js';
@@ -449,12 +449,16 @@ export function lakeView({ scene, add, flush, label, canvas, white: light, cylin
       scene.add(group);
       fires.push({ x: q.x, z: q.z, group });
       // A round sofa, open to the house
-      for (let i = 0; i < 11; i++) {
-        const a = -0.35 + (i * (PI + 0.7)) / 10, R = r - 0.9, x = u + R * cos(a), z = v + R * sin(a), turn = h.out * (PI / 2 - a) + (h.out > 0 ? 0 : PI);
+      for (let i = 0; i < roundSofa.count; i++) {
+        const a = roundSofa.at(i), R = roundSofa.r, x = u + R * cos(a), z = v + R * sin(a), turn = h.out * (PI / 2 - a) + (h.out > 0 ? 0 : PI);
         const Q = at(x, z), back = at(u + (R + 0.42) * cos(a), v + (R + 0.42) * sin(a));
         add(0xe8dfcd, Q.x, 0.27, Q.z, 1.12, 0.42, 0.9, cube, turn);
         add(0xddd2bd, back.x, 0.56, back.z, 1.24, 0.62, 0.24, cube, turn);
-        if (i % 3 === 1) add(accent, Q.x, 0.6, Q.z, 0.44, 0.36, 0.2, cube, turn);
+        // Between two places, so that there is room on each
+        if (i % 3 === 1) {
+          const m = (a + roundSofa.at(i + 1)) / 2, q = at(u + (R + 0.16) * cos(m), v + (R + 0.16) * sin(m));
+          add(accent, q.x, 0.63, q.z, 0.44, 0.36, 0.2, cube, h.out * (PI / 2 - m) + (h.out > 0 ? 0 : PI));
+        }
       }
     }
 
@@ -624,9 +628,9 @@ export function lakeView({ scene, add, flush, label, canvas, white: light, cylin
         for (let i = 0; i < 26; i++) c.fillRect(470 - i * 2 + 14 * sin(i), 268 + i * 6, 60 + i * 3, 2);
       });
       add(new T.MeshBasicMaterial({ map }), q.x, 3, q.z, 8.4, 4.7, 1, new T.PlaneGeometry(), h.out > 0 ? 0 : PI);
-      for (const t of [0, 4.2, 8.4]) {
+      for (const t of cinemaRows) {
         put(0x6b2f3c, u, 0.28, v + t, 7.6, 0.4, 1), put(0x7d3947, u, 0.66, v + t + 0.45, 7.6, 0.6, 0.24);
-        for (let i = 0; i < 4; i++) put([accent, 0xf7f3ea][i % 2], u - 2.7 + i * 1.8, 0.58, v + t + 0.2, 0.5, 0.34, 0.2);
+        for (const [i, p] of pillows.entries()) put([accent, 0xf7f3ea][i % 2], u + p, 0.63, v + t + 0.2, 0.5, 0.34, 0.2);
       }
       // Lights on a string
       for (const s of [-1, 1]) for (const t of [-2, 10.6]) put(dark, u + s * 5, 1.9, v + t, 0.09, 3.8, 0.09, cylinder);

@@ -36,7 +36,7 @@ import { isIndoors, roomName, packAction } from './house-plan.js';
 import { activate, carList, choiceKey, keyName, shortcut, showChoices } from './menus.js';
 import { canSkate, equipment, escapeMeters, hasBoard, stuck } from './skating.js';
 import { sandGrade, sandUnder } from './sand.js';
-import { gestureOf, posing } from './gestures.js';
+import { gestureOf, posing, seatNear } from './gestures.js';
 import { wayOut } from './way-out.js';
 import { canLeap } from './footing.js';
 import { fightPanel } from './fight-panel.js';
@@ -2347,6 +2347,8 @@ function use() {
   act('use');
 }
 $('use').onclick = use;
+// A tub or a jacuzzi is a seat as well, with words of its own.
+const bathKey = (key) => (key === 'sit' && seatNear(w, p)?.bath ? 'bathIn' : key === 'standUp' && gestureOf(w, p)?.bath ? 'bathOut' : key);
 $('holster').onclick = () => {
   if (!cam.ride) return act('holster');
   pair.stop();
@@ -2960,7 +2962,7 @@ function updatePanels(
     row('[', 'photo', undefined, () => takePhoto());
     row(']', 'replay', undefined, watchRecent);
   };
-  if (primary) row('F', primary, t(primary), use);
+  if (primary) row('F', primary, t(bathKey(primary)), use);
   if (secondary) row('G', secondary, undefined, () => $('passenger').click());
   if (aboard(w, p) || pendingFlight(w, p)) {
     const flight = aboard(w, p);
@@ -3969,7 +3971,7 @@ function hud(vehicle) {
     : a === 'climbUp' && dist(p, tower) < 9 && p.y > 75 ? 'mastUp'
     : a === 'climbDown' && dist(p, tower) < 9 && p.y > 75 ? 'mastDown'
     : (a === 'openDoor' || a === 'closeDoor') && cellAt(p) >= 0 ? a === 'openDoor' ? 'cellOpen' : 'cellClose'
-      : a === 'park' && garage(p).stall !== 'garage' ? 'parkHome' : a;
+      : a === 'park' && garage(p).stall !== 'garage' ? 'parkHome' : bathKey(a);
   $('use').textContent = a ? 'F · ' + t(label) + (detail ? ' · ' + detail : '') : '';
   const secondary = secondaryAction(vehicle);
   $('passenger').textContent = secondary ? 'G · ' + t(secondary) : '';

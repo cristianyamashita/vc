@@ -852,6 +852,8 @@ Na margem ficam cinco mansões. Todas têm praia, píer com iate, piscina, fonte
 
 Em cada píer, use **F** a pé para alugar uma lancha por $350 ou um jet ski por $150. Quem cai na água sai pela escada do píer ou pela praia. As cinco mansões estão à venda e para alugar na [Imobiliária](#imobiliária).
 
+**Sentar e relaxar.** Use **F** no sofá redondo em volta da fogueira, nos sofás do cinema da Estrela e na jacuzzi do spa de vidro. Dentro de casa, as banheiras também funcionam, assim como as dos hotéis e dos apartamentos. **F** de novo para sair.
+
 Para achar o lago, abra **Vida na cidade** (tecla **,**) e escolha **Lago Esmeralda**. No mapa, ele tem um símbolo de ondas, e cada mansão, uma casa dourada. O GPS e o piloto automático levam até a porta.
 
 ### Avenida Beira-Mar e resorts
