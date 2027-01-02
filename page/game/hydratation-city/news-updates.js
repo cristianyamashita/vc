@@ -37,6 +37,11 @@ export const updates = [
       ['On the stairs and the upper floor, the camera now stays behind you, and C changes between first and third person as it does downstairs. The bed of the main bedroom is wider, and the pillows of the city now lean on the headboard.',
         'Na escada e no segundo andar, a câmera agora fica atrás de você, e C alterna entre primeira e terceira pessoa como no térreo. A cama da suíte principal está mais larga, e os travesseiros da cidade agora se apoiam na cabeceira.',
         '階段と2階でもカメラが後ろから追うようになり、1階と同じく「C」で一人称と三人称を切り替えられる。主寝室のベッドは広くなり、街じゅうの枕がヘッドボード側にもたれる向きになった。']),
+    story('radio',
+      ['Machine gun finally sounds like one', 'Metralhadora enfim tem som de metralhadora', '機関銃の銃声が本物らしく'],
+      ['Each round now cracks and hits hard, and no two in a row sound the same. Hear it with a burst in the street or at a shooting club.',
+        'Cada tiro agora tem estalo e impacto, e uma rajada não repete sempre o mesmo som. Ouça com uma rajada na rua ou em um clube de tiro.',
+        '一発ごとに鋭い破裂音と重い衝撃が響き、連射しても同じ音の繰り返しにならない。街中や射撃クラブで連射して確かめよう。']),
   ] },
   { date: '2027-01-01', stories: [
     story('bank',

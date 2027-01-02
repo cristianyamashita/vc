@@ -18,7 +18,8 @@ because the terms do not allow them as loose files.
 empty weapon. Nothing was downloaded for it: the script cuts them from three effects
 above (the camera, the handcuffs and a door) with `cuts` and `cut()`. `fight.pack` has
 the blows of a fight and is made the same way, from the steps in the sand and the
-thuds of a body that falls.
+thuds of a body that falls. The three shots of the machine gun in `guns.pack` are layers of
+the rifle, the pistol, the revolver and the explosion, put together by `gunfire()`.
 
 ## Piano
 

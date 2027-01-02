@@ -40,7 +40,7 @@ radio_set = f'highpass=f=420,lowpass=f=3100,{crackle}'
 megaphone = f'highpass=f=520,lowpass=f=4200,{crackle},aecho=0.9:0.5:70:0.22'
 effects = {
     'street': ['honk', 'honkLong', 'bump', 'crash', 'door'],
-    'guns': ['pistol', 'revolver', 'machineGun', 'sniper', 'explosion'],
+    'guns': ['pistol', 'revolver', 'sniper', 'explosion'],
     'body': ['stepRoad', 'stepSand', 'splash', 'fall', 'cuffs'],
     'shop': ['register', 'lift', 'camera', 'clippers'],
 }
@@ -63,6 +63,15 @@ cuts = {
         'block': [('door', 0.074, 0.15, 1.5, 0.7, 0), ('stepSand', 0.15, 0.26, 1.5, 0.8, 0.002)],
         'grab': [('stepSand', 0.13, 0.4, 0.95, 1, 0, 0.7), ('fall', 0.258, 0.32, 1.5, 0.3, 0.05)],
     },
+}
+# One round of the machine gun, in layers: the crack of the rifle, the body of the pistol
+# and the low end of the explosion. Each has its recording, where it begins, its speed, its
+# loudness, the seconds in which it dies away and the band that is kept, in Hz. There are
+# three, because the same recording ten times a second sounds like a note.
+rounds = {
+    'machineGun': [('sniper', 0.014, 1.12, 1, 0.055, 260, 16000), ('sniper', 0.014, 1.3, 0.55, 0.03, 2200, 18000), ('pistol', 0.056, 0.9, 0.4, 0.04, 300, 8000), ('explosion', 0.045, 1.35, 0.3, 0.04, 60, 240)],
+    'machineGun2': [('sniper', 0.014, 1.04, 1, 0.05, 260, 16000), ('sniper', 0.014, 1.2, 0.55, 0.03, 2200, 18000), ('pistol', 0.056, 1.02, 0.4, 0.04, 300, 8000), ('explosion', 0.075, 1.25, 0.3, 0.04, 60, 240)],
+    'machineGun3': [('sniper', 0.014, 1.2, 1, 0.06, 260, 16000), ('sniper', 0.014, 1.4, 0.55, 0.03, 2200, 18000), ('revolver', 0.09, 0.95, 0.35, 0.04, 300, 8000), ('explosion', 0.11, 1.45, 0.3, 0.04, 60, 240)],
 }
 loops = ['siren', 'skid', 'city', 'rain', 'sea', 'bar', 'pier', 'crowd', 'coaster', 'speedboat', 'plane']
 stations = ['sunday-tide', 'windows-down', 'rev-limit', 'paint-and-chrome', 'late-edition', 'city-lights']
@@ -158,6 +167,27 @@ def cut(pack, name):
     return opus(level(out[:, None], False), rate, 40), len(out) / rate
 
 
+def gunfire(name):
+    rate, seconds = 48000, 0.42
+    n = int(rate * seconds)
+    t, out = np.arange(n) / rate, np.zeros(n)
+    for file, start, speed, gain, fade, low, high in rounds[name]:
+        x, own = sf.read(original / f'effects/{file}.flac', always_2d=True)
+        x = x.mean(1)
+        x = np.interp(start * own + np.arange(n) * speed * own / rate, np.arange(len(x)), x, right=0)
+        f = np.fft.rfftfreq(2 * n, 1 / rate)
+        keep = 1 / np.sqrt(1 + (low / np.maximum(f, 1)) ** 4) / np.sqrt(1 + (f / high) ** 4)
+        x = np.fft.irfft(np.fft.rfft(x, 2 * n) * keep)[:n]
+        # The blow itself, and a little of the street that answers.
+        x *= 0.9 * np.exp(-t / fade) + 0.1 * np.exp(-t / 0.13)
+        out += x * (gain / np.abs(x).max())
+    out[:48] *= np.linspace(0, 1, 48)
+    out[-2400:] *= np.linspace(1, 0, 2400)
+    # Pushed a little too hard, as a microphone next to the muzzle would hear it.
+    out = np.tanh(2.2 * out / np.abs(out).max())
+    return opus(level(out[:, None], False), rate, 64), seconds
+
+
 def loop(name):
     x, rate = sf.read(original / f'effects/{name}.flac', always_2d=True)
     x = level(closed(x, rate), True)
@@ -185,6 +215,7 @@ def main():
     jobs.sort(key=lambda j: (j[0], order[j[1]]))
     jobs += [(pack, name, one_shot, (name,)) for pack, names in effects.items() for name in names]
     jobs += [(pack, name, cut, (pack, name)) for pack, names in cuts.items() for name in names]
+    jobs += [('guns', name, gunfire, (name,)) for name in rounds]
     jobs += [(name, name, loop, (name,)) for name in loops]
     jobs += [(name, name, tune, (name, name in themes)) for name in stations + themes]
     only = set(sys.argv[1:])

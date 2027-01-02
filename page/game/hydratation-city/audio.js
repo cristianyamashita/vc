@@ -26,6 +26,7 @@ export function sound() {
     sirenLevel,
     lastImpact,
     lastShot,
+    volley = 0,
     engines,
     city,
     page,
@@ -141,7 +142,9 @@ export function sound() {
       lastShot = shot.by + ':' + shot.tick;
       const boom = shot.weapon === 'launcher' || shot.destroyed;
       const away = Math.hypot(p.x - shot.origin.x, p.z - shot.origin.z);
-      const name = boom ? 'explosion' : shot.weapon || 'pistol';
+      // Automatic fire takes turns between three recordings, so that it does not become a note.
+      const turn = shot.weapon === 'machineGun' ? ['', 2, 3][(volley = (volley + 1 + (Math.random() < 0.3)) % 3)] : '';
+      const name = boom ? 'explosion' : (shot.weapon || 'pistol') + turn;
       const heard = on && city.hit('guns', name, { level: 2.3 / (1 + away / 22), at: away > 2 && shot.origin, ears: here, rate: 0.96 + Math.random() * 0.08 });
       const burst = ctx.createBufferSource(),
         filter = ctx.createBiquadFilter(),

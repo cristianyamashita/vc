@@ -64,6 +64,8 @@ try {
   await heard('fall', now('({ w, p }) => (p.fall = { tick: w.tick, a: 0, own: true })'));
   await page.waitForTimeout(3500);
   await heard('pistol', now("({ w, p }) => (w.shots = [{ tick: w.tick, by: 'x', weapon: 'pistol', origin: { x: p.x + 5, y: 1, z: p.z }, end: { x: p.x + 30, y: 1, z: p.z } }])"));
+  // A burst takes turns between three recordings of the same length.
+  await heard('machineGun', now("({ w, p }) => (w.shots = [{ tick: w.tick, by: 'x', weapon: 'machineGun', origin: { x: p.x + 5, y: 1, z: p.z }, end: { x: p.x + 30, y: 1, z: p.z } }])"));
   await page.evaluate(async () => {
     const { vehicle } = await import('./core.js'), { w, p } = window.game();
     w.cars = [Object.assign(vehicle('mine', 'car', p.x, p.z), { y: 0 })]; delete w.market;
