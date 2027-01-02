@@ -9,7 +9,7 @@ import { isHeavy } from './drivetrain.js';
 import { elevatorRide } from './elevators.js';
 import { gestureOf, onBench } from './gestures.js';
 import { boatOf } from './harbor.js';
-import { restPose } from './house-plan.js';
+import { restPose, sofaAt } from './house-plan.js';
 import { climbOn } from './manhunt.js';
 import { ladderBy, startClimb, upHigh } from './roofs.js';
 import { poseSample } from './motion.js';
@@ -201,8 +201,8 @@ export function companion(who = 'noa') {
       return true;
     }
     from = lost ? null : { x: tutor.x, y: tutor.y, z: tutor.z, floor: tutor.floor };
-    const { pose, lean, seat } = rest.home ? rest : spot;
-    Object.assign(tutor, { x: spot.x, z: spot.z, y: spot.y ?? p.y, a: spot.a, v: 0, floor: p.floor, act: null, fresh: lost, sits: { pose, lean, seat } });
+    const { pose, lean, seat, rests, table } = rest.home ? { ...rest, ...(rest.pose === 'sit' && sofaAt(houseAt(p.x, p.z), spot)) } : spot;
+    Object.assign(tutor, { x: spot.x, z: spot.z, y: spot.y ?? p.y, a: spot.a, v: 0, floor: p.floor, act: null, fresh: lost, sits: { pose, lean, seat, rests, table } });
     return true;
   }
   // Up again, where they came from if that is still free.

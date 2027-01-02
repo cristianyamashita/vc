@@ -186,7 +186,7 @@ export function furnish({ add, canvas, cylinder, sphere }) {
   ground(sage, sofa.x, 0.31, sofa.z, sofa.w, 0.46, sofa.d, round);
   ground(sage, sofa.x + 0.44, 0.78, sofa.z, 0.29, 0.82, sofa.d, round);
   for (let j = -1; j <= 1; j++) {
-    ground(mint, sofa.x - 0.08, 0.55, sofa.z + j * 1.1, 0.95, 0.22, 1.08, round);
+    ground(mint, sofa.x - 0.08, 0.455, sofa.z + j * 1.1, 0.95, 0.22, 1.08, round);
     ground(sage, sofa.x + 0.27, 0.89, sofa.z + j * 1.1, 0.32, 0.68, 1.06, round);
     if (j) {
       ground(sage, sofa.x, 0.63, sofa.z + j * 1.76, 1.13, 0.55, 0.25, round);

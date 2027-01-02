@@ -8,6 +8,7 @@ import { defaultLevel } from './character.js';
 import { litIndoors } from './lighting.js';
 import { mould, movable, shaded, teeth, visage } from './face.js';
 import { grips } from './grips.js';
+import { flows, folds, hang, sway, weave } from './skirt.js';
 
 const { PI, abs, acos, exp, floor, hypot, max, min, sin, sqrt } = Math;
 const V = T.Vector3, Q = T.Quaternion;
@@ -304,7 +305,8 @@ function fitShorts(p, start, end, swim) {
 }
 
 // `alive` adds what a moving face needs, and tells where its pieces are.
-function merge(sex, list, extra, shape, far, alive) {
+// `flowing` gives a skirt the nodes of skirt.js.
+function merge(sex, list, extra, shape, far, alive, flowing) {
   const parts = [], level = far ? '.far' : '';
   const skirt = list.find(({ name }) => name === 'bottom.skirt' || name === 'bottom.pleats');
   const folded = skirt && drape(sex + '.' + list.find(({ name }) => name.startsWith('top.')).name + level, sex + '.' + skirt.name + level);
@@ -327,11 +329,11 @@ function merge(sex, list, extra, shape, far, alive) {
     count += e.position.length / 4;
     faces += e.index.length;
   }
-  const out = {
+  let out = {
     position: new Int16Array(count * 4), normal: new Int8Array(count * 4), uv: new Uint16Array(count * 2),
     color: new Uint8Array(count * 4), skinIndex: new Uint8Array(count * 4), skinWeight: new Uint8Array(count * 4),
   };
-  const index = new (count > 65535 ? Uint32Array : Uint16Array)(faces);
+  let index = new (count > 65535 ? Uint32Array : Uint16Array)(faces);
   for (const { name, piece, base, first, dye, shift, lid } of parts) {
     for (const key of ['position', 'normal', 'color', 'skinIndex', 'skinWeight']) out[key].set(piece[key], base * 4);
     out.uv.set(piece.uv, base * 2);
@@ -366,7 +368,12 @@ function merge(sex, list, extra, shape, far, alive) {
     base += e.position.length / 4;
     first += e.index.length;
   }
+  const pieces = parts.map(({ name, piece, base }) => ({ name, base, count: piece.position.length / 4 }));
+  const lap = lapOf(out, pieces, pack.rest[sex]);
+  let net;
+  if (flowing && !far) ({ out, index, net } = weave(out, index, pieces, pack.rest[sex], root + 1, span));
   const g = new T.BufferGeometry();
+  Object.assign(g.userData, { lap, net });
   for (const [key, array] of Object.entries(out))
     g.setAttribute(key, new T.BufferAttribute(array, key === 'uv' ? 2 : 4, key !== 'skinIndex'));
   g.setIndex(new T.BufferAttribute(index, 1));
@@ -374,6 +381,21 @@ function merge(sex, list, extra, shape, far, alive) {
     mould: pack.moulds[sex + name] ??= mould(sex, name, piece), base,
   }));
   return g;
+}
+
+// How high the top of a thigh lies above its bone with what is worn, for the hands of
+// somebody who sits.
+function lapOf({ position: p, color }, pieces, rest) {
+  let front = 0.06;
+  const k = span / 32767, knee = rest[18], hip = rest[17], skirt = flows(pieces);
+  for (const { name, base, count } of pieces) {
+    if (!/^(bottom\.|skin\.legs|swim\.)/.test(name) || (skirt && name !== 'skin.legs' && name !== 'bottom.legging')) continue;
+    for (let i = base * 4; i < (base + count) * 4; i += 4) {
+      const y = p[i + 1] * k, t = (hip.y - y) / (hip.y - knee.y);
+      if (t > 0.42 && t < 0.8 && abs(abs(p[i + 2] * k) - hip.z) < 0.06) front = max(front, p[i] * k - hip.x - (knee.x - hip.x) * t);
+    }
+  }
+  return min(0.13, front + (skirt ? 0.012 : 0));
 }
 
 // First hit on the pieces of `cloth`, from outside towards the body.
@@ -596,8 +618,9 @@ const along = (rest) => (p, bones, weights, i) => {
 
 const dummies = Array.from({ length: root + 1 }, () => new T.Bone());
 class Rig extends T.Skeleton {
-  constructor() {
-    super(dummies, dummies.map(() => new T.Matrix4()));
+  constructor(more = 0) {
+    const bones = more ? [...dummies, ...Array.from({ length: more }, () => dummies[0])] : dummies;
+    super(bones, bones.map(() => new T.Matrix4()));
     this.dirty = true;
   }
   // Matrices are written by the solver below, so no bone objects are walked.
@@ -648,11 +671,11 @@ export function embody(host, { sex, parts, joints, fittings = [], build = {}, cl
     strip(ankle, shift(rest[foot].x + 0.024, 0.092, rest[foot].z), fixed(foot));
   }
   const varied = figure(sex, build);
-  const make = (far) => merge(sex, parts, extra, varied, far, alive && close);
+  const flowing = flows(parts), make = (far) => merge(sex, parts, extra, varied, far, alive && close, flowing);
   const levels = [null, make(!close)];
   const mesh = new T.SkinnedMesh(levels[1], pack.material);
   if (close) levels[0] = levels[1];
-  const rig = new Rig();
+  const rig = new Rig(flowing ? folds : 0);
   // The solver already works in the space of the mesh.
   mesh.bindMode = T.DetachedBindMode;
   mesh.bind(rig, new T.Matrix4());
@@ -667,7 +690,8 @@ export function embody(host, { sex, parts, joints, fittings = [], build = {}, cl
     seen = 0;
   };
   host.add(mesh);
-  const pose = solver(sex, rig, joints);
+  const gown = { lap: levels[1].userData.lap }, pushed = flowing && sway();
+  const pose = solver(sex, rig, joints, gown);
   let waiting = 0, skipped = Infinity;
   return {
     mesh,
@@ -685,6 +709,13 @@ export function embody(host, { sex, parts, joints, fittings = [], build = {}, cl
       const every = seen > 4 ? 8 : distance > 90 ? 4 : distance > 42 ? 2 : 1;
       if (++skipped < every && !state.still) return;
       skipped = 0;
+      if (flowing) {
+        const { net } = mesh.geometry.userData;
+        if (net) gown.cloth ??= hang(net);
+        if (!net) gown.cloth?.forget();
+        gown.push = pushed(host.matrixWorld.elements, waiting);
+        gown.on = !!net;
+      }
       pose(state, waiting);
       waiting = 0;
     },
@@ -711,9 +742,9 @@ export function ownArms({ sex, parts, build = {} }) {
 // mesh. The dashboard of a car hides everything from the knees down.
 export function occupant({ sex, parts, build, alive }, { eyes, hands, lean = 0.2, close = false, shins = false }) {
   const worn = parts.filter(({ name }) => name !== 'skin.legs');
-  const raw = merge(sex, worn, [], figure(sex, build), !close, alive && close);
-  const rig = { boneMatrices: new Float32Array((root + 1) * 16) };
-  solver(sex, rig, { limbs: [{ s: -1 }, { s: 1 }] })({ mode: 'aboard', eyes, hands, lean }, 0);
+  const raw = merge(sex, worn, [], figure(sex, build), !close, alive && close, flows(worn)), { net } = raw.userData;
+  const rig = { boneMatrices: new Float32Array((root + 1 + (net ? folds : 0)) * 16) };
+  solver(sex, rig, { limbs: [{ s: -1 }, { s: 1 }] }, { cloth: net && hang(net), on: !!net })({ mode: 'aboard', eyes, hands, lean }, 0);
   const { position: p, normal: n, uv, color, skinIndex, skinWeight } = raw.attributes, index = raw.index.array;
   const shin = (i) => {
     let w = 0;
@@ -795,7 +826,7 @@ function orient(out, from, hingeFrom, to, hingeTo) {
   return out.setFromRotationMatrix(other);
 }
 
-function solver(sex, rig, { torso, face, limbs }) {
+function solver(sex, rig, { torso, face, limbs }, gown) {
   const rest = pack.rest[sex], parents = pack.parents, clips = pack.clips;
   const bones = limbs.map(({ s }) => ({
     s, clavicle: s < 0 ? 6 : 10, arm: s < 0 ? 7 : 11, thigh: s < 0 ? 14 : 17, ball: s < 0 ? 20 : 21,
@@ -1076,6 +1107,56 @@ function solver(sex, rig, { torso, face, limbs }) {
     target.set(0.065, -0.015, -0.125).applyQuaternion(turn[5]).add(spot[5]);
     pole.set(0.7, -0.8, -0.35).applyQuaternion(turn[3]);
     gesture(0, share);
+  }
+  // A hand that lies on something: `point` is where the fingers go, `palm` what the
+  // palm looks at. The forearm takes half of the turn.
+  const fingers = new V(), flat = new V(), knuckles = new V();
+  function lay(i, point, palm) {
+    const bone = bones[i], wrist = bone.arm + 2, { dir: d } = bone.fore;
+    reach(bone.arm, bone.upper, bone.fore, bone.elbow);
+    fingers.set(...point).normalize();
+    flat.set(...palm);
+    flat.addScaledVector(fingers, -flat.dot(fingers)).normalize();
+    knuckles.copy(down).addScaledVector(d, -down.dot(d)).normalize();
+    orient(turn[wrist], d, knuckles, fingers, flat);
+    a4.copy(turn[bone.arm + 1]).invert().multiply(turn[wrist]);
+    const along = (a4.x * d.x + a4.y * d.y + a4.z * d.z) * (a4.w < 0 ? -1 : 1);
+    a4.set(d.x * along, d.y * along, d.z * along, abs(a4.w)).normalize();
+    turn[bone.arm + 1].multiply(b4.identity().slerp(a4, 0.5));
+  }
+  // At ease on a seat, as sitting.js decides. Everything is measured from the middle
+  // of the seat below the hips, in the size of this figure.
+  function seatedAs({ base, legs, arms }) {
+    const on = ([x, y, z]) => target.set(x, y + base, z);
+    legs?.forEach(({ ankle, knee, foot }, i) => {
+      if (!ankle) return;
+      const { thigh, femur, shin, ball } = bones[i], sole = thigh + 2;
+      on(ankle);
+      pole.set(...knee);
+      reach(thigh, femur, shin, axisZ);
+      // On the ground a foot is level, in the air it goes with the shin.
+      if (foot.free) turn[sole].copy(turn[thigh + 1]).multiply(a4.setFromAxisAngle(axisZ, foot.free));
+      else turn[sole].setFromAxisAngle(axisY, foot.turn ?? 0).multiply(a4.setFromAxisAngle(axisZ, foot.tip ?? 0));
+      turn[ball].copy(turn[sole]);
+    });
+    arms.forEach((o, i) => {
+      const bone = bones[i], { s } = bone;
+      turn[bone.clavicle].copy(turn[3]).multiply(a4.setFromAxisAngle(axisX, -s * (o.raise ?? 0)));
+      spot[bone.clavicle].subVectors(rest[bone.clavicle], rest[3]).applyQuaternion(turn[3]).add(spot[3]);
+      spot[bone.arm].subVectors(rest[bone.arm], rest[bone.clavicle]).applyQuaternion(turn[bone.clavicle]).add(spot[bone.clavicle]);
+      if (o.thigh !== undefined) {
+        // On top of the cloth of this leg, or of the other one
+        const { thigh } = bones[o.other ? 1 - i : i];
+        target.lerpVectors(spot[thigh], spot[thigh + 1], o.thigh);
+        k.subVectors(spot[thigh + 1], spot[thigh]).normalize();
+        g.copy(axisY).addScaledVector(k, -k.y).normalize();
+        target.addScaledVector(g, (gown?.lap ?? 0.09) + (o.lift ?? 0.03));
+        target.z += o.shift ?? 0;
+      } else if (o.head) target.set(...o.head).applyQuaternion(turn[5]).add(spot[5]);
+      else on(o.at);
+      pole.set(...o.elbow);
+      lay(i, o.point, o.palm ?? [0, -1, 0]);
+    });
   }
   // Sitting with a hand on each thigh, palms down.
   function onLap() {
@@ -1396,7 +1477,8 @@ function solver(sex, rig, { torso, face, limbs }) {
     else if (mode === 'rungs') rungs(state);
     else if (mode === 'driver') {
       driven(grip, seated);
-      if (state.lap) onLap();
+      if (state.sit) seatedAs(state.sit);
+      else if (state.lap) onLap();
       if (state.hold) armed(state.hold, 1, true);
     } else {
       const groove = item === 'dance' ? 1 : smooth(dance);
@@ -1512,6 +1594,12 @@ function solver(sex, rig, { torso, face, limbs }) {
       m.toArray(out, b * 16);
     }
     m.makeScale(span, span, span).toArray(out, root * 16);
+    if (gown?.on) {
+      // Whoever sits has something below, as wide as a saddle or a whole seat.
+      const sits = state.sit || mode === 'aboard' || mode === 'wheel' || (mode === 'driver' && seated > 0.3), { y, x } = spot[0];
+      const under = state.cushion ?? (sits ? { y: y - 0.1, front: x + 0.36, wide: seated === 0.5 ? 0.13 : 9 } : null);
+      gown.cloth.move(out, under, dt, gown.push);
+    }
     rig.dirty = true;
     // Anything carried stays upright in the hand.
     for (const { object, s, x = 0, y = 0, z = 0 } of state.carry ?? []) {

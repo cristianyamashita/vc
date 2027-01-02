@@ -1658,9 +1658,11 @@
     "game/hydratation-city/shuttle.js",
     "game/hydratation-city/sign-editor.js",
     "game/hydratation-city/signature.js",
+    "game/hydratation-city/sitting.js",
     "game/hydratation-city/skating.js",
     "game/hydratation-city/ski-view.js",
     "game/hydratation-city/skins.js",
+    "game/hydratation-city/skirt.js",
     "game/hydratation-city/sky-tower-view.js",
     "game/hydratation-city/sky-tower.js",
     "game/hydratation-city/sound-bank.js",
@@ -2682,6 +2684,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "267068f3be30"
+  "version": "01327ead1ced"
 };
 })(typeof self !== "undefined" ? self : window);

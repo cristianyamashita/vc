@@ -12,6 +12,8 @@ import { backAt, chestAt, embody, occupant, peopleReady, straps } from './people
 import { resident } from './residents.js';
 import { bathing, hides } from './clothing.js';
 import { snowGear } from './yuki.js';
+import { manner } from './sitting.js';
+import { flows } from './skirt.js';
 import { bareSteel, isCoupe, isSport } from './drivetrain.js';
 import { roadModels } from './road-cars.js';
 import { roadWheel } from './coachwork.js';
@@ -1697,7 +1699,8 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
   }
   // At home without the backpack, everything else works as in the street.
   const fixed = fixedPose && fixedPose !== 'unpacked';
-  let sip = 0;
+  let sip = 0, sitting;
+  const skirted = !!cast && flows(cast.parts);
   const drive = (v, t, ride, dt, rain, detail, down = 0, item, lean = 0, surrender = false) => {
     if (held) held.visible = false;
     const { leap, lift = 0, climb, leaning } = root.userData;
@@ -1773,37 +1776,43 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     }
     travel += Math.min(Math.abs(v || 0), 3.25) * dt;
     animate(detail ? t : 0, rain > 0.1 ? 1 : 2, travel, Math.abs(v) > 0.1);
-    const rest = fixedPose === 'sit' || fixedPose === 'sleep';
-    contactShadow.visible = !rest && !root.userData.aloft;
-    if (fixedPose === 'bench' || fixedPose === 'recline') {
+    const rest = fixedPose === 'sleep';
+    contactShadow.visible = !rest && fixedPose !== 'sit' && !root.userData.aloft;
+    if (fixedPose === 'bench' || fixedPose === 'recline' || fixedPose === 'sit') {
       // Pelvis on the planks and both soles on the ground. The legs hang from a
       // high stool, and lie on the cushion of a sun lounger.
-      const { seat = 0.52, lean = 0.05 } = root.userData, high = seat > 0.66, flat = lean > 0.5;
+      const { seat = 0.52, rests, table, dining, piano, place } = root.userData, flat = root.userData.lean > 0.5, high = seat > 0.66;
+      // The same place gives the same pose until they get up.
+      if (body && !dining && !piano && (!sitting || sitting.place !== place || sitting.seat !== seat))
+        sitting = { place, seat, ...manner({ seat, lean: root.userData.lean, rests, table, scale, skirt: skirted, female: cast.sex === 'f', seed: id * 31 + (place ?? 0), own: !!outfit && !root.userData.mate, mate: root.userData.mate, plain: place === undefined }) };
+      const ease = !dining && !piano && sitting, lean = ease ? ease.lean : root.userData.lean ?? 0.05, back = ease ? -ease.shift : 0;
       const pelvis = (seat + 0.125) / scale, shin = high ? 0.08 : 0.14;
       const bend = flat ? 1.6 : high ? 1.3 : Math.acos(Math.max(-0.2, Math.min(1, (pelvis - 0.092 - 0.43 * Math.cos(shin)) / 0.43)));
-      torso.position.set(0, pelvis + 0.004 * Math.sin(t * 2), 0);
+      torso.position.set(back, pelvis + 0.004 * Math.sin(t * 2), 0);
       torso.rotation.set(0, 0, lean);
-      face.rotation.set(0, 0.42 * Math.sin(t * 0.37 + id) * Math.sin(t * 0.13), -0.03 - 0.45 * (lean - 0.05));
+      face.rotation.set(0, 0.42 * Math.sin(t * 0.37 + id) * Math.sin(t * 0.13), -0.03 - (ease ? ease.nod : 0.45 * (lean - 0.05)));
       for (const { s, hip, knee, ankle, shoulder, elbow } of limbs) {
-        hip.position.set(0, pelvis, s * 0.09);
+        hip.position.set(back, pelvis, s * 0.09);
         hip.rotation.set(-s * 0.075, 0, bend);
         knee.rotation.z = flat ? -0.14 : shin - bend;
         ankle.rotation.z = flat ? -0.25 : -shin;
         shoulder.rotation.set(-s * 0.07, 0, 0.02);
         elbow.rotation.z = flat ? 1.05 : 1.42;
       }
-      if(root.userData.dining) {
+      // The cloth lies on the seat and hangs down in front of it.
+      const top = (seat + 0.012) / scale, cushion = { y: top, front: (flat ? 2 : rests ? 0.37 : 0.24) / scale, wide: (rests ? 2 : 0.27) / scale };
+      if(dining) {
         const bite=Math.max(0,Math.sin(t*1.8+index))**2;
         for(const {s,shoulder,elbow} of limbs) {
           shoulder.rotation.z=0.68-(s>0?0.42*bite:0);
           elbow.rotation.z=0.78+(s>0?1.66*bite:0);
         }
         face.rotation.z=-0.21-0.14*bite;
-        return {mode:'driver',seated:1};
+        return {mode:'driver',seated:1,cushion};
       }
-      if (root.userData.piano) {
+      if (piano) {
         // Both hands on the keys. They move while somebody plays.
-        const plays = root.userData.piano.playing ? 1 : 0;
+        const plays = piano.playing ? 1 : 0;
         torso.rotation.z = -0.1 - 0.03 * plays * Math.sin(t * 1.1);
         face.rotation.set(0, 0.12 * Math.sin(t * 0.8), -0.3);
         for (const { s, shoulder, elbow } of limbs) {
@@ -1811,9 +1820,9 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
           shoulder.rotation.set(-s * (0.06 + 0.07 * plays * Math.sin(t * 0.9 + s)), 0, 0.84 + 0.04 * beat);
           elbow.rotation.z = 0.62 + 0.1 * beat;
         }
-        return { mode: 'driver', seated: 1 };
+        return { mode: 'driver', seated: 1, cushion };
       }
-      return { mode: 'driver', seated: 1, lap: true };
+      return { mode: 'driver', seated: 1, cushion, sit: ease && { ...ease, base: seat / scale } };
     }
     if (fixedPose === 'aid' || root.userData.toil === 'kneel') {
       // On one knee, leaning over the patient, with both hands at work.
@@ -1832,22 +1841,21 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
       return { mode: 'driver', grip: 0.35 };
     }
     if (rest) {
-      const asleep = fixedPose === 'sleep';
       // On the beds of a house, or on whichever bed they found elsewhere.
       const { seat } = root.userData;
-      const pelvis = (asleep && seat ? seat + 0.093 : (asleep ? 1.19 : 0.76) - 0.032) / scale;
+      const pelvis = (seat ? seat + 0.093 : 1.158) / scale;
       torso.position.set(0, pelvis + 0.005 * Math.sin(t * 2), 0);
-      torso.rotation.set(0, 0, asleep ? PI / 2 : 0.085);
-      face.rotation.set(0, asleep ? 0.4 : Math.sin(t) * 0.08, -0.05);
+      torso.rotation.set(0, 0, PI / 2);
+      face.rotation.set(0, 0.4, -0.05);
       for (const { s, hip, knee, ankle, shoulder, elbow } of limbs) {
         hip.position.set(0, pelvis, s * 0.09);
-        hip.rotation.set(-s * 0.06, 0, asleep ? 1.64 : 1.24);
-        knee.rotation.z = asleep ? -0.19 : -1.26;
-        ankle.rotation.z = asleep ? -0.31 : 0.02;
-        shoulder.rotation.set(-s * 0.12, 0, asleep ? -0.11 : 0.16);
-        elbow.rotation.z = asleep ? 0.24 : 1.12;
+        hip.rotation.set(-s * 0.06, 0, 1.64);
+        knee.rotation.z = -0.19;
+        ankle.rotation.z = -0.31;
+        shoulder.rotation.set(-s * 0.12, 0, -0.11);
+        elbow.rotation.z = 0.24;
       }
-      return { mode: 'driver', seated: asleep ? 0 : 1, grip: asleep ? 0 : 0.8 };
+      return { mode: 'driver', cushion: { y: pelvis - 0.093 / scale, front: 9, wide: 0.6 } };
     }
     const carry = [];
     // A beer from the fridge goes along, with a sip now and then.

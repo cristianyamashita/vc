@@ -11,7 +11,7 @@ import { sexOf } from './character.js';
 import { clearStep, walk } from './contacts.js';
 import { newHotel, occupied, outFor, suiteOf } from './hotel.js';
 import { goTo } from './manhunt.js';
-import { seatsIn } from './places.js';
+import { comfort, seatsIn } from './places.js';
 import { report } from './police.js';
 import { tenantStep } from './tenants.js';
 import { dist } from './world.js';
@@ -127,7 +127,7 @@ const castFor = (id, job) => {
   while (sexOf(cast) !== staff[job]) cast++;
   return cast;
 };
-const settle = (seat) => ({ sits: { seat: seat.seat, ...(seat.lean && { lean: seat.lean }), ...(seat.pose && { pose: seat.pose }) } });
+const settle = (seat) => ({ sits: { seat: seat.seat, ...(seat.lean && { lean: seat.lean }), ...(seat.pose && { pose: seat.pose }), ...comfort(seat) } });
 
 function populate(w, room, people) {
   const { a, level } = room, { use, resort } = a.b, list = [], shirt = uniforms[resort.id];

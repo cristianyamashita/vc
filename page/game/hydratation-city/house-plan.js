@@ -217,6 +217,13 @@ export function restPose(b, p, kind, taken = () => false, close = false) {
     .find((at) => !taken(at));
 }
 
+// What the sofa of an ordinary house has around `p`, like the places of places.js.
+export function sofaAt(b, p) {
+  const z = p.z - b.z - lowerFurniture.sofa.z, arm = (s) => (s * z > 0.5 ? 1.76 - Math.abs(z) : 0);
+  // They face the other way, so the right hand is towards -z.
+  return { seat: 0.55, lean: 0.2, rests: { back: [0.43, 0.68], arms: [arm(1), arm(-1)], high: 0.355 } };
+}
+
 export function nearbyDoor(b, p) {
   if (b?.villa) return ['G', 'H0', 'H1'].includes(p.floor) ? planOf(b).nearbyDoor(b, p) : undefined;
   if (!b || !['G', 'H0', 'H1'].includes(p.floor)) return;

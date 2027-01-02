@@ -8,7 +8,7 @@ import { dice, halt } from './alarm.js';
 import { sexOf } from './character.js';
 import { property, seek, tenantSex, tenanted } from './estate.js';
 import { floorOf } from './house-plan.js';
-import { seatsIn } from './places.js';
+import { comfort, seatsIn } from './places.js';
 import { dist } from './world.js';
 
 const { abs, floor } = Math;
@@ -44,7 +44,7 @@ function settle(w, o, { who }) {
   const list = free.filter((q) => (night ? q.pose === 'sleep' : !q.pose && q.lean)), rest = list.length ? list : free.filter((q) => !q.pose);
   const at = rest[floor(dice(id % 9973, floor(w.tick / 9000) + 3) * rest.length)];
   if (!at) return;
-  const sits = { seat: at.seat, ...(at.lean && { lean: at.lean }), ...(at.pose && { pose: at.pose }) }, place = { x: at.x, y: at.y, z: at.z, a: at.a, floor: at.floor };
+  const sits = { seat: at.seat, ...(at.lean && { lean: at.lean }), ...(at.pose && { pose: at.pose }), ...comfort(at) }, place = { x: at.x, y: at.y, z: at.z, a: at.a, floor: at.floor };
   w.people.push({ id, cast: castOf(who), once: true, inn: true, v: 0, ...place, sits, guest: { role: 'tenant', job: 'tenant', home: o.id, who, place, sits } });
 }
 
