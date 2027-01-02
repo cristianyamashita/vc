@@ -21,10 +21,12 @@ const eastbound = (x, id) => bus(3, x - lines[3].sections[0].x, id);
 const westbound = (x, id) => ({ ...vehicle(id, 'car', x, 202.6, Math.PI), ai: true, next: 3 });
 
 function advance(w) {
-  const before = w.cars.map(({ x, z }) => ({ x, z }));
+  const before = w.cars.map(({ x, z, v }) => ({ x, z, v }));
   step(w);
   for (const [i, c] of w.cars.entries()) {
-    assert(dist(c, before[i]) <= 0.501, 'no teleport');
+    // The shuttle of the prison is faster than the others on the open road.
+    const fastest = Math.max(15, Math.abs(c.v), Math.abs(before[i].v));
+    assert(fastest < 25 && dist(c, before[i]) <= fastest / 30 + 0.011, 'no teleport');
     for (let j = 0; j < i; j++) assert(!vehiclesTouch(c, w.cars[j]), 'no contact');
     for (const p of w.people) assert(!p.fall && !touchesCar(c, p.x, p.y, p.z));
   }
@@ -71,7 +73,8 @@ for (const reverseOrder of [false, true]) {
   restoreCrowd(w);
   const last = buses.at(-1);
   const origin = last.x;
-  const walker = { ...pose(origin - 5, last.z), id: 41, route: 'bar' };
+  // Somebody who stays there. The guests of the bars do not count: no car gets to them.
+  const walker = { ...pose(origin - 5, last.z), id: 41, surrenderUntil: w.tick + 900 };
   w.people.push(walker);
   for (let i = 0; i < 90; i++) advance(w);
   assert(last.x > origin - 0.6, 'stop reversing for a pedestrian');

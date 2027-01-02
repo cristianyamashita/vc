@@ -98,8 +98,9 @@ const shoot = { brake: -1 };
     run(1, { ...shoot, lift: aim });
     const shot = w.shots.at(-1);
     assert(shot.hit, gun + ' from ' + floor + ' ended at ' + JSON.stringify(shot.end));
-    assert(p.pursuit, 'the police hears about it');
-    assert.equal(p.pursuit.site.floor, 'G', 'and comes by the street');
+    // Nobody saw who fired, so the police looks into it where the bullet hit.
+    assert(p.inquiry && !p.pursuit, 'the police hears about it');
+    assert.equal(p.inquiry.site.floor, 'G', 'and comes by the street');
   }
   // Nothing passes through the wall of the bedroom.
   const { w, p, house, put, run } = start();

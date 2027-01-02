@@ -328,7 +328,9 @@ try {
   if (process.env.HC_SHOTS) await page.screenshot({ path: process.env.HC_SHOTS + '/dealer-night.png' });
   await steal.click();
   await page.locator('#goal').filter({ hasText: 'Saia pela porta central' }).waitFor();
-  await page.locator('#goal').filter({ hasText: '1 viatura' }).waitFor();
+  // Nobody calls about an empty car.
+  await page.waitForTimeout(1500);
+  assert(!/viatura/.test(await page.locator('#goal').textContent()));
   assert.equal(await page.locator('#cash').textContent(), '$ 14000');
   if (process.env.HC_SHOTS) await page.screenshot({ path: process.env.HC_SHOTS + '/dealer-escape.png' });
   await page.reload();

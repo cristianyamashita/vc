@@ -7,6 +7,7 @@ import { halfLength, halfWidth } from '../../../page/game/hydratation-city/conta
 import { bail } from '../../../page/game/hydratation-city/billing.js';
 import { standDown } from '../../../page/game/hydratation-city/police.js';
 import { policeTotal } from './on-call.mjs';
+import { lines, shuttle } from '../../../page/game/hydratation-city/transit.js';
 import { weapons } from '../../../page/game/hydratation-city/weapons.js';
 import { dist, height } from '../../../page/game/hydratation-city/world.js';
 
@@ -119,7 +120,14 @@ const bearings = { right: PI / 2, left: -PI / 2, front: 0, rear: PI, corner: 0.7
 {
   const w = world(), p = join(w, 'local', 'Kai');
   p.owned.push('pistol');
-  const c = w.cars.find((o) => o.type === 'bus' && o.ai && o.floor === 'G');
+  const onDuty = w.cars.filter((o) => o.type === 'bus' && o.ai && o.floor === 'G');
+  // The shuttle of the prison only takes passengers.
+  const van = onDuty.find((o) => lines[o.line] === shuttle);
+  if (van) {
+    Object.assign(p, { x: van.x - sin(van.a) * 3, z: van.z + cos(van.a) * 3, y: van.y, floor: 'G', v: 0 });
+    assert.equal(command(w, p, 'busDrive:' + van.id), 'busy');
+  }
+  const c = onDuty.find((o) => o !== van);
   w.cars = [c];
   delete w.market;
   w.people = [];

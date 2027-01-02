@@ -13,14 +13,23 @@ try {
   await page.goto((process.env.VC_URL || 'http://127.0.0.1:8914') + '/game/hydratation-city/');
   await page.locator('#fps').filter({ hasText: 'FPS' }).waitFor();
   const inspected = await page.evaluate(async () => {
-    const { buildings, height, street } = await import('./world.js');
+    const { buildings, height, street, terrain } = await import('./world.js');
     const { footing } = await import('./architecture.js');
     const { cityGround } = await import('./ground.js');
     const T = await import('three');
     const towers = buildings.filter((b) => b.style !== 'house');
     for (const b of towers) {
+      const [west, east] = [-1, 1].map((s) => b.x + (s * b.w) / 2);
+      const paved = Math.max(height(west, b.z), height(east, b.z));
+      // The villas have a floor of their own, level with the stone around them.
+      if (b.kind === 'villa') {
+        if (Math.abs(b.y - paved) > 0.01) throw Error('Bad floor at ' + b.x + ',' + b.z);
+        continue;
+      }
       const { sill, low, roof } = footing(b);
-      if (low >= height(b.x - b.w / 2, b.z) || sill < height(b.x + b.w / 2, b.z) + 0.8 || roof <= sill)
+      // From the natural ground, which the ramps of the garages are dug into. The floor
+      // is above whatever is paved outside.
+      if (low >= terrain(west, b.z) || sill < terrain(east, b.z) + 0.8 || sill <= paved || roof <= sill)
         throw Error('Bad footing at ' + b.x + ',' + b.z);
     }
     const scene = new T.Scene(),

@@ -6,7 +6,7 @@ const { action, command, join, occupiedCar, restoreCrowd, step, world } = await 
 const { abandon, bases } = await import(root + 'events.js');
 const { caring, choosing, complaints, kneeling, stretcherReach, treated, treatments, unitOf } = await import(root + 'medic.js');
 const { pavement } = await import(root + 'handling.js');
-const { dist, height } = await import(root + 'world.js');
+const { dist, height, solid } = await import(root + 'world.js');
 const { roadsideHits } = await import(root + 'contacts.js');
 
 const run = (w, ticks, until) => {
@@ -31,7 +31,11 @@ function shift(seed = 0) {
 // Next to the patient, with the ambulance on the street.
 function arrive({ w, p, j, unit }, metres = 11) {
   const s = j.patient;
-  at(unit, { x: s.x, z: s.z + (pavement(s.x, s.z + metres) ? -metres : metres) });
+  // On the side without a pavement or a building, with room to get out
+  const roomy = (z) => !pavement(s.x, z) && !solid(s.x, z, 1.2) && [2.4, -2.4].some((d) => !solid(s.x, z + d, 0.34));
+  const side = [metres, -metres].find((d) => roomy(s.z + d));
+  assert.ok(side, 'the street is next to the patient');
+  at(unit, { x: s.x, z: s.z + side });
   Object.assign(p, { x: unit.x, z: unit.z });
   assert.equal(command(w, p, 'exit'), 'ok');
   at(p, { x: s.x + 0.4, z: s.z + 1 });

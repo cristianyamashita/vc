@@ -87,7 +87,12 @@ function setup(type = 'taxi') {
   const { w, p, c, d } = setup('car');
   assert.equal(command(w, p, 'ride'), 'ok');
   assert.equal(command(w, d, 'use'), 'ok');
-  assert(d.pursuit && !p.pursuit);
+  // Nobody calls about an empty car. A patrol can recognise it a minute later,
+  // and only whoever took it is charged.
+  assert(!d.pursuit && !p.pursuit);
+  assert.equal(c.stolen, d.id);
+  assert.equal(c.theft.knownAt, w.tick + 60 * 30);
+  assert(d.charges.theft && !p.charges?.theft);
   leave(w, d);
   assert.equal(occupiedCar(w, p), c);
   assert.equal(c.v, 0);

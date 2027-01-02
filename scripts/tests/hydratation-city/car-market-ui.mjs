@@ -24,7 +24,7 @@ for (const { lang, width, height, touch = false, shop, say } of cases) {
   }, lang);
   await page.route('**/hydratation-city/app.js', async (route) => {
     const response = await route.fetch();
-    await route.fulfill({ response, body: (await response.text()) + '\nwindow.game=()=>({w,p,cam});' });
+    await route.fulfill({ response, body: (await response.text()) + '\nwindow.game=()=>({w,p,cam,pin});' });
   });
   await page.goto(url);
   await page.waitForSelector('#time:not(:empty)', { timeout: 60000 });
@@ -94,10 +94,9 @@ for (const { lang, width, height, touch = false, shop, say } of cases) {
   const entry = content.getByRole('button', { name: say.other });
   assert(/· \d+ /.test(await entry.textContent()));
   await entry.click();
-  const life = page.locator('#content select', { has: page.locator(`option[value=usedNova]`) });
-  await life.waitFor();
-  assert.deepEqual((await life.locator('option[value^=used]').allTextContents()).map((s) => s.split(/ · [\d.,]+ k?m$/)[0]).sort(), [say.name, say.other].sort());
-  assert.equal(await life.locator('optgroup', { has: page.locator('option[value=usedNova]') }).getAttribute('label'), say.action);
+  // It is marked on the map, which opens.
+  await page.locator('.map-places').waitFor();
+  assert.equal(await page.evaluate(() => game().pin.place), ['usedCentral', 'usedNova'].find((id) => id !== shop));
   assert((await content.getByRole('button', { name: say.action }).count()) === 1);
   // Its key is its own, and takes the player to the closest of the two.
   const keys = await page.locator('#modal [data-shortcut]:visible').evaluateAll((rows) => rows.map((row) => row.dataset.shortcut));

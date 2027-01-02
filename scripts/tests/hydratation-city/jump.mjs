@@ -13,7 +13,7 @@ const { entranceAt, addresses } = await import(root + 'addresses.js');
 const { createRoomMotion } = await import(root + 'room-motion.js');
 const { poolBy } = await import(root + 'yard-pools.js');
 const { manorAt } = await import(root + 'manor-plan.js');
-const { buildings, fixtures, height, lowWalls, medians, river, solid } = await import(root + 'world.js');
+const { buildings, deckBelow, fixtures, height, lowWalls, medians, river, solid } = await import(root + 'world.js');
 
 function scene(gear) {
   const w = world(), p = join(w, 'p', 'Kai');
@@ -89,18 +89,20 @@ const X = 640, Z = 813;
   assert.equal(p.v, 0);
 }
 {
-  // Everything low, one jump away. `at` picks a free side to start from.
+  // Everything low, one jump away from a free place beside it. What is wide or stands
+  // in a narrow cell needs another distance, measured from its edge.
   const { w, p } = scene();
-  const climb = (x, z, top) => {
+  const climb = (x, z, top, { w: wide = 0, d: deep = 0 } = {}) => {
     let best = 0;
-    for (const [dx, dz] of [[2.4, 0], [-2.4, 0], [0, 2.4], [0, -2.4]]) {
+    const starts = [[2.4, 0], [-2.4, 0], [0, 2.4], [0, -2.4]], from = (reach) => [[wide / 2 + reach, 0], [-wide / 2 - reach, 0], [0, deep / 2 + reach], [0, -deep / 2 - reach]];
+    for (const [dx, dz] of wide ? [...starts, ...from(0.6), ...from(1.6)] : starts) {
       if (solid(x + dx, z + dz, 0.34)) continue;
       w.jumps = {};
       put(p, x + dx, z + dz, Math.atan2(-dz, -dx));
       delete p.sprung;
       for (let i = 0; i < 70; i++) {
-        const left = Math.hypot(p.x - x, p.z - z);
-        step(w, { p: { go: +(left > 0.25), jump: +(left < 1.9 && i % 25 < 3) } });
+        const left = Math.hypot(p.x - x, p.z - z), edge = Math.max(Math.abs(p.x - x) - wide / 2, Math.abs(p.z - z) - deep / 2);
+        step(w, { p: { go: +(left > 0.25), jump: +(Math.min(left, edge) < 1.9 && i % 25 < 3) } });
         p.a = Math.atan2(z - p.z, x - p.x);
         if (!airborne(w, p)) best = Math.max(best, above(p));
       }
@@ -117,7 +119,9 @@ const X = 640, Z = 813;
   for (const o of kinds) if (o.h < 1.4) climb(o.x, o.z, o.h);
   const beside = lowWalls().filter((b) => poolBy(b.x, b.z)), veranda = lowWalls().filter((b) => !beside.includes(b) && manorAt(b.x, b.z, 0, 6));
   const hitches = buildings.flatMap((b) => b.trailer?.hitch ?? []);
-  const tables = lowWalls().filter((b) => !b.type && !beside.includes(b) && !veranda.includes(b) && !hitches.includes(b) && !towerWalls.includes(b));
+  const tables = lowWalls().filter((b) => !b.type && !beside.includes(b) && !veranda.includes(b) && !hitches.includes(b) && !towerWalls.includes(b)
+    // The walls that carry a bridge end below its road.
+    && !deckBelow(b.x, b.z, height(b.x, b.z) + 9));
   // The shops below the lookout tower are too narrow for a run-up, the hall is not.
   for (const b of towerWalls.filter((b) => [0.46, 1.12].includes(b.cover))) climb(b.x, b.z, b.cover);
   assert.ok(beside.length > 100);
@@ -125,7 +129,7 @@ const X = 640, Z = 813;
   // The furniture outside the villas, except the big pots at the edge of the stone
   assert.ok(veranda.length > 1000);
   for (const b of veranda.filter((b) => b.low < 1.2).filter((_, i) => i % 131 === 0)) climb(b.x, b.z, b.low);
-  for (const b of tables.filter((_, i) => i % 5 === 0)) climb(b.x, b.z, (b.low ?? b.h ?? b.cover) + (b.y === undefined ? 0 : b.y - height(b.x, b.z)));
+  for (const b of tables.filter((_, i) => i % 5 === 0)) climb(b.x, b.z, (b.low ?? b.h ?? b.cover) + (b.y === undefined ? 0 : b.y - height(b.x, b.z)), b);
   // The tow bars of the trailers, where the land is not too far below
   assert.equal(hitches.length, 358);
   for (const b of hitches.filter((b) => b.low < 1).filter((_, i) => i % 60 === 0)) climb(b.x, b.z, b.low);

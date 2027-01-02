@@ -85,7 +85,8 @@ try {
   await expect('#backpack', 'Mochila');
   assert(await page.locator('#skate-modes').isHidden());
   await snap('packed');
-  await page.setViewportSize({ width: 390, height: 780 });
+  // The game needs a computer: the smallest window is the one of the desktop.
+  await page.setViewportSize({ width: 960, height: 640 });
   await page.tap('#theme-switcher');
   for (const [lang, label] of [
     ['en', 'Inline skates'],
