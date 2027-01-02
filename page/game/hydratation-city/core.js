@@ -2228,8 +2228,13 @@ export function command(w, p, key) {
     const c = occupiedCar(w, p);
     if (recovering(w, p) || p.fall || c?.sinking || c?.ramp) return 'busy';
     if (p.activity) return 'busy';
+    const from = { x: p.x, z: p.z, floor: p.floor };
     const result = teleport(w, p, c, key);
-    if (result === 'teleported') p.skipSpot = true;
+    if (result === 'teleported') {
+      p.skipSpot = true;
+      // The way back. Going back leaves this place as the next one to return to.
+      p.cameFrom = from;
+    }
     return result;
   }
   if (recovering(w, p) || p.fall) return '';

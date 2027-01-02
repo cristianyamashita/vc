@@ -1160,9 +1160,13 @@ export function mapPanel({
   let preview;
   const jump = button(t('teleport'), () => teleport(preview ?? goal()[0]), side, 'Z');
   jump.id = 'map-teleport';
+  const back = button(t('teleportLast'), () => teleport(p.cameFrom), side, 'V');
+  back.id = 'map-teleport-last';
   function updateTeleport() {
     jump.hidden = !w.soloControls;
     jump.disabled = !(preview ?? goal()[0]);
+    back.hidden = !w.soloControls || !p.cameFrom;
+    if (p.cameFrom) back.title = coordinates(p.cameFrom);
   }
   layer.setAttribute('aria-pressed', String(!!settings.satellite));
   layer.onclick = () => {
@@ -1411,6 +1415,7 @@ export function mapPanel({
       const dock = p.boat && docks.find(m => m.place === d.place);
       add(t(d.place), dock ? { ...dock.berth, place: d.place } : d, t('explore'));
     }
+    if (p.cameFrom) add(t('teleportLast'), p.cameFrom, coordinates(p.cameFrom));
     for (const d of saved()) add(d.savedName, d, t('savedPlaces'));
     entries.sort((a, b) => a.metres - b.metres);
 

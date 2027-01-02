@@ -59,6 +59,7 @@ try {
   const jump = page.locator('#map-teleport');
   await jump.waitFor();
   assert(await jump.isDisabled());
+  if (!server) assert(await page.locator('#map-teleport-last').isHidden());
   if (server) {
     // Use a marked vehicle as the first destination, then drive it across town.
     await page.selectOption('.map-cars', 'car');
@@ -75,6 +76,17 @@ try {
   assert(await jump.isEnabled());
   await snap(page, 'teleport');
   await jump.tap();
+  await page.waitForFunction(() => game().p.x < -900 && game().p.z < -900);
+  // Back to the start with the button, and over there again with its key
+  const last = page.locator('#map-teleport-last');
+  await page.click('#map');
+  await last.waitFor();
+  await snap(page, 'teleport-last');
+  await last.click();
+  await page.waitForFunction(() => game().p.x > -900 && game().p.cameFrom.x < -900);
+  await page.keyboard.press('m');
+  await last.waitFor();
+  await page.keyboard.press('v');
   await page.waitForFunction(() => game().p.x < -900 && game().p.z < -900);
   if (server) {
     assert(await page.evaluate(() => {

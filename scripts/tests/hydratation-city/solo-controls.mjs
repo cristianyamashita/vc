@@ -42,6 +42,15 @@ assert(w.soloControls && w.players.two);
 assert.equal(act('drone'), 'ok');
 assert.equal(jump(target), 'teleported');
 assert(!p.drone && dist(p, target) === 0 && p.y === height(p.x, p.z));
+// The way back, and from there to the target again
+const start = p.cameFrom;
+assert(start && dist(start, target) > 100);
+assert.equal(jump(start), 'teleported');
+assert(dist(p, start) < 5 && dist(p.cameFrom, target) === 0);
+assert.equal(act('t:0:0:99'), 'busy');
+assert.equal(dist(p.cameFrom, target), 0);
+assert.equal(jump(p.cameFrom), 'teleported');
+assert.equal(dist(p, target), 0);
 console.log('PASS environment, saves, room membership and walking');
 
 const car = vehicle('test', 'tesla', p.x, p.z + 3);
