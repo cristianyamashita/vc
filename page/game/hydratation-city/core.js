@@ -11,7 +11,7 @@ import { atTeller, inBank, investCommand, updateInvest } from './invest.js';
 import { atCounter, estateCommand, garage, mainHome, newEstate, restoreEstate, updateEstate, vacate } from './estate.js';
 import { outside } from './shore.js';
 import { lifts, liftRide, cabinAt, stationAt, snowGear, runs } from './yuki.js';
-import { blocked as furnished, doorOf, floorY, onFlight, visitPose, entranceAt, visit, visitAction, visitKeys } from './addresses.js';
+import { atBlackMarket, blocked as furnished, doorOf, floorY, onFlight, visitPose, entranceAt, visit, visitAction, visitKeys } from './addresses.js';
 import { inMall, inShaft, landing, skyAction, takeSkyLift } from './sky-tower.js';
 import { elevatorRide, garageKey, rideElevator, rideKey, rideToGarage, takeElevator } from './elevators.js';
 import { grabCash, onDutyNow, openTruck, richest, standGuard, updateArmored } from './armored.js';
@@ -182,7 +182,6 @@ import {
   inLawOffice,
   inBarberShop,
   inClothingStore,
-  blackMarket,
   barAt,
   barFront,
   barTables,
@@ -1561,7 +1560,6 @@ export function action(w, p) {
   if (inLawOffice(p)) return 'lawyer';
   const practice = clubAction(w, p);
   if (practice) return practice;
-  if (p.floor === 'G' && close(p, blackMarket, 4) && p.z < blackMarket.z + 2) return 'blackMarket';
   // Pointing the weapon at somebody comes before anything else. With the weapon
   // low, a door, a car or a seat is what they are after.
   const target = victim(w, p);
@@ -1603,6 +1601,7 @@ const restKey = (seat) => (seat.pose === 'sleep' ? 'sleep' : 'sit');
 function roomAction(w, room, p) {
   if (!w.roomDoors || airborne(w, p)) return '';
   if (w.hotel && atDesk(room, p)) return 'hotelDesk';
+  if (atBlackMarket(room, p)) return 'blackMarket';
   const leaf = leafNear(room, p), seat = canRest(w, p) && seatNear(w, p), other = personNear(w, p);
   if (other && !(leaf?.score < other.score) && !(seat?.score < other.score)) return other.key;
   if (leaf && !(seat?.score < leaf.score)) return w.roomDoors[room.floor]?.includes(leaf.index) ? 'closeDoor' : 'openDoor';

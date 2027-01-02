@@ -30,6 +30,9 @@ import {
   PI,
 } from './world.js';
 
+import { addresses, blackDen, visit } from './addresses.js';
+import { workLook } from './work-view.js';
+
 export function storefronts({
   add,
   canvas,
@@ -49,6 +52,7 @@ export function storefronts({
   const glow = (color) => new T.MeshBasicMaterial({ color });
   const amber = glow(0xffbd53),
     ice = glow(0x74e2ed),
+    ivoryLight = glow(0xfff0d2),
     face = new T.PlaneGeometry();
   const sign = (text, x, y, z, w, h, ink, bg, angle = PI) => {
     const map = canvas(1024, 192, (c) => {
@@ -307,25 +311,68 @@ export function storefronts({
     }
     add(steel, x, 1.11, z, x === dx ? 10.2 : 14.2, 0.12, 1.5);
   }
-  // Delta's unmarked corrugated workshop, with a lit walk-up hatch.
+  // Delta's unmarked corrugated workshop. The room that one enters is elsewhere, so the
+  // door, the windows, the gates and what stands behind the glass come from its plan.
   {
-    const { x, y, z, w, d, h } = deltaShop;
-    const front = z - d / 2;
+    const { x, y, z, w, d, h } = deltaShop, front = z - d / 2, tall = 3.05;
+    const room = visit(`I:${addresses.indexOf(blackDen)}:0`);
+    const look = workLook(room), { half } = room.entry;
+    // From the plan of the room to the map
+    const at = (u, v) => [blackDen.cx + blackDen.nz * u + blackDen.nx * v, blackDen.cz - blackDen.nx * u + blackDen.nz * v];
+    const put = (color, u, up, v, a, b, c) => { const [X, Z] = at(u, v); add(color, X, y + up, Z, a, b, c); };
+    const skin = 0x394444, rib = 0x53615d;
     slab(x, front - 2.1, w + 0.5, 4.6, concrete);
-    add(0x394444, x, y + h / 2, z, w, h, d);
-    add(steel, x, y + h, z, w + 0.6, 0.25, d + 0.6);
-    for (let i = -16; i <= 16; i++) add(0x53615d, x + i * 0.42, y + 2.25, front - 0.04, 0.08, 4.5, 0.08);
-    add(steel, x, y + 1.84, front - 0.12, 4.4, 2, 0.16);
-    add(0xc4773d, x, y + 1.82, front - 0.22, 3.8, 1.46, 0.06);
-    for (let i = -6; i <= 6; i++) add(steel, x + i * 0.3, y + 1.82, front - 0.29, 0.048, 1.5, 0.05);
-    add(steel, x, y + 1, front - 0.44, 4.4, 0.15, 0.94);
-    add(steel, x, y + 3.15, front - 0.7, 5, 0.2, 1.6);
-    add(amber, x, y + 3.04, front - 1.48, 4.8, 0.1, 0.08);
+    put(look.carpet, 0, 0.02, -d / 2, w, 0.06, d);
+    for (const s of [-1, 1]) put(skin, s * (w / 2 - 0.05), h / 2, -d / 2, 0.1, h, d), put(look.wall, s * (w / 2 - 0.11), tall / 2, -d / 2, 0.02, tall, d - 0.2);
+    put(skin, 0, h / 2, -d + 0.05, w, h, 0.1), put(look.wall, 0, tall / 2, -d + 0.11, w - 0.2, tall, 0.02);
+    put(look.wall, 0, tall + 0.04, -d / 2, w - 0.2, 0.08, d - 0.2);
+    for (const s of [-1, 1]) put(ivoryLight, s * 2.3, tall - 0.02, -3.4, 2.2, 0.04, 0.4);
+    put(steel, 0, h, -d / 2, w + 0.6, 0.25, d + 0.6);
+    // The front wall around the openings
+    const panes = room.windows.filter((o) => o.side === 'front').map((o) => [o.at - o.w / 2, o.at + o.w / 2, o.low, o.high]);
+    const holes = [...panes, [-half, half, 0, 2.3]].sort((a, b) => a[0] - b[0]);
+    const wall = (u0, u1, y0, y1) => y1 > y0 && u1 > u0 && put(skin, (u0 + u1) / 2, (y0 + y1) / 2, -0.06, u1 - u0, y1 - y0, 0.12);
+    let from = -w / 2;
+    for (const [u0, u1, low, high] of holes) wall(from, u0, 0, h), wall(u0, u1, 0, low), wall(u0, u1, high, h), (from = u1);
+    wall(from, w / 2, 0, h);
+    const gates = room.items.filter((o) => o.kind === 'shutter');
+    for (let u = -w / 2 + 0.14; u < w / 2; u += 0.42) {
+      const gate = gates.some((o) => Math.abs(u - o.x) < o.w / 2 + 0.15), hole = holes.find(([u0, u1]) => u > u0 - 0.12 && u < u1 + 0.12);
+      const rise = (y0, y1) => y1 - y0 > 0.1 && put(rib, u, (y0 + y1) / 2, 0.02, 0.08, y1 - y0, 0.05);
+      if (gate) rise(3.15, 4.45);
+      else if (hole) rise(0, hole[2] - 0.1), rise(hole[3] + 0.1, 4.45);
+      else rise(0, 4.45);
+    }
+    for (const o of gates) {
+      for (let i = 0; i < 16; i++) put(i % 2 ? 0x6f767a : 0x7c8488, o.x, 0.09 + i * 0.18, 0.04, o.w, 0.17, 0.06);
+      for (const s of [-1, 1]) put(steel, o.x + s * (o.w / 2 + 0.05), 1.5, 0.06, 0.12, 3, 0.14);
+      put(steel, o.x, 3, 0.12, o.w + 0.2, 0.26, 0.28), put(look.second, o.x, 0.2, 0.08, o.w, 0.1, 0.02);
+    }
+    for (const [u0, u1, low, high] of panes) {
+      const mid = (u0 + u1) / 2, long = u1 - u0;
+      put(glass, mid, (low + high) / 2, -0.06, long, high - low, 0.02);
+      for (const u of [u0, u1]) put(steel, u, (low + high) / 2, 0, 0.07, high - low + 0.07, 0.16);
+      for (const v of [low, high]) put(steel, mid, v, 0, long + 0.07, 0.07, 0.16);
+    }
+    // The same door as from the inside
+    put(look.accent, 0, 1.13, -0.02, 2 * half - 0.06, 2.24, 0.06);
+    for (const [v, tallness] of [[0.6, 0.7], [1.62, 0.9]]) put(0x86401f, 0, v, 0.015, 2 * half - 0.4, tallness, 0.02);
+    for (const s of [-1, 1]) put(steel, s * (half + 0.03), 1.15, 0.02, 0.1, 2.3, 0.16);
+    put(steel, 0, 2.33, 0.02, 2 * half + 0.16, 0.1, 0.16), put(brass, half - 0.16, 1.05, 0.05, 0.14, 0.03, 0.05);
+    put(steel, 0, 2.62, 0.5, 2.2, 0.1, 1), put(amber, 0, 2.55, 0.94, 2, 0.05, 0.06);
     sign('Δ   /   07', x, y + 3.87, front - 0.15, 3.8, 0.94, '#ffbf73', '#182322');
-    for (const side of [-1, 1]) {
-      add(steel, x + side * 4.75, y + 1.7, front - 0.14, 3.2, 3.4, 0.18);
-      for (let i = 0; i < 14; i++)
-        add(0x66574a, x + side * 4.75, y + 0.13 + i * 0.24, front - 0.26, 3.15, 0.19, 0.09);
+    // What one sees through the glass
+    for (const o of room.items) {
+      const block = (color, up, high, k = 1, u = 0) => put(color, o.x + u, up + high / 2, o.z, o.w * k, high, o.d * k);
+      if (o.kind === 'racking')
+        for (let i = 0; i < 3; i++) block(0xd9772f, 0.05 + i * 0.95, 0.1, 0.92), block([0xc9a06d, 0x8fa6ad, 0xb98d5c][i], 0.16 + i * 0.95, 0.55, 0.82);
+      else if (o.kind === 'crates') block(0xa97c50, 0, o.h * 0.53), block(0x8f6840, o.h * 0.55, o.h * 0.44, 0.84);
+      else if (o.kind === 'workbench') {
+        block(look.wood, o.h - 0.08, 0.08), block(0x3a4046, 0.28, 0.04, 0.92);
+        for (const s of [-1, 1]) for (const e of [-1, 1]) put(0x3a4046, o.x + s * (o.w / 2 - 0.05), (o.h - 0.08) / 2, o.z + e * (o.d / 2 - 0.05), 0.08, o.h - 0.08, 0.08);
+        put(0xc4452f, o.x - o.w * 0.3, o.h + 0.09, o.z, 0.42, 0.18, 0.22), put(0x3a6f9a, o.x + o.w * 0.32, o.h + 0.1, o.z + 0.1, 0.18, 0.2, 0.3);
+      } else if (o.kind === 'safe') block(0x3a4a52, 0, o.h);
+      else if (o.kind === 'hallsofa') block(look.accent, 0.1, 0.35), put(look.accent, o.x, 0.6, o.z - o.d * 0.35, o.w, 0.5, o.d * 0.25);
     }
   }
   const ax = armory.x;

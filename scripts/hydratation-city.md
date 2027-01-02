@@ -698,7 +698,7 @@ Com você de mãos vazias e só **um ou dois policiais** no local, eles não sac
 
 ### Armas e assaltos
 
-No mapa, escolha **Loja de armas** no Central para comprar uma pistola ou um revólver. A **Loja clandestina · Delta** vende metralhadora, rifle de precisão e lança-foguetes. Aproxime-se a pé do balcão ou da janela com a placa Δ / 07 e pressione **F**. A arma vem carregada e com seis carregadores de reserva.
+No mapa, escolha **Loja de armas** no Central para comprar uma pistola ou um revólver. A **Loja clandestina · Delta** vende metralhadora, rifle de precisão e lança-foguetes. Na loja do Central, aproxime-se a pé do balcão e pressione **F**. Em Delta, entre pela porta sob a placa Δ / 07, vá até a bancada do vendedor e pressione **F** outra vez. A arma vem carregada e com seis carregadores de reserva.
 
 A compra equipa a arma, e ela fica **abaixada** na mão. Assim, nada muda no jogo: a câmera é a mesma, e você corre, pula com **Espaço**, anda de skate e de patins, abre portas e entra em prédios normalmente. Um ponto na tela mostra aonde iria um tiro.
 
@@ -730,7 +730,7 @@ O painel acima dos botões mostra a arma, as balas no carregador e as da mochila
 | Rifle de precisão | 5 | 2,8 s | 10 por $160 | 60 |
 | Lança-foguetes | 1 | 2,0 s | 2 por $700 | 12 |
 
-A munição é vendida na mesma loja da arma, para quem já tem uma. Quem já tinha armas em um jogo salvo recebe todas carregadas e com a reserva inicial. No clube de tiro e nas salas com outros jogadores, a munição não acaba.
+A munição é vendida na mesma loja da arma, para quem já tem uma. A da loja clandestina fica na bancada, lá dentro. Quem já tinha armas em um jogo salvo recebe todas carregadas e com a reserva inicial. No clube de tiro e nas salas com outros jogadores, a munição não acaba.
 
 De skate ou patins, só a pistola e o revólver atiram. As armas longas vão junto, abaixadas.
 

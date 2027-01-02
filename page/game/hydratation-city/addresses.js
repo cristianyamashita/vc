@@ -116,6 +116,20 @@ for (const b of branches) add(b.kiosk, 'rental', Math.round(Math.sin(b.yaw)), Ma
 for (const b of garages) add(b, b.front === 1 ? 'racing' : 'mechanic', 0, b.front);
 for (const [i, b] of truckingSites.entries()) add(b, i ? 'mechanic' : 'cargo', 0, -1, 0, undefined, undefined, 1, i ? -4 : 4);
 add(deltaShop, 'contraband', 0, -1);
+// The black market sells at the workbench inside. venues.js draws the same room behind
+// the windows of the front.
+export const blackDen = addresses.at(-1);
+const bench = { x: 0, z: -4.2, reach: 2.6 };
+export function atBlackMarket(room, p) {
+  if (room?.a !== blackDen) return false;
+  const { x, z } = local(blackDen, p.x, p.z);
+  return Math.hypot(x - bench.x, z - bench.z) < bench.reach;
+}
+// The seller, in the room or as seen from the street
+export const smuggler = (floor) => ({
+  x: blackDen.cx - blackDen.nx * 5.15, z: blackDen.cz - blackDen.nz * 5.15, v: 0, a: Math.atan2(blackDen.nz, blackDen.nx), floor,
+  y: floor === 'G' ? deltaShop.y + 0.05 : floorY(0),
+});
 // New addresses only go at the end: the numbers of these are in saved games.
 for (const b of blocks) {
   const a = add(b, 'resort', b.nx, b.nz, 0, undefined, undefined, b.levels), { rear } = doorsOf(b);

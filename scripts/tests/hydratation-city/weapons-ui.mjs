@@ -58,6 +58,12 @@ try {
   });
   await page.waitForTimeout(500);
   await snap('delta-entrance');
+  // In through the door, and up to the workbench
+  await page.keyboard.down('w');
+  await wait('#use', 'Entrar');
+  await page.keyboard.up('w');
+  await page.click('#use');
+  await wait('#use', 'Sair');
   await page.keyboard.down('w');
   await wait('#use', 'Loja clandestina');
   await page.keyboard.up('w');

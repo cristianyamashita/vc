@@ -15,6 +15,7 @@ import {
   respawnTicks,
 } from '../../../page/game/hydratation-city/core.js';
 import { armory, blackMarket, solid } from '../../../page/game/hydratation-city/world.js';
+import { blackDen, visitPose } from '../../../page/game/hydratation-city/addresses.js';
 import { dice } from '../../../page/game/hydratation-city/alarm.js';
 import { sightline, upTicks, weapons, maxPitch } from '../../../page/game/hydratation-city/weapons.js';
 import { airborne } from '../../../page/game/hydratation-city/footing.js';
@@ -48,10 +49,11 @@ function scene(gun = 'pistol') {
   for (const [key, spec] of Object.entries(weapons)) {
     assert.equal(strings[key].filter(Boolean).length, 3);
     const local = spec.shop === 'armory';
-    at(p, local ? blackMarket : armory);
+    const shops = { armory: () => at(p, armory), blackMarket: () => (Object.assign(p, visitPose(blackDen, 0)), (p.z += 0.6)) };
+    shops[local ? 'blackMarket' : 'armory']();
     p.cash = spec.price;
     assert.equal(command(w, p, 'gun-' + key), 'busy');
-    at(p, local ? armory : blackMarket);
+    shops[spec.shop]();
     assert.equal(command(w, p, 'use'), spec.shop);
     p.cash--;
     assert.equal(command(w, p, 'gun-' + key), 'poor');

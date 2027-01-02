@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { world, join, vehicle, step, command, pose, passengerShot } from '../../../page/game/hydratation-city/core.js';
 import { weapons, magazine, reload, windowWeapon, mostSpare } from '../../../page/game/hydratation-city/weapons.js';
 import { armory, blackMarket } from '../../../page/game/hydratation-city/world.js';
+import { blackDen, visitPose } from '../../../page/game/hydratation-city/addresses.js';
 
 const far = { x: -1003, z: 400 };
 function setup(id = 'local') {
@@ -99,9 +100,17 @@ console.log('PASS magazines of all four weapons, empty click, early reload');
   assert.equal(command(w, p, 'ammo-pistol'), 'rounds');
   assert.equal(command(w, p, 'ammo-pistol'), 'fullBag');
   assert.equal(p.ammo.pistol.spare, mostSpare('pistol'));
-  Object.assign(p, pose(blackMarket.x, blackMarket.z, 0));
+  // The black market sells inside, at the workbench, and not in front of its door.
   p.owned.push('machineGun');
+  Object.assign(p, pose(blackMarket.x, blackMarket.z, 0));
+  assert.equal(command(w, p, 'ammo-machineGun'), 'busy');
+  p.z += 1.2;
+  assert.equal(command(w, p, 'use'), 'ok');
+  assert.equal(p.floor, visitPose(blackDen, 0).floor);
+  p.z += 0.6;
+  assert.equal(command(w, p, 'use'), 'blackMarket');
   assert.equal(command(w, p, 'ammo-machineGun'), 'rounds');
+  assert.equal(command(w, p, 'ammo-pistol'), 'busy');
   console.log('PASS ammunition in both shops');
 }
 {

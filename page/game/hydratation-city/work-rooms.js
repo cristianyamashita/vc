@@ -364,7 +364,9 @@ function low(c, kind, { W, D, shift }) {
     c.pane('f', -2.05, 1.9, 1, 2.3, r), c.pane('f', 2.05, 1.9, 1, 2.3, r);
     c.entry = { half: 0.5 };
     for (const s of ['l', 'r']) c.fit(r, 'racking', [s], 2.6, 0.95, 2.7, { reach: 0.9 }), c.fit(r, 'crates', [s, 'b'], 1.1, 1.1, 1.2, { reach: 0.3 });
-    c.stand(r, 'workbench', 0, -4.2, 2.4, 0.9, 0.95), c.fit(r, 'safe', ['b'], 0.9, 0.75, 1.3, { reach: 0.7 }), c.fit(r, 'hallsofa', ['b', 'l', 'r'], 1.9, 0.85, 0.85, { reach: 0.7 }), c.fit(r, 'crates', ['b'], 1.1, 1.1, 1.2, { reach: 0.3 });
+    c.stand(r, 'workbench', 0, -4.2, 2.4, 0.9, 0.95);
+    // Whoever sells stands behind it, see `smuggler` in addresses.js.
+    c.stand(r, 'seller', 0, -5.15, 0.55, 0.48, 1.45), c.fit(r, 'safe', ['b'], 0.9, 0.75, 1.3, { reach: 0.7 }), c.fit(r, 'hallsofa', ['b', 'l', 'r'], 1.9, 0.85, 0.85, { reach: 0.7 }), c.fit(r, 'crates', ['b'], 1.1, 1.1, 1.2, { reach: 0.3 });
   }
 }
 

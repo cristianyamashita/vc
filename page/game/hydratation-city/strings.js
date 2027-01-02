@@ -1139,7 +1139,7 @@ place_rental|Car rental|Locadora|レンタカー
 place_racing|Race office|Escritório do autódromo|サーキット受付
 place_cargo|Freight depot|Depósito de cargas|貨物倉庫
 place_mechanic|Workshop|Oficina|整備工場
-place_contraband|Black market|Mercado clandestino|闇市場
+place_contraband|Black market|Loja clandestina|闇市場
 buildingGuide|Press F at the entrance. Buildings of three floors or more have an elevator beside the stairs: walk in, or press F at its doors, and pick the floor. You can also type its number and press Enter. The stairs at the back go up from left to right and down from right to left. Press F at the ground-floor door to leave.|Use F para entrar. Prédios com três andares ou mais têm elevador ao lado da escada: entre na cabine, ou use F na frente das portas, e escolha o andar. Também dá para digitar o número e apertar Enter. A escada dos fundos sobe da esquerda para a direita e desce no sentido inverso. Para sair, use F na porta do térreo.|入口でFを押します。3階以上の建物には階段の横にエレベーターがあります。中に入るか扉の前でFを押し、行き先の階を選びます。階数を入力してEnterでも選べます。奥の階段は左から右へ歩いて上り、右から左へ下ります。1階の玄関でFを押すと外に出ます。
 openDoor|Open door|Abrir porta|ドアを開ける
 closeDoor|Close door|Fechar porta|ドアを閉める

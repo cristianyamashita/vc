@@ -9,7 +9,7 @@ import { skiArea } from './ski-view.js';
 import { liftRide, skiClearing, snowGear } from './yuki.js';
 import { cabinMate, nameOf } from './tutor.js';
 import { palettes, wallUnit } from './properties.js';
-import { floorY, stairCamera, together, visitCameraBlocked, visit } from './addresses.js';
+import { blackDen, floorY, smuggler, stairCamera, together, visitCameraBlocked, visit } from './addresses.js';
 import { speaking } from './guests.js';
 import { elevatorRide } from './elevators.js';
 import { coast } from './coast-view.js';
@@ -1968,6 +1968,9 @@ export function createView(canvasEl, chosen) {
     if (teller) actor(teller, 'teller', () => person(scene, 3, 0x17324a, null, false, false, 'unpacked', { style: 'part' }));
     const counsel = lawOffice.clerk(q);
     if (counsel) actor(counsel, 'counsel', () => person(scene, 5, 0x2b2f3a, null, false, false, 'unpacked', { style: 'part' }));
+    // Behind the workbench, and through the windows from the street
+    if (dist(blackDen, q) < 60 && (visit(q.floor)?.a === blackDen || q.floor === 'G'))
+      actor(smuggler(q.floor), 'smuggler', () => person(scene, 8, 0x3b4046, null, false, false, 'unpacked', { style: 'crop' }));
     const broker = estateOffice.clerk(w, q);
     if (broker) actor(broker, 'broker', () => person(scene, 6, 0x006056, null, false, false, 'unpacked', { style: 'part' }));
     for (const l of usedLots)
