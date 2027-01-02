@@ -25,6 +25,7 @@ for (const a of addresses) {
         const spread = pose.arms.findIndex((q) => q.at && o.rests && q.at[0] < -0.2);
         if (own && o.rests?.arms.some((v) => !v)) assert(spread >= 0 && !o.rests.arms[spread], 'an arm along the back, where there is room');
         if (!own && o.rests?.arms.every((v) => v)) assert(spread < 0);
+        if (pose.way === 'over' && o.rests) assert(pose.arms.every((q, i) => q.thigh === undefined || q.shift * (i ? 1 : -1) >= 0), 'no hand crosses the belly');
         if (skirt && pose.legs) assert.equal(pose.way, 'together');
       }
       seen[o.rests ? (o.rests.arms.every((v) => v) ? 'arms' : 'back') : o.table ? 'table' : 'other']++;
@@ -34,6 +35,13 @@ for (const a of addresses) {
 assert(seen.back && seen.arms && seen.table, JSON.stringify(seen));
 const sofa = { seat: 0.48, lean: 0.2, rests: { back: [0.34, 0.41], arms: [0, 0.5], high: 0.16 } };
 assert(manner({ ...sofa, mate: true }).arms.every((q) => !(q.at?.[0] < -0.2)), 'whoever goes along leaves the back to the player');
+for (const side of [-1, 1]) for (const gap of [0.76, 0.86, 1.15]) {
+  const me = manner({ ...sofa, own: true, beside: { side, gap } }), friend = manner({ ...sofa, mate: true, skirt: true, beside: { side: -side, gap } });
+  const apart = gap - Math.abs(me.aside) - Math.abs(friend.aside), arm = me.arms[side > 0 ? 1 : 0];
+  assert(me.aside * side >= 0 && friend.aside * side <= 0 && apart > 0.55 && apart < 0.7, 'friends sit close: ' + apart);
+  assert(arm.at[0] < -0.2 && Math.abs(arm.at[2]) > Math.abs(me.aside) + apart - 0.35, 'an arm around the shoulders');
+  assert(friend.tilt * side < 0, 'and the friend leans on the player');
+}
 console.log('PASS places', JSON.stringify(seen));
 
 // --- the cloth, with the real dress and without a browser

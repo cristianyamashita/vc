@@ -47,6 +47,10 @@ export async function loadPeople(low = false) {
     }
     clips[name] = clip;
   }
+  for (const sex of ['m', 'f']) for (const level of ['', '.far']) {
+    const wave = pieces[sex + '.skin.hold.wave' + level];
+    if (wave) pieces[sex + '.skin.hold.open' + level] = openHands(wave, joints[sex]);
+  }
   const images = await Promise.all(json.images.map((_, i) =>
     image(i, low ? { resizeWidth: 1024, resizeHeight: 1024, resizeQuality: 'high' } : {})));
   const [map, normalMap] = images.map((image, i) => {
@@ -61,6 +65,27 @@ export async function loadPeople(low = false) {
   for (const sex of ['m', 'f']) rest[sex] = [...joints[sex].map((p) => new V(...p)), new V()];
   pack = { pieces, parents, eyes, clips, rest, lid: {}, draped: {}, moulds: {}, teeth: {}, material: surface(map, normalMap), still: surface(map, normalMap), own: closeUp(surface(map, normalMap, 0.1)) };
   for (const sex of ['m', 'f']) pack.lid[sex] = eyelid(sex);
+}
+
+// Both hands open and at rest, for somebody who sits: the right one of the wave with
+// the fingers a little bent, and its mirror image on the left.
+function openHands({ position: p, normal, uv, color, skinIndex, skinWeight, index }, rest) {
+  const n = p.length / 4, k = span / 32767, knuckles = rest[13][2] + 0.07;
+  const faces = [], twin = (from) => { const to = new from.constructor(from.length * 2); to.set(from); to.set(from, from.length); return to; };
+  for (let i = 0; i < index.length; i += 3) {
+    const [a, b, c] = index.subarray(i, i + 3);
+    if (p[a * 4 + 2] > 0) faces.push(a, b, c, a + n, c + n, b + n);
+  }
+  const out = { position: twin(p), normal: twin(normal), uv: twin(uv), color: twin(color), skinIndex: twin(skinIndex), skinWeight: twin(skinWeight), index: Uint16Array.from(faces) };
+  for (let i = 0; i < n; i++) {
+    const past = max(0, p[i * 4 + 2] * k - knuckles);
+    const y = p[i * 4 + 1] - (0.9 * past * past) / k;
+    out.position[i * 4 + 1] = out.position[(i + n) * 4 + 1] = y;
+    out.position[(i + n) * 4 + 2] *= -1;
+    out.normal[(i + n) * 4 + 2] *= -1;
+    for (let j = (i + n) * 4; j < (i + n) * 4 + 4; j++) if (skinIndex[j - n * 4] > 9 && skinIndex[j - n * 4] < 14) out.skinIndex[j] -= 4;
+  }
+  return out;
 }
 
 // --- shading ---------------------------------------------------------------
@@ -304,9 +329,59 @@ function fitShorts(p, start, end, swim) {
   }
 }
 
+// The wide legs of shorts stand around the thighs like hoops once somebody sits. Here
+// they come down on the leg, more and more towards the hem, with a little room at the sides.
+function settleShorts({ position: p, skinIndex, skinWeight }, pieces, rest) {
+  const k = span / 32767, legs = pieces.find(({ name }) => name === 'skin.legs'), hip = rest[17].y;
+  if (!legs) return;
+  const rows = new Map();
+  const around = (y) => {
+    const key = Math.round(min(y, 0.72) * 50);
+    if (!rows.has(key)) {
+      const r = { x0: 9, x1: -9, z0: 9, z1: -9 };
+      for (let i = legs.base * 4; i < (legs.base + legs.count) * 4; i += 4) {
+        if (abs(p[i + 1] * k - key / 50) > 0.045) continue;
+        const x = p[i] * k, z = abs(p[i + 2] * k);
+        r.x0 = min(r.x0, x), r.x1 = max(r.x1, x), r.z0 = min(r.z0, z), r.z1 = max(r.z1, z);
+      }
+      rows.set(key, r);
+    }
+    return rows.get(key);
+  };
+  for (const { name, base, count } of pieces) {
+    if (!['bottom.shorts', 'bottom.bermuda', 'swim.trunks'].includes(name)) continue;
+    for (let i = base * 4; i < (base + count) * 4; i += 4) {
+      const y = p[i + 1] * k, share = smooth((hip - 0.05 - y) / 0.13);
+      if (share <= 0) continue;
+      const side = Math.sign(p[i + 2]) || 1, r = around(y);
+      // Below the crotch the cloth goes with its own leg only.
+      const own = side < 0 ? 14 : 17, loose = smooth((hip - 0.085 - y) / 0.05);
+      let slot = -1, moved = 0;
+      for (let j = i; j < i + 4; j++) {
+        if (skinIndex[j] === own && skinWeight[j]) slot = j;
+        else if (skinWeight[j]) {
+          const w = Math.round(skinWeight[j] * loose);
+          skinWeight[j] -= w, moved += w;
+        }
+      }
+      for (let j = i; slot < 0 && j < i + 4; j++) if (!skinWeight[j]) skinIndex[slot = j] = own;
+      if (slot < 0) skinWeight[i] += moved;
+      else skinWeight[slot] += moved;
+      if (r.x1 < r.x0) continue;
+      const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, dx = p[i] * k - cx, dz = abs(p[i + 2] * k) - cz;
+      const far = Math.hypot(dx, dz) || 1, c = dx / far, s = dz / far;
+      const leg = 1 / Math.hypot(c / ((r.x1 - r.x0) / 2), s / ((r.z1 - r.z0) / 2)) + 0.01;
+      if (far <= leg) continue;
+      const to = far + (leg + (far - leg) * (0.06 + 0.16 * max(0, s)) - far) * share;
+      p[i] = (cx + c * to) / k;
+      p[i + 2] = (side * (cz + s * to)) / k;
+    }
+  }
+}
+
 // `alive` adds what a moving face needs, and tells where its pieces are.
 // `flowing` gives a skirt the nodes of skirt.js.
-function merge(sex, list, extra, shape, far, alive, flowing) {
+function merge(sex, list, extra, shape, far, alive, flowing, seated) {
   const parts = [], level = far ? '.far' : '';
   const skirt = list.find(({ name }) => name === 'bottom.skirt' || name === 'bottom.pleats');
   const folded = skirt && drape(sex + '.' + list.find(({ name }) => name.startsWith('top.')).name + level, sex + '.' + skirt.name + level);
@@ -369,6 +444,7 @@ function merge(sex, list, extra, shape, far, alive, flowing) {
     first += e.index.length;
   }
   const pieces = parts.map(({ name, piece, base }) => ({ name, base, count: piece.position.length / 4 }));
+  if (seated) settleShorts(out, pieces, pack.rest[sex]);
   const lap = lapOf(out, pieces, pack.rest[sex]);
   let net;
   if (flowing && !far) ({ out, index, net } = weave(out, index, pieces, pack.rest[sex], root + 1, span));
@@ -605,6 +681,13 @@ const fixed = (bone) => (p, bones, weights, i) => {
   bones[i] = bone;
   weights[i] = 255;
 };
+// Above the shoe a sock goes with the shin, or a tilted leg comes out of it.
+const cuffed = (foot) => (p, bones, weights, i) => {
+  bones[i] = foot;
+  bones[i + 1] = foot - 1;
+  weights[i + 1] = Math.round(255 * smooth((p.y - 0.115) / 0.045));
+  weights[i] = 255 - weights[i + 1];
+};
 // Straps and belts follow the bend of the spine.
 const along = (rest) => (p, bones, weights, i) => {
   let k = 0;
@@ -633,7 +716,7 @@ class Rig extends T.Skeleton {
 
 // `parts` lists the pieces to wear. `joints` holds the driver groups with any
 // primitive fittings still attached. Returns the function that poses it all.
-export function embody(host, { sex, parts, joints, fittings = [], build = {}, close = false, shoes, bare, alive }) {
+export function embody(host, { sex, parts, joints, fittings = [], build = {}, close = false, shoes, bare, alive, seated }) {
   const { torso, face, limbs } = joints;
   const rest = pack.rest[sex];
   const extra = [...fittings];
@@ -668,10 +751,10 @@ export function embody(host, { sex, parts, joints, fittings = [], build = {}, cl
         p.setXYZ(i, (p.getX(i) + 0.01) * (p.getX(i) < 0.05 ? k : front) - 0.01, p.getY(i), p.getZ(i) * k);
       }
     }
-    strip(ankle, shift(rest[foot].x + 0.024, 0.092, rest[foot].z), fixed(foot));
+    strip(ankle, shift(rest[foot].x + 0.024, 0.092, rest[foot].z), bare ? cuffed(foot) : fixed(foot));
   }
   const varied = figure(sex, build);
-  const flowing = flows(parts), make = (far) => merge(sex, parts, extra, varied, far, alive && close, flowing);
+  const flowing = flows(parts), make = (far) => merge(sex, parts, extra, varied, far, alive && close, flowing, seated);
   const levels = [null, make(!close)];
   const mesh = new T.SkinnedMesh(levels[1], pack.material);
   if (close) levels[0] = levels[1];
@@ -1126,8 +1209,9 @@ function solver(sex, rig, { torso, face, limbs }, gown) {
   }
   // At ease on a seat, as sitting.js decides. Everything is measured from the middle
   // of the seat below the hips, in the size of this figure.
-  function seatedAs({ base, legs, arms }) {
-    const on = ([x, y, z]) => target.set(x, y + base, z);
+  const eased = [0, 1].map(() => ({ target: new V(), pole: new V(), point: new V(), palm: new V(), set: false }));
+  function seatedAs({ base, legs, arms, aside = 0 }, dt) {
+    const on = ([x, y, z]) => target.set(x, y + base, z + aside);
     legs?.forEach(({ ankle, knee, foot }, i) => {
       if (!ankle) return;
       const { thigh, femur, shin, ball } = bones[i], sole = thigh + 2;
@@ -1145,8 +1229,8 @@ function solver(sex, rig, { torso, face, limbs }, gown) {
       spot[bone.clavicle].subVectors(rest[bone.clavicle], rest[3]).applyQuaternion(turn[3]).add(spot[3]);
       spot[bone.arm].subVectors(rest[bone.arm], rest[bone.clavicle]).applyQuaternion(turn[bone.clavicle]).add(spot[bone.clavicle]);
       if (o.thigh !== undefined) {
-        // On top of the cloth of this leg, or of the other one
-        const { thigh } = bones[o.other ? 1 - i : i];
+        // On top of the cloth of the leg
+        const { thigh } = bone;
         target.lerpVectors(spot[thigh], spot[thigh + 1], o.thigh);
         k.subVectors(spot[thigh + 1], spot[thigh]).normalize();
         g.copy(axisY).addScaledVector(k, -k.y).normalize();
@@ -1155,7 +1239,14 @@ function solver(sex, rig, { torso, face, limbs }, gown) {
       } else if (o.head) target.set(...o.head).applyQuaternion(turn[5]).add(spot[5]);
       else on(o.at);
       pole.set(...o.elbow);
-      lay(i, o.point, o.palm ?? [0, -1, 0]);
+      // Another pose, as when somebody sits down beside them, is reached little by little.
+      const to = eased[i], share = to.set ? 1 - exp(-dt * 4) : 1;
+      to.set = true;
+      target.copy(to.target.lerp(target, share));
+      pole.copy(to.pole.lerp(pole, share));
+      to.point.lerp(v.set(...o.point), share);
+      to.palm.lerp(v.set(...(o.palm ?? [0, -1, 0])), share);
+      lay(i, to.point, to.palm);
     });
   }
   // Sitting with a hand on each thigh, palms down.
@@ -1477,7 +1568,7 @@ function solver(sex, rig, { torso, face, limbs }, gown) {
     else if (mode === 'rungs') rungs(state);
     else if (mode === 'driver') {
       driven(grip, seated);
-      if (state.sit) seatedAs(state.sit);
+      if (state.sit) seatedAs(state.sit, dt);
       else if (state.lap) onLap();
       if (state.hold) armed(state.hold, 1, true);
     } else {

@@ -5,20 +5,23 @@
 //
 // Points are in the size of the figure, from the middle of the seat: forward, up and
 // to the right. `s` is -1 on the left and 1 on the right.
-const { abs, min } = Math;
+const { max, min } = Math;
 const sides = [-1, 1];
 const roll = (seed, n) => (((Math.imul((seed | 0) + 7919 * n, 2654435761) >>> 0) / 4294967296) * 997) % 1;
 
 // `rests` has the back (how far behind the place, and its top above the seat) and the
 // arms (how far to each side, 0 without one, and their top). `table` is how far its
 // edge is and how high its top lies above the seat.
-export function manner({ seat = 0.52, lean = 0, rests, table, skirt, female, seed = 0, scale = 1, own = false, mate = false, plain = false }) {
+export function manner({ seat = 0.52, lean = 0, rests, table, skirt, female, seed = 0, scale = 1, own = false, mate = false, plain = false, beside = null }) {
   const m = (v) => v / scale, ground = -m(seat) + 0.071, tall = seat > 0.66, flat = lean > 0.5;
   const sofa = !flat && !!rests, atTable = !flat && table && table.at < 0.5;
   const pose = flat ? { lean, shift: 0, nod: 0.45 * (lean - 0.05) }
     : sofa ? { lean: 0.36, shift: m(0.07), nod: 0.26 }
     : atTable ? { lean: -0.13, shift: m(-0.02), nod: -0.04 } : { lean: lean || 0.05, shift: 0, nod: 0 };
   const back = -pose.shift;
+  // Two friends on a sofa move closer, lean on each other and look at each other.
+  const close = sofa && beside, to = close ? beside.side : 0, apart = close ? m(beside.gap) : 0, nearer = max(0, min(0.5, apart - 0.58));
+  Object.assign(pose, { aside: to * nearer * (mate ? 0.6 : 0.4), tilt: to * (mate ? 0.13 : 0.03), turn: -to * (mate ? 0.42 : 0.34) });
 
   // --- legs
   let legs = null;
@@ -46,10 +49,12 @@ export function manner({ seat = 0.52, lean = 0, rests, table, skirt, female, see
   }
 
   // --- arms
-  const thigh = (s, along = 0.6, more) => ({ thigh: along, shift: -s * 0.015, elbow: [-0.55, -0.6, s * 0.75], point: [1, -0.16, -s * 0.32], ...more });
+  const thigh = (s, along = sofa ? 0.36 : 0.5, more) => ({ thigh: along, shift: s * 0.01, elbow: [-0.45, -0.4, s], point: [1, -0.16, -s * 0.32], ...more });
   const folded = (s) => ({ at: [back + 0.235 + s * 0.012, 0.25 + (s > 0 ? 0.03 : 0), s * 0.07], elbow: [-0.5, -0.7, s * 0.8], point: [0.4, -0.12, -s] });
   // Skirt or crossed legs: the lap is higher, and the hands lie on it.
-  const inLap = (s) => ({ thigh: 0.42, other: way === 'over' && (crossing ? 1 : -1) !== s, lift: s > 0 ? 0.062 : 0.032, shift: way === 'over' ? 0 : -s * 0.05, elbow: [-0.5, -0.6, s * 0.85], point: [0.55, -0.1, -s * 0.85] });
+  // With one leg over the other each hand stays on its own: reaching for the far one
+  // would take the arm through the belly.
+  const inLap = (s) => way === 'over' ? thigh(s, (crossing ? 1 : -1) === s ? 0.46 : 0.3, { shift: s * ((crossing ? 1 : -1) === s ? 0 : 0.035) }) : ({ thigh: s > 0 ? 0.3 : 0.24, lift: s > 0 ? 0.055 : 0.03, shift: -s * 0.035, elbow: [-0.45, -0.35, s], point: [0.45, -0.12, -s * 0.9] });
   let arms;
   if (flat) {
     const up = crossing ? 1 : -1;
@@ -60,11 +65,15 @@ export function manner({ seat = 0.52, lean = 0, rests, table, skirt, female, see
     const open = sides.map((s, i) => !rests.arms[i]);
     // The arm along the back goes where there is room. Of two strangers side by side
     // only one does it, and whoever goes along leaves it to the player.
-    const spread = mate ? -1 : open[0] && open[1] ? (own ? crossing : -1) : open[1] ? 1 : open[0] && own ? 0 : -1;
+    const spread = close ? (own ? (to > 0 ? 1 : 0) : -1) : mate ? -1 : open[0] && open[1] ? (own ? crossing : -1) : open[1] ? 1 : open[0] && own ? 0 : -1;
     arms = sides.map((s, i) => {
-      if (i === spread) return { at: [-m(rests.back[0]) - 0.03, m(rests.back[1]) + 0.032, s * 0.5], raise: 0.16, elbow: [-1, 0.25, 0], point: [-0.12, -0.14, s] };
+      // Around the shoulders of who sits close by, with the hand on the far one
+      if (i === spread && close) return { at: [back - 0.27, 0.65, s * (apart - nearer + 0.02)], raise: 0.2, elbow: [-1, -0.2, s * 0.2], point: [0.5, -0.4, s], palm: [0, -1, -s * 0.5] };
+      if (i === spread) return { at: [-m(rests.back[0]) - 0.03, m(rests.back[1]) + 0.03, s * 0.58], raise: 0.16, elbow: [-1, 0.1, 0], point: [0.05, -0.03, s] };
+      if (close && mate) return s === to ? thigh(s, 0.5) : inLap(s);
       const out = m(rests.arms[i]);
-      if (out && out < 0.64) return { at: [back + 0.25, m(rests.high) + 0.022, s * min(out - 0.01, 0.5)], elbow: [-0.7, -0.35, s * 0.8], point: [1, -0.14, -s * 0.1] };
+      // Only the arms of an armchair are close enough to rest on.
+      if (out && out < 0.4) return { at: [back + 0.12, m(rests.high) + 0.05, s * out], elbow: [-0.7, -0.2, s], point: [1, -0.22, -s * 0.08] };
       return skirt || way === 'over' ? inLap(s) : thigh(s);
     });
   } else if (atTable) {

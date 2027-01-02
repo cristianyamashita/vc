@@ -1250,7 +1250,11 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     } else if (cast) {
       footwear(foot, cast.shoes, s, form, cast.skin);
       // Socks close the gap between a bare calf and the shoe.
-      if (cast.bare && !['flats', 'mary'].includes(cast.shoes.style)) form(foot, [[0, 0.056, 0.05, -0.006], [0.07, 0.05, 0.046, -0.008], [0.104, 0.054, 0.05, -0.008]], 0xf4efdf);
+      if (cast.bare && !['flats', 'mary'].includes(cast.shoes.style)) {
+        // Measured around the shin of each body, which is behind the middle of the foot.
+        const [x, z] = cast.sex === 'm' ? [-0.024, 0.013] : [-0.042, 0.008];
+        form(foot, [[0, 0.06, 0.053, x / 2], [0.035, 0.059, 0.054, x, s * z], [0.07, 0.058, 0.054, x, s * z], [0.104, 0.06, 0.056, x, s * z]], 0xf4efdf);
+      }
     }
     else if (outfit) {
       if (!bottom || bottom === 'jeans')
@@ -1699,7 +1703,7 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
   }
   // At home without the backpack, everything else works as in the street.
   const fixed = fixedPose && fixedPose !== 'unpacked';
-  let sip = 0, sitting;
+  let sip = 0, sitting, settled;
   const skirted = !!cast && flows(cast.parts);
   const drive = (v, t, ride, dt, rain, detail, down = 0, item, lean = 0, surrender = false) => {
     if (held) held.visible = false;
@@ -1781,18 +1785,24 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     if (fixedPose === 'bench' || fixedPose === 'recline' || fixedPose === 'sit') {
       // Pelvis on the planks and both soles on the ground. The legs hang from a
       // high stool, and lie on the cushion of a sun lounger.
-      const { seat = 0.52, rests, table, dining, piano, place } = root.userData, flat = root.userData.lean > 0.5, high = seat > 0.66;
+      const { seat = 0.52, rests, table, dining, piano, place, beside } = root.userData, flat = root.userData.lean > 0.5, high = seat > 0.66;
       // The same place gives the same pose until they get up.
-      if (body && !dining && !piano && (!sitting || sitting.place !== place || sitting.seat !== seat))
-        sitting = { place, seat, ...manner({ seat, lean: root.userData.lean, rests, table, scale, skirt: skirted, female: cast.sex === 'f', seed: id * 31 + (place ?? 0), own: !!outfit && !root.userData.mate, mate: root.userData.mate, plain: place === undefined }) };
-      const ease = !dining && !piano && sitting, lean = ease ? ease.lean : root.userData.lean ?? 0.05, back = ease ? -ease.shift : 0;
+      if (body && !dining && !piano && (!sitting || sitting.place !== place || sitting.seat !== seat || sitting.beside !== (beside?.key ?? 0)))
+        sitting = { place, seat, beside: beside?.key ?? 0, ...manner({ beside, seat, lean: root.userData.lean, rests, table, scale, skirt: skirted, female: cast.sex === 'f', seed: id * 31 + (place ?? 0), own: !!outfit && !root.userData.mate, mate: root.userData.mate, plain: place === undefined }) };
+      const ease = !dining && !piano && sitting;
+      if (ease) {
+        const share = settled ? 1 - Math.exp(-(dt || 0) * 4) : 1;
+        settled ??= { lean: 0, shift: 0, nod: 0, aside: 0, tilt: 0, turn: 0 };
+        for (const k in settled) settled[k] += (ease[k] - settled[k]) * share;
+      }
+      const lean = ease ? settled.lean : root.userData.lean ?? 0.05, back = ease ? -settled.shift : 0, aside = ease ? settled.aside : 0, tilt = ease ? settled.tilt : 0;
       const pelvis = (seat + 0.125) / scale, shin = high ? 0.08 : 0.14;
       const bend = flat ? 1.6 : high ? 1.3 : Math.acos(Math.max(-0.2, Math.min(1, (pelvis - 0.092 - 0.43 * Math.cos(shin)) / 0.43)));
-      torso.position.set(back, pelvis + 0.004 * Math.sin(t * 2), 0);
-      torso.rotation.set(0, 0, lean);
-      face.rotation.set(0, 0.42 * Math.sin(t * 0.37 + id) * Math.sin(t * 0.13), -0.03 - (ease ? ease.nod : 0.45 * (lean - 0.05)));
+      torso.position.set(back, pelvis + 0.004 * Math.sin(t * 2), aside);
+      torso.rotation.set(tilt, 0, lean);
+      face.rotation.set(-0.3 * tilt, (ease ? settled.turn * (0.75 + 0.45 * Math.sin(t * 0.31 + id)) : 0) + (beside ? 0.1 : 0.42) * Math.sin(t * 0.37 + id) * Math.sin(t * 0.13), -0.03 - (ease ? settled.nod : 0.45 * (lean - 0.05)));
       for (const { s, hip, knee, ankle, shoulder, elbow } of limbs) {
-        hip.position.set(back, pelvis, s * 0.09);
+        hip.position.set(back, pelvis, aside + s * 0.09);
         hip.rotation.set(-s * 0.075, 0, bend);
         knee.rotation.z = flat ? -0.14 : shin - bend;
         ankle.rotation.z = flat ? -0.25 : -shin;
@@ -1822,7 +1832,7 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
         }
         return { mode: 'driver', seated: 1, cushion };
       }
-      return { mode: 'driver', seated: 1, cushion, sit: ease && { ...ease, base: seat / scale } };
+      return { mode: 'driver', seated: 1, cushion, sit: ease && { ...ease, aside, base: seat / scale } };
     }
     if (fixedPose === 'aid' || root.userData.toil === 'kneel') {
       // On one knee, leaning over the patient, with both hands at work.

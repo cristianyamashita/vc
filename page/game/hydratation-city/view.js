@@ -209,9 +209,14 @@ const group = (g, x = 0, y = 0, z = 0) => {
   return o;
 };
 // What somebody sits on. Each place has its own way of sitting, see sitting.js.
-function settleOn(g, on, who) {
+// `friend` is on the same sofa: on which side, and how far.
+function settleOn(g, on, who, friend, there) {
   const { seat, lean, rests, table } = on || {};
-  Object.assign(g.userData, { seat, lean, rests, table, place: on && who ? Math.round(who.x * 7 + who.z * 13) : undefined });
+  Object.assign(g.userData, { seat, lean, rests, table, place: on && who ? Math.round(who.x * 7 + who.z * 13) : undefined, beside: null });
+  if (!rests || !there?.rests) return;
+  const x = friend.x - who.x, z = friend.z - who.z, c = Math.cos(who.a), s = Math.sin(who.a), across = z * c - x * s;
+  if (Math.cos(friend.a - who.a) < 0.95 || Math.abs(x * c + z * s) > 0.3 || Math.abs(across) > 1.3) return;
+  g.userData.beside = { side: Math.sign(across), gap: Math.abs(across), key: Math.round(across * 20) };
 }
 const stool = (() => {
   let buf = Uint8Array.from(atob(kit.stool), (c) => c.charCodeAt(0)).buffer;
@@ -2261,6 +2266,7 @@ export function createView(canvasEl, chosen) {
       g.userData.speech.scale.set(1.92 * size, 0.5 * size, 1);
       g.userData.speech.position.y = (!sits ? 1.94 : sits.pose === 'sleep' ? sits.seat + 0.62 : sits.seat + 1.08) / (g.scale.y || 1);
     }
+    let ownSeat = null;
     for (let other of Object.values(w.players))
       if (
         !other.boat &&
@@ -2286,7 +2292,9 @@ export function createView(canvasEl, chosen) {
         });
         if (g) {
           const sofa = other.rest?.kind === 'sit' && houseAt(other.x, other.z);
-          settleOn(g, sofa ? sofaAt(sofa, other) : act, act?.kind === 'bench' && !act.at ? null : other);
+          const on = sofa ? sofaAt(sofa, other) : act;
+          settleOn(g, on, act?.kind === 'bench' && !act.at ? null : other, tutor, other === p ? tutor?.sits : null);
+          if (other === p) ownSeat = on;
           g.userData.piano = act?.piano && { playing: other === p && !!cam.pianist };
           g.userData.act = age < gestures[act?.kind]?.lasts - 0.4 ? { kind: act.kind, age } : null;
         }
@@ -2313,7 +2321,7 @@ export function createView(canvasEl, chosen) {
         const turn = Math.atan2(q.z - tutor.z, q.x - tutor.x) - tutor.a, angle = Math.atan2(sin(turn), cos(turn));
         const look = Math.abs(angle) < 2 && !act && !(pose && pose !== 'bench') ? Math.max(-1, Math.min(1, -angle)) * (tutor.v > 0.4 ? 0.45 : 1) : 0;
         g.userData.gaze += (look - g.userData.gaze) * (1 - Math.exp(-delta * 4));
-        settleOn(g, sits, tutor);
+        settleOn(g, sits, tutor, p, ownSeat);
         g.userData.mate = true;
         faces.mate.push(g.userData.face);
       }

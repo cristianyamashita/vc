@@ -104,9 +104,10 @@ export function resident({ index, shirtColor, officer, pose, look, clothes, weap
   const brow = dyed(player || look ? 0x251c1a : shade, 0.7);
   const eye = self ? self.eyes : player ? 'brown' : dark ? 'brown' : pick(['brown', 'brown', 'hazel', 'green', 'blue'], id, 14);
   const bare = !!swim || bareLegged(top.style, bottom.style);
+  const seated = ['bench', 'recline', 'sit'].includes(pose), hand = weapon || (seated && 'open');
   const parts = [
     { name: 'skin.head', dye: tone },
-    { name: weapon && hasPiece(sex + '.skin.hold.' + weapon) ? 'skin.hold.' + weapon : 'skin.hands', dye: tone },
+    { name: hand && hasPiece(sex + '.skin.hold.' + hand) ? 'skin.hold.' + hand : 'skin.hands', dye: tone },
     { name: 'face.eyes', dye: pose === 'sleep' ? tone : [1, 1, 1], shift: eyeShift(eye), lid: pose === 'sleep' },
     { name: 'face.brows', dye: brow },
   ];
@@ -134,7 +135,7 @@ export function resident({ index, shirtColor, officer, pose, look, clothes, weap
   return {
     // Players and those who go along with them have a face that moves.
     alive: player && pose !== 'fitting',
-    sex, parts, shoes, bare, skin, cloth, formal: !swim && top.style === 'blazer',
+    sex, parts, shoes, bare, seated, skin, cloth, formal: !swim && top.style === 'blazer',
     glasses: pose === 'jet' || (!helmet && pose !== 'sleep' && (self ? self.glasses : !player && dice(id, 17) < 0.2)),
     pack: !shirtColor && dice(id, 18) < 0.24
       ? { style: pick(['classic', 'sport', 'urban', 'sling'], id, 19), color: pick(coats, id, 20) } : null,
