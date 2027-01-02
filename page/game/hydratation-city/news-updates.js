@@ -62,6 +62,11 @@ export const updates = [
       ['Each round now cracks and hits hard, and no two in a row sound the same. Hear it with a burst in the street or at a shooting club.',
         'Cada tiro agora tem estalo e impacto, e uma rajada não repete sempre o mesmo som. Ouça com uma rajada na rua ou em um clube de tiro.',
         '一発ごとに鋭い破裂音と重い衝撃が響き、連射しても同じ音の繰り返しにならない。街中や射撃クラブで連射して確かめよう。']),
+    story('town',
+      ['Trees, lamps and railings are back on the streets', 'Árvores, postes e grades voltam às ruas', '街路樹、街灯、柵が通りに復活'],
+      ['They had vanished from sight, but cars still hit them. Now everything on the pavement can be seen again, all over the city.',
+        'Eles tinham sumido de vista, mas os carros ainda batiam neles. Agora dá para ver de novo tudo o que está na calçada, na cidade inteira.',
+        '姿が消えたのに、車はぶつかっていた。歩道にあるものが、街じゅうで再び見えるようになった。']),
   ] },
   { date: '2027-01-01', stories: [
     story('bank',

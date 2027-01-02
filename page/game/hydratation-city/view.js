@@ -1403,6 +1403,7 @@ export function createView(canvasEl, chosen) {
           ground.garden(i, j, tree, spray, breakable);
           streetDetail(i, j);
           homes.detail(i, j);
+          flush(obj);
           continue;
         }
         // The garden doors and lamps of the mansions at the lake

@@ -307,7 +307,7 @@ Choose additional checks in [scripts/tests/hydratation-city](../../../scripts/te
 | Sitting, skirts and dresses | `sitting`, `furniture`, `furniture-ui`, `beside`, `beside-ui`, `gestures-ui`, `outfits-ui`, `clothing-ui`, `guests` |
 | Faces and expressions | `expressions`, `expressions-ui`, `voices`, `character`, `duo-ui`, `replay-noa-ui` |
 | Sound | `audio`, `engine-sound-ui`, `city-sounds-ui`, `voices`, `voices-ui`, `voices-offline-ui` |
-| Rendering and performance | `graphics`, `gauge`, `gauge-ui`, `lighting`, `drone-ui`, `parking-ui`. Use `scenes.cjs` for posed captures with the HUD hidden. |
+| Rendering and performance | `graphics`, `gauge`, `gauge-ui`, `lighting`, `street-cells-ui`, `drone-ui`, `parking-ui`. Use `scenes.cjs` for posed captures with the HUD hidden. |
 | Persistence and networking | `backup`, `one-window`, `room-motion`, `standalone`, `lan` |
 
 `standalone.mjs` launches a temporary sibling server on 19887/19888 and simulates outages. Run `HC_SERVER=http://127.0.0.1:18787 node scripts/tests/hydratation-city/lan.mjs` against an isolated running instance for two-browser tests. Use disposable browser profiles for save, identity and purchase tests.
