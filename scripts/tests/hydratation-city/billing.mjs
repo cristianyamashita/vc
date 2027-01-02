@@ -2,7 +2,7 @@
 // somebody breaks is added up, listed on the way out and taken from the balance.
 import assert from 'node:assert/strict';
 import { command, join, leave, pose, restoreCrowd, step, vehicle, vehicleValue, world } from '../../../page/game/hydratation-city/core.js';
-import { bail, billOrder, hospitalFee, mendCost, policeCar, stationFee } from '../../../page/game/hydratation-city/billing.js';
+import { bail, billOrder, debtLimit, hospitalFee, mendCost, payBill, policeCar, settlement, stationFee } from '../../../page/game/hydratation-city/billing.js';
 import { inCustody } from '../../../page/game/hydratation-city/officers.js';
 import { strings } from '../../../page/game/hydratation-city/strings.js';
 import { rob, weapons } from '../../../page/game/hydratation-city/weapons.js';
@@ -137,6 +137,19 @@ for (const [officer, kind] of [[false, 'people'], [true, 'officers']])
   assert.equal(command(w, p, 'payBill'), 'billOwed');
   assert.equal(p.cash, -2563);
 }
+// The debt stops at the limit, whatever the bill and the balance before it.
+for (const [cash, total, left, forgiven] of [
+  [0, 8000, -8000, 0], [0, 10000, -10000, 0], [0, 10001, -10000, 1], [0, 25000, -10000, 15000],
+  [5000, 8000, -3000, 0], [5000, 25000, -10000, 10000], [30000, 25000, 5000, 0],
+  [-8000, 5000, -10000, 3000], [-10000, 1000, -10000, 1000],
+]) {
+  assert.deepEqual(settlement(cash, total), { left, forgiven });
+  for (const place of ['hospital', 'station']) {
+    const p = { cash, bill: { place, items: [], total } };
+    assert.equal(payBill(p), left < 0 ? 'billOwed' : 'billPaid');
+    assert(p.cash === left && p.cash >= -debtLimit && !p.bill);
+  }
+}
 // Two visits before anybody presses OK make one bill.
 {
   const { w, p, c } = scene(62);
@@ -185,6 +198,6 @@ for (const crime of [false, true]) {
   assert.deepEqual(owed(p), { people: [1, bail.people] });
   assert.deepEqual(owed(q), {});
 }
-for (const key of [...billOrder.map((kind) => 'bill_' + kind), 'billHospital', 'billStation', 'billTotal', 'billBalance', 'billDebt', 'billPaid', 'billOwed', 'billHelp'])
+for (const key of [...billOrder.map((kind) => 'bill_' + kind), 'billHospital', 'billStation', 'billTotal', 'billForgiven', 'billBalance', 'billDebt', 'billPaid', 'billOwed', 'billHelp'])
   assert(strings[key]?.length === 3 && strings[key].every(Boolean), key);
 console.log('PASS bill of the hospital and the police station: vehicles, people, robbery, theft, street furniture, debt, saves, two visits and somebody else’s fault');

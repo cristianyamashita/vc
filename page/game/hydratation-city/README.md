@@ -186,7 +186,7 @@ Para achar o píer e os resorts, abra **Vida na cidade** (tecla **,**).
 | Camas e sofás | Só na casa do jogador, além dos bancos da avenida e do rio | Em qualquer lugar da cidade |
 | Pagamento do hospital | $1.000 descontados na hora | Uma lista aparece na saída, e o valor só é descontado no **OK** |
 | Pagamento da delegacia | Multa de até $150, limitada ao saldo | Taxa de $150 mais a fiança de cada crime e os estragos |
-| Falta de dinheiro | Só o hospital gerava dívida | A conta inteira pode virar dívida |
+| Falta de dinheiro | Só o hospital gerava dívida | A conta inteira pode virar dívida, até o limite de $10.000 |
 | Via expressa | Não dava para sair do veículo | Dá para sair, andar a pé, roubar um carro (**F**) ou pegar carona (**G**) em qualquer ponto. A polícia sobe pelas rampas e pode prender lá em cima |
 
 O que entra na conta, desde a última vez que o jogador pagou, mesmo que ele tenha escapado da polícia:

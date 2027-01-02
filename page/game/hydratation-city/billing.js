@@ -8,6 +8,8 @@ export const hospitalFee = 1000,
   stationFee = 150,
   bail = { people: 1500, officers: 3000, robbery: 300, assault: 200, theft: 500, trespass: 400 },
   policeCar = 5000,
+  // No bill leaves anybody owing more than this. The rest is forgiven.
+  debtLimit = 10000,
   // The lawyer: for the consultation, and the share of what the charges add up to
   consultation = 300,
   lawyerShare = 0.3;
@@ -94,9 +96,14 @@ export function present(w, p, place, fee) {
   delete p.charges;
   p.bill = { at: w.tick, place, items, total: items.reduce((total, { sum }) => total + sum, 0) };
 }
+// What a bill does to a balance: all the money there is, and then a debt up to the limit.
+export function settlement(cash, total) {
+  const left = Math.max(cash - total, -debtLimit);
+  return { left, forgiven: left - (cash - total) };
+}
 export function payBill(p) {
   if (!p.bill) return '';
-  p.cash -= p.bill.total;
+  p.cash = settlement(p.cash, p.bill.total).left;
   delete p.bill;
   return p.cash < 0 ? 'billOwed' : 'billPaid';
 }

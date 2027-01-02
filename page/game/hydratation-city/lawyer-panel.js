@@ -1,6 +1,6 @@
 // The desk of the lawyer: every charge on the account of the player, what the lawyer
 // asks for, and what an arrest would cost instead. The rules are in billing.js.
-import { defence, stationFee } from './billing.js';
+import { defence, settlement, stationFee } from './billing.js';
 
 export function lawyerMenu({ p, t, dialog, element, button, close, pay }) {
   const money = (n) => (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString(document.documentElement.lang);
@@ -28,7 +28,7 @@ export function lawyerMenu({ p, t, dialog, element, button, close, pay }) {
     element('td', sum, line);
   };
   for (const { kind, n, sum } of items) row(t('bill_' + kind), n, money(sum), kind);
-  row(t('lawyerArrest'), 1, money(total + stationFee), 'arrest');
+  row(t('lawyerArrest'), 1, money(Math.max(0, p.cash - settlement(p.cash, total + stationFee).left)), 'arrest');
   row(t('lawyerFee'), 1, money(fee), 'total');
   const chased = p.pursuit || p.wanted > 0, short = fee - p.cash;
   row(t('billBalance'), 1, money(p.cash) + (short > 0 ? '' : ' → ' + money(-short)), 'left');

@@ -1,5 +1,7 @@
 // The bill on the way out of the hospital or the police station, or a traffic fine: what for, how
 // much, and what is left. There is nothing to choose, so closing it pays as well.
+import { settlement } from './billing.js';
+
 export function createBill({ dialog, element, button, modal, t, pay }) {
   let paying, again = 0;
   const money = (n) => (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString(document.documentElement.lang);
@@ -18,7 +20,8 @@ export function createBill({ dialog, element, button, modal, t, pay }) {
     };
     for (const { kind, n, sum, kmh, limit } of bill.items) row(t('bill_' + kind) + (kmh ? ` · ${kmh} / ${limit} km/h` : ''), n, sum ? money(sum) : t('noCharge'), kind);
     row(t('billTotal'), 1, money(bill.total), 'total');
-    const left = cash - bill.total;
+    const { left, forgiven } = settlement(cash, bill.total);
+    if (forgiven) row(t('billForgiven'), 1, money(-forgiven), 'forgiven');
     row(t('billBalance'), 1, money(cash) + ' → ' + money(left), left < 0 ? 'left owed' : 'left');
     if (left < 0) element('p', t('billDebt')).className = 'bill-note';
     const ok = button('OK', () => (settle(), modal.close()), undefined, 'Enter');
