@@ -26,9 +26,6 @@ const tanks = {
   moto: [17, 20], boxTruck: [150, 6], flatbed: [200, 5], bus: [250, 3],
   tesla: [75, 7], model3: [75, 7], modely: [75, 6.2], cybertruck: [123, 4.6],
 };
-// The clock of the city runs faster than ours, and the distances are short. Each km
-// counts as this many, or nobody would ever see the gauge move.
-export const pace = 5;
 export const usesFuel = (c) => !!c && Object.hasOwn(tanks, bodyType(c));
 export const isElectric = (c) => isTesla(c);
 export function tankOf(c) {
@@ -38,16 +35,16 @@ export function tankOf(c) {
 // From 50 to 90%, always the same for one car. A rented one comes with a full tank.
 export const fuelOf = (c) => c.fuel ?? (c.loan ? 1 : 0.5 + (vehicleHash('tank' + c.id) % 401) / 1000);
 export const isEmpty = (c) => usesFuel(c) && fuelOf(c) <= 0;
-// Metres of driving that are left, at a normal speed
-export const range = (c) => { const { size, distance } = tankOf(c); return (fuelOf(c) * size * distance * 1000) / pace; };
+// Metres of driving that are left
+export const range = (c) => { const { size, distance } = tankOf(c); return fuelOf(c) * size * distance * 1000; };
 export const few = 0.15;
 
-// Above 110 km/h the air takes more and more, up to three times as much.
-const thirst = (v, boost) => min(3, max(1, (abs(v) * 3.6) / 110) ** 1.6) * (boost ? 1.5 : 1);
-export function burn(c, metres, boost) {
+// Always the average that the page shows, at any speed and with nitro too, so that
+// the player can check it: 3 km at 6.5 km/L take less than half a litre.
+export function burn(c, metres) {
   if (!metres || !usesFuel(c)) return;
   const { size, distance } = tankOf(c);
-  c.fuel = max(0, fuelOf(c) - (metres * pace * thirst(c.v, boost)) / (distance * 1000 * size));
+  c.fuel = max(0, fuelOf(c) - metres / (distance * 1000 * size));
 }
 
 // --------------------------------------------------------------- Chargers

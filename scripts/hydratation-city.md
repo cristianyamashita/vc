@@ -417,7 +417,7 @@ Ao trocar de casa, os carros guardados vão para a vaga nova sozinhos. Se houver
 
 ### Combustível e postos
 
-Todo carro de rua tem um tanque (ou uma bateria) de tamanho realista. O marcador fica ao lado do minimapa enquanto você dirige: mostra os litros, dez barras e a autonomia, e fica vermelho com 15% ou menos. O consumo parte da média do modelo real e aumenta acima de 110 km/h e com nitro. Como o relógio da cidade é acelerado, cada quilômetro conta como cinco. Motos, caminhões, ônibus, aeronaves e barcos não gastam combustível.
+Todo carro de rua tem um tanque (ou uma bateria) de tamanho realista. O marcador fica ao lado do minimapa enquanto você dirige: mostra os litros, dez barras e a autonomia, e fica vermelho com 15% ou menos. O consumo é a média do modelo real, a mesma que aparece em **Detalhes do carro**, em qualquer velocidade: um carro de 6,5 km/l gasta menos de meio litro em 3 km. Motos, caminhões, ônibus, aeronaves e barcos não gastam combustível.
 
 - **Abastecer:** pare ao lado de uma bomba e use **F**. Complete o tanque ou pague um valor fixo. A gasolina custa $1,60 o litro.
 - **Híbrido:** o Vezel só usa gasolina e faz 25 km/l, mais que qualquer outro carro.

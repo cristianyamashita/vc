@@ -3739,7 +3739,7 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
     }
     Object.assign(c, { x, z, y: f.y, floor: f.id });
   }
-  if (fueled) burn(c, Math.hypot(c.x - startX, c.z - startZ), c.nitroUntil > w.tick);
+  if (fueled) burn(c, Math.hypot(c.x - startX, c.z - startZ));
   // Thrown off: the rider goes on without the machine.
   if (c.driver !== p.id) return;
   if (c.bounce !== undefined && c.v) alignBounce(w, c, people, step);

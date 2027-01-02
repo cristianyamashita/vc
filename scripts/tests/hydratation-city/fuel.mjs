@@ -45,12 +45,20 @@ assert.equal(tank('vezel').distance, 25);
 assert(km('vezel') > km('car') * 1.3, 'The hybrid goes much farther');
 assert(tank('ferrari').distance < tank('car').distance && tank('ferrari').size > tank('car').size);
 assert(F.isElectric({ type: 'model3' }) && !F.isElectric({ type: 'vezel' }));
-assert(km('car') > 80, 'A tank lasts for a long drive');
+assert.equal(km('car'), 700, 'The range is the tank times the average');
+// 3 km take what the average says, at any speed and with nitro too.
+for (const type of ['fordGT', 'car', 'vezel', 'model3'])
+  for (const v of [10, 30, 80]) {
+    const c = { id: 'a', type, fuel: 1, v, nitroUntil: 1e9 }, { size, distance } = tank(type);
+    for (let i = 0; i < 600; i++) F.burn(c, 5);
+    assert(abs((1 - c.fuel) * size - 3 / distance) < 1e-6, type + ' at ' + v);
+  }
 {
   const { w, p, c } = scene(560, -4.5), x = c.x;
   run(w, p, 300, { go: 1 });
-  assert(c.fuel < 0.5 && c.fuel > 0.49, String(c.fuel));
   assert(c.x - x > 50);
+  const used = (0.5 - c.fuel) * F.tankOf(c).size, due = (c.x - x) / 1000 / F.tankOf(c).distance;
+  assert(abs(used / due - 1) < 0.02, used + ' instead of ' + due);
 }
 // Parked cars have between half a tank and 90%, always the same for the same car.
 for (let i = 0; i < 400; i++) { const v = F.fuelOf({ id: 'n' + i, type: 'car' }); assert(v >= 0.5 && v <= 0.9); assert.equal(v, F.fuelOf({ id: 'n' + i, type: 'car' })); }

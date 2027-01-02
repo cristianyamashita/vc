@@ -6,6 +6,13 @@
 const story = (art, title, text) => ({ art, title, text });
 
 export const updates = [
+  { date: '2027-01-03', stories: [
+    story('wheel',
+      ['Cars now use only the fuel their details promise', 'Carros agora gastam só o que a ficha promete', '車の燃費、表示どおりに'],
+      ['Tanks were emptying at least five times too fast. Now a car that does 6.5 km per litre uses less than half a litre in 3 km, at any speed, and the range on the gauge is right as well. See the average of your car in its details.',
+        'Os tanques esvaziavam pelo menos cinco vezes mais rápido do que deviam. Agora um carro que faz 6,5 km por litro gasta menos de meio litro em 3 km, em qualquer velocidade, e a autonomia do marcador também está certa. Veja a média do seu carro em Detalhes do carro.',
+        'これまで燃料は本来の5倍以上の速さで減っていた。今後は1リットル6.5kmの車なら、どんな速度でも3kmで0.5リットル未満。燃料計の航続距離も正しくなった。平均燃費は車の詳細で確認できる。']),
+  ] },
   { date: '2027-01-02', stories: [
     story('town',
       ['The bar street becomes a quarter with 86 bars by the river', 'Rua dos bares vira um bairro com 86 bares à beira do rio', 'バー通りが川沿いの街に 86軒が一斉オープン'],
