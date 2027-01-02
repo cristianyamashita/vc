@@ -6,6 +6,7 @@ import { visit } from './addresses.js';
 import { forSale } from './car-market.js';
 import { usedLots } from './car-lots.js';
 import { clubs } from './clubs.js';
+import { mansions, shorefront } from './lake.js';
 import { resorts } from './seafront.js';
 import { team, member, bases, bankFront, meet, night, eventTarget } from './events.js';
 import {
@@ -224,6 +225,11 @@ export function cityMenu(
       button(`☂ ${t(arrival.place)} · ${Math.round(dist(p, arrival))} m`, () => locate(arrival), list);
     gps(marinas.find((m) => m.resort));
     info(t('resortAdvice'));
+  } else if (page === 'lake') {
+    button(`≈ ${t('lakeDrive')} · ${Math.round(dist(p, shorefront.arrival))} m`, () => locate(shorefront.arrival), list);
+    for (const { arrival } of [...mansions].sort((a, b) => dist(p, a.arrival) - dist(p, b.arrival)))
+      button(`⌂ ${t(arrival.place)} · ${Math.round(dist(p, arrival))} m`, () => locate(arrival), list);
+    info(t('lakeAdvice'));
   } else if (page === 'pierPark') {
     button(`★ ${t(pier.name)} · ${Math.round(dist(p, pier.arrival))} m`, () => locate(pier.arrival), list);
     gps(pierDock);
@@ -279,6 +285,7 @@ export function cityMenu(
     link('usedCars');
     link('shootingClubs');
     link('resorts');
+    link('lake');
     link('pierPark');
     if (r?.a.penthouse) action('lift');
     if (b && dist(b, marinas[1].berth) < 35 && !b.trial) action('cup');

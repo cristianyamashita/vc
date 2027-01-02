@@ -18,7 +18,8 @@ const { crown, sheds } = await load('roofs.js');
 const { roadPosts } = await load('roadside.js');
 const { shore } = await load('shore.js');
 const { bank, dist, height, medians, point, regional, river, route, solid } = W;
-const { accessRoads, avenue, blocks, promenade, resorts } = S;
+// The other two lead to the lake, see lake.mjs.
+const { avenue, beachRoads: accessRoads, blocks, promenade, resorts } = S;
 
 // ------------------------------------------------------------------ Avenue
 {
@@ -53,7 +54,7 @@ for (const f of accessRoads) {
     before = y;
   }
   assert(Math.abs(f.gate.z - avenue.z) < 0.01, 'and ends at the avenue');
-  assert.equal(roadPosts.filter((o) => o.beach && Math.hypot(o.x - start.x, o.z - start.z) < 110).length, 2, 'a sign on both sides of the exit');
+  assert.equal(roadPosts.filter((o) => o.beach && !o.lake && Math.hypot(o.x - start.x, o.z - start.z) < 110).length, 2, 'a sign on both sides of the exit');
 }
 console.log('PASS the avenue, its promenade and two roads from the ring');
 
@@ -240,7 +241,7 @@ console.log('PASS the autopilot drives to both canopies and lane assist along th
 {
   const { w, p } = setup(), pier = marinas.find((m) => m.resort);
   assert.equal(pier.place, 'serenoPier');
-  assert.equal(docks.at(-2), pier, 'after the islands, whose number is in saved games');
+  assert.equal(docks.at(-7), pier, 'after the islands, whose number is in saved games');
   assert(dist(pier, quiet.ground) < 110 && Math.abs(pier.z - quiet.marina) < 1, 'at the resort of the river');
   for (const [kind, price] of [['speedboat', 350], ['jet', 150]]) {
     Object.assign(p, { x: pier.x, z: pier.z, floor: 'G', y: height(pier.x, pier.z), cash: 1000 });

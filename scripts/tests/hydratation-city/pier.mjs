@@ -195,7 +195,7 @@ console.log('PASS snacks and benches');
 
 // ------------------------------------------------------------------- Boats
 {
-  assert.equal(docks.at(-1), pierDock, 'older saves keep the numbers of their docks');
+  assert.equal(docks.at(-6), pierDock, 'older saves keep the numbers of their docks');
   assert(marinas.includes(pierDock));
   const w = quiet(), p = visitor(w, pierDock.x, pierDock.z, { cash: 2000 });
   assert.equal(action(w, p), 'portMenu');

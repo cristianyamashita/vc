@@ -51,13 +51,13 @@ const one = (w, kind) => E.showcase(w).find((o) => o.kind === kind);
   assert(crown);
 }
 { // Prices: the table is the average of each kind, and no home is more than 20% away.
-  const table = { trailer: 12000, compact: 30000, flat: 45000, town: 90000, beach: 220000, mansion: 400000, penthouse: 600000 };
+  const table = { trailer: 12000, compact: 30000, flat: 45000, town: 90000, beach: 220000, mansion: 400000, penthouse: 600000, lake: 1540000 };
   assert.deepEqual(Object.keys(E.kinds), Object.keys(table));
   for (const [kind, price] of Object.entries(table)) {
     const list = E.allHomes().filter((o) => o.kind === kind), sum = list.reduce((n, o) => n + o.price, 0) / list.length;
-    assert(list.length > 25 && Math.abs(sum / price - 1) < 0.005, `${kind} ${sum}`);
+    assert((kind === 'lake' ? list.length === 5 : list.length > 25) && Math.abs(sum / price - 1) < 0.005, `${kind} ${sum}`);
     for (const o of list) {
-      assert(o.price >= price * 0.79 && o.price <= price * 1.21);
+      if (kind !== 'lake') assert(o.price >= price * 0.79 && o.price <= price * 1.21);
       assert(Math.abs(o.rent - o.price * 0.03) <= 5.01);
       const door = E.doorOf(o.id);
       assert(Number.isFinite(door.x + door.z + door.y) && strings[door.place], o.id);
@@ -67,14 +67,54 @@ const one = (w, kind) => E.showcase(w).find((o) => o.kind === kind);
   }
   assert.equal(new Set(E.allHomes().map((o) => o.id)).size, E.allHomes().length);
 }
+{ // The mansions at the lake: a price each, shown every day until somebody has them.
+  const { w, p } = setup(5e6), lakes = () => E.showcase(w).filter((o) => o.kind === 'lake');
+  const named = Object.fromEntries(lakes().map((o) => [o.b.mansion.id, o]));
+  assert.deepEqual(Object.fromEntries(Object.entries(named).map(([id, o]) => [id, [o.price, o.rent]]).sort()), {
+    aurora: [1500000, 45000], brisa: [1200000, 36000], coral: [2000000, 60000], duna: [1350000, 40500], estrela: [1650000, 49500],
+  });
+  for (const at of [3, 40, 400]) w.tick = at * day, assert.equal(lakes().length, 5);
+  for (const o of Object.values(named)) {
+    assert(o.pool && o.parking === 'garage' && E.bayOf(o.id).stall === 'garage');
+    const q = { ...p, ...E.doorOf(o.id) };
+    assert(!solid(q.x, q.z, 0.3) && E.offerAt(w, q) === o, o.b.mansion.id);
+    // At the door one looks at the house.
+    assert((o.b.z - q.z) * Math.sin(q.a) > 0);
+  }
+  const { coral, duna } = named;
+  assert.equal(command(w, p, 're:buy:' + coral.id), 'estateBought');
+  assert.equal(p.cash, 3e6);
+  assert.deepEqual([lakes().length, lakes().includes(coral)], [4, false]);
+  // Nobody else gets it, and the day changes nothing.
+  const q = join(w, 'other', 'Lua');
+  Object.assign(q, pose(agency.x + 1, 26.8), { cash: 5e6 });
+  assert.equal(command(w, q, 're:buy:' + coral.id), 'estateGone');
+  w.tick += day;
+  assert.equal(lakes().length, 4);
+  assert.equal(command(w, q, 're:rent:' + duna.id), 'estateRented');
+  assert.equal(lakes().length, 3);
+  // To live there: inside it is theirs, with its own colours and its garage.
+  assert.equal(command(w, p, 're:live:' + coral.id), 'estateMain');
+  assert(dist(garage(p), coral.b) < 40);
+  Object.assign(p, pose(coral.b.x, coral.b.z), { floor: 'H0', y: coral.b.y });
+  assert.deepEqual([E.homeAt(p), propertyAt(p), interiorKey(p)], [coral.id, 'lake', coral.id]);
+  assert.equal(command(w, p, 'style.01'), 'delivered');
+  assert(w.decor[coral.id]);
+  // The save keeps it, and a sale brings it back to the showcase.
+  E.restoreEstate(w);
+  assert.equal(E.holder(w, coral.id), p.lot);
+  Object.assign(p, pose(agency.x, 26.8, Math.PI / 2));
+  assert.equal(command(w, p, 're:sell:' + coral.id), 'estateSold');
+  assert(lakes().includes(coral));
+}
 { // The showcase: 24 homes, the same all day and others on the next one.
   const { w, p } = setup();
-  const list = E.showcase(w).map((o) => o.id);
+  const { showcase } = E, drawn = (w) => showcase(w).filter((o) => o.kind !== 'lake'), list = drawn(w).map((o) => o.id);
   assert.equal(list.length, 24);
   w.tick = day - 2;
-  assert.deepEqual(E.showcase(w).map((o) => o.id), list);
+  assert.deepEqual(drawn(w).map((o) => o.id), list);
   w.tick = day;
-  assert(E.showcase(w).filter((o) => list.includes(o.id)).length < 6);
+  assert(drawn(w).filter((o) => list.includes(o.id)).length < 6);
   const other = E.allHomes().find((o) => o.kind === 'flat' && !E.showcase(w).includes(o));
   assert.equal(command(w, p, 're:buy:' + other.id), 'estateGone');
   assert.equal(command(w, p, 're:buy:nothing'), 'busy');
@@ -313,7 +353,7 @@ const one = (w, kind) => E.showcase(w).find((o) => o.kind === kind);
   w.estate.held[o.id] = p.lot;
   assert(E.heldBuildings(w).has(pad.b));
   assert.equal(o.parking, 'pad');
-  assert(spots.filter((s) => s.garage).every((s) => E.allHomes().some((h) => h.b === s.garage.b && h.parking === 'garage')));
+  assert(spots.filter((s) => s.garage && !s.garage.b.mansion).every((s) => E.allHomes().some((h) => h.b === s.garage.b && h.parking === 'garage')));
 }
 // A deed, without the office
 function own(w, p, o, more) {
@@ -377,7 +417,7 @@ const run = (w, n) => { while (n--) step(w, {}); };
     const o = one(w, kind), door = E.doorOf(o.id);
     Object.assign(p, pose(door.x, door.z));
     assert.equal(E.offerAt(w, p)?.kind, kind);
-    Object.assign(p, kind === 'mansion' || kind === 'beach' ? { ...pose(o.b.x, o.b.z), floor: 'H0' } : visitPose(o.a, o.level ?? 0));
+    Object.assign(p, !o.a || kind === 'mansion' ? { ...pose(o.b.x, o.b.z), floor: 'H0' } : visitPose(o.a, o.level ?? 0));
     assert.equal(E.offerAt(w, p)?.id, o.id);
     own(w, p, o);
     assert.notEqual(E.offerAt(w, p)?.id, o.id);
@@ -388,7 +428,7 @@ const run = (w, n) => { while (n--) step(w, {}); };
 { // The tenant is at home: on a seat by day, in bed at night, and has something to say.
   const { w, p } = setup();
   const tenant = () => w.people.find((n) => n.guest?.role === 'tenant');
-  const enter = (o) => Object.assign(p, o.kind === 'mansion' || o.kind === 'beach' ? { ...pose(o.b.x, o.b.z), floor: 'H0' } : visitPose(o.a, o.level ?? 0));
+  const enter = (o) => Object.assign(p, !o.a || o.kind === 'mansion' ? { ...pose(o.b.x, o.b.z), floor: 'H0' } : visitPose(o.a, o.level ?? 0));
   const leave = () => Object.assign(p, pose(agency.x, 8));
   Object.keys(E.kinds).forEach((kind, i) => {
     const o = one(w, kind), deed = own(w, p, o, { let: { next: w.tick + day, who: i, left: 4 } });

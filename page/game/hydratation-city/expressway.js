@@ -53,7 +53,7 @@ export function roadDeck(ribbons, path, strip, asphalt) {
       strip(ribbons, side, s * (W - 0.6), s * (W - 0.43), 0.11, 0xeeeae6);
       if (path.id === 'R') continue;
       strip(ribbons, side, s * W, s * (W + 0.09), -1.3, cast(0x9a9c9b), 1.49);
-      if (path.loop || ramp || link || path.radial) {
+      if (path.loop || ramp || link || path.radial || path.bridge) {
         const rail = ramp ? side.filter((p) => p.s > 16) : side;
         strip(ribbons, rail, s * (W + 0.09), s * (W + 0.14), 0.19, 0xb9bbba, ramp ? 0.52 : 0.81);
         if (ramp) strip(ribbons, rail, s * (W + 0.14), s * (W - 0.16), 0.71, 0xe5ddc7);
@@ -189,7 +189,7 @@ export function accessSigns({ breakable, add, canvas, cube, cylinder, white, pla
         add(steel, x, y + 4, z, 0.27, 8, 0.27, cylinder);
         add(steel, X, y + 7.93, Z, 11.6, 0.23, 0.23, cube, yaw);
         board(
-          o.airfield ? 'airfield' : o.club ? 'shootingClubs' : o.beach ? 'resorts' : radial || floor,
+          o.airfield ? 'airfield' : o.club ? 'shootingClubs' : o.lake ? 'lake' : o.beach ? 'resorts' : radial || floor,
           right ? 'exitRight' : 'exitLeft',
           X + Math.sin(yaw) * 0.25,
           y + 6.75,
@@ -252,7 +252,7 @@ export function accessSigns({ breakable, add, canvas, cube, cylinder, white, pla
       c.font = '900 112px system-ui';
       const code = name === 'prison' ? '105' : name && accesses.find((a) => a.name === name)?.code;
       if (code) c.font = '900 68px system-ui';
-      c.fillText(ring === 'airfield' ? '✈' : ring === 'shootingClubs' ? '◎' : ring === 'resorts' ? '☂' : code || ring, 213, 123, 126);
+      c.fillText(ring === 'airfield' ? '✈' : ring === 'shootingClubs' ? '◎' : ring === 'resorts' ? '☂' : ring === 'lake' ? '≈' : code || ring, 213, 123, 126);
       c.fillStyle = 'white';
       c.font = 'bold 77px system-ui';
       const exit = type.startsWith('exit');

@@ -17,6 +17,9 @@ import {
 import { airfields, branches, cityBranches, connectFields, urbanGrade, airfieldGrade } from './airfields.js';
 import { clubGrade, clubGround, clubs, clubWalls, connectClubs } from './clubs.js';
 import { accessRoads, avenue as beachAvenue, beds, connectSeafront, poolDepth, poolside, resorts, seafrontWalls } from './seafront.js';
+import {
+  bridge as lakeBridge, bridgeLine, clearChannel, exit as lakeExit, exitHub, lakeBed, lakeDistance, lakeLand, lakeRoads, lakeWalls, mansions, planks, plankAt,
+} from './lake.js';
 import { districtAt, subdivision, nearStreet, roadWidth } from './districts.js';
 import { mountainCuts, regionalRoadbed, station } from './roadbed.js';
 import { alignment, radials } from './alignments.js';
@@ -25,7 +28,7 @@ import { onPier, pierAloft, pierHeight, pierWalls, top as pierTop } from './pier
 import { outside, shore, isleAt, islandHeight, radial, strand, sea, coastalShot, coastalWall, villas } from './shore.js';
 import { onDeck } from './villa-plan.js';
 import { park } from './trailers.js';
-import { digPool, poolOver, stoneBy, yardHeight } from './yard-pools.js';
+import { digPool, layStones, poolOver, stoneBy, yardHeight } from './yard-pools.js';
 import { floorLevel, found, manorAt, roof, half as manorHalf, settle } from './manor-plan.js';
 import { planGarage } from './garage-plan.js';
 import { below, dug, headroom, pitAt } from './garage-pits.js';
@@ -212,8 +215,11 @@ export function bank(z, side) {
   const key = side < 0 ? 'left' : 'right';
   return mix(channel[i][key], channel[i + 1][key], k - i);
 }
+// The lake ends where the river begins. Its piers are not water.
+const inLake = (x, z) => z > 2860 && z < 3950 && x < -50 && x > -1725;
+export const lake = (x, z) => inLake(x, z) && lakeDistance(x, z) < 0 && x <= bank(z, -1);
 export const river = (x, z) =>
-  z > -riverEnd && z <= shore && Math.abs(x) < 240 && x > bank(z, -1) && x < bank(z, 1);
+  (z > -riverEnd && z <= shore && Math.abs(x) < 240 && x > bank(z, -1) && x < bank(z, 1)) || (lake(x, z) && !plankAt(x, z));
 export function bridgeEdge(z, side) {
   return z === 0 ? side * 86 : side * 4 * Math.ceil((side * bank(z, side) + 2) / 4);
 }
@@ -325,7 +331,8 @@ export function terrain(x, z = 0) {
   if (z > 4800) return strand(x, z, terrainHeight(x, z));
   if (Math.abs(x) < 95 && Math.abs(z) < 1620) return terrainHeight(x, z) + bridgeRise(x, z);
   if (z < -3700 && x > 900 && x < 2300) return skiSurface(x, z, terrainHeight);
-  return terrainHeight(x, z) - poolDepth(x, z);
+  const land = terrainHeight(x, z) - poolDepth(x, z);
+  return inLake(x, z) && x <= bank(z, -1) ? lakeLand(x, z, land) : land;
 }
 function terrainHeight(x, z) {
   if (onOvalGround(x, z)) return bankHeight(x, z);
@@ -562,10 +569,11 @@ function incline(pts, start, end) {
     p.y = mix(start, end, run / (len - ease));
   }
 }
-function fork(id, hub, loop, center) {
+// `exit`: a way down to the ground from the middle of a through road
+function fork(id, hub, loop, center, exit) {
   const city = loop === outer;
-  const side = city ? -1 : 1;
-  const offset = city ? 23 : 29;
+  const side = city || exit ? -1 : 1;
+  const offset = exit ? 21 : city ? 23 : 29;
   for (const dir of [-1, 1]) {
     const join = center + dir * (city ? 248 : 300);
     const tail = curve(25, (t) => {
@@ -578,7 +586,7 @@ function fork(id, hub, loop, center) {
     const lead = bend(start, tail[0], dist(start, tail[0]) * 0.41);
     const branch = path(id + loop.id + dir, [...lead, ...tail.slice(1)], 18);
     // Both branches share the same elevation until their edges separate.
-    const split = lead.findIndex((q) => q.s >= (city ? 146 : 118));
+    const split = lead.findIndex((q) => q.s >= (city ? 146 : exit ? 92 : 118));
     for (const q of lead.slice(0, split)) q.y = hub.y;
     incline(lead.slice(split), hub.y, tail[0].y);
     Object.assign(branch, {
@@ -606,6 +614,9 @@ for (const [id, city, region, controls] of radials) {
   fork(id, main.from, outer, city);
   fork(id, main.to, regional, region);
 }
+fork(lakeExit.id, exitHub, paths.find((p) => p.id === lakeExit.on), lakeExit.center, true);
+// The bridge over the arm of the lake, from the ground to the ground
+export const overpass = Object.assign(path(lakeBridge.id, bridgeLine(), lakeBridge.width), { bridge: true });
 const cut = mountainCuts(paths.filter((p) => p.radial));
 
 // Share the rock volumes with the drone and its chase camera. Each
@@ -680,7 +691,7 @@ for (const { fork } of paths)
     openings.push({
       ring,
       side,
-      center: point(ring === outer.id ? outer : regional, join - dir * 52),
+      center: point(paths.find((p) => p.id === ring), join - dir * 52),
       radius: 60,
     });
   }
@@ -690,18 +701,23 @@ export const mergeGap = (path, p, side, margin = 0) =>
   openings.some(
     (o) => o.ring === path.id && (!side || side === o.side) && dist(o.center, p) < (o.radius ?? 43) + margin,
   );
+// The first metres of the exit to the lake, where it is still a road on the ground
+const onGround = (path, s) => path.radial === lakeExit.id && s < 24;
 // Both the mesh and collision boundary leave the same gaps at merges.
 export function hasBarrier(path, side, p) {
   const x = Math.abs(p.x),
     z = Math.abs(p.z);
   if (path === regional) return false;
   if (path.radial) {
-    if (!path.fork) return true;
+    if (!path.fork) return !mergeGap(path, p, side);
     const s = p.s ?? nearby(p.x, p.z).find((h) => h.p === path)?.s;
+    if (onGround(path, s)) return false;
     const { dir, side: edge } = path.fork;
     if (s > path.len - (side === -edge * dir ? 105 : 37)) return false;
     return s > path.fork.split || side !== -edge * dir;
   }
+  // Only where it is higher than a step
+  if (path.bridge) return Math.abs(p.z - lakeBridge.mid) < 129;
   if (path.id.startsWith('T')) return x < 250;
   if (path.merge) {
     const { dir, top } = path.merge;
@@ -720,7 +736,7 @@ export function railed(path, side, s) {
   const q = point(path, s);
   q.s ??= s;
   if (hasBarrier(path, side, q)) return true;
-  if (path === regional || (path.id.startsWith('A') && s <= 9)) return false;
+  if (path === regional || path.bridge || onGround(path, s) || (path.id.startsWith('A') && s <= 9)) return false;
   const edge = side * (path.width / 2 + 0.05);
   return !nearby(q.x - Math.sin(q.a) * edge, q.z + Math.cos(q.a) * edge).some(
     (r) => r.id !== path.id && Math.abs(r.y - q.y) < 1.4,
@@ -792,7 +808,7 @@ export function floor(q, x, z, drive) {
   return (
     ok.find((v) => v.id === q.floor && v.id !== 'G') ||
     ok.find((v) => v.id === 'R') ||
-    ok.find((v) => v.p?.radial && (q.floor !== 'G' || v.d < 7)) ||
+    ok.find((v) => (v.p?.radial || v.p?.bridge) && (q.floor !== 'G' || v.d < 7)) ||
     ok.find((v) => v.id[0] === 'A' && v.d < 5 && v.y > g + 0.01) ||
     ok[0]
   );
@@ -813,6 +829,11 @@ const swimZone = 90, shelf = 45; // metres from the beach and from an island
 // `y`: how high somebody is, because the pier is a roof for a swimmer. On the
 // beach its sides are walls of stone.
 export function seabed(x, z, y = Infinity) {
+  if (lake(x, z)) {
+    // A pier is a roof as well, except its platform for swimmers.
+    const wood = plankAt(x, z);
+    return wood && (wood.step || wood.top < y + 0.5) ? undefined : lakeBed(lakeDistance(x, z));
+  }
   if (z < shore) return poolOver(x, z)?.floor;
   if (pierHeight(x, z) < y + 0.5) return;
   const i = isleAt(x, z, shelf), d = i ? radial(i, x, z) - i.r : z - shore;
@@ -820,7 +841,7 @@ export function seabed(x, z, y = Infinity) {
   return sea - (i ? 0.17 * d : 0.029 * d + 0.0006 * d * d);
 }
 // The surface of that water
-export const waterOver = (x, z) => (z < shore ? poolOver(x, z)?.level : sea);
+export const waterOver = (x, z) => (z < shore ? poolOver(x, z)?.level ?? (lake(x, z) ? sea : undefined) : sea);
 // Where the feet are in the sea: on the sand, or below the chin where it is too
 // deep to stand. Whoever is knocked down floats.
 const chin = 1.42;
@@ -1015,6 +1036,18 @@ for (let side of [-1, 1])
     if (x === -455) block(-441, side * 39, 28, 38, height, style);
     else block(x, side * 39, width, 38, height, style);
   }
+// The five mansions at the lake, with the same rooms inside. After everybody else,
+// because others are saved by their place in the list.
+for (const h of mansions) {
+  const { x, z, facing, style } = h, level = floorLevel(x, z, facing, terrain, true), pool = digPool(x, z - facing * 21, facing, terrain, level);
+  const site = found(x, z, facing, terrain, level, true), end = 19.4, long = end + site.foot;
+  const walk = { x, z: z + facing * (end - long / 2), w: 3.5, d: long };
+  block(x, z, 2 * manorHalf.x, 2 * manorHalf.z, roof, style, { kind: 'villa', floors: 2, pool, facing, walk, plot: h.ground, street: h.street - facing * 1.6, mansion: h, ...site });
+  h.building = buildings.at(-1);
+  walls.push(...settle(h.building));
+  for (const o of pool.loungers) walls.push({ x: o.x, z: o.z, w: o.w, d: o.d, y: pool.top, low: o.h });
+}
+layStones(planks, terrain);
 // The shop entrance and the driveway must stay accessible even with trees
 // enabled. Use the same setback as the paving leading up to the lobby.
 export function approach({ x, z, w, d }) {
@@ -1247,7 +1280,7 @@ for (const side of [-1, 1])
   walls.push({ x: oval.x + oval.radius + side * 21, z: oval.finish, y: 0, w: 1.1, d: 1.5, h: 9.4 });
 walls.push(...displayCars, grandstand);
 for (const b of shops) walls.push({ ...b, y: height(b.x, b.z) });
-walls.push(...seafrontWalls(), ...pierWalls());
+walls.push(...seafrontWalls(), ...pierWalls(), ...lakeWalls());
 const wallCells = new Map();
 function index(list) {
   for (const b of list)
@@ -1427,6 +1460,7 @@ function intersectsBase(x, z, r, kind) {
 export const hitsBase = (x, z, r, drive) => intersectsBase(x, z, r, drive ? 'pier' : 'all');
 export const onMedian = (x, z) => intersectsBase(x, z, 0, 'bed');
 function pier(x, z, y, a, width, median = false) {
+  if (inLake(x, z) && !clearChannel(x, z)) return;
   if (river(x, z)) {
     const mid = (bank(z, -1) + bank(z, 1)) / 2;
     if (Math.abs(x - mid) < 16) return;
@@ -1544,7 +1578,7 @@ for (const line of localStreets) {
     edge(line[i], line[i - 1]);
   }
 }
-for (const f of [airfields[0], ...spurs, beachAvenue, ...resorts.map((r) => r.drive)]) {
+for (const f of [airfields[0], ...spurs, beachAvenue, ...resorts.map((r) => r.drive), ...lakeRoads]) {
   let last = f.station ? f.driveway : f === airfields[0] ? node(1600, 0) : node(f.driveway.x, f.driveway.z);
   for (const { a, dx, dz, len } of f.segments) {
     const n = Math.ceil(len / 75);
@@ -1587,10 +1621,15 @@ for (let loop of [inner, outer, regional]) {
 }
 for (let p of paths.filter((p) => !p.loop)) {
   if (p.radial) {
-    for (let i = 0; i < p.pts.length - 1; i += 16) {
-      const line = p.pts.slice(i, i + 17);
-      const a = i === 0 ? p.from : line[0],
-        b = line.at(-1) === p.pts.at(-1) && p.to ? p.to : line.at(-1);
+    const last = p.pts.length - 1, stops = new Map();
+    for (let i = 0; i < last; i += 16) stops.set(i, i ? p.pts[i] : p.from);
+    stops.set(last, p.to ?? p.pts[last]);
+    // Where an exit leaves it
+    for (const o of paths)
+      if (o.fork?.ring === p.id) stops.set(p.pts.findIndex((q) => q.s > o.fork.join), o.pts.at(-1));
+    const order = [...stops.keys()].sort((i, j) => i - j);
+    for (let k = 1; k < order.length; k++) {
+      const line = p.pts.slice(order[k - 1], order[k] + 1), a = stops.get(order[k - 1]), b = stops.get(order[k]);
       const cost = (line.at(-1).s - line[0].s) * 0.55;
       edge(a, b, cost, line, true);
       edge(b, a, cost, line.slice().reverse(), true);
@@ -1601,6 +1640,12 @@ for (let p of paths.filter((p) => !p.loop)) {
     b = p.pts.at(-1);
   edge(a, b, p.len * 0.7, p.pts, true);
   edge(b, a, p.len * 0.7, [...p.pts].reverse(), true);
+}
+// What comes down to the ground away from the city meets the road there.
+for (const q of [exitHub, overpass.pts[0], overpass.pts.at(-1)]) {
+  const n = node(q.x, q.z);
+  edge(q, n);
+  edge(n, q);
 }
 // Both ramps share one street-level entrance, reachable from either block.
 for (const a of accesses) {

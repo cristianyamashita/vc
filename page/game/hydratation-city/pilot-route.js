@@ -1,6 +1,7 @@
 import { prison } from './prison.js';
 import { airfields } from './airfields.js';
 import { clubs } from './clubs.js';
+import { exit, lakeRoads } from './lake.js';
 import { accessRoads, avenue as beachAvenue, resorts } from './seafront.js';
 import { roadWidth } from './districts.js';
 // Split the city's road network at the actual start and finish, retaining
@@ -61,14 +62,14 @@ for (const f of airfields)
     road.joins.push({ s: dist(road.a, f.driveway), node: f.driveway });
   }
 const spurs = [...clubs.filter((c) => c.station), prison, ...accessRoads];
-// The roads at the beach meet in the same nodes.
+// The roads at the beach and at the lake meet in the same nodes.
 const corners = new Map();
 const corner = (p) => {
   const key = p.x + ',' + p.z;
   if (!corners.has(key)) corners.set(key, p);
   return corners.get(key);
 };
-const seaLines = [...accessRoads, beachAvenue, ...resorts.map((r) => r.drive)].map((f) => ({ line: f.road.map(corner), wide: f === beachAvenue }));
+const seaLines = [...accessRoads, beachAvenue, ...resorts.map((r) => r.drive), ...lakeRoads].map((f) => ({ line: f.road.map(corner), wide: f === beachAvenue }));
 const wideLines = new Set(seaLines.filter((o) => o.wide).map((o) => o.line));
 for (const line of [...localStreets, ...[...airfields, ...clubs.filter((c) => c.station), prison].map((f) => f.road), ...seaLines.map((o) => o.line)]) {
   const wide = wideLines.has(line);
@@ -107,7 +108,7 @@ for (const r of roads) {
   r.dx = (r.b.x - r.a.x) / r.len;
   r.dz = (r.b.z - r.a.z) / r.len;
 }
-const decks = paths.map((p) => ({ p, len: p.len, offset: p.loop || p.radial ? 3.6 : 1.65, joins: [] }));
+const decks = paths.map((p) => ({ p, len: p.len, offset: p.loop || p.radial ? 3.6 : p.bridge ? 1.85 : 1.65, joins: [] }));
 function joinLoop(node) {
   const hit = nearby(node.x, node.z).find((h) => h.p.loop && abs(h.y - node.y) < 0.12);
   if (hit) decks.find((d) => d.p === hit.p).joins.push({ s: hit.s, node });
@@ -118,9 +119,17 @@ for (const road of roads)
 for (const d of decks)
   if (!d.p.loop) {
     const access = accesses.find((a) => a.ramps.includes(d.p));
-    const first = access ?? d.p.from ?? d.p.pts[0],
-      last = d.p.to ?? d.p.pts.at(-1);
+    const away = d.p.bridge || d.p.radial === exit.id;
+    const first = access ?? (away ? corner(d.p.pts[0]) : d.p.from ?? d.p.pts[0]),
+      last = d.p.bridge ? corner(d.p.pts.at(-1)) : d.p.to ?? d.p.pts.at(-1);
     d.joins.push({ s: 0, node: first }, { s: d.len, node: last });
+    if (d.p.bridge) continue;
+    // An exit in the middle of a through road
+    const through = d.p.fork && decks.find((o) => o.p.id === d.p.fork.ring && !o.p.loop);
+    if (through) {
+      through.joins.push({ s: d.p.fork.join, node: last });
+      continue;
+    }
     if (!access && !d.p.from) joinLoop(first);
     if (!d.p.to) joinLoop(last);
   }
@@ -137,7 +146,7 @@ function locate(q, source) {
       ? h.id === q.floor
       : q.floor
         ? h.id === q.floor
-        : h.id === 'R' || h.p.radial || (h.p.loop && h.d < 5 && abs(h.y - height(q.x, q.z)) > 2),
+        : h.id === 'R' || h.p.radial || h.p.bridge || (h.p.loop && h.d < 5 && abs(h.y - height(q.x, q.z)) > 2),
   );
   if (deck) return { road: decks.find((r) => r.p === deck.p), s: deck.s };
   let best = Infinity,

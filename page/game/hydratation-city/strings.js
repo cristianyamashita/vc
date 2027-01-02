@@ -323,6 +323,26 @@ seafront|Seafront Avenue|Avenida Beira-Mar|海岸通り
 resorts|Resorts|Resorts|リゾートホテル
 costaDourada|Costa Dourada Resort|Costa Dourada Resort|コスタ・ドウラーダ
 rioSereno|Rio Sereno Resort|Rio Sereno Resort|リオ・セレーノ
+lake|Emerald Lake|Lago Esmeralda|エメラルド湖
+lakeAdvice|Five mansions, each with its own beach, pier, parking for six cars and something that no other has. Come by the expressway exit, by the two roads from the south, or by boat from the river. At each pier you can rent a speedboat or a jet ski. All five are sold and rented at the real estate office.|Cinco mansões, cada uma com praia, píer, estacionamento para seis carros e algo que as outras não têm. Venha pela saída da via expressa, pelas duas ruas ao sul ou de barco pelo rio. Em cada píer dá para alugar uma lancha ou um jet ski. As cinco são vendidas e alugadas na imobiliária.|5軒の邸宅にはそれぞれ専用のビーチ、桟橋、6台分の駐車場、そしてほかにはない設備がある。高速道路の出口、南からの2本の道、または川から船で行ける。どの桟橋でもスピードボートと水上バイクを借りられる。5軒とも不動産屋で購入・賃貸できる。
+lakeDrive|Lake Drive|Estrada do Lago|レイクドライブ
+lakeExtras|Beach and pier · 6 covered spaces|Praia e píer · 6 vagas cobertas|ビーチと桟橋 · 屋根付き駐車場6台
+lake_cinema|Outdoor cinema|Cinema ao ar livre|屋外シアター
+lake_golf|Short golf course|Minicampo de golfe|ミニゴルフコース
+lake_helipad|Helipad|Heliponto|ヘリポート
+lake_padel|Padel court|Quadra de padel|パデルコート
+lake_zen|Zen garden|Jardim zen|禅の庭
+lakeHomes|Lake mansions|Mansões do lago|湖畔の邸宅
+lake_aurora|Aurora Mansion|Mansão Aurora|アウロラ邸
+lake_brisa|Brisa Mansion|Mansão Brisa|ブリーザ邸
+lake_coral|Coral Mansion|Mansão Coral|コーラル邸
+lake_duna|Duna Mansion|Mansão Duna|ドゥーナ邸
+lake_estrela|Estrela Mansion|Mansão Estrela|エストレーラ邸
+pier_aurora|Aurora Pier|Píer Aurora|アウロラ桟橋
+pier_brisa|Brisa Pier|Píer Brisa|ブリーザ桟橋
+pier_coral|Coral Pier|Píer Coral|コーラル桟橋
+pier_duna|Duna Pier|Píer Duna|ドゥーナ桟橋
+pier_estrela|Estrela Pier|Píer Estrela|エストレーラ桟橋
 serenoPier|Rio Sereno Marina|Marina Rio Sereno|リオ・セレーノ・マリーナ
 resortSpa|Spa and fitness|Spa e academia|スパ＆ジム
 resortDining|Restaurant|Restaurante|レストラン
@@ -1298,7 +1318,7 @@ estateSince|Days owned|Dias com você|所有日数
 estateWorth|Worth today|Vale hoje|現在の価値
 estateGain|Profit if you sell|Lucro se vender|売却益
 estateLoss|Loss if you sell|Prejuízo se vender|売却損
-estateRules|The homes change every day, and a day is 60 minutes of play. A home you buy gains 1% of its price per day, up to 50%. To see one first, mark it on the GPS and go in.|A vitrine muda todo dia, e um dia são 60 minutos jogados. O imóvel comprado valoriza 1% do preço por dia, até 50%. Para visitar antes, marque no GPS e entre.|物件は毎日入れ替わります。1日はプレイ時間60分です。購入した物件は1日ごとに価格の1%ずつ、最大50%まで値上がりします。先に見たいときは、GPSで案内して中に入れます。
+estateRules|The homes change every day, and a day is 60 minutes of play. The lake mansions stay until somebody takes them. A home you buy gains 1% of its price per day, up to 50%. To see one first, mark it on the GPS and go in.|A vitrine muda todo dia, e um dia são 60 minutos jogados. As mansões do lago ficam até alguém fechar negócio. O imóvel comprado valoriza 1% do preço por dia, até 50%. Para visitar antes, marque no GPS e entre.|物件は毎日入れ替わります。1日はプレイ時間60分です。湖畔の邸宅は契約されるまで掲載されます。購入した物件は1日ごとに価格の1%ずつ、最大50%まで値上がりします。先に見たいときは、GPSで案内して中に入れます。
 estateRentInfo|If you rent, the first day is paid now and it becomes your home. The next days are charged while you play. After 2 days without paying, the contract ends.|No aluguel, você paga o primeiro dia agora e o imóvel vira a sua casa. Os outros dias são cobrados enquanto você joga. Com 2 dias sem pagar, o contrato acaba.|賃貸では最初の1日分を今払い、そこが自宅になります。以降はプレイ中に1日ごとに引き落とされます。2日分滞納すると契約は終了します。
 estateMoveInfo|You can rent one home at a time. Renting this one ends your current contract.|Você pode alugar um imóvel por vez. Ao alugar este, o contrato atual acaba.|借りられる物件は一度に1件です。ここを借りると今の契約は終了します。
 estateSellInfo|The office has already taken its #% from this price.|A comissão de #% da imobiliária já foi descontada deste valor.|この金額は不動産屋の手数料#%を差し引いたものです。

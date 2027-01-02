@@ -8,9 +8,11 @@ import { paintHome } from './estate-view.js';
 import { dist } from './world.js';
 
 const money = (n) => '$' + n.toLocaleString(document.documentElement.lang);
-const kindName = (o, t) => t(kinds[o.kind].label);
+// The mansions at the lake have names.
+const kindName = (o, t) => t(o.b.mansion?.name ?? kinds[o.kind].label);
+const area = (o, t) => o.district ?? t(o.b.mansion ? 'lake' : 'beach');
 // The number is the one that the list of addresses on the map shows.
-const place = (o, t) => [o.district ?? t('beach'), o.a ? '#' + (o.a.id + 1) : '#' + (o.b.lot - 199), o.level && o.kind === 'flat' && floorText(o.level + 1, t)].filter(Boolean).join(' · ');
+const place = (o, t) => [area(o, t), o.a ? '#' + (o.a.id + 1) : !o.b.mansion && '#' + (o.b.lot - 199), o.level && o.kind === 'flat' && floorText(o.level + 1, t)].filter(Boolean).join(' · ');
 const floorText = (n, t) => t('stayFloor').replace('#', n);
 export const homeName = (id, t) => {
   const o = property(id);
@@ -28,7 +30,7 @@ export const letTo = (who, t) => t('estateLetTo').replace('#', tenantName(who));
 const daysLeft = (n, t) => t(n === 1 ? 'estateLastDay' : 'estateDaysLeft').replace('#', n);
 const minutes = (ticks) => Math.max(1, Math.ceil((ticks * 60) / dayTicks)) + ' min';
 export const estateNotice = ({ key, sum, id, who }, t) =>
-  [t(key).replace('#', who === undefined ? '' : tenantName(who)), id && t(kinds[property(id).kind].label), key === 'tenantLeft' && t('tenantPaid'), sum && (key === 'tenantCame' ? perDay(sum, t) : money(sum))].filter(Boolean).join(' · ');
+  [t(key).replace('#', who === undefined ? '' : tenantName(who)), id && kindName(property(id), t), key === 'tenantLeft' && t('tenantPaid'), sum && (key === 'tenantCame' ? perDay(sum, t) : money(sum))].filter(Boolean).join(' · ');
 
 let filter = '', side = 'out';
 // Where the list was when a home was opened from it
@@ -123,7 +125,7 @@ export function estateMenu(ui, page) {
   }
   function detail(o) {
     ui.backTo(() => list(holds(p, o.id) ? 'mine' : undefined));
-    title.textContent = kindName(o, t) + ' · ' + (o.district ?? t('beach'));
+    title.textContent = kindName(o, t) + ' · ' + area(o, t);
     const deed = deedOf(p, o.id), leased = p.lease?.id === o.id, sheet = element('div', '');
     sheet.className = 'estate-sheet';
     const frame = element('div', '', sheet);
@@ -147,7 +149,7 @@ export function estateMenu(ui, page) {
     fact('estateAddress', place(o, t));
     if (o.kind === 'penthouse') fact('estateHeight', String(o.level + 1));
     else if (o.a?.levels > 1 && o.kind !== 'flat') fact('estateFloors', String(o.a.levels));
-    const extras = [t({ garage: 'garage', pad: 'estatePad' }[o.parking] ?? 'estateKerb'), o.pool && t('estatePool')].filter(Boolean);
+    const extras = [t({ garage: 'garage', pad: 'estatePad' }[o.parking] ?? 'estateKerb'), o.pool && t('estatePool'), o.b.mansion && t('lakeExtras'), o.b.mansion && t('lake_' + o.b.mansion.extra)].filter(Boolean);
     if (extras.length) fact('estateExtras', extras.join(' · '));
     if (deed) {
       const days = daysOwned(w, deed), offer = saleOffer(w, deed), gain = offer - deed.paid;

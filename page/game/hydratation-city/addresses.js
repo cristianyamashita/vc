@@ -81,7 +81,8 @@ for (const [bay, shop] of allot(bays)) bay.shop = shop;
 const baysOf = new Map();
 for (const bay of bays) baysOf.set(bay.b, [...(baysOf.get(bay.b) || []), bay]);
 for (const b of buildings) {
-  if (b.style === 'house') continue;
+  // The mansions at the lake have names instead, see estate.js.
+  if (b.style === 'house' || b.mansion) continue;
   if (b.kind) {
     add(b, b.kind, 0, b.facing, 0, b.w, undefined, b.floors);
     continue;

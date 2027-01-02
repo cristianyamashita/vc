@@ -6,6 +6,7 @@ import { usedLots } from './car-lots.js';
 import { ownedModels, trackedCars } from './car-services.js';
 import { clubPoint, clubs, lodge } from './clubs.js';
 import { head as pierHead, park, pier, pontoon, rides, walkway } from './pier.js';
+import { bridge, lakeRoads, mansions, outline as lakeShore, shorefront } from './lake.js';
 import { accessRoads, avenue as shoreRoad, circles, promenade, resorts } from './seafront.js';
 import { aboard, pendingFlight } from './aviation.js';
 import { avenue, districtAt, districts } from './districts.js';
@@ -90,6 +91,8 @@ const markers = {
   clubs: '#ff8a5c',
   usedCars: '#ffffff',
   resorts: '#35c9c0',
+  lake: '#2f9fd0',
+  mansions: '#f2c14e',
   park: '#ff5f9e',
   bars: '#ff7196',
   shops: '#ffe1a4',
@@ -247,6 +250,9 @@ export function chart(
     for (const row of riverOutline) ctx.lineTo(X(row), Z(row));
     ctx.fillStyle = '#205572';
     ctx.fill();
+    ctx.beginPath();
+    for (const [x, z] of lakeShore) ctx.lineTo(X({ x, z }), Z({ x, z }));
+    ctx.fill();
     if (scale > 0.14) for (const road of localStreets) line(road, '#466069', Math.max(1.25, 8 * scale));
     for (const road of streets) {
       const main = avenue(road);
@@ -321,6 +327,25 @@ export function chart(
       line([base, top], '#722c39', Math.max(4, 5 * scale + 2));
       line([base, top], '#ff6366', Math.max(2, 5 * scale));
     }
+  }
+  // The road around the lake, its bridge, and the gardens and piers of the mansions
+  if (center.z + Math.hypot(W, H) / (2 * scale) > 2600 && center.x < 1500) {
+    const area = (o, color) => {
+      ctx.beginPath();
+      for (const [i, k] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const q = { x: o.x + (i * o.w) / 2, z: o.z + (k * o.d) / 2 }; ctx.lineTo(X(q), Z(q)); }
+      ctx.fillStyle = color;
+      ctx.fill();
+    };
+    ctx.lineCap = 'butt';
+    for (const f of lakeRoads) if (f.half > 5 || scale > 0.3) line([...f.road, f.gate], '#aab7bc', Math.max(f.half > 5 ? 2 : 1, 2 * f.half * scale));
+    line([{ x: bridge.x, z: bridge.z0 }, { x: bridge.x, z: bridge.z1 }], '#819aa1', Math.max(3, bridge.width * scale));
+    for (const h of mansions) {
+      if (scale > 0.12) area(h.ground, '#3f6b48');
+      if (scale > 0.3) area(h.court, '#899195'), area(h.building, '#f3e8d4'), area(h.building.pool.water, '#4fc3d9');
+      for (const o of h.pier) area(o, '#d9b98c');
+      if (scale > 0.3) area(h.yacht, '#f7f3ea');
+    }
+    ctx.lineCap = 'round';
   }
   // The avenue at the beach and the two resorts with their gardens and pools
   if (center.z + Math.hypot(W, H) / (2 * scale) > 3700 && center.x < 2200) {
@@ -536,7 +561,7 @@ export function chart(
   }
   for (const spot of [
     prison.arrival,
-    ...marinas,
+    ...marinas.filter((m) => !m.private || scale > 0.45),
     meet,
     bankFront,
     ...bases,
@@ -631,7 +656,20 @@ export function chart(
     targets.push({ access: { ...station, place: 'skiStation', floor: 'G' }, x, z, cx: x, cz: z, radius: r + 7 });
   }
   const edge = [];
-  for (const c of [...clubs, ...resorts, pier]) {
+  // A house on every mansion at the lake
+  if (scale > 0.07) for (const h of mansions) {
+    const x = X(h.arrival), z = Z(h.arrival), r = large ? 12 : 6;
+    if (x < 0 || x > W || z < 0 || z > H) continue;
+    if (d === h.arrival) circle(h.arrival, r + 8, active);
+    circle(h.arrival, r * 1.2, '#3b2a08');
+    circle(h.arrival, r, markers.mansions);
+    ctx.beginPath();
+    for (const [u, v] of [[0, -0.68], [0.68, -0.05], [0.44, -0.05], [0.44, 0.52], [-0.44, 0.52], [-0.44, -0.05], [-0.68, -0.05]]) ctx.lineTo(x + u * r, z + v * r);
+    ctx.fillStyle = '#3b2a08';
+    ctx.fill();
+    targets.push({ access: h.arrival, x, z, cx: x, cz: z, radius: r + 7 });
+  }
+  for (const c of [...clubs, ...resorts, pier, shorefront]) {
     const goal = c.arrival ?? c.door, resort = !!c.arrival;
     const x = X(goal), z = Z(goal), r = large ? 17 : 8;
     const off = x < 0 || x > W || z < 0 || z > H;
@@ -673,6 +711,15 @@ export function chart(
       ctx.closePath();
       ctx.fillStyle = '#fff';
       ctx.fill();
+    } else if (c === shorefront) {
+      // Waves
+      mark(r * 1.18, '#06303a');
+      mark(r, markers.lake);
+      ctx.beginPath();
+      for (const v of [-0.34, 0.02, 0.38]) for (let i = 0; i <= 12; i++) ctx[i ? 'lineTo' : 'moveTo'](cx + (i / 6 - 1) * r * 0.62, cz + v * r + Math.sin(i * 1.05) * r * 0.12);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = r * 0.16;
+      ctx.stroke();
     } else if (resort) {
       // A parasol
       mark(r * 1.18, '#083c40');
@@ -1011,6 +1058,8 @@ function mapKey(pane, help, element, t) {
     ['usedCars', markers.usedCars, '$'],
     ['shootingClubs', markers.clubs, '◎'],
     ['resorts', markers.resorts, '☂'],
+    ['lake', markers.lake, '≈'],
+    ['lakeHomes', markers.mansions, '⌂'],
     ['pierPark', markers.park, '★'],
     ['bars', markers.bars],
     ['shopsMap', markers.shops],
@@ -1407,6 +1456,8 @@ export function mapPanel({
       ['usedCars', usedLots.map(l => l.desk)],
       ['resorts', resorts.map(r => r.arrival)],
       ['pierPark', [pier.arrival]],
+      ['lake', [shorefront.arrival]],
+      ['lakeHomes', mansions.map(h => h.arrival)],
     ]) {
       for (const d of places)
         add(t(d.place), d, t(category) + ' ' + t('explore'), driven || (pilot && auto) ? pick : locate);

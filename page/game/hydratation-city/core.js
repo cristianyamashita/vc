@@ -146,7 +146,9 @@ import {
   fallLasts,
   fallTicks,
 } from './contacts.js';
+import { ashore } from './lake.js';
 import {
+  lake,
   truckCompany,
   buildings,
   workshop,
@@ -3230,6 +3232,7 @@ const openWater = (x, z) => river(x, z) && !bridge(x, z);
 // A crossing or a tree may be directly behind the point of entry.
 function tow(w, c) {
   const origin = c.sinking || c;
+  if (lake(origin.x, origin.z)) return haulOut(w, c, origin);
   const first = origin.x < (bank(origin.z, -1) + bank(origin.z, 1)) / 2 ? -1 : 1;
   const people = walkers(w);
   for (let i = 0; i < 120; i++) {
@@ -3246,6 +3249,21 @@ function tow(w, c) {
       if (w.players[c.driver]) sync(w.players[c.driver], c);
       return;
     }
+  }
+}
+// The same at the lake: up over the beach, a little further along where it is taken.
+function haulOut(w, c, origin) {
+  const people = walkers(w);
+  for (let i = 0; i < 80; i++) {
+    const a = i * 2.4, r = i * 3, { x, z, out } = ashore(origin.x + r * Math.cos(a), origin.z + r * Math.sin(a));
+    const q = { ...c, ...pose(x, z, Math.atan2(out.z, out.x)) };
+    if (river(x, z) || blockedGround(q) || roadsideHits(w, q).length || !free(w, q, x, z) || contact(q, people)) continue;
+    Object.assign(c, q, { pitch: 0, heave: 0, braking: false });
+    delete c.sinking;
+    delete c.wheelsUp;
+    resetHandling(c);
+    if (w.players[c.driver]) sync(w.players[c.driver], c);
+    return;
   }
 }
 function plunge(w, c, p, step) {

@@ -88,7 +88,7 @@ const { abs, atan2, cos, hypot, max, min, sin } = Math;
   console.log('PASS the door to the lobby');
 }
 { // A flat or a penthouse there keeps its car below.
-  const homes = allHomes().filter((o) => o.parking === 'garage' && o.kind !== 'mansion');
+  const homes = allHomes().filter((o) => o.parking === 'garage' && !['mansion', 'lake'].includes(o.kind));
   assert(homes.length > 100);
   for (const o of homes) {
     const bay = bayOf(o.id);

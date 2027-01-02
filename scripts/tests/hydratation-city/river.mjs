@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {
   bank,
   channel,
+  lake,
   river,
   bridge,
   waterLevel,
@@ -70,6 +71,8 @@ for (const side of [1, -1]) {
   for (let z = -4849; z < 4850; z += 3.5) {
     const x = bank(z, side);
     assert(river(x - side * 0.01, z));
+    // Open to the lake where its arm arrives
+    if (lake(x - 0.01, z)) continue;
     assert(!river(x + side * 0.01, z));
     assert(!river(x, z));
     if (Math.abs(z) < 1600) {

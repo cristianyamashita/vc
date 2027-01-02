@@ -49,7 +49,7 @@ try {
   await page.keyboard.press('f');
   await page.waitForSelector('.estate-grid .estate-card');
   const offered = await page.locator('.estate-card').count();
-  assert(offered >= 18 && offered <= 24, offered);
+  assert(offered >= 23 && offered <= 29, offered);
   // The dialog fits the window and nothing in it is cut off at the side.
   const box = await page.locator('#modal').boundingBox();
   assert(box.x >= 0 && box.y >= 0 && box.y + box.height <= 640);

@@ -7,6 +7,7 @@ import { stoneBy } from './yard-pools.js';
 import { homeDrivesIn, onHomeDrive } from './home-parking.js';
 import { onUsedDrive } from './car-lots.js';
 import { onGarageDrive } from './building-parking.js';
+import { exit, lamps as lakeLamps, mansions, trees as lakeTrees } from './lake.js';
 import { accessRoads, gardens, lamps as shoreLamps, palms } from './seafront.js';
 import { fireStation } from './shore.js';
 import { districtAt, roadWidth } from './districts.js';
@@ -181,6 +182,10 @@ landmarks.push(
   ...palms.map(({ x, z }, i) => trunk(x, z, 0.98, false, { seafront: true, shore: true, palm: 0.82 + ((i * 37) % 10) / 40 })),
   ...gardens.map(({ x, z }, i) => trunk(x, z, 0.98, false, { seafront: true, garden: true, palm: 0.74 + ((i * 53) % 10) / 34 })),
   ...shoreLamps.map(({ x, z }) => prop('quay', x, z, 0.08, { seafront: true, shore: true })),
+  // Around the lake, drawn by lake-view.js
+  ...lakeTrees.map(({ x, z, k, flower }) => trunk(x, z, k, flower, { seafront: true, lake: true })),
+  ...lakeLamps.map(({ x, z }) => prop('quay', x, z, 0.08, { seafront: true, lake: true })),
+  ...mansions.flatMap((h) => h.palms.map(({ x, z }, i) => trunk(x, z, 0.98, false, { seafront: true, lake: true, palm: 0.72 + ((i * 41) % 10) / 32 }))),
 );
 
 const lots = [...plazas, ...buildings.map((b) => b.plot ?? b), ...yards.map((y) => ({ x: y.x, z: y.z, w: 48, d: 46 }))];
@@ -369,18 +374,18 @@ for (const { x, z, east, name, ring, ramps } of accesses) {
 for (const { radial, fork } of paths) {
   if (!fork) continue;
   const { ring, join, dir, side } = fork;
-  const loop = ring === outer.id ? outer : regional;
+  const loop = paths.find((p) => p.id === ring);
   const q = point(loop, join + dir * 74);
   const a = q.a + (dir > 0 ? PI : 0);
   const lateral = loop.width / 2 - 0.06;
   roadPosts.push(
     prop('exit', q.x + Math.sin(a) * lateral, q.z - Math.cos(a) * lateral, 0.14, {
       floor: loop === regional ? 'G' : ring,
-      radial,
+      ...(radial === exit.id ? { beach: 'lakeDrive', lake: true } : { radial }),
       y: q.y,
       yaw: PI / 2 - a,
       right: side === -dir,
-      name: loop === regional ? 'backToII' : 'regionalRoad',
+      name: radial === exit.id ? 'lakeDrive' : loop === regional ? 'backToII' : 'regionalRoad',
     }),
   );
 }
@@ -397,7 +402,7 @@ for (const field of [...airfields, ...clubs, ...accessRoads, prison]) {
         y: p.y,
         yaw: -PI / 2 - a,
         right: field.exitSide * dir > 0,
-        ...(field === prison ? { name: 'prison', radial: 'link' } : field.lanes ? { club: field.name } : field.name === 'seafront' ? { beach: field.name } : { airfield: field.id }),
+        ...(field === prison ? { name: 'prison', radial: 'link' } : field.lanes ? { club: field.name } : field.lake ? { beach: 'lakeDrive', lake: true } : field.name === 'seafront' ? { beach: field.name } : { airfield: field.id }),
       }),
     );
   }

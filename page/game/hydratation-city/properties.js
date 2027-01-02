@@ -1,5 +1,5 @@
 import { decorKey, visit, visitPose } from './addresses.js';
-import { catalogues, homeAt, kinds, property } from './estate.js';
+import { allHomes, catalogues, homeAt, kinds, property } from './estate.js';
 import { houseAt, dist } from './world.js';
 // The homes in the city are in estate.js.
 export { propertyAt } from './estate.js';
@@ -106,7 +106,10 @@ export function wallUnit(color, block) {
 // The decoration of a villa belongs to its address, whoever walks through it.
 const villaKeys = new Map();
 export function villaKey(b) {
-  if (!villaKeys.size) for (const a of catalogues.mansion) villaKeys.set(a.b, 'a' + a.id);
+  if (!villaKeys.size) {
+    for (const a of catalogues.mansion) villaKeys.set(a.b, 'a' + a.id);
+    for (const o of allHomes()) if (o.kind === 'lake') villaKeys.set(o.b, o.id);
+  }
   return villaKeys.get(b);
 }
 export function interiorKey(p) {

@@ -34,7 +34,7 @@ function lot(b) {
   };
 }
 function villa(b) {
-  const { garage: g, facing } = b, street = round((b.z + facing * 50) / 200) * 200;
+  const { garage: g, facing } = b, street = b.street ?? round((b.z + facing * 50) / 200) * 200;
   if (!g) return;
   const from = manorHalf.z + 1.5, to = abs(street - b.z) - roadWidth(true, street, b.x) - pavement - 0.2;
   return {

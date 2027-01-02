@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { lakeDistance } from './lake.js';
+import { lakeSurface } from './lake-view.js';
 import { sea, shore } from './shore.js';
 import { channel, bank, waterLevel, waterfalls, random, PI, TAU, snowCover } from './world.js';
 
@@ -326,6 +328,13 @@ export function riverSurface(scene, gpu) {
  vec3 reflected=mix(sky,textureLod(reflection,clamp(uv,.002,.998),.35+1.15*(1.-fine)).rgb,strength*smoothstep(-1950.,-1800.,p.y));
  float f=pow(1.-clamp(dot(view,n),0.,1.),4.);
  vec3 water=vec3(.008,.103,.105)*(.036+day)*(.83+.09*w.x);
+ // The lake is clear and green, with turquoise shallows along its beaches.
+ if(fall.y<0.){
+   float deep=clamp((-12.5-fall.x)*.1,0.,1.);
+   float drift=noiseAt(p*.03+vec2(.02,.013)*clock).x-.5;
+   vec3 emerald=mix(vec3(.055,.50,.43),vec3(.006,.175,.145),smoothstep(0.,1.,deep+drift*.22));
+   water=mix(water,emerald*(.05+day)*(.9+.07*w.x),-fall.y);
+ }
  // One continuous surface. The darker river tongue bends seaward while
  // shallows wrap around the banks. Breakers fade out over the channel.
  float surf=0.;
@@ -364,7 +373,8 @@ export function riverSurface(scene, gpu) {
     }),
   );
   const ocean = new T.Mesh(oceanGeometry(), surface.material);
-  scene.add(surface, ocean);
+  const lake = new T.Mesh(lakeSurface(), surface.material);
+  scene.add(surface, ocean, lake);
   waterfallMist(scene, uniforms);
   let previous = -Infinity;
   // One pooled spray for the nearest impact, with ballistic droplets.
@@ -436,14 +446,15 @@ export function riverSurface(scene, gpu) {
     uniforms.density.value = scene.fog.density;
     const offset = camera.position.x - (bank(camera.position.z, -1) + bank(camera.position.z, 1)) / 2;
     // Fade the extra reflection pass out in open water.
-    const distance = Math.hypot(offset, Math.max(0, camera.position.z - shore));
+    const out = Math.max(0, lakeDistance(camera.position.x, camera.position.z));
+    const distance = Math.min(out, Math.hypot(offset, Math.max(0, camera.position.z - shore)));
     uniforms.strength.value = enabled ? 1 - T.MathUtils.smoothstep(distance, 210 * res, 330 * res) : 0;
     // No second scene pass when looking away from the river. Reuse the
     // last projection for intermediate frames on adaptive graphics.
     camera.getWorldDirection(direction);
     if (camera.position.z < -1775) uniforms.strength.value = 0;
     // Looking away from the channel can still mean looking out to sea.
-    if (distance > 96 && Math.sign(offset) * direction.x > 0.86)
+    if (distance > 96 && distance < out && Math.sign(offset) * direction.x > 0.86)
       uniforms.strength.value *= T.MathUtils.smoothstep(camera.position.z, shore - 450, shore - 200);
     if (!uniforms.strength.value) {
       previous = -Infinity;
@@ -466,14 +477,14 @@ export function riverSurface(scene, gpu) {
     const auto = gpu.shadowMap.autoUpdate,
       saved = gpu.getRenderTarget();
     try {
-      surface.visible = ocean.visible = false;
+      surface.visible = ocean.visible = lake.visible = false;
       gpu.shadowMap.autoUpdate = false;
       gpu.setRenderTarget(target);
       gpu.render(scene, mirror);
     } finally {
       gpu.shadowMap.autoUpdate = auto;
       gpu.setRenderTarget(saved);
-      surface.visible = ocean.visible = true;
+      surface.visible = ocean.visible = lake.visible = true;
     }
   };
 }

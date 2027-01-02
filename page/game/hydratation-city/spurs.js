@@ -48,3 +48,21 @@ export function joinRing(land, y, profile, ringDistance, away) {
   const bench = profile + (y - profile) * away;
   return bench + (land - bench) * smooth((ringDistance - 52) / 54);
 }
+
+const quarter = (v) => Math.round(v * 4) / 4;
+// A smooth line through the points. Every coordinate is a multiple of 0.25, so
+// that the ends of the pieces are exactly the same numbers.
+export function bend(points, step = 22) {
+  const list = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const [a, b] = [points[i], points[i + 1]], before = points[i - 1] ?? a, after = points[i + 2] ?? b;
+    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step);
+    for (let k = 0; k < n; k++) {
+      const t = k / n;
+      list.push([0, 1].map((j) => quarter(
+        0.5 * (2 * a[j] + (b[j] - before[j]) * t + (2 * before[j] - 5 * a[j] + 4 * b[j] - after[j]) * t * t + (3 * a[j] - before[j] - 3 * b[j] + after[j]) * t ** 3),
+      )));
+    }
+  }
+  return [...list, points.at(-1)];
+}

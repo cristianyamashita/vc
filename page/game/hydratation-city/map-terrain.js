@@ -1,4 +1,6 @@
 import { usedLots } from './car-lots.js';
+import { lakeRoads, mansions, outline as lakeShore, planks } from './lake.js';
+import { accessRoads } from './seafront.js';
 import { garages } from './garage-plan.js';
 import { pads } from './home-parking.js';
 import { carports, drives } from './building-parking.js';
@@ -95,6 +97,8 @@ export const riverOutline = [
 function atlas() {
   const water = trace([riverOutline]);
   water.closePath();
+  const lake = trace([lakeShore.map(([x, z]) => ({ x, z }))]);
+  lake.closePath();
   const roads = new Map();
   for (const p of paths) {
     if (!roads.has(p.width)) roads.set(p.width, []);
@@ -103,6 +107,9 @@ function atlas() {
   return {
     land: terrain(),
     water,
+    lake,
+    rural: trace([...accessRoads, ...lakeRoads.filter((f) => f.half > 5)].map((f) => [...f.road, f.gate])),
+    private: trace(lakeRoads.filter((f) => f.half < 5).map((f) => [...f.road, f.gate])),
     streets: trace(streets),
     avenues: trace(streets.filter(avenue)),
     local: trace(localStreets),
@@ -137,9 +144,22 @@ export function drawTerrain(ctx, center, scale, rotation) {
     ctx.lineWidth = w;
     ctx.stroke(path);
   }
+  stroke(tiles.lake, '#dcc08a', 34);
   stroke(tiles.water, '#c1ae84', 6);
+  ctx.fillStyle = '#1f7f7a';
+  ctx.fill(tiles.lake);
   ctx.fillStyle = '#216378';
   ctx.fill(tiles.water);
+  stroke(tiles.rural, '#b3afa1', 17);
+  stroke(tiles.rural, '#50565a', 14);
+  for (const h of mansions) {
+    for (const [o, color] of [[h.ground, '#5d8f45'], [h.court, '#c8bca6'], [h.parking, '#5a636b']]) ctx.fillStyle = color, ctx.fillRect(o.x - o.w / 2, o.z - o.d / 2, o.w, o.d);
+  }
+  stroke(tiles.private, '#c8bca6', 6);
+  ctx.fillStyle = '#b48453';
+  for (const o of planks) ctx.fillRect(o.x - o.w / 2, o.z - o.d / 2, o.w, o.d);
+  ctx.fillStyle = '#f7f3ea';
+  for (const { yacht: o } of mansions) ctx.fillRect(o.x - o.w / 2, o.z - o.d / 2, o.w, o.d);
   stroke(tiles.promenades, '#c9b89e', 7);
   stroke(tiles.streets, '#b3afa1', 28);
   ctx.fillStyle = '#b3afa1';

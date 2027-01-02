@@ -9,6 +9,7 @@ import { outside, visit } from './addresses.js';
 import { bodyTop, climbable } from './car-tops.js';
 import { clearStep, dead, halfLength, halfWidth, occupied, radius, touchesCar } from './contacts.js';
 import { balconyLedges, eavesOf, isIndoors, offBalcony, outFront, pastRail, upstairs } from './house-plan.js';
+import { planks } from './lake.js';
 import { manors } from './manor-plan.js';
 import { porches } from './villa-plan.js';
 import { shore, villas } from './shore.js';
@@ -72,6 +73,8 @@ function furniture() {
   for (const q of yardPools) for (const o of [...q.sides, ...q.steps]) list.push({ ...slab(o.x, o.z, o.w, o.d, 0, o.top ?? q.top), hop });
   // The base of the villas, up to their verandas and doors
   for (const b of manors) for (const o of b.stones) list.push({ ...slab(o.x, o.z, o.w, o.d, 0, o.top), hop });
+  // The piers at the lake. Whoever swims passes below them, but not below the platform.
+  for (const o of planks) list.push({ ...slab(o.x, o.z, o.w, o.d, 0, o.top), ...(o.step ? {} : { base: o.top - 0.35 }), hop });
   // The steps to the door of a trailer
   for (const b of buildings) for (const o of b.trailer?.steps ?? []) list.push({ ...slab(o.x, o.z, o.w, o.d, 0, o.top), hop });
   for (const o of list) {

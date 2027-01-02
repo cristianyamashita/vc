@@ -44,6 +44,17 @@ const looks = {
     for (const x of [19, 29, 64, 74]) glass(c, x, 28, 6, 8), glass(c, x, 42, 6, 9);
     box(c, '#6b4630', 46.5, 41, 7, 13);
   },
+  lake(c) {
+    box(c, '#4db3c8', 0, 50, 100, 14), box(c, '#f3dc9c', 0, 47, 100, 5);
+    box(c, '#fffaf0', 18, 22, 64, 26), box(c, '#4d5a5e', 15, 19, 70, 4), box(c, '#e6dcc6', 36, 12, 28, 8), box(c, '#4d5a5e', 34, 10, 32, 3);
+    for (const x of [22, 34, 57, 69]) glass(c, x, 26, 9, 8), glass(c, x, 37, 9, 10);
+    box(c, '#d3a463', 46, 36, 8, 12);
+    box(c, '#8a5f3c', 47, 50, 6, 14), box(c, '#8a5f3c', 38, 59, 24, 5), roof(c, '#fffaf0', 68, 57, 92, 57, 88, 62, 71, 62), box(c, '#24383a', 75, 54, 10, 3);
+    for (const X of [8, 93]) {
+      box(c, '#7a5433', X - 1, 26, 2, 22);
+      for (const [x, y] of [[-7, 24], [-3, 20], [3, 20], [7, 24]]) roof(c, '#3f8a54', X, 27, X + x, y, X + x + 2, y + 5);
+    }
+  },
   penthouse(c) {
     box(c, '#7fa6b3', 34, 14, 32, 40), box(c, '#d3a463', 38, 5, 24, 10), box(c, '#fff3c4', 41, 7, 18, 6), box(c, '#24383a', 32, 14, 36, 2);
     for (let j = 0; j < 6; j++) box(c, '#dcecf0', 37, 19 + j * 6, 26, 2.6);
@@ -138,7 +149,7 @@ export function agencyView({ scene, add, flush, canvas, cylinder, sphere, white,
   }
 
   // ------------------------------------------------- The pictures of today
-  const columns = 6, rows = 4, W = 320, H = 256, count = columns * rows;
+  const columns = 6, rows = 5, W = 320, H = 256, count = columns * rows;
   const ctx = document.createElement('canvas').getContext('2d');
   ctx.canvas.width = columns * W, ctx.canvas.height = rows * H;
   const map = new T.CanvasTexture(ctx.canvas);
@@ -161,7 +172,7 @@ export function agencyView({ scene, add, flush, canvas, cylinder, sphere, white,
     const s = i % 2 ? 1 : -1, k = floor(i / 2);
     hang(i, x + s * (3.15 + (k % 4) * 1.32), 2.75 - floor(k / 4) * 1.1, front + 0.3);
   }
-  for (let i = 0; i < 8; i++) hang(16 + i, x + ((i % 4) - 1.5) * 1.9, 3.5 - floor(i / 4) * 1.35, back - 0.42, 1.35);
+  for (let i = 0; i < count - 16; i++) hang(16 + i, x + ((i % 7) - 3) * 1.9, 3.5 - floor(i / 7) * 1.35, back - 0.42, 1.35);
   for (const s of [-1, 1]) for (const k of [0, 1, 2, 3]) for (const e of [-0.45, 0.45]) add(dark, x + s * (3.15 + k * 1.32) + e, 3.6, front + 0.3, 0.015, 2.6, 0.015);
   flush(root);
 
@@ -182,7 +193,7 @@ export function agencyView({ scene, add, flush, canvas, cylinder, sphere, white,
       ctx.fillStyle = '#006056', ctx.font = '900 42px system-ui';
       ctx.fillText(money(o.price), X + 14, Y + 199, W - 28);
       ctx.fillStyle = '#41565a', ctx.font = '600 25px system-ui';
-      ctx.fillText(o.district ?? '', X + 14, Y + 234, W - 28);
+      ctx.fillText(o.district ?? (o.b.mansion ? 'Lago Esmeralda' : ''), X + 14, Y + 234, W - 28);
       box(ctx, '#008f7d', X, Y + H - 6, W, 6);
     });
     map.needsUpdate = true;

@@ -25,7 +25,7 @@ const w = world(),
   p = join(w, 'test', 'Ana'),
   people = walkers(w);
 const covered = new Set(addresses.map((a) => a.b));
-assert(buildings.every((b) => b.style === 'house' || covered.has(b)));
+assert(buildings.every((b) => b.style === 'house' || b.mansion || covered.has(b)));
 const failed = [];
 let flights = 0;
 // Follow a polyline from the middle of the front wall using the actual walker.

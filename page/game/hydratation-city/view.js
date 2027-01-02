@@ -96,6 +96,8 @@ import { adaptiveQuality, drawnSettings } from './quality.js';
 import { createGauge } from './gauge.js';
 import { loadPeople, peopleReady } from './people.js';
 import { underpasses } from './medians.js';
+import { mansions } from './lake.js';
+import { lakeGround, lakePaving, lakeView, sunk } from './lake-view.js';
 import { seafrontView } from './seafront-view.js';
 import { funRide, seatPose } from './pier.js';
 import { pierView } from './pier-view.js';
@@ -879,7 +881,7 @@ export function createView(canvasEl, chosen) {
     // triangle can cut through the foot of a waterfall.
     pos.setY(
       i,
-      cut ? waterLevel(x, z + 25) - 4 : onOvalGround(x, z) ? -groundOffset(x, z) : groundLevel(x, z),
+      cut ? waterLevel(x, z + 25) - 4 : onOvalGround(x, z) ? -groundOffset(x, z) : sunk(x, z) ? -12 : groundLevel(x, z),
     );
     const c = new T.Color(z < -2000 ? 0x69715c : x > 2000 ? 0xc79e68 : 0x648652);
     if (z > 4775) {
@@ -899,6 +901,7 @@ export function createView(canvasEl, chosen) {
   const terrain = mesh(scene, earth, ground.material, 0, 0, 0);
   terrain.castShadow = false;
   terrain.layers.enable(1);
+  scene.add(lakeGround(ground.material));
   const slopes = mesh(scene, approachSlopes(), ground.material, 0, 0, 0);
   slopes.castShadow = false;
   slopes.layers.enable(1);
@@ -943,7 +946,7 @@ export function createView(canvasEl, chosen) {
       strip(ribbons, mouth, -7, 7, 0.012, asphalt);
     }
     // The paint ends where the avenue at the beach begins.
-    const painted = line.filter((q) => q.z < 4809);
+    const painted = line.filter((q) => q.z < 4809 && !(f.lake && dist(q, f.gate) < 9));
     strip(ribbons, painted, -0.095, 0.095, 0.042, 0xffc451);
     for (const side of [-1, 1]) strip(ribbons, painted, side * 6.45 - 0.09, side * 6.45 + 0.09, 0.04, 0xf9f6db);
   }
@@ -960,6 +963,7 @@ export function createView(canvasEl, chosen) {
       for (const s of [-1, 1]) strip(ribbons, line.slice(2, -2), s * 3.6 - 0.06, s * 3.6 + 0.06, 0.036, 0xf9f6db);
     });
   }
+  lakePaving(ribbons, strip, asphalt);
   for (const path of paths) roadDeck(ribbons, path, strip, asphalt);
 
   // Group lane paint and pavement by material and district for frustum culling.
@@ -1360,6 +1364,7 @@ export function createView(canvasEl, chosen) {
   // The lookout tower on the eastern quay, with the shopping centre around its foot
   const lookoutTower = skyTowerView({ scene, add, flush, canvas, cylinder, sphere, white, entries });
   const drawSeafront = seafrontView({ scene, add, flush, label, canvas, white, asphalt, cylinder, breakable, place: streetDetail.place, lawn });
+  const drawLake = lakeView({ scene, add, flush, label, canvas, white, cylinder, breakable, place: streetDetail.place, tree, spray, lawn });
   const drawPier = pierView({ scene, add, flush, label, canvas, white, cylinder });
   const localizeSigns = accessSigns({ breakable, add, canvas, cube, cylinder, white, plates });
   flush();
@@ -1398,39 +1403,42 @@ export function createView(canvasEl, chosen) {
           ground.garden(i, j, tree, spray, breakable);
           streetDetail(i, j);
           homes.detail(i, j);
-        } else
-          for (let a = 0; a < 20; a++) {
-            let x = i * 100 + r() * 100,
-              z = j * 100 + r() * 100;
-            if (
-              (x < -4000 && (Math.abs(trackOffset(x, z)) < 110 || Math.abs(z) < 125)) ||
-              clearForFlight(x, z) ||
-              skiClearing(x, z) ||
-              z > 4800 ||
-              river(x, z) ||
-              street(x) < 16 ||
-              street(z) < 18 ||
-              (Math.abs(z) < 66 && x > -550 && x < 540) ||
-              nearby(x, z, 4.5).length
-            )
-              continue;
-            if (Math.abs(x) > 1700 || Math.abs(z) > 1700) {
-              const size = 1 + r() * 3,
-                angle = r() * PI;
-              if (passages.some((s) => Math.abs(x - s.x) < 7 && Math.abs(z - s.z) < 14)) continue;
-              add(
-                snowCover(x, z) > 0.45 ? 0xb6ccdf : x > 1700 ? 0xaa8057 : 0x596942,
-                x,
-                height(x, z),
-                z,
-                size,
-                size * 0.78,
-                size,
-                foliage,
-                angle,
-              );
-            }
+          continue;
+        }
+        // The garden doors and lamps of the mansions at the lake
+        if (mansions.some((h) => Math.floor(h.x / 100) === i && Math.floor(h.z / 100) === j)) homes.detail(i, j);
+        for (let a = 0; a < 20; a++) {
+          let x = i * 100 + r() * 100,
+            z = j * 100 + r() * 100;
+          if (
+            (x < -4000 && (Math.abs(trackOffset(x, z)) < 110 || Math.abs(z) < 125)) ||
+            clearForFlight(x, z) ||
+            skiClearing(x, z) ||
+            z > 4800 ||
+            river(x, z) ||
+            street(x) < 16 ||
+            street(z) < 18 ||
+            (Math.abs(z) < 66 && x > -550 && x < 540) ||
+            nearby(x, z, 4.5).length
+          )
+            continue;
+          if (Math.abs(x) > 1700 || Math.abs(z) > 1700) {
+            const size = 1 + r() * 3,
+              angle = r() * PI;
+            if (passages.some((s) => Math.abs(x - s.x) < 7 && Math.abs(z - s.z) < 14)) continue;
+            add(
+              snowCover(x, z) > 0.45 ? 0xb6ccdf : x > 1700 ? 0xaa8057 : 0x596942,
+              x,
+              height(x, z),
+              z,
+              size,
+              size * 0.78,
+              size,
+              foliage,
+              angle,
+            );
           }
+        }
         flush(obj);
       }
   }
@@ -1921,6 +1929,7 @@ export function createView(canvasEl, chosen) {
       mirrors[i]?.(look, p);
     }
     drawSeafront(q, day, t);
+    drawLake(q, day, t);
     drawPier(w, q, clock, day, t);
     const loading = renderCoast(w, t, actor, model, delta, p.rescue, q, villa);
     let vessel;

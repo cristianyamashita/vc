@@ -2,26 +2,10 @@
 // from the regional ring and the two resorts: one at the beach and one at the
 // river, with a marina. Metres on the map. Only data and geometry, shared by the
 // simulation, the map and the drawing.
-import { connectRoad, roadDistance } from './spurs.js';
+import { lakeAccess } from './lake.js';
+import { bend, connectRoad, roadDistance } from './spurs.js';
 
-const { abs, ceil, hypot, round } = Math;
-const quarter = (v) => round(v * 4) / 4;
-// A smooth line through the points. Every coordinate is a multiple of 0.25, so
-// that the ends of the pieces are exactly the same numbers.
-function bend(points, step = 22) {
-  const list = [];
-  for (let i = 0; i < points.length - 1; i++) {
-    const [a, b] = [points[i], points[i + 1]], before = points[i - 1] ?? a, after = points[i + 2] ?? b;
-    const n = ceil(hypot(b[0] - a[0], b[1] - a[1]) / step);
-    for (let k = 0; k < n; k++) {
-      const t = k / n;
-      list.push([0, 1].map((j) => quarter(
-        0.5 * (2 * a[j] + (b[j] - before[j]) * t + (2 * before[j] - 5 * a[j] + 4 * b[j] - after[j]) * t * t + (3 * a[j] - before[j] - 3 * b[j] + after[j]) * t ** 3),
-      )));
-    }
-  }
-  return [...list, points.at(-1)];
-}
+const { abs, hypot, round } = Math;
 
 // ------------------------------------------------------------------ Avenue
 export const avenue = { id: 'seafront', name: 'seafront', z: 4826, half: 11, west: -4760, east: -128, y: 0 };
@@ -39,6 +23,8 @@ export const accessRoads = [
   { id: 'east', name: 'seafront', station: 6584, y: 0, half: 7,
     bends: bend([[-319, 3960], [-316, 4050], [-307, 4170], [-292, 4290], [-276, 4400], [-262, 4520], [-240, 4620], [-212, 4704], [-188, 4766]]).concat([[-177, 4800]]),
     gate: { x: crossing.east, z: avenue.z } },
+  // The two that lead to the lake instead: see lake.js
+  ...lakeAccess,
 ];
 
 // ----------------------------------------------------------------- Resorts
@@ -139,11 +125,12 @@ export const beds = [];
     if (hi - lo > 12) beds.push({ east: true, axis: avenue.z, lo, hi });
   }
 }
+export const beachRoads = accessRoads.filter((f) => !f.lake);
 export const crossings = [crossing.west - 13, crossing.east - 13, beach[0].x + 13, beach.at(-1).x - 13, -4400, -3650, -1555, -1272, -1080, -720];
 
 // --------------------------------------------------------------- Furniture
 export const palms = beds.flatMap(({ lo, hi }) => strung(lo + 8, hi - 8, 24, (x) => ({ x, z: avenue.z })));
-const clear = (x, gap) => ![...crossings, ...accessRoads.map((f) => f.gate.x)].some((c) => abs(c - x) < gap);
+const clear = (x, gap) => ![...crossings, ...beachRoads.map((f) => f.gate.x)].some((c) => abs(c - x) < gap);
 export const lamps = strung(-4720, -160, 40, (x) => ({ x, z: 4838.1 })).filter((o) => clear(o.x, 4));
 export const seats = strung(-4700, -180, 80, (x) => ({ x, z: 4846.6, a: Math.PI / 2 })).filter((o) => clear(o.x, 5));
 // Coconut water and umbrellas, on the sand side of the promenade

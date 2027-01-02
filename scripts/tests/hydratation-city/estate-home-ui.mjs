@@ -32,10 +32,10 @@ try {
 
   // A sign for each home of the showcase, clear of walls and of the street, near its door
   const signs = await page.evaluate(async () => {
-    const { w } = window.game(), E = await import('./estate.js'), { signPlace } = await import('./estate-signs.js'), { solid } = await import('./world.js');
+    const { w } = window.game(), E = await import('./estate.js'), { signPlace } = await import('./estate-signs.js'), { solid } = await import('./world.js'), { place: onLand, plot } = await import('./lake.js');
     const list = [];
     return E.showcase(w).map((o) => {
-      const s = signPlace(o.id, list), door = E.doorOf(o.id);
+      const s = signPlace(o.id, list), door = o.b.mansion ? onLand(o.b.mansion, -1, plot.front) : E.doorOf(o.id);
       if (s) list.push(s);
       return { kind: o.kind, ok: !!s && !solid(s.x, s.z, 0.3) && Math.hypot(s.x - door.x, s.z - door.z) < 14, ...s };
     });
@@ -147,7 +147,7 @@ try {
   await page.keyboard.press('Escape');
 
   // The tenant, in a building and in a house on the map
-  for (const kind of ['flat', 'mansion']) {
+  for (const kind of ['flat', 'mansion', 'lake']) {
     await page.evaluate(async (kind) => {
       const { p, w } = window.game(), E = await import('./estate.js'), { visitPose } = await import('./addresses.js'), { pose } = await import('./core.js');
       delete p.primary;
@@ -155,7 +155,7 @@ try {
       const o = E.showcase(w).find((h) => h.kind === kind);
       p.deeds = [{ id: o.id, kind, paid: o.price, since: w.tick, level: 0, works: [], let: { next: w.tick + 90000, who: 4, left: 6 } }];
       w.estate.held = { [o.id]: p.lot };
-      Object.assign(p, kind === 'mansion' ? { ...pose(o.b.x, o.b.z), floor: 'H0' } : visitPose(o.a, o.level));
+      Object.assign(p, kind !== 'flat' ? { ...pose(o.b.x, o.b.z), floor: 'H0' } : visitPose(o.a, o.level));
       // A tenant shows on the line above only inside the apartment itself.
       if (kind === 'flat') {
         const { seatsIn } = await import('./places.js'), { visit } = await import('./addresses.js'), { x, y, z } = seatsIn(visit(p.floor)).find((q) => !q.other && !q.pose);

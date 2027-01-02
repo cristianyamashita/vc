@@ -3,7 +3,7 @@ import { bank, height, random } from './world.js';
 import { sea } from './shore.js';
 import { resortPier } from './harbor.js';
 import {
-  accessRoads, avenue, blockPoint, blocks, circles, crossings, house, kiosks, lamps, plant, promenade, resorts, seats, storeys,
+  avenue, beachRoads, blockPoint, blocks, circles, crossings, house, kiosks, lamps, plant, promenade, resorts, seats, storeys,
 } from './seafront.js';
 import { plan } from './resort-rooms.js';
 import { landmarks } from './roadside.js';
@@ -154,7 +154,7 @@ export function seafrontView({ scene, add, flush, label, canvas, white: light, a
   // ----------------------------------------------------------------- Avenue
   const palm = prototypeFor(add, palmTree);
   const props = landmarks.filter((o) => o.seafront);
-  const { z: Z, half } = avenue, roads = [...accessRoads.map((f) => ({ x: f.gate.x, half: f.half, south: false })),
+  const { z: Z, half } = avenue, roads = [...beachRoads.map((f) => ({ x: f.gate.x, half: f.half, south: false })),
     ...[0, -1].map((i) => ({ x: resorts[0].drive.road.at(i).x, half: 4 }))];
   const mouths = roads.map((f) => [f.x - f.half - 7, f.x + f.half + 7]);
   function cut(x0, x1, gaps) {
@@ -171,12 +171,12 @@ export function seafrontView({ scene, add, flush, label, canvas, white: light, a
       const open = [...crossings.map((x) => [x - 3, x + 3]), ...(s < 0 ? roads.map((f) => [f.x - f.half - 4, f.x + f.half + 4]) : [])];
       for (const [a, b] of cut(max(w, avenue.west + 17), min(e, avenue.east - 17), open)) rect(paint, a, b, Z + s * (half - 0.32), Z + s * (half - 0.32) + 0.13, 0.03);
       for (const v of [4.87, 7.93]) for (let x = ceil(w / 10) * 10; x + 4 < e; x += 10) {
-        if (x < avenue.west + 17 || x + 4 > avenue.east - 17 || crossings.some((c) => abs(c - x - 2) < 5) || accessRoads.some((f) => abs(f.gate.x - x - 2) < 11)) continue;
+        if (x < avenue.west + 17 || x + 4 > avenue.east - 17 || crossings.some((c) => abs(c - x - 2) < 5) || beachRoads.some((f) => abs(f.gate.x - x - 2) < 11)) continue;
         rect(paint, x, x + 4, Z + s * v - 0.07, Z + s * v + 0.07, 0.03);
       }
     }
     // Where the access roads give way
-    for (const f of accessRoads) if (inside(f.gate.x)) rect(paint, f.gate.x - 6.2, f.gate.x - 0.4, 4812.2, 4812.65, 0.03);
+    for (const f of beachRoads) if (inside(f.gate.x)) rect(paint, f.gate.x - 6.2, f.gate.x - 0.4, 4812.2, 4812.65, 0.03);
     for (const x of crossings.filter(inside)) for (let v = -10; v <= 10; v += 1.25) rect(paint, x - 1.9, x + 1.9, Z + v - 0.31, Z + v + 0.31, 0.031);
     // Kerb, bicycle lane and waves of stone
     rect(curb, from, to, Z + half, 4839, 0.03, 3);

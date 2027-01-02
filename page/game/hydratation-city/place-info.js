@@ -8,6 +8,7 @@ import { deedOf, holder, holds, homeAt, offerAt, property, tenanted } from './es
 import { unitAt } from './home-rooms.js';
 import { suiteOf } from './hotel.js';
 import { doorstepOf, isIndoors } from './house-plan.js';
+import { mansions } from './lake.js';
 import { whereabouts } from './street-names.js';
 import { houseAt } from './world.js';
 
@@ -22,10 +23,10 @@ export const houseKey = (b, p) =>
   b.manor ? (homeAt(p) ? 'mansion' : 'villaHouse') : b.villa ? 'beachHouse' : b.lot === p.lot ? 'home' : 'residence';
 export const placeName = ({ room, a, b }, p, t) => room
   ? brands[a.brand] ?? [b.resort && t(b.resort.name), floorName(a, room.level, t)].filter(Boolean).join(' · ')
-  : t(houseKey(b, p));
+  : t(b.mansion?.name ?? houseKey(b, p));
 
 // The number is the one that the search of the map and the real estate office show.
-const numberOf = ({ a, b }) => (a ? a.id + 1 : b.villa ? b.lot - 199 : b.lot + 1);
+const numberOf = ({ a, b }) => (b.mansion ? mansions.indexOf(b.mansion) + 1 : a ? a.id + 1 : b.villa ? b.lot - 199 : b.lot + 1);
 export function addressOf(place) {
   const { a, b } = place;
   const door = a ?? doorstepOf(b), front = a ? { x: a.nx, z: a.nz } : { x: 0, z: b.villa ? -1 : 1 };
@@ -52,7 +53,7 @@ function ownership(w, p, { room, a, b }) {
 }
 
 export function createPlaceInfo({ dialog, element, button, close, t, letTo }) {
-  const streetName = (code) => (code === 'seafront' ? t(code) : code === 'C' ? t('placeRing') : t('placeStreetName').replace('#', code));
+  const streetName = (code) => (code === 'seafront' || code === 'lakeDrive' ? t(code) : code === 'C' ? t('placeRing') : t('placeStreetName').replace('#', code));
   return (w, p) => {
     const place = placeOf(p);
     if (!place) return;

@@ -146,7 +146,7 @@ const first = (group, find) => {
   }
 };
 const add = (kind, at, more) => spots.push({ i: spots.length, kind, x: at.x, z: at.z, a: at.a, ...more });
-for (const g of garages) add('villa', g.spot, { garage: g });
+for (const g of garages) if (!g.b.mansion) add('villa', g.spot, { garage: g });
 for (const group of groups(['town'], 3)) {
   const at = first(group, frontYard);
   if (!at) continue;
@@ -157,6 +157,8 @@ for (const group of groups(['compact', 'trailer'], 5)) {
   const at = first(group, kerb);
   if (at) add('poor', at, { b: at.b });
 }
+// Those at the lake last: the others are saved by their number.
+for (const g of garages) if (g.b.mansion) add('villa', g.spot, { garage: g });
 
 // For whoever plants trees and puts up lamps
 const paved = [...garages.flatMap((g) => [g, g.drive]), ...pads.flatMap((p) => [p, p.drive])], cells = new Map();

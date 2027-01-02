@@ -3,20 +3,20 @@
 // not change: the view draws a copy of it, seen from there, and the next picture on the
 // screen is the usual one again.
 import { visit, visitCameraBlocked } from './addresses.js';
-import { doorOf, property } from './estate.js';
+import { doorOf, frontOf, property } from './estate.js';
 import { floorOf, walled } from './house-plan.js';
 import { seatsIn } from './places.js';
 import { visitProps } from './roadside.js';
 import { height, solid } from './world.js';
 
 const { abs, atan2, cos, hypot, max, min, sin, PI } = Math;
-const isHouse = (o) => o.kind === 'mansion' || o.kind === 'beach';
+const isHouse = (o) => ['mansion', 'beach', 'lake'].includes(o.kind);
 const aim = (x, y, z, to, fov) => ({ x, y, z, yaw: atan2(to.z - z, to.x - x), pitch: atan2(to.y - y, hypot(to.x - x, to.z - z)), fov, ready: true });
 
 // In front of the house and a little to one side, where nothing hides it
 function outside(o) {
-  const door = doorOf(o.id), [nx, nz] = o.a ? [o.a.nx, o.a.nz] : [0, -1], ground = height(door.x, door.z);
-  const tall = o.b.h ?? 6.5, wide = o.a?.width ?? 15, tower = tall > 14;
+  const door = doorOf(o.id), [nx, nz] = frontOf(o), ground = height(door.x, door.z);
+  const tall = o.b.h ?? 6.5, wide = o.a?.width ?? (o.b.mansion ? o.b.w : 15), tower = tall > 14;
   const to = { x: door.x, y: ground + (tower ? min(tall * 0.42, 24) : tall * 0.42), z: door.z };
   const far = tower ? min(26 + tall * 0.5, 62) : max(11, wide * 0.72 + tall * 0.5);
   const up = tower ? 5 : 2.6;

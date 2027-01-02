@@ -243,7 +243,7 @@ const decks = watchtowers.map(t => {
 });
 // Later buildings go at the end of the list, or somebody on a ladder in a saved game
 // would be on another one.
-const roofed = [...buildings, ...sheds, ...decks, shopRoof(agencyShop), shopRoof(bankShop), shopRoof(lawShop), sky];
+const roofed = [...buildings.filter((b) => !b.mansion), ...sheds, ...decks, shopRoof(agencyShop), shopRoof(bankShop), shopRoof(lawShop), sky, ...buildings.filter((b) => b.mansion)];
 function shedShapes(b) {
   const { body } = b, list = [box(b.x, b.z, b.w / 2, b.d / 2, b.from, b.to)];
   if (!b.open) list.push(box(body.x, body.z, body.w / 2, body.d / 2, b.y - 3, b.to));

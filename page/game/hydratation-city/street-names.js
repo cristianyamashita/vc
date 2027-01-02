@@ -4,6 +4,7 @@
 // streets of the grid take the first numbers. The short ones inside a block come
 // next, column by column or row by row. No Three.js here.
 import { blockProps, namePosts } from './roadside.js';
+import { lakeDistance } from './lake.js';
 import { avenue } from './seafront.js';
 import { junctions, localStreets, regional } from './world.js';
 
@@ -105,6 +106,7 @@ export function whereabouts(door, front, b) {
   if (Math.max(Math.abs(x), Math.abs(z)) > reach) {
     if (z > 5000) return {};
     if (z > 4300 && x < avenue.east + 200) return { street: avenue.id };
+    if (lakeDistance(x, z) < 130) return { street: 'lakeDrive' };
     if (Math.abs(z) < block) return { street: horizontalAt(0) };
     return foot(regional.pts, x, z).d < 500 ? { street: circuit } : {};
   }

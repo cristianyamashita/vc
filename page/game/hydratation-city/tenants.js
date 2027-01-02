@@ -13,7 +13,7 @@ import { dist } from './world.js';
 
 const { abs, floor } = Math;
 const near = 60, goodbye = 100; // metres from a house, ticks
-const isHouse = (o) => o.kind === 'mansion' || o.kind === 'beach';
+const isHouse = (o) => ['mansion', 'beach', 'lake'].includes(o.kind);
 const number = (o) => (o.a ? 5e6 + o.a.id * 60 + (o.level ?? 0) : 5.9e6 + o.b.lot);
 
 // Every seat and bed of a home, with the floor it is on

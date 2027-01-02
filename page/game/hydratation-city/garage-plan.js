@@ -18,7 +18,7 @@ const key = (x, z) => Math.floor(x / cell) * 1000 + Math.floor(z / cell);
 // `half`: of the house. `clear(x, z, r)`: whether nothing else is there.
 const places = [[3, 1.2], [3, 6], [3, -5], [7, 1.2], [7, 9], [12, 6], [3, 14]];
 export function planGarage(b, half, ground, clear) {
-  const toStreet = b.facing, street = Math.round((b.z + toStreet * 50) / 200) * 200;
+  const toStreet = b.facing, street = b.street ?? Math.round((b.z + toStreet * 50) / 200) * 200;
   let best;
   for (const [i, [gap, ahead]] of places.entries()) {
     for (const side of [-1, 1]) {

@@ -3,8 +3,9 @@
 // if the main home has neither a garage nor a paved place. Only drawings, nothing here
 // is in the way of anybody.
 import * as T from 'three';
-import { doorOf, garage, property, showcase } from './estate.js';
+import { doorOf, frontOf, garage, property, showcase } from './estate.js';
 import { onHomeDrive } from './home-parking.js';
+import { place as onLand, plot } from './lake.js';
 import { visitProps } from './roadside.js';
 import { dist, height, nearby, onLocalStreet, solid } from './world.js';
 
@@ -16,9 +17,13 @@ const language = () => document.documentElement.lang.slice(0, 2);
 // beside the path and in front of the flowers, else closer to the wall.
 const places = [4.8, 3.6, 6.2, 2.4, 7.6, 1.3, 9, 11].flatMap((out) => [2.5, -2.5, 3.6, -3.6, 5, -5, 7, -7].map((side) => [out, side]));
 export function signPlace(id, others = []) {
-  const o = property(id), door = doorOf(id);
-  const [nx, nz] = o.a ? [o.a.nx, o.a.nz] : [0, -1], y = height(door.x, door.z);
+  const o = property(id), { mansion } = o.b;
+  // Between the two gates of a mansion at the lake, outside the fence
+  const door = mansion ? onLand(mansion, -1, plot.front) : doorOf(id);
+  const [nx, nz] = frontOf(o), y = height(door.x, door.z);
   for (const [out, side] of places) {
+    // At the lake, off the road and beside the name on the fence
+    if (mansion && (out > 3 || abs(side) < 7)) continue;
     const x = door.x + nx * out - nz * side, z = door.z + nz * out + nx * side;
     if (solid(x, z, 0.6) || onHomeDrive(x, z, 0.7) || onLocalStreet(x, z, 5.4) || abs(height(x, z) - y) > 2.4 || others.some((q) => dist(q, { x, z }) < 1.7)) continue;
     // The streets of the grid
@@ -57,7 +62,7 @@ function picture(w, h) {
   return map;
 }
 
-const most = 24, bay = { long: 5.4, wide: 2.5, m: 6, n: 3 };
+const most = 32, bay = { long: 5.4, wide: 2.5, m: 6, n: 3 };
 export function estateSigns(scene) {
   const map = picture(512, 384), root = new T.Group(), paint = new T.MeshStandardMaterial({ color: 0xf4f1e6, roughness: 0.6 });
   const face = new T.MeshStandardMaterial({ map, roughness: 0.55 });

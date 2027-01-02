@@ -1,4 +1,5 @@
-import { hospital, height, dist, route, clamp, river, bridge, bank, solid } from './world.js';
+import { ashore } from './lake.js';
+import { hospital, height, dist, route, clamp, river, lake, bridge, bank, solid } from './world.js';
 import { pilotRoute } from './pilot-route.js';
 import { doorstep } from './manhunt.js';
 import { vehiclesTouch, walkers } from './contacts.js';
@@ -43,7 +44,8 @@ function siteOf(source) {
   const water = river(site.x, site.z) && !bridge(site.x, site.z);
   if (!water && site.z < 4990 && site.y <= height(site.x, site.z) + 40 && !source.crew) return site;
   site.z = clamp(site.z, -4600, 4970);
-  if (river(site.x, site.z) && !bridge(site.x, site.z)) {
+  if (lake(site.x, site.z)) Object.assign(site, ashore(site.x, site.z));
+  else if (river(site.x, site.z) && !bridge(site.x, site.z)) {
     const side = source.crew || site.x < (bank(site.z, -1) + bank(site.z, 1)) / 2 ? -1 : 1;
     site.x = bank(site.z, side) + side * 9;
   }

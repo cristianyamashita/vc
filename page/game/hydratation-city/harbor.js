@@ -1,5 +1,6 @@
 import { bank, dist, clamp, height, river, piers, street } from './world.js';
 import { islands, sea, shore, isleAt, outside, passages } from './shore.js';
+import { lakeDistance, mansions, sails } from './lake.js';
 import { mooring, pierBlocks } from './pier.js';
 import { marinaPlan, resorts } from './seafront.js';
 import { pocket } from './weapons.js';
@@ -35,6 +36,10 @@ export const resortPier = marinaPlan(bank(resorts[1].marina, -1));
 export const pierDock = { ...mooring, place: 'pierMarina', floor: 'G', resort: true, moors: true };
 marinas.push(pierDock);
 docks.push(pierDock);
+// The piers of the mansions at the lake, each with room for two boats
+export const lakePiers = mansions.map((h) => ({ ...h.dock, place: 'pier_' + h.id, floor: 'G', resort: true, moors: true, private: true }));
+marinas.push(...lakePiers);
+docks.push(...lakePiers);
 export const secrets = [...islands, ...passages];
 export const cup = Array.from({ length: 8 }, (_, j) => {
   const z = -900 + j * 280;
@@ -58,6 +63,7 @@ function afloat(x, z, r) {
   if (outside(x, z, r + 10) || z < -2030) return false;
   if (pierBlocks(x, z, r)) return false;
   if (z >= shore) return !isleAt(x, z, r);
+  if (x < -50 && lakeDistance(x, z) < 0 && sails(x, z, r)) return true;
   if (!river(x, z) || x < bank(z, -1) + r || x > bank(z, 1) - r) return false;
   if (Math.abs(z) < 1620 && street(z) < 13 + r) {
     const row = Math.round(z / 200) * 200;
@@ -69,7 +75,7 @@ function afloat(x, z, r) {
   return !piers.some((q) => Math.abs(q.z - z) < r + 2 && Math.hypot(x - q.x, z - q.z) < r + 2);
 }
 // Side by side at the pontoon, in the nearest free place.
-export const berths = (d) => [0, 7, -7, 14, -14].map((u) => ({ x: d.berth.x + u, z: d.berth.z }));
+export const berths = (d) => (d.private ? [0, -7] : [0, 7, -7, 14, -14]).map((u) => ({ x: d.berth.x + u, z: d.berth.z }));
 function moor(w, b, d) {
   const free = berths(d).filter((q) => w.boats.every((o) => o === b || dist(o, q) > 5)).sort((q, o) => dist(q, b) - dist(o, b))[0];
   if (free) Object.assign(b, free, { a: Math.PI / 2, v: 0 });
@@ -112,7 +118,7 @@ export function boatCommand(w, p, k, placeWalker, credit) {
     const dock = docks.findIndex((m) => dist(m.berth, b) < 24);
     if (dock < 0) return 'busy';
     const d = docks[dock];
-    if (!placeWalker(w, p, { ...d, y: height(d.x, d.z), a: d.river ? Math.PI : Math.PI / 2 }, 14))
+    if (!placeWalker(w, p, { ...d, y: height(d.x, d.z), a: d.a ?? (d.river ? Math.PI : Math.PI / 2) }, 14))
       return 'unsafe';
     b.dock = dock;
     detachBoat(w, p);

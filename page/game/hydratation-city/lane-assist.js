@@ -56,7 +56,7 @@ const decks = new Map(
   paths.map((p) => {
     const dash = p.id === 'R' ? 7.4 : p.radial ? 4.5 : p.loop ? 5.35 : 0;
     const edge = p.width / 2 - 0.5;
-    return [p, { p, len: p.len, loop: p.loop, width: p.width / 2, lanes: dash ? [dash / 2, (dash + edge) / 2] : [edge / 2] }];
+    return [p, { p, len: p.len, loop: p.loop, width: p.width / 2, lanes: dash ? [dash / 2, (dash + edge) / 2] : [p.bridge ? 1.85 : edge / 2] }];
   }),
 );
 export const network = { blocks, decks, corners, at, project };
@@ -160,11 +160,28 @@ function after({ line, dir, d, plan }, c) {
   return { line: best.line, dir: best.dir, d: o };
 }
 const forks = [...decks.values()].filter((d) => d.p.fork);
-function afterDeck({ p }, dir, d) {
+// The bridge at the lake is a part of the road on both sides.
+for (const line of decks.values())
+  if (line.p.bridge) {
+    // It is straight, so whoever comes to it sees one more block of a street.
+    const [a, b] = [line.p.pts[0], line.p.pts.at(-1)];
+    Object.assign(line, { a, b, dx: (b.x - a.x) / line.len, dz: (b.z - a.z) / line.len, angle: atan2(b.z - a.z, b.x - a.x) });
+    for (const dir of [1, -1]) {
+      const end = line.p.pts.at(dir > 0 ? 0 : -1);
+      corners.get(id(end)).push({ line, dir, a: line.angle + (dir < 0 ? PI : 0) });
+    }
+  }
+function afterDeck(deck, dir, d) {
+  const { p } = deck;
+  if (p.bridge) {
+    const way = corners.get(id(p.pts.at(dir > 0 ? -1 : 0))).find((o) => o.line !== deck);
+    return way && { line: way.line, dir: way.dir, d: nearestLane(way.line, d * dir * way.dir) };
+  }
   if (!p.radial) return;
   if (p.fork) {
     if (dir > 0) return;
     const main = decks.get(paths.find((q) => q.radial === p.radial && !q.fork));
+    if (!main) return;
     const way = p.from === main.p.from ? 1 : -1;
     return { line: main, dir: way, d: nearestLane(main, -d * way) };
   }
@@ -336,7 +353,7 @@ export function laneAssist() {
       if (line.loop) return;
       if (left < 125 && !(line.p.fork && dir < 0))
         for (const h of hits) {
-          if (!h.p.loop || abs(h.y - c.y) > 0.5) continue;
+          if (!(h.p.loop || h.id === line.p.fork?.ring) || abs(h.y - c.y) > 0.5) continue;
           const ring = decks.get(h.p), o = project(ring, c, hits), way = cos(c.a - o.a) < 0 ? -1 : 1;
           const yaw = wrap(c.a - o.a - (way < 0 ? PI : 0));
           if (abs(yaw) > 0.22 || abs(o.d) > ring.lanes.at(-1) + 1.4) continue;

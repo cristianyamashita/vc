@@ -7,6 +7,11 @@ const story = (art, title, text) => ({ art, title, text });
 
 export const updates = [
   { date: '2027-01-02', stories: [
+    story('map',
+      ['Emerald Lake opens with five mansions and a high bridge', 'Lago Esmeralda abre com cinco mansões e uma ponte alta', 'エメラルド湖オープン 5軒の邸宅と高い橋'],
+      ['A lake now lies southwest of the city, and an arm of it reaches the river, so you can sail there. A road goes all the way around, with its own expressway exit, two links to the southern road and a bridge that boats pass under. On the shore stand five mansions, each with a beach, a pier, a pool and parking for six cars. One has a padel court, another a helipad, another an outdoor cinema. Every pier rents speedboats and jet skis. All five are for sale or rent at the real estate office, from $1.2 to $2 million. Look for the lake on the map, or under City life.',
+        'A cidade ganhou um lago a sudoeste, com um braço que chega ao rio: dá para ir de barco. Uma estrada dá a volta inteira, com saída própria na via expressa, duas ligações com a estrada do sul e uma ponte alta, por onde os barcos passam embaixo. Na margem ficam cinco mansões, cada uma com praia, píer, piscina e estacionamento para seis carros. Uma tem quadra de padel, outra heliponto, outra cinema ao ar livre. Todos os píeres alugam lanchas e jet skis. As cinco estão à venda e para alugar na imobiliária, de $1,2 a $2 milhões. Procure o lago no mapa ou em Vida na cidade.',
+        '街の南西に湖ができた。入り江が川までつながり、船でも行ける。湖を一周する道路には高速道路の専用出口と南の道路への連絡路が2本あり、高い橋の下は船が通れる。湖畔には5軒の邸宅が並び、どれもビーチ、桟橋、プール、6台分の駐車場つき。パデルコート、ヘリポート、屋外シアターを備えた家もある。どの桟橋でもスピードボートと水上バイクを借りられる。5軒とも不動産屋で$120万から$200万で販売中、賃貸もできる。場所は地図か「シティライフ」で確認しよう。']),
     story('wheel',
       ['Police now fine drivers they catch in the act', 'Polícia agora multa quem comete infração na frente dela', '警察、目の前の交通違反に罰金'],
       ['Run a red light, speed or hit another car within sight of a patrol car and it comes after you. Pull over and pay from $150, or get 500 m away and pay nothing. With no patrol nearby, nobody will know.',

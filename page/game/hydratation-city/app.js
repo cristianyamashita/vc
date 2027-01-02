@@ -3917,7 +3917,7 @@ function hud(vehicle) {
     ((!vehicle && pin.place && (resortNear(p, 0)?.name === pin.place || (pin.place === pier.name && pierNear(p)))) || dist(p, pin) <
       (pin.place === 'skiStation'
         ? 12
-        : vehicle || ['busStop', 'airfield', 'carRental'].includes(pin.place) || clubs.some((c) => c.name === pin.place) || resorts.some((r) => r.name === pin.place) || pin.place === pier.name
+        : vehicle || ['busStop', 'airfield', 'carRental'].includes(pin.place) || clubs.some((c) => c.name === pin.place) || resorts.some((r) => r.name === pin.place) || pin.place?.startsWith('lake') || pin.place === pier.name
           ? 4
           : 1)) &&
     (!pin.savedName || Math.abs(p.y - pin.y) < 2)
@@ -4059,7 +4059,7 @@ function hud(vehicle) {
   }
   const house = !visitedRoom && isIndoors(p) && houseAt(p.x, p.z, 0, 2);
   if (house && house.lot === p.lot && pin?.place === 'home') pin = null;
-  if (house) status.push(t(houseKey(house, p)) + ' · ' + t(roomName(p, house)));
+  if (house) status.push(t(house.mansion?.name ?? houseKey(house, p)) + ' · ' + t(roomName(p, house)));
   const owned = !craft && homeAt(p);
   if (owned && pin?.estate === owned) pin = null;
   const rental = owned && deedOf(p, owned), offer = !craft && !vehicle && !owned && offerAt(w, p);

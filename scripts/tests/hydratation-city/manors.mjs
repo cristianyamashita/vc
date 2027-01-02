@@ -18,8 +18,9 @@ const { buildings, height, houseAt, shotBlocked, solid, terrain } = await import
 const radius = 0.3, { PI } = Math;
 
 // ------------------------------------------------------------- On the land
-assert.equal(manors.length, 169);
-assert.equal(new Set(manors.map((b) => b.lot)).size, 169);
+// 169 in the districts and the five at the lake
+assert.equal(manors.length, 174);
+assert.equal(new Set(manors.map((b) => b.lot)).size, 174);
 assert(doors.length <= 31 && new Set(doors.map((o) => o.bit)).size === doors.length);
 assert(manors.some((b) => b.turn === 1) && manors.some((b) => b.turn === -1));
 let steepest = 0;

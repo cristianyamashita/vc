@@ -5,7 +5,7 @@
 // deeds of the others. No Three.js here, the room server runs it too.
 //
 // An id is `a` and the number of the address, with the floor after a dot where only
-// one floor is for sale, or `b` and the lot of a beach house. `t` is reserved for plots
+// one floor is for sale, or `b` and the lot of a beach house or of a mansion at the lake. `t` is reserved for plots
 // of land. The works that a plot or a home gets one day go on the `works` of its deed:
 // `invested()` counts them, so that they will be part of what it is worth.
 //
@@ -19,6 +19,7 @@ import { kerbsBy, pads, spots } from './home-parking.js';
 import { stallOf, wayTo } from './building-parking.js';
 import { unitAt } from './home-rooms.js';
 import { doorstepOf } from './house-plan.js';
+import { mansionAt, mansions } from './lake.js';
 import { villas } from './shore.js';
 import { dealerOpen, height, home, houseAt, inAgency } from './world.js';
 
@@ -33,6 +34,8 @@ export const kinds = {
   beach: { price: 220000, shown: 2, label: 'beachHouse' },
   mansion: { price: 400000, shown: 3, label: 'mansion', decor: true },
   penthouse: { price: 600000, shown: 3, label: 'penthouse', decor: true },
+  // All five are shown until somebody has them, each at its own price, see lake.js.
+  lake: { price: 1540000, shown: mansions.length, label: 'lakeHomes', decor: true },
 };
 export const rentShare = 0.03, growth = 0.01, mostGrowth = 0.5, sellingFee = 0.05;
 export const mostLate = 2; // days without the rent
@@ -71,6 +74,7 @@ for (const a of addresses) {
 // The ones on the islands are only for whoever has found them.
 export const beachHouses = villas.filter((b) => b.z < 5000);
 for (const b of beachHouses) add('b' + b.lot, 'beach', b);
+for (const { building: b } of mansions) add('b' + b.lot, 'lake', b);
 
 const between = (list, of) => {
   const all = list.map(of), low = Math.min(...all), high = max(...all);
@@ -82,14 +86,14 @@ for (const [kind, { price }] of Object.entries(kinds)) {
   const size = between(list, kind === 'penthouse' ? (o) => o.level : (o) => o.b.w * o.b.d);
   const extra = list.map((o) => {
     o.district = districtAt(o.b.x, o.b.z)?.name;
-    o.parking = kind === 'mansion' || stallOf(o.b, o.level) ? 'garage' : paved.has(o.b) ? 'pad' : undefined;
+    o.parking = kind === 'mansion' || kind === 'lake' || stallOf(o.b, o.level) ? 'garage' : paved.has(o.b) ? 'pad' : undefined;
     o.pool = !!o.b.pool;
     return (districtShare[o.district] ?? 0) + 0.08 * size(o) + (kind === 'flat' ? 0.02 * o.level : 0) + (o.parking === 'pad' ? 0.08 : 0) + (o.pool ? 0.08 : 0);
   });
   // `price` is the average of the kind.
   const usual = extra.reduce((sum, n) => sum + n, 0) / list.length, step = price < 100000 ? 100 : 1000;
   for (const [i, o] of list.entries()) {
-    o.price = round((price * (1 + max(-0.2, min(0.2, extra[i] - usual)))) / step) * step;
+    o.price = o.b.mansion?.price ?? round((price * (1 + max(-0.2, min(0.2, extra[i] - usual)))) / step) * step;
     o.rent = rentOf(o.price);
   }
 }
@@ -140,15 +144,16 @@ export function showcase(w) {
 }
 
 // ------------------------------------------------------------------------ Places
+// The way from the house to its street
+export const frontOf = ({ a, b }) => (a ? [a.nx, a.nz] : [0, b.facing ?? -1]);
 // In front of its door
 export function doorOf(id) {
   const o = homes.get(id);
   if (!o) return;
-  const { kind, a, b } = o, label = kinds[kind].label;
+  const { kind, a, b } = o, label = b.mansion?.name ?? kinds[kind].label;
   if (a) return { ...visitPose(a, -1), v: 0, place: label, estate: id };
   const { x, z } = doorstepOf(b);
-  // The street is north of the beach houses.
-  return { x, z, a: Math.PI / 2, y: height(x, z), floor: 'G', v: 0, place: label, estate: id };
+  return { x, z, a: (-frontOf(o)[1] * Math.PI) / 2, y: height(x, z), floor: 'G', v: 0, place: label, estate: id };
 }
 // The main home if it is not the house in Nova
 export const mainHome = (p) => (p.primary && holds(p, p.primary) ? doorOf(p.primary) : undefined);
@@ -208,6 +213,8 @@ export function offerAt(w, p) {
   return showcase(w).find((o) => {
     if (room) return o.a === room.a && (o.level === undefined || o.level === room.level);
     if (house) return o.b === house;
+    // At the lake the sign is at the gate, and all of the land belongs to the house.
+    if (o.b.mansion) return mansionAt(p.x, p.z, 8) === o.b.mansion;
     if (Math.abs(o.b.x - p.x) > 45 || Math.abs(o.b.z - p.z) > 45) return;
     const door = doorOf(o.id);
     return Math.hypot(door.x - p.x, door.z - p.z) < 14;

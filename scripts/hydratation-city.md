@@ -350,9 +350,9 @@ O **Escritório do advogado** fica na avenida de Central, ao lado da delegacia, 
 
 A **Imobiliária** fica na avenida de Central, a oeste da barbearia, e abre das 8h às 20h. Fora desse horário, uma placa de **Fechado** na entrada e outra no balcão mostram o horário, como na concessionária e nas lojas de carros usados. No mapa (**M**), use o botão **Imobiliária** (**H**). Entre a pé e pressione **F**. Os cartazes da fachada mostram os imóveis e os preços do dia.
 
-**Placas na rua.** Cada imóvel da vitrine tem uma placa verde de **Vende-se** ao lado da porta. Perto dela ou dentro do imóvel, o canto da tela mostra o tipo e o preço. A placa some quando o imóvel é vendido ou sai da vitrine.
+**Placas na rua.** Cada imóvel da vitrine tem uma placa verde de **Vende-se** ao lado da porta. Nas mansões do lago, ela fica entre os dois portões. Perto dela ou dentro do imóvel, o canto da tela mostra o tipo e o preço. A placa some quando o imóvel é vendido ou sai da vitrine.
 
-**Vitrine.** São até 24 imóveis por dia, separados por tipo. Escolha um para ver o endereço, o preço, o aluguel e o que ele inclui.
+**Vitrine.** São até 24 imóveis sorteados por dia, mais as mansões do Lago Esmeralda que estiverem livres, separados por tipo. Escolha um para ver o endereço, o preço, o aluguel e o que ele inclui.
 
 - **Fotos:** a ficha mostra o lugar de verdade, fotografado na hora e de dia. **Por fora** (**[**) e **Por dentro** (**]**) trocam a foto.
 - **Ver no mapa:** abre o mapa com o imóvel já selecionado e identificado pelo nome. Use o zoom, arraste o mapa ou ligue o **Satélite**. **Marcar** (**F**) traça a rota.
@@ -372,6 +372,16 @@ A **Imobiliária** fica na avenida de Central, a oeste da barbearia, e abre das 
 | Cobertura | $600.000 | $18.000 |
 
 O preço de cada endereço varia até 20% conforme o bairro, o tamanho, o andar, a vaga e a piscina. O aluguel é 3% do preço.
+
+As mansões do [Lago Esmeralda](#lago-esmeralda-e-mansões) têm preço fixo e ficam na vitrine até alguém comprar ou alugar:
+
+| Mansão do lago | Preço | Aluguel por dia |
+| --- | ---: | ---: |
+| Brisa | $1.200.000 | $36.000 |
+| Duna | $1.350.000 | $40.500 |
+| Aurora | $1.500.000 | $45.000 |
+| Estrela | $1.650.000 | $49.500 |
+| Coral | $2.000.000 | $60.000 |
 
 **O dia.** Para a imobiliária, um dia são 60 minutos jogados. O relógio da cidade não conta, então mudar a hora ou pausar o relógio não adianta nem atrasa nada. Com o jogo fechado, nada é cobrado, nenhum inquilino paga e nada valoriza.
 
@@ -825,6 +835,24 @@ Para treinar, pare em uma raia, aperte **F** e escolha a arma. O clube empresta 
 O cartão com o alvo mostra cada furo, e o valor do tiro aparece ao lado da mira. Cada tiro desloca um pouco a mira, então corrija antes do próximo. Use **Z**, **Mirar** ou o botão direito do mouse para aproximar: quanto mais longe o alvo, mais fino é o ajuste e mais perto a luneta chega. **F**, ou sair da raia, encerra a série e devolve a arma.
 
 Na raia, atirar para dentro do estande não chama a polícia. Não há arma emprestada para quem está sendo procurado. Em uma sala, cada raia atende uma pessoa por vez, e todos veem os furos e as placas caídas. O melhor resultado de cada clube fica salvo com o mundo.
+
+### Lago Esmeralda e mansões
+
+O Lago Esmeralda fica a sudoeste da cidade. Um braço dele chega ao rio, então dá para ir de barco: desça o rio e vire a oeste antes do litoral. A **Estrada do Lago** dá a volta inteira e tem três acessos: a saída própria na via expressa e duas ruas que vêm da estrada do sul. Sobre o canal há uma ponte em arco, alta o bastante para as lanchas passarem por baixo.
+
+Na margem ficam cinco mansões. Todas têm praia, píer com iate, piscina, fonte, spa de vidro, lounge com fogueira, cozinha externa, garagem e estacionamento coberto para seis carros. Dá para entrar em todas. Cada uma tem algo só dela:
+
+| Mansão | O que só ela tem |
+| --- | --- |
+| Aurora | Quadra de padel |
+| Brisa | Jardim zen |
+| Coral | Heliponto |
+| Duna | Campo de golfe curto |
+| Estrela | Cinema ao ar livre |
+
+Em cada píer, use **F** a pé para alugar uma lancha por $350 ou um jet ski por $150. Quem cai na água sai pela escada do píer ou pela praia. As cinco mansões estão à venda e para alugar na [Imobiliária](#imobiliária).
+
+Para achar o lago, abra **Vida na cidade** (tecla **,**) e escolha **Lago Esmeralda**. No mapa, ele tem um símbolo de ondas, e cada mansão, uma casa dourada. O GPS e o piloto automático levam até a porta.
 
 ### Avenida Beira-Mar e resorts
 
@@ -1290,6 +1318,8 @@ node scripts/tests/hydratation-city/way-out.mjs
 node scripts/tests/hydratation-city/way-out-ui.mjs
 node scripts/tests/hydratation-city/street-names.mjs
 node scripts/tests/hydratation-city/street-names-ui.mjs
+node scripts/tests/hydratation-city/lake.mjs
+node scripts/tests/hydratation-city/lake-ui.mjs
 node scripts/tests/hydratation-city/seafront.mjs
 node scripts/tests/hydratation-city/seafront-ui.mjs
 node scripts/tests/hydratation-city/pier.mjs
