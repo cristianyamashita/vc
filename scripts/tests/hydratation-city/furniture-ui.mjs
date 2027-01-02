@@ -8,9 +8,9 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const browser = returning(await chromium.launch({ channel: 'chrome' }));
 const base = (process.env.VC_URL || 'http://127.0.0.1:8914') + '/game/hydratation-city/';
 const texts = {
-  pt: { lie: 'Deitar', up: 'Levantar', sit: 'Sentar', open: 'Abrir porta', close: 'Fechar porta', help: ['junto a qualquer cama', 'As balas deixam furos', 'de um bloco para o outro'] },
-  en: { lie: 'Lie down', up: 'Get up', sit: 'Sit down', stand: 'Stand up', open: 'Open door', close: 'Close door', help: ['by any bed', 'Bullets leave holes', 'from one block to the next'] },
-  ja: { lie: '横になる', up: '起き上がる', sit: '座る', stand: '立ち上がる', open: 'ドアを開ける', close: 'ドアを閉める', help: ['ベッドのそばで', '弾の穴が残り', '隣の棟へ'] },
+  pt: { lie: 'Deitar', up: 'Levantar', cover: 'Cobrir com o edredom', bare: 'Tirar o edredom', sit: 'Sentar', open: 'Abrir porta', close: 'Fechar porta', help: ['junto a qualquer cama', 'As balas deixam furos', 'de um bloco para o outro'] },
+  en: { lie: 'Lie down', up: 'Get up', cover: 'Get under the quilt', bare: 'Push the quilt off', sit: 'Sit down', stand: 'Stand up', open: 'Open door', close: 'Close door', help: ['by any bed', 'Bullets leave holes', 'from one block to the next'] },
+  ja: { lie: '横になる', up: '起き上がる', cover: '布団をかける', bare: '布団をはぐ', sit: '座る', stand: '立ち上がる', open: 'ドアを開ける', close: 'ドアを閉める', help: ['ベッドのそばで', '弾の穴が残り', '隣の棟へ'] },
 };
 async function open(lang, width, height, touch) {
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, isMobile: touch, serviceWorkers: 'block' });
@@ -94,6 +94,17 @@ try {
     assert.equal((await at()).pose, 'sleep');
     await fits();
     await snap('bed');
+    // Under the quilt with G, and out of it
+    const second = (text) => page.locator('#passenger').filter({ hasText: text }).waitFor(), covered = () => page.evaluate(() => { const { w, p } = game(); return !!w.gestures[p.lot].covered; });
+    await second(say.cover);
+    await page.keyboard.press('g');
+    await second(say.bare);
+    assert(await covered());
+    await fits();
+    await snap('quilt');
+    await page.locator('#passenger').click();
+    await second(say.cover);
+    assert(!(await covered()));
     await press(page);
     assert(!(await at()).seated);
     await page.evaluate(() => face(enter('town', 0, 'sofa3'), 0.85));

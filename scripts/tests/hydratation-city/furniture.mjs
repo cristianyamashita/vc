@@ -110,6 +110,39 @@ const world = (...names) => {
   console.log('PASS sun loungers, stools, barber chairs and', street, 'seats on the pavement');
 }
 
+// Every bed is long enough for whoever lies on it, from the pillow to the toes. The
+// quilt goes over them and off again, and getting up leaves it behind.
+{
+  const { w, players: [p] } = world('Kai'), seen = new Map();
+  for (const a of addresses) for (let level = 0; level < Math.min(a.levels, 4); level++) {
+    if (seen.size === 5) break;
+    const room = visit(`I:${a.id}:${level}`);
+    for (const o of room?.items ?? []) {
+      if (!['kingbed', 'singlebed', 'wardbed', 'double-bed', 'massage'].includes(o.kind) || seen.has(o.kind)) continue;
+      const bed = { ...room, items: [o] }, [place] = seatsIn(bed);
+      const X = room.a.cx + room.a.nz * o.x + room.a.nx * o.z, Z = room.a.cz - room.a.nx * o.x + room.a.nz * o.z;
+      const along = (place.x - X) * Math.cos(place.a) + (place.z - Z) * Math.sin(place.a), long = o.turn === undefined && Math.abs(o.fx) > 0.5 ? o.w : o.d;
+      assert(long / 2 - along > 1.04 && long / 2 + along > 1.1, `${o.kind}: ${long} m`);
+      assert.equal(!!place.quilt, o.kind !== 'massage', o.kind);
+      seen.set(o.kind, place);
+      Object.assign(p, { x: place.x, z: place.z, y: place.y, a: place.a, floor: room.floor });
+      w.gestures[p.lot] = { kind: 'bench', at: w.tick, ...place, from: { x: p.x, y: p.y, z: p.z, a: p.a, floor: p.floor } };
+      assert.equal(command(w, p, 'uncover'), 'busy');
+      assert.equal(command(w, p, 'coverUp'), place.quilt ? 'ok' : 'busy', o.kind);
+      assert.equal(!!gestureOf(w, p).covered, !!place.quilt);
+      assert(onBench(w, p) && action(w, p) === 'wakeUp', 'still in bed');
+      if (!place.quilt) continue;
+      assert.equal(command(w, p, 'coverUp'), 'busy');
+      assert.equal(command(w, p, 'uncover'), 'ok');
+      assert(!gestureOf(w, p).covered && onBench(w, p));
+    }
+  }
+  assert.equal(seen.size, 5);
+  delete w.gestures[p.lot];
+  assert.equal(command(w, p, 'coverUp'), 'busy', 'nobody covers up on their feet');
+  console.log('PASS the length of the beds and their quilts');
+}
+
 // Two people share a double bed, never the same half. A weapon goes away.
 {
   const { w, players: [p, q, r] } = world('Kai', 'Lia', 'Bo');
@@ -118,7 +151,7 @@ const world = (...names) => {
   assert(dist(one, two) < 1.5);
   // Around the bed: at its foot and on both sides.
   const spots = [];
-  for (let i = 0; i < 48; i++) for (const far of [1.1, 1.4, 1.7]) {
+  for (let i = 0; i < 48; i++) for (const far of [1.1, 1.4, 1.7, 1.9]) {
     const t = (i * Math.PI) / 24, x = one.x + far * Math.cos(t), z = one.z + far * Math.sin(t);
     if (!blocked(room, x, z, radius, false, one.y)) spots.push({ x, z, y: one.y, floor: room.floor, a: t + Math.PI, v: 0 });
   }

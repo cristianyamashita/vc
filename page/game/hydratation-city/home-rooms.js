@@ -193,26 +193,33 @@ export function sheet() {
   function dining(r, near) {
     return centre(r, 'dining6', 2.1, 2.6, 0.76, { near, turn: false }) ?? centre(r, 'table4', 2.1, 2.1, 0.76, { near });
   }
-  // `sides` are those for the head of the bed.
+  // `sides` are those for the head of the bed. The hips are 1.23 m
+  // from there (places.js) and the toes of the tallest people 1.03 m further.
+  const bedLong = 2.35;
   function bedroom(r, sides, { best, kid, desk } = {}) {
     const area = (r.x1 - r.x0) * (r.z1 - r.z0), wide = kid ? 1.05 : best && area > 15 ? 1.95 : 1.65;
     let bed;
     for (const row of kid ? [wide] : [wide + 1.56, wide + 1.06]) for (const side of bed ? [] : sides) {
       for (const t of stops(r, side, kid ? wide : row, kid ? 'corner' : 'middle')) {
-        bed = place(r, kid ? 'singlebed' : 'kingbed', side, t, wide, 2.08, kid ? 0.6 : 0.75, { slim: true, reach: kid ? 0.5 : 0.78 });
+        bed = place(r, kid ? 'singlebed' : 'kingbed', side, t, wide, bedLong, kid ? 0.6 : 0.75, { slim: true, reach: kid ? 0.5 : 0.78 });
         if (!bed) continue;
         // No picture over it when there is a window
         if (glazed.some((o) => meets(o, around(bed.x, bed.z, bed.w, bed.d)))) bed.bare = true;
         for (const k of [-1, 1]) place(r, 'nightstand', side, t + k * (wide / 2 + 0.27), 0.46, 0.44, 0.55, { reach: 0.4 });
         // The way around it
         if (!kid) {
-          const foot = { x: bed.x + bed.fx * 1.49, z: bed.z + bed.fz * 1.49 };
-          keep.push(bed.fx ? around(foot.x, foot.z, 0.9, row) : around(foot.x, foot.z, row, 0.9));
+          const foot = { x: bed.x + bed.fx * (bedLong / 2 + 0.425), z: bed.z + bed.fz * (bedLong / 2 + 0.425) };
+          keep.push(bed.fx ? around(foot.x, foot.z, 0.85, row) : around(foot.x, foot.z, row, 0.85));
+        }
+        // Past the foot of a narrow bed to what is beside it
+        else {
+          const long = ways[side][1] !== 0, k = (long ? bed.x * 2 < r.x0 + r.x1 : bed.z * 2 < r.z0 + r.z1) ? 1 : -1, off = k * (wide / 2 + 0.42), on = 0.8;
+          keep.push(long ? around(bed.x + off, bed.z + bed.fz * on, 0.84, bedLong) : around(bed.x + bed.fx * on, bed.z + off, bedLong, 0.84));
         }
         // One gets in from both sides, or from one of a narrow bed.
         for (const k of kid ? [] : [-1, 1]) {
           const long = ways[side][1] !== 0, off = wide / 2 + 0.38;
-          keep.push(long ? around(bed.x + k * off, bed.z, 0.76, 2.1) : around(bed.x, bed.z + k * off, 2.1, 0.76));
+          keep.push(long ? around(bed.x + k * off, bed.z, 0.76, bedLong) : around(bed.x, bed.z + k * off, bedLong, 0.76));
         }
         break;
       }

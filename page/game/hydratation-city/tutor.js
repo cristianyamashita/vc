@@ -9,7 +9,7 @@ import { isHeavy } from './drivetrain.js';
 import { elevatorRide } from './elevators.js';
 import { gestureOf, onBench } from './gestures.js';
 import { boatOf } from './harbor.js';
-import { restPose, sofaAt } from './house-plan.js';
+import { bedOf, restPose, sofaAt } from './house-plan.js';
 import { climbOn } from './manhunt.js';
 import { ladderBy, startClimb, upHigh } from './roofs.js';
 import { poseSample } from './motion.js';
@@ -52,7 +52,7 @@ export const cabinMate = (q) => ({ x: q.x - sin(q.a) * 0.55, z: q.z + cos(q.a) *
 
 // What the player sits or lies on: a place of `places.js`, or the sofa and the beds of
 // an ordinary house, which only have a kind.
-const restOf = (w, p) => (p.rest ? { pose: p.rest.kind, home: true } : onBench(w, p) ? gestureOf(w, p) : null);
+const restOf = (w, p) => (p.rest ? { pose: p.rest.kind, home: true, covered: p.rest.covered } : onBench(w, p) ? gestureOf(w, p) : null);
 
 const trailStep = 0.5, sight = 26;
 export function companion(who = 'noa') {
@@ -178,7 +178,11 @@ export function companion(who = 'noa') {
       if (tutor.sits) rise(w, p, people);
       plan = { key, at: w.tick, next: 0, blocked: 0, held: 0 };
     }
-    if (tutor.sits) return true;
+    if (tutor.sits) {
+      // Under the quilt together, and out of it
+      if (tutor.sits.quilt) tutor.sits.covered = !!rest.covered;
+      return true;
+    }
     if ((!plan.spot || taken(plan.spot)) && w.tick >= plan.next) {
       plan.spot = rest.home ? restPose(houseAt(p.x, p.z), p, rest.pose, taken, true) : placeBeside(p, rest, tutor, taken, w.roomDoors, w.houseDoors);
       plan.next = w.tick + 45;
@@ -201,8 +205,8 @@ export function companion(who = 'noa') {
       return true;
     }
     from = lost ? null : { x: tutor.x, y: tutor.y, z: tutor.z, floor: tutor.floor };
-    const { pose, lean, seat, rests, table, bath } = rest.home ? { ...rest, ...(rest.pose === 'sit' && sofaAt(houseAt(p.x, p.z), spot)) } : spot;
-    Object.assign(tutor, { x: spot.x, z: spot.z, y: spot.y ?? p.y, a: spot.a, v: 0, floor: p.floor, act: null, fresh: lost, sits: { pose, lean, seat, rests, table, bath } });
+    const { pose, lean, seat, rests, table, bath, quilt } = rest.home ? { ...rest, ...(rest.pose === 'sit' ? sofaAt : bedOf)(houseAt(p.x, p.z), spot) } : spot;
+    Object.assign(tutor, { x: spot.x, z: spot.z, y: spot.y ?? p.y, a: spot.a, v: 0, floor: p.floor, act: null, fresh: lost, sits: { pose, lean, seat, rests, table, bath, ...(quilt && { quilt, covered: !!rest.covered }) } });
     return true;
   }
   // Up again, where they came from if that is still free.

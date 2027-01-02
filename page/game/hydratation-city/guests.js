@@ -127,7 +127,7 @@ const castFor = (id, job) => {
   while (sexOf(cast) !== staff[job]) cast++;
   return cast;
 };
-const settle = (seat) => ({ sits: { seat: seat.seat, ...(seat.lean && { lean: seat.lean }), ...(seat.pose && { pose: seat.pose }), ...comfort(seat) } });
+const settle = (seat) => ({ sits: { seat: seat.seat, ...(seat.lean && { lean: seat.lean }), ...(seat.pose && { pose: seat.pose }), ...(seat.quilt && { covered: true }), ...comfort(seat) } });
 
 function populate(w, room, people) {
   const { a, level } = room, { use, resort } = a.b, list = [], shirt = uniforms[resort.id];

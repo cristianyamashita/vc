@@ -70,7 +70,10 @@ for (let j = -128; j <= 18; j++) for (let n = 0; j && n < 2; n++) {
 // and its top above the seat, how far the arms are to the left and to the right (0
 // where there is none) and their top. `table`: its edge and its top above the seat.
 const seat = (u, v, high, turn = 0, more) => ({ u, v, seat: high, turn, ...more });
+// `quilt`: what somebody can pull over themselves in a bed, half as `wide` as it is there
+// and with its `color` unless the owner of the home has chosen another, see quilt.js.
 const lying = { pose: 'sleep', far: 1.25, long: 1.1 }, resting = (lean) => ({ pose: 'recline', lean, far: 1.25, long: 0.9 });
+const inBed = (wide, color) => ({ ...lying, quilt: { wide, color } });
 const row = (n, step, ...rest) => Array.from({ length: n }, (_, i) => seat((i - (n - 1) / 2) * step, ...rest));
 const sofa = (n) => (w, d) => row(n, (w - 0.42) / n, d / 2 - 0.36, 0.48, 0, { lean: 0.2 }).map((o, i) => ({
   ...o, rests: { back: [d - 0.61, 0.41], arms: [i === n - 1 ? w / 2 - 0.1 - o.u : 0, i ? 0 : w / 2 - 0.1 + o.u], high: 0.16 },
@@ -94,7 +97,7 @@ function whirlpool(w, d) {
 }
 const kinds = {
   // Hotels
-  kingbed: (w, d) => [-1, 1].map((s) => seat(s * w * 0.24, 1.23 - d / 2, 0.575, 0, lying)),
+  kingbed: (w, d) => [-1, 1].map((s) => seat(s * w * 0.24, 1.23 - d / 2, 0.575, 0, inBed(w * 0.24, 0xf5f2ea))),
   massage: (w, d) => [seat(0, 1.12 - d / 2, 0.86, 0, lying)],
   armchair: sofa(1), hallsofa: sofa(2), sofa3: sofa(3),
   deckchair: (w, d) => [seat(0, 0.64 - d / 2, 0.395, 0, resting(0.82))],
@@ -109,24 +112,24 @@ const kinds = {
   // One slides in from the end.
   booth: () => [seat(0, 0.06, 0.5)],
   // Homes, offices, the hospital and the airports
-  bed: () => [-1, 1].map((s) => seat(s * 0.5, -0.16, 0.785, 0, lying)),
+  bed: () => [-1, 1].map((s) => seat(s * 0.5, -0.16, 0.785, 0, inBed(0.48, 0xf5f2ea))),
   sofa: (w) => [-1, 1].map((s) => seat(s * w * 0.2, 0.15, 0.555, 0, { lean: 0.2 })),
   dining: () => [-1, 1].flatMap((s) => [-1, 1].map((f) => seat(s * 0.79, f * 1.24, 0.53, f > 0 ? PI : 0))),
   // Desks for four, long tables and rows of chairs, see work-rooms.js
   pod: () => [-1, 1].flatMap((s) => [-1, 1].map((f) => seat(s * 0.8, f * 1.02, 0.515, f > 0 ? PI : 0, table(0.27, 0.235)))),
   meeting: (w) => [-1, 1].flatMap((f) => row(max(1, Math.floor((w - 0.5) / 0.78)), 0.78, f * 0.98, 0.515, f > 0 ? PI : 0, table(0.355, 0.24))),
   waitrow: (w) => row(max(1, Math.round(w / 0.6)), 0.6, 0.06, 0.47),
-  wardbed: (w, d) => [seat(0, 1.2 - d / 2, 0.72, 0, lying)],
+  wardbed: (w, d) => [seat(0, 1.2 - d / 2, 0.72, 0, inBed(w / 2 - 0.03, 0x9cc3cc))],
   // Shops and the floors above them
   'sofa-two-seat': settee(2, 0.78, 0.49),
   'sofa-three-seat': settee(3, 0.72, 0.46),
   'armchair-lounge': () => [seat(0, 0.02, 0.47, 0, { lean: 0.3, rests: { back: [0.28, 0.6], arms: [0.3, 0.3], high: 0.12 } })],
-  'double-bed': () => [-1, 1].map((s) => seat(s * 0.4, 0.08, 0.69, 0, lying)),
+  'double-bed': (w, d) => [-1, 1].map((s) => seat(s * 0.4, 1.2 - d / 2, 0.69, 0, inBed(0.38, 0x7a92b0))),
   'bar-stool': () => [seat(0, 0, 0.8)],
   chair: () => [seat(0, 0, 0.5)], 'dining-chair': () => [seat(0, 0.02, 0.475)], 'office-chair': () => [seat(0, 0, 0.53)],
   banquette: (w, d) => row(Math.floor(w / 0.75), w / Math.floor(w / 0.75), 0.02, 0.52),
   museumbench: (w) => row(max(1, Math.floor(w / 0.8)), 0.8, 0, 0.45),
-  singlebed: (w, d) => [seat(0, 1.23 - d / 2, 0.5, 0, lying)],
+  singlebed: (w, d) => [seat(0, 1.23 - d / 2, 0.5, 0, inBed(w / 2, 0x5f7f8c))],
   bistro: () => [-1, 1].map((s) => seat(s * 0.62, 0, 0.475, (-s * PI) / 2, table(0.31, 0.275))),
   cafeset: () => [-1, 1].map((s) => seat(s * 0.62, 0, 0.475, (-s * PI) / 2, table(0.31, 0.275))),
   hatchstool: () => [seat(0, 0, 0.755, PI)],
@@ -144,7 +147,7 @@ function facing(o, items) {
   return { angle: atan2(dx * sign(near.q.x - o.x), dz * sign(near.q.z - o.z)), ...(near.q.h > 0.95 && { at: near.d, top: near.q.h }) };
 }
 // What goes along with somebody who takes a place, besides its height
-export const comfort = ({ rests, table, bath }) => ({ ...(rests && { rests }), ...(table && { table }), ...(bath && { bath }) });
+export const comfort = ({ rests, table, bath, quilt }) => ({ ...(rests && { rests }), ...(table && { table }), ...(bath && { bath }), ...(quilt && { quilt }) });
 // Where somebody who lives or works there sits: not in the water with their clothes on
 export const dry = (o) => !o.bath;
 const pieces = (kind, w, d) => kinds[kind]?.(w, d) ?? [];
@@ -167,7 +170,7 @@ export function seatsIn(room) {
         x: a.cx + a.nz * x + a.nx * z, z: a.cz - a.nx * x + a.nz * z, y: room.y ?? floorY(room.level),
         a: atan2(a.nz * fz - a.nx * fx, a.nz * fx + a.nx * fz), seat: q.seat,
         ...(q.pose && { pose: q.pose }), ...(q.lean && { lean: q.lean }), ...(q.far && { far: q.far, long: q.long }),
-        ...(q.piano && { piano: true }), ...(q.rests && { rests: q.rests }), ...(q.bath && { bath: q.bath }),
+        ...(q.piano && { piano: true }), ...(q.rests && { rests: q.rests }), ...(q.bath && { bath: q.bath }), ...(q.quilt && { quilt: q.quilt }),
         ...(to?.top ? table(to.at, to.top - q.seat) : q.table && { table: q.table }),
         // In an apartment of somebody else, see home-rooms.js
         ...(o.other && { other: true }),

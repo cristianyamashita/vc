@@ -224,6 +224,12 @@ export function sofaAt(b, p) {
   return { seat: 0.55, lean: 0.2, rests: { back: [0.43, 0.68], arms: [arm(1), arm(-1)], high: 0.355 } };
 }
 
+// The same for somebody on one of its beds: the green quilt or the blue one
+export function bedOf(b, p) {
+  const wide = bedAt(p.x - b.x) === upperFurniture.double;
+  return { seat: 1.065, quilt: { wide: wide ? 0.58 : 0.44, color: wide ? 0x416861 : 0x416782 } };
+}
+
 export function nearbyDoor(b, p) {
   if (b?.villa) return ['G', 'H0', 'H1'].includes(p.floor) ? planOf(b).nearbyDoor(b, p) : undefined;
   if (!b || !['G', 'H0', 'H1'].includes(p.floor)) return;

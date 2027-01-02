@@ -36,7 +36,7 @@ import { isIndoors, roomName, packAction } from './house-plan.js';
 import { activate, carList, choiceKey, keyName, shortcut, showChoices } from './menus.js';
 import { canSkate, equipment, escapeMeters, hasBoard, stuck } from './skating.js';
 import { sandGrade, sandUnder } from './sand.js';
-import { gestureOf, posing, seatNear } from './gestures.js';
+import { bedding, gestureOf, posing, seatNear } from './gestures.js';
 import { wayOut } from './way-out.js';
 import { canLeap } from './footing.js';
 import { fightPanel } from './fight-panel.js';
@@ -2377,6 +2377,8 @@ function secondaryAction(vehicle) {
 function pastime() {
   if (p.drone || p.fall || recovering(w, p) || p.weapon) return;
   const seat = posing(w, p) && gestureOf(w, p);
+  const bed = bedding(w, p);
+  if (bed) return bed.covered ? 'uncover' : 'coverUp';
   if (seat?.piano) return piano.on ? undefined : 'playPiano';
   if (seat) return;
   return atPoolTable(p) ? 'playPool' : w.hifi && atHifi(p) ? 'stereo' : undefined;

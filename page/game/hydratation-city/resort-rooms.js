@@ -61,7 +61,7 @@ function suite(at, w, deep, outside, number) {
   at('wardrobe', h - 0.4, inner + 1.3, 0.6, 1.9, 2.3, [-1, 0]);
   // The bed and what looks at it
   const bed = outside ? (balcony + inner) / 2 + 0.25 : inner - 2.1;
-  at('kingbed', side + 1.35, bed, 2.35, 2.1, 0.75, [1, 0]);
+  at('kingbed', side + 1.475, bed, 2.6, 2.1, 0.75, [1, 0]);
   for (const k of [-1, 1]) at('nightstand', side + 0.42, bed + k * 1.42, 0.5, 0.5, 0.6, [1, 0]);
   at('tv', h - 0.34, bed, 0.5, 2.2, 0.6, [-1, 0]);
   at('rug', side + 2.4, bed, 3, 2.9, 0, [0, 1], { air: true });
@@ -218,7 +218,7 @@ const uses = {
     for (let i = 0; i < 4; i++) {
       const x = -27.4 + i * 5;
       put('wall', x + 2.4, -19.2, 0.14, 5.6, wallHeight);
-      put('massage', x, -19.4, 0.9, 2.1, 0.8, [0, 1]);
+      put('massage', x, -19.275, 0.9, 2.35, 0.8, [0, 1]);
       put('potplant', x - 1.5, -21.4, 0.6, 0.6, 1.4);
     }
     // The gym on the right

@@ -145,9 +145,9 @@ up('rail', (edge + well.x1) / 2, well.z, well.x1 - edge, 0.08, 1.05);
 up('rail', edge, (well.z + stair.top) / 2, 0.08, stair.top - well.z, 1.05);
 // Main bedroom, which looks at the garden
 up('rug', -5.6, 5.8, 4, 4.4, 0, south, air);
-up('kingbed', -4.3, 5.8, 2.2, 2.5, 0.75, west);
+up('kingbed', -4.425, 5.8, 2.45, 2.5, 0.75, west);
 for (const s of [-1, 1]) up('nightstand', -3.42, 5.8 + s * 1.6, 0.5, 0.5, 0.6, west);
-up('hallsofa', -6.65, 5.8, 0.9, 2, 0.9, west);
+up('hallsofa', -6.9, 5.8, 0.9, 2, 0.9, west);
 up('tv', -13.5, 5.8, 0.4, 2.4, 0.6, east);
 up('armchair', -12.9, 8.7, 0.84, 0.86, 0.9, east);
 up('desk', -9.2, 0.42, 1.8, 0.65, 0.78, south);
@@ -176,7 +176,7 @@ up('console', 6.6, 1.66, 1.5, 0.4, 0.85, north);
 up('potplant', 3.6, 1.45, 0.6, 0.6, 1.4);
 // Bedroom towards the garden
 up('rug', 8.6, 4, 4.4, 3.6, 0, south, air);
-up('kingbed', 8.6, 3.2, 2.1, 2.2, 0.75);
+up('kingbed', 8.6, 3.325, 2.1, 2.45, 0.75);
 for (const s of [-1, 1]) up('nightstand', 8.6 + s * 1.36, 2.35, 0.5, 0.5, 0.6);
 up('wardrobe', 12.5, 2.36, 2.2, 0.6, 2.3);
 up('desk', 3.46, 6.9, 0.65, 1.6, 0.78, east);
@@ -184,7 +184,7 @@ up('armchair', 13.1, 8.7, 0.84, 0.86, 0.9, west);
 up('potplant', 3.6, 9.2, 0.6, 0.6, 1.4);
 // Bedroom towards the street
 up('rug', 10.6, -5.6, 4.4, 3.6, 0, south, air);
-up('kingbed', 10.6, -4.85, 2.1, 2.2, 0.75, north);
+up('kingbed', 10.6, -4.975, 2.1, 2.45, 0.75, north);
 for (const s of [-1, 1]) up('nightstand', 10.6 + s * 1.36, -3.98, 0.5, 0.5, 0.6, north);
 up('wardrobe', 5.4, -7.6, 0.6, 2.4, 2.3, east);
 up('desk', 8.9, -9.36, 1.6, 0.65, 0.78, south);

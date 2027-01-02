@@ -34,7 +34,7 @@ import { carried, leaveRide, rideAction, rideCommand, snackPrice, snacks, stallA
 import { driverOf, pullOut } from './drivers.js';
 import { alleys, atDoor, barInside, barOutside, guests, menus, noCars, walkers as alleyWalkers } from './bar-quarter.js';
 import { inPark } from './skatepark.js';
-import { gestureOf, gestures, onBench, seatNear, startGesture, stopGesture, updateGestures } from './gestures.js';
+import { bedding, gestureOf, gestures, onBench, seatNear, startGesture, stopGesture, updateGestures } from './gestures.js';
 import { tuneHifi } from './hifi.js';
 import { inLeaf, leafNear, seatsIn, toggleLeaf } from './places.js';
 import { atDesk, checkout, hotelCommand, newHotel, noon } from './hotel.js';
@@ -2281,6 +2281,13 @@ export function command(w, p, key) {
   if (key.startsWith('kit:') && action(w, p) !== 'clothingStore') return buyClothes(p, key, false);
   // The stereo of a villa, see hifi.js. Nobody has to get up for it.
   if (/^hifi[0-3]$/.test(key)) return tuneHifi(w, p, +key[4]);
+  if (key === 'coverUp' || key === 'uncover') {
+    const bed = bedding(w, p);
+    if (!bed || !bed.covered !== (key === 'coverUp')) return 'busy';
+    if (key === 'coverUp') bed.covered = true;
+    else delete bed.covered;
+    return 'ok';
+  }
   if (onBench(w, p)) {
     // Anything else starts by getting up.
     if (!leaveBench(w, p)) return 'busy';

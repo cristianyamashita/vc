@@ -7,6 +7,11 @@ const story = (art, title, text) => ({ art, title, text });
 
 export const updates = [
   { date: '2027-01-03', stories: [
+    story('house',
+      ['Beds get longer, and now you can sleep under the quilt', 'Camas ficam mais compridas e agora dá para se cobrir', 'ベッドが長くなり、布団もかけられるように'],
+      ['Feet no longer hang over the end of the beds in homes, hotels and hospitals. Everybody takes their shoes off to lie down. In bed, press G to pull the quilt over you and G again to push it off. Whoever goes along with you does the same.',
+        'Os pés não sobram mais para fora das camas de casas, hotéis e hospitais. Todo mundo tira os sapatos para deitar. Na cama, aperte G para se cobrir com o edredom e G de novo para tirá-lo. Quem acompanha você faz o mesmo.',
+        '家、ホテル、病院のベッドが長くなり、足がはみ出さなくなった。横になるときは誰もが靴を脱ぐ。ベッドで「G」を押すと布団をかけ、もう一度押すとはぐ。一緒にいる仲間も同じようにする。']),
     story('wheel',
       ['Cars now use only the fuel their details promise', 'Carros agora gastam só o que a ficha promete', '車の燃費、表示どおりに'],
       ['Tanks were emptying at least five times too fast. Now a car that does 6.5 km per litre uses less than half a litre in 3 km, at any speed, and the range on the gauge is right as well. See the average of your car in its details.',

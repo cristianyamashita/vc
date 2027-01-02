@@ -95,11 +95,11 @@ const fills = {
   gym: (c, r) => c.gym(r),
   // Hospital
   patient(c, r) {
-    for (let i = 0; i < 2; i++) if (c.fit(r, 'wardbed', ['l', 'r', 'b', 'f'], 1.05, 2.15, 0.9, { reach: 0.75, where: 'middle' })) c.fit(r, 'cart', all, 0.5, 0.45, 1.5, { reach: 0.3 });
+    for (let i = 0; i < 2; i++) if (c.fit(r, 'wardbed', ['l', 'r', 'b', 'f'], 1.05, 2.4, 0.9, { reach: 0.75, where: 'middle' })) c.fit(r, 'cart', all, 0.5, 0.45, 1.5, { reach: 0.3 });
     c.fit(r, 'armchair', all, 0.86, 0.84, 0.9, { reach: 0.7 }), c.fit(r, 'wardrobe', all, 1.2, 0.46, 2.1, { reach: 0.6 }), c.picture(r, ['l', 'r', 'b'], 1.1);
   },
   exam(c, r) {
-    c.fit(r, 'wardbed', ['l', 'r', 'b'], 1.05, 2.15, 0.9, { reach: 0.75, where: 'middle' });
+    c.fit(r, 'wardbed', ['l', 'r', 'b'], 1.05, 2.4, 0.9, { reach: 0.75, where: 'middle' });
     c.fit(r, 'desk', all, 1.3, 0.62, 0.76, { reach: 0.95 }), c.fit(r, 'medicine', all, 1.1, 0.42, 1.9, { reach: 0.6 }), c.fit(r, 'cart', all, 0.5, 0.45, 1.5, { reach: 0.3 }), c.fit(r, 'armchair', all, 0.86, 0.84, 0.9, { reach: 0.7 });
   },
   scan(c, r) {
@@ -274,7 +274,7 @@ function foyer(c, L, P, kind, bank) {
     rows(c, { ...l, z0: -P + 5.2 }, 'waitrow', 2.4, 0.66, 0.9, { gx: 0.95, gz: 1.3, face: [0, -1] });
     c.put('emblem', (L + 1.5) / 2, -P + 0.14, 1.9, 0.1, 0, [0, 1], { air: true, what: kind });
     c.fit(r, 'vending', ['b', 'r'], 1, 0.8, 1.9, { reach: 0.8 });
-    c.fit(r, kind === 'clinic' ? 'wardbed' : 'cabinet', ['b'], 1.05, kind === 'clinic' ? 2.15 : 0.45, 1, { reach: 0.6 });
+    c.fit(r, kind === 'clinic' ? 'wardbed' : 'cabinet', ['b'], 1.05, kind === 'clinic' ? 2.4 : 0.45, 1, { reach: 0.6 });
   }
   c.fit(r, 'cooler', ['b', 'r'], 0.4, 0.4, 1.3, { reach: 0.5 });
   for (const q of [l, r]) c.plants(q, 3);

@@ -43,6 +43,13 @@ try {
   await page.keyboard.press('f');
   await sits('sleep');
   if (process.env.HC_SHOTS) await page.screenshot({ path: process.env.HC_SHOTS + '/beside-bed.png' });
+  // Both go under the quilt, and out of it again.
+  await page.keyboard.press('g');
+  await page.waitForFunction(() => game().p.rest.covered && game().cam.tutor.sits.covered);
+  await page.waitForTimeout(600);
+  if (process.env.HC_SHOTS) await page.screenshot({ path: process.env.HC_SHOTS + '/beside-quilt.png' });
+  await page.keyboard.press('g');
+  await page.waitForFunction(() => !game().p.rest.covered && !game().cam.tutor.sits.covered);
   // Wait here (4), then come along (3).
   await page.keyboard.press(';');
   await page.keyboard.press('4');

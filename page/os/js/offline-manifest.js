@@ -1634,6 +1634,7 @@
     "game/hydratation-city/prison.js",
     "game/hydratation-city/properties.js",
     "game/hydratation-city/quality.js",
+    "game/hydratation-city/quilt.js",
     "game/hydratation-city/radio.js",
     "game/hydratation-city/reflections.js",
     "game/hydratation-city/relief.js",
@@ -2694,6 +2695,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "f2e39422582b"
+  "version": "9447f17de022"
 };
 })(typeof self !== "undefined" ? self : window);

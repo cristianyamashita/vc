@@ -1059,6 +1059,9 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     clothes = { ...clothes, top: { style: 'tank', color }, bottom: { style: 'shorts', color } };
     shirtColor = color;
   }
+  // Nobody goes to bed with shoes on.
+  const asleep = fixedPose === 'sleep';
+  if (asleep && clothes) clothes = { ...clothes, shoes: { ...clothes.shoes, style: 'bare' } };
   const top = clothes?.top.style, gown = top === 'dress' && clothes.bottom.style !== 'legging';
   const bottom = gown || ['skirt', 'pleats'].includes(clothes?.bottom.style) ? 'bermuda' : clothes?.bottom.style;
   const bareLeg = bottom === 'bermuda' || bottom === 'shorts';
@@ -1271,7 +1274,7 @@ export function person(parent, index, shirtColor, gear, packed = false, officer 
     );
     if (bottom && !cast) trouserDetails(thigh, calf, bottom, pants, s, cuff);
     if (gear === 'roller') inlineSkate(foot, s);
-    else if (cast ? cast.shoes.style === 'bare' : clothes?.shoes?.style === 'bare') {
+    else if (cast ? cast.shoes.style === 'bare' : asleep || clothes?.shoes?.style === 'bare') {
       if (!cast) form(foot, [[-0.09, 0.128, 0.052, 0.05], [-0.066, 0.134, 0.056, 0.05], [-0.039, 0.118, 0.052, 0.036], [0.007, 0.07, 0.048], [0.05, 0.05, 0.046]], skin);
     } else if (cast) {
       footwear(foot, cast.shoes, s, form, cast.skin);

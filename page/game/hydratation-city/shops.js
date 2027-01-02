@@ -310,7 +310,7 @@ export function upstairs(id, level, W) {
     put('kitchen-stove', L - 0.5, -4.6, 0.78, 1.1, 0.95, 3);
     put('kitchen-fridge', L - 0.5, -6, 0.84, 0.94, 1.85, 3);
     put('round-table', L - 2, -7.8, 1.1, 1.1, 0.76);
-    put('double-bed', -L + 1.4, -8.8, 1.7, 2.2, 0.95);
+    put('double-bed', -L + 1.4, -8.675, 1.7, 2.45, 0.95);
     put('floor-lamp', -L + 0.5, -5, 0.4, 0.4, 1.6);
     put('houseplant', L - 0.6, -0.8, 0.65, 0.65, 1.3);
     put('rug', -L + 1.6, -2.4, 2.6, 2.6, 0, 0, { air: true });

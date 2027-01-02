@@ -86,6 +86,8 @@ export function resident({ index, shirtColor, officer, pose, look, clothes, weap
     shoes = { style: officer || crew ? 'boots' : 'casual', color: officer || crew ? 0x1c1d22 : 0x333439 };
   }
   shoes ??= { style: 'casual', color: 0x333439 };
+  // Nobody goes to bed with shoes on.
+  if (pose === 'sleep') shoes = { style: 'bare' };
   // Swimwear takes the place of the other clothes. An older pack does not have it.
   const swim = player && bathing(clothes) && fits(sex, clothes.swim.style) && hasPiece(sex + '.swim.' + clothes.swim.style) ? clothes.swim : null;
   const barefoot = shoes.style === 'bare' && hasPiece(sex + '.skin.feet');

@@ -48,7 +48,7 @@ export function trailerRoom(width) {
   // Bedroom
   const middle = (bed - L) / 2;
   put('rug', (bed - L + 2.1) / 2, -2.1, 1, 2, 0, south, air);
-  put('kingbed', -L + 1.08, -2.95, 2.1, 1.7, 0.6, east);
+  put('kingbed', -L + 1.205, -2.95, 2.35, 1.7, 0.6, east);
   put('nightstand', -L + 0.26, -1.8, 0.42, 0.42, 0.55, east);
   put('wardrobe', bed - 1.1, -depth + 0.3, 1.9, 0.56, 2.2);
   put('desk', middle, -0.36, 1.3, 0.55, 0.76, north);

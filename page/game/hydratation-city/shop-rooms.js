@@ -117,7 +117,7 @@ export function furnisher(put, palette, seed = 1) {
   };
   function object(id, x = 0, y = 0, z = 0, ry = 0, scale = 1) {
     const base = place.clone();
-    turn.makeRotationY(ry - (sideways.has(id) ? PI / 2 : 0)).setPosition(x, y, z).scale(size.setScalar(scale));
+    turn.makeRotationY(ry - (sideways.has(id) ? PI / 2 : 0)).setPosition(x, y, z).scale(scale.length ? size.fromArray(scale) : size.setScalar(scale));
     place.multiply(turn);
     for (const [shape, w, h, d, X, Y, Z, color, axis = 0, rx = 0, Ry = 0, rz = 0] of props[id].parts) {
       const m = new T.Matrix4().makeRotationFromEuler(euler.set(rx, Ry, rz)).setPosition(X, Y, Z);
@@ -996,6 +996,8 @@ export function furnisher(put, palette, seed = 1) {
     const odd = (o.turn || 0) % 2;
     place.makeRotationY(angle).setPosition(x, y, z);
     if (draw[o.kind]) draw[o.kind](odd ? o.d : o.w, odd ? o.w : o.d, o.h, o);
+    // The head of the bed is at the back.
+    else if (o.kind === 'double-bed') object(o.kind, 0, 0, 0, PI / 2, [(odd ? o.w : o.d) / props[o.kind].size[0], 1, 1]);
     else object(o.kind);
   };
 }

@@ -8,7 +8,7 @@ import { distantClassic } from './classic-body.js';
 import { skiArea } from './ski-view.js';
 import { liftRide, skiClearing, snowGear } from './yuki.js';
 import { cabinMate, nameOf } from './tutor.js';
-import { palettes, wallUnit } from './properties.js';
+import { interiorKey, palettes, wallUnit } from './properties.js';
 import { blackDen, floorY, smuggler, stairCamera, together, visitCameraBlocked, visit } from './addresses.js';
 import { speaking } from './guests.js';
 import { elevatorRide } from './elevators.js';
@@ -128,7 +128,8 @@ import { approachSlopes, cityGround, groundLevel, groundOffset, riverBed, terrai
 import { weather, trafficLights } from './weather.js';
 import { residences } from './homes.js';
 import { furnish } from './interior.js';
-import { houseCameraBlocked, isIndoors, sofaAt } from './house-plan.js';
+import { bedOf, houseCameraBlocked, isIndoors, sofaAt } from './house-plan.js';
+import { coverUp } from './quilt.js';
 import { district } from './architecture.js';
 import { nursery, riverSurface, skyline } from './landscape.js';
 import {
@@ -2256,6 +2257,8 @@ export function createView(canvasEl, chosen) {
       flag.position.y = 0.58 + 0.064 * sin(t * 3);
     }
     for (const b of w.boards || []) showBoard(b);
+    // The colour that the owner of this home has chosen for the beds
+    const duvet = w.decor && isIndoors(p) ? w.decor[interiorKey(p)]?.duvet : undefined;
     if (w.skating && !p.homeBoardTaken && house?.lot === p.lot) showBoard(homeBoard(p));
     for (let npc of w.people) {
       if (dist(npc, q) >= (gun === 'sniper' ? 410 : (ultra ? 188 : 130) * res)) continue;
@@ -2277,6 +2280,7 @@ export function createView(canvasEl, chosen) {
       });
       if (!g || (!npc.inn && !npc.prisonRole)) continue;
       settleOn(g, sits, npc);
+      coverUp(g, sits, duvet);
       const words = !photo && !npc.fall && npc.says && w.tick - npc.says.at < speaking && npc.says.line, language = document.documentElement.lang.slice(0, 2);
       if (g.userData.speech?.name !== (words ? words + language : undefined)) {
         hush(g);
@@ -2316,9 +2320,10 @@ export function createView(canvasEl, chosen) {
           return o;
         });
         if (g) {
-          const sofa = other.rest?.kind === 'sit' && houseAt(other.x, other.z);
-          const on = sofa ? sofaAt(sofa, other) : act;
+          const own = other.rest && houseAt(other.x, other.z);
+          const on = own ? other.rest.kind === 'sit' ? sofaAt(own, other) : { ...bedOf(own, other), covered: other.rest.covered } : act;
           settleOn(g, on, act?.kind === 'bench' && !act.at ? null : other, tutor, other === p ? tutor?.sits : null);
+          coverUp(g, bench || own ? on : null, duvet);
           if (other === p) ownSeat = on;
           g.userData.piano = act?.piano && { playing: other === p && !!cam.pianist };
           g.userData.act = age < gestures[act?.kind]?.lasts - 0.4 ? { kind: act.kind, age } : null;
@@ -2347,6 +2352,7 @@ export function createView(canvasEl, chosen) {
         const look = Math.abs(angle) < 2 && !act && !(pose && pose !== 'bench') ? Math.max(-1, Math.min(1, -angle)) * (tutor.v > 0.4 ? 0.45 : 1) : 0;
         g.userData.gaze += (look - g.userData.gaze) * (1 - Math.exp(-delta * 4));
         settleOn(g, sits, tutor, p, ownSeat);
+        coverUp(g, sits, duvet);
         g.userData.mate = true;
         faces.mate.push(g.userData.face);
       }

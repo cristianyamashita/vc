@@ -13,6 +13,9 @@ export const gestures = { wave: { lasts: 2.4, walking: true }, dance: { lasts: I
 // Rooms on an older server have no gestures.
 export const gestureOf = (w, p) => w.gestures?.[p.lot];
 export const onBench = (w, p) => gestureOf(w, p)?.kind === 'bench';
+// The bed somebody lies on, if it has a quilt: `covered` says whether they are under it.
+// Rooms on an older server know nothing of quilts in the beds outside the houses.
+export const bedding = (w, p) => (p.rest?.kind === 'sleep' ? p.rest : onBench(w, p) && gestureOf(w, p).quilt ? gestureOf(w, p) : undefined);
 // The player stays in place, so the camera is free to go around.
 export const posing = (w, p) => !p.drone && !!gestureOf(w, p) && !gestures[gestureOf(w, p).kind]?.walking;
 export const stopGesture = (w, p) => {
