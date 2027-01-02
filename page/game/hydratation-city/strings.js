@@ -604,6 +604,13 @@ barMenu|Bar menu|Menu do bar|バーメニュー
 beer|Beer|Cerveja|ビール
 fries|French fries|Batatas fritas|フライドポテト
 friedChicken|Fried chicken|Frango frito|フライドチキン
+yakitori|Yakitori|Yakitori|焼き鳥
+ramen|Ramen|Lámen|ラーメン
+gyoza|Gyoza|Guioza|餃子
+sushi|Sushi|Sushi|寿司
+burger|Burger|Hambúrguer|ハンバーガー
+pizza|Pizza|Pizza|ピザ
+skatepark|Skate park|Pista de skate|スケートパーク
 leaveBar|Leave bar|Sair do bar|バーを出る
 drink|Raise a glass|Fazer um brinde|乾杯する
 cheers|Cheers!|Saúde!|乾杯！

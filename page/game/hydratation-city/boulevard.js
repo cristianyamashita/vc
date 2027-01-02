@@ -201,7 +201,7 @@ export function boulevard({
   // Widen the promenade into a pocket square between each pair of bridges.
   for (let z = -1500; z <= 1500; z += 200)
     for (const side of [-1, 1]) {
-      if (z === -100 && side > 0) continue;
+      if (Math.abs(z) === 100 && side > 0) continue;
       const x = bank(z, side) + side * 12;
       add(pavement, x, -0.08, z, 16, 0.226, 28);
       for (const k of [-1, 1]) {

@@ -1,6 +1,6 @@
 // The paving beside the buildings of the avenue, where shops open onto what
 // would otherwise be a lawn. Shared by the drawing and the simulation.
-import { agencyShop, bank, buildings, height, hospital, interiors, policeStation, venues } from './world.js';
+import { agencyShop, bank, buildings, height, hospital, interiors, policeStation } from './world.js';
 
 // Everything between two walls this close is paved. A wider lawn keeps its
 // grass, with a promenade along the shops.
@@ -16,7 +16,7 @@ const kerb = (x, south) => (south ? 20 : x < -200 ? 21.8 : x > -182 && x < -78 ?
 // Paved rectangles. `open` is the side of the lawn, 0 between two walls.
 export const plazas = [];
 // Half of the side walls of a shop is outside of its size, which counts beside a passage.
-const blocks = [...buildings, ...interiors.map((b) => (b === agencyShop ? { ...b, w: b.w + 0.4 } : b)), ...venues.map(({ x }) => ({ x, z: 37, w: 30, d: 21 }))];
+const blocks = [...buildings, ...interiors.map((b) => (b === agencyShop ? { ...b, w: b.w + 0.4 } : b))];
 for (const b of buildings.filter(shopSite))
   for (const side of [-1, 1]) {
     const south = b.z > 0, wall = b.x + (side * b.w) / 2, back = Math.abs(b.z) + b.d / 2 + 4;

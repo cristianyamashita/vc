@@ -24,10 +24,6 @@ import { bodyType, neighborhoodModels, premiumModels } from '../../../page/game/
 import {
   dealer,
   armory,
-  bars,
-  venues,
-  barAt,
-  barFront,
   dist,
   buyer,
   drop,
@@ -36,6 +32,7 @@ import {
   route,
   solid,
 } from '../../../page/game/hydratation-city/world.js';
+import { barOutside, guests, venues } from '../../../page/game/hydratation-city/bar-quarter.js';
 import { strings } from '../../../page/game/hydratation-city/strings.js';
 for (const key of [
   'dealer',
@@ -101,11 +98,11 @@ for (const [type, price] of Object.entries(catalog)) {
     other = join(w, 'two', 'Mia');
   Object.assign(p, pose(armory.x, armory.z));
   assert.equal(command(w, p, 'use'), 'armory');
-  Object.assign(p, pose(bars.x, bars.z));
+  Object.assign(p, barOutside(venues[0]));
   assert.equal(command(w, p, 'use'), 'bar');
   assert.equal(command(w, p, 'drink'), 'cheers');
   assert(p.toastUntil > w.tick);
-  assert.equal(w.people.filter((o) => o.route === 'bar').length, 24);
+  assert.equal(w.people.filter((o) => o.route === 'bar').length, guests.length);
   assert(w.cars.filter((o) => o.ai && o.courier).length >= 4);
   const rider = w.cars.find((o) => o.courier && o.ai);
   const x = rider.x;
@@ -158,77 +155,30 @@ for (const [type, price] of Object.entries(catalog)) {
   w.cars = w.cars.filter((c) => !added(c));
   w.people = w.people.filter((p) => p.route !== 'bar');
   delete w.cityLife;
+  delete w.barQuarter;
   restoreCrowd(w);
   const n = w.cars.length;
   restoreCrowd(w);
   assert.equal(n, w.cars.length);
-  assert.equal(w.people.filter((p) => p.route === 'bar').length, 24);
+  assert.equal(w.people.filter((p) => p.route === 'bar').length, guests.length);
   assert.equal(new Set(w.cars.map((c) => c.id)).size, n);
   console.log('PASS dealership models, driver jobs, bar, shop, yard, durability, save migration', n, 'vehicles');
 }
 
-// Walk the same route the rendered entrance marks, in both directions.
-// F from the terrace also has to work away from the centre of the door.
-assert.deepEqual(venues.map((v) => v.name), ['TSUBOHACHI', 'TORIKIZOKU', 'HYDRATATION DEPARTMENT']);
-for (const venue of venues) {
-  const w = world(),
-    a = join(w, 'a', 'Sol'),
-    b = join(w, 'b', 'Luna');
-  const { x } = venue;
-  // Past the bench of the avenue, which stops whoever does not jump.
-  Object.assign(a, pose(x, 20, Math.PI / 2));
-  for (let i = 0; i < 70; i++) move(w, a, { go: 1, run: 1 });
-  assert(a.z > 32 && barAt(a) === venue);
-  assert.equal(action(w, a), 'barMenu');
-  for (const [item, price] of Object.entries(barPrices)) {
-    a.cash = price - 1;
-    assert.equal(command(w, a, item), 'poor');
-    assert.equal(a.cash, price - 1);
-    a.cash = price;
-    assert.equal(command(w, a, item), item);
-    assert.equal(a.cash, 0);
-    assert.equal(a.barItem, item);
-    assert(a.toastUntil > w.tick);
-  }
-  for (let i = 0; i < 70; i++) move(w, a, { go: -1, run: 1 });
-  assert(a.z < 20 && action(w, a) === 'bar');
-  a.cash = 100;
-  for (const item of Object.keys(barPrices)) assert.equal(command(w, a, item), 'busy');
-  assert.equal(a.cash, 100);
-  assert(solid(x + 5, barFront, 0.34, false));
-  assert(solid(x, barFront, 1, true));
-  assert(!solid(x, barFront, 0.34, false));
-  Object.assign(a, pose(x - 12, 19));
-  Object.assign(b, pose(x + 12, 19));
-  for (const p of [a, b]) {
-    assert.equal(command(w, p, 'use'), 'bar');
-    assert.equal(barAt(p), venue);
-    assert(p.z > barFront && p.z < 42);
-    assert.equal(command(w, p, 'use'), 'barMenu');
-    assert.equal(command(w, p, 'drink'), 'cheers');
-    assert.equal(p.barItem, 'drink');
-  }
-  assert(dist(a, b) >= 0.68);
-  for (const p of [a, b]) {
-    assert.equal(command(w, p, 'leaveBar'), 'ok');
-    assert(p.z < barFront);
-    assert.equal(command(w, p, 'leaveBar'), 'busy');
-  }
-  assert(dist(a, b) >= 0.68);
-  console.log('PASS walk, doors, car exclusion, simultaneous visits, toast and exit', venue.name);
-}
+// The bars have a test of their own, bar-quarter.mjs. Here: an older save gets its guests once.
 {
   const w = world();
   delete w.barInteriors;
-  w.people = w.people.filter((p) => p.route !== 'bar' || p.z < barFront);
+  delete w.barQuarter;
+  w.people = w.people.filter((p) => p.route !== 'bar' || p.id < 124);
   const n = w.cars.length;
   restoreCrowd(w);
   restoreCrowd(w);
   assert.equal(w.cars.length, n);
   const patrons = w.people.filter((p) => p.route === 'bar');
-  assert.equal(new Set(patrons.map((p) => p.id)).size, 24);
-  assert.equal(patrons.length, 24);
-  assert(w.barInteriors);
+  assert.equal(new Set(patrons.map((p) => p.id)).size, guests.length);
+  assert.equal(patrons.length, guests.length);
+  assert(w.barInteriors && w.barQuarter);
 }
 
 // An accepted car may be handed over on foot even beyond boarding range.

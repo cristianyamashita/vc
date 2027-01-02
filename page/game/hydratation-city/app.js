@@ -114,6 +114,7 @@ import { lawyerMenu } from './lawyer-panel.js';
 import { inBank, quoteTicks } from './invest.js';
 import { inCustody } from './officers.js';
 import { estateMenu, estateNotice, homeName, letTo } from './estate-ui.js';
+import { menus } from './bar-quarter.js';
 import { VERSION, dist, height, snowCover, clamp, dealerOpen, barAt, inAgency, inYard, houseAt } from './world.js';
 import {
   world,
@@ -2242,7 +2243,8 @@ function after(key) {
     dialog('bars');
     $('title').textContent = barAt(p)?.name || t('bars');
     element('b', t('balance') + ' · $' + p.cash.toLocaleString(document.documentElement.lang));
-    for (const [item, price] of Object.entries(barPrices)) {
+    for (const item of menus[barAt(p)?.kitchen ?? 'izakaya']) {
+      const price = barPrices[item];
       const entry = option(item);
       entry.className = 'bar-option';
       element('strong', '$' + price, entry);

@@ -232,6 +232,8 @@ export function clearStep(w, p, x, z, people) {
     if (Math.abs(c.x - x) <= 4.7 && Math.abs(c.z - z) <= 4.7 && touchesCar(c, x, f.y, z)) return;
   }
   for (const other of people) {
+    // Nobody reaches farther than 2.15 m, not even lying down.
+    if (Math.abs(other.x - x) > 2.2 || Math.abs(other.z - z) > 2.2) continue;
     if (p === other || dead(other) || Math.abs(other.y - f.y) > 1.55) continue;
     if (occupied(other, (u, v) => (x - u) ** 2 + (z - v) ** 2 < (2 * radius) ** 2)) return;
   }

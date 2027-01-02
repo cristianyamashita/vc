@@ -10,9 +10,10 @@ import { islands, villas } from './shore.js';
 import { floorOf, walled } from './house-plan.js';
 import { mansions } from './lake.js';
 import { manors, outdoors as onVeranda, place as beside } from './manor-plan.js';
+import { benches as quarterBenches, seats as barSeats } from './bar-quarter.js';
 import { low, outdoors } from './villa-plan.js';
 import { seats } from './shops.js';
-import { bank, barberChairs, barberShop, buildings, height, houseAt, random, venues } from './world.js';
+import { bank, barberChairs, barberShop, buildings, height, houseAt, random } from './world.js';
 import { busStops } from './transit.js';
 import { yardPools } from './yard-pools.js';
 
@@ -33,6 +34,7 @@ export const benches = [
     };
   }),
   ...plazaSeats.map(({ x, z, a }) => ({ x, z, a, seat: 0.52, places: three })),
+  ...quarterBenches,
   ...[...shoreSeats, ...pierSeats].map(({ x, z, a }) => ({ x, z, a, seat: 0.52, places: three })),
   ...[-1, 1].flatMap((side) => [-9, 0, 9].map((x) => ({
     x: prison.x + x, z: prison.z + side * 13, a: -side * PI / 2, seat: 0.57, places: [-1.6, ...three, 1.6],
@@ -40,7 +42,7 @@ export const benches = [
 ];
 for (let z = -1500; z <= 1500; z += 200)
   for (const side of [-1, 1]) {
-    if (z === -100 && side > 0) continue;
+    if (abs(z) === 100 && side > 0) continue;
     for (const k of [-1, 1])
       benches.push({
         x: bank(z, side) + side * 15, z: z + 7.54 * k, a: -k * (PI / 2), seat: 0.51, places: [-1.6, ...three, 1.6],
@@ -218,8 +220,8 @@ function survey() {
     const at = beside(b, o.x, o.z), across = o.fx !== 0;
     piece(o.kind, at.x, at.z, atan2(b.turn * o.fx, b.turn * o.fz), b.y, across ? o.d : o.w, across ? o.w : o.d);
   }
-  // In front of the bars, around the tables of the quay and at the barber's
-  for (const { x } of venues) for (const s of [-1, 1]) for (let i = 0; i < 4; i++) add({ x: x + s * (4 + 2 * i), z: 24.4, y: height(x, 22), a: PI / 2, seat: 0.955 });
+  // In the bars and in front of them, around the tables of the quay and at the barber's
+  for (const { x, z, y, a, seat, table } of barSeats) add({ x, z, y, a, seat, ...(table && { table }) });
   for (const s of [-1, 1]) for (const x of [-135, -121]) for (const z of [-22, -30]) add({ x: x + s * 1.26, z, y: 0, a: s > 0 ? PI : 0, seat: 0.742 });
   for (const { x, z } of barberChairs) add({ x: x + sign(x - barberShop.x) * 0.04, z, a: x > barberShop.x ? 0 : PI, seat: 0.755 });
   for (const b of buildings) for (const o of planters(b)) piece(o.kind === 'bench' ? 'sidebench' : o.kind, o.x, o.z, atan2(o.nx, o.nz), undefined, o.long, o.deep);

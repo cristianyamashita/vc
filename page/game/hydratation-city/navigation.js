@@ -1420,6 +1420,8 @@ export function mapPanel({
     [t('truckCompany'), truckCompany, 'E'],
     [t('workshop'), workshop, 'W'],
     [t('skiStation'), { ...lifts[0].base, z: lifts[0].base.z + 8, floor: 'G', place: 'skiStation' }, 'K'],
+    // Last, so that the numbers of the other places stay what they were
+    [t('skatepark'), { x: 71, z: -91, floor: 'G', place: 'skatepark' }],
   ];
   for (const [label, d, key] of shortcuts)
     button(label, () => pick(d), poi, key).setAttribute('aria-pressed', String(pin === d));

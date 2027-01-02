@@ -51,7 +51,7 @@ try {
         w.cars.push(car);
         Object.assign(p, pose(car.x, car.z, car.a));
       } else if (scene === 'bar') {
-        Object.assign(p, pose(venues[2].x, 19, Math.PI / 2));
+        Object.assign(p, pose(venues[2].fx - 3, venues[2].fz, 0));
         w.hour = 22;
         w.weather = 'rain';
         w.rain = 1;
@@ -278,7 +278,7 @@ try {
     await entry.waitFor();
     assert.equal(await entry.locator('strong').textContent(), '$' + price);
     if (i === 1 && process.env.HC_SHOTS) await page.screenshot({ path: process.env.HC_SHOTS + '/bar-menu.png' });
-    if (i === 2) await page.keyboard.press('2');
+    if (i === 2) await page.keyboard.press((await entry.locator('kbd').textContent()).trim());
     else await entry.click();
     await page.locator('#notice').filter({ hasText: item + ' · −$' + price }).waitFor();
     await page.locator('#cash').filter({ hasText: '$ ' + balance }).waitFor();

@@ -31,6 +31,8 @@ import { deskAt, laneAt } from './clubs.js';
 import { armsFor, beginTraining, endTraining, seriesOn, standAt, trainingOf, updateTraining } from './training.js';
 import { carried, leaveRide, rideAction, rideCommand, snackPrice, snacks, stallAt, strolls, updateRides, visitors } from './pier.js';
 import { driverOf, pullOut } from './drivers.js';
+import { alleys, atDoor, barInside, barOutside, guests, menus, noCars, walkers as alleyWalkers } from './bar-quarter.js';
+import { inPark } from './skatepark.js';
 import { gestureOf, gestures, onBench, seatNear, startGesture, stopGesture, updateGestures } from './gestures.js';
 import { tuneHifi } from './hifi.js';
 import { inLeaf, leafNear, seatsIn, toggleLeaf } from './places.js';
@@ -80,6 +82,7 @@ import {
   checkEscape,
   equipment,
   moveSkater,
+  populatePark,
   populateSkating,
   roll,
   ski,
@@ -148,6 +151,7 @@ import {
 } from './contacts.js';
 import { ashore } from './lake.js';
 import {
+  solid,
   lake,
   truckCompany,
   buildings,
@@ -183,9 +187,7 @@ import {
   inBarberShop,
   inClothingStore,
   barAt,
-  barFront,
-  barTables,
-  loungeTables,
+  barRoom,
   takeaway,
   start,
   office,
@@ -213,7 +215,7 @@ export const dt = 1 / 30,
   types = ['car', 'moto', 'bike'],
   prices = { car: 8000, tesla: 14500, modely: 15800, cybertruck: 18000, outfit: garments.top.jacket, shop: 5000 },
   counter = { x: -128, z: -27 };
-export const barPrices = { beer: 8, fries: 6, friedChicken: 12 };
+export const barPrices = { beer: 8, fries: 6, friedChicken: 12, yakitori: 9, ramen: 14, gyoza: 10, sushi: 18, burger: 11, pizza: 13 };
 // From the fridge at home, for free. A beer to walk around with lasts 4 min.
 export const fridgeMenu = ['sandwich', 'drinkBeer', 'carryBeer'];
 const beerTicks = 7200;
@@ -375,6 +377,7 @@ export function world() {
   openRing(state, vehicle, (c) => clearRing(state, c));
   populateBuses(state);
   populateSkating(state, placeWalker);
+  populatePark(state, placeWalker);
   restock(state);
   truckParking(state);
   premiumParking(state);
@@ -591,9 +594,10 @@ function cityLife(w) {
   w.characters = true;
   // And that clothes already paid for go on anywhere.
   w.closet = true;
-  if (!w.cityLife || !w.barInteriors) {
-    barGuests(w);
-    w.barInteriors = true;
+  w.barInteriors = true;
+  if (!w.barQuarter) {
+    openBars(w);
+    w.barQuarter = true;
   }
   if (w.cityLife) return;
   w.cityLife = true;
@@ -638,18 +642,35 @@ function cityLife(w) {
     add({ ...vehicle('courier' + x, 'moto', x, -8.4, 0), courier: true });
   }
 }
-// Reserve different IDs for guests on the terrace and in the lounge.
-// Older saves already have the terrace guests and the street traffic.
-function barGuests(w) {
-  const tables = [...barTables, ...loungeTables.filter((t) => t.z === 38)];
-  const present = new Set([...w.people, ...(w.replacements ?? []).map((r) => r.person)].map((p) => p.id));
-  for (const [i, table] of tables.entries()) {
-    for (const side of [-1, 1]) {
-      const id = 100 + i * 2 + (side > 0 ? 1 : 0);
-      if (present.has(id)) continue;
-      const person = { ...pose(table.x + side * 1.13, table.z, side > 0 ? PI : 0), id, route: 'bar' };
-      if (placeWalker(w, person, person)) w.people.push(person);
+// The guests of the bars and those who walk the streets between them. Older saves have
+// 24 guests where the three first bars were, and maybe a car or a player on what was a
+// lawn: the cars go to the kerb of the next street.
+function openBars(w) {
+  const old = (p) => p.route === 'bar' || p.route?.startsWith('alley');
+  w.people = w.people.filter((p) => !old(p));
+  if (w.replacements) w.replacements = w.replacements.filter((r) => !old(r.person));
+  for (const c of w.cars) {
+    if (c.floor !== 'G' || c.driver || c.passenger || c.wreck || !(noCars(c.x, c.z, 1) || inPark(c.x, c.z, 1))) continue;
+    for (let i = 0; i < 24; i++) {
+      const next = { ...c, ...pose(104 + (i % 12) * 7, i < 12 ? 193.6 : -206.4, 0) };
+      if (!free(w, next, next.x, next.z) || blockedGround(next) || contact(next, walkers(w))) continue;
+      Object.assign(c, next);
+      break;
     }
+  }
+  for (const p of Object.values(w.players))
+    if (p.floor === 'G' && !occupiedCar(w, p) && (noCars(p.x, p.z, 0) || inPark(p.x, p.z)) && p.y < height(p.x, p.z) + 4 && solid(p.x, p.z, radius)) {
+      if (placeWalker(w, p, p.z > 0 ? pose(116.5, p.z) : pose(122, -108.5), 12)) stow(w, p);
+    }
+  for (const o of guests) {
+    const person = { ...pose(o.x, o.z, o.a), id: o.id, route: 'bar', ...(o.serves && { serves: true }) };
+    if (placeWalker(w, person, person, 1)) w.people.push(person);
+  }
+  for (const [i, [line, part, way]] of alleyWalkers.entries()) {
+    const { axis, start, end, middle } = alleys[line], along = start + (end - start) * part;
+    const at = axis === 'z' ? [middle - way * walkLane, along, (way * PI) / 2] : [along, middle + way * walkLane, way > 0 ? 0 : PI];
+    const person = { ...pose(...at), id: 380 + i, route: 'alley' + line };
+    if (placeWalker(w, person, person)) w.people.push(person);
   }
 }
 // A persistent population per neighborhood. A sold car must not come
@@ -1151,6 +1172,7 @@ export function restoreCrowd(w) {
   neighborhoodTraffic(w);
   populateBuses(w);
   populateSkating(w, placeWalker);
+  populatePark(w, placeWalker);
   if (!w.dealerStock) restock(w);
   // The original seven stands used a boolean. Later saves record a count.
   // Realign only unclaimed exhibits and do not replace cars taken overnight.
@@ -1566,9 +1588,9 @@ export function action(w, p) {
   if (target && p.raised) return 'rob';
   const bar = barAt(p);
   if (bar) {
-    if (p.z >= barFront) return 'barMenu';
-    // One bench stands in line with the door. The way in comes first there.
-    return Math.abs(p.x - bar.x) > 0.6 && canSit(w, p, 1.1) ? 'sit' : 'bar';
+    // Inside, the menu is for whoever is not beside a chair.
+    if (barRoom(p)) return canSit(w, p, 0.75) ? 'sit' : 'barMenu';
+    return !atDoor(bar, p) && canSit(w, p, 1.1) ? 'sit' : 'bar';
   }
   if (close(p, { x: -128, z: -18 }, 3) && !w.doors) return 'open';
   const nearbyCar = nearest(w, p);
@@ -1590,7 +1612,7 @@ export function action(w, p) {
 function seatAtHand(w, p) {
   if (!canSit(w, p, 1.1) || (p.raised && victim(w, p))) return false;
   const bar = barAt(p), car = nearest(w, p), bus = nearbyBus(w, p);
-  if (bar && Math.abs(p.x - bar.x) <= 0.6) return false;
+  if (bar && (barRoom(p) ? !canSit(w, p, 0.75) : atDoor(bar, p))) return false;
   const gap = (c) => dist(c, p) - halfWidth(c) - 0.5 - 0.3 * Math.cos(Math.atan2(c.z - p.z, c.x - p.x) - p.a);
   return ![car, bus].some((c) => c && gap(c) < seatNear(w, p, 1.1).score);
 }
@@ -2705,7 +2727,7 @@ export function command(w, p, key) {
     !inAgency(p) &&
     !inBank(p) &&
     !inLawOffice(p) &&
-    !(barAt(p) && p.z >= barFront) &&
+    !barRoom(p) &&
     !hills(p.x, p.z)
   ) {
     // Launch below low overpasses. Do not place a rotor inside a facade.
@@ -2746,13 +2768,13 @@ export function command(w, p, key) {
     const venue = barAt(p);
     if (!venue || action(w, p) !== (entering ? 'bar' : 'barMenu')) return 'busy';
     // Use the usual pedestrian checks so simultaneous arrivals never overlap.
-    const target = pose(venue.x, entering ? 32.5 : 21.5, entering ? PI / 2 : -PI / 2);
+    const to = entering ? barInside(venue) : barOutside(venue), target = pose(to.x, to.z, to.a);
     if (!placeWalker(w, p, target, 4)) return 'busy';
     stow(w, p);
     return entering ? 'bar' : 'ok';
   }
   if (key === 'drink' || Object.hasOwn(barPrices, key)) {
-    if (action(w, p) !== 'barMenu') return 'busy';
+    if (action(w, p) !== 'barMenu' || (key !== 'drink' && !menus[barAt(p).kitchen].includes(key))) return 'busy';
     if (key !== 'drink') {
       if (p.cash < barPrices[key]) return 'poor';
       p.cash -= barPrices[key];
@@ -4053,6 +4075,8 @@ function neighbors(w) {
 function walkway(p) {
   const pier = p.route?.startsWith('pier') && strolls[+p.route[4]];
   if (pier) return { ...pier, middle: () => pier.middle };
+  const alley = p.route?.startsWith('alley') && alleys[+p.route[5]];
+  if (alley) return { ...alley, middle: () => alley.middle };
   if (p.route === 'quay') {
     const out = Math.sign(p.x);
     return { axis: 'z', start: 19, end: 181, out, middle: (z) => bank(z, out) + out * 4 };
@@ -4175,7 +4199,7 @@ function replaceWalker(w, p) {
   (w.replacements ??= []).push({
     // The station sends nobody else to walk the beat before the next shift.
     at: p.officer ? nextShift : Math.max(w.tick + 150, (p.fall?.tick ?? w.tick) + 750),
-    person: { ...origin, id: p.id, route: p.route, officer: p.officer },
+    person: { ...origin, id: p.id, route: p.route, officer: p.officer, ...(p.serves && { serves: true }) },
   });
 }
 const eventTools = { credit, vehicle, replace: replaceWalker, place: placeWalker };
@@ -4199,7 +4223,8 @@ function carriedOff(w, p, age) {
 }
 // Everybody who is in the way of a car. It passes over the dead, but not over
 // a player who is waiting for the ambulance.
-const walking = (w, people) => people.filter((p) => !dead(p) || w.players[p.id] === p);
+// For the drivers. The guests of the bars stand where no car can go, so nobody brakes for them.
+const walking = (w, people) => people.filter((p) => (p.route !== 'bar' || p.fall) && (!dead(p) || w.players[p.id] === p));
 
 function recoverWalkers(w, people) {
   let changed = false;

@@ -14,7 +14,8 @@ import { islands, shore } from './shore.js';
 import { forget, needTune, ready, sound, steps, tune } from './sound-bank.js';
 import { grandstand, onTrack } from './speedway.js';
 import { swapSounds } from './weapons.js';
-import { barAt, depthOf, dist, snowCover } from './world.js';
+import { noCars } from './bar-quarter.js';
+import { barAt, barRoom, depthOf, dist, snowCover } from './world.js';
 
 const { abs, cos, hypot, max, min, sin } = Math;
 const clamp = (x, low, high) => max(low, min(high, x));
@@ -172,7 +173,7 @@ export function citySounds(ctx, out) {
     const isle = min(...islands.map((i) => abs(hypot(p.x - i.x, p.z - i.z) - i.r)));
     const coast = pierNear(p) ? 0 : min(p.z < shore ? max(0, 4842 - p.z) : isle, isle);
     loop('sea', 1.1 * clamp(1 - (coast - 20) / 170, 0, 1) ** 1.6 * closed * high, t, { ease: 1 });
-    loop('bar', barAt(p) ? (p.z > 26 ? 0.9 : 0.55) : 0, t, { ease: 0.6 });
+    loop('bar', barRoom(p) ? 0.9 : barAt(p) ? 0.55 : p.floor === 'G' && p.y < 5 && noCars(p.x, p.z, 0) ? 0.3 : 0, t, { ease: 0.6 });
     const ride = funRide(w, p)?.kind;
     loop('pier', pierNear(p, 60) && p.z > 4900 ? (ride === 'coaster' ? 0.35 : 0.9) : 0, t, { ease: 1 });
     const speed = ride === 'coaster' ? coasterSpeed(w.tick) : 0;

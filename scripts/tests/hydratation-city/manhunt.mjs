@@ -7,7 +7,8 @@ import { inCustody } from '../../../page/game/hydratation-city/officers.js';
 import { doorstep, placeOf, sheltered } from '../../../page/game/hydratation-city/manhunt.js';
 import { crown, sheds, upHigh } from '../../../page/game/hydratation-city/roofs.js';
 import { towerOf } from '../../../page/game/hydratation-city/towers.js';
-import { barber, bars, buildings, dist, height, policeStation } from '../../../page/game/hydratation-city/world.js';
+import { blocks } from '../../../page/game/hydratation-city/bar-quarter.js';
+import { barber, buildings, dist, height, policeStation } from '../../../page/game/hydratation-city/world.js';
 import { callPolice } from './on-call.mjs';
 
 const homes = buildings.filter((b) => b.style === 'house');
@@ -43,7 +44,7 @@ const places = {
   'the roof of a villa': top('villa'),
   'the roof of a block of flats': top('flats'),
   'the roof of the barber shop': shop(barber.x),
-  'the roof of the bars': shop(bars.x),
+  'the roof of the bars': shop(blocks[0].x),
   'the roof of the truck company': shop(748),
 };
 for (const [name, place] of Object.entries(places)) {

@@ -1,5 +1,6 @@
 import { onSand } from './sand.js';
-import { barAt, barFront, clamp, depthOf, dist, elevated, groundBelow, height, home, inside, interiors, PI, snowCover } from './world.js';
+import { boardSpot, inPark, riderAt, riders } from './skatepark.js';
+import { barRoom, clamp, depthOf, dist, elevated, groundBelow, height, home, inside, interiors, PI, snowCover } from './world.js';
 import { groundLevel } from './house-plan.js';
 import { onPiste, runs } from './yuki.js';
 import { visitProps } from './roadside.js';
@@ -13,7 +14,7 @@ export const canSkate = (p) =>
   (p.floor === 'G' || elevated(p.floor)) &&
   !inside(p) &&
   !(depthOf(p) > 0.3) &&
-  !(barAt(p) && p.z >= barFront) &&
+  !barRoom(p) &&
   !interiors.some((b) => Math.abs(p.x - b.x) < b.w / 2 && Math.abs(p.z - b.z) < b.d / 2);
 
 // The home board belongs to this lot. It cannot be taken through the front
@@ -37,7 +38,13 @@ const routes = [
   [900, 988],
 ];
 
+// After those of the streets come the ones who ride in the skate park.
+const parkId = (id) => id - 200 - routes.length;
 export function skaterSpawn(id) {
+  if (parkId(id) >= 0) {
+    const q = riderAt(parkId(id), 0);
+    return { id, x: q.x, z: q.z, y: height(q.x, q.z), floor: 'G', a: PI / 2, v: 0, route: 'skater', board: true, lap: 0 };
+  }
   const [x, z] = routes[id - 200];
   return { id, x, z, y: height(x, z), floor: 'G', a: PI, v: 0, route: 'skater', board: true };
 }
@@ -63,6 +70,17 @@ export function populateSkating(w, placeWalker) {
   ].map(([x, z]) => ({ x, z }));
   for (const i of routes.keys()) {
     const npc = skaterSpawn(200 + i);
+    if (placeWalker(w, npc, npc)) w.people.push(npc);
+  }
+}
+
+// The park opened later than the first saves. A board waits there for whoever has none.
+export function populatePark(w, placeWalker) {
+  if (w.skatePark) return;
+  w.skatePark = true;
+  w.boards.push({ ...boardSpot });
+  for (let i = 0; i < riders; i++) {
+    const npc = skaterSpawn(200 + routes.length + i);
     if (placeWalker(w, npc, npc)) w.people.push(npc);
   }
 }
@@ -189,11 +207,17 @@ export function roll(w, p, input, throttle, turn, step, people) {
   const x = p.x,
     z = p.z;
   // Preserve the normal collision sampling distance even at 24 m/s.
-  const travel = speed * multiplier * step;
+  const travel = speed * multiplier * step, from = groundBelow(p), rode = !flying && p.floor === 'G' && inPark(p.x, p.z);
   const steps = Math.ceil(travel / 0.4);
   for (let i = 0; i < steps; i++)
     if (!walk(w, p, (dx * travel) / steps, (dz * travel) / steps, people) || !canSkate(p)) break;
   p.v = Math.min(top * multiplier, Math.hypot(p.x - x, p.z - z) / step);
+  // Over the edge of the ditch or of a ramp the speed upwards goes on as a jump.
+  const rise = rode ? (groundBelow(p) - from) / step : 0;
+  if (rode && canLeap(w, p) && !airborne(w, p) && p.rising > 2 && rise < p.rising * 0.45)
+    w.jumps[p.lot] = { vy: Math.min(5.4, p.rising * 0.85), at: w.tick, base: groundBelow(p) };
+  if (rise > 0) p.rising = rise;
+  else delete p.rising;
   if (canLeap(w, p)) settle(w, p, step);
   if (!canSkate(p)) stow(w, p);
 }
@@ -219,6 +243,19 @@ export function moveSkater(w, npc, people, dt) {
     return;
   }
   if (npc.pauseUntil > w.tick) return;
+  if (parkId(npc.id) >= 0) {
+    // Without the board they walk the same way, slowly.
+    const pace = npc.board ? 4.6 : 1.5, lap = npc.lap ?? 0, a = riderAt(parkId(npc.id), lap), b = riderAt(parkId(npc.id), lap + 0.01);
+    const next = lap + (0.01 * pace * dt) / Math.max(0.02, dist(a, b)), to = riderAt(parkId(npc.id), next), dx = to.x - npc.x, dz = to.z - npc.z, far = Math.hypot(dx, dz);
+    if (far < 0.01) return void (npc.lap = next);
+    const stride = Math.min(far, pace * 1.6 * dt);
+    npc.a = Math.atan2(dz, dx);
+    npc.v = walk(w, npc, (dx / far) * stride, (dz / far) * stride, people) ? pace : 0;
+    // It waits for whoever is far from it, after a fall or a chase.
+    if (npc.v && far < 1) npc.lap = next % (2 * PI);
+    else if (!npc.v) npc.pauseUntil = w.tick + 22;
+    return;
+  }
   const [x, z] = routes[npc.id - 200];
   const direction = npc.x > x + 64 ? -1 : npc.x < x - 64 ? 1 : Math.cos(npc.a) > 0 ? 1 : -1;
   const speed = npc.board ? 4.2 : 1.65;

@@ -23,6 +23,7 @@ import { fleet, speedway, tuning } from './speedway.js';
 import { trainingOf } from './training.js';
 import { busStops } from './transit.js';
 import { weapons } from './weapons.js';
+import { barOutside } from './bar-quarter.js';
 import {
   agency, armory, barber, bars, cafe, closestYard, clothingStore, dealer, dealerOpen, dist, home, houseAt, truckCompany, venues,
 } from './world.js';
@@ -169,7 +170,7 @@ const table = {
   city: {
     building: { at: (w, p) => door(closest(p, shops), 'tourShop'), near: 4, done: (now, was) => now.building && !was.building },
     elevator: { at: (w, p) => !visit(p.floor) && door(closest(p, towers), 'tourTower'), near: 4, phase: (w, p) => +!!visit(p.floor), done: (now, was) => now.elevator && !was.elevator },
-    bar: { at: (w, p) => place(closest(p, venues, (v) => ({ x: v.x, z: 21.5 })), 'bars'), near: 9, done: (now, was) => now.toast > was.toast },
+    bar: { at: (w, p) => place(closest(p, venues, barOutside), 'bars'), near: 9, done: (now, was) => now.toast > was.toast },
     barber: { cost: (p) => (p.hair?.me ? hairPrices.style : 0), at: () => place(barber, 'barber'), near: 9, done: (now, was, seen) => seen.has('hairDone') || seen.has('cutDone') },
     clothes: { cost: Math.min(...Object.values(garments.bottom)), at: () => place(clothingStore, 'clothingStore'), near: 9, done: (now, was, seen) => seen.has('clothingDone') },
     home: { at: myHome, near: 5, done: (now, was) => now.atHome && !was.atHome },

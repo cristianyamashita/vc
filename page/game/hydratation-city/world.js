@@ -15,6 +15,8 @@ import {
   tuning,
 } from './speedway.js';
 import { airfields, branches, cityBranches, connectFields, urbanGrade, airfieldGrade } from './airfields.js';
+import { level as levelBars, noCars, quarterGround, walls as barWalls } from './bar-quarter.js';
+import { inPark, parkGround, pieces as parkPieces } from './skatepark.js';
 import { clubGrade, clubGround, clubs, clubWalls, connectClubs } from './clubs.js';
 import { accessRoads, avenue as beachAvenue, beds, connectSeafront, poolDepth, poolside, resorts, seafrontWalls } from './seafront.js';
 import {
@@ -78,12 +80,14 @@ export const yards = [
   floor: 'G',
   name: districtAt(x, streetZ).name,
 }));
+export { barAt, barRoom, venues } from './bar-quarter.js';
 export const closestYard = (p) => yards.reduce((a, b) => (dist(p, a) <= dist(p, b) ? a : b));
 export const cafe = { x: -128, z: -26 },
   drop = { x: 488, z: -5.6 },
   buyer = yards[0],
   dealer = { x: -336, z: 29, place: 'dealer', floor: 'G' },
-  bars = { x: 142, z: 22, place: 'bars', floor: 'G' },
+  // At the gate of the street between the bars, see bar-quarter.js
+  bars = { x: 116.5, z: 17, place: 'bars', floor: 'G' },
   blackMarket = { x: -830, z: 814, place: 'blackMarket', floor: 'G' },
   armory = { x: -235, z: 26, place: 'armory', floor: 'G' },
   clothingStore = { x: -471, z: 25, place: 'clothingStore', floor: 'G' },
@@ -281,7 +285,7 @@ function grade(profile, u, lo = 25, hi = 175) {
   return mix(profile[i], profile[i + 1], smooth((u - 200 * i - lo) / (hi - lo)));
 }
 const baseHeight = (x) => 18 * smooth((x - 180) / 280);
-function naturalHeight(x, z) {
+export function naturalHeight(x, z) {
   const X = Math.abs(x),
     Z = Math.abs(z);
   if (X < 1800 && Z < 1800) {
@@ -337,7 +341,10 @@ export function terrain(x, z = 0) {
 function terrainHeight(x, z) {
   if (onOvalGround(x, z)) return bankHeight(x, z);
   let y = naturalHeight(x, z);
-  if (Math.max(Math.abs(x), Math.abs(z)) < 1800) return clubGround(x, z, urbanGrade(x, z, y));
+  if (Math.max(Math.abs(x), Math.abs(z)) < 1800) {
+    y = clubGround(x, z, urbanGrade(x, z, y));
+    return inPark(x, z) ? parkGround(x, z, y) : quarterGround(x, z, y, naturalHeight);
+  }
   const land = roadbed(x, z, valleyHeight(x, z, y));
   if (z >= -1800) return land;
   const lowered = cut(x, z, land);
@@ -1122,26 +1129,6 @@ export const openingHours = [8, 20];
 export const dealerOpen = (hour) => hour >= openingHours[0] && hour < openingHours[1];
 // Towed cars leave the driveway and the pickup bays at ±24 m free.
 export const dealerReturnOffsets = [20, -20, 28, -28, 16, -16, 12, -12, 8, -8];
-export const venues = [
-  { x: 112, name: 'TSUBOHACHI', color: 0xff9149 },
-  { x: 142, name: 'TORIKIZOKU', color: 0xff5687 },
-  { x: 172, name: 'HYDRATATION DEPARTMENT', color: 0x54ece4 },
-];
-// The terrace and the room belong to the same venue. The centre aisle
-// stays clear all the way from the pavement to the back counter.
-export const barFront = 26.3;
-export function barAt(p) {
-  if (p.floor !== 'G' || p.z <= 16 || p.z >= 47.5) return;
-  return venues.find(({ x }) => Math.abs(p.x - x) < 15);
-}
-export const barWalls = venues.flatMap(({ x }) => [
-  { x, z: 47.3, w: 29.8, d: 0.4 },
-  ...[-1, 1].flatMap((side) => [
-    { x: x + 14.7 * side, z: 36.8, w: 0.4, d: 21 },
-    { x: x + 8.45 * side, z: barFront, w: 12.9, d: 0.4 },
-    { x: x + 14.27 * side, z: 22.58, w: 0.24, d: 0.24, post: true },
-  ]),
-]);
 export const barberShop = { x: barber.x, z: 27, w: 16, d: 12, entrance: 4 };
 export const clothingShop = { ...barberShop, x: clothingStore.x };
 const insideShop = (p, shop) =>
@@ -1196,12 +1183,6 @@ export const shopWalls = interiors.flatMap(({ x, z, w, d, entrance, south }) => 
     { x: x + (s * (w + entrance)) / 4, z: z + (facing({ south }) * d) / 2, w: (w - entrance) / 2, d: 0.25, glass: true },
   ]),
 ]);
-export const barTables = venues.flatMap(({ x }) =>
-  [-1, 1].map((s) => ({ x: x + s * 6, z: 21, w: 1.2, d: 1.2, cover: 1 })),
-);
-export const loungeTables = venues.flatMap(({ x }) =>
-  [-1, 1].flatMap((s) => [32, 38].map((z) => ({ x: x + s * 7, z, w: 1.2, d: 1.2, cover: 1 }))),
-);
 export const deltaShop = {
   x: blackMarket.x,
   z: blackMarket.z + 6,
@@ -1243,16 +1224,11 @@ walls.push(
     { x: barber.x + s * 4.6, z: 32.4, w: 3.4, d: 0.6, cover: 2.45 },
     { x: barber.x + s * 2.34, z: 20.53, w: 0.65, d: 0.88, cover: 4 },
   ]),
-  ...barTables,
-  ...loungeTables,
-  ...barWalls,
   { x: armory.x, z: 31, w: 14, d: 1.4, cover: 1.18 },
   { x: dealer.x, z: 42, w: 10, d: 1.2, cover: 1.18 },
-  ...venues.flatMap(({ x }) => [
-    { x, z: 43, w: 19, d: 1.2, cover: 1.18 },
-    ...[-1, 1].map((s) => ({ x: x + s * 8, z: 25.1, w: 10, d: 1, cover: 1.18 })),
-  ]),
 );
+levelBars(naturalHeight);
+walls.push(...barWalls, ...parkPieces);
 walls.push(...towerWalls);
 export const fixtures = [
   [-138, -26, 0.4, 16, 5],
@@ -1382,7 +1358,7 @@ export function solid(x, z, r, drive, climbing = false, w) {
   if (x > 4160 && prisonDoorBlocks(w, x, z, r, drive)) return true;
   if (outside(x, z, 10 + r) || coastalWall(x, z, r)) return true;
   // The open door is for pedestrians only.
-  if (drive && Math.abs(x - bars.x) < 45 + r && z > barFront - r && z < 47.5 + r) return true;
+  if (drive && (noCars(x, z, r) || inPark(x, z, r))) return true;
   // Vehicles collide with the individual breakable panels.
   if (!drive && Math.abs(x) < 87 && Math.abs(z) < 13 && Math.abs(z) > 12.3 - r) return true;
   if (

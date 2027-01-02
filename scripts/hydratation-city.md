@@ -178,6 +178,8 @@ Com os patins ou o skate em uso, **1** seleciona a velocidade normal e **2** dob
 
 Há um skate no hall de entrada da sua casa. Entre, avance até o skate e pressione **F** para guardá-lo na mochila. Na rua, os pontos roxos indicam skates disponíveis. **Mapa → Skate** traça a rota até o mais próximo. Pegá-lo com **F** já coloca o personagem sobre o skate. Você pode levar um por vez e usar **Mochila → Deixar skate aqui** para largá-lo na rua.
 
+A **pista de skate** fica à beira do rio, ao lado da torre do mirante (**Mapa → Pista de skate**). É uma valeta em curva com uma bacia em cada ponta: desça por um lado e suba pelo outro. Com velocidade, você passa da borda voando. Há ainda pirâmide, rampa, muretas, corrimão e um skate para pegar.
+
 Na areia da praia as rodinhas travam: o skate e os patins param em cerca de um metro e não saem do lugar. Guarde com **0** e siga a pé, ou volte ao calçadão.
 
 Para roubar um skate, aproxime-se de um skatista sem levar outro skate e pressione **F**. O dono vai correr atrás de você. Afaste-se **100 m** do ponto do roubo para ficar com o skate. O círculo no radar marca o limite da fuga e o ponto vermelho mostra o dono. Se ele alcançar você, se você cair ou se abandonar a fuga, ele recupera o skate.
@@ -616,9 +618,13 @@ Um serviço que já foi feito, ou que não vale para o carro, aparece desativado
 
 Há um ferro-velho Motors em cada um dos bairros Porto, Nori, Delta e Nova. **Mapa → Ferro-velho** indica o mais próximo. Para escolher outro, selecione o quadrado dourado do pátio no mapa. Com o carro parado, escolha **Ações → Vender este veículo**. Aceite a oferta e leve o mesmo veículo ao retângulo amarelo em qualquer um dos quatro pátios. Se chegar sem oferta, pressione **F** ao volante dentro da marcação para consultar o preço. Quando o botão mostrar **Concluir venda** e o valor, pressione **F** ou toque nele. A entrega também funciona a pé dentro do pátio se o carro da oferta continuar estacionado no retângulo e sem outro motorista.
 
-Na outra margem, a **Rua dos bares** reúne **TSUBOHACHI**, **TORIKIZOKU** e **HYDRATATION DEPARTMENT**. Entre a pé pela porta iluminada entre os balcões ou pressione **F** no terraço. Lá dentro, pressione **F** para abrir o cardápio. No celular, toque no botão de ação.
+Na outra margem, a **Rua dos bares** é um bairro de pedestres com 86 bares e restaurantes, em todos dá para entrar:
 
-Os três bares vendem **1 · Cerveja** por $8, **2 · Batatas fritas** por $6 e **3 · Frango frito** por $12. O valor sai do saldo na hora. Use **4** para fazer um brinde grátis ou **5** para sair do bar. Também dá para sair pela porta.
+- **De frente para o rio**: **TSUBOHACHI**, **TORIKIZOKU**, **HYDRATATION DEPARTMENT**, **KAWABATA** e **DRAGÃO DOURADO**, com mesas no calçadão. A porta dos fundos dá na viela de trás.
+- **Atrás deles**: vielas de bares japoneses e chineses, com lanternas e portais, até a V9 e a H9.
+- **Do outro lado da H9**, junto à torre do mirante: uma rua de pubs, grelhados e pizzarias.
+
+Entre a pé pela porta ou pressione **F** diante dela. Lá dentro, **F** abre o cardápio, ou senta quando há um banco livre ao lado. Cada casa vende o que é da sua cozinha: cerveja ($8), batatas fritas ($6), espetinho ($9), guioza ($10), hambúrguer ($11), frango frito ($12), pizza ($13), lámen ($14) e sushi ($18). O valor sai do saldo na hora. O cardápio também tem o brinde grátis e a saída do bar. Carros não entram nessas ruas.
 
 Nas salas, a placa usa o apelido de quem está ao volante e volta ao número original quando o motorista sai. Os carros recebem um terço do dano anterior por impacto. A resistência das motos e bicicletas permanece igual.
 

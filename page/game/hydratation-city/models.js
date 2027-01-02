@@ -915,6 +915,32 @@ function barServing(elbow, item) {
     for (const side of [-1, 1]) b.ball(side * 0.012, -0.057, 0, 0.017, 0.017, 0.017, 0xfff5d8);
     b.ball(0, 0.064, 0, 0.039, 0.05, 0.039, 0xbc5817);
     b.ball(0, 0.105, 0, 0.058, 0.059, 0.055, 0xe08726);
+  } else if (item === 'yakitori') {
+    b.cylinder(0, 0.03, 0, 0.005, 0.24, 0xd9b77c);
+    for (let i = 0; i < 4; i++) b.ball(0, 0.035 + i * 0.033, 0, 0.022, 0.019, 0.022, i % 2 ? 0x6f9a3c : 0xa85a22);
+  } else if (item === 'ramen' || item === 'gyoza' || item === 'sushi') {
+    // A bowl, or a small plate
+    const bowl = item === 'ramen';
+    b.cylinder(0, bowl ? 0.01 : 0, 0, bowl ? 0.085 : 0.1, bowl ? 0.07 : 0.014, bowl ? 0xb3261e : 0x26323a, 0, 1, 16);
+    if (bowl) {
+      b.cylinder(0, 0.047, 0, 0.078, 0.006, 0xd98a35, 0, 1, 16);
+      for (let i = 0; i < 5; i++) b.box(-0.045 + i * 0.018, 0.053, -0.012, 0.007, 0.007, 0.1, 0xf5dc9a);
+      b.ball(0.035, 0.055, 0.03, 0.024, 0.012, 0.024, 0xfff5e6);
+      b.ball(0.035, 0.064, 0.03, 0.011, 0.006, 0.011, 0xf0a326);
+    } else for (let i = 0; i < 4; i++) {
+      const x = (i % 2 - 0.5) * 0.08, z = (i < 2 ? -1 : 1) * 0.034;
+      if (item === 'gyoza') b.ball(x, 0.022, z, 0.033, 0.018, 0.017, i % 3 ? 0xe9cf9b : 0xcf9a55);
+      else b.box(x, 0.02, z, 0.055, 0.024, 0.027, 0xfbf7ec), b.box(x, 0.037, z, 0.06, 0.011, 0.029, i % 2 ? 0xf0763f : 0xc23a3a);
+    }
+  } else if (item === 'burger') {
+    b.ball(0, -0.022, 0, 0.056, 0.024, 0.056, 0xc98337);
+    b.cylinder(0, -0.005, 0, 0.06, 0.008, 0x77a83d, 0, 1, 14);
+    b.cylinder(0, 0.008, 0, 0.056, 0.02, 0x5a2f1b, 0, 1, 14);
+    b.box(0, 0.021, 0, 0.088, 0.006, 0.088, 0xf6b92f);
+    b.ball(0, 0.03, 0, 0.058, 0.038, 0.058, 0xd08a3a);
+  } else if (item === 'pizza') {
+    for (let i = 0; i < 5; i++) b.box(0, 0.01, 0.07 - i * 0.032, 0.125 - i * 0.025, 0.011, 0.033, i ? 0xf3c24d : 0xc07a31);
+    for (const [x, z] of [[-0.022, 0.03], [0.026, 0.012], [0, -0.025]]) b.cylinder(x, 0.019, z, 0.014, 0.006, 0xb5301f, 0, 1, 10);
   } else if (item === 'sandwich') {
     // Two slices with the filling showing around them.
     for (const y of [-0.022, 0.03]) b.box(0, y, 0, 0.105, 0.021, 0.115, 0xe9c48c);

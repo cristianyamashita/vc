@@ -15,10 +15,6 @@ import {
   clothingRacks,
   clothingDisplays,
   deltaShop,
-  venues,
-  barTables,
-  barWalls,
-  loungeTables,
   yards,
   deliveryBay,
   shopWalls,
@@ -441,97 +437,5 @@ export function storefronts({
     for (let i = 0; i < 3; i++)
       for (const s of [-1, 1])
         add(amber, x + s * 0.58, y + 0.028, streetZ + 22 + i * 3, 1.5, 0.028, 0.24, undefined, s * 0.57);
-  }
-  // Three distinct music bars with lit signs, open terraces and backlit shelves.
-  for (const { x, z, w, d, post } of barWalls) {
-    const h = post ? 4 : 4.6;
-    add(post ? steel : 0x492b2a, x, height(x, z) + h / 2, z, w, h, d);
-  }
-  for (const { x, name, color } of venues) {
-    const y = height(x, 22),
-      neon = glow(color),
-      tint = '#' + color.toString(16);
-    slab(x, 23, 30, 16, pavement);
-    for (const side of [-1, 1]) {
-      add(pool, x + 7 * side, y + 0.038, 21, 13, 10, 1, poolGeo, 0, 'flat');
-      for (let i = 0; i < 4; i++) {
-        const X = x + side * (4 + 2 * i);
-        add(steel, X, y + 0.44, 24.4, 0.106, 0.88, 0.106, cylinder);
-        add(oak, X, y + 0.89, 24.4, 0.55, 0.13, 0.55, cylinder);
-        add(brass, X, y + 0.12, 24.4, 0.48, 0.12, 0.48, cylinder);
-      }
-      add(oak, x + 8 * side, y + 0.58, 25.1, 10, 1.16, 0.88);
-      add(brass, x + 8 * side, y + 1.18, 25.1, 10.1, 0.09, 1.07);
-      add(neon, x + 8 * side, y + 1.07, 24.62, 9.9, 0.043, 0.12);
-    }
-    // Upper storey and lintel above the open four-metre entrance.
-    add(steel, x, y + 6.85, 36.8, 29.8, 4.7, 21.4);
-    add(steel, x, y + 4.05, 26.3, 4, 0.9, 0.4);
-    for (const side of [-1, 1]) {
-      add(neon, x + side * 2, y + 1.8, 26.04, 0.079, 3.6, 0.09);
-      add(neon, x + side * 2, y + 1.8, 26.57, 0.079, 3.6, 0.09);
-    }
-    add(neon, x, y + 3.6, 26.04, 4.08, 0.09, 0.09);
-    add(steel, x, y + 4.1, 24.7, 29.85, 0.35, 4.6);
-    add(neon, x, y + 4.19, 22.34, 29.7, 0.094, 0.08);
-    sign(name, x, y + 6.35, 26.06, name.includes(' ') ? 20 : 15.5, 2.92, tint, '#17252c');
-    for (let i = -7; i <= 7; i++) {
-      const X = x + i * 1.9;
-      if (Math.abs(i) >= 2) add(steel, X, y + 1.84, 26.13, 0.13, 3.68, 0.24);
-      const length = 0.22 + 0.39 * (1 + Math.cos(i * 0.8));
-      add(steel, X, y + 3.9 - length / 2, 22.56, 0.027, length, 0.027);
-      add(amber, X, y + 3.86 - length, 22.56, 0.16, 0.22, 0.16, sphere);
-      if (Math.abs(i) < 6) continue;
-      for (let k = 0; k < 22; k++) add(k % 4 ? oak : neon, X, y + 5.28 + k * 0.15, 26.02, 1.72, 0.052, 0.2);
-    }
-    for (const s of [-1, 1]) {
-      add(0x0c1823, x + 8 * s, y + 1.84, 26.09, 9.1, 3.67, 0.12);
-      for (const row of [1.55, 2.16, 2.77]) {
-        add(brass, x + 8 * s, y + row, 25.87, 9.1, 0.07, 0.44);
-        for (let j = -10; j <= 10; j++) {
-          const X = x + 8 * s + j * 0.4;
-          add(j % 3 ? neon : amber, X, y + row + 0.17, 25.88, 0.15, 0.27, 0.15, cylinder);
-          add(0x39544c, X, y + row + 0.36, 25.88, 0.065, 0.13, 0.065, cylinder);
-        }
-      }
-    }
-    // Walnut floor, brass inlays, pendant lights and a backlit bar.
-    add(0x663e30, x, y - 0.025, 36.85, 29.2, 0.098, 20.9);
-    for (let j = -14; j <= 14; j++) add(0x2f2224, x + j, y + 0.025, 36.85, 0.016, 0.005, 20.8);
-    add(0x182630, x, y + 0.03, 34.4, 4, 0.01, 16);
-    for (const side of [-1, 1]) {
-      add(brass, x + side * 1.92, y + 0.038, 34.4, 0.04, 0.008, 16);
-      add(neon, x + side * 14.43, y + 3.92, 36.8, 0.08, 0.055, 20.6);
-      for (const z of [29, 35, 41]) {
-        add(steel, x + side * 4, y + 3.96, z, 0.046, 1.08, 0.046, cylinder);
-        add(brass, x + side * 4, y + 3.44, z, 1.03, 0.21, 1.03, cylinder);
-        add(white, x + side * 4, y + 3.31, z, 0.94, 0.08, 0.94, cylinder);
-        add(pool, x + side * 4, y + 0.046, z, 8, 7, 1, poolGeo, 0, 'flat');
-        for (let j = -2; j <= 2; j++) add(oak, x + side * 14.4, y + 2.2, z + j * 0.37, 0.15, 4.4, 0.1);
-      }
-      add(steel, x + side * 6.3, y + 2.2, 46.99, 6.7, 4.4, 0.2);
-      for (const row of [1.3, 2, 2.7, 3.4]) {
-        add(brass, x + side * 6.3, y + row, 46.7, 6.7, 0.08, 0.5);
-        for (let j = -8; j <= 8; j++) {
-          const X = x + side * 6.3 + j * 0.35;
-          add(j % 3 ? amber : neon, X, y + row + 0.2, 46.72, 0.16, 0.32, 0.16, cylinder);
-          add(0x39544c, X, y + row + 0.42, 46.72, 0.07, 0.13, 0.07, cylinder);
-        }
-      }
-    }
-    add(steel, x, y + 0.61, 43, 19, 1.16, 1.18);
-    add(oak, x, y + 1.22, 43, 19.1, 0.12, 1.3);
-    add(neon, x, y + 1.1, 42.38, 19, 0.052, 0.08);
-    add(brass, x, y + 0.17, 42.38, 19, 0.09, 0.08);
-    const lines = name.split(' ');
-    lines.forEach((line, i) =>
-      sign(line, x, y + 2.78 + (lines.length - 1 - 2 * i) * 0.58, 46.95, 5.6, 1.16, tint, '#15232b'),
-    );
-  }
-  for (const { x, z } of [...barTables, ...loungeTables]) {
-    const y = height(x, z);
-    add(steel, x, y + 0.54, z, 0.11, 1.08, 0.11, cylinder);
-    add(oak, x, y + 1.06, z, 1.23, 0.09, 1.23, cylinder);
-    add(amber, x, y + 1.18, z, 0.16, 0.16, 0.16, cylinder);
   }
 }

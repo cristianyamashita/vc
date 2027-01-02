@@ -42,6 +42,9 @@ import { ownSide, sideFor, sillOf, wheelPose } from './drive-by.js';
 import { carWindows } from './car-windows.js';
 import { trainingOf } from './training.js';
 import { chasing } from './dispatch.js';
+import { barHides } from './bar-quarter.js';
+import { barQuarterView, openings } from './bar-quarter-view.js';
+import { inPark } from './skatepark.js';
 import { skyTowerView } from './sky-tower-view.js';
 import { skyLift, towerHides } from './sky-tower.js';
 import { body as armLength, onRungs, roofStops } from './roofs.js';
@@ -56,7 +59,7 @@ import { upkeepView } from './upkeep-view.js';
 import { equipment, hasBoard, homeBoard } from './skating.js';
 import { storefronts } from './venues.js';
 import {
-  deltaShop, barWalls, bars, dealer, dealerOpen, shopWalls, barberShop, barberClerk,
+  deltaShop, dealer, dealerOpen, shopWalls, barberShop, barberClerk,
   agencyShop, bankShop, lawShop, clothingShop, clothingClerk, clothingDisplays,
   regional,
 } from './world.js';
@@ -897,7 +900,7 @@ export function createView(canvasEl, chosen) {
   earth.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
   earth.setAttribute('snow', new T.BufferAttribute(snow, 1));
   earth.computeVertexNormals();
-  openGround(earth, pits.map((p) => p.open));
+  openGround(earth, [...pits.map((p) => p.open), ...openings]);
   const terrain = mesh(scene, earth, ground.material, 0, 0, 0);
   terrain.castShadow = false;
   terrain.layers.enable(1);
@@ -1363,6 +1366,7 @@ export function createView(canvasEl, chosen) {
   flush();
   // The lookout tower on the eastern quay, with the shopping centre around its foot
   const lookoutTower = skyTowerView({ scene, add, flush, canvas, cylinder, sphere, white, entries });
+  const barQuarter = barQuarterView({ scene, add, flush, canvas, cylinder, sphere, white, entries, pool, poolGeo });
   const drawSeafront = seafrontView({ scene, add, flush, label, canvas, white, asphalt, cylinder, breakable, place: streetDetail.place, lawn });
   const drawLake = lakeView({ scene, add, flush, label, canvas, white, cylinder, breakable, place: streetDetail.place, tree, spray, lawn });
   const drawPier = pierView({ scene, add, flush, label, canvas, white, cylinder });
@@ -1833,7 +1837,7 @@ export function createView(canvasEl, chosen) {
         g.rotation.z = item.pitch;
         g.rotation.x = -item.roll;
       }
-      if (snowGear(g.userData.skating)) {
+      if (snowGear(g.userData.skating) || (g.userData.skating && inPark(item.x, item.z) && item.y < height(item.x, item.z) + 0.1)) {
         const { x, z, a } = item;
         const dx = cos(a), dz = sin(a);
         const grade = (u, v) => (height(x + u, z + v) - height(x - u, z - v)) / 2;
@@ -1877,7 +1881,7 @@ export function createView(canvasEl, chosen) {
           w.rain,
           settings.animation,
           bend,
-          item.route === 'bar' || item.toastUntil > w.tick ? item.barItem || 'drink' : null,
+          (item.route === 'bar' && !item.serves) || item.toastUntil > w.tick ? item.barItem || 'drink' : null,
           item.lean,
           item.surrenderUntil > w.tick || !!plight?.hands,
         );
@@ -1962,6 +1966,7 @@ export function createView(canvasEl, chosen) {
     estateOffice.update(w, q, worldFar);
     investments.update(w, q, worldFar);
     lawOffice.update(q, worldFar);
+    barQuarter.update(q, worldFar);
     lookoutTower.update(w, p, q, w.tick + (cam.fraction ?? 0), delta, day, worldFar);
     closedSigns.update(w, q, worldFar);
     if (w.tick % 10 === 0 || !homeSigns.list.length) homeSigns.update(w, p);
@@ -2464,11 +2469,7 @@ export function createView(canvasEl, chosen) {
       const cellar = pitAt(x, z) && below(x, y, z);
       if (cellar && (y > cellar.floor + headroom - 0.15 || y < cellar.floor + 0.2)) return true;
       return (
-        (Math.abs(x - bars.x) < 46 &&
-          z > 22 &&
-          z < 48 &&
-          y < height(x, z) + 4.6 &&
-          barWalls.some((b) => Math.abs(x - b.x) < b.w / 2 + 0.17 && Math.abs(z - b.z) < b.d / 2 + 0.17)) ||
+        barHides(x, y, z) ||
         (y < 4.9 &&
           ((z > 20 && z < 47) || (z > -34 && z < -20)) &&
           shopWalls.some(

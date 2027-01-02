@@ -72,6 +72,7 @@ for (const [gear, top] of [
 {
   const { w, p } = scene();
   delete w.skating;
+  delete w.skatePark;
   delete w.boards;
   w.people = w.people.filter((n) => n.route !== 'skater');
   p.cash = 725;

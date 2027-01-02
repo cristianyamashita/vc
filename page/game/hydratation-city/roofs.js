@@ -11,6 +11,7 @@ import { pavilion, usedLots } from './car-lots.js';
 import { clubPoint, clubs, lodge } from './clubs.js';
 import { garages, slab } from './garage-plan.js';
 import { housePlan, slabEdge, upperLevel } from './house-plan.js';
+import { bars as barsIn, blocks as barBlocks, headroom, roofTops } from './bar-quarter.js';
 import { place, roof } from './manor-plan.js';
 import { blocks, plant, storeys as resortStoreys } from './seafront.js';
 import { fireStation, strip as islandField, villas } from './shore.js';
@@ -18,7 +19,7 @@ import { sky } from './sky-tower.js';
 import { shops } from './speedway.js';
 import { storeyAt, towerOf } from './towers.js';
 import {
-  agencyShop, bankShop, lawShop, facing, bars, buildings, cafe, deltaShop, height, interiors, onLocalStreet, river, solid, truckingSites,
+  agencyShop, bankShop, lawShop, facing, buildings, cafe, deltaShop, height, interiors, onLocalStreet, river, solid, truckingSites,
 } from './world.js';
 
 const { abs, floor, hypot, max, min, round, sign } = Math;
@@ -172,10 +173,20 @@ const shed = (roof, body, front, y, from, to, more) => ({ ...roof, body, front, 
 const inset = (x, z, w, d) => ({ x, z, w, d });
 const shopRoof = ({ x, z, w, d, south }, to = facing({ south })) =>
   shed(inset(x, z + to, w + 1, d + 3), inset(x, z, w + 0.4, d + 0.4), [0, to], 0, 4.79, 5.31, { open: true, more: [[x, z + to * (d / 2 + 2.35), w + 1, 0.32, 4.7, 6.1, true]] });
+// The upper floors over the bars, see bar-quarter.js. The rooms below are open.
+const barShed = (b) => {
+  const from = max(...barsIn.filter((o) => o.block === b).map((o) => o.y)) + headroom, e = 0.3;
+  const rim = (x, z, w, d) => [x, z, w, d, b.top - 0.2, b.top + 0.9, true];
+  return shed(inset(b.x, b.z, b.w, b.d), b, b.way, 0, from, b.top, {
+    // The way up is at an end of the block, where no bar has its front.
+    aside: b.style !== 'west', open: true, steel: true, bars: true,
+    more: [...[-1, 1].flatMap((s) => [rim(b.x + (s * (b.w - e)) / 2, b.z, e, b.d), rim(b.x, b.z + (s * (b.d - e)) / 2, b.w, e)]), ...roofTops(b).map((o) => [o.x, o.z, o.w, o.d, b.top, b.top + o.h])],
+  });
+};
 export const sheds = [
   ...interiors.filter((b) => ![agencyShop, bankShop, lawShop].includes(b)).map((b) => shopRoof(b)),
   shed(inset(cafe.x, cafe.z, 21, 17), inset(cafe.x, cafe.z, 20.4, 16.4), [0, 1], 0, 4.68, 5.08, { open: true }),
-  shed(inset(bars.x, 36.8, 89.8, 21.4), inset(bars.x, 36.8, 89.8, 21.4), [0, -1], 0, 4.5, 9.2, { open: true, steel: true }),
+  barShed(barBlocks[0]),
   shed(inset(deltaShop.x, deltaShop.z, deltaShop.w + 0.6, deltaShop.d + 0.6), deltaShop, [0, -1], deltaShop.y, 4.47, 4.72, { steel: true }),
   ...truckingSites.map((b) => shed(inset(b.x, b.z, b.w + 0.4, b.d + 0.4), b, [0, -1], height(b.x, b.z), 5.89, 6.11, { steel: true })),
   ...shops.map((b) => shed(inset(b.x, b.z, b.w + 0.35, b.d + 0.35), b, [0, b.front], height(b.x, b.z), 5.89, 6.11, { steel: true })),
@@ -243,7 +254,7 @@ const decks = watchtowers.map(t => {
 });
 // Later buildings go at the end of the list, or somebody on a ladder in a saved game
 // would be on another one.
-const roofed = [...buildings.filter((b) => !b.mansion), ...sheds, ...decks, shopRoof(agencyShop), shopRoof(bankShop), shopRoof(lawShop), sky, ...buildings.filter((b) => b.mansion)];
+const roofed = [...buildings.filter((b) => !b.mansion), ...sheds, ...decks, shopRoof(agencyShop), shopRoof(bankShop), shopRoof(lawShop), sky, ...buildings.filter((b) => b.mansion), ...barBlocks.slice(1).map(barShed)];
 function shedShapes(b) {
   const { body } = b, list = [box(b.x, b.z, b.w / 2, b.d / 2, b.from, b.to)];
   if (!b.open) list.push(box(body.x, body.z, body.w / 2, body.d / 2, b.y - 3, b.to));

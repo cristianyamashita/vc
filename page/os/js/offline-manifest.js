@@ -1449,6 +1449,8 @@
     "game/hydratation-city/audio/v8.mp3",
     "game/hydratation-city/aviation.js",
     "game/hydratation-city/bank-view.js",
+    "game/hydratation-city/bar-quarter-view.js",
+    "game/hydratation-city/bar-quarter.js",
     "game/hydratation-city/barber.js",
     "game/hydratation-city/beetle-cabin.js",
     "game/hydratation-city/beetle.js",
@@ -1563,6 +1565,8 @@
     "game/hydratation-city/jeep-cabin.js",
     "game/hydratation-city/jeep.js",
     "game/hydratation-city/kit.js",
+    "game/hydratation-city/lake-view.js",
+    "game/hydratation-city/lake.js",
     "game/hydratation-city/landscape.js",
     "game/hydratation-city/lane-assist.js",
     "game/hydratation-city/lanes.js",
@@ -1659,6 +1663,7 @@
     "game/hydratation-city/sign-editor.js",
     "game/hydratation-city/signature.js",
     "game/hydratation-city/sitting.js",
+    "game/hydratation-city/skatepark.js",
     "game/hydratation-city/skating.js",
     "game/hydratation-city/ski-view.js",
     "game/hydratation-city/skins.js",
@@ -2684,6 +2689,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "01327ead1ced"
+  "version": "22e0e4f57422"
 };
 })(typeof self !== "undefined" ? self : window);

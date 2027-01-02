@@ -22,10 +22,11 @@ import {
   smooth,
   snowCover,
   streets,
-  venues,
 } from './world.js';
 import { blockProps, landmarks } from './roadside.js';
 import { plazas } from './plazas.js';
+import { areas, blocks as barBlocks } from './bar-quarter.js';
+import { circles as ditch, pieces as parkPieces, skatepark } from './skatepark.js';
 import { toMap, towerOf } from './towers.js';
 
 function terrain() {
@@ -122,7 +123,7 @@ function atlas() {
     ),
     decks: Array.from(roads, ([width, lines]) => [width, trace(lines)]),
     drives: [...garages.map((g) => g.drive), ...pads.flatMap((p) => [p, p.drive]), ...drives, ...pits.map((p) => p.open)],
-    roofs: [...buildings, ...carports.map(({ x, z, w, d }) => ({ x, z, w, d, h: 2.7, style: 6, kind: 'garage' })), ...garages.map(({ x, z, w, d }) => ({ x, z, w: w + 0.6, d: d + 1, h: 4, style: 6, kind: 'garage' })), ...usedLots.map(({ office: { x, z, w, d } }) => ({ x, z, w: w + 1.6, d: d + 2, h: 4, style: 5, kind: 'office' })), ...interiors, ...venues.map(({ x }) => ({ x, z: 37, w: 30, d: 21 }))],
+    roofs: [...buildings, ...carports.map(({ x, z, w, d }) => ({ x, z, w, d, h: 2.7, style: 6, kind: 'garage' })), ...garages.map(({ x, z, w, d }) => ({ x, z, w: w + 0.6, d: d + 1, h: 4, style: 6, kind: 'garage' })), ...usedLots.map(({ office: { x, z, w, d } }) => ({ x, z, w: w + 1.6, d: d + 2, h: 4, style: 5, kind: 'office' })), ...interiors, ...barBlocks.map((b) => ({ ...b, h: b.top, style: { japan: 5, china: 3, west: 2 }[b.style], kind: 'bars' }))],
     trees: landmarks.filter((o) => o.kind === 'tree'),
   };
 }
@@ -164,6 +165,21 @@ export function drawTerrain(ctx, center, scale, rotation) {
   stroke(tiles.streets, '#b3afa1', 28);
   ctx.fillStyle = '#b3afa1';
   for (const { x, z, w, d } of plazas) ctx.fillRect(x - w / 2, z - d / 2, w, d);
+  // The pedestrian streets of the bars, and the skate park with its ditch
+  for (const { x, z, w, d, style } of areas) ctx.fillStyle = style === 'asia' ? '#a89a90' : '#b59a82', ctx.fillRect(x - w / 2, z - d / 2, w, d);
+  if (visible(skatepark)) {
+    const { x, z, w, d } = skatepark;
+    ctx.fillStyle = '#c9c8c2';
+    ctx.fillRect(x - w / 2, z - d / 2, w, d);
+    for (const [grow, color] of [[0, '#7f8a90'], [-2.6, '#a3adb0']]) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      for (const [u, v, r] of ditch) ctx.moveTo(u + r + grow, v), ctx.arc(u, v, r + grow, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#008f7d';
+    for (const o of parkPieces) ctx.fillRect(o.x - o.w / 2, o.z - o.d / 2, o.w, o.d);
+  }
   ctx.fillStyle = '#686866';
   for (const { x, z, w, d } of [...novaParking.surfaces, ...usedLots, ...usedLots.map((l) => l.way)]) ctx.fillRect(x - w / 2, z - d / 2, w, d);
   if (scale > 0.3) {

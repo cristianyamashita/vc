@@ -10,7 +10,8 @@ const { benches, placeNear, planters, seatsIn, sunshades } = await import(root +
 const { radius } = await import(root + 'contacts.js');
 const { resorts } = await import(root + 'seafront.js');
 const { tables, top: pierTop } = await import(root + 'pier.js');
-const { barberChairs, buildings, dist, height, houseAt, home, solid, venues } = await import(root + 'world.js');
+const { barberChairs, buildings, dist, height, houseAt, home, solid } = await import(root + 'world.js');
+const { seats: barSeats } = await import(root + 'bar-quarter.js');
 
 const world = (...names) => {
   const w = newWorld();
@@ -100,7 +101,7 @@ const world = (...names) => {
     use('pool bar', bar.x + (bar.a ? 2.3 : 0.75), bar.z + (bar.a ? 0.75 : 2.3));
   }
   for (const o of tables) use('pier', o.x, o.z, pierTop);
-  for (const { x } of venues) use('bar', x + 6, 24.4);
+  for (const o of barSeats.filter((_, i) => i % 24 === 0)) use('bar', o.x, o.z, o.y, 0.55);
   for (const o of barberChairs) use('barber', o.x, o.z);
   const outside = buildings.flatMap(planters);
   let street = 0;

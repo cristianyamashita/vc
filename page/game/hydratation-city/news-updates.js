@@ -7,6 +7,16 @@ const story = (art, title, text) => ({ art, title, text });
 
 export const updates = [
   { date: '2027-01-02', stories: [
+    story('town',
+      ['The bar street becomes a quarter with 86 bars by the river', 'Rua dos bares vira um bairro com 86 bares à beira do rio', 'バー通りが川沿いの街に 86軒が一斉オープン'],
+      ['TSUBOHACHI, TORIKIZOKU and HYDRATATION DEPARTMENT now look at the river, next to the new KAWABATA and DRAGÃO DOURADO, with tables along the water. Behind them are alleys with lanterns and dozens of small Asian bars. Across the boulevard, around the lookout tower, a street of pubs, grills and pizzerias has opened. Go in through any door, take a seat with F and order: ramen, gyoza, sushi, skewers, burgers and pizza are on the menus.',
+        'TSUBOHACHI, TORIKIZOKU e HYDRATATION DEPARTMENT agora ficam de frente para o rio, ao lado dos novos KAWABATA e DRAGÃO DOURADO, com mesas no calçadão. Atrás deles há vielas com lanternas e dezenas de barzinhos asiáticos. Do outro lado da avenida, perto da torre do mirante, abriu uma rua de pubs, grelhados e pizzarias. Entre por qualquer porta, sente com F e peça: há lámen, guioza, sushi, espetinhos, hambúrguer e pizza.',
+        'TSUBOHACHI、TORIKIZOKU、HYDRATATION DEPARTMENTが川向きになり、新店のKAWABATA、DRAGÃO DOURADOと並んで水辺にテーブルを出した。裏手には提灯の並ぶ路地と、アジアの小さな酒場が数十軒。大通りの向こう、展望タワーのそばにはパブ、グリル、ピザの通りもオープン。どの店も入口から入れて、「F」で着席。ラーメン、餃子、寿司、焼き鳥、ハンバーガー、ピザが注文できる。']),
+    story('map',
+      ['Skate park opens with a ditch to ride by the river', 'Pista de skate abre com uma valeta à beira do rio', '川沿いにスケートパーク 溝を滑り降りよう'],
+      ['Next to the lookout tower there is a winding ditch with a bowl at each end. Ride down one side and up the other, and with enough speed you fly off the edge. There are also a pyramid, a ramp, ledges and a rail, and a board waits there. Find it with Map → Skate park.',
+        'Ao lado da torre do mirante há uma valeta cheia de curvas, com uma bacia em cada ponta. Desça por um lado e suba pelo outro: com velocidade, você voa pela borda. Há também pirâmide, rampa, muretas e corrimão, e um skate espera por você no local. Veja em Mapa → Pista de skate.',
+        '展望タワーの隣に、両端にボウルを備えた曲がりくねった溝ができた。片側を滑り降りて反対側へ上がり、勢いがあれば縁から飛び出せる。ピラミッド、ランプ、縁石、レールもあり、現地にはスケートボードも1台。「マップ」→「スケートパーク」で探そう。']),
     story('map',
       ['Emerald Lake opens with five mansions and a high bridge', 'Lago Esmeralda abre com cinco mansões e uma ponte alta', 'エメラルド湖オープン 5軒の邸宅と高い橋'],
       ['A lake now lies southwest of the city, and an arm of it reaches the river, so you can sail there. A road goes all the way around, with its own expressway exit, two links to the southern road and a bridge that boats pass under. On the shore stand five mansions, each with a beach, a pier, a pool and parking for six cars. One has a padel court, another a helipad, another an outdoor cinema. Every pier rents speedboats and jet skis. All five are for sale or rent at the real estate office, from $1.2 to $2 million. Look for the lake on the map, or under City life.',

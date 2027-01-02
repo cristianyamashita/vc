@@ -12,6 +12,8 @@ import { accessRoads, gardens, lamps as shoreLamps, palms } from './seafront.js'
 import { fireStation } from './shore.js';
 import { districtAt, roadWidth } from './districts.js';
 import { plazas, plazaLamps, plazaTrees } from './plazas.js';
+import { areas, paved, trees as quarterTrees } from './bar-quarter.js';
+import { inPark } from './skatepark.js';
 // Shared by the renderer and the headless simulation. Coordinates in metres,
 // independent of draw distance, quality and the order blocks are visited.
 import {
@@ -168,6 +170,13 @@ for (const s of [-1, 1]) {
   }
 }
 
+// The streets of the bars replace the trees of the lawn. Those at the river stay.
+for (let i = landmarks.length - 1; i >= 0; i--) {
+  const { kind, x, z } = landmarks[i];
+  if (kind === 'tree' && ((z > 15 && paved(x, z, 0.6)) || inPark(x, z, 0.6))) landmarks.splice(i, 1);
+}
+landmarks.push(...quarterTrees.map(({ x, z, k, flower }) => trunk(x, z, k, flower, { pit: true })));
+
 // Posts that only carry the names of the streets, see street-names.js. They
 // stand where nothing else is near enough: three pairs of short streets that
 // start face to face, and the two ends of the avenue at the regional circuit.
@@ -226,7 +235,7 @@ function plant(list, i, j) {
     // Keep the seeded planting sequence outside the new paving unchanged.
     const flower = r() < 0.13,
       scale = k % 3 === 1 ? 0 : 0.79 + r() * 0.61;
-    if (novaParking.surfaces.some(overlaps) || overlaps(bankShop) || drives.some((b) => Math.abs(x - b.x) < b.w / 2 + 2.7 && Math.abs(z - b.z) < b.d / 2 + 2.7) || onGarageDrive(x, z, 2.7)) continue;
+    if (novaParking.surfaces.some(overlaps) || overlaps(bankShop) || areas.some((b) => Math.abs(x - b.x) < b.w / 2 + 2.6 && Math.abs(z - b.z) < b.d / 2 + 2.6) || drives.some((b) => Math.abs(x - b.x) < b.w / 2 + 2.7 && Math.abs(z - b.z) < b.d / 2 + 2.7) || onGarageDrive(x, z, 2.7)) continue;
     if (scale && !stoneBy(x, z, 1.4)) list.push(trunk(x, z, scale, flower, { garden: true }));
     // Leaves spread up to 2.6 m around the middle of a bush.
     if (k % 3 !== 0 && !stoneBy(x, z, 2.6)) list.push({ kind: 'bush', x, z, flower });
