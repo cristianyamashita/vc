@@ -2,11 +2,12 @@
 // truck, puts the posts, signs, fences and young trees back and drives off. The
 // same truck takes away a car that was left with a tenth of its condition or
 // less, and what is left of one that burnt out. With nobody around the work is
-// simply done. No Three.js here, the
-// room server runs it too.
+// simply done. A pickup of the nearest gas station brings fuel to whoever ran out and
+// called, see fuel.js. No Three.js here, the room server runs it too.
 import { contact, propsTouching, blockedGround, halfLength, halfWidth, roadsideHits, vehiclesTouch, walkers } from './contacts.js';
 import { vehicles } from './dispatch.js';
 import { isCar, isHeavy, vehicleHash } from './drivetrain.js';
+import { bringFuel } from './fuel.js';
 import { resetHandling } from './handling.js';
 import { pilotRoute } from './pilot-route.js';
 import { drive, skipAhead } from './right-of-way.js';
@@ -187,6 +188,37 @@ export function wayTo(w, target, from, except) {
 }
 
 // ------------------------------------------------------------------ Who comes
+// Whoever waits for fuel is not left alone for long, even where no road leads.
+const patience = 75 * second;
+const waiting = (w, u) => w.cars.find((c) => c.id === u.car && c.help && !c.wreck && !c.sinking);
+function rescues(w) {
+  for (const c of w.cars) {
+    if (!c.help) continue;
+    if (c.wreck || c.sinking) { delete c.help; continue; }
+    if (w.crews.some((u) => u.kind === 'fuel' && u.car === c.id && u.phase !== 'leave' && u.phase !== 'parked')) continue;
+    // Planning a route takes a while, so it does not try every second.
+    if (!c.help.sent && (w.tick - c.help.at) % (10 * second) < second && send(w, 'fuel', c, { car: c.id, type: 'hilux' })) c.help.sent = true;
+    else if (w.tick - c.help.at > patience) bringFuel(w, c);
+  }
+}
+// Walks over with the can, fills it up and walks back.
+function pour(w, u) {
+  const { task } = u, c = waiting(w, u);
+  if (!c) return void pack(w, u);
+  if (!task) {
+    const l = halfWidth(c) + 0.5, side = Math.sign((u.x - c.x) * -sin(c.a) + (u.z - c.z) * cos(c.a)) || 1, back = -0.28 * 2 * halfLength(c);
+    begin(w, u, [c.x + back * cos(c.a) - side * l * sin(c.a), c.z + back * sin(c.a) + side * l * cos(c.a)], {});
+    return;
+  }
+  if (w.tick - task.at < task.lasts) return;
+  if (task.step === 'walk') {
+    u.spot = task.to;
+    next(w, u, 'pour', 4 * second);
+  } else {
+    bringFuel(w, c);
+    pack(w, u);
+  }
+}
 function send(w, kind, target, rest) {
   const path = wayTo(w, target, null);
   if (!path || path.length < 2) return false;
@@ -258,7 +290,7 @@ function pending(w, u, from = u) {
 // The crew gets out on the side of the work.
 export const sideOf = (u) => ((u.site.z - u.z) * cos(u.a) - (u.site.x - u.x) * sin(u.a) < 0 ? -1 : 1);
 export const inFrame = (u, x, z) => [u.x + x * cos(u.a) - z * sin(u.a), u.z + x * sin(u.a) + z * cos(u.a)];
-export const doorOf = (u) => inFrame(u, 2.5, 1.75 * sideOf(u));
+export const doorOf = (u) => (u.kind === 'fuel' ? inFrame(u, 0.35, 1.45 * sideOf(u)) : inFrame(u, 2.5, 1.75 * sideOf(u)));
 // Beside the foot of an object, on the side of the truck.
 function besides(u, o, gap) {
   const x = u.x - o.x, z = u.z - o.z, d = hypot(x, z) || 1;
@@ -461,6 +493,11 @@ function goHome(w, u) {
 }
 // Everything at once, when the last person who could see it has gone.
 function finish(w, u, people, tools) {
+  if (u.kind === 'fuel') {
+    const car = waiting(w, u);
+    if (car && u.phase !== 'leave' && u.phase !== 'parked') bringFuel(w, car);
+    return;
+  }
   if (u.kind === 'mend') {
     if (u.phase !== 'leave' && u.phase !== 'parked')
       for (const o of pending(w, u, u.site))
@@ -474,7 +511,8 @@ function finish(w, u, people, tools) {
 function giveUp(w, u) {
   if (u.kind === 'mend') for (const o of pending(w, u, u.site)) w.broken[o.id].wait = later(w);
   const c = w.cars.find((o) => o.id === u.car);
-  if (c) c.wait = later(w);
+  if (u.kind === 'fuel') c?.help && bringFuel(w, c);
+  else if (c) c.wait = later(w);
   goHome(w, u);
 }
 const ahead = (u) => {
@@ -508,6 +546,7 @@ function visit(w, u, people, tools) {
   if (u.phase === 'drive' || u.phase === 'leave') {
     // Somebody else drove off with the car meanwhile.
     if (u.phase === 'drive' && u.kind === 'tow' && !w.cars.some((c) => c.id === u.car && abandoned(w, c))) goHome(w, u);
+    if (u.phase === 'drive' && u.kind === 'fuel' && !waiting(w, u)) goHome(w, u);
     if (!u.track) skipAhead(w, u, 0);
     const heading = u.a, arrived = drive(w, u, min(pacing(u), 1.2 + sqrt(5 * ahead(u))), people);
     if (u.floor === 'G') u.y = height(u.x, u.z);
@@ -525,6 +564,7 @@ function visit(w, u, people, tools) {
     if (w.tick - u.since >= 45) u.phase = 'work';
   } else if (u.phase === 'work') {
     if (u.kind === 'mend') mend(w, u, people);
+    else if (u.kind === 'fuel') pour(w, u);
     else collect(w, u, people);
   } else if (u.phase === 'pack') {
     if (w.tick - u.since >= u.lasts) {
@@ -551,7 +591,7 @@ function visit(w, u, people, tools) {
 
 export function updateUpkeep(w, tools) {
   w.crews ??= [];
-  if (w.tick % second === 0) survey(w, tools);
+  if (w.tick % second === 0) survey(w, tools), rescues(w);
   if (!w.crews.length) return;
   const people = walkers(w);
   w.crews = w.crews.filter((u) => !visit(w, u, people, tools));

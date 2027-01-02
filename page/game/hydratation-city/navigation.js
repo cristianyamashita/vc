@@ -3,6 +3,8 @@ import { lifts, runs, stations } from './yuki.js';
 import { outerLine, trackLine, oval, speedway, tuning } from './speedway.js';
 import { fieldsFor, branches, fieldAt, fieldById } from './airfields.js';
 import { usedLots } from './car-lots.js';
+import { nearestStation, stations as fuelStations } from './fuel-stations.js';
+import { stationName } from './fuel-ui.js';
 import { ownedModels, trackedCars } from './car-services.js';
 import { clubPoint, clubs, lodge } from './clubs.js';
 import { head as pierHead, park, pier, pontoon, rides, walkway } from './pier.js';
@@ -90,6 +92,7 @@ const markers = {
   aircraft: '#c4ff68',
   clubs: '#ff8a5c',
   usedCars: '#ffffff',
+  fuel: '#ffb638',
   resorts: '#35c9c0',
   lake: '#2f9fd0',
   mansions: '#f2c14e',
@@ -779,6 +782,25 @@ export function chart(
     ctx.restore();
     targets.push({ access: l.desk, x, z, cx: x, cz: z, radius: r + 9 });
   }
+  for (const s of fuelStations) {
+    // A drop
+    const x = X(s), z = Z(s), r = large ? 14 : 7;
+    if (d?.station === s.id) circle(s, r + 9, active);
+    ctx.save();
+    ctx.fillStyle = '#1c2529';
+    ctx.beginPath();
+    ctx.arc(x, z, r + 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = markers.fuel;
+    ctx.beginPath();
+    ctx.moveTo(x, z - r * 0.9);
+    ctx.quadraticCurveTo(x + r * 0.75, z, x + r * 0.55, z + r * 0.35);
+    ctx.arc(x, z + r * 0.25, r * 0.56, 0.18, Math.PI - 0.18);
+    ctx.quadraticCurveTo(x - r * 0.75, z, x, z - r * 0.9);
+    ctx.fill();
+    ctx.restore();
+    targets.push({ access: s.arrival, x, z, cx: x, cz: z, radius: r + 9 });
+  }
   for (const { office } of visibleFields) {
     const x = X(office),
       z = Z(office);
@@ -1056,6 +1078,7 @@ function mapKey(pane, help, element, t) {
     ['trike', markers.aircraft, '➤'],
     ['carRental', '#07529c', 'P'],
     ['usedCars', markers.usedCars, '$'],
+    ['fuelStations', markers.fuel, '⛽'],
     ['shootingClubs', markers.clubs, '◎'],
     ['resorts', markers.resorts, '☂'],
     ['lake', markers.lake, '≈'],
@@ -1403,6 +1426,7 @@ export function mapPanel({
     [t('home'), homeTarget],
     [t('usedCars'), closestUsed(p), '.'],
     [t('tuning'), tuning, 'I'],
+    [t('fuelStation'), nearestStation(p).arrival, 'G'],
     ['Maré', { x: -128, z: -17 }],
     ['Alto', drop],
     [t('yard'), closestYard(p)],
@@ -1434,7 +1458,7 @@ export function mapPanel({
     }
     // List every branch of a service whose shortcut picks the nearest one.
     for (const [label, d] of shortcuts)
-      if (!yards.includes(d) && !stops.includes(d) && !usedLots.some(l => l.desk === d)) add(label, d);
+      if (!yards.includes(d) && !stops.includes(d) && !usedLots.some(l => l.desk === d) && !d.station) add(label, d);
     add(t('speedway'), speedway);
     for (const door of ownHomes(p)) add(homeName(door.estate, t), door, t('estateMine'));
     for (const yard of yards) add(t('yard') + ' · ' + yard.name, yard);
@@ -1445,6 +1469,7 @@ export function mapPanel({
     for (const link of midpoints)
       add(link.code + ' · ' + t('regionalLinks') + ' · ' + t(link.place), link, t('express'));
     for (const field of fieldsFor(p)) add(t('airfield') + ' ' + field.id.toUpperCase(), field.office);
+    for (const s of fuelStations) add(stationName(s.id, t), s.arrival, t('fuelStations'), driven || (pilot && auto) ? pick : locate);
     for (const branch of branches) {
       const name = branch.city ? 'Central · ' + t(branch.id.slice(-2).toUpperCase()) : t('airfield') + ' ' + branch.id.toUpperCase();
       add(t('carRental') + ' · ' + name, rentalTarget(branch, w, p));

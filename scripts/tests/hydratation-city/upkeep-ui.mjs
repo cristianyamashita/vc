@@ -114,6 +114,8 @@ try {
   await page.evaluate(() => game().save());
   await page.reload();
   await page.waitForFunction(() => window.game?.().w.crews?.[0]?.cargo === 'hulk', null, { timeout: 25000 });
+  // The notice lasts nine seconds, so the page must be open before it comes.
+  await page.waitForSelector('#loading', { state: 'detached', timeout: 40000 });
   await page.evaluate(async () => {
     const { step } = await import('./core.js'), { w, p } = game();
     for (let i = 0; i < 30 * 90 && !p.towed; i++) step(w, {});

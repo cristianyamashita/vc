@@ -415,6 +415,21 @@ Ao trocar de casa, os carros guardados vão para a vaga nova sozinhos. Se houver
 
 **Jogos salvos antes da imobiliária.** Apartamento, mansão e cobertura comprados no menu antigo continuam seus. O valor de venda e o aluguel partem do preço que você pagou na época.
 
+### Combustível e postos
+
+Todo carro de rua tem um tanque (ou uma bateria) de tamanho realista. O marcador fica ao lado do minimapa enquanto você dirige: mostra os litros, dez barras e a autonomia, e fica vermelho com 15% ou menos. O consumo parte da média do modelo real e aumenta acima de 110 km/h e com nitro. Como o relógio da cidade é acelerado, cada quilômetro conta como cinco. Motos, caminhões, ônibus, aeronaves e barcos não gastam combustível.
+
+- **Abastecer:** pare ao lado de uma bomba e use **F**. Complete o tanque ou pague um valor fixo. A gasolina custa $1,60 o litro.
+- **Híbrido:** o Vezel só usa gasolina e faz 25 km/l, mais que qualquer outro carro.
+- **Elétricos:** os Teslas recarregam nas vagas verdes dos postos ($0,42 por kWh), onde se aluga carro, no boxe do autódromo, nas garagens dos prédios ($0,32) e do lado de fora de algumas mansões e da casa de Nova ($0,22).
+- **Autódromo:** há uma bomba junto aos carros de aluguel. O carro alugado vem de tanque cheio.
+- **Carro roubado:** começa com 50 a 90% do tanque, conforme o carro.
+- **Tanque vazio:** o carro para. Use **F** para pedir ajuda a um posto. Uma picape traz 8 litros por $182, ou 10 kWh por $165 para um elétrico. Funciona também nas vias expressas e no anel externo.
+
+**Onde ficam.** São 14 postos: dois em Central, um de cada lado do rio, um em cada um dos outros oito bairros e quatro no anel externo. No mapa são gotas amarelas, e **Posto de gasolina** (**G**) seleciona o mais próximo. **Vida na cidade → Postos de gasolina** lista todos pela distância.
+
+**Comprar um posto.** No balcão da imobiliária, abra **Postos**. Os preços vão de $850.000 a $1.500.000. O dono recebe o lucro uma vez por dia de jogo (60 minutos), conforme o combustível vendido: em média 3% do preço, com dias mais fracos e mais fortes. O que os outros jogadores abastecem também conta. Você abastece no seu posto a preço de custo. O posto valoriza como os imóveis, e a imobiliária fica com 5% na venda. Em uma sala, cada posto tem um só dono.
+
 ### Garagens e carros dos moradores
 
 Quase todo carro parado perto de uma casa é de quem mora ali. A quantidade e o tipo dependem do bairro.

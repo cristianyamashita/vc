@@ -1,3 +1,4 @@
+import { isEmpty } from './fuel.js';
 import { recordings } from './engine-loops.js';
 import { bodyType, gearLimits, isSport, isTesla, tachometer } from './drivetrain.js';
 
@@ -216,6 +217,8 @@ export function engineSound(ctx, out, noise) {
     const closed = inside && !roofless.includes(bodyType(c));
     let volume = loudness(engine, rev, load) * (shifting ? 0.35 : 1) * (1 - 0.6 * cut) * (c.mods?.turbo ? 1.08 : 1);
     if (closed) volume *= 0.72;
+    // The engine dies with the last drop.
+    if (isEmpty(c)) volume = 0;
     const bright = brightness(rev, load);
     own.sound?.set(rev * engine.redline * (1 - 0.03 * cut), 1, volume, closed ? 300 + 0.05 * bright : bright, t);
     return { rev, load, gear, cut, engine, recorded: !!own.sound };

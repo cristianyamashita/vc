@@ -3,6 +3,8 @@
 import { numberPlate } from './car-market.js';
 import { ownedModels } from './car-services.js';
 import { bodyType, hasPilot, neighborhoodModels } from './drivetrain.js';
+import { usesFuel } from './fuel.js';
+import { fuelFacts } from './fuel-ui.js';
 import { neonSettings, services, vinyls, workshopParts } from './speedway.js';
 
 export const hasInfo = (c) => !!c && c.type !== 'bike' && c.type !== 'bus';
@@ -84,6 +86,8 @@ export function createCarInfo({ dialog, element, button, close, t, modelName }) 
         : models.length ? t('brandOwned') + models.map((type) => modelName({ type })).join(', ')
         : t('brandMissing').replace('{brand}', t('brand_' + brand)), same);
     }
+    if (w.fuel && usesFuel(c))
+      for (const [label, value] of fuelFacts(c, t)) element('dt', label, about), element('dd', value, about);
     const fitted = upgrades(c);
     element('h3', t('carUpgrades') + (fitted.length ? ' · ' + fitted.length : ''), sheet);
     if (!fitted.length) element('p', t('carStock'), sheet);

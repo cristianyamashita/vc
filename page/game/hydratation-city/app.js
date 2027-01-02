@@ -113,6 +113,7 @@ import { interiorKey } from './properties.js';
 import { lawyerMenu } from './lawyer-panel.js';
 import { inBank, quoteTicks } from './invest.js';
 import { inCustody } from './officers.js';
+import { emptyMenu, fuelGauge, fuelMenu, dealText as fuelDealText, lowFuel, rescueText, stationName } from './fuel-ui.js';
 import { estateMenu, estateNotice, homeName, letTo } from './estate-ui.js';
 import { menus } from './bar-quarter.js';
 import { VERSION, dist, height, snowCover, clamp, dealerOpen, barAt, inAgency, inYard, houseAt } from './world.js';
@@ -127,6 +128,7 @@ import {
   respawnTicks,
   recovering,
   action,
+  usualAction,
   atDealer,
   nearest,
   command,
@@ -615,6 +617,7 @@ function help() {
     'carInfoHelp',
     'placeInfoHelp',
     'revHelp',
+    'fuelGuide',
     'voicesHelp',
     'parkingHelp',
     'reverseHelp',
@@ -936,7 +939,7 @@ function act(k) {
       ['airfield', 'boardAircraft', 'returnAircraft', 'stopover', 'carRental', 'returnCar'].includes(primary)
     )
       k = primary;
-    if (['speedway', 'tuning', 'barber', 'clothingStore', 'agency', 'bankOffice', 'lawyer'].includes(primary)) k = primary;
+    if (['refuel', 'noFuel', 'speedway', 'tuning', 'barber', 'clothingStore', 'agency', 'bankOffice', 'lawyer'].includes(primary)) k = primary;
     if (
       [
         'salvage',
@@ -1105,6 +1108,7 @@ function tablet(page = 'home', framed = true) {
       locate(place);
     },
     homes: () => estate(p.deeds?.length || p.lease ? 'mine' : undefined, () => tablet(), true),
+    stations: () => estate('stations', () => tablet(), true),
     map: app(() => map()), missions: app(missionMenu), explore: app(() => explore()), help: app(help),
   }, page);
 }
@@ -2173,6 +2177,14 @@ function after(key) {
       entry.disabled = p.cash < price;
     }
     carList(models, t);
+  } else if (key === 'refuel' || key === 'noFuel') {
+    if (pin?.place === 'fuelStation') pin = null;
+    (key === 'refuel' ? fuelMenu : emptyMenu)({ w, p, t, dialog, title: $('title'), element, button, option, close, act }, driver(w, p), usualAction(w, p));
+  } else if (key === 'refuelled' || key === 'charged') {
+    notice(fuelDealText(p.fuelDeal, t, key), 4000);
+  } else if (key === 'stationBought' || key === 'stationSold') {
+    notice(t(key) + ' · ' + money(p.stationDeal.sum), 5000);
+    estate(key === 'stationSold' ? 'stations' : 'station:' + p.stationDeal.id);
   } else if (key === 'agency') {
     if (pin?.place === 'agency') pin = null;
     estate();
@@ -3565,7 +3577,7 @@ const mouse = mouseAim(city, {
     lean();
   },
 });
-const showRounds = roundsPanel($('ammo'), t);
+const showRounds = roundsPanel($('ammo'), t), showFuel = fuelGauge($('fuel'), t), watchFuel = lowFuel((text) => notice(text, 5000));
 // Without act(), which would level the aim.
 function quietly(key) {
   if (room) return act(key);
@@ -3969,7 +3981,8 @@ function hud(vehicle) {
         : atBar
           ? barAt(p)?.name
           : model;
-  const label = (a === 'climbUp' || a === 'climbDown') && dist(p, prison) < 65 ? (a === 'climbUp' ? 'towerUp' : 'towerDown')
+  const label = (a === 'refuel' || a === 'noFuel') && isTesla(vehicle) ? (a === 'refuel' ? 'charge' : 'noCharge')
+    : (a === 'climbUp' || a === 'climbDown') && dist(p, prison) < 65 ? (a === 'climbUp' ? 'towerUp' : 'towerDown')
     : a === 'climbUp' && dist(p, tower) < 9 && p.y > 75 ? 'mastUp'
     : a === 'climbDown' && dist(p, tower) < 9 && p.y > 75 ? 'mastDown'
     : (a === 'openDoor' || a === 'closeDoor') && cellAt(p) >= 0 ? a === 'openDoor' ? 'cellOpen' : 'cellClose'
@@ -4240,6 +4253,9 @@ function hud(vehicle) {
   if (p.fall?.out) status.unshift(t('fainted') + ' · ' + Math.max(0, Math.ceil((p.fall.tick + p.fall.out - w.tick) * dt)) + ' s');
   if (w.tick - p.stayOver?.at < 240) status.unshift(t(p.stayOver.key));
   if (w.tick - p.estateNote?.at < 300) status.unshift(estateNotice(p.estateNote, t));
+  if (w.tick - p.fuelNote?.at < 240) status.unshift(t(p.fuelNote.key));
+  if (c?.help) status.unshift(rescueText(w, c, t));
+  watchFuel(w, c, t);
   if (w.tick - p.investNote?.at < 240) status.unshift(investNotice(p.investNote, t));
   if (w.tick - p.towed?.at < 270) status.unshift(t(p.towed.type) + ' · ' + t('carAtWorkshop'));
   if (p.fall?.fatal)
@@ -4911,6 +4927,7 @@ async function launch() {
     const struck = w.tick - p.hitAt, faint = p.damage > 0.6 ? 0.3 : 0;
     const red = String(p.fall || p.rescue ? 0 : struck >= 0 && struck < 22 ? Math.max(faint, (p.dazeAt === p.hitAt ? 0.5 : 1) * (1 - struck / 22)).toFixed(2) : faint);
     if ($('struck').style.opacity !== red) $('struck').style.opacity = red;
+    showFuel(w, lensOn() || p.drone || p.rescue || p.hospitalUntil ? null : vehicle);
     if (armed) {
       showRounds(w, p, { gunner: whose(), waits: mouse.waits });
       $('reload').hidden = !magazine(w, p, whose());

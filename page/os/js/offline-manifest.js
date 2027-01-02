@@ -1530,6 +1530,11 @@
     "game/hydratation-city/fight-panel.js",
     "game/hydratation-city/finish.js",
     "game/hydratation-city/footing.js",
+    "game/hydratation-city/fuel-stations.js",
+    "game/hydratation-city/fuel-strings.js",
+    "game/hydratation-city/fuel-ui.js",
+    "game/hydratation-city/fuel-view.js",
+    "game/hydratation-city/fuel.js",
     "game/hydratation-city/garage-pits.js",
     "game/hydratation-city/garage-plan.js",
     "game/hydratation-city/garden-parking.js",
@@ -2689,6 +2694,6 @@
     "models/tinyyolov2-7.onnx",
     "models/yolov8n-coco.onnx"
   ],
-  "version": "22e0e4f57422"
+  "version": "f2e39422582b"
 };
 })(typeof self !== "undefined" ? self : window);

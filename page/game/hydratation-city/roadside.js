@@ -6,6 +6,7 @@ import { clubs } from './clubs.js';
 import { stoneBy } from './yard-pools.js';
 import { homeDrivesIn, onHomeDrive } from './home-parking.js';
 import { onUsedDrive } from './car-lots.js';
+import { onStation, onStationWay } from './fuel-stations.js';
 import { onGarageDrive } from './building-parking.js';
 import { exit, lamps as lakeLamps, mansions, trees as lakeTrees } from './lake.js';
 import { accessRoads, gardens, lamps as shoreLamps, palms } from './seafront.js';
@@ -324,6 +325,7 @@ export function blockProps(i, j) {
       onLocalStreet(x, z, 6) ||
       yards.some((y) => Math.abs(x - y.x) < 7 && z > y.streetZ && z < y.z + 22) ||
       onUsedDrive(x, z) ||
+      onStationWay(x, z, 0.9) ||
       onHomeDrive(x, z, 0.5) ||
       onGarageDrive(x, z, 0.5) ||
       (x > 600 &&
@@ -465,6 +467,9 @@ for (const path of paths.filter((p) => p.loop || p.radial)) {
     }
   }
 }
+
+// Nothing in front of the gas stations at the ring
+for (let i = roadPosts.length - 1; i >= 0; i--) if (onStation(roadPosts[i].x, roadPosts[i].z, 0.6)) roadPosts.splice(i, 1);
 
 // Static and streamed objects share the same broad phase. A vehicle's
 // half diagonal plus the longest panel fits in a five metre margin.

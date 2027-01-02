@@ -8,7 +8,8 @@ import { abandon, eventAction, eventCommand, updateEvents } from './events.js';
 import { caring, kneeling } from './medic.js';
 import { housing, propertyAt } from './properties.js';
 import { atTeller, inBank, investCommand, updateInvest } from './invest.js';
-import { atCounter, estateCommand, garage, mainHome, newEstate, restoreEstate, updateEstate, vacate } from './estate.js';
+import { burn, canRefuel, fuelCommand, isEmpty, needsHelp, stationCommand, usesFuel } from './fuel.js';
+import { atCounter, dayTicks as playDay, estateCommand, garage, mainHome, newEstate, restoreEstate, updateEstate, vacate } from './estate.js';
 import { outside } from './shore.js';
 import { lifts, liftRide, cabinAt, stationAt, snowGear, runs } from './yuki.js';
 import { atBlackMarket, blocked as furnished, doorOf, floorY, onFlight, visitPose, entranceAt, visit, visitAction, visitKeys } from './addresses.js';
@@ -592,6 +593,8 @@ function recoverWrecks(w) {
 function cityLife(w) {
   // Tells a client that this room understands the character orders.
   w.characters = true;
+  // Cars need fuel, see fuel.js.
+  w.fuel = true;
   // And that clothes already paid for go on anywhere.
   w.closet = true;
   w.barInteriors = true;
@@ -1450,7 +1453,14 @@ function clubAction(w, p) {
 const counterAt = (p) => p.floor === 'G' && branches.find((b) => close(p, b.desk, 4.5));
 export const rentalCar = (w, p) => w.cars.find((c) => c.rental && c.loan === p.id);
 const inBay = (c, b) => c.floor === 'G' && Math.abs(c.v) < 0.15 && b.bays.some((bay) => close(c, bay, 3.5));
+// At a pump with a tank that is not full, or stopped with an empty one: a menu, from
+// which one can also do what the key does otherwise (`usualAction`).
 export function action(w, p) {
+  const key = usualAction(w, p), c = w.fuel && (key === 'exit' || key === 'park') && occupiedCar(w, p);
+  if (!c || c.driver !== p.id) return key;
+  return needsHelp(c) ? 'noFuel' : canRefuel(c) ? 'refuel' : key;
+}
+export function usualAction(w, p) {
   if (inCustody(p)) return 'skipArrest';
   if (recovering(w, p) || p.fall || p.boardChase || liftRide(w, p) || elevatorRide(w, p)) return '';
   if (carried(w, p)) return rideAction(w, p);
@@ -1734,7 +1744,7 @@ function spawn(w, p, type, loan) {
     let c = vehicle('v' + ++w.serial, type, pos.x, pos.z, loan ? 0 : pos.a);
     if (!free(w, c, c.x, c.z) || contact(c, walkers(w))) continue;
     if (loan) c.loan = p.id;
-    else c.owner = p.id;
+    else Object.assign(c, { owner: p.id, fuel: 1 });
     w.cars.push(c);
     return c;
   }
@@ -2343,7 +2353,10 @@ export function command(w, p, key) {
   }
   if (
     p.activity &&
+    !key.startsWith('fuel:') &&
     ![
+      'refuel',
+      'noFuel',
       'exit',
       'enter',
       'steal',
@@ -2760,6 +2773,9 @@ export function command(w, p, key) {
   if (key === 'acquit') return action(w, p) === 'lawyer' ? acquit(w, p) : 'busy';
   // The tablet works anywhere, also in a car. Whoever is under arrest or hurt has no hand free.
   if (key.startsWith('iv:')) return inCustody(p) || p.fall || p.rescue || p.hospitalUntil ? 'busy' : investCommand(w, p, key);
+  if (key === 'refuel' || key === 'noFuel') return action(w, p) === key ? key : 'busy';
+  if (key.startsWith('fuel:')) return w.fuel ? fuelCommand(w, p, c, key) : 'busy';
+  if (key.startsWith('st:')) return !c && atCounter(w, p) ? stationCommand(w, p, key, playDay) : 'busy';
   if (key.startsWith('re:')) return c || aboard(w, p) ? 'busy' : estateCommand(w, p, key);
   if (key.startsWith('stay:')) return action(w, p) === 'hotelDesk' ? hotelCommand(w, p, key) : 'busy';
   if (key === 'greet' || key === 'throwOut') return action(w, p) === key ? guestCommand(w, p, key, walkers(w)) : 'busy';
@@ -2803,6 +2819,7 @@ export function command(w, p, key) {
         continue;
       w.serial++;
       car.owner = p.id;
+      car.fuel = 1;
       Object.assign(car, dealerModel(type));
       if (type === 'car') car.sedan = true;
       if (colors) car.paint = paint ?? Object.keys(colors)[0];
@@ -3501,7 +3518,7 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
   if (p.boat) return steerBoat(w, p, input, step, credit);
   if (p.activity?.kind === 'nightRace' && w.tick < p.activity.start) {
     const car = driver(w, p);
-    if (car && isCar(car)) updateClutch(car, 0, input.rev === 1, false, step);
+    if (car && isCar(car)) updateClutch(car, 0, input.rev === 1 && !isEmpty(car), false, step);
     return;
   }
   if (liftRide(w, p)) return rideLift(w, p, step);
@@ -3561,6 +3578,14 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
   }
   const bike = c.type === 'bike';
   const car = isCar(c);
+  // Whoever drives an errand for the player is not in `players` and never runs out.
+  const fueled = w.players[p.id] === p && usesFuel(c), dry = fueled && isEmpty(c);
+  const startX = c.x, startZ = c.z;
+  if (dry) {
+    // It rolls on until it stops. The brakes still work.
+    if (throttle * c.v >= 0) throttle = 0;
+    input = { ...input, rev: 0 };
+  }
   const gears = gearLimits(c);
   const lying = people.find((o) => dead(o) && touchesCar(c, o.x, o.y, o.z));
   people = walking(w, people);
@@ -3598,7 +3623,7 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
       gears,
       surface,
       step,
-      c.nitroUntil > w.tick,
+      c.nitroUntil > w.tick && !dry,
       input,
     );
   } else {
@@ -3714,6 +3739,7 @@ export function move(w, p, input, step = dt, people = walkers(w)) {
     }
     Object.assign(c, { x, z, y: f.y, floor: f.id });
   }
+  if (fueled) burn(c, Math.hypot(c.x - startX, c.z - startZ), c.nitroUntil > w.tick);
   // Thrown off: the rider goes on without the machine.
   if (c.driver !== p.id) return;
   if (c.bounce !== undefined && c.v) alignBounce(w, c, people, step);

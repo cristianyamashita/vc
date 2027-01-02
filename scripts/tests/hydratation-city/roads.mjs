@@ -40,6 +40,8 @@ for (let path of paths)
       const error = Math.atan2(Math.sin(delta), Math.cos(delta));
       move(w, p, { go: car.v < limit ? 1 : 0, turn: clamp(error * Math.max(2, car.v * 0.2), -1, 1) });
       top = Math.max(top, car.v);
+      // The longest road is more than one tank.
+      car.fuel = 1;
       assert.ok(i < 149999, 'driver stuck ' + path.id + ' ' + s);
     }
     assert.ok(Math.abs(car.y - nearby(car.x, car.z).find((h) => h.p === path).y) < 0.6);

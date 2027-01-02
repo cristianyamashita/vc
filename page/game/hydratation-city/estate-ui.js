@@ -5,6 +5,7 @@ import {
   atCounter, daysOwned, dayTicks, deedOf, doorOf, holds, homeAt, income, kinds, property, saleOffer, sellingFee, showcase, tenanted, worth,
 } from './estate.js';
 import { paintHome } from './estate-view.js';
+import { stationPages } from './fuel-ui.js';
 import { dist } from './world.js';
 
 const money = (n) => '$' + n.toLocaleString(document.documentElement.lang);
@@ -43,21 +44,23 @@ export function estateMenu(ui, page) {
   const open = (to) => (estateMenu(ui, to), (modal.scrollTop = 0));
   const list = (to) => (estateMenu(ui, to), (modal.scrollTop = scrolled));
   const own = [...(p.deeds ?? []), ...(p.lease ? [p.lease] : [])].map((d) => property(d.id));
+  const tabs = (now) => {
+    const row = element('div', '', caption);
+    row.className = 'estate-tabs';
+    for (const [to, label, count] of [[undefined, 'estateToday'], ['mine', 'estateMine', own.length], ...(w.fuel ? [['stations', 'stationsSale', p.stations?.length]] : [])]) {
+      const tab = button(t(label) + (count === undefined ? '' : ' · ' + count), () => open(to), row);
+      tab.setAttribute('aria-pressed', String(now === to));
+    }
+  };
   ui.dialog('agency');
   const caption = element('div', t('balance') + ' · ' + money(p.cash));
   caption.className = 'stock';
   if (property(page)) return detail(property(page));
+  if (/^station/.test(page)) return stationPages({ ...ui, open }, page, () => (ui.backTo(ui.from), tabs(page)));
   if (!browse) page = 'mine';
   ui.backTo(ui.from);
   title.textContent = t(page === 'mine' ? 'estateMine' : 'agency');
-  if (browse) {
-    const tabs = element('div', '', caption);
-    tabs.className = 'estate-tabs';
-    for (const [to, label] of [[undefined, 'estateToday'], ['mine', 'estateMine']]) {
-      const tab = button(t(label) + (to ? ' · ' + own.length : ''), () => open(to), tabs);
-      tab.setAttribute('aria-pressed', String(page === to));
-    }
-  }
+  if (browse) tabs(page);
   if (page === 'mine') return mine();
   const offers = showcase(w), bar = element('div', '');
   bar.className = 'estate-tabs estate-kinds';

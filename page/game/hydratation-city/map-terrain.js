@@ -1,4 +1,5 @@
 import { usedLots } from './car-lots.js';
+import { roof as canopy, stations as fuelStations } from './fuel-stations.js';
 import { lakeRoads, mansions, outline as lakeShore, planks } from './lake.js';
 import { accessRoads } from './seafront.js';
 import { garages } from './garage-plan.js';
@@ -123,7 +124,7 @@ function atlas() {
     ),
     decks: Array.from(roads, ([width, lines]) => [width, trace(lines)]),
     drives: [...garages.map((g) => g.drive), ...pads.flatMap((p) => [p, p.drive]), ...drives, ...pits.map((p) => p.open)],
-    roofs: [...buildings, ...carports.map(({ x, z, w, d }) => ({ x, z, w, d, h: 2.7, style: 6, kind: 'garage' })), ...garages.map(({ x, z, w, d }) => ({ x, z, w: w + 0.6, d: d + 1, h: 4, style: 6, kind: 'garage' })), ...usedLots.map(({ office: { x, z, w, d } }) => ({ x, z, w: w + 1.6, d: d + 2, h: 4, style: 5, kind: 'office' })), ...interiors, ...barBlocks.map((b) => ({ ...b, h: b.top, style: { japan: 5, china: 3, west: 2 }[b.style], kind: 'bars' }))],
+    roofs: [...buildings, ...carports.map(({ x, z, w, d }) => ({ x, z, w, d, h: 2.7, style: 6, kind: 'garage' })), ...garages.map(({ x, z, w, d }) => ({ x, z, w: w + 0.6, d: d + 1, h: 4, style: 6, kind: 'garage' })), ...usedLots.map(({ office: { x, z, w, d } }) => ({ x, z, w: w + 1.6, d: d + 2, h: 4, style: 5, kind: 'office' })), ...fuelStations.flatMap((s) => [{ ...s.at(canopy.u, canopy.v), ...s.size(canopy.w, canopy.d), h: 5, style: 5, kind: 'office' }, { ...s.shop, h: 4, style: 5, kind: 'office' }]), ...interiors, ...barBlocks.map((b) => ({ ...b, h: b.top, style: { japan: 5, china: 3, west: 2 }[b.style], kind: 'bars' }))],
     trees: landmarks.filter((o) => o.kind === 'tree'),
   };
 }
@@ -181,7 +182,7 @@ export function drawTerrain(ctx, center, scale, rotation) {
     for (const o of parkPieces) ctx.fillRect(o.x - o.w / 2, o.z - o.d / 2, o.w, o.d);
   }
   ctx.fillStyle = '#686866';
-  for (const { x, z, w, d } of [...novaParking.surfaces, ...usedLots, ...usedLots.map((l) => l.way)]) ctx.fillRect(x - w / 2, z - d / 2, w, d);
+  for (const { x, z, w, d } of [...novaParking.surfaces, ...usedLots, ...usedLots.map((l) => l.way), ...fuelStations.flatMap((s) => [s, ...s.ways])]) ctx.fillRect(x - w / 2, z - d / 2, w, d);
   if (scale > 0.3) {
     ctx.fillStyle = '#a99a83';
     for (const { x, z, w, d } of tiles.drives) if (visible({ x, z })) ctx.fillRect(x - w / 2, z - d / 2, w, d);

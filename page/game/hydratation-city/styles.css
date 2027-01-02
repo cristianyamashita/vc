@@ -5331,3 +5331,81 @@ main #pool[hidden] { display: none; }
 .pool-menu[hidden] { display: none; }
 .pool-menu b { font-size: 16px; }
 .pool-menu p { margin: 2px 0 0; font-size: 12px; line-height: 1.45; opacity: 0.85; }
+
+/* ------------------------------------------------------------ Fuel */
+#fuel {
+  position: absolute;
+  left: 194px;
+  bottom: 12px;
+  width: 148px;
+  padding: 7px 10px 8px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 3px 8px;
+  border-radius: 10px;
+  background: #0d151acc;
+  color: #fff;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+#fuel b {
+  overflow: hidden;
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0.86;
+}
+#fuel > span {
+  font-size: 12px;
+  white-space: nowrap;
+}
+#fuel strong {
+  font-size: 19px;
+  line-height: 1;
+}
+#fuel > div {
+  height: 9px;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 2px;
+}
+#fuel > div i {
+  border-radius: 2px;
+  background: #ffffff2e;
+}
+#fuel > div i.on {
+  background: #ffcb70;
+}
+#fuel.electric > div i.on {
+  background: #36c6a3;
+}
+#fuel.low > div i.on {
+  background: #ff7a5c;
+}
+#fuel.low strong {
+  color: #ff9d8a;
+  animation: fuel-low 1.2s ease-in-out infinite;
+}
+#fuel small {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  text-align: right;
+  opacity: 0.78;
+}
+@keyframes fuel-low {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #fuel.low strong {
+    animation: none;
+  }
+}
+.fuel-offer {
+  grid-template-columns: 1fr auto auto;
+}

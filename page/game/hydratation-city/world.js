@@ -35,6 +35,7 @@ import { floorLevel, found, manorAt, roof, half as manorHalf, settle } from './m
 import { planGarage } from './garage-plan.js';
 import { below, dug, headroom, pitAt } from './garage-pits.js';
 import { usedLots, usedWalls } from './car-lots.js';
+import { stations as fuelStations, stationWalls, underRoof } from './fuel-stations.js';
 export const VERSION = 'hc-1',
   PI = Math.PI,
   TAU = 2 * PI,
@@ -436,6 +437,7 @@ connectSeafront((s) => point(regional, s));
 connectRoad(prison, point(regional, prison.station));
 const spurs = [prison, ...airfields, ...clubs, ...accessRoads].filter((f) => f.station);
 for (const b of cityBranches) b.kiosk.y = b.lot.y = naturalHeight(b.kiosk.x, b.kiosk.z);
+for (const s of fuelStations) if (!s.ring) s.y = naturalHeight(s.x, s.z);
 // A single street junction serves both directions of each raised ring.
 export const accesses = [];
 for (let side of [-1, 1])
@@ -1252,6 +1254,10 @@ for (const l of usedLots) {
   l.y = l.office.y = height(l.x, l.z);
   walls.push(...usedWalls(l));
 }
+for (const s of fuelStations) {
+  if (s.ring) s.y = height(s.x, s.z);
+  walls.push(...stationWalls(s));
+}
 for (const side of [-1, 1])
   walls.push({ x: oval.x + oval.radius + side * 21, z: oval.finish, y: 0, w: 1.1, d: 1.5, h: 9.4 });
 walls.push(...displayCars, grandstand);
@@ -1281,7 +1287,7 @@ export const within = (b, x, y, z, r = 0, over = 0, ground = 0) =>
     ? b.parts.some((o) => y < o.to + over && y > o.from - r && Math.abs(o.x - x) < o.w / 2 + r && Math.abs(o.z - z) < o.d / 2 + r)
     : y < (b.y ?? ground) + (b.h ?? b.cover ?? 4.8) + over;
 export function flightBlocked(x, y, z, r, rides) {
-  if (prisonRoof(x, y, z, r) || towerAloft(x, y, z, r) || hitsCable(x, y, z, r, rides)) return true;
+  if (prisonRoof(x, y, z, r) || underRoof(x, y, z, r) || towerAloft(x, y, z, r) || hitsCable(x, y, z, r, rides)) return true;
   // Below ground the building above is only a ceiling.
   const cellar = below(x, y, z);
   if (cellar && y + r > cellar.floor + headroom) return true;
@@ -1503,6 +1509,7 @@ const driveways = [
   ...[workshop, tuning, barber, clothingStore, ...truckingStops, agency].map(({ x, z }) => node(x, Math.round(z / 200) * 200)),
   ...yards.map((y) => node(y.x, y.streetZ)),
   ...usedLots.map((l) => node(l.x, l.street)),
+  ...fuelStations.filter((s) => !s.ring).map((s) => node(s.x, Math.round(s.arrival.z / 200) * 200)),
   ...lots.flatMap((h) => [4, 13].map((dx) => node(h.x + dx, Math.round(h.z / 200) * 200))),
 ];
 export function streetMouths(a, b) {

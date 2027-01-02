@@ -5,6 +5,7 @@
 // the room server runs it too.
 import { digPit, cover, headroom, over, pits, ramp } from './garage-pits.js';
 import { onUsedLot } from './car-lots.js';
+import { onStation } from './fuel-stations.js';
 import { clubs } from './clubs.js';
 import { cityBranches } from './airfields.js';
 import { roadWidth } from './districts.js';
@@ -63,7 +64,7 @@ function vacant(o, q, r) {
   for (let i = 0; i <= m; i++)
     for (let j = 0; j <= n; j++) {
       const x = q.x + q.w * (i / m - 0.5), z = q.z + q.d * (j / n - 0.5);
-      if (abs(x) < 110 || onUsedLot(x, z, r) || onAccess(x, z, 6 + r) || roads(x, z, r)) return false;
+      if (abs(x) < 110 || onUsedLot(x, z, r) || onStation(x, z, r) || onAccess(x, z, 6 + r) || roads(x, z, r)) return false;
     }
   return true;
 }

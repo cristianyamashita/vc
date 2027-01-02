@@ -2,11 +2,14 @@ import { translations } from './expansion-strings.js';
 import { lessons } from './tutor-strings.js';
 import { market } from './invest-strings.js';
 import { leisure } from './leisure-strings.js';
+import { fuel } from './fuel-strings.js';
 const messages =
   lessons +
   '\n' +
   market.trimEnd() +
   leisure +
+  '\n' +
+  fuel +
   '\n' +
   translations +
   '\n' +

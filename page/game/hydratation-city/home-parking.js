@@ -4,6 +4,7 @@
 // in car-market.js. No Three.js here, the room server runs it too.
 import { garages } from './garage-plan.js';
 import { usedLots } from './car-lots.js';
+import { stations } from './fuel-stations.js';
 import { busStops } from './transit.js';
 import { roadWidth } from './districts.js';
 import { avenue } from './seafront.js';
@@ -107,7 +108,7 @@ export function kerbsBy(q) {
   const list = [], shifts = Array.from({ length: 27 }, (_, i) => ceil(i / 2) * 5 * (i % 2 ? 1 : -1));
   const add = (x, z, a) => {
     const d = hypot(x - q.x, z - q.z);
-    if (d < reach && !river(x, z) && !bridge(x, z) && roomy(x, z) && ![-1.9, 0, 1.9].some((u) => solid(x + u * cos(a), z + u * sin(a), 1, true))) list.push({ x, z, a, d });
+    if (d < reach && !stations.some((s) => hypot(s.arrival.x - x, s.arrival.z - z) < 23) && !river(x, z) && !bridge(x, z) && roomy(x, z) && ![-1.9, 0, 1.9].some((u) => solid(x + u * cos(a), z + u * sin(a), 1, true))) list.push({ x, z, a, d });
   };
   for (const [p, o] of streets) {
     const east = p.z === o.z, axis = east ? p.z : p.x, [lo, hi] = east ? [p.x, o.x] : [p.z, o.z], [u, v] = east ? [q.x, q.z] : [q.z, q.x];

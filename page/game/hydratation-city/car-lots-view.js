@@ -15,9 +15,35 @@ const { PI, abs, ceil, cos, hypot, max, min, round, sin } = Math;
 const leaves = 5, leaf = gate.h / leaves, opens = 8.5; // metres before the door
 const doorColors = [0xf1eee6, 0x7b5a40, 0x5d666b, 0xd9d2c0, 0x3f4a50];
 
+// Paving over the ground, with a skirt all around
+export function carpet(list, material, rise) {
+  const at = [], uv = [], index = [];
+  for (const { x, z, w, d } of list) {
+    const m = max(1, ceil(w / 1.1)), n = max(1, ceil(d / 1.1)), first = at.length / 3;
+    const put = (X, Z, y) => (at.push(X, y, Z), uv.push(X, Z), at.length / 3 - 1);
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= m; i++) put(x + w * (i / m - 0.5), z + d * (j / n - 0.5), height(x + w * (i / m - 0.5), z + d * (j / n - 0.5)) + rise);
+    const p = (i, j) => first + j * (m + 1) + i;
+    for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) index.push(p(i, j), p(i, j + 1), p(i + 1, j), p(i + 1, j), p(i, j + 1), p(i + 1, j + 1));
+    const edge = [...Array(m).keys()].map((i) => p(i, 0)).concat([...Array(n).keys()].map((j) => p(m, j)), [...Array(m).keys()].map((i) => p(m - i, n)), [...Array(n).keys()].map((j) => p(0, n - j)));
+    const low = edge.map((k) => put(at[k * 3], at[k * 3 + 2], at[k * 3 + 1] - 0.4));
+    edge.forEach((k, i) => {
+      const next = (i + 1) % edge.length;
+      index.push(k, edge[next], low[i], edge[next], low[next], low[i]);
+    });
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute(at, 3));
+  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  const o = new T.Mesh(geo, material);
+  o.receiveShadow = true;
+  return o;
+}
+
 export function carLotsView({ scene, add, flush, label, canvas, white, asphalt, cylinder, entries, names }) {
   // ---------------------------------------------------------------- Paving
-  // Follows the ground, with a skirt all around. Metres are the texture's units.
+  // Metres are the texture's units.
   const tile = (metres, draw) => {
     const map = canvas(256, 256, draw);
     map.wrapS = map.wrapT = T.RepeatWrapping;
@@ -47,31 +73,6 @@ export function carLotsView({ scene, add, flush, label, canvas, white, asphalt, 
         c.fillRect(i * 64 + (j % 2) * 32 + 2, j * 32 + 2, 60, 28);
       }
   });
-  function carpet(list, material, rise) {
-    const at = [], uv = [], index = [];
-    for (const { x, z, w, d } of list) {
-      const m = max(1, ceil(w / 1.1)), n = max(1, ceil(d / 1.1)), first = at.length / 3;
-      const put = (X, Z, y) => (at.push(X, y, Z), uv.push(X, Z), at.length / 3 - 1);
-      for (let j = 0; j <= n; j++) for (let i = 0; i <= m; i++) put(x + w * (i / m - 0.5), z + d * (j / n - 0.5), height(x + w * (i / m - 0.5), z + d * (j / n - 0.5)) + rise);
-      const p = (i, j) => first + j * (m + 1) + i;
-      for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) index.push(p(i, j), p(i, j + 1), p(i + 1, j), p(i + 1, j), p(i, j + 1), p(i + 1, j + 1));
-      const edge = [...Array(m).keys()].map((i) => p(i, 0)).concat([...Array(n).keys()].map((j) => p(m, j)), [...Array(m).keys()].map((i) => p(m - i, n)), [...Array(n).keys()].map((j) => p(0, n - j)));
-      const low = edge.map((k) => put(at[k * 3], at[k * 3 + 2], at[k * 3 + 1] - 0.4));
-      edge.forEach((k, i) => {
-        const next = (i + 1) % edge.length;
-        index.push(k, edge[next], low[i], edge[next], low[next], low[i]);
-      });
-    }
-    const geo = new T.BufferGeometry();
-    geo.setAttribute('position', new T.Float32BufferAttribute(at, 3));
-    geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-    geo.setIndex(index);
-    geo.computeVertexNormals();
-    const o = new T.Mesh(geo, material);
-    o.receiveShadow = true;
-    return o;
-  }
-
   // --------------------------------------------------------------- Garages
   const steel = 0x2d3436, trim = 0xece7da, timber = 0x8a5f3c, glow = new T.MeshBasicMaterial({ color: 0xffe9bd });
   // North and south of the city, each one hidden while it is far away

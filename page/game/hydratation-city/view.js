@@ -55,6 +55,8 @@ import { aboard } from './aviation.js';
 import { quadcopter } from './drone.js';
 import { cityBus, shelters } from './bus-model.js';
 import { truckModel, drawLoad } from './truck-model.js';
+import { fuelView } from './fuel-view.js';
+import { stations as fuelStations } from './fuel-stations.js';
 import { upkeepView } from './upkeep-view.js';
 import { equipment, hasBoard, homeBoard } from './skating.js';
 import { storefronts } from './venues.js';
@@ -1158,6 +1160,8 @@ export function createView(canvasEl, chosen) {
   shopSigns.push(...ranges.signs, ...facility.signs);
   const carLots = carLotsView({ scene, add, flush, label, canvas, white, asphalt, cylinder, entries, names: strings });
   shopSigns.push(...carLots.signs);
+  const gasStations = fuelView({ scene, add, flush, label, canvas, white, asphalt, cylinder, entries, names: strings });
+  shopSigns.push(...gasStations.signs);
   const buildingParking = buildingParkingView({ scene, add, flush, canvas, white, entries, lamps: streetLamps });
   const homeSigns = estateSigns(scene), closedSigns = closingSignsView(scene);
   const estateOffice = agencyView({ scene, add, flush, canvas, cylinder, sphere, white, entries });
@@ -1962,6 +1966,7 @@ export function createView(canvasEl, chosen) {
       actor(barber, 'barber', () => person(scene, 4, 0x8f3030, null, false, false, 'unpacked', { style: 'quiff' }));
     ranges.update(w, q, cam.fraction ?? 0, delta, (gun === 'sniper' ? 900 : 620) * res);
     carLots.update(w, q, delta, worldFar);
+    gasStations.update(q, worldFar);
     buildingParking.update(q, 1 - day);
     estateOffice.update(w, q, worldFar);
     investments.update(w, q, worldFar);
@@ -1982,6 +1987,8 @@ export function createView(canvasEl, chosen) {
     for (const l of usedLots)
       if (dealerOpen(w.hour) && dist(l.clerk, q) < 90)
         actor({ ...l.clerk, y: l.y + 0.045, v: 0 }, 'seller-' + l.id, () => person(scene, l === usedLots[0] ? 7 : 3, l.color, null, false, false, 'unpacked'));
+    for (const s of fuelStations)
+      if (dist(s.clerk, q) < 90) actor({ ...s.clerk, y: s.y + 0.05, v: 0 }, 'pump-' + s.id, () => person(scene, 11 + (s.x & 7), 0x008f7d, null, false, false, 'unpacked', { style: s.x & 1 ? 'crop' : 'part' }));
     if (dist(q, prison) < 520) facility.update(w, delta);
     const club = clubNear(q, 60);
     if (club) actor({ ...club.clerk, v: 0 }, 'club-' + club.id, () => person(scene, club.host, club.shirt, null, false, false, 'unpacked'));

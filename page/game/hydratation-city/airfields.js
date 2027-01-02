@@ -1,4 +1,5 @@
 import { onUsedLot } from './car-lots.js';
+import { onStation, stationGrade } from './fuel-stations.js';
 import { strip as islandField } from './shore.js';
 import { boxDistance as distance, connectRoad, joinRing, roadDistance, smooth } from './spurs.js';
 import { prisonLand } from './prison.js';
@@ -112,7 +113,7 @@ export function urbanGrade(x, z, y) {
     const d = distance(b.lot, x, z);
     if (d < 7 && b.kiosk.y != null) return b.kiosk.y + (y - b.kiosk.y) * smooth(d / 7);
   }
-  return y;
+  return stationGrade(x, z, y);
 }
 export function airfieldGrade(x, z, y, ringDistance = Infinity, profile = y) {
   if (ringDistance < 52) return y;
@@ -139,10 +140,10 @@ export function airfieldGrade(x, z, y, ringDistance = Infinity, profile = y) {
   }
   return y;
 }
-// The ground nothing grows on: the airfields, the car branches, the shops for
+// The ground nothing grows on: the airfields, the car branches, the gas stations, the shops for
 // used cars, the clubs and the seafront.
 export function clearForFlight(x, z) {
-  if (cityBranches.some((b) => distance(b.lot, x, z) < 2) || onUsedLot(x, z, 2) || prisonLand(x, z) || onClubLand(x, z) || onSeafront(x, z) || onLake(x, z)) return true;
+  if (cityBranches.some((b) => distance(b.lot, x, z) < 2) || onUsedLot(x, z, 2) || onStation(x, z, 1) || prisonLand(x, z) || onClubLand(x, z) || onSeafront(x, z) || onLake(x, z)) return true;
   for (const f of airfields) {
     if (Math.abs(x - f.x) > 2100 || Math.abs(z - f.z) > 2100) continue;
     if (

@@ -5,6 +5,8 @@ import {
   affordable, asset, assetKinds, assets, atTeller, brokerage, buyCost, change, held, history, news, perDay, portfolio, price, saleSum, since, trendOf,
 } from './invest.js';
 import { dayTicks, income, tenanted, worth } from './estate.js';
+import { profit, stationWorth, usualLitres } from './fuel.js';
+import { stationById } from './fuel-stations.js';
 import { bankOffice } from './world.js';
 
 const { abs, ceil, floor, max, min, round } = Math;
@@ -156,12 +158,12 @@ export function tabletMenu(ui, page = 'home') {
   function money() {
     title.textContent = t('appWorth');
     const own = portfolio(p, tick), deeds = p.deeds ?? [], homes = deeds.reduce((sum, d) => sum + worth(w, d), 0);
-    const rent = deeds.reduce((sum, d) => sum + (tenanted(d) ? income(d) : 0), 0), total = p.cash + own.worth + homes;
+    const rent = deeds.reduce((sum, d) => sum + (tenanted(d) ? income(d) : 0), 0), held = p.stations ?? [], pumps = held.reduce((sum, d) => sum + stationWorth(w, d, dayTicks), 0), sales = held.reduce((sum, d) => sum + profit(usualLitres(stationById(d.id))), 0), total = p.cash + own.worth + homes + pumps;
     const big = box('worth-total');
     element('small', t('worthTotal'), big);
     element('strong', cash(total), big);
-    const list = box('worth-list'), most = max(1, p.cash, own.worth, homes);
-    for (const [label, value, run] of [['worthCash', p.cash], ['worthInvest', own.worth, () => open('wallet')], ['worthHomes', homes, ui.homes]]) {
+    const list = box('worth-list'), most = max(1, p.cash, own.worth, homes, pumps);
+    for (const [label, value, run] of [['worthCash', p.cash], ['worthInvest', own.worth, () => open('wallet')], ['worthHomes', homes, ui.homes], ...(pumps ? [['worthStations', pumps, ui.stations]] : [])]) {
       const line = run ? button('', run, list) : element('div', '', list);
       line.className = 'worth-row';
       element('span', t(label), line);
@@ -169,7 +171,7 @@ export function tabletMenu(ui, page = 'home') {
       element('i', '', bar).style.width = (100 * max(0, value)) / most + '%';
       element('b', cash(value), line);
     }
-    sums([['worthDaily', cash(round(own.income + rent))], ['investIncome', cash(round(own.income))], ['worthRent', cash(rent)]]);
+    sums([['worthDaily', cash(round(own.income + rent + sales))], ['investIncome', cash(round(own.income))], ['worthRent', cash(rent)], ...(sales ? [['stationsIncome', cash(sales)]] : [])]);
     element('p', t('worthRisk')).className = 'invest-safe';
   }
 

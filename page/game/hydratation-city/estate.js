@@ -4,6 +4,8 @@
 // world says who holds an address (`w.estate.held`), because a room does not send the
 // deeds of the others. No Three.js here, the room server runs it too.
 //
+// The gas stations are for sale there too, with rules of their own in fuel.js.
+//
 // An id is `a` and the number of the address, with the floor after a dot where only
 // one floor is for sale, or `b` and the lot of a beach house or of a mansion at the lake. `t` is reserved for plots
 // of land. The works that a plot or a home gets one day go on the `works` of its deed:
@@ -18,6 +20,7 @@ import { districtAt } from './districts.js';
 import { kerbsBy, pads, spots } from './home-parking.js';
 import { stallOf, wayTo } from './building-parking.js';
 import { unitAt } from './home-rooms.js';
+import { collectStations, restoreStations } from './fuel.js';
 import { doorstepOf } from './house-plan.js';
 import { mansionAt, mansions } from './lake.js';
 import { villas } from './shore.js';
@@ -337,6 +340,8 @@ export function updateEstate(w) {
     if (!p.online) continue;
     const note = (key, sum, more) => (p.estateNote = { at: w.tick, key, ...(sum && { sum }), ...more });
     collect(w, p, note);
+    const sales = collectStations(w, p, dayTicks);
+    if (sales) note('stationPaid', sales.sum, { litres: sales.litres });
     const { lease } = p;
     if (!lease) continue;
     if (w.tick >= lease.due) {
@@ -358,7 +363,7 @@ export function updateEstate(w) {
 }
 
 // ------------------------------------------------------------------------- Saves
-export const newEstate = () => ({ held: {} });
+export const newEstate = () => ({ held: {}, stations: {} });
 // Safe to run twice. The homes of older saves become deeds at the price of that time.
 export function restoreEstate(w) {
   const held = {};
@@ -381,9 +386,9 @@ export function restoreEstate(w) {
     if (p.lease) held[p.lease.id] = p.lot;
     if (p.primary && !holds(p, p.primary)) delete p.primary;
   }
-  w.estate = { ...w.estate, held };
+  w.estate = { ...w.estate, held, stations: restoreStations(w) };
 }
 // The lot of a guest who is gone is used again.
 export function vacate(w, lot) {
-  for (const id in w.estate?.held) if (w.estate.held[id] === lot) delete w.estate.held[id];
+  for (const list of [w.estate?.held, w.estate?.stations]) for (const id in list) if (list[id] === lot) delete list[id];
 }

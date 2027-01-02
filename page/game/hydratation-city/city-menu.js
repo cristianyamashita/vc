@@ -5,6 +5,8 @@ import { agency, dist } from './world.js';
 import { visit } from './addresses.js';
 import { forSale } from './car-market.js';
 import { usedLots } from './car-lots.js';
+import { stations } from './fuel-stations.js';
+import { stationName } from './fuel-ui.js';
 import { clubs } from './clubs.js';
 import { mansions, shorefront } from './lake.js';
 import { resorts } from './seafront.js';
@@ -210,6 +212,11 @@ export function cityMenu(
       );
     }
     info(t('rangeAdvice'));
+  } else if (page === 'fuelStations') {
+    for (const s of [...stations].sort((a, b) => dist(p, a) - dist(p, b)))
+      button(`⛽ ${stationName(s.id, t)} · ${Math.round(dist(p, s))} m` + (p.stations?.some((d) => d.id === s.id) ? ' · ' + t('stationYours') : ''), () => locate(s.arrival), list);
+    info(t('fuelAdvice'));
+    info(t('fuelGuide'));
   } else if (page === 'usedCars') {
     for (const { id, desk } of [...usedLots].sort((a, b) => dist(p, a.desk) - dist(p, b.desk)))
       button(
@@ -283,6 +290,7 @@ export function cityMenu(
     link('nightRace');
     link('vault');
     link('usedCars');
+    link('fuelStations');
     link('shootingClubs');
     link('resorts');
     link('lake');

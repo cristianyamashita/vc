@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { fallenPose } from './damage.js';
 import { vehicleHash } from './drivetrain.js';
+import { fuelPickup } from './fuel-view.js';
 import { Batch, canvasMap, person } from './models.js';
 import { strings } from './strings.js';
 import { pieceTop } from './thrown.js';
@@ -236,7 +237,7 @@ function lead(w, u, tick) {
   if (task.step === 'walk') return { from: task.from, to: task.to, f };
   if (task.step === 'bring' && task.far) return { from: task.from, to: task.to, f, toil: 'carry' };
   const kneel = task.step === (u.kind === 'tow' ? 'strap' : 'secure');
-  const at = u.kind === 'tow' ? w.cars.find((c) => c.id === u.car) : propOf(task.id);
+  const at = u.kind === 'mend' ? propOf(task.id) : w.cars.find((c) => c.id === u.car);
   return { to: u.spot, f: 1, look: at, toil: kneel ? 'kneel' : u.kind === 'tow' ? '' : 'reach' };
 }
 // The other one takes the opposite end of light pieces and works the crane for
@@ -285,12 +286,35 @@ export function upkeepView() {
       person(scene, 40 + (vehicleHash(u.id) % 60) * 2 + i, 0x27435e, null, false, false, 'worker'));
     if (g) g.userData.toil = walking && place.toil !== 'carry' ? '' : place.toil || '';
   }
+  // One person with a can, out of a pickup
+  function fuel(u, w, scene, actor, q, delta, tick, near) {
+    const distant = dist(u, q) > near, out = working(u) && !(u.phase === 'pack' && w.tick - u.since > u.lasts - 14) && !(u.phase === 'open' && w.tick - u.since < 12);
+    const g = actor(u, 'fuel:' + u.id + distant + out, () => fuelPickup(scene, u, distant, !out));
+    if (!g) return;
+    const { lamps, can, brake } = g.userData;
+    if (u.floor === 'G') g.rotation.z += atan2(height(u.x + 1.6 * cos(u.a), u.z + 1.6 * sin(u.a)) - height(u.x - 1.6 * cos(u.a), u.z - 1.6 * sin(u.a)), 3.2);
+    if (brake) brake.visible = working(u);
+    lamps.forEach((o, i) => (o.visible = u.phase !== 'parked' && (w.tick % 24 < 12) === !i));
+    const place = out ? (u.phase === 'open' ? { to: doorOf(u), f: 1 } : lead(w, u, tick)) : null;
+    if (place && u.phase === 'work') place.toil = u.task?.step === 'pour' ? 'reach' : '';
+    worker(place, u, 0, scene, actor, delta);
+    const at = mates.get(u.id + '-0');
+    can.visible = !!place && !!at;
+    if (!can.visible) return;
+    const pouring = u.task?.step === 'pour', [forward, side] = pouring ? [0.48, 0] : [0.05, 0.36];
+    can.position.set(at.x + forward * cos(at.a) - side * sin(at.a), (u.floor === 'G' ? height(at.x, at.z) : u.y) + (pouring ? 0.72 : 0.32), at.z + forward * sin(at.a) + side * cos(at.a));
+    can.rotation.set(0, -at.a, pouring ? -0.9 : 0, 'YXZ');
+  }
   // `loads` holds the cars that were drawn on a carrier.
   return (w, { scene, actor, q, delta, fraction = 1, loads, near }) => {
     const seen = new Set();
     const lang = max(0, ['en', 'pt', 'ja'].indexOf(document.documentElement.lang.slice(0, 2)));
     const name = strings.cityUpkeep[lang], tick = w.tick - 1 + fraction;
     for (const u of w.crews ?? []) {
+      if (u.kind === 'fuel') {
+        fuel(u, w, scene, actor, q, delta, tick, near);
+        continue;
+      }
       const busy = working(u), out = busy && !(u.phase === 'open' && w.tick - u.since < 12);
       const distant = dist(u, q) > near;
       const back = u.phase === 'pack' && w.tick - u.since > u.lasts - 14;
